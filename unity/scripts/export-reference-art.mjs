@@ -1,0 +1,59 @@
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const out = join(root, 'unity', 'Assets', 'AshAndIron', 'Resources', 'AshAndIron', 'ReferenceArt');
+const bundle = await build({
+  stdin: {
+    resolveDir: root,
+    sourcefile: 'export-reference-art.ts',
+    contents: `
+      import { terrainTexture, propTexture } from './src/client/art.ts';
+      import { entityTexture } from './src/client/sprites.ts';
+
+      window.exportReferenceArt = () => {
+        const files = {};
+        const png = surface => surface.toDataURL('image/png').split(',')[1];
+        const meadow = {
+          name: 'Unity meadow swatch', width: 8, height: 8,
+          tiles: Array(64).fill('grass'), bases: {},
+        };
+        files['meadow'] = png(terrainTexture(meadow, 0, 0, 8, 8));
+        for (const kind of ['forest', 'rock', 'mine', 'quarry']) {
+          const variants = kind === 'forest' || kind === 'rock' ? 3 : 1;
+          for (let variant = 0; variant < variants; variant += 1) {
+            files[kind + '-' + variant] = png(propTexture(kind, variant));
+          }
+        }
+        for (const faction of ['human', 'orc']) {
+          for (const kind of ['headquarters', 'barracks', 'farm', 'worker', 'blade']) {
+            const frames = kind === 'worker' || kind === 'blade' ? 2 : 1;
+            for (let frame = 0; frame < frames; frame += 1) {
+              files[faction + '-' + kind + '-' + frame] = png(entityTexture(faction, kind, frame));
+            }
+          }
+        }
+        return files;
+      };
+    `,
+  },
+  bundle: true,
+  platform: 'browser',
+  write: false,
+});
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const files = await page.evaluate(() => window.exportReferenceArt());
+  await mkdir(out, { recursive: true });
+  await Promise.all(Object.entries(files).map(([name, data]) =>
+    writeFile(join(out, `${name}.png`), Buffer.from(data, 'base64'))));
+  console.log(`Exported ${Object.keys(files).length} original Phaser textures for Unity.`);
+} finally {
+  await browser.close();
+}
