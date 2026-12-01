@@ -48,10 +48,15 @@ class TestPeer {
 }
 
 async function startServer(t: TestContext, saveFile?: string) {
-  const processServer = spawn(process.execPath, ['--experimental-strip-types', 'src/server/index.ts'], {
-    env: { ...process.env, PORT: '0', MATCH_SAVE_FILE: saveFile ?? '' }, stdio: ['ignore', 'pipe', 'inherit']
+  // Node does not deliver process.kill('SIGTERM') as a catchable signal on
+  // Windows. Bridge an IPC stop request to the server's own SIGTERM handler so
+  // the test exercises the same graceful save path on every platform.
+  const processServer = spawn(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e',
+    "import './src/server/index.ts'; process.on('message', message => { if (message === 'stop') { process.emit('SIGTERM'); process.disconnect() } })"], {
+    env: { ...process.env, PORT: '0', MATCH_SAVE_FILE: saveFile ?? '' }, stdio: ['ignore', 'pipe', 'inherit', 'ipc']
   })
   t.after(() => processServer.kill())
+  assert.ok(processServer.stdout)
   const [line] = await once(processServer.stdout, 'data') as [Buffer]
   const port = line.toString().trim().split(' ').at(-1)
   assert.match(port ?? '', /^\d+$/)
@@ -68,7 +73,7 @@ async function startServer(t: TestContext, saveFile?: string) {
   }
   return Object.assign(connect, { stop: async () => {
     const stopped = once(processServer, 'exit')
-    processServer.kill('SIGTERM')
+    processServer.send('stop')
     await stopped
   } })
 }
