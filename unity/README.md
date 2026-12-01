@@ -26,6 +26,15 @@ node .\unity\scripts\serve-web.mjs
 
 Open [http://127.0.0.1:4174/](http://127.0.0.1:4174/) in a browser. Use the same origin when reloading a saved match. Click or tap a unit to select it, then use the HUD or click/tap the map to issue its order. Drag open land with the left mouse button or one finger to pan; pinch with two fingers to zoom on touch devices. The fixed portrait game UI scales to fit wider desktop and narrower mobile viewports. Gestures that start in the HUD do not pan the map, and a canceled touch does not issue an order.
 
+With the repository's Playwright dependencies and Chromium installed, smoke-test the running server from the repository root:
+
+```powershell
+node unity/scripts/check-web.mjs
+node unity/scripts/check-web.mjs --mobile
+```
+
+The harness checks Unity startup and WebAssembly loading. It saves console evidence and screenshots in `unity/Logs/ai018-web/`.
+
 ## Browser saves and recovery
 
 On WebGL players, Unity `PlayerPrefs` stores the serialized match in the browser's same-origin IndexedDB store. Each save preserves the prior JSON generation before writing the new current generation. Startup validates both generations; a valid prior generation can be restored if the current one is corrupt. If neither validates, the game keeps both values and asks the player to choose **NEW**; recovery archives the bad values before clearing the active keys. If archiving fails, the game does not overwrite the saved values. Save exceptions are surfaced in the in-game notice. Browser private mode, storage limits and browser data clearing can prevent persistence; keep the page on the same origin for a reload to resume.

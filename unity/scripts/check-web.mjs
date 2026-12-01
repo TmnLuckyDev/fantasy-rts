@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+// Check the browser loader. The playtest covers gameplay in the canvas.
+import { chromium, devices } from 'playwright';
+import fs from 'node:fs/promises';
+import { parseArgs } from 'node:util';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { mobile: { type: 'boolean' }, out: { type: 'string' } },
+});
+const url = positionals[0] ?? 'http://127.0.0.1:4174/';
+const mobile = values.mobile;
+const out = values.out ?? 'unity/Logs/ai018-web';
+await fs.mkdir(out, { recursive: true });
+
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext(mobile ? { ...devices['Pixel 7'] } : { viewport: { width: 1440, height: 900 } });
+const page = await context.newPage();
+const consoleErrors = [], pageErrors = [], failedRequests = [], wasm = [];
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push({ type: m.type(), text: m.text() }); });
+page.on('pageerror', e => pageErrors.push(String(e)));
+page.on('dialog', async dialog => {
+  pageErrors.push(dialog.message());
+  await dialog.dismiss();
+});
+page.on('requestfailed', r => failedRequests.push({ url: r.url(), error: r.failure()?.errorText ?? 'unknown' }));
+page.on('response', r => { if (r.url().includes('.wasm')) wasm.push({ url: r.url(), status: r.status(), contentType: r.headers()['content-type'] ?? '' }); });
+
+const started = Date.now();
+let navigationError = null;
+try {
+  await page.goto(url, { timeout: 30000 });
+  // The Unity template assigns the handler only after createUnityInstance resolves.
+  await page.waitForFunction(() => typeof document.querySelector('#unity-fullscreen-button')?.onclick === 'function', undefined, {
+    timeout: 45000,
+  });
+  await page.waitForTimeout(500);
+} catch (error) {
+  navigationError = String(error);
+}
+const canvases = await page.locator('canvas').count();
+await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'desktop'}-startup.png`, fullPage: true });
+const report = { url, profile: mobile ? 'Pixel 7 emulation' : 'desktop Chromium 1440x900', elapsedMs: Date.now() - started, canvases, wasm, consoleErrors, pageErrors, failedRequests, navigationError };
+const reportPath = `${out}/${mobile ? 'mobile' : 'desktop'}-startup.json`;
+await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
+await browser.close();
+const loadedWasm = wasm.some(r => r.status === 200 && r.contentType.startsWith('application/wasm'));
+const failed = navigationError || pageErrors.length || failedRequests.length || canvases === 0 || !loadedWasm ||
+  consoleErrors.some(message => message.type === 'error');
+console.log(`${report.profile}: ${failed ? 'FAIL' : 'PASS'} in ${report.elapsedMs} ms. Report: ${reportPath}`);
+if (failed) process.exitCode = 1;
