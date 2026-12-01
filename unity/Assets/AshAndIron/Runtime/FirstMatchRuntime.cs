@@ -131,7 +131,8 @@ namespace AshAndIron.Game
             }
             if(paused||state==null||state.outcome.Length>0)return;
             accumulator+=Mathf.Min(Time.deltaTime,.2f);
-            while(accumulator>=Step){accumulator-=Step;Tick();}
+            while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
+            if(paused)accumulator=0;
             RenderUnits();
         }
 
@@ -184,7 +185,7 @@ namespace AshAndIron.Game
             foreach(var b in state.buildings) if(b.hp>0&&b.order=="Build") b.work++;
             foreach(var b in state.buildings) if(b.hp>0&&b.queued>0&&b.order=="Ready") ProductionTick(b);
             CheckResult();
-            if(state.tick%20==0)Save();
+            if(state.tick%20==0||state.outcome.Length>0)Save();
         }
 
         void GatherTick(MatchUnit u)
