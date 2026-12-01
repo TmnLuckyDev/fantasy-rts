@@ -1,0 +1,26 @@
+# Unity-generated caches and per-user state
+/Library/
+/Logs/
+/Temp/
+/UserSettings/
+/obj/
+/.utmp/
+
+# Local build products; reproduce through SmokeBuild.BuildAndroidDevelopment.
+/Builds/
+/build/outputs/logs/
+
+# IDE-generated files
+/*.csproj
+/*.sln
+/*.suo
+/*.user
+/*.userprefs
+/.vsconfig
+/.idea/
+/.vs/
+
+# Crash and diagnostic output
+/sysinfo.txt
+/*.log
+/*.stacktrace

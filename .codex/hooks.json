@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/codex-team-usage.mjs --hook UserPromptSubmit",
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|exec_command|apply_patch|spawn_agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/codex-team-usage.mjs --hook PostToolUse",
+            "timeout": 8
+          }
+        ]
+      }
+    ]
+  }
+}

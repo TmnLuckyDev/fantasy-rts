@@ -121,6 +121,12 @@ The skirmish includes five combat unit types per faction, attack-move, A* naviga
 
 Upgrades and other maps are planned.
 
+## Team workflow
+
+The [Ash & Iron agent team](docs/team/README.md) includes an architect, reviewer, coder, playtester and marketing specialist. Search the [backlog](docs/team/backlog.md) by assignment ID for owners, status and evidence. Use the [checkpoint index](docs/team/checkpoint.md) to resume work.
+
+The [Unity project](unity/README.md) lives in `unity/`. The first playable match and its acceptance checks are tracked in [AI-004](docs/team/backlog.md#ai-004-first-unity-mobile-vertical-slice).
+
 ## Batch production and restart recovery
 
 Each tap on a unit adds one to its building’s training queue, pays its cost and reserves farm capacity. **Cancel last** removes the last unspawned unit and refunds its cost. If the building is destroyed, its reserved capacity is released and its gold is lost. Select an unfinished foundation to cancel it and recover the unbuilt fraction of its cost.
