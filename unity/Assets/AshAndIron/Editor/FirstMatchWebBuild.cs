@@ -1,0 +1,65 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+public static class FirstMatchWebBuild
+{
+    const string ScenePath = "Assets/Scenes/FirstMatch.unity";
+    const string OutputPath = "Builds/Web";
+
+    public static void BuildWeb()
+    {
+        var root = Directory.GetParent(Application.dataPath)?.FullName
+            ?? throw new InvalidOperationException("Could not resolve project root.");
+        if (!File.Exists(Path.Combine(root, ScenePath)))
+            throw new FileNotFoundException("Generate the first-match scene first.", ScenePath);
+        if (Array.Find(EditorBuildSettings.scenes, s => s.enabled && s.path == ScenePath) == null)
+            throw new InvalidOperationException("First-match scene is not enabled in build settings.");
+
+        ConfigurePlayer();
+        if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+            throw new InvalidOperationException("Could not switch the active build target to WebGL.");
+
+        var output = Path.GetFullPath(Path.Combine(root, OutputPath));
+        Directory.CreateDirectory(output);
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = output,
+            target = BuildTarget.WebGL,
+            options = BuildOptions.None
+        });
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new InvalidOperationException("First-match WebGL build failed: " + report.summary.result);
+        Debug.Log($"AI018_WEBGL_BUILD_SUCCEEDED path={OutputPath} bytes={report.summary.totalSize}");
+    }
+
+    static void ConfigurePlayer()
+    {
+        PlayerSettings.companyName = "Ash and Iron";
+        PlayerSettings.productName = "Ash & Iron";
+        PlayerSettings.bundleVersion = "0.1.0";
+        PlayerSettings.defaultWebScreenWidth = 420;
+        PlayerSettings.defaultWebScreenHeight = 740;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = false;
+        EditorUserBuildSettings.development = false;
+
+        var standard = Shader.Find("Standard")
+            ?? throw new InvalidOperationException("Unity Standard shader was not found in the editor.");
+        var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+        if (settings.Length == 0) throw new InvalidOperationException("Could not load GraphicsSettings.asset.");
+        var serialized = new SerializedObject(settings[0]);
+        var included = serialized.FindProperty("m_AlwaysIncludedShaders");
+        if (included == null || !included.isArray)
+            throw new InvalidOperationException("GraphicsSettings has no always-included shader list.");
+        for (var i = 0; i < included.arraySize; i++)
+            if (included.GetArrayElementAtIndex(i).objectReferenceValue == standard) return;
+        included.InsertArrayElementAtIndex(included.arraySize);
+        included.GetArrayElementAtIndex(included.arraySize - 1).objectReferenceValue = standard;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
+    }
+}

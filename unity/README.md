@@ -1,23 +1,35 @@
-# Ash & Iron Unity bootstrap
+# Ash & Iron Unity first match
 
-Open this directory with Unity `6000.6.5f1`.
+Open `unity/` with Unity `6000.6.5f1`. The first match is an offline Human-versus-Orc RTS slice in `Assets/Scenes/FirstMatch.unity`. The project remains independent of the Phaser/Capacitor application at the repository root.
 
-Install that editor with **Android Build Support**, including Unity's bundled Android SDK, NDK, and OpenJDK components. The command below assumes the repository root is the current PowerShell location and resolves the Unity project explicitly.
+## Build for the browser
 
-The versioned `Assets/Editor/SmokeBuild.cs` entry point prepares the portrait ARM64 Android settings and builds a development smoke APK to:
-
-`Builds/Android/AshAndIron-Smoke-Development.apk`
-
-From PowerShell:
+Install the Unity Web Build Support module for editor `6000.6.5f1`. From the repository root in PowerShell, run:
 
 ```powershell
 $unityProject = (Resolve-Path '.\unity').Path
+$unityEditor = 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe'
 New-Item -ItemType Directory -Force (Join-Path $unityProject 'Logs') | Out-Null
-& 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe' `
+& $unityEditor `
   -batchmode -nographics -quit `
   -projectPath $unityProject `
-  -executeMethod SmokeBuild.BuildAndroidDevelopment `
-  -logFile (Join-Path $unityProject 'Logs\smoke-build.log')
+  -executeMethod FirstMatchWebBuild.BuildWeb `
+  -logFile (Join-Path $unityProject 'Logs\web-build.log')
+if ($LASTEXITCODE -ne 0) { throw "Unity Web build failed with exit code $LASTEXITCODE" }
 ```
 
-`Builds/`, `Library/`, `Logs/`, `Temp/`, and per-user settings are intentionally ignored. The Phaser/Capacitor application remains at the repository root and is independent of this project.
+The build entry point verifies that `FirstMatch.unity` exists and is enabled, selects WebGL, configures a 420×740 portrait reference size, uses gzip compression without the decompression fallback, and writes the conventional `index.html` output to `unity/Builds/Web/`. Serve the build over HTTP; opening `index.html` as a local file does not work. The repository's local server sets `application/wasm` and `Content-Encoding: gzip` for compressed files:
+
+```powershell
+node .\unity\scripts\serve-web.mjs
+```
+
+Open [http://127.0.0.1:4174/](http://127.0.0.1:4174/) in a browser. Use the same origin when reloading a saved match. Click or tap a unit to select it, then use the HUD or click/tap the map to issue its order. Drag open land with the left mouse button or one finger to pan; pinch with two fingers to zoom on touch devices. The fixed portrait game UI scales to fit wider desktop and narrower mobile viewports. Gestures that start in the HUD do not pan the map, and a canceled touch does not issue an order.
+
+## Browser saves and recovery
+
+On WebGL players, Unity `PlayerPrefs` stores the serialized match in the browser's same-origin IndexedDB store. Each save preserves the prior JSON generation before writing the new current generation. Startup validates both generations; a valid prior generation can be restored if the current one is corrupt. If neither validates, the game keeps both values and asks the player to choose **NEW**; recovery archives the bad values before clearing the active keys. If archiving fails, the game does not overwrite the saved values. Save exceptions are surfaced in the in-game notice. Browser private mode, storage limits and browser data clearing can prevent persistence; keep the page on the same origin for a reload to resume.
+
+Native Android retains its file-backed current/previous save store. Build the first-match Android development APK with `FirstMatchBuild.BuildAndroidDevelopment`; the earlier bootstrap smoke APK uses `SmokeBuild.BuildAndroidDevelopment`.
+
+`Builds/`, `Library/`, `Logs/`, `Temp/`, and per-user settings are intentionally ignored by Git.

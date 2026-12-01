@@ -9,20 +9,65 @@ namespace AshAndIron.Game
 
     public static class MatchSaveStore
     {
+        const string WebCurrentKey = "AshAndIron.FirstMatch.Save.Current";
+        const string WebPreviousKey = "AshAndIron.FirstMatch.Save.Previous";
+
+        public static bool HasAny(string path)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { return PlayerPrefs.HasKey(WebCurrentKey) || PlayerPrefs.HasKey(WebPreviousKey); }
+            catch { return true; }
+#else
+            return File.Exists(path) || File.Exists(path + ".previous");
+#endif
+        }
+
         public static void Save(string path, MatchState state)
         {
             if (!IsValid(state)) throw new InvalidDataException("Refusing to persist an invalid match state.");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var current = PlayerPrefs.GetString(WebCurrentKey, "");
+            if (TryParse(current, out _)) PlayerPrefs.SetString(WebPreviousKey, current);
+            PlayerPrefs.SetString(WebCurrentKey, JsonUtility.ToJson(state));
+            PlayerPrefs.Save();
+#else
             var temp = path + ".tmp";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(temp, JsonUtility.ToJson(state));
             if (File.Exists(path)) File.Replace(temp, path, path + ".previous");
             else File.Move(temp, path);
+#endif
         }
 
         public static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result)
         {
             state = null;
             result = MatchSaveLoadResult.Invalid;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                var current = PlayerPrefs.GetString(WebCurrentKey, "");
+                if (TryParse(current, out state))
+                {
+                    result = MatchSaveLoadResult.Current;
+                    return true;
+                }
+
+                var previous = PlayerPrefs.GetString(WebPreviousKey, "");
+                if (!TryParse(previous, out var savedPrevious)) return false;
+                state = savedPrevious;
+                if (!string.IsNullOrEmpty(current)) ArchiveWebValue(current);
+                PlayerPrefs.SetString(WebCurrentKey, previous);
+                PlayerPrefs.Save();
+                result = MatchSaveLoadResult.PreviousRestored;
+                return true;
+            }
+            catch
+            {
+                result = MatchSaveLoadResult.PreviousReadOnly;
+                return state != null;
+            }
+#else
             if (TryRead(path, out state))
             {
                 result = MatchSaveLoadResult.Current;
@@ -43,6 +88,31 @@ namespace AshAndIron.Game
                 result = MatchSaveLoadResult.PreviousReadOnly;
             }
             return true;
+#endif
+        }
+
+        public static bool PreserveRecovery(string path)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                if (PlayerPrefs.HasKey(WebCurrentKey)) ArchiveWebValue(PlayerPrefs.GetString(WebCurrentKey));
+                if (PlayerPrefs.HasKey(WebPreviousKey)) ArchiveWebValue(PlayerPrefs.GetString(WebPreviousKey));
+                PlayerPrefs.DeleteKey(WebCurrentKey);
+                PlayerPrefs.DeleteKey(WebPreviousKey);
+                PlayerPrefs.Save();
+                return true;
+            }
+            catch { return false; }
+#else
+            try
+            {
+                PreserveFile(path);
+                PreserveFile(path + ".previous");
+                return true;
+            }
+            catch { return false; }
+#endif
         }
 
         public static bool IsValid(MatchState state)
@@ -80,6 +150,32 @@ namespace AshAndIron.Game
                 return true;
             }
             catch { return false; }
+        }
+
+        static bool TryParse(string json, out MatchState state)
+        {
+            state = null;
+            try
+            {
+                if (string.IsNullOrEmpty(json)) return false;
+                var candidate = JsonUtility.FromJson<MatchState>(json);
+                if (!IsValid(candidate)) return false;
+                state = candidate;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        static void ArchiveWebValue(string value)
+        {
+            var key = "AshAndIron.FirstMatch.Save.Invalid." + Guid.NewGuid().ToString("N");
+            PlayerPrefs.SetString(key, value);
+        }
+
+        static void PreserveFile(string path)
+        {
+            if (File.Exists(path))
+                File.Copy(path, path + ".invalid-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"), false);
         }
 
         static bool ValidEntity(MatchUnit entity, HashSet<int> ids)

@@ -38,8 +38,10 @@ namespace AshAndIron.Game
         bool saveRecoveryRequired;
         int selected = -1;
         Vector2 touchStart, lastTouch;
-        bool touchDragging;
-        string notice = "Tap a unit, then choose an order.";
+        bool touchDragging, touchStartedOnHud;
+        bool mouseDragging, mouseStartedOnHud;
+        Vector2 mouseStart, lastMouse;
+        string notice = "Select a unit. Drag open land to pan.";
         Camera gameCamera;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -54,10 +56,10 @@ namespace AshAndIron.Game
             Application.targetFrameRate=30;
             Screen.orientation=ScreenOrientation.Portrait;
             BuildWorld();
-            if (File.Exists(SavePath)||File.Exists(SavePath+".previous"))
+            if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice="Saved match ready. Tap Resume.";}
-                else {NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Both save copies are invalid. Tap NEW to preserve them and restart.";}
+                else {NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}
             }
             else NewMatch();
         }
@@ -68,7 +70,7 @@ namespace AshAndIron.Game
             if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
             gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0); gameCamera.backgroundColor=new Color(.13f,.16f,.15f);
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
-            var ground=GameObject.CreatePrimitive(PrimitiveType.Plane); ground.name="First Land · painted earth"; ground.transform.position=new Vector3(18,0,13);ground.transform.localScale=new Vector3(3.8f,1,2.8f);ground.GetComponent<Renderer>().sharedMaterial=Mat("earth",new Color(.43f,.34f,.23f));
+            var ground=GameObject.CreatePrimitive(PrimitiveType.Cube); ground.name="First Land · painted earth"; ground.transform.position=new Vector3(18,-.08f,13);ground.transform.localScale=new Vector3(38,.16f,28);ground.GetComponent<Renderer>().sharedMaterial=Mat("earth",new Color(.43f,.34f,.23f));
             for(int x=0;x<W;x++) for(int y=0;y<H;y++) if(x==0||y==0||x==W-1||y==H-1||((x==17||x==18)&&(y<11||y>14))) Tile(x,y,"ridge",new Color(.23f,.25f,.26f),1.25f);
             Tile(2,9,"gold",new Color(.82f,.62f,.16f),.65f); Tile(33,9,"gold",new Color(.82f,.62f,.16f),.65f);
             Tile(2,17,"wood",new Color(.20f,.39f,.21f),1.3f); Tile(33,17,"wood",new Color(.20f,.39f,.21f),1.3f);
@@ -97,15 +99,29 @@ namespace AshAndIron.Game
             if(Input.touchCount>0)
             {
                 var touch=Input.GetTouch(0);
-                if(touch.phase==TouchPhase.Began){touchStart=lastTouch=touch.position;touchDragging=false;}
+                if(touch.phase==TouchPhase.Began){touchStart=lastTouch=touch.position;touchDragging=false;touchStartedOnHud=IsHud(touch.position);}
                 else if(touch.phase==TouchPhase.Moved)
                 {
-                    if(!touchDragging&&Vector2.Distance(touch.position,touchStart)>24&&!IsHud(touchStart))touchDragging=true;
+                    if(!touchDragging&&!touchStartedOnHud&&Vector2.Distance(touch.position,touchStart)>24)touchDragging=true;
                     if(touchDragging){Pan(lastTouch-touch.position);lastTouch=touch.position;}
                 }
-                else if((touch.phase==TouchPhase.Ended||touch.phase==TouchPhase.Canceled)&&!touchDragging)TryWorldTap(touch.position);
+                else if(touch.phase==TouchPhase.Ended&&!touchDragging&&!touchStartedOnHud)TryWorldTap(touch.position);
             }
-            else if(Input.GetMouseButtonDown(0) && !IsHud(Input.mousePosition)) TryWorldTap(Input.mousePosition);
+            else
+            {
+                var mouse=(Vector2)Input.mousePosition;
+                if(Input.GetMouseButtonDown(0)){mouseStart=lastMouse=mouse;mouseDragging=false;mouseStartedOnHud=IsHud(mouse);}
+                if(Input.GetMouseButton(0)&&!mouseStartedOnHud)
+                {
+                    if(!mouseDragging&&Vector2.Distance(mouse,mouseStart)>14)mouseDragging=true;
+                    if(mouseDragging){Pan(lastMouse-mouse);lastMouse=mouse;}
+                }
+                if(Input.GetMouseButtonUp(0))
+                {
+                    if(!mouseDragging&&!mouseStartedOnHud)TryWorldTap(mouse);
+                    mouseDragging=false;
+                }
+            }
             if(Input.touchCount==2)
             {
                 var a=Input.GetTouch(0);var b=Input.GetTouch(1);
@@ -119,7 +135,8 @@ namespace AshAndIron.Game
             RenderUnits();
         }
 
-        bool IsHud(Vector2 p)=>p.y<Screen.height*.31f||p.y>Screen.height*.93f;
+        bool IsHud(Vector2 p)=>p.y<174f*HudScale||p.y>Screen.height-86f*HudScale;
+        float HudScale=>Mathf.Min(Screen.width/420f,Screen.height/740f);
         void TryWorldTap(Vector2 point)
         {
             if(paused||IsHud(point))return;
@@ -272,8 +289,8 @@ namespace AshAndIron.Game
         {if(File.Exists(path))File.Copy(path,path+".invalid-"+DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"),false);}
         bool PreserveRecoveryFiles()
         {
-            try{PreserveFile(SavePath);PreserveFile(SavePath+".previous");saveRecoveryRequired=false;return true;}
-            catch(Exception e){notice="Could not preserve invalid saves: "+e.Message;return false;}
+            if(MatchSaveStore.PreserveRecovery(SavePath)){saveRecoveryRequired=false;return true;}
+            notice="Could not preserve invalid saves. They have not been replaced.";return false;
         }
         void OnApplicationPause(bool value){if(value)Save();else if(!paused)accumulator=0;}
 
@@ -318,11 +335,11 @@ namespace AshAndIron.Game
 
         void OnGUI()
         {
-            float scale=Screen.width/420f;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));GUI.skin.label.fontSize=14;GUI.skin.button.fontSize=13;
-            float width=420,height=Screen.height/scale;var bar=new Rect(0,0,width,86);GUI.Box(bar,"");
+            float scale=HudScale;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));GUI.skin.label.fontSize=14;GUI.skin.button.fontSize=13;
+            float width=Screen.width/scale,height=Screen.height/scale;var bar=new Rect(0,0,width,86);GUI.Box(bar,"");
             int humanLimit=PopulationLimit(0);
             GUILayout.BeginArea(new Rect(10,6,width-20,bar.height-10));GUILayout.Label($"ASH & IRON    ◈ {state.bank[0]}    ▰ {state.bank[1]}    ◆ {state.bank[2]}    {state.used[0]+state.reserved[0]}/{humanLimit}");GUILayout.Label(notice);GUILayout.EndArea();
-            var panel=new Rect(0,height*.78f,width,height*.22f);GUI.Box(panel,"");GUILayout.BeginArea(new Rect(8,panel.y+8,width-16,panel.height-16));
+            var panel=new Rect(0,height-174,width,174);GUI.Box(panel,"");GUILayout.BeginArea(new Rect(8,panel.y+8,width-16,panel.height-16));
             GUILayout.BeginHorizontal();if(Button("GOLD",68))Issue("Gather",0,1,0);if(Button("WOOD",68))Issue("Gather",1,1,0);if(Button("STONE",68))Issue("Gather",2,1,0);if(Button("MOVE",68)){notice="Tap a walkable destination.";}if(Button("ATTACK",68)){notice="Tap an enemy unit or the Orc Hall.";}GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();if(Button("BARRACKS",112))BuildHuman();if(Button("FARM",78))BuildFarm();if(Button("TRAIN FOOTMAN",128))TrainHuman();GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();if(Button(paused?"RESUME":"PAUSE",104)){paused=!paused;accumulator=0;Save();}if(Button("SAVE",82))Save();if(Button("NEW",76)){NewMatch();}GUILayout.EndHorizontal();GUILayout.EndArea();
