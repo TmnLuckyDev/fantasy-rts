@@ -12,8 +12,9 @@ public static class FirstMatchFixtureVerifier
         VerifyRecruitmentAndRejections();
         VerifyQueueCancellationAndCapacity();
         VerifyQueueBatchEquivalence();
+        VerifyScoutingVisibility();
         VerifySaveResumeAndRecovery();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 queue_batch=1 capacity=1 farm=1 save_resume=1 recovery=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 save_resume=1 recovery=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -210,6 +211,25 @@ public static class FirstMatchFixtureVerifier
             True(restored==null, "invalid generations do not silently create a fresh state");
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    private static void VerifyScoutingVisibility()
+    {
+        var cells = AshAndIron.Game.Rules.FirstMatchVisibility.Ensure(null);
+        var scout = new AshAndIron.Game.MatchUnit { id=5, team=0, kind="Footman", hp=96, x=14, y=13, order="Idle" };
+        var hq = new AshAndIron.Game.MatchUnit { id=7, team=1, kind="Great Hall", hp=1500, x=23, y=13, order="Idle" };
+        var units = new System.Collections.Generic.List<AshAndIron.Game.MatchUnit> { scout, hq };
+        AshAndIron.Game.Rules.FirstMatchVisibility.Recompute(cells,0,units,System.Array.Empty<AshAndIron.Game.MatchUnit>());
+        Equal(0,AshAndIron.Game.Rules.FirstMatchVisibility.At(cells,23,13),"enemy HQ starts unexplored");
+        False(AshAndIron.Game.Rules.FirstMatchVisibility.CanTarget(scout,hq,cells),"unexplored target rejected");
+        scout.x=20;
+        AshAndIron.Game.Rules.FirstMatchVisibility.Recompute(cells,0,units,System.Array.Empty<AshAndIron.Game.MatchUnit>());
+        Equal(2,AshAndIron.Game.Rules.FirstMatchVisibility.At(cells,23,13),"scout reveals enemy HQ");
+        True(AshAndIron.Game.Rules.FirstMatchVisibility.CanTarget(scout,hq,cells),"visible target accepted");
+        scout.x=14;
+        AshAndIron.Game.Rules.FirstMatchVisibility.Recompute(cells,0,units,System.Array.Empty<AshAndIron.Game.MatchUnit>());
+        Equal(1,AshAndIron.Game.Rules.FirstMatchVisibility.At(cells,23,13),"revealed HQ cell remains explored");
+        False(AshAndIron.Game.Rules.FirstMatchVisibility.CanTarget(scout,hq,cells),"explored hidden target rejected");
     }
 
     private static FirstMatchEconomy GatheredMatch()

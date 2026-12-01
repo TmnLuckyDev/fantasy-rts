@@ -31,3 +31,12 @@ This is a small playable slice, not full AI-009 parity. Movement uses a simplifi
 - **Commit:** Opening economy milestone is `aa5f25a`; the playable slice is committed separately after the final verification.
 - **Quota at latest milestone:** 21% primary, 24% secondary; wrap threshold 90%.
 - **Exact next action:** Install this APK on the baseline Pixel 3 when available, record the AI-005 touch and lifecycle cases, and address the remaining AI-009 parity gaps before marking AI-004 Done.
+
+## 2026-12-01 scouting checkpoint
+
+- **Status:** In Progress. The bounded AI-021 scouting correction is implemented in the same frozen Web candidate as AI-013; group control and armor remain scoped follow-ups.
+- **Changes:** `FirstMatchVisibility` owns pure `0 unexplored / 1 explored / 2 visible` state for `first-land`. Living Human units and completed/present structures reveal cells, visible cells demote to explored when sight leaves, explored state persists in `MatchState`, hidden enemy views are removed, and direct attacks against hidden enemy identities are rejected before the selected unit mutates. The runtime recomputes missing visibility for older revision-1 saves.
+- **Checks:** Unity 6000.6.5f1 batch fixture passed with `scouting=1 hidden_target=1` alongside all prior opening, queue, capacity, save/resume and corrupt-save recovery markers. The local Web build succeeded and desktop Chromium plus Pixel 7 emulation loaded WebAssembly without page or request errors.
+- **Frozen artifact:** `unity/Builds/Web/`; `Web.wasm.gz` SHA-256 `755706DF67E0E4840317AD386B933073BEF7F7D55344189E6FCFB511F6DF5B1B`, `Web.data.gz` SHA-256 `AAC54AD3ABC8F7CAEA66C2A6D4ED4FF5AFC7C102136E5348B27520EF837BFC33`. Running capture: ignored local evidence `unity/Logs/ai004-art-candidate/mobile-running.png` at the Pixel 7 emulation viewport (412x839), 420x740 Unity reference canvas.
+- **Remaining:** Same-build expert/playtester assessment, full played reveal/retreat/reload sequence, Android device checks, group control, armor and broader simulation separation.
+- **Exact next action:** Run the AI-021 scouting scenario against this frozen candidate, including reveal, retreat, hidden-HQ attack rejection and reload, without rebuilding it.

@@ -49,17 +49,28 @@ public static class FirstMatchWebBuild
 
         var standard = Shader.Find("Standard")
             ?? throw new InvalidOperationException("Unity Standard shader was not found in the editor.");
+        var sprite = Shader.Find("Sprites/Default")
+            ?? throw new InvalidOperationException("Unity sprite shader was not found in the editor.");
+        var transparent = Shader.Find("Unlit/Transparent")
+            ?? throw new InvalidOperationException("Unity transparent shader was not found in the editor.");
         var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
         if (settings.Length == 0) throw new InvalidOperationException("Could not load GraphicsSettings.asset.");
         var serialized = new SerializedObject(settings[0]);
         var included = serialized.FindProperty("m_AlwaysIncludedShaders");
         if (included == null || !included.isArray)
             throw new InvalidOperationException("GraphicsSettings has no always-included shader list.");
-        for (var i = 0; i < included.arraySize; i++)
-            if (included.GetArrayElementAtIndex(i).objectReferenceValue == standard) return;
-        included.InsertArrayElementAtIndex(included.arraySize);
-        included.GetArrayElementAtIndex(included.arraySize - 1).objectReferenceValue = standard;
+        Include(included, standard);
+        Include(included, sprite);
+        Include(included, transparent);
         serialized.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
+    }
+
+    static void Include(SerializedProperty included, Shader shader)
+    {
+        for (var i = 0; i < included.arraySize; i++)
+            if (included.GetArrayElementAtIndex(i).objectReferenceValue == shader) return;
+        included.InsertArrayElementAtIndex(included.arraySize);
+        included.GetArrayElementAtIndex(included.arraySize - 1).objectReferenceValue = shader;
     }
 }

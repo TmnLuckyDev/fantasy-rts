@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public sealed class AshAndIronPresentation
+    {
+        const string ArtRoot = "AshAndIron/ReferenceArt/";
+        readonly Dictionary<string, Material> materials;
+        readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        readonly Camera camera;
+        Texture2D fogTexture;
+        GameObject fogPlane;
+        GameObject orderMarker;
+        float orderMarkerUntil;
+
+        public AshAndIronPresentation(Camera camera, Dictionary<string, Material> materials)
+        {
+            this.camera = camera;
+            this.materials = materials;
+        }
+
+        public void BuildWorld()
+        {
+            var meadow = Resources.Load<Texture2D>(ArtRoot + "meadow");
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.name = "First Land · textured meadow";
+            ground.transform.position = new Vector3(17.5f, -.08f, 12.5f);
+            ground.transform.localScale = new Vector3(36, .16f, 26);
+            var groundMaterial = Mat("meadow ground", new Color(.78f, .9f, .72f));
+            groundMaterial.mainTexture = meadow;
+            groundMaterial.mainTextureScale = new Vector2(4.5f, 3.25f);
+            ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
+
+            for (var x = 0; x < FirstMatchVisibility.Width; x += 2)
+            {
+                Prop("rock-" + ((x / 2) % 3), x, 0, 1.15f);
+                Prop("rock-" + ((x / 2 + 1) % 3), x, FirstMatchVisibility.Height - 1, 1.15f);
+            }
+            for (var y = 2; y < FirstMatchVisibility.Height - 1; y += 2)
+            {
+                Prop("rock-" + ((y / 2) % 3), 0, y, 1.15f);
+                Prop("rock-" + ((y / 2 + 1) % 3), FirstMatchVisibility.Width - 1, y, 1.15f);
+            }
+            for (var y = 1; y < FirstMatchVisibility.Height - 1; y += 2)
+            {
+                if (y >= 11 && y <= 14) continue;
+                Prop("rock-" + (y % 3), 17, y, 1.05f);
+                Prop("rock-" + ((y + 1) % 3), 18, y, 1.05f);
+            }
+
+            Prop("mine-0", 2, 9, 1.7f);
+            Prop("mine-0", 33, 9, 1.7f);
+            Prop("quarry-0", 9, 18, 1.55f);
+            Prop("quarry-0", 26, 18, 1.55f);
+            for (var i = 0; i < 3; i++)
+            {
+                Prop("forest-" + i, 1.3f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
+                Prop("forest-" + i, 32.2f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
+            }
+            BuildFog();
+        }
+
+        public GameObject MakeEntity(MatchUnit entity)
+        {
+            var root = new GameObject(entity.kind + " #" + entity.id);
+            var art = new GameObject("painted sprite");
+            art.transform.SetParent(root.transform, false);
+            art.transform.rotation = camera.transform.rotation;
+            var renderer = art.AddComponent<SpriteRenderer>();
+            renderer.sprite = SpriteFor(entity);
+            renderer.sortingOrder = entity.kind.Contains("Hall") ? 5 : entity.kind.Contains("Barracks") || entity.kind == "Farm" ? 6 : 10;
+            var scale = IsStructure(entity) ? (entity.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
+            art.transform.localScale = Vector3.one * scale;
+            art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
+
+            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "selection ring";
+            ring.transform.SetParent(root.transform, false);
+            ring.transform.localPosition = new Vector3(0, .02f, 0);
+            ring.transform.localScale = Vector3.one * (IsStructure(entity) ? 1.45f : .72f);
+            ring.transform.localScale = new Vector3(ring.transform.localScale.x, .025f, ring.transform.localScale.z);
+            ring.GetComponent<Renderer>().sharedMaterial = Mat("selection idle", new Color(.14f, .22f, .17f));
+            UnityEngine.Object.Destroy(ring.GetComponent<Collider>());
+            return root;
+        }
+
+        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible)
+        {
+            view.SetActive(visible);
+            if (!visible) return;
+            view.transform.position = new Vector3(entity.x, .18f, entity.y);
+            var art = view.transform.Find("painted sprite");
+            if (art != null)
+            {
+                art.rotation = camera.transform.rotation;
+                var renderer = art.GetComponent<SpriteRenderer>();
+                var next = SpriteFor(entity);
+                if (next != null) renderer.sprite = next;
+                renderer.color = entity.order == "Building" ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f))) : Color.white;
+            }
+            var ring = view.transform.Find("selection ring");
+            if (ring != null)
+            {
+                ring.gameObject.SetActive(selected);
+                if (selected) ring.GetComponent<Renderer>().material.color = new Color(.96f, .72f, .22f);
+            }
+        }
+
+        public void UpdateFog(int[] visibility)
+        {
+            if (fogTexture == null || visibility == null) return;
+            for (var y = 0; y < FirstMatchVisibility.Height; y++)
+            for (var x = 0; x < FirstMatchVisibility.Width; x++)
+            {
+                var state = FirstMatchVisibility.At(visibility, x, y);
+                fogTexture.SetPixel(x, y, state == 2 ? new Color(0, 0, 0, 0) : state == 1 ? new Color(.035f, .08f, .075f, .52f) : new Color(.015f, .035f, .04f, .92f));
+            }
+            fogTexture.Apply(false, false);
+        }
+
+        public void ShowOrder(int x, int y, bool attack)
+        {
+            if (orderMarker == null)
+            {
+                orderMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                orderMarker.name = "command acknowledgement";
+                orderMarker.transform.localScale = new Vector3(.65f, .025f, .65f);
+                UnityEngine.Object.Destroy(orderMarker.GetComponent<Collider>());
+            }
+            orderMarker.GetComponent<Renderer>().sharedMaterial = Mat(attack ? "attack marker" : "move marker", attack ? new Color(.86f, .22f, .12f) : new Color(.95f, .72f, .22f));
+            orderMarker.transform.position = new Vector3(x, .18f, y);
+            orderMarker.SetActive(true);
+            orderMarkerUntil = Time.unscaledTime + .65f;
+        }
+
+        public void UpdateTransient()
+        {
+            if (orderMarker != null && orderMarker.activeSelf && Time.unscaledTime >= orderMarkerUntil) orderMarker.SetActive(false);
+        }
+
+        public Texture Portrait(MatchUnit selected)
+        {
+            if (selected == null) return null;
+            var sprite = SpriteFor(selected);
+            return sprite == null ? null : sprite.texture;
+        }
+
+        Sprite SpriteFor(MatchUnit entity)
+        {
+            string key;
+            if (entity.kind == "Town Hall") key = "human-headquarters-0";
+            else if (entity.kind == "Great Hall") key = "orc-headquarters-0";
+            else if (entity.kind.Contains("Barracks")) key = (entity.team == 0 ? "human" : "orc") + "-barracks-0";
+            else if (entity.kind == "Farm") key = (entity.team == 0 ? "human" : "orc") + "-farm-0";
+            else if (entity.kind == "Peasant") key = "human-worker-" + ((entity.movement / 4) % 2);
+            else if (entity.kind == "Peon") key = "orc-worker-" + ((entity.movement / 4) % 2);
+            else key = (entity.team == 0 ? "human" : "orc") + "-blade-" + ((entity.cooldown > 7 || entity.movement > 4) ? 1 : 0);
+            if (!sprites.TryGetValue(key, out var sprite)) sprites[key] = sprite = Resources.Load<Sprite>(ArtRoot + key);
+            return sprite;
+        }
+
+        void Prop(string key, float x, float y, float scale)
+        {
+            var prop = new GameObject(key + " landmark");
+            prop.transform.position = new Vector3(x, .12f, y);
+            prop.transform.rotation = camera.transform.rotation;
+            prop.transform.localScale = Vector3.one * scale;
+            var renderer = prop.AddComponent<SpriteRenderer>();
+            if (!sprites.TryGetValue(key, out var sprite)) sprites[key] = sprite = Resources.Load<Sprite>(ArtRoot + key);
+            renderer.sprite = sprite;
+            renderer.sortingOrder = 3;
+        }
+
+        void BuildFog()
+        {
+            fogTexture = new Texture2D(FirstMatchVisibility.Width, FirstMatchVisibility.Height, TextureFormat.RGBA32, false);
+            fogTexture.name = "first-land three-state fog";
+            fogTexture.filterMode = FilterMode.Point;
+            fogTexture.wrapMode = TextureWrapMode.Clamp;
+            fogPlane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            fogPlane.name = "exploration fog";
+            fogPlane.transform.position = new Vector3(17.5f, .13f, 12.5f);
+            fogPlane.transform.rotation = Quaternion.Euler(90, 0, 0);
+            fogPlane.transform.localScale = new Vector3(36, 26, 1);
+            UnityEngine.Object.Destroy(fogPlane.GetComponent<Collider>());
+            var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
+            var material = new Material(shader) { name = "Ash & Iron exploration fog", mainTexture = fogTexture };
+            material.renderQueue = 3000;
+            fogPlane.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        Material Mat(string key, Color color)
+        {
+            if (!materials.TryGetValue(key, out var material))
+            {
+                material = new Material(Shader.Find("Standard")) { name = "Ash & Iron " + key, color = color };
+                material.SetFloat("_Glossiness", .08f);
+                materials.Add(key, material);
+            }
+            return material;
+        }
+
+        static bool IsStructure(MatchUnit entity)
+        {
+            return entity.kind.Contains("Hall") || entity.kind.Contains("Barracks") || entity.kind == "Farm";
+        }
+    }
+}

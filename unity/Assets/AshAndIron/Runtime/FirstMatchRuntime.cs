@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using AshAndIron.Game.Rules;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -20,6 +21,7 @@ namespace AshAndIron.Game
         public int[] bank = {45,55,20,75,55,20};
         public int[] used = {5,4};
         public int[] reserved = {0,0};
+        public int[] humanVisibility = new int[FirstMatchVisibility.CellCount];
         public string outcome = "";
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
@@ -43,6 +45,8 @@ namespace AshAndIron.Game
         Vector2 mouseStart, lastMouse;
         string notice = "Select a unit. Drag open land to pan.";
         Camera gameCamera;
+        AshAndIronPresentation presentation;
+        GUIStyle panelStyle, buttonStyle, titleStyle, noticeStyle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartMatchRuntime()
@@ -70,11 +74,8 @@ namespace AshAndIron.Game
             if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
             gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0); gameCamera.backgroundColor=new Color(.13f,.16f,.15f);
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
-            var ground=GameObject.CreatePrimitive(PrimitiveType.Cube); ground.name="First Land · painted earth"; ground.transform.position=new Vector3(18,-.08f,13);ground.transform.localScale=new Vector3(38,.16f,28);ground.GetComponent<Renderer>().sharedMaterial=Mat("earth",new Color(.43f,.34f,.23f));
-            for(int x=0;x<W;x++) for(int y=0;y<H;y++) if(x==0||y==0||x==W-1||y==H-1||((x==17||x==18)&&(y<11||y>14))) Tile(x,y,"ridge",new Color(.23f,.25f,.26f),1.25f);
-            Tile(2,9,"gold",new Color(.82f,.62f,.16f),.65f); Tile(33,9,"gold",new Color(.82f,.62f,.16f),.65f);
-            Tile(2,17,"wood",new Color(.20f,.39f,.21f),1.3f); Tile(33,17,"wood",new Color(.20f,.39f,.21f),1.3f);
-            Tile(9,18,"stone",new Color(.50f,.53f,.52f),.8f); Tile(26,18,"stone",new Color(.50f,.53f,.52f),.8f);
+            presentation=new AshAndIronPresentation(gameCamera,materials);
+            presentation.BuildWorld();
         }
 
         void NewMatch()
@@ -88,6 +89,8 @@ namespace AshAndIron.Game
             state=new MatchState(); state.units.Clear(); state.buildings.Clear();
             Add(1,0,"Town Hall",5,13,1500); Add(2,0,"Peasant",4,10,55); Add(3,0,"Peasant",4,16,55); Add(4,0,"Peasant",7,15,55); Add(5,0,"Footman",8,12,96); Add(6,0,"Footman",8,14,96);
             Add(7,1,"Great Hall",30,13,1500); Add(8,1,"Peon",31,10,55); Add(9,1,"Peon",31,16,55); Add(10,1,"Peon",28,15,55); Add(11,1,"Grunt",27,12,94);
+            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
+            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             selected=-1;
         }
 
@@ -129,11 +132,11 @@ namespace AshAndIron.Game
                 float prior=Vector2.Distance(a.position-a.deltaPosition,b.position-b.deltaPosition);
                 if(prior>1)gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*prior/current,6f,19f);
             }
+            if(state!=null){RenderUnits();presentation?.UpdateTransient();}
             if(paused||state==null||state.outcome.Length>0)return;
             accumulator+=Mathf.Min(Time.deltaTime,.2f);
             while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
             if(paused)accumulator=0;
-            RenderUnits();
         }
 
         bool IsHud(Vector2 p)=>p.y<174f*HudScale||p.y>Screen.height-86f*HudScale;
@@ -144,7 +147,7 @@ namespace AshAndIron.Game
             var ray=gameCamera.ScreenPointToRay(point); if(!Physics.Raycast(ray,out var hit,100))return;
             int x=Mathf.RoundToInt(hit.point.x), y=Mathf.RoundToInt(hit.point.z);
             MatchUnit nearest=null;float d=1.6f;
-            foreach(var u in state.units){float n=Vector2.Distance(new Vector2(u.x,u.y),new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;float n=Vector2.Distance(new Vector2(u.x,u.y),new Vector2(x,y));if(n<d){nearest=u;d=n;}}
             if(nearest!=null){if(nearest.team==0){selected=nearest.id;notice=nearest.kind+" #"+nearest.id+" selected.";}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}}
             else if(selected>0)Issue("Move",x,y,0);
         }
@@ -163,7 +166,9 @@ namespace AshAndIron.Game
                 if(order=="Attack"&&!IsCombat(u)){notice="Only Footmen and Grunts can attack.";return;}
                 var enemy=state.units.Find(e=>e.id==target&&e.team!=u.team);
                 if(order=="Attack"&&(enemy==null||(!IsCombat(enemy)&&enemy.kind!="Town Hall"&&enemy.kind!="Great Hall"))){notice="That target cannot be attacked.";return;}
+                if(order=="Attack"&&!FirstMatchVisibility.CanTarget(u,enemy,state.humanVisibility)){notice="Target is hidden by fog. Scout it again.";return;}
                 x=Mathf.Clamp(x,1,34);y=Mathf.Clamp(y,1,24);u.order=order;u.targetX=x;u.targetY=y;u.work=target;notice=order+" order accepted.";
+                presentation?.ShowOrder(x,y,order=="Attack");
             }
             Save();
         }
@@ -184,6 +189,8 @@ namespace AshAndIron.Game
             state.units.RemoveAll(u=>u.hp<=0);
             foreach(var b in state.buildings) if(b.hp>0&&b.order=="Build") b.work++;
             foreach(var b in state.buildings) if(b.hp>0&&b.queued>0&&b.order=="Ready") ProductionTick(b);
+            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
+            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             CheckResult();
             if(state.tick%20==0||state.outcome.Length>0)Save();
         }
@@ -282,6 +289,8 @@ namespace AshAndIron.Game
         bool LoadSave()
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
+            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
+            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
             else if(result==MatchSaveLoadResult.PreviousRestored)notice="Restored previous save. Invalid current copy retained.";
             return true;
@@ -297,8 +306,9 @@ namespace AshAndIron.Game
 
         void RenderUnits()
         {
-            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=MakeUnit(u);views[u.id]=obj;}obj.transform.position=new Vector3(u.x,.28f,u.y);UpdateSelectionRing(obj,u.id==selected);}
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=MakeUnit(b);views[b.id]=obj;}obj.transform.position=new Vector3(b.x,.2f,b.y);}
+            presentation?.UpdateFog(state.humanVisibility);
+            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}presentation.UpdateEntity(obj,u,u.id==selected,u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==selected,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);}
         }
         GameObject MakeUnit(MatchUnit u)
@@ -336,18 +346,29 @@ namespace AshAndIron.Game
 
         void OnGUI()
         {
+            if(state==null)return;
+            EnsureHudStyles();
             float scale=HudScale;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));GUI.skin.label.fontSize=14;GUI.skin.button.fontSize=13;
-            float width=Screen.width/scale,height=Screen.height/scale;var bar=new Rect(0,0,width,86);GUI.Box(bar,"");
+            float width=Screen.width/scale,height=Screen.height/scale;var bar=new Rect(0,0,width,86);GUI.Box(bar,"",panelStyle);
             int humanLimit=PopulationLimit(0);
             GUILayout.BeginArea(new Rect(10,6,width-20,bar.height-10));GUILayout.Label($"ASH & IRON    ◈ {state.bank[0]}    ▰ {state.bank[1]}    ◆ {state.bank[2]}    {state.used[0]+state.reserved[0]}/{humanLimit}");GUILayout.Label(notice);GUILayout.EndArea();
-            var panel=new Rect(0,height-174,width,174);GUI.Box(panel,"");GUILayout.BeginArea(new Rect(8,panel.y+8,width-16,panel.height-16));
+            var panel=new Rect(0,height-174,width,174);GUI.Box(panel,"",panelStyle);GUILayout.BeginArea(new Rect(8,panel.y+8,width-16,panel.height-16));
             GUILayout.BeginHorizontal();if(Button("GOLD",68))Issue("Gather",0,1,0);if(Button("WOOD",68))Issue("Gather",1,1,0);if(Button("STONE",68))Issue("Gather",2,1,0);if(Button("MOVE",68)){notice="Tap a walkable destination.";}if(Button("ATTACK",68)){notice="Tap an enemy unit or the Orc Hall.";}GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();if(Button("BARRACKS",112))BuildHuman();if(Button("FARM",78))BuildFarm();if(Button("TRAIN FOOTMAN",128))TrainHuman();GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();if(Button(paused?"RESUME":"PAUSE",104)){paused=!paused;accumulator=0;Save();}if(Button("SAVE",82))Save();if(Button("NEW",76)){NewMatch();}GUILayout.EndHorizontal();GUILayout.EndArea();
             if(state.outcome.Length>0)GUI.Box(new Rect(20,height*.42f,width-40,100),state.outcome+"  ·  HQ destroyed");
             GUI.matrix=Matrix4x4.identity;
         }
-        bool Button(string text,int width)=>GUILayout.Button(text,GUILayout.Width(width),GUILayout.Height(42));
+        bool Button(string text,int width)=>GUILayout.Button(text,buttonStyle,GUILayout.Width(width),GUILayout.Height(42));
+        void EnsureHudStyles()
+        {
+            if(panelStyle!=null)return;
+            panelStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.07f,.13f,.14f,.97f)),textColor=new Color(.94f,.78f,.48f)},fontSize=22,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3)};
+            buttonStyle=new GUIStyle(GUI.skin.button){normal={background=Solid(new Color(.12f,.21f,.22f,1)),textColor=new Color(.96f,.86f,.68f)},hover={background=Solid(new Color(.19f,.31f,.31f,1)),textColor=Color.white},active={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white},fontSize=12,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3)};
+            titleStyle=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold,normal={textColor=new Color(.94f,.74f,.42f)}};
+            noticeStyle=new GUIStyle(GUI.skin.label){fontSize=13,normal={textColor=new Color(.88f,.92f,.86f)},wordWrap=true};
+        }
+        static Texture2D Solid(Color color){var texture=new Texture2D(1,1);texture.SetPixel(0,0,color);texture.Apply();return texture;}
         void BuildHuman(){if(paused){notice="Resume before building.";return;}if(state.bank[1]<90||state.bank[2]<45||state.buildings.Exists(b=>b.team==0&&b.kind=="Barracks")){notice="Need 90 wood, 45 stone and no existing Barracks.";return;}state.bank[1]-=90;state.bank[2]-=45;var b=new MatchUnit{id=state.nextId++,team=0,kind="Barracks",x=9,y=9,hp=110,order="Building"};state.buildings.Add(b);var w=Find(2);if(w!=null){w.order="Build";w.work=b.id;}Save();}
         void BuildFarm(){if(paused){notice="Resume before building.";return;}if(state.buildings.Exists(b=>b.team==0&&b.kind=="Farm")){notice="A Farm already exists.";return;}if(state.bank[1]<70||state.bank[2]<20){notice="Farm needs 70 wood and 20 stone.";return;}state.bank[1]-=70;state.bank[2]-=20;var b=new MatchUnit{id=state.nextId++,team=0,kind="Farm",x=9,y=16,hp=110,order="Building"};state.buildings.Add(b);var w=Find(3);if(w!=null){w.order="Build";w.work=b.id;}Save();}
         int PopulationLimit(int team){int cap=10;foreach(var b in state.buildings)if(b.team==team&&b.kind=="Farm"&&b.order=="Ready")cap+=10;return cap;}
