@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using AshAndIron.Game.Rules;
 using UnityEngine;
 
@@ -9,7 +10,10 @@ public static class FirstMatchFixtureVerifier
         VerifyStartAndDelivery();
         VerifyConstructionPauseResumeAndCancel();
         VerifyRecruitmentAndRejections();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1");
+        VerifyQueueCancellationAndCapacity();
+        VerifyQueueBatchEquivalence();
+        VerifySaveResumeAndRecovery();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 queue_batch=1 capacity=1 farm=1 save_resume=1 recovery=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -88,6 +92,124 @@ public static class FirstMatchFixtureVerifier
         Equal(75, cancellation.HumanBank.Gold, "full recruit refund");
         Equal(0, cancellation.PopulationReserved, "cancel releases reservation");
         Equal(0, cancellation.SpawnedFootmen.Count, "cancel creates no unit");
+    }
+
+    private static void VerifyQueueCancellationAndCapacity()
+    {
+        var queued = CompletedBarracksMatch(out var barracks);
+        for (int i = 0; i < 3; i++)
+        {
+            True(queued.Collect(2, ResourceKind.Gold), "additional gold collect " + i);
+            True(queued.Deliver(2), "additional gold deliver " + i);
+        }
+        True(queued.TryRecruitFootman(barracks.Id), "queue head recruit");
+        True(queued.TryRecruitFootman(barracks.Id), "queue tail recruit");
+        queued.AdvanceRecruitment(barracks.Id, 40);
+        True(queued.CancelLastRecruit(barracks.Id), "cancel newest queued recruit");
+        Equal(40, barracks.RecruitmentWorkTicks, "cancel newest preserves head progress");
+        Equal(1, queued.PopulationReserved, "cancel newest releases one reservation");
+        queued.AdvanceRecruitment(barracks.Id, 54);
+        Equal(0, queued.SpawnedFootmen.Count, "preserved head still needs 1 tick");
+        queued.AdvanceRecruitment(barracks.Id, 1);
+        Equal(1, queued.SpawnedFootmen.Count, "preserved head completes on original tick");
+
+        var batched = CompletedBarracksMatch(out var batchedBarracks);
+        for (int i = 0; i < 3; i++)
+        {
+            True(batched.Collect(2, ResourceKind.Gold), "batched gold collect " + i);
+            True(batched.Deliver(2), "batched gold deliver " + i);
+        }
+        True(batched.TryRecruitFootman(batchedBarracks.Id), "batched queue first recruit");
+        True(batched.TryRecruitFootman(batchedBarracks.Id), "batched queue second recruit");
+        batched.AdvanceRecruitment(batchedBarracks.Id, 190);
+        Equal(2, batched.SpawnedFootmen.Count, "batched ticks carry into next queued recruit");
+
+        var capped = new FirstMatchEconomy(10);
+        True(capped.Collect(2, ResourceKind.Gold) && capped.Deliver(2), "capacity gold");
+        True(capped.Collect(3, ResourceKind.Wood) && capped.Deliver(3), "capacity wood");
+        True(capped.Collect(4, ResourceKind.Stone) && capped.Deliver(4), "capacity stone");
+        True(capped.TryStartBarracks(2, out var cappedBarracks), "capacity fixture barracks");
+        capped.AdvanceConstruction(cappedBarracks.Id, FirstMatchEconomy.BarracksBuildTicks);
+        False(capped.TryRecruitFootman(cappedBarracks.Id), "full population rejects recruitment");
+        True(capped.Collect(2, ResourceKind.Gold) && capped.Deliver(2), "farm fixture gold");
+        True(capped.Collect(3, ResourceKind.Wood) && capped.Deliver(3), "farm fixture wood 1");
+        True(capped.Collect(3, ResourceKind.Wood) && capped.Deliver(3), "farm fixture wood 2");
+        True(capped.Collect(4, ResourceKind.Stone) && capped.Deliver(4), "farm fixture stone");
+        True(capped.TryStartFarm(3, out var farm), "farm starts");
+        capped.AdvanceConstruction(farm.Id, FirstMatchEconomy.FarmBuildTicks);
+        Equal(20, capped.PopulationLimit, "completed farm raises cap");
+        True(capped.TryRecruitFootman(cappedBarracks.Id), "farm capacity enables recruit");
+    }
+
+    private static void VerifyQueueBatchEquivalence()
+    {
+        var batched = QueueTwoFundedFootmen(out var batchBuilding);
+        var stepped = QueueTwoFundedFootmen(out var stepBuilding);
+        batched.AdvanceRecruitment(batchBuilding.Id, 190);
+        for (int i = 0; i < 190; i++) stepped.AdvanceRecruitment(stepBuilding.Id, 1);
+        Equal(stepped.SpawnedFootmen.Count, batched.SpawnedFootmen.Count, "batch spawn equivalence");
+        Equal(stepped.PopulationUsed, batched.PopulationUsed, "batch used capacity equivalence");
+        Equal(stepped.PopulationReserved, batched.PopulationReserved, "batch reservations equivalence");
+        Equal(stepBuilding.QueuedRecruitmentCount, batchBuilding.QueuedRecruitmentCount, "batch queue equivalence");
+        Equal(stepBuilding.RecruitmentWorkTicks, batchBuilding.RecruitmentWorkTicks, "batch head progress equivalence");
+    }
+
+    private static FirstMatchEconomy QueueTwoFundedFootmen(out BuildingState barracks)
+    {
+        var match = CompletedBarracksMatch(out barracks);
+        for (int i = 0; i < 3; i++)
+        {
+            True(match.Collect(2, ResourceKind.Gold), "batch funds collect " + i);
+            True(match.Deliver(2), "batch funds deliver " + i);
+        }
+        True(match.TryRecruitFootman(barracks.Id), "batch first recruit");
+        True(match.TryRecruitFootman(barracks.Id), "batch second recruit");
+        return match;
+    }
+
+    private static void VerifySaveResumeAndRecovery()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai004-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "match.json");
+        try
+        {
+            var before = new AshAndIron.Game.MatchState { tick = 79, nextId = 13 };
+            before.units.Add(new AshAndIron.Game.MatchUnit { id=2, team=0, kind="Peasant", hp=55, x=4, y=10, order="Gather", cargo=30, cargoType=0, resource=1 });
+            before.buildings.Add(new AshAndIron.Game.MatchUnit { id=12, team=0, kind="Barracks", hp=235, x=9, y=9, order="Building", work=40, queued=1, cooldown=27 });
+            before.reserved[0]=1;
+            AshAndIron.Game.MatchSaveStore.Save(path, before);
+
+            var committed = new AshAndIron.Game.MatchState { tick = 80, nextId = 13 };
+            committed.units.Add(new AshAndIron.Game.MatchUnit { id=2, team=0, kind="Peasant", hp=55, x=4, y=10, order="Gather", cargo=30, cargoType=0, resource=1 });
+            committed.units.Add(new AshAndIron.Game.MatchUnit { id=11, team=1, kind="Grunt", hp=94, x=27, y=12, order="Raid", work=2 });
+            committed.buildings.Add(new AshAndIron.Game.MatchUnit { id=12, team=0, kind="Barracks", hp=235, x=9, y=9, order="Building", work=40, queued=1, cooldown=27 });
+            committed.reserved[0]=1;
+            AshAndIron.Game.MatchSaveStore.Save(path, committed);
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out var result), "restore committed save");
+            Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "current save generation selected");
+            Equal(80, restored.tick, "restored committed tick");
+            Equal(30, restored.units[0].cargo, "restored carried cargo");
+            Equal("Gather", restored.units[0].order, "restored worker order");
+            Equal(40, restored.buildings[0].work, "restored construction progress");
+            Equal(27, restored.buildings[0].cooldown, "restored production progress");
+            Equal(1, restored.reserved[0], "restored reserved population");
+            Equal("Raid", restored.units[1].order, "restored AI raid order");
+            Equal(2, restored.units[1].work, "restored AI route progress");
+
+            File.WriteAllText(path, "invalid current generation");
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out restored, out result), "fallback from corrupt current");
+            Equal(AshAndIron.Game.MatchSaveLoadResult.PreviousRestored, result, "previous generation selected");
+            Equal(79, restored.tick, "previous committed tick restored");
+            True(Directory.GetFiles(directory, "*.invalid-*").Length>0, "corrupt current retained for diagnosis");
+
+            File.WriteAllText(path, "invalid current generation");
+            File.WriteAllText(path+".previous", "invalid previous generation");
+            False(AshAndIron.Game.MatchSaveStore.TryLoad(path, out restored, out result), "reject both corrupt generations");
+            Equal(AshAndIron.Game.MatchSaveLoadResult.Invalid, result, "both corrupt generations report recovery");
+            True(restored==null, "invalid generations do not silently create a fresh state");
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     private static FirstMatchEconomy GatheredMatch()

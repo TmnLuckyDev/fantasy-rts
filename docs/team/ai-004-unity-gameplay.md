@@ -2,30 +2,32 @@
 
 **Owner:** Game Coder  
 **Branch/baseline:** `ai-004-first-unity-match` at `d2362d48db88636f70ef0cadbca3e608cc2c10f1`  
-**Status:** In progress; opening rules fixtures pass in Unity batch mode. The playable scene, full simulation, AI and persistence remain in progress.
+**Status:** In Progress. The rules fixtures and an ARM64 Android development APK pass local checks. Physical-device touch and performance sign-off remain open.
 
-## Early checkpoint: opening economy rules
+## Implemented
 
-The first bounded milestone keeps simulation state free of Unity scene/view dependencies and implements executable fixtures for AI-009's opening checkpoints:
+- Pure opening economy rules and executable checks in `unity/Assets/AshAndIron/Simulation/FirstMatchEconomy.cs`. The verifier covers starting economy, one-time resource delivery, construction pause/resume/cancel, recruitment reservation/spawn/cancel, full-capacity rejection and Farm capacity.
+- Recruitment fixes preserve the head unit's work when canceling the queue tail, and carry batched ticks through queued units. The verifier compares two recruits advanced as one 190-tick batch with the same queue advanced in 190 single-tick calls.
+- A separate `FirstMatch` scene is the first enabled build scene. The original Smoke scene and `SmokeBuild.BuildAndroidDevelopment` entry point remain enabled and usable. `FirstMatchRuntime` starts the fixed Human–Orc match on scene launch, builds the earth/ridge/resource scene and faction silhouettes, and presents portrait HUD controls for gather, move, attack, build, recruit, pause, save and new match.
+- Fixed 20 Hz runtime updates drive worker gathering and delivery, Barracks/Farm construction, Footman/Grunt production, touch selection and movement, melee, Orc economy/raids and HQ outcomes. Portrait touch pan and pinch are implemented.
+- `MatchSaveStore` owns versioned structural checks, atomic current/previous generations, fallback to a valid previous generation and preservation of corrupt saves. Cold restore opens paused. Editor fixtures check restored cargo, orders, construction/recruit progress, reservations and AI route state; they also test corrupt-current fallback and rejection when both generations are invalid.
 
-- Human starting bank `45 / 55 / 20`, population `5 / 0 / 10`, workers #2–#4 and next entity ID 12;
-- collection carries 30 gold, 35 wood or 25 stone without crediting the bank, followed by one-time delivery to reach `75 / 90 / 45`;
-- Barracks spend, 110 HP foundation, 40/140 progress at 235 HP, pause, idle stability, resume by another worker, 550 HP completion, and the 64 wood / 32 stone cancellation refund;
-- unfinished-producer rejection, 75-gold Footman reservation, no spawn at 94 ticks, spawn at tick 95, population conversion, insufficient-gold rejection, and full queued-unit cancellation refund.
+## Verification
 
-Implementation is under `unity/Assets/Game/Rules/FirstMatchEconomy.cs`. The Unity editor fixture entry point is `FirstMatchFixtureVerifier.RunOpeningEconomy`; it throws on the first mismatch and emits `AI004_OPENING_FIXTURES_SUCCEEDED` only after all checks pass.
+- **Editor / host:** Unity 6000.6.5f1, Windows 10 x64, batch mode. `FirstMatchSceneSetup.Create` completed with `AI004_FIRST_MATCH_SCENE_CREATED`; no compiler errors or startup exceptions in the latest scene setup log.
+- **Rules, queue and save fixtures:** `FirstMatchFixtureVerifier.RunOpeningEconomy` passed with `AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 queue_batch=1 capacity=1 farm=1 save_resume=1 recovery=1`.
+- **Android build:** `FirstMatchBuild.BuildAndroidDevelopment` succeeded for portrait ARM64, minimum API 31 and target API 36. APK: `unity/Builds/Android/AshAndIron-FirstMatch-Development.apk` (31,492,536 bytes on disk; Unity build summary 179,953,887 bytes). `aapt dump badging` confirmed package `com.ashandiron.unity.firstmatch.dev`, version `0.1.0`, ARM64 and portrait feature. SHA-256: `F093870C79E379FF1ADE6B5508461BDB1FC689F9F839E0E4AC8EA5C83E9A688D`.
+- **Device:** bundled ADB reports zero attached devices; no emulator is installed. No claim is made for install, touch play, screenshot review, thermal/performance measurement or save/resume on hardware. The baseline Pixel 3 check remains with AI-011.
+- **Scope:** Phaser, Render, root Node packages and deployment files are unchanged by this assignment.
 
-This is deliberately not yet a full real-time match simulation: movement/travel time, map placement, fog, combat, AI, persistence, touch views and stylized presentation remain outside this first quota-safe milestone.
+## Parity limits and remaining work
 
-## Opening fixture checkpoint
+This is a small playable slice, not full AI-009 parity. Movement uses a simplified cell stepper, combat omits armor and fog-of-war, placement is fixed to the two construction sites, and the Orc AI does not reproduce every reference decision and recovery milestone. The complete runtime tick and scene presentation still share `FirstMatchRuntime`; only the opening economy rules and save adapter are separated from presentation. No end-to-end match-to-HQ-win or physical save/reopen run has been observed. Treat the APK as a local build for acceptance, not a device-validated release.
 
-- **Files saved:** `unity/Assets/AshAndIron/Simulation/FirstMatchEconomy.cs`, `unity/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.cs`, their Unity metadata, and this report.
-- **Code status:** Unity 6000.6.5f1 imported and compiled the moved files. Batch fixture run passed with `AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1` in `unity/Logs/ai004-opening-fixtures.log` (ignored generated log).
-- **Architecture note received after implementation:** AI-014 directs new game code under `unity/Assets/AshAndIron/`, with pure C# simulation separated from Unity presentation. The current WIP is already UnityEngine-free, but its `Assets/Game/Rules` location should be moved to `Assets/AshAndIron/Simulation` before validation. Keep the existing Smoke scene/build entry point usable and add the match separately.
-- **Repository scope:** No Phaser, Render, root package, deployment, scene or build changes were made in this milestone. No APK or long-running Unity process was started.
-- **Commit status:** Opening fixture milestone committed separately before scene integration.
-- **Quota:** At resume, the local client reported 2% primary and 22% secondary usage; the project threshold is 90%.
+### Checkpoint and exact next action
 
-### Exact next action
-
-Build the first-land simulation and portrait presentation under `unity/Assets/AshAndIron/`, wire a fresh match through normal Unity startup and touch commands, and checkpoint AI, HQ outcome and save/resume fixtures before producing a playable Android build.
+- **Files:** `unity/Assets/AshAndIron/`, `unity/Assets/Scenes/FirstMatch.unity`, `unity/Packages/manifest.json`, `unity/Packages/packages-lock.json`, `unity/ProjectSettings/EditorBuildSettings.asset`, `unity/ProjectSettings/ProjectSettings.asset`, and this report.
+- **Decisions:** Keep the new first-match scene first in build settings and Smoke second. Keep gameplay offline and leave Phaser/Render untouched. Do not claim parity beyond the fixtures and build evidence above.
+- **Commit:** Opening economy milestone is `aa5f25a`; the playable slice is committed separately after the final verification.
+- **Quota at latest milestone:** 21% primary, 24% secondary; wrap threshold 90%.
+- **Exact next action:** Install this APK on the baseline Pixel 3 when available, record the AI-005 touch and lifecycle cases, and address the remaining AI-009 parity gaps before marking AI-004 Done.

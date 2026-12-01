@@ -1,0 +1,339 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    [Serializable]
+    public sealed class MatchUnit
+    {
+        public int id, team, hp, x, y, targetX, targetY, cargo, cargoType, work, cooldown, movement, queued, resource;
+        public string kind, order;
+        public bool selected;
+    }
+
+    [Serializable]
+    public sealed class MatchState
+    {
+        public int revision = 1, tick, nextId = 12;
+        public int[] bank = {45,55,20,75,55,20};
+        public int[] used = {5,4};
+        public int[] reserved = {0,0};
+        public string outcome = "";
+        public List<MatchUnit> units = new List<MatchUnit>();
+        public List<MatchUnit> buildings = new List<MatchUnit>();
+    }
+
+    public sealed class FirstMatchRuntime : MonoBehaviour
+    {
+        const int W=36, H=26;
+        const float Step=0.05f;
+        static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
+        MatchState state;
+        readonly Dictionary<int,GameObject> views = new Dictionary<int,GameObject>();
+        readonly Dictionary<string,Material> materials = new Dictionary<string,Material>();
+        float accumulator;
+        bool paused = true;
+        bool saveRecoveryRequired;
+        int selected = -1;
+        Vector2 touchStart, lastTouch;
+        bool touchDragging;
+        string notice = "Tap a unit, then choose an order.";
+        Camera gameCamera;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void StartMatchRuntime()
+        {
+            if (FindAnyObjectByType<FirstMatchRuntime>() != null) return;
+            new GameObject("Ash & Iron First Match").AddComponent<FirstMatchRuntime>();
+        }
+
+        void Start()
+        {
+            Application.targetFrameRate=30;
+            Screen.orientation=ScreenOrientation.Portrait;
+            BuildWorld();
+            if (File.Exists(SavePath)||File.Exists(SavePath+".previous"))
+            {
+                if(LoadSave()){paused=true;notice="Saved match ready. Tap Resume.";}
+                else {NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Both save copies are invalid. Tap NEW to preserve them and restart.";}
+            }
+            else NewMatch();
+        }
+
+        void BuildWorld()
+        {
+            gameCamera=Camera.main;
+            if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
+            gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0); gameCamera.backgroundColor=new Color(.13f,.16f,.15f);
+            var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
+            var ground=GameObject.CreatePrimitive(PrimitiveType.Plane); ground.name="First Land · painted earth"; ground.transform.position=new Vector3(18,0,13);ground.transform.localScale=new Vector3(3.8f,1,2.8f);ground.GetComponent<Renderer>().sharedMaterial=Mat("earth",new Color(.43f,.34f,.23f));
+            for(int x=0;x<W;x++) for(int y=0;y<H;y++) if(x==0||y==0||x==W-1||y==H-1||((x==17||x==18)&&(y<11||y>14))) Tile(x,y,"ridge",new Color(.23f,.25f,.26f),1.25f);
+            Tile(2,9,"gold",new Color(.82f,.62f,.16f),.65f); Tile(33,9,"gold",new Color(.82f,.62f,.16f),.65f);
+            Tile(2,17,"wood",new Color(.20f,.39f,.21f),1.3f); Tile(33,17,"wood",new Color(.20f,.39f,.21f),1.3f);
+            Tile(9,18,"stone",new Color(.50f,.53f,.52f),.8f); Tile(26,18,"stone",new Color(.50f,.53f,.52f),.8f);
+        }
+
+        void NewMatch()
+        {
+            if(saveRecoveryRequired&&!PreserveRecoveryFiles())return;
+            NewStateWithoutSaving();paused=false;Save();
+        }
+
+        void NewStateWithoutSaving()
+        {
+            state=new MatchState(); state.units.Clear(); state.buildings.Clear();
+            Add(1,0,"Town Hall",5,13,1500); Add(2,0,"Peasant",4,10,55); Add(3,0,"Peasant",4,16,55); Add(4,0,"Peasant",7,15,55); Add(5,0,"Footman",8,12,96); Add(6,0,"Footman",8,14,96);
+            Add(7,1,"Great Hall",30,13,1500); Add(8,1,"Peon",31,10,55); Add(9,1,"Peon",31,16,55); Add(10,1,"Peon",28,15,55); Add(11,1,"Grunt",27,12,94);
+            selected=-1;
+        }
+
+        void Add(int id,int team,string kind,int x,int y,int hp)
+        { state.units.Add(new MatchUnit{id=id,team=team,kind=kind,x=x,y=y,hp=hp,targetX=x,targetY=y,order="Idle"}); }
+
+        void Update()
+        {
+            if(Input.touchCount>0)
+            {
+                var touch=Input.GetTouch(0);
+                if(touch.phase==TouchPhase.Began){touchStart=lastTouch=touch.position;touchDragging=false;}
+                else if(touch.phase==TouchPhase.Moved)
+                {
+                    if(!touchDragging&&Vector2.Distance(touch.position,touchStart)>24&&!IsHud(touchStart))touchDragging=true;
+                    if(touchDragging){Pan(lastTouch-touch.position);lastTouch=touch.position;}
+                }
+                else if((touch.phase==TouchPhase.Ended||touch.phase==TouchPhase.Canceled)&&!touchDragging)TryWorldTap(touch.position);
+            }
+            else if(Input.GetMouseButtonDown(0) && !IsHud(Input.mousePosition)) TryWorldTap(Input.mousePosition);
+            if(Input.touchCount==2)
+            {
+                var a=Input.GetTouch(0);var b=Input.GetTouch(1);
+                float current=Vector2.Distance(a.position,b.position);
+                float prior=Vector2.Distance(a.position-a.deltaPosition,b.position-b.deltaPosition);
+                if(prior>1)gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*prior/current,6f,19f);
+            }
+            if(paused||state==null||state.outcome.Length>0)return;
+            accumulator+=Mathf.Min(Time.deltaTime,.2f);
+            while(accumulator>=Step){accumulator-=Step;Tick();}
+            RenderUnits();
+        }
+
+        bool IsHud(Vector2 p)=>p.y<Screen.height*.31f||p.y>Screen.height*.93f;
+        void TryWorldTap(Vector2 point)
+        {
+            if(paused||IsHud(point))return;
+            var ray=gameCamera.ScreenPointToRay(point); if(!Physics.Raycast(ray,out var hit,100))return;
+            int x=Mathf.RoundToInt(hit.point.x), y=Mathf.RoundToInt(hit.point.z);
+            MatchUnit nearest=null;float d=1.6f;
+            foreach(var u in state.units){float n=Vector2.Distance(new Vector2(u.x,u.y),new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            if(nearest!=null){if(nearest.team==0){selected=nearest.id;notice=nearest.kind+" #"+nearest.id+" selected.";}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}}
+            else if(selected>0)Issue("Move",x,y,0);
+        }
+
+        void Issue(string order,int x,int y,int target)
+        {
+            if(paused){notice="Resume before issuing orders.";return;}
+            var u=Find(selected);if(u==null||u.team!=0)return;
+            if(order=="Gather")
+            {
+                if(!IsWorker(u)){notice="Only Peasants and Peons can gather.";return;}
+                u.order="Gather";u.resource=Mathf.Clamp(x,0,2);u.work=0;notice="Worker assigned. It will gather and deliver.";
+            }
+            else
+            {
+                if(order=="Attack"&&!IsCombat(u)){notice="Only Footmen and Grunts can attack.";return;}
+                var enemy=state.units.Find(e=>e.id==target&&e.team!=u.team);
+                if(order=="Attack"&&(enemy==null||(!IsCombat(enemy)&&enemy.kind!="Town Hall"&&enemy.kind!="Great Hall"))){notice="That target cannot be attacked.";return;}
+                x=Mathf.Clamp(x,1,34);y=Mathf.Clamp(y,1,24);u.order=order;u.targetX=x;u.targetY=y;u.work=target;notice=order+" order accepted.";
+            }
+            Save();
+        }
+
+        void Tick()
+        {
+            state.tick++;
+            if(state.tick%20==0) ThinkOrcs();
+            foreach(var u in state.units.ToArray())
+            {
+                if(u.hp<=0)continue;
+                if(u.order=="Gather") GatherTick(u);
+                else if(u.order=="Build") BuildTick(u);
+                else if(u.order=="Recruit") RecruitTick(u);
+                else if(u.order=="Move"||u.order=="Attack") MoveTick(u);
+                else if(u.order=="Raid"||u.order=="Guard") CombatTick(u);
+            }
+            state.units.RemoveAll(u=>u.hp<=0);
+            foreach(var b in state.buildings) if(b.hp>0&&b.order=="Build") b.work++;
+            foreach(var b in state.buildings) if(b.hp>0&&b.queued>0&&b.order=="Ready") ProductionTick(b);
+            CheckResult();
+            if(state.tick%20==0)Save();
+        }
+
+        void GatherTick(MatchUnit u)
+        {
+            int gx=u.team==0?(u.resource==0?2:u.resource==1?2:9):(u.resource==0?33:u.resource==1?33:26);
+            int gy=u.team==0?(u.resource==0?9:u.resource==1?17:18):(u.resource==0?9:u.resource==1?17:18);
+            if(u.cargo==0){if(Math.Abs(u.x-gx)>1||Math.Abs(u.y-gy)>1){u.targetX=gx;u.targetY=gy;Walk(u);return;}u.work++;if(u.work<30)return;u.cargo=u.resource==0?30:u.resource==1?35:25;u.cargoType=u.resource;u.work=0;}
+            var hq=state.units.Find(v=>v.team==u.team&&(v.kind=="Town Hall"||v.kind=="Great Hall"));
+            if(hq!=null&&Distance(u,hq)<=2){state.bank[u.team*3+u.cargoType]+=u.cargo;u.cargo=0;u.work=0;notice=u.team==0?"Resource delivered.":notice;}
+            else if(hq!=null){u.targetX=hq.x;u.targetY=hq.y;Walk(u);}
+        }
+
+        void BuildTick(MatchUnit u)
+        {
+            var b=state.buildings.Find(v=>v.id==u.work&&v.team==u.team&&v.order=="Building"); if(b==null)return;
+            int duration=b.kind=="Farm"?100:140,maxHp=b.kind=="Farm"?310:550;
+            if(Distance(u,b)<=1){b.work++;b.hp=110+(maxHp-110)*b.work/duration;if(b.work>=duration){b.work=duration;b.order="Ready";u.order="Gather";notice=b.kind+" complete.";}}
+            else {u.targetX=b.x;u.targetY=b.y;Walk(u);}
+        }
+        void RecruitTick(MatchUnit u)
+        {
+            u.work++;if(u.work<95)return;
+            int team=u.team;var barr=state.buildings.Find(b=>b.team==team&&b.order=="Ready");if(barr==null){u.order="Idle";return;}
+            Add(state.nextId++,team,team==0?"Footman":"Grunt",barr.x+(team==0?1:-1),barr.y,team==0?96:94);state.used[team]++;state.reserved[team]=Math.Max(0,state.reserved[team]-1);u.order="Idle";u.work=0;
+        }
+        void ProductionTick(MatchUnit building)
+        {
+            building.cooldown++;
+            if(building.cooldown<95)return;
+            int team=building.team;
+            Add(state.nextId++,team,team==0?"Footman":"Grunt",building.x+(team==0?1:-1),building.y,team==0?96:94);
+            building.cooldown=0;building.queued--;state.used[team]++;state.reserved[team]=Math.Max(0,state.reserved[team]-1);
+        }
+        void Walk(MatchUnit u)
+        {
+            u.movement++;int pace=IsWorker(u)?8:9;if(u.movement<pace)return;u.movement=0;
+            int dx=Math.Sign(u.targetX-u.x),dy=Math.Sign(u.targetY-u.y);if(dx==0&&dy==0){u.order="Idle";return;}
+            int nx=u.x+dx,ny=u.y+dy;
+            if((nx==17||nx==18)&&(ny<11||ny>14)){nx=u.x;ny=Math.Clamp(u.y,11,14);}
+            u.x=Math.Clamp(nx,1,34);u.y=Math.Clamp(ny,1,24);
+        }
+        void MoveTick(MatchUnit u)
+        {
+            if(u.order=="Attack") {var target=state.units.Find(v=>v.id==u.work);if(target==null||target.hp<=0){u.order="Idle";return;}if(Distance(u,target)<=1){if(u.cooldown>0)u.cooldown--;else Strike(u,target);return;}u.targetX=target.x;u.targetY=target.y;}
+            Walk(u);
+        }
+        void CombatTick(MatchUnit u)
+        {
+            if(u.cooldown>0){u.cooldown--;return;}
+            MatchUnit target=null;float best=3.1f;
+            foreach(var e in state.units) if(e.team!=u.team&&e.hp>0&&(e.kind=="Footman"||e.kind=="Grunt")){float d=Distance(u,e);if(d<best){best=d;target=e;}}
+            if(target!=null){Strike(u,target);return;}
+            if(u.team==1&&u.order=="Raid")
+            {
+                if(u.work<4){int[] wx={24,19,14,9};u.targetX=wx[u.work];u.targetY=13;if(u.x==u.targetX&&u.y==u.targetY)u.work++;else Walk(u);return;}
+                var h=state.units.Find(e=>e.team==0&&e.kind=="Town Hall");if(h!=null){if(Distance(u,h)<=1)Strike(u,h);else {u.targetX=h.x;u.targetY=h.y;Walk(u);}}
+            }
+        }
+        void Strike(MatchUnit a,MatchUnit b){b.hp-=15;a.cooldown=12;if(b.hp<=0)state.used[b.team]=Math.Max(0,state.used[b.team]-1);}
+
+        void ThinkOrcs()
+        {
+            foreach(var id in new[]{8,9,10}){var u=Find(id);if(u==null||u.order!="Idle")continue;u.order="Gather";u.resource=id==8?0:id==9?1:2;u.targetY=1;}
+            var barr=state.buildings.Find(b=>b.team==1);
+            if(barr==null&&state.bank[4]>=90&&state.bank[5]>=45){state.bank[4]-=90;state.bank[5]-=45;barr=new MatchUnit{id=state.nextId++,team=1,kind="War Barracks",x=26,y=9,hp=110,order="Building"};state.buildings.Add(barr);var builder=Find(10);if(builder!=null){builder.order="Build";builder.work=barr.id;}}
+            int gruntCount=0;foreach(var unit in state.units)if(unit.team==1&&unit.kind=="Grunt")gruntCount++;
+            if(barr!=null&&barr.order=="Ready"&&gruntCount+state.reserved[1]<3&&state.bank[3]>=75){state.bank[3]-=75;state.reserved[1]++;barr.queued++;}
+            if(barr!=null&&barr.order=="Ready")
+            {
+                var guard=Find(11);if(guard!=null&&guard.order=="Idle")guard.order="Guard";
+                if(state.tick>=1600)foreach(var raider in state.units)if(raider.team==1&&raider.kind=="Grunt"&&raider.id!=11&&raider.order=="Idle")raider.order="Raid";
+            }
+        }
+
+        void CheckResult()
+        {
+            var human=Find(1);var orc=Find(7);
+            bool humanDown=human==null||human.hp<=0,orcDown=orc==null||orc.hp<=0;
+            if(state.outcome.Length==0&&humanDown&&orcDown)state.outcome="Draw";
+            else if(state.outcome.Length==0&&orcDown)state.outcome="Victory";
+            else if(state.outcome.Length==0&&humanDown)state.outcome="Defeat";
+            if(state.outcome.Length>0)paused=true;
+        }
+        MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
+        static bool IsWorker(MatchUnit u)=>u.kind=="Peasant"||u.kind=="Peon";
+        static bool IsCombat(MatchUnit u)=>u.kind=="Footman"||u.kind=="Grunt";
+        static float Distance(MatchUnit a,MatchUnit b)=>Vector2.Distance(new Vector2(a.x,a.y),new Vector2(b.x,b.y));
+        void Save()
+        {
+            if(state==null||saveRecoveryRequired)return;
+            try{MatchSaveStore.Save(SavePath,state);}
+            catch(Exception e){notice="Save failed: "+e.Message;}
+        }
+        bool LoadSave()
+        {
+            if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
+            if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
+            else if(result==MatchSaveLoadResult.PreviousRestored)notice="Restored previous save. Invalid current copy retained.";
+            return true;
+        }
+        static void PreserveFile(string path)
+        {if(File.Exists(path))File.Copy(path,path+".invalid-"+DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"),false);}
+        bool PreserveRecoveryFiles()
+        {
+            try{PreserveFile(SavePath);PreserveFile(SavePath+".previous");saveRecoveryRequired=false;return true;}
+            catch(Exception e){notice="Could not preserve invalid saves: "+e.Message;return false;}
+        }
+        void OnApplicationPause(bool value){if(value)Save();else if(!paused)accumulator=0;}
+
+        void RenderUnits()
+        {
+            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=MakeUnit(u);views[u.id]=obj;}obj.transform.position=new Vector3(u.x,.28f,u.y);UpdateSelectionRing(obj,u.id==selected);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=MakeUnit(b);views[b.id]=obj;}obj.transform.position=new Vector3(b.x,.2f,b.y);}
+            foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);}
+        }
+        GameObject MakeUnit(MatchUnit u)
+        {
+            var root=new GameObject(u.kind+" #"+u.id);var col=u.team==0?new Color(.28f,.42f,.57f):new Color(.62f,.25f,.15f);
+            var body=GameObject.CreatePrimitive(PrimitiveType.Cube);body.transform.SetParent(root.transform,false);body.transform.localScale=new Vector3(u.kind.Contains("Hall")?2.3f: u.kind.Contains("Barracks")?1.8f:.72f,u.kind.Contains("Hall")?1.1f:.8f,u.kind.Contains("Hall")?2f:.72f);body.GetComponent<Renderer>().sharedMaterial=Mat(u.team==0?"human":"orc",col);
+            if(IsCombat(u)||IsWorker(u))
+            {
+                var mark=Part(root.transform,PrimitiveType.Cube,new Vector3(0,.62f,.2f),new Vector3(.15f,.7f,.06f),u.team==0?new Color(.58f,.72f,.82f):new Color(.86f,.38f,.17f),"faction pennant");
+                Part(root.transform,PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(.34f,.3f,.34f),u.team==0?new Color(.73f,.6f,.43f):new Color(.34f,.21f,.16f),"painted face");
+                if(u.kind=="Footman")
+                {
+                    Part(root.transform,PrimitiveType.Cube,new Vector3(-.48f,.05f,.12f),new Vector3(.2f,.58f,.5f),new Color(.25f,.37f,.49f),"slate shield");
+                    Part(root.transform,PrimitiveType.Capsule,new Vector3(.46f,.1f,.1f),new Vector3(.12f,.52f,.12f),new Color(.75f,.74f,.66f),"iron sword");
+                    mark.transform.localScale=new Vector3(.13f,.64f,.05f);
+                }
+                else if(u.kind=="Grunt")
+                {
+                    body.transform.localRotation=Quaternion.Euler(0,0,-12);
+                    Part(root.transform,PrimitiveType.Capsule,new Vector3(.48f,.1f,.05f),new Vector3(.15f,.6f,.15f),new Color(.38f,.28f,.2f),"chipped axe").transform.localRotation=Quaternion.Euler(0,0,-38);
+                    Part(root.transform,PrimitiveType.Capsule,new Vector3(-.12f,.32f,.22f),new Vector3(.11f,.22f,.11f),new Color(.84f,.72f,.52f),"left tusk");
+                    Part(root.transform,PrimitiveType.Capsule,new Vector3(.12f,.32f,.22f),new Vector3(.11f,.22f,.11f),new Color(.84f,.72f,.52f),"right tusk");
+                    mark.transform.localScale=new Vector3(.18f,.76f,.06f);
+                }
+                Part(root.transform,PrimitiveType.Cylinder,new Vector3(0,-.34f,0),new Vector3(1.05f,.04f,1.05f),new Color(.42f,.48f,.4f),"selection ring "+u.id);
+            }
+            return root;
+        }
+        GameObject Part(Transform parent,PrimitiveType shape,Vector3 position,Vector3 scale,Color color,string label)
+        {var o=GameObject.CreatePrimitive(shape);o.name=label;o.transform.SetParent(parent,false);o.transform.localPosition=position;o.transform.localScale=scale;o.GetComponent<Renderer>().sharedMaterial=Mat(label,color);return o;}
+        void UpdateSelectionRing(GameObject root,bool isSelected)
+        {var ring=root.transform.Find("selection ring "+root.name.Substring(root.name.LastIndexOf('#')+1));if(ring!=null)ring.GetComponent<Renderer>().material.color=isSelected?new Color(.95f,.8f,.3f):new Color(.42f,.48f,.4f);}
+        void Tile(int x,int y,string key,Color color,float height){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=key+" terrain";o.transform.position=new Vector3(x,height*.5f,y);o.transform.localScale=new Vector3(1,height,1);o.GetComponent<Renderer>().sharedMaterial=Mat(key,color);}
+        Material Mat(string key,Color color){if(!materials.TryGetValue(key,out var m)){m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);materials.Add(key,m);}return m;}
+
+        void OnGUI()
+        {
+            float scale=Screen.width/420f;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));GUI.skin.label.fontSize=14;GUI.skin.button.fontSize=13;
+            float width=420,height=Screen.height/scale;var bar=new Rect(0,0,width,86);GUI.Box(bar,"");
+            int humanLimit=PopulationLimit(0);
+            GUILayout.BeginArea(new Rect(10,6,width-20,bar.height-10));GUILayout.Label($"ASH & IRON    ◈ {state.bank[0]}    ▰ {state.bank[1]}    ◆ {state.bank[2]}    {state.used[0]+state.reserved[0]}/{humanLimit}");GUILayout.Label(notice);GUILayout.EndArea();
+            var panel=new Rect(0,height*.78f,width,height*.22f);GUI.Box(panel,"");GUILayout.BeginArea(new Rect(8,panel.y+8,width-16,panel.height-16));
+            GUILayout.BeginHorizontal();if(Button("GOLD",68))Issue("Gather",0,1,0);if(Button("WOOD",68))Issue("Gather",1,1,0);if(Button("STONE",68))Issue("Gather",2,1,0);if(Button("MOVE",68)){notice="Tap a walkable destination.";}if(Button("ATTACK",68)){notice="Tap an enemy unit or the Orc Hall.";}GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();if(Button("BARRACKS",112))BuildHuman();if(Button("FARM",78))BuildFarm();if(Button("TRAIN FOOTMAN",128))TrainHuman();GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();if(Button(paused?"RESUME":"PAUSE",104)){paused=!paused;accumulator=0;Save();}if(Button("SAVE",82))Save();if(Button("NEW",76)){NewMatch();}GUILayout.EndHorizontal();GUILayout.EndArea();
+            if(state.outcome.Length>0)GUI.Box(new Rect(20,height*.42f,width-40,100),state.outcome+"  ·  HQ destroyed");
+            GUI.matrix=Matrix4x4.identity;
+        }
+        bool Button(string text,int width)=>GUILayout.Button(text,GUILayout.Width(width),GUILayout.Height(42));
+        void BuildHuman(){if(paused){notice="Resume before building.";return;}if(state.bank[1]<90||state.bank[2]<45||state.buildings.Exists(b=>b.team==0&&b.kind=="Barracks")){notice="Need 90 wood, 45 stone and no existing Barracks.";return;}state.bank[1]-=90;state.bank[2]-=45;var b=new MatchUnit{id=state.nextId++,team=0,kind="Barracks",x=9,y=9,hp=110,order="Building"};state.buildings.Add(b);var w=Find(2);if(w!=null){w.order="Build";w.work=b.id;}Save();}
+        void BuildFarm(){if(paused){notice="Resume before building.";return;}if(state.buildings.Exists(b=>b.team==0&&b.kind=="Farm")){notice="A Farm already exists.";return;}if(state.bank[1]<70||state.bank[2]<20){notice="Farm needs 70 wood and 20 stone.";return;}state.bank[1]-=70;state.bank[2]-=20;var b=new MatchUnit{id=state.nextId++,team=0,kind="Farm",x=9,y=16,hp=110,order="Building"};state.buildings.Add(b);var w=Find(3);if(w!=null){w.order="Build";w.work=b.id;}Save();}
+        int PopulationLimit(int team){int cap=10;foreach(var b in state.buildings)if(b.team==team&&b.kind=="Farm"&&b.order=="Ready")cap+=10;return cap;}
+        void TrainHuman(){if(paused){notice="Resume before recruiting.";return;}var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks");if(b==null||state.bank[0]<75||state.used[0]+state.reserved[0]>=PopulationLimit(0)){notice="Barracks, 75 gold and free population required.";return;}state.bank[0]-=75;state.reserved[0]++;b.queued++;Save();}
+        void Pan(Vector2 pixelDelta){var right=gameCamera.transform.right;var forward=gameCamera.transform.up;Vector3 move=(right*pixelDelta.x+forward*pixelDelta.y)*(gameCamera.orthographicSize/Screen.height);move.y=0;gameCamera.transform.position+=move;}
+    }
+}
