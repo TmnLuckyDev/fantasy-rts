@@ -3,6 +3,7 @@
 import { chromium, devices } from 'playwright';
 import fs from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { readWebMatch } from './read-web-match.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -28,24 +29,30 @@ page.on('response', r => { if (r.url().includes('.wasm')) wasm.push({ url: r.url
 
 const started = Date.now();
 let navigationError = null;
+let matchTick = null;
 try {
   await page.goto(url, { timeout: 30000 });
   // The Unity template assigns the handler only after createUnityInstance resolves.
   await page.waitForFunction(() => typeof document.querySelector('#unity-fullscreen-button')?.onclick === 'function', undefined, {
     timeout: 45000,
   });
-  await page.waitForTimeout(500);
+  const deadline = Date.now() + 45000;
+  while (matchTick === null && Date.now() < deadline) {
+    matchTick = (await page.evaluate(readWebMatch))?.tick ?? null;
+    if (matchTick === null) await page.waitForTimeout(250);
+  }
+  if (matchTick === null) throw new Error('The first match did not produce a saved simulation tick.');
 } catch (error) {
   navigationError = String(error);
 }
 const canvases = await page.locator('canvas').count();
 await page.screenshot({ path: `${out}/${mobile ? 'mobile' : 'desktop'}-startup.png`, fullPage: true });
-const report = { url, profile: mobile ? 'Pixel 7 emulation' : 'desktop Chromium 1440x900', elapsedMs: Date.now() - started, canvases, wasm, consoleErrors, pageErrors, failedRequests, navigationError };
+const report = { url, profile: mobile ? 'Pixel 7 emulation' : 'desktop Chromium 1440x900', elapsedMs: Date.now() - started, canvases, matchTick, wasm, consoleErrors, pageErrors, failedRequests, navigationError };
 const reportPath = `${out}/${mobile ? 'mobile' : 'desktop'}-startup.json`;
 await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
 await browser.close();
 const loadedWasm = wasm.some(r => r.status === 200 && r.contentType.startsWith('application/wasm'));
-const failed = navigationError || pageErrors.length || failedRequests.length || canvases === 0 || !loadedWasm ||
+const failed = navigationError || matchTick === null || pageErrors.length || failedRequests.length || canvases === 0 || !loadedWasm ||
   consoleErrors.some(message => message.type === 'error');
 console.log(`${report.profile}: ${failed ? 'FAIL' : 'PASS'} in ${report.elapsedMs} ms. Report: ${reportPath}`);
 if (failed) process.exitCode = 1;

@@ -33,7 +33,7 @@ node unity/scripts/check-web.mjs
 node unity/scripts/check-web.mjs --mobile
 ```
 
-The harness checks Unity startup and WebAssembly loading. It saves console evidence and screenshots in `unity/Logs/ai018-web/`.
+The harness checks Unity startup, WebAssembly loading and the first saved simulation tick in a fresh browser context. It saves console evidence and screenshots in `unity/Logs/ai018-web/`.
 
 ## Browser saves and recovery
 
