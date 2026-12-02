@@ -29,7 +29,8 @@ namespace AshAndIron.Game
             ground.name = "First Land · textured meadow";
             ground.transform.position = new Vector3(17.5f, -.08f, 12.5f);
             ground.transform.localScale = new Vector3(36, .16f, 26);
-            var groundMaterial = Mat("meadow ground", new Color(.78f, .9f, .72f));
+            // Tint only the ground into the Phaser mid-green range; actor sprites stay bright.
+            var groundMaterial = Mat("meadow ground", new Color(.58f, .72f, .50f));
             groundMaterial.mainTexture = meadow;
             groundMaterial.mainTextureScale = new Vector2(4.5f, 3.25f);
             ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
