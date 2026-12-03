@@ -365,7 +365,7 @@ namespace AshAndIron.Game
             DrawMinimap(new Rect(width-104,panel.y+8,96,62));
             GUILayout.BeginArea(new Rect(8,panel.y+76,width-16,panel.height-82));
             GUILayout.BeginHorizontal();if(Button("GOLD",68))Issue("Gather",0,1,0);if(Button("WOOD",68))Issue("Gather",1,1,0);if(Button("STONE",68))Issue("Gather",2,1,0);if(Button("MOVE",68)){notice="Tap a walkable destination.";}if(Button("ATTACK",68)){notice="Tap an enemy unit or the Orc Hall.";}GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();if(Button("BARRACKS",112))BuildHuman();if(Button("FARM",78))BuildFarm();if(Button("TRAIN FOOTMAN",128))TrainHuman();GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();if(Button("BARRACKS",96))BuildHuman();if(Button("FARM",68))BuildFarm();if(Button("TRAIN FOOTMAN",120))TrainHuman();if(Button("CANCEL ("+HumanRecruitCount()+")",92))CancelLastHumanRecruit();GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();if(Button(paused?"RESUME":"PAUSE",104)){paused=!paused;accumulator=0;Save();}if(Button("SAVE",82))Save();if(Button("NEW",76)){NewMatch();}GUILayout.EndHorizontal();GUILayout.EndArea();
             if(state.outcome.Length>0)GUI.Box(new Rect(20,height*.42f,width-40,100),state.outcome+"  ·  HQ destroyed");
             GUI.matrix=Matrix4x4.identity;
@@ -432,7 +432,18 @@ namespace AshAndIron.Game
         void BuildHuman(){if(paused){notice="Resume before building.";return;}if(state.bank[1]<90||state.bank[2]<45||state.buildings.Exists(b=>b.team==0&&b.kind=="Barracks")){notice="Need 90 wood, 45 stone and no existing Barracks.";return;}state.bank[1]-=90;state.bank[2]-=45;var b=new MatchUnit{id=state.nextId++,team=0,kind="Barracks",x=9,y=9,hp=110,order="Building"};state.buildings.Add(b);var w=Find(2);if(w!=null){w.order="Build";w.work=b.id;}Save();}
         void BuildFarm(){if(paused){notice="Resume before building.";return;}if(state.buildings.Exists(b=>b.team==0&&b.kind=="Farm")){notice="A Farm already exists.";return;}if(state.bank[1]<70||state.bank[2]<20){notice="Farm needs 70 wood and 20 stone.";return;}state.bank[1]-=70;state.bank[2]-=20;var b=new MatchUnit{id=state.nextId++,team=0,kind="Farm",x=9,y=16,hp=110,order="Building"};state.buildings.Add(b);var w=Find(3);if(w!=null){w.order="Build";w.work=b.id;}Save();}
         int PopulationLimit(int team){int cap=10;foreach(var b in state.buildings)if(b.team==team&&b.kind=="Farm"&&b.order=="Ready")cap+=10;return cap;}
-        void TrainHuman(){if(paused){notice="Resume before recruiting.";return;}var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks");if(b==null||state.bank[0]<75||state.used[0]+state.reserved[0]>=PopulationLimit(0)){notice="Barracks, 75 gold and free population required.";return;}state.bank[0]-=75;state.reserved[0]++;b.queued++;Save();}
+        int HumanRecruitCount(){var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks");return b?.queued??0;}
+        void TrainHuman(){if(paused){notice="Resume before recruiting.";return;}var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks");if(b==null||state.bank[0]<FirstMatchEconomy.FootmanGoldCost||state.used[0]+state.reserved[0]>=PopulationLimit(0)){notice="Barracks, 75 gold and free population required.";return;}state.bank[0]-=FirstMatchEconomy.FootmanGoldCost;state.reserved[0]++;b.queued++;Save();}
+        void CancelLastHumanRecruit()
+        {
+            if(paused){notice="Resume before canceling recruitment.";return;}
+            var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks"&&v.queued>0);
+            if(b==null){notice="No queued Footman to cancel.";return;}
+            if(!FirstMatchRecruitment.TryCancelNewest(ref b.queued,ref b.cooldown,ref state.bank[0],ref state.reserved[0],FirstMatchEconomy.FootmanGoldCost))
+            {notice="Recruitment queue could not be reconciled.";return;}
+            notice="Newest Footman canceled. 75 gold and 1 population refunded.";
+            Save();
+        }
         void Pan(Vector2 pixelDelta){var right=gameCamera.transform.right;var forward=gameCamera.transform.up;Vector3 move=(right*pixelDelta.x+forward*pixelDelta.y)*(gameCamera.orthographicSize/Screen.height);move.y=0;gameCamera.transform.position+=move;}
     }
 }

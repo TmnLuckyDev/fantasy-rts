@@ -11,10 +11,11 @@ public static class FirstMatchFixtureVerifier
         VerifyConstructionPauseResumeAndCancel();
         VerifyRecruitmentAndRejections();
         VerifyQueueCancellationAndCapacity();
+        VerifyRuntimeQueueCancellation();
         VerifyQueueBatchEquivalence();
         VerifyScoutingVisibility();
         VerifySaveResumeAndRecovery();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 save_resume=1 recovery=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 save_resume=1 recovery=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -153,6 +154,25 @@ public static class FirstMatchFixtureVerifier
         Equal(stepped.PopulationReserved, batched.PopulationReserved, "batch reservations equivalence");
         Equal(stepBuilding.QueuedRecruitmentCount, batchBuilding.QueuedRecruitmentCount, "batch queue equivalence");
         Equal(stepBuilding.RecruitmentWorkTicks, batchBuilding.RecruitmentWorkTicks, "batch head progress equivalence");
+    }
+
+    private static void VerifyRuntimeQueueCancellation()
+    {
+        int queued = 2, headWork = 40, gold = 0, reserved = 2;
+        True(FirstMatchRecruitment.TryCancelNewest(ref queued, ref headWork, ref gold, ref reserved, FirstMatchEconomy.FootmanGoldCost), "runtime cancel queue tail");
+        Equal(1, queued, "runtime tail cancel keeps head queued");
+        Equal(40, headWork, "runtime tail cancel preserves head work");
+        Equal(75, gold, "runtime tail cancel refunds exact gold");
+        Equal(1, reserved, "runtime tail cancel releases one reservation");
+
+        True(FirstMatchRecruitment.TryCancelNewest(ref queued, ref headWork, ref gold, ref reserved, FirstMatchEconomy.FootmanGoldCost), "runtime cancel queue head");
+        Equal(0, queued, "runtime head cancel empties queue");
+        Equal(0, headWork, "runtime head cancel clears abandoned work");
+        Equal(150, gold, "runtime head cancel refunds exact gold");
+        Equal(0, reserved, "runtime head cancel releases final reservation");
+
+        False(FirstMatchRecruitment.TryCancelNewest(ref queued, ref headWork, ref gold, ref reserved, FirstMatchEconomy.FootmanGoldCost), "runtime empty queue rejects cancel");
+        Equal(150, gold, "rejected runtime cancel does not duplicate refund");
     }
 
     private static FirstMatchEconomy QueueTwoFundedFootmen(out BuildingState barracks)
