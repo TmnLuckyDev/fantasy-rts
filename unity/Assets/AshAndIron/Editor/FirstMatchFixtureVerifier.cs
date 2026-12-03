@@ -14,8 +14,10 @@ public static class FirstMatchFixtureVerifier
         VerifyRuntimeQueueCancellation();
         VerifyQueueBatchEquivalence();
         VerifyScoutingVisibility();
+        VerifyMeleeCadenceAndCasualty();
+        VerifyHeadquartersOutcomes();
         VerifySaveResumeAndRecovery();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 save_resume=1 recovery=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 save_resume=1 recovery=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -250,6 +252,37 @@ public static class FirstMatchFixtureVerifier
         AshAndIron.Game.Rules.FirstMatchVisibility.Recompute(cells,0,units,System.Array.Empty<AshAndIron.Game.MatchUnit>());
         Equal(1,AshAndIron.Game.Rules.FirstMatchVisibility.At(cells,23,13),"revealed HQ cell remains explored");
         False(AshAndIron.Game.Rules.FirstMatchVisibility.CanTarget(scout,hq,cells),"explored hidden target rejected");
+    }
+
+    private static void VerifyMeleeCadenceAndCasualty()
+    {
+        int gruntHp = 94, cooldown = 0, hits = 0, used = 1;
+        for (int tick = 1; tick <= 85; tick++)
+        {
+            if (!FirstMatchCombat.AdvanceCooldown(ref cooldown)) continue;
+            Equal(12, FirstMatchCombat.ApplyHit("Footman", "Grunt", ref gruntHp), "armor reduces melee hit");
+            hits++;
+            cooldown = FirstMatchCombat.StrikeCooldownTicks;
+            if (tick == 1) Equal(82, gruntHp, "grunt HP after first strike");
+            if (hits == 7) Equal(10, gruntHp, "grunt HP after seventh strike");
+            if (gruntHp <= 0 && FirstMatchCombat.UsesPopulation("Grunt")) used--;
+        }
+        Equal(8, hits, "strikes on ticks 1 through 85 at 12-tick cadence");
+        True(gruntHp <= 0, "eighth strike removes grunt");
+        Equal(0, used, "casualty releases used population");
+    }
+
+    private static void VerifyHeadquartersOutcomes()
+    {
+        int hq = 10;
+        Equal(10, FirstMatchCombat.ApplyHit("Grunt", "Town Hall", ref hq), "headquarters armor applies");
+        Equal(0, hq, "one strike removes ten HP headquarters");
+        Equal("Victory", FirstMatchCombat.ResolveOutcome(true, false), "enemy HQ loss is victory");
+        Equal("Defeat", FirstMatchCombat.ResolveOutcome(false, true), "human HQ loss is defeat");
+        Equal("Draw", FirstMatchCombat.ResolveOutcome(false, false), "simultaneous HQ loss is draw");
+        False(FirstMatchCombat.CanAcceptGameplay("Victory"), "terminal result rejects later orders");
+        False(FirstMatchCombat.CanAcceptGameplay("Defeat"), "resume cannot reopen defeat commands");
+        True(FirstMatchCombat.CanAcceptGameplay(""), "active match accepts gameplay");
     }
 
     private static FirstMatchEconomy GatheredMatch()
