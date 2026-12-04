@@ -68,6 +68,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
+| [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | In Progress | AI-036 replay, AI-027 |
 
 ## Next assignments for Claude
 
@@ -632,3 +633,26 @@ Follow-up for the Coder:
 - **A27-03 to A27-06:** Low. They cover a hidden-unit trace outside the acquire radius, foundations counting as viewers, and `Sees` boxing its enumerator (relevant to AI-031 performance).
 
 KA-03 as a whole stays open until A27-01 is closed and the raid is seen in a normal match on the AI-033 candidate.
+
+**AI-036 replay on 4181** ([AI-016](ai-016-first-match-playtest.md)):
+
+Passed:
+- Scenario 1c with the revised expectation: the tap gives a Move, the Footman stops at (29,13) and auto-strikes the HQ at about 10 HP every 12 ticks.
+- The passage crossing.
+- Idle auto-strike.
+- STOP holds.
+- Spawns land on separate cells.
+- Rock rejection.
+
+Not reached:
+- HQ victory. All three attempts ended in Defeat, because the second Orc wave hit while the Footmen were away.
+- The terminal notice still shows "Tap Resume". AI-033 handles that.
+
+### AI-065 Victory path check
+
+The RTS Gameplay Expert (Sonnet) decides:
+- whether victory is reachable with an ordinary opening against the AI-027 Orc timing;
+- whether Unity is harsher than Phaser;
+- which measurable tuning, if any, should be made, and by which assignment.
+
+The Expert also gives the Playtester a scripted victory line for the next candidate.
