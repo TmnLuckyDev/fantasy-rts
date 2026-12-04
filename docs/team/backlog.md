@@ -40,7 +40,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | Done | AI-026 |
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | Done | AI-032 |
 | [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 |
-| [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | In Progress | AI-034 |
+| [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | Done | AI-034 |
 | [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | In Progress | AI-035 |
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
 
@@ -282,6 +282,24 @@ Open product choices, not blocking: an allied War Cry aura and Town Hall progres
 - U06c: an Attack on a target that goes into fog walks to the last seen cell.
 - A Move stops outside hostile buildings.
 - AI-016 scenario 1c gets the revised expectation.
+
+### AI-037 result
+
+`489e363`:
+- Orc Pathfinder: vermilion hood and shoulder band.
+- Orc Vanguard: `#cc5340` slab stripe, vermilion cloth below the belt and a trimmed, notched slab.
+- Orc worker: hooked pick pointing down and forward.
+
+Vermilion share at 36×35:
+
+| Unit | Share |
+| --- | --- |
+| Pathfinder | 0.274 |
+| Vanguard | 0.207 |
+| Grunt | 0.210 |
+| Worker | 0.190 |
+
+The Vanguard area stays 1.70× the Grunt, because the horns and pauldrons dominate. The Art Director had already passed that with a note. Phaser checks 160/160, build and `races.spec.ts` passed. The sheet is `unity/Logs/ai026/form-sheet-recognition-after-ai037.png`. Art Director sheet recheck dispatched. [Report](ai-037-orc-team-colour.md)
 
 ### AI-038 War Cry text fix
 
