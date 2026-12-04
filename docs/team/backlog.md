@@ -43,6 +43,13 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | Done | AI-034 |
 | [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | Done | AI-035 |
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
+| [AI-040](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Warcraft III style baseline: score the current look and set measurable original targets | WC3 Style Expert + Art Director | Backlog (art wave) | AI-037 |
+| [AI-041](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted terrain: tiles, blended edges and value separation | Game Coder | Backlog (art wave) | AI-040, AI-024 budget |
+| [AI-042](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Chunky proportions and painted shading for both factions' units and heroes | Game Coder | Backlog (art wave) | AI-040 |
+| [AI-043](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted buildings and doodads (HQ, barracks, mine, trees, rocks) | Game Coder | Backlog (art wave) | AI-040 |
+| [AI-044](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Framed mobile HUD with portrait slot and resource icons | Game Coder | Backlog (art wave) | AI-040, AI-033 |
+| [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
+| [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
 
 ## Task details
 
@@ -320,3 +327,21 @@ HE-02 per section 9 of the AI-035 report:
 - Recruitment only, with seven acceptance fixtures and a harness for the HS-1 and HS-2 starting states.
 - Port tolerance: survivor and unit counts exact, hero HP within ±10%, end tick within ±25%.
 - Opus high, or Sonnet high if AI-031 already created the skirmish ruleset entry.
+
+### AI-040 to AI-046 Warcraft III style pass
+
+User request (2026-12-04): once the current queue is done and usage remains, run the art wave so the whole game looks more like Warcraft III. The new `game-wc3-style-expert` role checks the likeness.
+
+The wave matches the style qualities, never the assets:
+- hand-painted materials
+- chunky proportions
+- large team-colour areas
+- warm painted terrain
+- framed HUD
+- punchy feedback
+
+All art stays original under AGENTS.md. The style expert flags anything a viewer would mistake for Warcraft III as too close. AI-026 readability gates, 48 dp touch targets and AI-024 frame budgets outrank likeness. Art keeps flowing from `src/client/sprites.ts` through `export-reference-art.mjs` into Unity, as in AI-034, so Phaser changes too. Presentation code has one writer at a time, coordinated with `FirstMatchRuntime.cs` and `AshAndIronPresentation.cs` ownership.
+
+- **AI-040** (Sonnet, review only): the style expert and the Art Director score the latest frozen build and the AI-037 sheet on seven pillars, each from 0 to 5, and write at most five measurable targets for each of AI-041 to AI-045.
+- **AI-041 to AI-045** (Game Coder, Sonnet; Opus only if a shader or lighting change touches the AI-024 budget). One assignment per area, each with before and after sheets at 36 px and in grayscale and Phaser checks green. A frozen Web candidate where Unity presentation changes.
+- **AI-046** (style expert on Opus for the gate verdict, plus the Art Director and Playtester): pillar scores against the AI-040 baseline, originality check, AI-026 G1–G8 and the crowded four-unit fight at 420×740.
