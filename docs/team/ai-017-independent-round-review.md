@@ -202,3 +202,39 @@ None on Phaser, Render, saves or purchases. The instrumentation can support the 
 ### Exact next action
 
 The Coder fixes M-1 (truncate or split `telemetry.log` per launch, with a two-launch test) and M-2 (make `--expected-intents` mandatory for touch runs, reject NaN) and L-2 (exit 2 on unusable input) in a small follow-up commit; the Architect records the L-1 slice behaviour and the D20 reinforcement labelling in AI-024/AI-025.
+
+## 2026-12-04 — AI-036 review (partial), commit `b101375` (Game Reviewer, Opus)
+
+Stopped early under the 90% usage rule. This is a source review only. No Unity fixture, `npm` or browser run was done. Findings come from reading `git show b101375` and comparing it with `src/server/match.ts:1528-1571, 1907-1909`. Line numbers refer to files at `b101375`.
+
+### Findings so far (severity-ordered)
+
+- **R17-A36-01 — Medium, observed by source trace, not executed, G-01: melee attackers step onto the target's cell.** `FirstMatchCombat.InReach` (`FirstMatchCombat.cs:51-56`) puts Footman-vs-Grunt reach at 33 and Grunt-vs-Footman reach at 32. Only orthogonal adjacency is in reach, because a diagonal is 45. When the target is diagonally adjacent, `AttackTick` (`FirstMatchSimulation.cs:163-167`) and `RaidTick` (`:184`) call `Walk` toward `targetX/Y`, which is the target's own cell. `FirstMatchPath.NextStep` (`FirstMatchPath.cs:46-55`) prefers the direct diagonal with field distance 0, so the attacker moves *onto* the enemy's cell and then strikes at distance 0. Hostile units are not obstacles (`HostileStructureAt` only covers HQs and buildings). Scenario: Footman #5 at (26,11) is ordered to Attack Grunt #11 at (27,12). On the next pace step it stands on (27,12). Raiders do the same to Footmen. Impact: units stack on top of each other, hit-testing becomes ambiguous and the sprites overlap. This breaks AI-009 radius clearance and the parity of Phaser's approach to `range + radius - 4`. The `strike_reach` and `chase_cooldown` fixtures only use orthogonal approaches, so they cannot catch this. Follow-up (Coder): stop the approach at the nearest in-reach free cell. One way is to route to the best orthogonal neighbour of the target, or to treat the target cell as blocked for the chaser. Add a fixture for a diagonal start that asserts the attacker never shares a cell with the target.
+- **R17-A36-02 — Low, observed by source, fog/parity: a hidden Attack target's death is revealed.** `AttackTick :160` sets `Idle` as soon as `target == null || target.hp <= 0`, before the visibility check. If the target dies while hidden, for example to another unit or after it is removed, the player's unit stops at once instead of walking to the last seen cell. That leaks hidden state. Phaser (`match.ts:1537-1548`) treats a missing target the same as a hidden one: `canSee` fails, and the unit advances to `lastTarget`. `WillWalk :238-239` has the same leak. Follow-up: when the target is missing or dead *and* its last seen cell is not visible, walk to `targetX/Y` and then become Idle. Add a fixture branch for "target killed while hidden".
+- **R17-A36-03 — Low, evidence gap, saves: the legacy `"Recruit"` unit order is gone.** The old `Tick` dispatched `order=="Recruit"` to `RecruitTick`. `Step` (`FirstMatchSimulation.cs:66-71`) has no branch for it, and nothing in `b101375` sets it any more. A save in which any unit holds `"Recruit"` would load with that unit frozen for good. `MatchSaveStore.IsValid` does not validate order strings, so such a save is accepted. It is unclear whether any shipped build ever wrote `"Recruit"`. The claim "old saves load" (ai-036 §Save format) therefore needs this to be checked. Follow-up: run `git log -S'"Recruit"'` to find the writer, then either map `Recruit` to `Idle` on load or record that no released save contains it.
+- **R17-A36-04 — Low, observation: the D20 density driver changed position.** `Step :59` now runs `FirstMatchDensityFixture.Drive` *before* `tick++`. Previously it ran after the increment, at tick N+1. This is consistent with the U05 fix, but it shifts every density/D20 schedule by one step. The AI-025 recomputation in this file was done against the old order. Follow-up: confirm that the AI-025 density keys in the green marker still assert the same values, or record the shift.
+
+### Checked with no defect found so far
+
+- (1) Purity: `Step` uses only integers for rule state. `Separation` uses `Math.Sqrt` on integers only to rank targets, and correctly rounded IEEE sqrt makes this deterministic. `Step` has no frame-time or presentation input. The runtime only calls `Issue`/`Step` and reads `NextCell`/`WillWalk`. Telemetry and notices are callbacks. The `static Dictionary` BFS cache depends only on static terrain, so it is deterministic. It is not thread-safe, which does not matter now.
+- (2) Order: think/driver runs at `tick % 20 == 0` before `tick++`. Then actors run in list order with the cooldown elapsing first, followed by removal, building removal, production, fog and outcome. This matches AI-009 "intents due at N apply before step N+1". Because the schedule is keyed only on `tick`, restoring at ticks 0/19/20/21 is sound *by inspection*. I did not re-run `think_save_restore`.
+- (4) Fog for the hostile-building stop: the `blocked` predicate is evaluated only on cells adjacent to the mover. Those are always in fog state 2 for a Human unit (sight 5), so no hidden occupancy leaks. The Barracks notice is now gated on `u.team == 0` (`:99`), and so is delivery (`:90`). U06c while the target is alive matches Phaser. A dead target is covered by A36-02.
+- (6) Side fixes, partly checked: a builder with a missing foundation becomes Idle (`:97`). A dead `Ready` building releases `reserved -= queued` with no bank refund (`:74`). That fits the AI-009/AI-035 "release without refund" wording. I have not yet compared these with the Phaser building-destruction code.
+- U09/Stop by source: `Issue` rejects impassable cells and HQ actors, and Stop clears the target and never strikes. U05: think now runs before the step.
+
+### Still open (not reviewed)
+
+- (3) Per fix: whether each new `Verify*` fixture actually fails without its fix (mutation reasoning), and the fixture bodies in `FirstMatchFixtureVerifier.cs` in general. Not read.
+- (5) Save compatibility beyond A36-03, including `MatchSaveStore.IsValid` and a revision-1 old-save load.
+- (6) Phaser parity for building destruction, reservation release and an orphaned builder.
+- (7) The changed path assertions in the verifier.
+- Spawn order (`TrySpawnCell` ties by y then x) against AI-009 text. Farm armor is 0, now that buildings can be struck.
+- No fixture re-run. The green marker claim rests only on the Coder's log `.tmp/ai036-unity-20261204/unity/Logs/ai036-fixtures.log`, which I have not inspected.
+
+### Verdict (provisional)
+
+Revise. A36-01 is a visible rule and readability defect on the main attack path. Do not promote `b101375` past the Playtester replay as rules-final until A36-01 is fixed or accepted as a deviation. A36-02 to A36-04 can be batched.
+
+### Exact next action (Codex)
+
+The Game Reviewer resumes this AI-036 review. Read `FirstMatchFixtureVerifier.cs` at `b101375` for open items (3) and (7), check the fixture log marker, compare Phaser building destruction for (6), then finalise the verdict. In parallel, the Coder may write a diagonal-approach fixture to confirm A36-01 by execution.

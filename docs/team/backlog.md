@@ -67,6 +67,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-061](#ai-061-mixed-army-counterplay) | P2 | Make one mixed-army choice matter in actual combat | Game Coder | Backlog | AI-060, HE-08 |
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
+| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Recruit order, D20 step | Game Coder | Ready | AI-036 review; Simulation only, coordinate with AI-033 |
 
 ## Next assignments for Claude
 
@@ -551,3 +552,13 @@ Recommended order:
 | Luminance steps per unit | 18–20 |
 
 Phaser checks passed 160/160, plus the build and `races.spec.ts`. The sheets are in `unity/Logs/ai042/`. AI-043 is dispatched and reuses `paintFinish`. The Art Director recheck ([AI-026 §14](ai-026-form-language.md)) passed G1 with a note, and passed G2 (blind test still owed), G3, team colour, painted read at 36 px and the AI-040 guards. Two optional Orc fixes went into AI-043: a clear, lighter bow on the Pathfinder and a vermilion or skin-coloured chest band in place of olive. [Report](ai-042-unit-shading.md)
+
+### AI-064 AI-036 review fixes
+
+The findings are in "AI-036 review (partial)" in [AI-017](ai-017-independent-round-review.md).
+- **R17-A36-01:** an attacker that is diagonally next to its target must not step onto the target's cell. Add a runtime-driven fixture that starts the units on diagonal cells and asserts they never share a cell.
+- **A36-02:** a missing or dead target walks to its last seen cell, as in Phaser `match.ts:1537-1548`.
+- **A36-03:** handle or migrate the legacy `"Recruit"` unit order.
+- **A36-04:** recheck the timing of the D20 driver.
+
+This touches only `Simulation/` and the fixtures. Afterwards the Reviewer gives the final AI-036 verdict.
