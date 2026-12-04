@@ -50,6 +50,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-044](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Framed mobile HUD with portrait slot and resource icons | Game Coder | Backlog (art wave) | AI-040, AI-033 |
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
+| [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | In Progress | AI-025 |
 
 ## Task details
 
@@ -377,3 +378,17 @@ All art stays original under AGENTS.md. The style expert flags anything a viewer
   - Frame time: p95 64.7 ms, a fail. That fails as expected without a GPU and says nothing about the device.
 - **Coordinator decision:** the D20 driver tops each side back up to 20 and reissues Attack orders once per simulated second. It changes no rules and lives only in the fixture, so it is accepted. The Architect may revisit it in AI-031.
 - **Unverified:** the Perfetto SQL, `boot_ns` on a device, and matching intents against the GR-02 script.
+
+**AI-025 review** (see [AI-017](ai-017-independent-round-review.md)): accepted with conditions. The hand-fixture numbers, the hook purity and the gating of telemetry for normal players were independently confirmed. Accepted deviations, recorded by the coordinator:
+- The tick check only covers whole 60 s slices, and the slice check is rate-relative (L-1).
+- D20 results are labelled "D20 stress with reinforcement" and are not normal-play evidence. The `visible` count is the more informative density gate.
+
+### AI-047 Measurement analysis hardening
+
+Sonnet. Fix these review findings:
+- **M-1:** truncate `telemetry.log` per launch, or split it on `LAUNCH`, and add a two-launch test.
+- **M-2:** make `--expected-intents` mandatory for touch runs and reject NaN, and count lost taps separately from extra orders.
+- **L-2:** give exit 2 for a missing or unusable input file or an unknown `--scene`.
+- Optionally add pause-spanning, BACKGROUND and multi-window cases to the hand fixture (L-4).
+
+Touch only `MeasurementTelemetry.cs` and `unity/scripts/analyze-measurement*`, not `FirstMatchRuntime.cs`, which AI-036 owns.

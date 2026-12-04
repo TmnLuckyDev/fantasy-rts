@@ -146,3 +146,59 @@ Do not accept the KA-02/AI-022 slice as G-01 parity yet. U01 can stall a command
 ### Exact next action
 
 The Coder fixes U01 (passage routing plus arrival fixture) and U02/U03 (strike-range predicate and cooldown elapsing during chase), with runtime-driven fixtures. The Architect then decides whether U05/U06 are scheduled or recorded as approved deviations in AI-009.
+
+## AI-025 independent review (2026-12-04, Game Reviewer)
+
+Scope: `471a9dd` (telemetry, hooks, D20 fixture, analysis script) and `28a5b47` (capture script, report). `FirstMatchRuntime.cs` reviewed via `git show 471a9dd:`; the `.tmp/ai036-unity-20261204` edit was not touched. Verdict: **Accept with conditions** (instrumentation and analysis are sound; no Blocker or High; four Medium/Low items to fix or record before the first Pixel 3 run).
+
+### 1. Hand fixture recomputation (independent Python script, `chk.py` in scratch, does not reuse `analyze-measurement.mjs`)
+
+Window 1.0 s to 11.0 s holds exactly the 20 intervals of the second `F` line (the 0.9 s frame ends before the window, the 11.53 s frame after it). Sum 760,100 us matches `at_ns`. Sorted: 10 x 33.3, 5 x 33.4, 3 x 36.7, 50.0, 100.0.
+- p50 = rank 10 = **33.3** (confirmed). p95 = rank 19 = **50.0** (confirmed). p99 = rank ceil(19.8) = 20 = **100.0** (confirmed). Worst = **100.0** (confirmed).
+- dTick 300 - 100 = 200 over T = 10.000 s: **confirmed**, tolerance max(2, 2) = 2.
+- Density: 10 count lines in [1 s, 11 s]; the first 8 have visible 25 / engaged 12, the last two 19 / 9: **8/10 confirmed**.
+- Also ran: `node --test unity/scripts/analyze-measurement.test.mjs` 6/6 pass; CLI on the fixture exits 1 (FAIL on p95 50 > 36.7), as expected.
+
+### 2. Findings
+
+**M-1 (Medium) `MeasurementTelemetry.cs:193` plus `analyze-measurement.mjs:36-66`: `telemetry.log` is appended across launches and never truncated; the analyzer merges launches.** `mono_ns` restarts at 0 per launch and the analyzer sorts all markers/frames/counts by `mono_ns` and de-duplicates identical lines. Failure scenario: RUN-COLD x3 or RUN-WARM pulled from the same `persistentDataPath` without deleting the file yields interleaved WINDOW_START/END from different launches (the pairing at line 119 then matches the wrong end), repeated `H` lines collapse, and the verdict is wrong or INVALID without a clear reason. The report does not tell operators to delete the file (or `pm clear`) before each run. Follow-up: truncate/rotate the log in `TryCreate`, or have the analyzer split on each `LAUNCH`/`H` line, and add a two-launch test.
+
+**M-2 (Medium) `analyze-measurement.mjs:183,189-191`: the unintended-order gate is silently off unless `--expected-intents` is given.** Omitting it, or passing a non-integer (`Number.isInteger(NaN)` is false), leaves `intents.pass` undefined and the verdict can be PASS for a touch run. Also `Math.max(0, world - expected)` can never flag a lost intended tap, and a lost tap cancels an extra stray order. Failure scenario: a RUN-TOUCH report says PASS with 3 stray world orders. Follow-up: require the flag when `--scene m1` and the run claims touch evidence (exit 2 otherwise), reject non-numeric values, and report `world != expected` as a distinct warning.
+
+**L-1 (Low) `analyze-measurement.mjs:153`: only whole 60 s slices are checked, and the tick-driven D20 window ends at 6,000 ticks, which in the committed real run was 299.945 s, so only 4 slices are checked.** This follows the AI-024 wording ("trailing partial slice is ignored") but a growing lag in the final ~60 s is checked only by the whole-window tolerance (+/-60 ticks). The ticks check is also relative (rate against actual span) rather than the literal 1,188-1,212 range (report decision 3); both are defensible, but record it as an accepted deviation. Follow-up: end the auto window at the later of 6,000 ticks and 300 s wall time, or have the Architect confirm the 4-slice behaviour in AI-024.
+
+**L-2 (Low) `analyze-measurement.mjs:220,216-218` (exit codes).** The usage says exit 2 for unusable input, but a missing file or malformed `--frames` JSON throws and exits **1** (observed: `nonexist.log` gives ENOENT, exit 1), which a wrapper reads as a genuine FAIL. Unknown `--scene` values silently disable the density check (line 93). Follow-up: wrap input in try/catch with exit 2 and reject unknown scenes.
+
+**L-3 (Low) `MeasurementTelemetry.cs:107,177-186`: `PollCommands` runs `File.Exists` once per wall second inside the gated window** (and `File.ReadAllText`/`Delete` when a command arrives). AI-024 counts everything inside the window, so this is a small measured cost on device. It is negligible next to a 33 ms frame but should be stated. Option: poll only when no window is open, plus on `end`.
+
+**L-4 (Low, test gap).** The hand fixture has no frame interval that spans a PAUSE, no BACKGROUND/FOREGROUND pair and no multi-window log, so the spanning-frame exclusion (`:133`) and window pairing (`:119`) are untested. The PAUSE hold (`:103`) is exercised only with equal ticks. Follow-up: add fixture cases.
+
+No finding on: nearest rank (`ceil(k*N/100)` by integer arithmetic, rank clamp OK), threshold equality on 0.1 ms units, tolerance `max(floor(0.2T), 2)` giving 60 at 300 s, 80 % density validity with the right denominator (simulated-second count lines inside the window), device quantization, or invalid-versus-fail separation (windows without end/timestamps/frames all land INVALID).
+
+### 3. Runtime hooks and telemetry (read-only review)
+
+- **No MatchState writes:** confirmed. `Frame`, `AfterTick`, `Strike`, `Intent` only read `state`/`camera`; `lastStrike` is telemetry-owned. `FirstMatchVisibility.At` is used read-only. No `Random`.
+- **No per-frame Debug.Log:** confirmed. `Frame` only appends to a list; `Flush` (file IO plus chunked `Debug.Log`) runs at WINDOW_END, PAUSE, BACKGROUND, CYCLE_END, OUTCOME, LOAD_END and quit, not inside a gated window except for the one-per-second `File.Exists` (L-3). The flush at WINDOW_END happens before the present of the closing frame, so its hitch lies outside the window by the "ending present" rule.
+- **Off for normal players:** confirmed. `TryCreate` returns null unless `AI025_TELEMETRY` (only set by `BuildAndroidRelease`, package id `.release`), `?telemetry=1`/`?d20=1`, or the `telemetry.on`/`d20.on` files. A Web user typing `?d20=1` gets the fixture, which skips all saves (`Save` guard) so it cannot damage a player save. Disabled cost is one null check.
+- **`paused` property:** behaviour-neutral. The field initialiser still sets `pausedState = true`; the setter returns early when unchanged and otherwise only adds a marker. All eight uses (`Update` gate lines 164/167/169, input gates 182/201, `OnApplicationPause`, HUD toggle, `CheckResult`) read or write the same value. The first `paused=false` in `NewMatch`/`StartDensityFixture` emits a RESUME at launch, harmless (before any window). `telemetry` is assigned before the first set.
+- Small notes: the intent `detail` for rejects is `reason=<rejectSeq>`, not the reason text (cosmetic). HUD intents that do not go through `Issue`/`Reject` (train, build) are not in the intent log; this does not affect the gated world-order count. `MeasureCommand` is a public method in all builds and a no-op when telemetry is null.
+
+### 4. D20 driver: fixture-only judgment
+
+Judged **fixture-only, acceptable**, with conditions. It runs only when `density` is true (`Tick` branch at the committed `Tick`, `Save` and `NewMatch` guards); it replaces `ThinkOrcs` only in that mode, is deterministic (pure function of state, ties by lowest id, no random), writes through the ordinary unit fields and leaves AI-009 combat, movement and fog untouched. Conditions: (a) label results "D20 stress profile with reinforcement", not "normal match" evidence, in every run report; M1 stays the normal-play proof. (b) The per-second re-target of 40 units and per-second spawns (new views, ids) make the load differ from 20 v 20 held without reinforcement; the reinforcement was unavoidable (melee clears 20 v 20 in about 30 s) and probably pessimistic for path and view churn, so it should not be used to claim a normal-play margin. (c) Raw `alive`/`visible`/`engaged` counts stay in the log, so the 80 % rule cannot be gamed; `engaged >= 10` is nearly guaranteed by constant re-targeting, so `visible` is the more informative gate. (d) Spawn cells (`SpawnHumanX - column`, `SpawnTopY + id % 4`) may stack units on one cell; not verified against occupancy rules. The Architect should confirm decision 1 as the report asks.
+
+### Verified
+
+Independent recomputation (section 1); `node --test unity/scripts/analyze-measurement.test.mjs` 6/6; CLI exit codes on a good and a missing file; source reading of `471a9dd` hooks, telemetry, fixture and build defines. `git diff` was not run for whitespace.
+
+### Not verified / evidence gaps
+
+Unity fixtures (`density_fixture`, `density_drive`, `telemetry_format`) not re-run; I rely on the report's marker. The committed real-run log `unity/Logs/ai025-d20-run1.log` is in an ignored directory and was not re-analysed. Perfetto SQL, `boot_ns`, `telemetry.cmd` on device and the release APK are untested (no device). All performance numbers remain Pending Pixel 3 (AI-011); the SwiftShader run proves nothing about the device.
+
+### Release impact
+
+None on Phaser, Render, saves or purchases. The instrumentation can support the first AI-011 baseline once M-1 and M-2 are handled; until then, do not accept a PASS verdict from a reused `telemetry.log` or from a touch run without `--expected-intents`.
+
+### Exact next action
+
+The Coder fixes M-1 (truncate or split `telemetry.log` per launch, with a two-launch test) and M-2 (make `--expected-intents` mandatory for touch runs, reject NaN) and L-2 (exit 2 on unusable input) in a small follow-up commit; the Architect records the L-1 slice behaviour and the D20 reinforcement labelling in AI-024/AI-025.
