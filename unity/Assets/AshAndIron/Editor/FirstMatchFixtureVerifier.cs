@@ -59,12 +59,21 @@ public static class FirstMatchFixtureVerifier
         VerifyGroupRejections();
         VerifyGroupFogSlots();
         VerifyGroupSaveRestore();
+        // AI-029 phase 2: review follow-ups and the Runtime group controls.
+        VerifyGroupHeadOn();
+        VerifySingleMoveQueues();
+        VerifyHoldCleared();
+        VerifySlotOrder();
+        VerifyGroupSelection();
+        VerifyGroupTap();
+        VerifyRetreatLayout();
+        VerifyGestureNoGroupOrder();
         VerifyHudSafeArea();
         VerifyHudText14();
         VerifySelectionNoClip();
         VerifyRayMissNotice();
         VerifyTerminalNoResume();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -419,7 +428,7 @@ public static class FirstMatchFixtureVerifier
                     if (i > 0) True(b.x >= h.Rows[r][i - 1].xMax, tag + "buttons do not overlap");
                     if (r > 0) True(b.y >= h.Rows[r - 1][0].yMax, tag + "rows do not overlap");
                 }
-            True(h.Rows[2][0].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
+            True(h.Rows[3][0].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
             True(h.IsHud(1f, c.Item2) && h.IsHud(c.Item2 - 1f, c.Item2) && !h.IsHud(c.Item2 * .5f, c.Item2), tag + "IsHud matches panels");
             True(h.IsHud(h.BottomPixels - .5f, c.Item2) && !h.IsHud(h.BottomPixels + .5f, c.Item2), tag + "IsHud bottom edge");
         }
@@ -474,7 +483,7 @@ public static class FirstMatchFixtureVerifier
         True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
         True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
-        var r = AshAndIron.Game.FirstMatchHud.SystemRowRect(h.Rows[2], 1);
+        var r = AshAndIron.Game.FirstMatchHud.SystemRowRect(h.Rows[3], 1);
         True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, "NEW alone is a 48 dp target");
     }
 
@@ -1434,6 +1443,194 @@ public static class FirstMatchFixtureVerifier
             }
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    // ---- AI-029 phase 2: head-on passage, single Move queueing, hold reset, slot order, group selection and HUD. ----
+    private static AshAndIron.Game.MatchState Clone(AshAndIron.Game.MatchState s) => JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s));
+
+    // A29-01: two groups cross in opposite directions. Every unit arrives, no two walking units share a passage cell
+    // and no stride is held longer than PassageWaitTicks.
+    private static void VerifyGroupHeadOn()
+    {
+        var s = Arena(); s.nextId = 70;
+        var west = new[] { 40, 41, 42, 43, 44, 45 }; var east = new[] { 50, 51, 52, 53, 54, 55 };
+        int[,] wa = { { 14, 11 }, { 14, 12 }, { 14, 13 }, { 14, 14 }, { 15, 12 }, { 15, 13 } }, ea = { { 21, 11 }, { 21, 12 }, { 21, 13 }, { 21, 14 }, { 20, 12 }, { 20, 13 } };
+        for (int i = 0; i < 6; i++) { Unit(s, west[i], 0, "Footman", wa[i, 0], wa[i, 1]); Unit(s, east[i], 0, "Footman", ea[i, 0], ea[i, 1]); }
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, west, "Move", 23, 13, out _), "head-on west group accepted");
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, east, "Move", 12, 13, out _), "head-on east group accepted");
+        var all = new int[12]; west.CopyTo(all, 0); east.CopyTo(all, 6);
+        int maxHold = 0, heldTicks = 0, end = -1, released = 0;
+        for (int i = 0; i < 1500 && end < 0; i++)
+        {
+            var before = new Vector2Int[12]; var beforeMv = new int[12];
+            for (int k = 0; k < 12; k++) { var u = FirstMatchSimulation.Find(s, all[k]); before[k] = new Vector2Int(u.x, u.y); beforeMv[k] = u.movement; }
+            FirstMatchSimulation.Step(s, NoThink);
+            bool done = true;
+            for (int k = 0; k < 12; k++)
+            {
+                var u = FirstMatchSimulation.Find(s, all[k]);
+                True(Math.Abs(u.x - before[k].x) <= 1 && Math.Abs(u.y - before[k].y) <= 1, "head-on #" + u.id + " moves at most one cell per step");
+                True(u.movement < FirstMatchSimulation.Pace(u) + FirstMatchSimulation.PassageWaitTicks, "head-on #" + u.id + " wait is bounded");
+                if (u.order == "Move" && u.movement >= FirstMatchSimulation.Pace(u)) { heldTicks++; maxHold = Math.Max(maxHold, u.movement - FirstMatchSimulation.Pace(u) + 1); }
+                if (u.order == "Move" && FirstMatchSimulation.InPassage(u.x, u.y))
+                    for (int j = 0; j < k; j++)
+                    {
+                        var v = FirstMatchSimulation.Find(s, all[j]);
+                        if (v.order != "Move" || v.x != u.x || v.y != u.y) continue;
+                        // Sharing is only legal for a unit whose hold just reached the PassageWaitTicks release.
+                        if (before[k] == new Vector2Int(u.x, u.y) && before[j] == new Vector2Int(v.x, v.y)) continue; // already sharing since a legal release
+                        int rel = FirstMatchSimulation.Pace(u) + FirstMatchSimulation.PassageWaitTicks - 1;
+                        True(beforeMv[k] >= rel || beforeMv[j] >= FirstMatchSimulation.Pace(v) + FirstMatchSimulation.PassageWaitTicks - 1, "head-on shared passage cell " + u.x + "," + u.y + " at tick " + s.tick + " without a release");
+                        released++;
+                    }
+                if (u.order != "Idle") done = false;
+            }
+            if (done) end = s.tick;
+        }
+        True(end > 0, "head-on: every unit arrives");
+        for (int a = 0; a < 12; a++) { var ua = FirstMatchSimulation.Find(s, all[a]); Equal(a < 6 ? ua.x >= 20 : ua.x <= 15, true, "head-on #" + ua.id + " ends on the far side"); for (int b = 0; b < a; b++) { var ub = FirstMatchSimulation.Find(s, all[b]); True(ua.x != ub.x || ua.y != ub.y, "head-on no stacking on arrival"); } }
+        True(heldTicks > 0 && maxHold == FirstMatchSimulation.PassageWaitTicks, "head-on reaches the full PassageWaitTicks hold and is released");
+        Debug.Log("AI029_GROUP_HEAD_ON end_tick=" + end + " held_ticks=" + heldTicks + " max_hold=" + maxHold + " release_after=" + FirstMatchSimulation.PassageWaitTicks + " shared_after_release=" + released);
+    }
+
+    // A29-02: single Moves also queue in the passage (deliberate deviation from AI-009 line 47).
+    private static void VerifySingleMoveQueues()
+    {
+        // Six single Moves through the crowded passage: strides are held, bounded, and everyone arrives (stacked on the tapped cell).
+        var s = GroupArena(1); int holds = 0, maxHold = 0;
+        foreach (var id in GroupIds) Accept(s, 0, id, "Move", 23, 13, 0);
+        for (int i = 0; i < 900 && s.units.Exists(u => u.order == "Move"); i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink);
+            foreach (var id in GroupIds) { var u = FirstMatchSimulation.Find(s, id); if (u.order == "Move" && u.movement >= FirstMatchSimulation.Pace(u)) { holds++; maxHold = Math.Max(maxHold, u.movement - FirstMatchSimulation.Pace(u) + 1); } True(u.movement < FirstMatchSimulation.Pace(u) + FirstMatchSimulation.PassageWaitTicks, "single queue wait bounded"); }
+        }
+        True(!s.units.Exists(u => u.order == "Move"), "six single Moves all arrive");
+        True(holds > 0, "single Moves hold their stride behind a walking friendly in the passage (AI-029 deviation)");
+        // Two single Moves, one walking in front of the other, both arrive.
+        var t = Arena(); t.nextId = 60;
+        Unit(t, 40, 0, "Footman", 17, 13); Unit(t, 41, 0, "Footman", 16, 13).movement = 8;
+        Accept(t, 0, 40, "Move", 23, 13, 0); Accept(t, 0, 41, "Move", 23, 13, 0);
+        for (int i = 0; i < 300 && t.units.Exists(u => u.id >= 40 && u.order == "Move"); i++)
+            FirstMatchSimulation.Step(t, NoThink);
+        Equal("Idle", FirstMatchSimulation.Find(t, 40).order, "two singles: #40 arrives"); Equal("Idle", FirstMatchSimulation.Find(t, 41).order, "two singles: #41 arrives");
+        Debug.Log("AI029_SINGLE_QUEUE six_holds=" + holds + " six_max_hold=" + maxHold + " pair_end_tick=" + t.tick);
+    }
+
+    // A29-04: a new Stop, Gather or Move on a held unit never inherits the wait.
+    private static void VerifyHoldCleared()
+    {
+        var s = PrepareGroup(1, 23, 13, 0); AshAndIron.Game.MatchUnit held = null;
+        for (int i = 0; i < 200 && held == null; i++) { FirstMatchSimulation.Step(s, NoThink); held = s.units.Find(u => u.order == "Move" && u.movement > FirstMatchSimulation.Pace(u)); }
+        True(held != null, "a held unit (movement above Pace) exists in the crowded passage");
+        foreach (var order in new[] { "Stop", "Gather", "Move" })
+        {
+            var c = Clone(s); var u = FirstMatchSimulation.Find(c, held.id);
+            if (order == "Gather") u.kind = "Peasant"; // workers gather; the held Footman fixture case is covered by Stop and Move
+            True(u.movement > FirstMatchSimulation.Pace(u) - 1 || order == "Gather", "precondition: held " + order);
+            if (order == "Gather") u.movement = FirstMatchSimulation.Pace(u) + 5;
+            Equal("", FirstMatchSimulation.Issue(c, 0, u.id, order, order == "Move" ? 12 : 0, order == "Move" ? 13 : 1, 0), order + " accepted on a held unit");
+            Equal(FirstMatchSimulation.Pace(u) - 1, u.movement, order + " resets the held wait to Pace - 1");
+        }
+    }
+
+    // A29-05: slot order is path distance, squared distance, lower y, lower x; the nearest unit takes the nearest slot.
+    private static void VerifySlotOrder()
+    {
+        var s = GroupArena(1);
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", 23, 13, out _), "slot order group accepted");
+        var order = new System.Collections.Generic.List<int>(GroupIds);
+        order.Sort((a, b) => { var ua = FirstMatchSimulation.Find(s, a); var ub = FirstMatchSimulation.Find(s, b); int c = FirstMatchPath.Distance(ua.x, ua.y, 23, 13).CompareTo(FirstMatchPath.Distance(ub.x, ub.y, 23, 13)); return c != 0 ? c : a.CompareTo(b); });
+        (int, int, int, int) Key(AshAndIron.Game.MatchUnit u) => (FirstMatchPath.Distance(u.targetX, u.targetY, 23, 13), (u.targetX - 23) * (u.targetX - 23) + (u.targetY - 13) * (u.targetY - 13), u.targetY, u.targetX);
+        var prev = Key(FirstMatchSimulation.Find(s, order[0])); var text = "";
+        Equal(new Vector2Int(23, 13), new Vector2Int(FirstMatchSimulation.Find(s, order[0]).targetX, FirstMatchSimulation.Find(s, order[0]).targetY), "the nearest unit takes the destination cell itself");
+        foreach (var id in order)
+        {
+            var u = FirstMatchSimulation.Find(s, id); var k = Key(u); text += " #" + id + "=" + u.targetX + "," + u.targetY;
+            True(k.CompareTo(prev) >= 0, "slots follow path, squared distance, y, x order at #" + id); prev = k;
+        }
+        Debug.Log("AI029_GROUP_SLOTS" + text);
+        Equal(SlotOrderExpected, text, "run 1 slot list is pinned");
+    }
+    private const string SlotOrderExpected = " #40=23,13 #41=23,12 #42=22,13 #43=24,13 #44=23,14 #45=22,12";
+
+    private static void VerifyGroupSelection()
+    {
+        var s = Arena(); s.nextId = 70;
+        Unit(s, 43, 0, "Footman", 8, 12); Unit(s, 41, 0, "Footman", 9, 12); Unit(s, 42, 0, "Peasant", 9, 13); Unit(s, 44, 0, "Footman", 9, 14).hp = 0; Unit(s, 45, 1, "Grunt", 28, 13); Unit(s, 46, 0, "Footman", 10, 12);
+        var army = AshAndIron.Game.FirstMatchGroup.Army(s);
+        Equal("41,43,46", string.Join(",", army), "SELECT ARMY: own living combat units only, sorted");
+        var group = new System.Collections.Generic.List<int>(army);
+        True(AshAndIron.Game.FirstMatchGroup.IsGroup(group), "three units form a group");
+        FirstMatchSimulation.Find(s, 46).hp = 0; AshAndIron.Game.FirstMatchGroup.Prune(s, group);
+        Equal("41,43", string.Join(",", group), "a dead unit leaves the group");
+        FirstMatchSimulation.Find(s, 43).hp = 0; AshAndIron.Game.FirstMatchGroup.Prune(s, group);
+        Equal(0, group.Count, "one survivor is no group");
+        Equal(0, AshAndIron.Game.FirstMatchGroup.Army(Arena()).Length, "no army, no group");
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        True(src.Contains("selectedGroup.Clear();"), "new matches and taps clear the group");
+        True(!src.Contains("public List<int> selectedGroup") && !JsonUtility.ToJson(s).Contains("selectedGroup"), "selectedGroup is never serialized");
+    }
+
+    private static void VerifyGroupTap()
+    {
+        var group = new System.Collections.Generic.List<int>(GroupIds);
+        Equal(AshAndIron.Game.GroundRoute.Group, AshAndIron.Game.FirstMatchGroup.Route(group, 40), "a ground tap with a group routes to IssueGroup");
+        Equal(AshAndIron.Game.GroundRoute.Single, AshAndIron.Game.FirstMatchGroup.Route(new System.Collections.Generic.List<int> { 40 }, 40), "one unit keeps the single Move");
+        Equal(AshAndIron.Game.GroundRoute.None, AshAndIron.Game.FirstMatchGroup.Route(new System.Collections.Generic.List<int>(), -1), "no selection issues nothing");
+        var s = GroupArena(1);
+        Equal(6, AshAndIron.Game.FirstMatchGroup.OrderIds(group, 40).Length, "group tap orders every selected unit");
+        var text = FirstMatchSimulation.IssueGroup(s, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(group, 40), "Move", 23, 13, out var reason);
+        Equal("", text, "group tap accepted"); Equal("", reason, "group tap reason is empty");
+        DistinctSlots(s, GroupTargets(s), 23, 13, "group tap");
+        // A blocked tap is rejected as a whole with a notice and no state change.
+        var before = JsonUtility.ToJson(s);
+        text = FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", 17, 5, out reason);
+        Equal(FirstMatchSimulation.GroupBlocked, reason, "a blocked group tap names its reason"); True(text.Length > 0, "a blocked group tap carries a notice"); Equal(before, JsonUtility.ToJson(s), "a rejected group tap changes nothing");
+        // RETREAT with one selected unit and with none.
+        var one = GroupArena(1);
+        Equal("", FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), 40), "Retreat", 0, 0, out reason), "RETREAT works for one selected unit");
+        Equal(FirstMatchSimulation.GroupEmpty, FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), -1), "Retreat", 0, 0, out reason) == "" ? "" : reason, "RETREAT with nothing selected is rejected as empty");
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        True(src.Contains("FirstMatchSimulation.IssueGroup(state,0,ids,order,x,y,out var reason)") && src.Contains("AI029_GROUP_ORDER reason=") && src.Contains("case GroundRoute.Group:IssueGroupOrder(\"Move\",x,y)"), "the Runtime routes group taps through IssueGroup and logs AI029_GROUP_ORDER");
+    }
+
+    private static void VerifyRetreatLayout()
+    {
+        foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
+        {
+            var safe = new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3);
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe); var tag = c.Item1 + "x" + c.Item2 + " ";
+            var row = h.Rows[AshAndIron.Game.FirstMatchHud.GroupRow];
+            Equal(2, row.Length, tag + "group row holds SELECT ARMY and RETREAT");
+            for (int i = 0; i < 2; i++)
+            {
+                True(row[i].width * h.Scale >= 47.99f && row[i].height * h.Scale >= 47.99f, tag + "group control " + i + " is 48 dp");
+                True(row[i].xMin >= h.InsetL && row[i].xMax <= h.Width - h.InsetR && row[i].yMax <= h.Height - h.InsetB && row[i].y >= h.Rows[0][0].yMax, tag + "group control " + i + " inside the safe area, below the orders row");
+            }
+            True(row[1].width >= AshAndIron.Game.FirstMatchGroup.RetreatLabel.Length * 10f, tag + "RETREAT text does not clip at 14 px");
+            True(row[0].width >= (AshAndIron.Game.FirstMatchGroup.ArmyLabel.Length + 5) * 10f, tag + "SELECT ARMY (n) text does not clip at 14 px");
+            True(h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow][0].y >= row[0].yMax && h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].y >= h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow][0].yMax, tag + "build and system rows stay below");
+        }
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        True(src.Contains("FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder(\"Retreat\",0,0)"), "RETREAT sends the Retreat order with a text label and a danger tone (not colour alone)");
+    }
+
+    // A pan, pinch, second finger, HUD start, cancel or long hold never yields a tap, so no group order is issued.
+    private static void VerifyGestureNoGroupOrder()
+    {
+        var s = GroupArena(1); string before = JsonUtility.ToJson(s); int orders = 0;
+        void Run(Func<AshAndIron.Game.FirstMatchGesture, bool> script) { var g = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.TouchSlopPixels); if (script(g)) { orders++; FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", 23, 13, out _); } }
+        Run(g => { g.Down(100, 300, 0f, false); g.Move(160, 300, out _, out _); return g.Up(160, 300, .2f); });                       // pan
+        Run(g => { g.Down(100, 300, 0f, false); g.Invalidate(); g.Move(100, 340, out _, out _); return g.Up(100, 300, .2f); });       // pinch / second finger
+        Run(g => { g.Down(100, 100, 0f, true); return g.Up(100, 100, .1f); });                                                       // began on the HUD
+        Run(g => { g.Down(100, 300, 0f, false); g.Cancel(); return g.Up(100, 300, .1f); });                                           // cancel
+        Run(g => { g.Down(100, 300, 0f, false); return g.Up(100, 300, 1.5f); });                                                     // long hold
+        Equal(0, orders, "pan, pinch, HUD start, cancel and long hold give zero group orders");
+        Equal(before, JsonUtility.ToJson(s), "no gesture changes the match");
+        Run(g => { g.Down(100, 300, 0f, false); return g.Up(102, 301, .1f); });
+        Equal(1, orders, "one clean tap is the only gesture that reaches a group order");
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        True(src.Contains("touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap") && !src.Contains("IssueGroupOrder(\"Move\",x,y);break;}if"), "group orders only come from TryWorldTap, which only a clean tap reaches");
     }
 
     private static FirstMatchEconomy GatheredMatch()

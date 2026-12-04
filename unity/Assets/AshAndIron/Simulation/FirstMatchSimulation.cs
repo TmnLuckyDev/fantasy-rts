@@ -35,9 +35,9 @@ namespace AshAndIron.Game.Rules
             if (order == "Gather")
             {
                 if (!IsWorker(u)) return "Only Peasants and Peons can gather.";
-                u.order = "Gather"; u.resource = Math.Clamp(x, 0, 2); u.work = 0; return "";
+                u.order = "Gather"; u.resource = Math.Clamp(x, 0, 2); u.work = 0; ClearHold(u); return "";
             }
-            if (order == "Stop") { u.order = "Stop"; u.targetX = u.x; u.targetY = u.y; u.work = 0; return ""; }
+            if (order == "Stop") { u.order = "Stop"; u.targetX = u.x; u.targetY = u.y; u.work = 0; ClearHold(u); return ""; }
             if (order == "Attack")
             {
                 if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
@@ -49,8 +49,11 @@ namespace AshAndIron.Game.Rules
             if (order != "Move") return "Unknown order.";
             // R17-U09: only open land inside the map; rock and resource cells are static, public terrain.
             if (!FirstMatchPath.IsPassable(x, y)) return "That ground is blocked. Tap open land.";
-            u.order = "Move"; u.targetX = x; u.targetY = y; u.work = 0; return "";
+            u.order = "Move"; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
+
+        // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
+        static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; }
 
         // AI-029 group order. `order` is "Move" (destination x,y) or "Retreat" (own headquarters). Accepted as a whole:
         // every unit gets its own destination slot and a plain Move order that replaces its previous order, so the
@@ -89,7 +92,7 @@ namespace AshAndIron.Game.Rules
             {
                 var u = group[i];
                 u.order = "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
-                if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; // a queued stride resumes next tick, never carries a wait
+                ClearHold(u); // a queued stride resumes next tick, never carries a wait
             }
             return "";
         }
