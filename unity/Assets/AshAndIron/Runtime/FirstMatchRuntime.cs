@@ -190,9 +190,9 @@ namespace AshAndIron.Game
             if(placing.Active){PlacementTap(x,y);return;}
             MatchUnit nearest=null;float d=1.6f;
             foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            if(!append&&TrySelectSite(x,y,nearest!=null?d:9f))return;
             if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
             if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0){selected=nearest.id;siteSel=-1;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else Reject("Select a Footman or worker first.",x,y,true);}
-            else if(TrySelectSite(hit.point)){}
             else switch(FirstMatchGroup.Route(selectedGroup,selected))
             {
                 case GroundRoute.Group:IssueGroupOrder("Move",x,y);break;
@@ -399,9 +399,11 @@ namespace AshAndIron.Game
         }
 
         // AI-077: a tap on an own Barracks or Farm selects it. An unfinished one keeps the selected workers so RESUME can use them.
-        bool TrySelectSite(Vector3 point)
+        // A building under the tap wins over a unit at least as far from the tap, so a builder standing on its foundation does not hide it.
+        bool TrySelectSite(int x,int y,float unitDist)
         {
-            var b=FirstMatchPlacement.OwnBuildingAt(state,point.x,point.z);if(b==null)return false;
+            var b=FirstMatchPlacement.OwnBuildingAt(state,x,y);if(b==null)return false;
+            if(unitDist<Vector2.Distance(new Vector2(b.x,b.y),new Vector2(x,y)))return false;
             siteSel=b.id;
             if(FirstMatchPlacement.IsFoundation(b))notice=FirstMatchPlacement.SiteNotice(state,b,SelectedWorkers().Length);
             else{selected=-1;selectedGroup.Clear();notice=FirstMatchPlacement.Label(b.kind)+" #"+b.id+" selected."+(b.kind=="Barracks"?" TRAIN FOOTMAN uses it.":"");}
