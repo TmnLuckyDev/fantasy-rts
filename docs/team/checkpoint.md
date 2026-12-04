@@ -45,6 +45,36 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · CODEX HANDOFF: Claude usage is running out.** The 90% rule has been applied, and every active Claude agent was asked to checkpoint and hand back. Codex picks the work up from here.
+
+  **State per assignment:**
+  - **AI-036** (Coder Done, `b101375` and `70f8f05`). Frozen on port 4181 from `.tmp/ai036-unity-20261204/unity/Builds/Web`, wasm `6ec103e0e8910058b0737f455694dda627735b155d54ca81ec2a0a2e539fcd35`. If the server is down, restart it with `node scripts/serve-web.mjs 4181` from `.tmp/ai036-unity-20261204/unity`, and never rebuild there.
+    - Open item: the Playtester HQ victory replay plus the revised scenario 1c (see `ai-036-ka02-rule-fixes.md`). Any partial result is in the "AI-036 replay (partial)" section of [AI-016](ai-016-first-match-playtest.md).
+    - Open item: the determinism and refactor review on GPT-6 or the equivalent. Any partial result is in the "AI-036 review (partial)" section of [AI-017](ai-017-independent-round-review.md).
+    - Next action: `game_playtester` replays on 4181 per the "Exact next action" in `ai-036-ka02-rule-fixes.md`, and `game_reviewer` finishes the open review points 1–7 from that section.
+  - **AI-033** (In Progress, Coder). It owns `FirstMatchRuntime.cs` and `AshAndIronPresentation.cs`. Staging is `.tmp/ai033-unity-20261204` and the reserved port is 4182. Status and uncommitted work are in the checkpoint block of `ai-033-visual-slice.md`, if the agent got to write it. If that file is missing, start AI-033 from the scope in the backlog section "AI-033 First visual slice". Next action: `game_coder` continues from the last checkpoint in that report.
+  - **AI-043** (In Progress). Done in `7494d15`:
+    - HQ, barracks and farm are painted, with an outline, rim light, contact shadow and banners.
+    - Orc Pathfinder bow and chest band are done.
+    - Phaser checks pass 160/160, plus the build and `races.spec.ts`.
+
+    **Blocked:** trees, rocks and the mine are drawn in `src/client/art.ts` (`propTexture`), not in `sprites.ts`. Claude's permission system refused the agent's edits to `art.ts`, `battle.ts` and `export-reference-art.mjs`. The user must decide whether that scope is allowed. If it is, `game_coder` uses `finishProp` from `sprites.ts` in `propTexture`, adds `propVariants` (5 rocks, 4 trees) and a larger mine, and re-runs the checks. The `AshAndIronPresentation.cs` variant selection (`rock-(n % 3)`, `mine-0` scale) goes in AI-041 after AI-033. See `ai-043-buildings-doodads.md`.
+  - **AI-040 to AI-046 art wave:**
+    - Done: AI-040 and AI-042.
+    - Partial: AI-043.
+    - Waiting for Runtime after AI-033: AI-041 and AI-045.
+    - Later: AI-044 (after AI-033) and the AI-046 gate.
+
+  **Runtime queue (one writer at a time):** AI-033, then AI-027 (Orc AI, KA-03), then AI-048 and AI-049, then AI-045 and AI-041, then AI-029, AI-028 and AI-052.
+
+  **Needs the user:** AI-050 and AI-055 need real new players. AI-011 and AI-063 need a physical Pixel 3. The AI-043 file scope above also needs a decision.
+
+  **Ports:** 4174 to 4181 are frozen candidates (4181 is AI-036), and 4182 is reserved for AI-033. The next free port is 4183.
+
+  **Next free ID:** AI-064.
+
+  **Rules:** never commit `.tmp/`. Push from PowerShell. Coordinator files are `backlog.md` and this index.
+
 - **2026-12-04 · AI-036 Coder done, frozen on 4181** `b101375` and `70f8f05` (wasm `6ec103e0…`). Dispatched three assignments:
   - Playtester (Sonnet): HQ victory and the revised scenario 1c on 4181.
   - Reviewer (Opus): the determinism and refactor review of `b101375`.

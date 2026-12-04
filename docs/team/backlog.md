@@ -46,7 +46,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-040](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Warcraft III style baseline: score the current look and set measurable original targets | WC3 Style Expert + Art Director | Done | AI-037 |
 | [AI-041](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted terrain: tiles, blended edges and value separation | Game Coder | Backlog (art wave) | AI-040, AI-024 budget |
 | [AI-042](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Chunky proportions and painted shading for both factions' units and heroes | Game Coder | Done (static; runtime check in AI-046) | AI-040 |
-| [AI-043](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted buildings and doodads (HQ, barracks, mine, trees, rocks) | Game Coder | In Progress | AI-040 |
+| [AI-043](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted buildings and doodads (HQ, barracks, mine, trees, rocks) | Game Coder | In Progress (buildings done; props blocked on file scope) | AI-040 |
 | [AI-044](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Framed mobile HUD with portrait slot and resource icons | Game Coder | Backlog (art wave) | AI-040, AI-033 |
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
