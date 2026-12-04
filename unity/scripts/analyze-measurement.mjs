@@ -5,15 +5,23 @@
 //
 //   node unity/scripts/analyze-measurement.mjs run.log [more.log] [--scene d20|m1|s1|s2|s3]
 //        [--source browser|device] [--frames presents.txt] [--period-ms 16.6667]
-//        [--expected-intents N] [--label "Unity Web emulated"] [--json out.json]
+//        [--expected-intents N] [--touch] [--launch K] [--label "Unity Web emulated"] [--json out.json]
 //
-// Exit code: 0 all windows pass, 1 a window fails, 2 invalid run (repeat it) or unusable input.
+// --touch marks a touch-input run (device or emulated touch, scripted GR-02 taps). It makes --expected-intents mandatory,
+// because without the scripted tap count lost taps and unintended orders cannot be told apart. The D20 fixture and other
+// non-touch captures do not need it. --expected-intents takes a non-negative integer; anything else is unusable input.
+// telemetry.log holds one launch (mono_ns restarts per launch); a log with several LAUNCH markers is split and only one
+// launch is analyzed (default: the last, or --launch K, 1-based) so clocks are never mixed.
+//
+// Exit code: 0 all windows pass, 1 a window fails, 2 invalid run (repeat it) or unusable input
+// (missing/unreadable file, bad --frames, unknown --scene/--source, bad numeric flag, --touch without --expected-intents).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const VERSION = 'ai025-analysis-1';
 export const THRESHOLDS = { p50: 33.4, p95: 36.7, p99: 50.0, worst: 100.0 };
 export const SCENES = { m1: null, d20: { visible: 20, engaged: 10 }, s1: { visible: 32, engaged: 16 }, s2: { visible: 64, engaged: 32 }, s3: { visible: 100, engaged: 60 } };
+export class InputError extends Error {}
 const TICK_HZ = 20;
 const SUBWINDOW_SECONDS = 60;
 const VALID_DENSITY_FRACTION = 0.8;
@@ -29,6 +37,26 @@ export function nearestRank(sortedAscending, k) {
 const round1 = value => Math.round(value * 10) / 10;
 // Compare on 0.1 ms units so a value equal to the threshold passes.
 const atMost = (value, limit) => Math.round(value * 10) <= Math.round(limit * 10);
+
+// Split on LAUNCH markers. The same LAUNCH line seen twice (file plus console copy of one launch) is one launch.
+export function splitLaunches(text) {
+  const segments = [];
+  const byKey = new Map();
+  let preamble = [];
+  let current = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const hit = /AI025 M LAUNCH\b\s*(.*)$/.exec(raw);
+    if (hit) {
+      const key = hit[1].trim();
+      if (!byKey.has(key)) { byKey.set(key, segments.length); segments.push([]); }
+      current = segments[byKey.get(key)];
+    }
+    (current || preamble).push(raw);
+  }
+  if (!segments.length) return [text];
+  segments[0] = preamble.concat(segments[0]);
+  return segments.map(lines => lines.join('\n'));
+}
 
 export function parseLog(text) {
   const seen = new Set();
@@ -87,15 +115,24 @@ const overlaps = (aFrom, aTo, p) => aFrom < p.to && aTo > p.from;
 function quantize(deltaMs, periodMs) { return periodMs * Math.round(deltaMs / periodMs); }
 
 export function analyze(texts, options = {}) {
-  const parsed = parseLog(Array.isArray(texts) ? texts.join('\n') : texts);
   const source = options.source || 'browser';
   const scene = (options.scene || 'm1').toLowerCase();
+  if (!Object.hasOwn(SCENES, scene)) throw new InputError('unknown scene "' + options.scene + '" (use ' + Object.keys(SCENES).join('|') + ')');
+  if (source !== 'browser' && source !== 'device') throw new InputError('unknown source "' + source + '" (use browser|device)');
+  if (options.expectedIntents !== undefined && !(Number.isInteger(options.expectedIntents) && options.expectedIntents >= 0)) throw new InputError('--expected-intents must be a non-negative integer');
+  if (options.touch && options.expectedIntents === undefined) throw new InputError('touch run: --expected-intents N is mandatory (scripted tap count)');
+  if (options.periodMs !== undefined && !(options.periodMs > 0)) throw new InputError('--period-ms must be a positive number');
+  const launches = splitLaunches(Array.isArray(texts) ? texts.join('\n') : texts);
+  const launchIndex = options.launch === undefined ? launches.length : options.launch;
+  if (!Number.isInteger(launchIndex) || launchIndex < 1 || launchIndex > launches.length) throw new InputError('--launch must be 1..' + launches.length);
+  const parsed = parseLog(launches[launchIndex - 1]);
   const density = options.density || SCENES[scene] || null;
   const periodMs = options.periodMs || 16.6667;
   const result = {
     version: VERSION, label: options.label || null, source, scene, thresholds: THRESHOLDS, header: parsed.header,
-    notes: [], windows: [], pauseHolds: [], intents: null, verdict: 'INVALID',
+    launches: launches.length, launchAnalyzed: launchIndex, touch: !!options.touch, notes: [], windows: [], pauseHolds: [], intents: null, verdict: 'INVALID',
   };
+  if (launches.length > 1) result.notes.push(launches.length + ' launches in the log; analyzed launch ' + launchIndex + ' only');
   const lastMono = Math.max(0, ...parsed.markers.map(m => m.mono), ...parsed.frames.map(f => f.end));
   const excluded = excludedPeriods(parsed.markers, lastMono);
 
@@ -182,8 +219,11 @@ export function analyze(texts, options = {}) {
   result.intents = { total: parsed.intents.length, world: world.length, worldAccepted: world.filter(i => i.accepted).length, worldRejected: world.filter(i => !i.accepted).length };
   if (Number.isInteger(options.expectedIntents)) {
     result.intents.expectedWorld = options.expectedIntents;
-    result.intents.unintended = Math.max(0, world.length - options.expectedIntents);
-    result.intents.pass = result.intents.unintended === 0;
+    // Lost taps (fewer world orders than scripted) and extra orders (more) are different faults; both fail the check.
+    result.intents.lost = Math.max(0, options.expectedIntents - world.length);
+    result.intents.extra = Math.max(0, world.length - options.expectedIntents);
+    result.intents.unintended = result.intents.extra;
+    result.intents.pass = result.intents.lost === 0 && result.intents.extra === 0;
   }
 
   const gated = result.windows;
@@ -195,37 +235,61 @@ export function analyze(texts, options = {}) {
 
 function parseArgs(argv) {
   const args = { files: [], options: {} };
+  const count = (flag, value) => {
+    if (!/^\d+$/.test(value ?? '')) throw new InputError(flag + ' needs a non-negative integer, got "' + value + '"');
+    return Number(value);
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
-    const next = () => argv[++i];
+    const next = () => { if (i + 1 >= argv.length) throw new InputError(a + ' needs a value'); return argv[++i]; };
     if (a === '--scene') args.options.scene = next();
     else if (a === '--source') args.options.source = next();
     else if (a === '--frames') args.framesFile = next();
-    else if (a === '--period-ms') args.options.periodMs = Number(next());
-    else if (a === '--expected-intents') args.options.expectedIntents = Number(next());
+    else if (a === '--period-ms') { const v = next(); args.options.periodMs = /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN; if (!(args.options.periodMs > 0)) throw new InputError('--period-ms must be a positive number'); }
+    else if (a === '--expected-intents') args.options.expectedIntents = count(a, next());
+    else if (a === '--launch') args.options.launch = count(a, next());
+    else if (a === '--touch') args.options.touch = true;
     else if (a === '--label') args.options.label = next();
     else if (a === '--json') args.jsonOut = next();
+    else if (a.startsWith('--')) throw new InputError('unknown option ' + a);
     else args.files.push(a);
   }
   return args;
 }
 
+function readInput(file) {
+  try { return readFileSync(file, 'utf8'); } catch (error) { throw new InputError('cannot read ' + file + ': ' + error.code); }
+}
+
+function readFrames(file) {
+  const text = readInput(file).trim();
+  let values;
+  try { values = text.startsWith('[') ? JSON.parse(text).map(Number) : text.split(/\s+/).filter(Boolean).map(Number); } catch (error) { throw new InputError('--frames is not valid JSON: ' + error.message); }
+  if (!values.length || values.some(v => !Number.isFinite(v))) throw new InputError('--frames must hold at least one finite number and nothing else');
+  return values;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = parseArgs(process.argv.slice(2));
-  if (!args.files.length) { console.error('usage: analyze-measurement.mjs <log...> [--scene d20] [--source browser|device] [--frames file] [--json out]'); process.exit(2); }
-  if (args.framesFile) {
-    const text = readFileSync(args.framesFile, 'utf8').trim();
-    args.options.presents = text.startsWith('[') ? JSON.parse(text).map(Number) : text.split(/\s+/).filter(Boolean).map(Number);
+  let args, result;
+  try {
+    args = parseArgs(process.argv.slice(2));
+    if (!args.files.length) throw new InputError('usage: analyze-measurement.mjs <log...> [--scene d20] [--source browser|device] [--frames file] [--touch --expected-intents N] [--json out]');
+    if (args.framesFile) args.options.presents = readFrames(args.framesFile);
+    result = analyze(args.files.map(readInput), args.options);
+  } catch (error) {
+    if (!(error instanceof InputError)) throw error;
+    console.error('AI025_ANALYSIS UNUSABLE_INPUT ' + error.message);
+    process.exit(2);
   }
-  const result = analyze(args.files.map(f => readFileSync(f, 'utf8')), args.options);
   const json = JSON.stringify(result, null, 2);
-  if (args.jsonOut) writeFileSync(args.jsonOut, json + '\n');
+  try { if (args.jsonOut) writeFileSync(args.jsonOut, json + '\n'); } catch (error) { console.error('AI025_ANALYSIS UNUSABLE_INPUT cannot write ' + args.jsonOut); process.exit(2); }
   for (const w of result.windows) {
     const f = w.frames;
     console.log(`window ${w.index}: ${w.valid ? (w.pass ? 'PASS' : 'FAIL') : 'INVALID (' + w.invalidReasons.join('; ') + ')'}` +
       (f ? ` n=${f.n} p50=${f.p50} p95=${f.p95} p99=${f.p99} worst=${f.worst}` : '') +
       (w.ticks ? ` dTick=${w.ticks.deltaTick} T=${w.ticks.seconds.toFixed(3)}s ticksOk=${w.ticks.pass}` : ''));
   }
-  console.log(`AI025_ANALYSIS ${result.verdict} version=${VERSION} source=${result.source} scene=${result.scene}`);
+  if (result.intents.lost !== undefined) console.log(`intents: expected=${result.intents.expectedWorld} world=${result.intents.world} lost=${result.intents.lost} extra=${result.intents.extra}`);
+  console.log(`AI025_ANALYSIS ${result.verdict} version=${VERSION} source=${result.source} scene=${result.scene} launches=${result.launches}`);
   process.exit(result.verdict === 'PASS' ? 0 : result.verdict === 'FAIL' ? 1 : 2);
 }

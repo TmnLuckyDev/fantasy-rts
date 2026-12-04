@@ -11,7 +11,7 @@ namespace AshAndIron.Game
     // Read-only observer: it never writes MatchState, never draws random numbers and is created only when enabled,
     // so a disabled build pays one null check per hook. Output is buffered and written at non-gated moments.
     // Line grammar (one record per line, any log prefix is tolerated by the analysis script):
-    //   AI025 H key=value ...                      header, once at launch
+    //   AI025 H key=value ...                      header, once at launch (telemetry.log is truncated per launch; LAUNCH carries launch=<utc ticks>)
     //   AI025 M NAME mono_ns= boot_ns= tick= ...   marker; boot_ns is SystemClock.elapsedRealtimeNanos on Android, -1 elsewhere
     //   AI025 C mono_ns= tick= alive_h= alive_o= visible= engaged=   one per simulated second
     //   AI025 F prev_ns= at_ns= tick= us=a,b,c     frame intervals in microseconds, one line per wall second; frame i ends at prev_ns+sum(us[0..i])
@@ -40,6 +40,8 @@ namespace AshAndIron.Game
             logPath = Path.Combine(dataPath, "telemetry.log");
             commandPath = Path.Combine(dataPath, "telemetry.cmd");
             AutoWindow = autoWindow;
+            // One launch per file: mono_ns restarts at every launch, so a log that mixed launches would be unorderable.
+            try { File.WriteAllText(logPath, ""); } catch (Exception) { }
         }
 
         // Enabled by the AI025_TELEMETRY define (release-like build), ?telemetry=1 on the Web URL, or a telemetry.on file.
@@ -89,6 +91,7 @@ namespace AshAndIron.Game
         {
             long now = NowNs;
             FlushFrames();
+            if (name == "LAUNCH") extra = (extra.Length > 0 ? extra + " " : "") + "launch=" + DateTime.UtcNow.Ticks; // lets the analyzer tell launches apart
             lines.Add(FormatMarker(name, now, BootNs(), tick, extra));
             if (name == "WINDOW_END" || name == "PAUSE" || name == "BACKGROUND" || name == "CYCLE_END" || name == "OUTCOME" || name == "LOAD_END") Flush();
         }
