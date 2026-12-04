@@ -84,10 +84,11 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons; show CARRY only for workers (F-076-01); fix 412 px label clipping and inert build row after the outcome (AI-067 acceptance) (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
 | [AI-079](ai-079-repair.md) | P1 | Repair (Simulation) | Game Coder | Done (18007f0) | AI-071 |
 | [AI-080](ai-080-match-stats.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder (Opus: save format) | Done (065bebc) | AI-071 |
-| [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder (Opus: new kinds, save) | In Progress | AI-071, AI-076 review |
+| [AI-081](ai-081-pikeman-archer.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder (Opus: new kinds, save) | Done (c89d4ff, a320966); Opus review in progress | AI-071, AI-076 review |
 | [AI-082](ai-069-victory-replay.md) | P1 | Gameplay ruling on Line A (1/3 under 3150 ticks/4 losses) and re-check after AI-076 counterattack | RTS Gameplay Expert (Opus: gate verdict) | Done (revised Line A gate; 11-run plan on a candidate ≥6537bcc) | AI-069 |
 | [AI-083](ai-083-passive-raid.md) | P1 | Passive-raid fixture (Defeat by tick 4500 after AI-076) and F-076-01 Defend field reset | Game Coder | Done (28956a1): passive Defeat at tick 3742; F-076-01 fixed in Simulation | AI-076, AI-082 |
 | [AI-084](ai-069-victory-replay.md) | P0 | Victory sign-off: freeze a candidate ≥6537bcc that includes AI-070, then run the 11-run AI-082 plan | Game Coder + Game Playtester | In Progress (frozen 28956a1 on 4188; 11 runs plus AI-070 replay underway) | AI-082, AI-070 |
+| [AI-085](ai-081-pikeman-archer.md) | P1 | Runtime hooks for AI-081: TRAIN PIKEMAN/ARCHER, CancelNewest in place of the flat-75 cancel, unit and building views, HP helpers (ship together) | Game Coder | Backlog, after AI-075 and the AI-081 review | AI-081, AI-075 |
 
 ## Next assignments for Claude
 

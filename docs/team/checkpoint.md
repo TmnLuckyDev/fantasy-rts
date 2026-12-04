@@ -21,6 +21,24 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-081 Done; Opus review dispatched; AI-085 queued
+
+- AI-081 (Game Coder, Opus) is Done at `c89d4ff` and `a320966`. See the [report](ai-081-pikeman-archer.md).
+  - New units and building, all with Phaser stats:
+    - Pikeman, trained at the Barracks: 105 gold, 120 ticks.
+    - Archery Range, built through `TryBuild`: 100 wood and 40 stone.
+    - Archer, trained at the Range: 90 gold, reach of 4 cells.
+  - `FirstMatchTroops.Train` and `CancelNewest` use a mixed FIFO queue.
+  - The fixture suite now has 176 keys. Milestones and the passive Defeat at 3742 are unchanged.
+- There are two risks. An Opus reviewer checks both, including a mutation run in `.tmp/ai081r-unity-20261205`:
+  - **No arrow in flight.** Damage lands on the strike tick, while Phaser's arrow lands 2 to 7 ticks later.
+  - **Pikeman slots are packed into the Barracks `resource` bitmask.** There is no new save field. The old Runtime cancel (flat 75) could leave a stale bit set.
+- AI-085 is queued: the AI-081 Runtime hooks, which must ship together. It runs after AI-075 and the review. AI-075 was asked to add ARCHERY RANGE to its build menu, but only if it fits.
+- Still running:
+  - AI-075 (Runtime, 4189)
+  - The AI-084 playtester (4188)
+  - The AI-081 review
+
 ### 2026-12-05 · AI-084 candidate frozen on 4188; sign-off runs dispatched
 
 - **Candidate:** `28956a1` (includes AI-070/048, 072, 073, 074, 076, 077, 079, 080 and 083).
