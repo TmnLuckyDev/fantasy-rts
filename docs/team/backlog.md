@@ -36,7 +36,9 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
-| [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Ready | AI-021 / GR-03 |
+| [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
+| [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | In Progress | AI-026 |
+| [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | In Progress | AI-032 |
 
 ## Task details
 
@@ -220,3 +222,15 @@ Style sheet, silhouette rules, grayscale checks G1–G7, provenance rules and an
 ### AI-033 First visual slice
 
 Implement items 1 and 3 of [AI-026 section 10](ai-026-form-language.md) in Unity: darken and slightly desaturate the meadow without changing actors, and bring the HUD to at least 14 px text with labelled resources, an uncropped wordmark and Pause/Save/New below the orders. Build an isolated frozen candidate. The Art Director reruns G1–G5 and the AI-020 HUD and terrain rows at 420×740. Item 2, distinct Orc silhouettes, changes Phaser `src/client/sprites.ts` and awaits a user decision.
+
+### AI-032 result
+
+Role cards, code-linked hero numbers and three deterministic scenarios HS-1 to HS-3 in [AI-032 hero roles](ai-032-hero-roles.md). Focused Phaser hero tests passed 5/5. Findings: War Cry text promises an ally aura while code only boosts the Vanguard; the reference AI never casts classic hero abilities; an empty Arrow Storm spends its full cooldown. README hero numbers are stale.
+
+### AI-034 Distinct Orc silhouettes
+
+User decision 2026-12-04: change the Phaser art too. Implement item 2 of [AI-026 section 10](ai-026-form-language.md) in `src/client/sprites.ts` and add the hero frames to `unity/scripts/export-reference-art.mjs`, then re-export the reference textures. Keep Phaser checks and browser tests green. Retest G1–G3 with `.tmp/ai026-sheet.mjs`; target 10/10 faction recognition from silhouette.
+
+### AI-035 Hero rule decisions
+
+Decide the three questions from AI-032: War Cry self-only versus ally aura, the Town Hall level requirement in the skirmish ruleset, and whether an empty Arrow Storm is rejected without cost. Record deviations and update the HE-02 brief.
