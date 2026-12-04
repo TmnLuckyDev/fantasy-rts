@@ -1167,6 +1167,16 @@ public static class FirstMatchFixtureVerifier
         var g = h.units.Find(u => u.id == 60); g.x = 14; g.y = 13; Refog(h);
         for (int i = 0; i < 300; i++) FirstMatchSimulation.Step(h);
         var gr = h.units.Find(u => u.id == 41);
+        // A68-01: a hidden target at 10 and at 12 cells gives identical Orc traces (the leash reads only seen targets).
+        string[] hid = new string[2]; int[] hy = { 3, 1 }; // 10 and 12 cells north of the Hall, away from the Grunt's walk to the last seen cell
+        for (int k = 0; k < 2; k++)
+        {
+            var q = HomeArena(23, 13); FirstMatchSimulation.Step(q);
+            var m = q.units.Find(u => u.id == 60); m.x = 30; m.y = hy[k]; Refog(q);
+            False(FirstMatchSimulation.CanSee(q, q.units.Find(u => u.id == 7), m), "target at " + (13 - hy[k]) + " cells is hidden");
+            hid[k] = HomeTrace(q, 200);
+        }
+        Equal(hid[0], hid[1], "a hidden target at 10 and at 12 cells gives identical Orc traces");
         Equal("Idle", gr.order, "a hidden target ends the response"); True(gr.x >= 20, "the Grunt does not chase into fog");
     }
 

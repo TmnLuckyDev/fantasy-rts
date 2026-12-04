@@ -419,13 +419,14 @@ namespace AshAndIron.Game.Rules
         {
             var hall = s.units.Find(u => u.team == 1 && u.hp > 0 && u.kind == "Great Hall");
             if (hall == null) return;
-            // A response ends when its target is farther than the leash from the Hall (dead or hidden ends in AttackTick).
+            // A response ends when a seen target is farther than the leash from the Hall. A hidden target is never read here
+            // (A68-01): the ordinary hidden path walks to the last seen cell, so the leash leaks nothing about fog.
             foreach (var u in s.units)
             {
                 if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Attack") continue;
                 var t = Find(s, u.work);
                 if (t == null || t.team != 0 || t.hp <= 0) continue;
-                if (CellDist2(t, hall) > HomeLeashCells * HomeLeashCells) { u.order = "Idle"; u.walking = false; }
+                if (CanSee(s, hall, t) && CellDist2(t, hall) > HomeLeashCells * HomeLeashCells) { u.order = "Idle"; u.walking = false; }
             }
             MatchUnit intruder = null; int best = int.MaxValue;
             foreach (var e in s.units)

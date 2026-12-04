@@ -31,3 +31,10 @@ Spec correction: the spec says Hall sight is 10 tiles; `FirstMatchVisibility.Rad
 - Mutation: with the `HomeDefense(s)` call disabled, exit 1, `Fixture failed: reserve answers an intruder at 7.0 cells; expected=Attack; actual=Idle`. Log `ai068-mutation.log`.
 - Unity note: `Unity.exe` detaches from PowerShell; use `Start-Process -Wait -PassThru` to get the exit code.
 - Next action: Playtester runs lone Footman rush x3, Line B Grunts-first x3, Line B HQ-first x3 and Line A continuous recruiting x3 on the next Runtime candidate that includes this commit.
+
+## Checkpoint 2, 2026-12-04, review follow-up
+
+- A68-01: the leash in `HomeDefense` now applies only when `CanSee(hall, target)` is true; a hidden target takes the ordinary hidden path (walk to the last seen cell, then Idle). `orc_home_defense_end` gained a case: a hidden target 10 cells and 12 cells from the Hall (kept out of the Grunt's walk so it stays hidden) gives identical 200-tick Orc traces. The first attempt at (20,13)/(18,13) differed because the walking Grunt legitimately saw the nearer one; that was a bad fixture position, not a leak.
+- A68-02: per-fixture mutation for `orc_lone_footman_rush` (below).
+- A68-03: accepted deviation, recorded: the Great Hall sight radius stays 6 (`FirstMatchVisibility.Radius`), so the trigger "within 7 cells" is "within 7 cells and seen" (an intruder between 6 and 7 is answered only when another Orc unit sees it within 5). The spec's "Hall sight is 10 tiles" was wrong.
+- Check: `RunOpeningEconomy` exit 0, all 77 keys, milestones unchanged (`war_barracks_ready=258 first_raid=1601 hq_attacked=1905 end_tick=2794`), log `ai068-a6801.log`.
