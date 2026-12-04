@@ -34,3 +34,10 @@ Owner: Game Coder. Branch `ai-004-first-unity-match`, base `846a35c`. Staging wo
 ## Exact next action
 
 Open `.tmp/ai033-unity-20261204`, implement steps 1-7 above, run the fixtures to the marker, commit, then build and freeze on 4182.
+
+## Checkpoint 2026-12-04 (implementation done, fixtures green)
+
+- Status: In Progress. Steps 1-7 are implemented in worktree commit `70606cf` (rebased onto `2111d01`; not yet on the branch checkout). Tint is a first guess and still needs measuring.
+- Files: new `Runtime/FirstMatchHud.cs` (pure `HudLayout`, `FirstMatchHud.Compute`, `HudToast`); `Runtime/FirstMatchRuntime.cs` (layout, explicit-rect buttons, 14 px styles, STOP in row 1, system row muted, selection lines, `GroundHit`, miss toast); `Runtime/AshAndIronPresentation.cs` (meadow tint `(.47,.575,.41)`); `Editor/FirstMatchFixtureVerifier.cs` (`VerifyHudSafeArea`, `VerifyHudText14`, `VerifySelectionNoClip`, `VerifyRayMissNotice`).
+- Fixtures: `AI004_OPENING_FIXTURES_SUCCEEDED` printed with every earlier key plus `hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1`, `Exiting batchmode successfully`. Log `.tmp/ai033-unity-20261204/unity/Logs/ai033-fixtures.log`. Note: launch Unity with `Start-Process -Wait`; a bare `&` returns immediately.
+- Next: Web build from `70606cf`, measure meadow luminance, adjust tint if outside 125-145 (rebuild), then freeze on 4182.
