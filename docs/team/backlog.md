@@ -38,9 +38,11 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
 | [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | Done | AI-026 |
-| [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | In Progress | AI-032 |
-| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown and invalid move targets (AI-017 R17-U01..U03, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 decisions for U05/U06 |
+| [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | Done | AI-032 |
+| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 |
 | [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | In Progress | AI-034 |
+| [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | In Progress | AI-035 |
+| [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
 
 ## Task details
 
@@ -260,3 +262,34 @@ Launch on Opus. Fix R17-U01 (blocked ridge steps snap to the passage row, so uni
 ### AI-037 Orc team colour and worker tool
 
 Sonnet. In `src/client/sprites.ts`, restore vermilion on the Orc Pathfinder hood or add a shoulder band, aiming for at least 0.20 share. Make the Vanguard slab stripe `#cc5340` and add vermilion cloth below the belt, with an optional slab trim to about 1.5–1.6× Grunt area. Give the Orc worker a thinner hooked pick that points down and forward. Keep at least 6×5 px of vermilion on every Orc unit at 420×740. Re-export the Unity textures, run the Phaser checks, and regenerate the AI-026 sheet with gameplay-scale and grayscale rows under `unity/Logs/ai026/`. Human art stays unchanged.
+
+### AI-035 result
+
+[AI-035 decisions](ai-035-hero-rule-decisions.md):
+- War Cry stays self-only (+8 on the Vanguard's own hits for 120 ticks), and the Phaser and README text is fixed in AI-038.
+- The skirmish Town Hall is fixed at level 3 (DV-2).
+- A hero queue entry without `heroCost` fails validation, with no refund fallback (DV-3).
+- An empty Arrow Storm keeps the reference cooldown cost. The touch HUD shows the target count and does not send at 0 (M-1).
+- R17-U05 and R17-U06 are fixes in AI-036.
+- Tapping a hidden HQ stays a Move. The move must stop at the last free cell outside a hostile building.
+
+Open product choices, not blocking: an allied War Cry aura and Town Hall progression in the skirmish. The Architect recommends no for both until HE-08.
+
+**AI-036 addendum.** Add sections 4–6 of the AI-035 report:
+- U05: Orc think runs on the first step. Save and restore at ticks 0, 19, 20 and 21 must match an uninterrupted run, and the Playtester baselines must be re-recorded.
+- U06a: idle strike, with ties going to the lower ID and no strike after Stop.
+- U06b: strike while moving.
+- U06c: an Attack on a target that goes into fog walks to the last seen cell.
+- A Move stops outside hostile buildings.
+- AI-016 scenario 1c gets the revised expectation.
+
+### AI-038 War Cry text fix
+
+Sonnet, low effort. Correct `src/client/main.ts:585`, `src/client/game-guide.ts:55` and `README.md:71-73` so they describe the code: War Cry gives +8 on the Vanguard's own hits for 120 ticks, and the README gives the actual hero costs and stats. The text only changes to match existing behaviour, with no rule change. Run `npm run check`, `npm test` and `npm run build`.
+
+### AI-039 Hero recruitment in Unity
+
+HE-02 per section 9 of the AI-035 report:
+- Recruitment only, with seven acceptance fixtures and a harness for the HS-1 and HS-2 starting states.
+- Port tolerance: survivor and unit counts exact, hero HP within ±10%, end tick within ±25%.
+- Opus high, or Sonnet high if AI-031 already created the skirmish ruleset entry.
