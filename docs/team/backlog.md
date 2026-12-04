@@ -28,9 +28,9 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-022](#ai-022-smooth-unit-movement) | P0 | Remove visible stops between movement steps in Unity | Game Coder | Done | KA-02 Web build, AI-016 verification |
 | [AI-023](#ai-023-unambiguous-touch-orders) | P0 | Make tap, drag and orders unambiguous on touch (ST-01) | Game Coder | Done (emulated; device Pending in AI-011) | KA-01 |
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
-| [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | In Progress | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
+| [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Done (device numbers Pending AI-011) | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
-| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Ready after AI-025 | AI-026, AI-023 releases `FirstMatchRuntime.cs` |
+| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Ready after AI-036 | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Backlog | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
@@ -39,7 +39,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
 | [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | Done | AI-026 |
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | Done | AI-032 |
-| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 |
+| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | In Progress | AI-017, AI-035 |
 | [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | Done | AI-034 |
 | [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | Done | AI-035 |
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
@@ -359,3 +359,21 @@ All art stays original under AGENTS.md. The style expert flags anything a viewer
 - **AI-040** (Sonnet, review only): the style expert and the Art Director score the latest frozen build and the AI-037 sheet on seven pillars, each from 0 to 5, and write at most five measurable targets for each of AI-041 to AI-045.
 - **AI-041 to AI-045** (Game Coder, Sonnet; Opus only if a shader or lighting change touches the AI-024 budget). One assignment per area, each with before and after sheets at 36 px and in grayscale and Phaser checks green. A frozen Web candidate where Unity presentation changes.
 - **AI-046** (style expert on Opus for the gate verdict, plus the Art Director and Playtester): pillar scores against the AI-040 baseline, originality check, AI-026 G1–G8 and the crowded four-unit fight at 420×740.
+
+### AI-025 result
+
+`471a9dd` and `28a5b47`. See [the report](ai-025-instrumentation.md).
+
+- **Markers and logging:** `MeasurementTelemetry` writes the AI-024 markers with `mono_ns` and `boot_ns`. It also writes counts every simulated second, frame intervals every wall second, and an intent log. Output is buffered and flushed only at non-gated moments. Web enables it with `?telemetry=1`, and the release APK always has it on.
+- **D20 fixture:** `FirstMatchDensityFixture` runs 20 Footmen against 20 Grunts at the passage. Web enters it with `?d20=1`.
+- **Builds:**
+  - `FirstMatchBuild.BuildAndroidRelease` is non-Development IL2CPP ARM64. The APK SHA-256 is `a262fb1e…`; it has not been installed.
+  - The Web build `Web.wasm.gz` SHA-256 is `defe7e0d…`.
+- **Analysis script:** `unity/scripts/analyze-measurement.mjs` implements AI-024 sections 1.2 and 1.4, and its tests pass 6/6.
+- **Checks:** the editor fixtures passed all 30 earlier keys plus `density_fixture`, `density_drive` and `telemetry_format`.
+- **First emulated D20 run (SwiftShader, no GPU):**
+  - Ticks: 6,000 in 299.9 s, a pass.
+  - Density: 300 of 300 seconds valid.
+  - Frame time: p95 64.7 ms, a fail. That fails as expected without a GPU and says nothing about the device.
+- **Coordinator decision:** the D20 driver tops each side back up to 20 and reissues Attack orders once per simulated second. It changes no rules and lives only in the fixture, so it is accepted. The Architect may revisit it in AI-031.
+- **Unverified:** the Perfetto SQL, `boot_ns` on a device, and matching intents against the GR-02 script.
