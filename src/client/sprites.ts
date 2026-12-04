@@ -236,6 +236,31 @@ function structure(faction: Race, kind: BuildingKind) {
   return surface
 }
 
+// Painted finish for unit sprites: 1 px dark outline, bright upper-left rim light and a
+// darkened lower-right edge, so every body has a three-step ramp with light from the upper left.
+function paintFinish(surface: HTMLCanvasElement) {
+  const w = surface.width, h = surface.height
+  const ctx = surface.getContext('2d')!
+  const img = ctx.getImageData(0, 0, w, h)
+  const src = img.data.slice()
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] > 200
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4
+      if (solid(x, y)) {
+        const lit = !solid(x - 1, y) || !solid(x, y - 1)
+        const shaded = !solid(x + 1, y) || !solid(x, y + 1)
+        if (lit && !shaded) for (let c = 0; c < 3; c++) img.data[i + c] = Math.min(255, src[i + c] + 52)
+        else if (shaded && !lit) for (let c = 0; c < 3; c++) img.data[i + c] = Math.round(src[i + c] * 0.72)
+      } else if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+        img.data[i] = 0x1c; img.data[i + 1] = 0x17; img.data[i + 2] = 0x22; img.data[i + 3] = 255
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  return surface
+}
+
 function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) {
   const surface = canvas(36, 35)
   const { rect, block, poly, shadow } = brush(surface)
@@ -391,6 +416,10 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     block(heavy ? timber : iron, 25, heavy ? 6 : 9, heavy ? 7 : 5, heavy ? 8 : 6, 3)
     rect(heavy ? brass[1] : steel[0], 29, heavy ? 7 : 10, 2, 4)
   }
+  // Chunky weapon hand, and a team-colour shoulder plate on common Orc units.
+  block(skin, 22, 18, 4, 4, 2)
+  if (!isHeroKind(kind)) block(team, 6, 13, 6, 4, 2)
+  block(team, 10, 21, 12, 4, 2)
   if (isHeroKind(kind)) {
     if (orc && kind === 'vanguard') {
       // Bone and horn crest replaces the brass crown.
@@ -412,12 +441,18 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
       poly(iron[2], 0, 9, 3, 9, 4, 7, 6, 9, 8, 9, 9, 12, 8, 16, 9, 20, 8, 29, 0, 29)
       poly(iron[1], 1, 10, 7, 10, 8, 12, 6, 16, 8, 20, 7, 28, 1, 28)
       rect(team[1], 2, 13, 2, 13)
-      poly(team[1], 19, 22, 26, 22, 27, 29, 20, 30)
+      poly(team[1], 18, 22, 27, 22, 28, 30, 19, 31)
+      rect(team[0], 18, 22, 10, 1)
+      rect(team[1], 4, 12, 6, 2)
+      rect(team[1], 23, 11, 6, 2)
       rect(bone[0], 4, 20, 2, 3)
     } else if (kind === 'vanguard') {
       poly(team[0], 8, 11, 12, 3, 17, 6, 22, 2, 25, 12)
-      block(armor, 3, 13, 8, 8, 4)
-      block(armor, 22, 12, 8, 8, 4)
+      block(armor, 2, 11, 10, 11, 4)
+      block(armor, 22, 10, 10, 11, 4)
+      rect(brass[0], 3, 12, 8, 1)
+      rect(brass[0], 23, 11, 8, 1)
+      rect(brass[1], 14, 24, 5, 3)
       poly(team[2], 1, 18, 8, 15, 13, 21, 9, 29, 2, 27)
       rect(brass[0], 5, 20, 3, 4)
     } else if (orc) {
@@ -433,7 +468,7 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
       rect('#fff5ce', 31, 11, 1, 12)
     }
   }
-  return surface
+  return paintFinish(surface)
 }
 
 export function entityTexture(faction: Race, kind: EntityKind, frame = 0, workerVariant = 0) {
