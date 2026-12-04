@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-036: the 20 Hz match step and player intents, moved out of FirstMatchRuntime so Editor fixtures drive the
+    // exact code the player runs. Pure integer state in MatchState; presentation only reads it.
+    public static class FirstMatchSimulation
+    {
+        public const int ThinkInterval = 20, RaidStartTick = 1600, RaidAcquireCells = 3, ProductionTicks = 95;
+        const int SpawnSearchCells = 4;
+
+        public static MatchState NewMatch()
+        {
+            var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
+            Add(s, 1, 0, "Town Hall", 5, 13, 1500); Add(s, 2, 0, "Peasant", 4, 10, 55); Add(s, 3, 0, "Peasant", 4, 16, 55); Add(s, 4, 0, "Peasant", 7, 15, 55); Add(s, 5, 0, "Footman", 8, 12, 96); Add(s, 6, 0, "Footman", 8, 14, 96);
+            Add(s, 7, 1, "Great Hall", 30, 13, 1500); Add(s, 8, 1, "Peon", 31, 10, 55); Add(s, 9, 1, "Peon", 31, 16, 55); Add(s, 10, 1, "Peon", 28, 15, 55); Add(s, 11, 1, "Grunt", 27, 12, 94);
+            s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
+            FirstMatchVisibility.Recompute(s.humanVisibility, 0, s.units, s.buildings);
+            return s;
+        }
+
+        public static MatchUnit Add(MatchState s, int id, int team, string kind, int x, int y, int hp)
+        { var u = new MatchUnit { id = id, team = team, kind = kind, x = x, y = y, hp = hp, targetX = x, targetY = y, order = "Idle" }; s.units.Add(u); return u; }
+
+        // Validates and applies one player intent for `team`. Returns "" when accepted, otherwise the rejection text;
+        // a rejection leaves the state unchanged.
+        public static string Issue(MatchState s, int team, int unitId, string order, int x, int y, int target)
+        {
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
+            var u = Find(s, unitId);
+            if (u == null || u.team != team || u.hp <= 0) return "Select a unit first.";
+            if (IsHeadquarters(u)) return "Headquarters cannot take that order.";
+            if (order == "Gather")
+            {
+                if (!IsWorker(u)) return "Only Peasants and Peons can gather.";
+                u.order = "Gather"; u.resource = Math.Clamp(x, 0, 2); u.work = 0; return "";
+            }
+            if (order == "Stop") { u.order = "Stop"; u.targetX = u.x; u.targetY = u.y; u.work = 0; return ""; }
+            if (order == "Attack")
+            {
+                if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
+                var enemy = s.units.Find(e => e.id == target && e.team != u.team);
+                if (enemy == null || (!IsCombat(enemy) && !IsHeadquarters(enemy))) return "That target cannot be attacked.";
+                if (!FirstMatchVisibility.CanTarget(u, enemy, s.humanVisibility)) return "Target is hidden by fog. Scout it again.";
+                u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
+            }
+            if (order != "Move") return "Unknown order.";
+            // R17-U09: only open land inside the map; rock and resource cells are static, public terrain.
+            if (!FirstMatchPath.IsPassable(x, y)) return "That ground is blocked. Tap open land.";
+            u.order = "Move"; u.targetX = x; u.targetY = y; u.work = 0; return "";
+        }
+
+        // One simulation step N -> N+1. AI intents due at tick N apply first (R17-U05), then actors in list order.
+        public static void Step(MatchState s, Action<MatchState> think = null, Action<int, int> strike = null, Action<string> notice = null)
+        {
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return;
+            if (s.tick % ThinkInterval == 0) (think ?? ThinkOrcs)(s);
+            s.tick++;
+            foreach (var u in s.units) u.walking = false;
+            foreach (var u in s.units.ToArray())
+            {
+                if (u.hp <= 0) continue;
+                if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
+                if (u.order == "Gather") GatherTick(s, u, notice);
+                else if (u.order == "Build") BuildTick(s, u, notice);
+                else if (u.order == "Move") { StrikeInReach(s, u, strike); Walk(s, u); }
+                else if (u.order == "Attack") AttackTick(s, u, strike);
+                else if (u.order == "Raid") RaidTick(s, u, strike);
+                else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
+            }
+            s.units.RemoveAll(u => u.hp <= 0);
+            foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - b.queued);
+            s.buildings.RemoveAll(b => b.hp <= 0);
+            foreach (var b in s.buildings) if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b);
+            foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
+            s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
+            FirstMatchVisibility.Recompute(s.humanVisibility, 0, s.units, s.buildings);
+            var human = Find(s, 1); var orc = Find(s, 7);
+            s.outcome = FirstMatchCombat.ResolveOutcome(human != null && human.hp > 0, orc != null && orc.hp > 0);
+            if (s.outcome.Length > 0) s.outcomeReason = "headquarters";
+        }
+
+        static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
+        {
+            DepositCell(u, out int gx, out int gy);
+            if (u.cargo == 0) { if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1) { u.targetX = gx; u.targetY = gy; Walk(s, u); return; } u.work++; if (u.work < 30) return; u.cargo = u.resource == 0 ? 30 : u.resource == 1 ? 35 : 25; u.cargoType = u.resource; u.work = 0; }
+            var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
+            if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; u.cargo = 0; u.work = 0; if (u.team == 0) notice?.Invoke("Resource delivered."); }
+            else if (hq != null) { u.targetX = hq.x; u.targetY = hq.y; Walk(s, u); }
+        }
+
+        static void BuildTick(MatchState s, MatchUnit u, Action<string> notice)
+        {
+            var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building");
+            if (b == null) { u.order = "Idle"; return; }
+            int duration = b.kind == "Farm" ? 100 : 140, maxHp = b.kind == "Farm" ? 310 : 550;
+            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = 110 + (maxHp - 110) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; u.order = "Gather"; if (u.team == 0) notice?.Invoke(b.kind + " complete."); } }
+            else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
+        }
+
+        static void ProductionTick(MatchState s, MatchUnit building)
+        {
+            if (building.cooldown < ProductionTicks) building.cooldown++;
+            if (building.cooldown < ProductionTicks) return;
+            if (!TrySpawnCell(s, building, out var cell)) return;
+            int team = building.team;
+            Add(s, s.nextId++, team, team == 0 ? "Footman" : "Grunt", cell.x, cell.y, team == 0 ? 96 : 94);
+            building.cooldown = 0; building.queued--; s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
+        }
+
+        // AI-009 spawn search: cells outside the producer, nearest first, ties by y then x, never on an occupied cell.
+        public static bool TrySpawnCell(MatchState s, MatchUnit producer, out Vector2Int cell)
+        {
+            cell = default; int best = int.MaxValue;
+            for (int y = producer.y - SpawnSearchCells; y <= producer.y + SpawnSearchCells; y++)
+            for (int x = producer.x - SpawnSearchCells; x <= producer.x + SpawnSearchCells; x++)
+            {
+                int d = (x - producer.x) * (x - producer.x) + (y - producer.y) * (y - producer.y);
+                if (d == 0 || d >= best || !FirstMatchPath.IsPassable(x, y) || Occupied(s, x, y)) continue;
+                best = d; cell = new Vector2Int(x, y);
+            }
+            return best != int.MaxValue;
+        }
+
+        static bool Occupied(MatchState s, int x, int y) =>
+            s.units.Exists(v => v.hp > 0 && v.x == x && v.y == y) || s.buildings.Exists(v => v.hp > 0 && v.x == x && v.y == y);
+
+        public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : 9;
+
+        static void Walk(MatchState s, MatchUnit u)
+        {
+            u.walking = true;
+            u.movement++; if (u.movement < Pace(u)) return; u.movement = 0;
+            if (u.x == u.targetX && u.y == u.targetY) { u.order = "Idle"; u.walking = false; return; }
+            var next = NextCell(s, u);
+            if (next.x == u.x && next.y == u.y)
+            {
+                // A Move never enters a hostile structure: it stops at the last free cell and becomes Idle.
+                if (u.order == "Move") { u.order = "Idle"; u.walking = false; }
+                return;
+            }
+            u.x = next.x; u.y = next.y;
+        }
+
+        // The step Walk would take next; presentation previews the same cell.
+        public static Vector2Int NextCell(MatchState s, MatchUnit u) =>
+            FirstMatchPath.NextStep(u.x, u.y, u.targetX, u.targetY, (x, y) => HostileStructureAt(s, u.team, x, y));
+
+        static bool HostileStructureAt(MatchState s, int team, int x, int y) =>
+            s.units.Exists(v => v.team != team && v.hp > 0 && IsHeadquarters(v) && v.x == x && v.y == y) ||
+            s.buildings.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y);
+
+        // R17-U06c: chase while visible; if hidden, walk to the last seen cell (targetX/Y) and stop there unless the
+        // target is seen again first. Strikes in passing during that walk.
+        static void AttackTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            var target = s.units.Find(v => v.id == u.work);
+            if (target == null || target.hp <= 0) { u.order = "Idle"; return; }
+            if (FirstMatchVisibility.CanTarget(u, target, s.humanVisibility))
+            {
+                u.targetX = target.x; u.targetY = target.y;
+                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+            }
+            else StrikeInReach(s, u, strike);
+            Walk(s, u);
+        }
+
+        // AI-009 Orc raid: nearest combat unit within three cells, ties by lower ID; otherwise the route, then the HQ.
+        static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            MatchUnit target = null; int best = RaidAcquireCells * RaidAcquireCells + 1;
+            foreach (var e in s.units)
+            {
+                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || !FirstMatchVisibility.CanTarget(u, e, s.humanVisibility)) continue;
+                int d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+            }
+            if (target == null && u.work >= 4) target = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e));
+            if (target != null)
+            {
+                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+                u.targetX = target.x; u.targetY = target.y; Walk(s, u); return;
+            }
+            if (u.work < 4) { int[] wx = { 24, 19, 14, 9 }; u.targetX = wx[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); }
+        }
+
+        // R17-U06a/b: Idle, Guard and Move strike the nearest visible hostile already in reach, ties by lower ID, and
+        // never move to do so. Stop never strikes.
+        static void StrikeInReach(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            if (!IsCombat(u) || u.cooldown != 0) return;
+            var target = AutoTarget(s, u);
+            if (target != null) Strike(s, u, target, strike);
+        }
+
+        public static MatchUnit AutoTarget(MatchState s, MatchUnit u)
+        {
+            MatchUnit target = null; double best = double.MaxValue;
+            foreach (var list in new[] { s.units, s.buildings })
+            foreach (var e in list)
+            {
+                if (e.team == u.team || e.hp <= 0 || !FirstMatchCombat.InReach(u.kind, u.x, u.y, e.kind, e.x, e.y)) continue;
+                if (!FirstMatchVisibility.CanTarget(u, e, s.humanVisibility)) continue;
+                double d = FirstMatchCombat.Separation(u.x, u.y, e.kind, e.x, e.y);
+                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+            }
+            return target;
+        }
+
+        static void Strike(MatchState s, MatchUnit a, MatchUnit b, Action<int, int> strike)
+        {
+            strike?.Invoke(a.id, s.tick);
+            FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.StrikeCooldownTicks;
+            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
+        }
+
+        public static void ThinkOrcs(MatchState s)
+        {
+            foreach (var id in new[] { 8, 9, 10 }) { var u = Find(s, id); if (u == null || u.order != "Idle") continue; u.order = "Gather"; u.resource = id == 8 ? 0 : id == 9 ? 1 : 2; u.targetY = 1; }
+            var barr = s.buildings.Find(b => b.team == 1);
+            if (barr == null && s.bank[4] >= 90 && s.bank[5] >= 45) { s.bank[4] -= 90; s.bank[5] -= 45; barr = new MatchUnit { id = s.nextId++, team = 1, kind = "War Barracks", x = 26, y = 9, hp = 110, order = "Building" }; s.buildings.Add(barr); var builder = Find(s, 10); if (builder != null) { builder.order = "Build"; builder.work = barr.id; } }
+            int gruntCount = 0; foreach (var unit in s.units) if (unit.team == 1 && unit.kind == "Grunt") gruntCount++;
+            if (barr != null && barr.order == "Ready" && gruntCount + s.reserved[1] < 3 && s.bank[3] >= 75) { s.bank[3] -= 75; s.reserved[1]++; barr.queued++; }
+            if (barr != null && barr.order == "Ready")
+            {
+                var guard = Find(s, 11); if (guard != null && guard.order == "Idle") guard.order = "Guard";
+                if (s.tick >= RaidStartTick) foreach (var raider in s.units) if (raider.team == 1 && raider.kind == "Grunt" && raider.id != 11 && raider.order == "Idle") raider.order = "Raid";
+            }
+        }
+
+        public static bool WillWalk(MatchState s, MatchUnit u)
+        {
+            if (u.order == "Move") return u.x != u.targetX || u.y != u.targetY;
+            if (u.order == "Attack")
+            {
+                var target = s.units.Find(v => v.id == u.work && v.hp > 0);
+                if (target == null) return false;
+                if (!FirstMatchVisibility.CanTarget(u, target, s.humanVisibility)) return u.x != u.targetX || u.y != u.targetY;
+                return !FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y);
+            }
+            if (u.order == "Gather")
+            {
+                DepositCell(u, out int gx, out int gy);
+                if (u.cargo == 0) return Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1;
+                var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
+                return hq != null && CellDistance2(u, hq) > 4;
+            }
+            if (u.order == "Build")
+            { var building = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building"); return building != null && CellDistance2(u, building) > 1; }
+            return false;
+        }
+
+        static void DepositCell(MatchUnit u, out int gx, out int gy)
+        {
+            gx = u.team == 0 ? (u.resource == 2 ? 9 : 2) : (u.resource == 2 ? 26 : 33);
+            gy = u.resource == 0 ? 9 : u.resource == 1 ? 17 : 18;
+        }
+
+        public static MatchUnit Find(MatchState s, int id) => s.units.Find(u => u.id == id);
+        public static bool IsWorker(MatchUnit u) => u.kind == "Peasant" || u.kind == "Peon";
+        public static bool IsCombat(MatchUnit u) => u.kind == "Footman" || u.kind == "Grunt";
+        public static bool IsHeadquarters(MatchUnit u) => u.kind == "Town Hall" || u.kind == "Great Hall";
+        static int CellDistance2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
+    }
+}

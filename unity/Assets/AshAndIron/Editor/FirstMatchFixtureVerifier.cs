@@ -24,7 +24,17 @@ public static class FirstMatchFixtureVerifier
         VerifyHudTargetSize();
         VerifyDensityFixture();
         VerifyTelemetryFormat();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1");
+        VerifyRidgeArrival();
+        VerifyStrikeReach();
+        VerifyChaseCooldown();
+        VerifyRuntimeDuel();
+        VerifyOrcThinkCadence();
+        VerifyIdleStrikeAndStop();
+        VerifyStrikeWhileMoving();
+        VerifyHiddenAttackTarget();
+        VerifyMoveTargets();
+        VerifySpawnOffset();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -309,8 +319,8 @@ public static class FirstMatchFixtureVerifier
     private static void VerifyMovementPathParity()
     {
         Equal(new Vector2Int(9,11),FirstMatchPath.NextStep(8,12,11,11),"touch destination uses diagonal logical step");
-        Equal(new Vector2Int(16,11),FirstMatchPath.NextStep(16,11,20,5),"blocked ridge step preserves current cell");
-        Equal(new Vector2Int(17,11),FirstMatchPath.NextStep(16,10,20,13),"ridge passage step remains legal");
+        Equal(new Vector2Int(16,11),FirstMatchPath.NextStep(16,10,20,13),"ridge approach does not cut the rock corner at (17,10)");
+        Equal(new Vector2Int(17,11),FirstMatchPath.NextStep(16,11,20,5),"ridge route enters the passage, not a stall");
     }
 
     private static bool Tap(AshAndIron.Game.FirstMatchGesture g, float x, float y, float t0 = 0f, float t1 = .1f, bool hud = false)
@@ -391,6 +401,250 @@ public static class FirstMatchFixtureVerifier
         False(AshAndIron.Game.MeasurementTelemetry.IsEngaged(-1, 50), "never struck is not engaged");
         True(AshAndIron.Game.MeasurementTelemetry.IsEngaged(10, 30), "strike 20 ticks ago is engaged");
         False(AshAndIron.Game.MeasurementTelemetry.IsEngaged(10, 31), "strike 21 ticks ago is not engaged");
+    }
+
+    // ---- AI-036: runtime-driven fixtures. Every case below advances FirstMatchSimulation.Step, the player's tick. ----
+    private static readonly Action<AshAndIron.Game.MatchState> NoThink = _ => { };
+
+    private static AshAndIron.Game.MatchState Arena()
+    {
+        var s = new AshAndIron.Game.MatchState(); s.units.Clear(); s.buildings.Clear(); s.nextId = 40;
+        FirstMatchSimulation.Add(s, 1, 0, "Town Hall", 5, 13, 1500);
+        FirstMatchSimulation.Add(s, 7, 1, "Great Hall", 30, 13, 1500);
+        Refog(s); return s;
+    }
+
+    private static void Refog(AshAndIron.Game.MatchState s)
+    { s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility); FirstMatchVisibility.Recompute(s.humanVisibility, 0, s.units, s.buildings); }
+
+    private static AshAndIron.Game.MatchUnit Unit(AshAndIron.Game.MatchState s, int id, int team, string kind, int x, int y, string order = "Idle")
+    { var u = FirstMatchSimulation.Add(s, id, team, kind, x, y, kind == "Footman" ? 96 : kind == "Grunt" ? 94 : 55); u.order = order; Refog(s); return u; }
+
+    private static void Accept(AshAndIron.Game.MatchState s, int team, int id, string order, int x, int y, int target)
+    { var r = FirstMatchSimulation.Issue(s, team, id, order, x, y, target); Equal("", r, order + " accepted for #" + id); }
+
+    private static int MoveUntilIdle(AshAndIron.Game.MatchState s, AshAndIron.Game.MatchUnit u, int limit, string label)
+    {
+        for (int i = 0; i < limit; i++)
+        {
+            int px = u.x, py = u.y;
+            FirstMatchSimulation.Step(s, NoThink);
+            True(Math.Abs(u.x - px) <= 1 && Math.Abs(u.y - py) <= 1, label + " moves at most one cell per step");
+            True(FirstMatchPath.IsPassable(u.x, u.y), label + " never stands on rock or a deposit");
+            if (u.order == "Idle") return s.tick;
+        }
+        throw new InvalidOperationException("Fixture failed: " + label + " never arrived; at " + u.x + "," + u.y);
+    }
+
+    private static void VerifyRidgeArrival()
+    {
+        foreach (var start in new[] { new Vector2Int(16, 11), new Vector2Int(16, 5), new Vector2Int(8, 12) })
+        foreach (var goal in new[] { new Vector2Int(20, 5), new Vector2Int(25, 5), new Vector2Int(25, 21) })
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", start.x, start.y);
+            Accept(s, 0, 40, "Move", goal.x, goal.y, 0);
+            MoveUntilIdle(s, f, 600, "ridge route " + start + "->" + goal);
+            Equal(goal, new Vector2Int(f.x, f.y), "ridge route " + start + "->" + goal + " arrives");
+        }
+    }
+
+    private static void VerifyStrikeReach()
+    {
+        var s = Arena(); var f = Unit(s, 40, 0, "Footman", 21, 13, "Stop"); var g = Unit(s, 41, 1, "Grunt", 24, 13, "Guard");
+        for (int i = 0; i < 30; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(96, f.hp, "guard does not strike from three cells");
+        f.x = 23; f.y = 12; Refog(s);
+        for (int i = 0; i < 30; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(96, f.hp, "guard does not strike a diagonal Footman (reach 32 units)");
+        f.x = 23; f.y = 13; Refog(s);
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal(84, f.hp, "guard strikes an adjacent Footman");
+        Equal(24, g.x, "guard holds position");
+
+        var raid = Arena(); var target = Unit(raid, 40, 0, "Footman", 24, 13, "Stop"); var raider = Unit(raid, 41, 1, "Grunt", 27, 13, "Raid");
+        int strikes = 0;
+        for (int i = 0; i < 60; i++)
+            FirstMatchSimulation.Step(raid, NoThink, (id, t) =>
+            { strikes++; True(FirstMatchCombat.InReach("Grunt", raider.x, raider.y, "Footman", target.x, target.y), "raider strikes only in reach"); });
+        True(strikes >= 1, "raider closes and strikes"); Equal(25, raider.x, "raider closed to an adjacent cell");
+    }
+
+    private static void VerifyChaseCooldown()
+    {
+        var s = Arena(); var f = Unit(s, 40, 0, "Footman", 10, 13); var g = Unit(s, 41, 1, "Grunt", 11, 13, "Stop");
+        Accept(s, 0, 40, "Attack", g.x, g.y, 41);
+        var ticks = new System.Collections.Generic.List<int>();
+        FirstMatchSimulation.Step(s, NoThink, (id, t) => ticks.Add(t));
+        g.x = 12; // the target steps away; the Footman must chase one cell
+        for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => ticks.Add(t));
+        Equal(11, f.x, "Footman chased one cell");
+        Equal(2, ticks.Count, "two strikes across the chase");
+        Equal(1, ticks[0], "first strike tick");
+        Equal(13, ticks[1], "cooldown elapsed during the chase: next strike at tick 13");
+    }
+
+    private static void VerifyRuntimeDuel()
+    {
+        var s = Arena(); Unit(s, 40, 0, "Footman", 23, 13); var g = Unit(s, 41, 1, "Grunt", 24, 13, "Stop");
+        s.used[1] = 1;
+        Accept(s, 0, 40, "Attack", 24, 13, 41);
+        var ticks = new System.Collections.Generic.List<int>();
+        for (int i = 0; i < 85; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink, (id, t) => ticks.Add(t));
+            if (s.tick == 1) Equal(82, g.hp, "runtime duel HP after first strike");
+        }
+        Equal(8, ticks.Count, "runtime duel strikes");
+        Equal(85, ticks[7], "runtime duel eighth strike tick");
+        True(FirstMatchSimulation.Find(s, 41) == null, "runtime duel removes the Grunt");
+        Equal(0, s.used[1], "runtime duel releases population");
+    }
+
+    private static void VerifyOrcThinkCadence()
+    {
+        var first = FirstMatchSimulation.NewMatch();
+        FirstMatchSimulation.Step(first);
+        for (int id = 8; id <= 10; id++)
+        {
+            var peon = FirstMatchSimulation.Find(first, id);
+            Equal("Gather", peon.order, "Peon #" + id + " gathers after step 1");
+            Equal(id - 8, peon.resource, "Peon #" + id + " resource");
+        }
+
+        const int end = 80;
+        var straight = FirstMatchSimulation.NewMatch();
+        while (straight.tick < end) FirstMatchSimulation.Step(straight);
+        string expected = JsonUtility.ToJson(straight);
+        string directory = Path.Combine(Path.GetTempPath(), "ai036-think-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 0, 19, 20, 21 })
+            {
+                var run = FirstMatchSimulation.NewMatch();
+                while (run.tick < at) FirstMatchSimulation.Step(run);
+                string path = Path.Combine(directory, "save-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "restore at tick " + at);
+                while (restored.tick < end) FirstMatchSimulation.Step(restored);
+                Equal(expected, JsonUtility.ToJson(restored), "save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+
+        var full = FirstMatchSimulation.NewMatch(); int raidTick = -1, barracksTick = -1;
+        while (full.tick < 3000 && full.outcome.Length == 0)
+        {
+            FirstMatchSimulation.Step(full);
+            if (barracksTick < 0 && full.buildings.Exists(b => b.team == 1 && b.order == "Ready")) barracksTick = full.tick;
+            if (raidTick < 0 && full.units.Exists(u => u.order == "Raid")) raidTick = full.tick;
+        }
+        True(raidTick < 0 || raidTick >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than tick 1600");
+        Debug.Log("AI036_ORC_MILESTONES war_barracks_ready=" + barracksTick + " first_raid=" + raidTick + " end_tick=" + full.tick + " outcome=" + full.outcome);
+    }
+
+    private static void VerifyIdleStrikeAndStop()
+    {
+        var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 13);
+        var high = Unit(s, 42, 1, "Grunt", 21, 13, "Stop"); var low = Unit(s, 41, 1, "Grunt", 19, 13, "Stop");
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal(82, low.hp, "idle Footman strikes on its first ready tick, lower ID on a tie");
+        Equal(94, high.hp, "tie does not hit the higher ID");
+        Equal(new Vector2Int(20, 13), new Vector2Int(f.x, f.y), "idle strike does not move");
+        Accept(s, 0, 40, "Stop", 0, 0, 0);
+        for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(82, low.hp, "Stop clears automatic strikes");
+        Equal(94, high.hp, "Stop clears automatic strikes on any target");
+        Accept(s, 0, 40, "Move", 20, 13, 0);
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal(70, low.hp, "a new order restores strikes");
+    }
+
+    private static void VerifyStrikeWhileMoving()
+    {
+        var trace = new System.Collections.Generic.List<Vector2Int>[2];
+        int hits = 0; AshAndIron.Game.MatchUnit grunt = null;
+        for (int run = 0; run < 2; run++)
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 10);
+            if (run == 1) grunt = Unit(s, 41, 1, "Grunt", 21, 13, "Stop");
+            Accept(s, 0, 40, "Move", 20, 16, 0);
+            trace[run] = new System.Collections.Generic.List<Vector2Int>();
+            for (int i = 0; i < 80; i++)
+            {
+                FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (run == 1) hits++; });
+                trace[run].Add(new Vector2Int(f.x, f.y));
+            }
+            Equal("Idle", f.order, "moving Footman arrives in run " + run);
+            Equal(new Vector2Int(20, 16), new Vector2Int(f.x, f.y), "moving Footman ends at its destination, no chase");
+        }
+        Equal(1, hits, "Move strikes once in passing");
+        Equal(82, grunt.hp, "strike in passing lands");
+        Equal(string.Join(";", trace[0]), string.Join(";", trace[1]), "the strike never pauses the route");
+    }
+
+    private static void VerifyHiddenAttackTarget()
+    {
+        var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 13); var g = Unit(s, 41, 1, "Grunt", 23, 13, "Stop");
+        Accept(s, 0, 40, "Attack", 23, 13, 41);
+        g.x = 30; g.y = 21; // the target slips into fog before the next tick
+        int maxX = f.x;
+        for (int i = 0; i < 60 && f.order == "Attack"; i++) { FirstMatchSimulation.Step(s, NoThink); maxX = Math.Max(maxX, f.x); }
+        Equal("Idle", f.order, "hidden Attack ends Idle");
+        Equal(new Vector2Int(23, 13), new Vector2Int(f.x, f.y), "hidden Attack stops at the last seen cell");
+        Equal(23, maxX, "hidden target is never chased");
+
+        var back = Arena(); var f2 = Unit(back, 40, 0, "Footman", 20, 13); var g2 = Unit(back, 41, 1, "Grunt", 23, 13, "Stop");
+        Accept(back, 0, 40, "Attack", 23, 13, 41);
+        g2.x = 30; g2.y = 21;
+        while (f2.x < 21) FirstMatchSimulation.Step(back, NoThink);
+        g2.x = 25; g2.y = 13; Refog(back); // seen again before arrival
+        int struck = -1;
+        for (int i = 0; i < 60 && struck < 0; i++) FirstMatchSimulation.Step(back, NoThink, (id, t) => struck = t);
+        True(struck > 0, "Attack resumes when the target reappears");
+        Equal("Attack", f2.order, "order stays Attack after resuming");
+        Equal(82, g2.hp, "resumed Attack lands");
+    }
+
+    private static void VerifyMoveTargets()
+    {
+        var s = Arena(); var f = Unit(s, 40, 0, "Footman", 14, 13);
+        foreach (var cell in new[] { new Vector2Int(17, 5), new Vector2Int(2, 9), new Vector2Int(33, 17), new Vector2Int(9, 18), new Vector2Int(0, 5), new Vector2Int(40, 13) })
+        {
+            True(FirstMatchSimulation.Issue(s, 0, 40, "Move", cell.x, cell.y, 0).Length > 0, "Move onto " + cell + " rejected");
+            Equal("Idle", f.order, "rejected Move leaves the order unchanged");
+        }
+        True(FirstMatchSimulation.Issue(s, 0, 1, "Move", 8, 8, 0).Length > 0, "headquarters cannot move");
+
+        True(FirstMatchVisibility.At(s.humanVisibility, 30, 13) != 2, "Orc HQ starts hidden from (14,13)");
+        True(FirstMatchSimulation.Issue(s, 0, 40, "Attack", 30, 13, 7).Length > 0, "Attack on hidden HQ rejected");
+        Accept(s, 0, 40, "Move", 30, 13, 0);
+        Equal("Move", f.order, "tap on last-known HQ is a Move");
+        var hq = FirstMatchSimulation.Find(s, 7); int firstHit = -1;
+        for (int i = 0; i < 600 && (f.order == "Move" || firstHit < 0); i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (firstHit < 0) firstHit = t; });
+            True(f.x != 30 || f.y != 13, "Footman never enters the HQ cell");
+            if (firstHit < 0) Equal(1500, hq.hp, "HQ untouched before the first strike");
+        }
+        Equal("Idle", f.order, "Move stops outside the hostile HQ and becomes Idle");
+        True(Math.Abs(f.x - 30) <= 1 && Math.Abs(f.y - 13) <= 1, "stopped next to the HQ");
+        True(firstHit > 0, "HQ struck once visible and in reach");
+        True(hq.hp < 1500 && (1500 - hq.hp) % 10 == 0, "HQ takes 10 per hit");
+    }
+
+    private static void VerifySpawnOffset()
+    {
+        var s = Arena();
+        s.buildings.Add(new AshAndIron.Game.MatchUnit { id = 12, team = 0, kind = "Barracks", x = 9, y = 9, hp = 550, order = "Ready", queued = 3 });
+        s.reserved[0] = 3;
+        for (int i = 0; i < 95 * 3; i++) FirstMatchSimulation.Step(s, NoThink);
+        var men = s.units.FindAll(u => u.kind == "Footman");
+        Equal(3, men.Count, "three Footmen spawned");
+        Equal(new Vector2Int(9, 8), new Vector2Int(men[0].x, men[0].y), "first spawn: nearest cell, ties by y then x");
+        Equal(new Vector2Int(8, 9), new Vector2Int(men[1].x, men[1].y), "second spawn takes the next free cell");
+        Equal(new Vector2Int(10, 9), new Vector2Int(men[2].x, men[2].y), "third spawn takes the next free cell");
+        Equal(0, s.reserved[0], "spawns convert every reservation");
     }
 
     private static FirstMatchEconomy GatheredMatch()

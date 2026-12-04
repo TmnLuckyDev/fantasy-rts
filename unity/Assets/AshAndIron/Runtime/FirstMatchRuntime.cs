@@ -116,16 +116,9 @@ namespace AshAndIron.Game
         void NewStateWithoutSaving()
         {
             ResetPresentationViews();
-            state=new MatchState(); state.units.Clear(); state.buildings.Clear();
-            Add(1,0,"Town Hall",5,13,1500); Add(2,0,"Peasant",4,10,55); Add(3,0,"Peasant",4,16,55); Add(4,0,"Peasant",7,15,55); Add(5,0,"Footman",8,12,96); Add(6,0,"Footman",8,14,96);
-            Add(7,1,"Great Hall",30,13,1500); Add(8,1,"Peon",31,10,55); Add(9,1,"Peon",31,16,55); Add(10,1,"Peon",28,15,55); Add(11,1,"Grunt",27,12,94);
-            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
-            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
+            state=FirstMatchSimulation.NewMatch();
             selected=-1;
         }
-
-        void Add(int id,int team,string kind,int x,int y,int hp)
-        { state.units.Add(new MatchUnit{id=id,team=team,kind=kind,x=x,y=y,hp=hp,targetX=x,targetY=y,order="Idle"}); }
 
         void Update()
         {
@@ -196,25 +189,15 @@ namespace AshAndIron.Game
 
         void Issue(string order,int x,int y,int target)
         {
-            bool world=order!="Gather";
+            bool world=order!="Gather"&&order!="Stop";
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
-            var u=Find(selected);if(u==null||u.team!=0){Reject("Select a unit first.",x,y,world);return;}
-            if(order=="Gather")
-            {
-                if(!IsWorker(u)){Reject("Only Peasants and Peons can gather.",x,y,false);return;}
-                u.order="Gather";u.resource=Mathf.Clamp(x,0,2);u.work=0;notice="Worker assigned. It will gather and deliver.";
-            }
-            else
-            {
-                if(order=="Attack"&&!IsCombat(u)){Reject("Only Footmen and Grunts can attack.",x,y,true);return;}
-                var enemy=state.units.Find(e=>e.id==target&&e.team!=u.team);
-                if(order=="Attack"&&(enemy==null||(!IsCombat(enemy)&&enemy.kind!="Town Hall"&&enemy.kind!="Great Hall"))){Reject("That target cannot be attacked.",x,y,true);return;}
-                if(order=="Attack"&&!FirstMatchVisibility.CanTarget(u,enemy,state.humanVisibility)){Reject("Target is hidden by fog. Scout it again.",x,y,true);return;}
-                x=Mathf.Clamp(x,1,34);y=Mathf.Clamp(y,1,24);u.order=order;u.targetX=x;u.targetY=y;u.work=target;notice=order+" order accepted.";
-                u.walking=WillWalkContinuously(u);
-                presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);
-            }
+            var rejection=FirstMatchSimulation.Issue(state,0,selected,order,x,y,target);
+            if(rejection.Length>0){Reject(rejection,x,y,world);return;}
+            var u=Find(selected);
+            notice=order=="Gather"?"Worker assigned. It will gather and deliver.":order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
+            u.walking=FirstMatchSimulation.WillWalk(state,u);
+            if(world)presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);
             orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
             Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
             Save();
@@ -222,130 +205,15 @@ namespace AshAndIron.Game
 
         void Tick()
         {
-            state.tick++;
-            if(density){if(state.tick%20==0)FirstMatchDensityFixture.Drive(state);}
-            else if(state.tick%20==0) ThinkOrcs();
-            foreach(var u in state.units)u.walking=false;
-            foreach(var u in state.units.ToArray())
-            {
-                if(u.hp<=0)continue;
-                if(u.order=="Gather") GatherTick(u);
-                else if(u.order=="Build") BuildTick(u);
-                else if(u.order=="Recruit") RecruitTick(u);
-                else if(u.order=="Move"||u.order=="Attack") MoveTick(u);
-                else if(u.order=="Raid"||u.order=="Guard") CombatTick(u);
-            }
-            state.units.RemoveAll(u=>u.hp<=0);
-            foreach(var b in state.buildings) if(b.hp>0&&b.order=="Build") b.work++;
-            foreach(var b in state.buildings) if(b.hp>0&&b.queued>0&&b.order=="Ready") ProductionTick(b);
-            foreach(var u in state.units)if(u.order!="Raid"&&u.order!="Guard")u.walking=WillWalkContinuously(u);
-            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
-            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
-            CheckResult();
+            FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),text=>notice=text);
+            if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
             if(state.tick%20==0||state.outcome.Length>0)Save();
         }
 
-        void GatherTick(MatchUnit u)
-        {
-            int gx=u.team==0?(u.resource==0?2:u.resource==1?2:9):(u.resource==0?33:u.resource==1?33:26);
-            int gy=u.team==0?(u.resource==0?9:u.resource==1?17:18):(u.resource==0?9:u.resource==1?17:18);
-            if(u.cargo==0){if(Math.Abs(u.x-gx)>1||Math.Abs(u.y-gy)>1){u.targetX=gx;u.targetY=gy;Walk(u);return;}u.work++;if(u.work<30)return;u.cargo=u.resource==0?30:u.resource==1?35:25;u.cargoType=u.resource;u.work=0;}
-            var hq=state.units.Find(v=>v.team==u.team&&(v.kind=="Town Hall"||v.kind=="Great Hall"));
-            if(hq!=null&&Distance(u,hq)<=2){state.bank[u.team*3+u.cargoType]+=u.cargo;u.cargo=0;u.work=0;notice=u.team==0?"Resource delivered.":notice;}
-            else if(hq!=null){u.targetX=hq.x;u.targetY=hq.y;Walk(u);}
-        }
-
-        void BuildTick(MatchUnit u)
-        {
-            var b=state.buildings.Find(v=>v.id==u.work&&v.team==u.team&&v.order=="Building"); if(b==null)return;
-            int duration=b.kind=="Farm"?100:140,maxHp=b.kind=="Farm"?310:550;
-            if(Distance(u,b)<=1){b.work++;b.hp=110+(maxHp-110)*b.work/duration;if(b.work>=duration){b.work=duration;b.order="Ready";u.order="Gather";notice=b.kind+" complete.";}}
-            else {u.targetX=b.x;u.targetY=b.y;Walk(u);}
-        }
-        void RecruitTick(MatchUnit u)
-        {
-            u.work++;if(u.work<95)return;
-            int team=u.team;var barr=state.buildings.Find(b=>b.team==team&&b.order=="Ready");if(barr==null){u.order="Idle";return;}
-            Add(state.nextId++,team,team==0?"Footman":"Grunt",barr.x+(team==0?1:-1),barr.y,team==0?96:94);state.used[team]++;state.reserved[team]=Math.Max(0,state.reserved[team]-1);u.order="Idle";u.work=0;
-        }
-        void ProductionTick(MatchUnit building)
-        {
-            building.cooldown++;
-            if(building.cooldown<95)return;
-            int team=building.team;
-            Add(state.nextId++,team,team==0?"Footman":"Grunt",building.x+(team==0?1:-1),building.y,team==0?96:94);
-            building.cooldown=0;building.queued--;state.used[team]++;state.reserved[team]=Math.Max(0,state.reserved[team]-1);
-        }
-        void Walk(MatchUnit u)
-        {
-            u.walking=true;
-            u.movement++;int pace=IsWorker(u)?8:9;if(u.movement<pace)return;u.movement=0;
-            if(u.x==u.targetX&&u.y==u.targetY){u.order="Idle";u.walking=false;return;}
-            var next=FirstMatchPath.NextStep(u.x,u.y,u.targetX,u.targetY);
-            u.x=next.x;u.y=next.y;
-        }
-        void MoveTick(MatchUnit u)
-        {
-            if(u.order=="Attack") {var target=state.units.Find(v=>v.id==u.work);if(target==null||target.hp<=0){u.order="Idle";return;}if(Distance(u,target)<=1){if(FirstMatchCombat.AdvanceCooldown(ref u.cooldown))Strike(u,target);return;}u.targetX=target.x;u.targetY=target.y;}
-            Walk(u);
-        }
-        void CombatTick(MatchUnit u)
-        {
-            if(!FirstMatchCombat.AdvanceCooldown(ref u.cooldown))return;
-            MatchUnit target=null;float best=3.1f;
-            foreach(var e in state.units) if(e.team!=u.team&&e.hp>0&&(e.kind=="Footman"||e.kind=="Grunt")){float d=Distance(u,e);if(d<best){best=d;target=e;}}
-            if(target!=null){Strike(u,target);return;}
-            if(u.team==1&&u.order=="Raid")
-            {
-                if(u.work<4){int[] wx={24,19,14,9};u.targetX=wx[u.work];u.targetY=13;if(u.x==u.targetX&&u.y==u.targetY)u.work++;else Walk(u);return;}
-                var h=state.units.Find(e=>e.team==0&&e.kind=="Town Hall");if(h!=null){if(Distance(u,h)<=1)Strike(u,h);else {u.targetX=h.x;u.targetY=h.y;Walk(u);}}
-            }
-        }
-        void Strike(MatchUnit a,MatchUnit b){telemetry?.Strike(a.id,state.tick);FirstMatchCombat.ApplyHit(a.kind,b.kind,ref b.hp);a.cooldown=FirstMatchCombat.StrikeCooldownTicks;if(b.hp<=0&&FirstMatchCombat.UsesPopulation(b.kind))state.used[b.team]=Math.Max(0,state.used[b.team]-1);}
-
-        void ThinkOrcs()
-        {
-            foreach(var id in new[]{8,9,10}){var u=Find(id);if(u==null||u.order!="Idle")continue;u.order="Gather";u.resource=id==8?0:id==9?1:2;u.targetY=1;}
-            var barr=state.buildings.Find(b=>b.team==1);
-            if(barr==null&&state.bank[4]>=90&&state.bank[5]>=45){state.bank[4]-=90;state.bank[5]-=45;barr=new MatchUnit{id=state.nextId++,team=1,kind="War Barracks",x=26,y=9,hp=110,order="Building"};state.buildings.Add(barr);var builder=Find(10);if(builder!=null){builder.order="Build";builder.work=barr.id;}}
-            int gruntCount=0;foreach(var unit in state.units)if(unit.team==1&&unit.kind=="Grunt")gruntCount++;
-            if(barr!=null&&barr.order=="Ready"&&gruntCount+state.reserved[1]<3&&state.bank[3]>=75){state.bank[3]-=75;state.reserved[1]++;barr.queued++;}
-            if(barr!=null&&barr.order=="Ready")
-            {
-                var guard=Find(11);if(guard!=null&&guard.order=="Idle")guard.order="Guard";
-                if(state.tick>=1600)foreach(var raider in state.units)if(raider.team==1&&raider.kind=="Grunt"&&raider.id!=11&&raider.order=="Idle")raider.order="Raid";
-            }
-        }
-
-        void CheckResult()
-        {
-            var human=Find(1);var orc=Find(7);
-            if(state.outcome.Length>0)return;
-            state.outcome=FirstMatchCombat.ResolveOutcome(human!=null&&human.hp>0,orc!=null&&orc.hp>0);
-            if(state.outcome.Length>0){state.outcomeReason="headquarters";paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
-        }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
-        static bool IsWorker(MatchUnit u)=>u.kind=="Peasant"||u.kind=="Peon";
-        static bool IsCombat(MatchUnit u)=>u.kind=="Footman"||u.kind=="Grunt";
-        bool WillWalkContinuously(MatchUnit u)
-        {
-            if(u.order=="Move")return u.x!=u.targetX||u.y!=u.targetY;
-            if(u.order=="Attack")
-            {var target=state.units.Find(v=>v.id==u.work&&v.hp>0);return target!=null&&Distance(u,target)>1;}
-            if(u.order=="Gather")
-            {
-                int gx=u.team==0?(u.resource==0?2:u.resource==1?2:9):(u.resource==0?33:u.resource==1?33:26);
-                int gy=u.team==0?(u.resource==0?9:u.resource==1?17:18):(u.resource==0?9:u.resource==1?17:18);
-                if(u.cargo==0)return Math.Abs(u.x-gx)>1||Math.Abs(u.y-gy)>1;
-                var hq=state.units.Find(v=>v.team==u.team&&(v.kind=="Town Hall"||v.kind=="Great Hall"));
-                return hq!=null&&Distance(u,hq)>2;
-            }
-            if(u.order=="Build")
-            {var building=state.buildings.Find(v=>v.id==u.work&&v.team==u.team&&v.order=="Building");return building!=null&&Distance(u,building)>1;}
-            return false;
-        }
-        static float Distance(MatchUnit a,MatchUnit b)=>Vector2.Distance(new Vector2(a.x,a.y),new Vector2(b.x,b.y));
+        static bool IsWorker(MatchUnit u)=>FirstMatchSimulation.IsWorker(u);
+        static bool IsCombat(MatchUnit u)=>FirstMatchSimulation.IsCombat(u);
         void Save()
         {
             if(state==null||saveRecoveryRequired||density)return;
@@ -374,7 +242,7 @@ namespace AshAndIron.Game
         void RenderUnits()
         {
             presentation?.UpdateFog(state.humanVisibility);
-            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchPath.NextStep(u.x,u.y,u.targetX,u.targetY):new Vector2Int(u.x,u.y);int pace=IsWorker(u)?8:9;float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected,u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2,next,progress,!paused);}
+            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchSimulation.NextCell(state,u):new Vector2Int(u.x,u.y);int pace=FirstMatchSimulation.Pace(u);float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected,u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2,next,progress,!paused);}
             foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==selected,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
         }
@@ -437,7 +305,7 @@ namespace AshAndIron.Game
             GUILayout.BeginArea(new Rect(8,panel.y+76,width-16,panel.height-82));
             GUILayout.BeginHorizontal();if(Button("GOLD",68))Issue("Gather",0,1,0);if(Button("WOOD",68))Issue("Gather",1,1,0);if(Button("STONE",68))Issue("Gather",2,1,0);if(Button("MOVE",68)){notice="Tap a walkable destination.";}if(Button("ATTACK",68)){notice="Tap an enemy unit or the Orc Hall.";}GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();if(Button("BARRACKS",96))BuildHuman();if(Button("FARM",68))BuildFarm();if(Button("TRAIN FOOTMAN",120))TrainHuman();if(Button("CANCEL ("+HumanRecruitCount()+")",92))CancelLastHumanRecruit();GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();if(Button(paused?"RESUME":"PAUSE",104)){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){paused=true;notice="Match ended. Tap NEW to start another match.";}else{paused=!paused;accumulator=0;Save();}}if(Button("SAVE",82))Save();if(Button("NEW",76)){NewMatch();}GUILayout.EndHorizontal();GUILayout.EndArea();
+            GUILayout.BeginHorizontal();if(Button(paused?"RESUME":"PAUSE",104)){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){paused=true;notice="Match ended. Tap NEW to start another match.";}else{paused=!paused;accumulator=0;Save();}}if(Button("STOP",68))Issue("Stop",0,0,0);if(Button("SAVE",82))Save();if(Button("NEW",76)){NewMatch();}GUILayout.EndHorizontal();GUILayout.EndArea();
             if(state.outcome.Length>0)GUI.Box(new Rect(20,height*.42f,width-40,100),state.outcome+"  ·  HQ destroyed");
             GUI.matrix=Matrix4x4.identity;
         }
