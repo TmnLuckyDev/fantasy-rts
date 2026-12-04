@@ -45,6 +45,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · AI-033 checkpoint (no code yet)** Baseline only, committed in `aa99f5f`:
+  - The meadow luminance is 166.4 at 420×740 and 166.5 at 412×915. The target is 125–145, so the tint becomes about `(.47,.575,.41)`.
+  - The worktree `.tmp/ai033-unity-20261204` is at `846a35c`, with Library copied and no edits.
+  - The plan in steps 1–7 is in [AI-033](ai-033-visual-slice.md): a new `Runtime/FirstMatchHud.cs`, fixtures `hud_safe_area`, `hud_text_14`, `selection_no_clip` and `ray_miss_notice`, then the build and freeze on 4182.
+
+  Exact next action: Codex `game_coder` implements steps 1–7 in that worktree, runs the fixtures green, commits, builds and freezes on 4182, then captures the after screenshots. The AI-064 Simulation fixes can run in a separate worktree in parallel, because they do not touch Runtime.
+
 - **2026-12-04 · AI-036 review partial: Revise** See "AI-036 review (partial)" in [AI-017](ai-017-independent-round-review.md).
   - **R17-A36-01 (Medium):** an attacker diagonally next to its target walks onto the target's cell (`FirstMatchSimulation.cs:163-167`, `:184` with `FirstMatchPath.cs:46-55`). Units stack, which breaks AI-009 clearance.
   - **A36-02 (Low):** an Attack reveals that a hidden target died.
