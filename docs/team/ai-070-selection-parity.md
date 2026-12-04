@@ -71,3 +71,9 @@ Updated (not new) fixtures: `retreat_layout` now expects three group controls an
 - Driver `.tmp/ai070-drive.mjs` (Playwright, mouse, DPR 1) at 420x740 and 412x915, 0 console errors. Both viewports: IDLE picks 2,3,4,2 (wraps), DESELECT, key I picks 3, Escape deselects, WORKERS selects 3, SELECT ARMY 2, SELECT ON then a drag box selects the units inside (2 at 420x740, 1 at 412x915), a tap on a unit removes it, SELECT off then a drag issues no order. Screenshots and `drive.json` in `unity/Logs/ai070/` (`hud-start`, `idle-1`, `deselect`, `workers`, `select-on`, `box-drag`, `box-result`, `tap-toggle`, `post-pan`, both viewports).
 - Not covered: real touch on a device (the box uses the same pointer path as the AI-023 gestures; the touch branch of `Update` is covered by the fixture source checks and the gesture fixtures only), the one-finger touch box and Shift-box with a real keyboard, Pixel 3 safe-area insets.
 - Next action: Playtester replay on 4187 with the script in the handoff.
+
+## Checkpoint 3, 2026-12-04, cherry-picked onto the branch and re-verified
+
+- Cherry-picked onto `065bebc` (AI-080) as `bba88c2`, `cdb4556`, `5ece5b6`. One conflict (fixture call list, marker line, appended methods) resolved by keeping both sides. `public MatchStats stats` in `MatchState` and every AI-072..AI-080 key and Simulation change are kept.
+- Fixtures on the merged tree (`5ece5b6`, worktree `.tmp/ai070-merge-20261205`): exit 0, 163 keys `=1`, no `Fixture failed`, no `error CS`, `AI027_ORC_MILESTONES ... war_barracks_ready=258 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` (the new baseline).
+- The frozen 4187 build was made from `7bdfe0d` (before the AI-072..080 merge). Selection behaviour is identical on the merged tree, but a Web build of the merged HEAD has not been made or served.
