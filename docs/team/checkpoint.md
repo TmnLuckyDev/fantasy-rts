@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-079 Done
+
+- AI-079 (Game Coder, Sonnet) is Done at `18007f0`, with doc `cbea7f1`; see the [report](ai-079-repair.md).
+  - Adds the `"Repair"` order through `Issue`, `IssueGroup` (new optional `target`) and `TryRepair`.
+  - Every 14 ticks a repair spends 1 wood and 1 stone and restores 20 HP, as in Phaser.
+  - One repairer per site.
+  - A single reason code, `not_friendly`, covers hostile, hidden and missing targets, so fog stays safe.
+- The pulse counter is kept in the worker's `cooldown`, so the save format is unchanged.
+- The fixture marker now has 151 keys. The milestones match the AI-076 baseline: 258, 1601, 1954, and no outcome by tick 3000.
+- The Runtime hook for the REPAIR button is recorded for AI-078.
+- No new card is dispatched. The remaining Simulation card, AI-081, waits for the AI-076 review and the AI-082 ruling. Runtime and art cards AI-075, AI-078, AI-041, AI-044 and AI-045 wait for the single Runtime writer, AI-070.
+- Still running: AI-070/048, AI-080, AI-082, and the AI-076 review.
+
 ### 2026-12-05 · AI-076 Done; review dispatched; the Orc end milestone moved
 
 - AI-076 (Game Coder, Sonnet) is Done at `6537bcc`; see the [report](ai-076-counterattack.md).

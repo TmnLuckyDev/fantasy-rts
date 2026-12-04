@@ -82,7 +82,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-076](ai-076-counterattack.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | Done (6537bcc); review in progress | AI-071 |
 | [AI-077](ai-077-group-gather-foundations.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | Done (de294cc) | AI-073 |
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
-| [AI-079](ai-071-phaser-parity-audit.md) | P1 | Repair (Simulation) | Game Coder | In Progress | AI-071 |
+| [AI-079](ai-079-repair.md) | P1 | Repair (Simulation) | Game Coder | Done (18007f0) | AI-071 |
 | [AI-080](ai-071-phaser-parity-audit.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder (Opus: save format) | In Progress | AI-071 |
 | [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder | Backlog | AI-071 |
 | [AI-082](ai-069-victory-replay.md) | P1 | Gameplay ruling on Line A (1/3 under 3150 ticks/4 losses) and re-check after AI-076 counterattack | RTS Gameplay Expert (Opus: gate verdict) | In Progress | AI-069 |
