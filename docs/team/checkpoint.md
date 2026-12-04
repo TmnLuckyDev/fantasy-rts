@@ -21,6 +21,26 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-070/048 Done; AI-075 and the AI-084 freeze dispatched
+
+- AI-070 and AI-048 (Game Coder, Sonnet) are Done. Commits: `bba88c2`, `cdb4556`, `5ece5b6` and `1372009`. Report: [ai-070-selection-parity.md](ai-070-selection-parity.md).
+  - New buttons:
+    - DESELECT, also bound to Esc.
+    - IDLE (n), also bound to I. It cycles through idle Peasants and centres the camera on each.
+    - SELECT, a toggle for box select and tap-to-toggle.
+    - WORKERS (n).
+  - Mixed groups: Move and Retreat go through `IssueGroup`. Gather goes only to the workers in the group.
+  - The panel shows type counts.
+  - On desktop, Shift-drag adds to the selection and Shift-click toggles a unit.
+- Merged with AI-072 through AI-080. Result: 163 keys, and the milestones are 258/1601/1954 with no outcome by tick 3000. `MatchState.stats` is kept.
+- The 4187 build predates the merge. The new candidate comes in AI-084.
+- Design cost: the HUD is now five 48 dp rows, about 47% of a 740 px screen, and the visible land strip is about 288 px. AI-075 must not add a permanent row. The Mobile UI Expert should review this in AI-044/AI-078.
+- AI-084 freeze dispatched: a build-only coder freezes `1372009` on 4188. After that, the playtester runs:
+  - the AI-070 replay script from the report, then
+  - the 11-run AI-082 plan, with the driver recalibrated for the five-row HUD.
+- AI-075 (placement UI with the AI-077 HUD controls) dispatched as the Runtime writer. Worktree `.tmp/ai075-unity-20261205`, port 4189.
+- Still running: AI-081 (Opus) and AI-083.
+
 ### 2026-12-05 · AI-080 Done
 
 - AI-080 (Game Coder, Opus) is Done at `065bebc`. See the [report](ai-080-match-stats.md).

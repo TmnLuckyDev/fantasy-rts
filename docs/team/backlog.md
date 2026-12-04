@@ -51,7 +51,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
 | [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | Done | AI-025 |
-| [AI-048](#ai-048-idle-worker-shortcut) | P0 | Find and select idle workers with one tap (Phaser has `idle-worker` button + count, key I) | Game Coder | In Progress (with AI-070) | AI-023, AI-033 |
+| [AI-048](#ai-048-idle-worker-shortcut) | P0 | Find and select idle workers with one tap (Phaser has `idle-worker` button + count, key I) | Game Coder | Done (bba88c2, with AI-070); replay in AI-084 | AI-023, AI-033 |
 | [AI-049](#ai-049-readable-recruitment-queue) | P1 | Show what is training and what is queued | Game Coder | Backlog | KA-01, AI-033 |
 | [AI-050](#ai-050-first-match-without-coaching) | P1 | Observe new players in their first match | Game Playtester | Backlog (needs real new players from the user) | AI-027, AI-029, AI-033 |
 | [AI-051](#ai-051-contextual-first-match-help) | P1 | Help players recover at the first unclear step | Game Coder | Backlog | AI-050 |
@@ -73,12 +73,12 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Done (browser acceptance passed on 4185; Low label-clipping findings go to AI-078) | AI-033 replay |
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (single-reserve fallback, Grunts-first 3/3 wins) | AI-065, AI-027 |
 | [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | Done: 12/12 runs. Line A wins every run but meets the ≤3150-tick/≤4-loss gate only 1/3 times; the Gameplay Expert rules on it in AI-082 | AI-029, AI-068 |
-| [AI-070](#ai-070-selection-parity-with-phaser) | P0 | Selection parity with Phaser: deselect button, drag-box / multi-select on touch, select-by-type groups | Game Coder + Mobile UI Expert | In Progress (with AI-048, port 4187) | AI-029, AI-069 |
+| [AI-070](#ai-070-selection-parity-with-phaser) | P0 | Selection parity with Phaser: deselect button, drag-box / multi-select on touch, select-by-type groups | Game Coder + Mobile UI Expert | Done (bba88c2..1372009, 4187 pre-merge); replay in AI-084 on 4188 | AI-029, AI-069 |
 | [AI-071](#ai-071-phaser-parity-audit) | P0 | Phaser→Unity feature parity audit and top-10 parity cards (AI-072..AI-081) | Ash & Iron Expert | Done | — |
 | [AI-072](ai-072-attack-move.md) | P0 | Attack-move (Simulation) | Game Coder | Done (1669d07) | AI-071 |
 | [AI-073](ai-073-free-placement.md) | P0 | Free building placement and multiple buildings (Simulation) | Game Coder | Done (5aef45b) | AI-071 |
 | [AI-074](ai-074-scout-explore.md) | P0 | Scout and auto-explore (Simulation) | Game Coder | Done (ec690ab) | AI-071 |
-| [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | Backlog, after AI-070 (AI-073 done) | AI-073 |
+| [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | In Progress (Runtime writer, port 4189) | AI-073, AI-077, AI-070 |
 | [AI-076](ai-076-counterattack.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | Done (6537bcc); reviewed: 0 High, 1 Medium (F-076-01, fixed in AI-083) | AI-071 |
 | [AI-077](ai-077-group-gather-foundations.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | Done (de294cc) | AI-073 |
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons; show CARRY only for workers (F-076-01); fix 412 px label clipping and inert build row after the outcome (AI-067 acceptance) (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
@@ -87,7 +87,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder (Opus: new kinds, save) | In Progress | AI-071, AI-076 review |
 | [AI-082](ai-069-victory-replay.md) | P1 | Gameplay ruling on Line A (1/3 under 3150 ticks/4 losses) and re-check after AI-076 counterattack | RTS Gameplay Expert (Opus: gate verdict) | Done (revised Line A gate; 11-run plan on a candidate ≥6537bcc) | AI-069 |
 | [AI-083](ai-069-victory-replay.md) | P1 | Passive-raid fixture (Defeat by tick 4500 after AI-076) and F-076-01 Defend field reset | Game Coder | In Progress | AI-076, AI-082 |
-| [AI-084](ai-069-victory-replay.md) | P0 | Victory sign-off: freeze a candidate ≥6537bcc that includes AI-070, then run the 11-run AI-082 plan | Game Coder + Game Playtester | Backlog, after AI-070 | AI-082, AI-070 |
+| [AI-084](ai-069-victory-replay.md) | P0 | Victory sign-off: freeze a candidate ≥6537bcc that includes AI-070, then run the 11-run AI-082 plan | Game Coder + Game Playtester | In Progress (freezing 1372009 on 4188) | AI-082, AI-070 |
 
 ## Next assignments for Claude
 
