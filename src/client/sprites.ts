@@ -324,6 +324,18 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     rect('#304737', 17, head + 4, 3, 1)
     rect(bone[0], 19, head + 5, 2, 2)
     if (heavy) rect(bone[0], 12, head + 5, 2, 2)
+    if (worker) {
+      // Heavier jaw and upturned tusks read at once against the smooth Human worker face.
+      block(skin, 11, head + 5, 11, 3, 2)
+      poly(bone[0], 12, head + 8, 12, head + 3, 14, head + 5)
+      poly(bone[0], 21, head + 8, 21, head + 3, 19, head + 5)
+    }
+    if (kind === 'pathfinder') {
+      // Low, flat hood pulled to the brow with a bone clasp.
+      poly(leather[1], 10, head + 4, 11, head, 16, head - 2, 22, head, 23, head + 4, 20, head + 3, 13, head + 3)
+      rect(leather[2], 14, head + 1, 7, 1)
+      rect(bone[0], 21, head + 3, 2, 2)
+    }
   }
 
   if (scout) {
@@ -331,6 +343,12 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     poly(team[2], 6, 15, 12, 12, 11, 27, 7, 29)
     poly(team[1], 21, 12, 27, 15, 27, 29, 21, 26)
     rect(brass[0], 25, 17, 2, 8)
+  } else if (worker && orc) {
+    // Mattock: short heavy haft, blunt hammer face and a downturned adze blade.
+    rect(oak[1], 25, 11, 3, 16)
+    block(iron, 20, 7, 13, 5, 3)
+    poly(iron[1], 29, 12, 33, 12, 32, 18)
+    rect(steel[0], 21, 8, 2, 3)
   } else if (worker) {
     rect(oak[1], 26, 12, 2, 15)
     poly(steel[0], 21, 11, 26, 7, 32, 10, 32, 13, 26, 10, 21, 14)
@@ -345,6 +363,11 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
   } else if (faction === 'undead' && kind === 'pathfinder') {
     rect(iron[0], 28, 10, 2, 18)
     poly(team[0], 25, 9, 29, 3, 33, 8, 29, 13)
+  } else if (orc && kind === 'pathfinder') {
+    // Recurved horn bow with a drawn string; tips flare away from the archer.
+    poly(oak[1], 29, 3, 33, 2, 32, 6, 28, 9, 29, 14, 28, 20, 30, 24, 33, 27, 32, 29, 27, 26, 25, 20, 26, 14, 26, 9)
+    poly(bone[0], 31, 4, 24, 16, 31, 27, 31, 25, 26, 16, 31, 6)
+    rect(bone[1], 26, 13, 3, 3)
   } else if ((kind === 'ranged' && !orc) ||
       (kind === 'marksman' && faction === 'elf') || kind === 'pathfinder') {
     poly(brass[1], 25, 9, 30, 12, 32, 17, 31, 22, 27, 27, 25, 27, 29, 22, 30, 17, 28, 13)
@@ -368,17 +391,37 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     rect(heavy ? brass[1] : steel[0], 29, heavy ? 7 : 10, 2, 4)
   }
   if (isHeroKind(kind)) {
-    poly(brass[0], 11, head + 1, 10, head - 3, 14, head - 1, 16, head - 5, 19, head - 1, 22, head - 3, 21, head + 1)
+    if (orc && kind === 'vanguard') {
+      // Bone and horn crest replaces the brass crown.
+      poly(bone[0], 11, head + 1, 7, head - 2, 5, head - 8, 10, head - 5, 13, head - 1)
+      poly(bone[0], 21, head + 1, 25, head - 2, 27, head - 8, 22, head - 5, 19, head - 1)
+      poly(bone[1], 14, head, 16, head - 6, 18, head)
+    } else if (!orc) poly(brass[0], 11, head + 1, 10, head - 3, 14, head - 1, 16, head - 5, 19, head - 1, 22, head - 3, 21, head + 1)
     rect(brass[0], 11, 15, 2, 5)
     rect(brass[0], 19, 15, 2, 5)
     rect(brass[1], 14, 21, 5, 2)
     rect(team[0], 16, 21, 1, 1)
-    if (kind === 'vanguard') {
+    if (orc && kind === 'vanguard') {
+      block(armor, 3, 13, 8, 8, 4)
+      block(armor, 22, 12, 8, 8, 4)
+      poly(bone[0], 3, 13, 4, 7, 8, 13)
+      poly(bone[0], 24, 12, 26, 6, 29, 12)
+      poly(bone[0], 1, 18, 0, 15, 4, 17)
+      // Tall notched slab shield.
+      poly(iron[2], 0, 8, 8, 8, 10, 12, 8, 16, 10, 20, 8, 31, 0, 31)
+      poly(iron[1], 1, 9, 7, 9, 8, 12, 6, 16, 8, 20, 7, 30, 1, 30)
+      rect(team[0], 2, 13, 2, 14)
+      rect(bone[0], 4, 20, 2, 3)
+    } else if (kind === 'vanguard') {
       poly(team[0], 8, 11, 12, 3, 17, 6, 22, 2, 25, 12)
       block(armor, 3, 13, 8, 8, 4)
       block(armor, 22, 12, 8, 8, 4)
       poly(team[2], 1, 18, 8, 15, 13, 21, 9, 29, 2, 27)
       rect(brass[0], 5, 20, 3, 4)
+    } else if (orc) {
+      poly(team[0], 6, 16, 10, 12, 9, 29, 3, 29)
+      block(oak, 2, 14, 5, 14, 3)
+      rect(bone[0], 3, 17, 2, 7)
     } else {
       poly(team[2], 9, 12, 12, 2, 19, 0, 24, 11)
       poly(team[0], 6, 16, 10, 12, 9, 29, 3, 29)

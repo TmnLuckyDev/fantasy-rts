@@ -29,8 +29,8 @@ const bundle = await build({
           }
         }
         for (const faction of ['human', 'orc']) {
-          for (const kind of ['headquarters', 'barracks', 'farm', 'worker', 'blade']) {
-            const frames = kind === 'worker' || kind === 'blade' ? 2 : 1;
+          for (const kind of ['headquarters', 'barracks', 'farm', 'worker', 'blade', 'vanguard', 'pathfinder']) {
+            const frames = kind === 'worker' || kind === 'blade' || kind === 'vanguard' || kind === 'pathfinder' ? 2 : 1;
             for (let frame = 0; frame < frames; frame += 1) {
               files[faction + '-' + kind + '-' + frame] = png(entityTexture(faction, kind, frame));
             }
