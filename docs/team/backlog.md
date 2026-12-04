@@ -30,7 +30,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Done (device numbers Pending AI-011) | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
-| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Done (Coder, 4182); playtest and art recheck pending | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
+| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Done (emulated pass on 4182; device Pending AI-011) | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (rules + fixtures, `de59270`); in-match raid check pending | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 built on 4183; commits `5a4e5ef`/`92299e8` not yet on branch (cherry-pick awaits user approval) | AI-023, KA-02 |
@@ -70,6 +70,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (analysis); Lines A and B replay pending | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
+| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
 
 ## Next assignments for Claude
 
@@ -731,3 +732,30 @@ What it adds:
 - Review follow-ups A29-01, A29-02, A29-04 and A29-05.
 
 95 keys are green. The Playtester runs the AI-065 Lines A and B on 4183.
+
+**AI-033 replay on 4182** ([AI-016](ai-016-first-match-playtest.md)):
+
+Passed under emulated touch and with the mouse:
+- 48 px controls.
+- The panel fits without clipping.
+- STOP works, and a new order restores strikes. This is now verified.
+- The void toast.
+- Defeat and Victory survive reload with NEW only.
+- Moves onto gold deposits are rejected.
+- The AI-023 regression found 0 unintended orders.
+
+Findings, all Low:
+- After the outcome, taps say "Paused. Tap Resume…".
+- The inert orders row is still drawn after the outcome.
+- Text is 13.7 px at 412 wide.
+
+Unverified: the wood-deposit rejection.
+
+**For AI-065:** a single opening Footman beat the Orc HQ at tick 2294, before the raid's Defeat at 2794 (n=1). The Gameplay Expert weighs this in the C1 decision.
+
+### AI-067 Terminal HUD polish
+
+Sonnet, as the Runtime writer after the AI-029 cherry-pick:
+- After the outcome, taps say "Match ended. Tap NEW" and the orders row is hidden.
+- Decide whether text means 14 layout units or 14 CSS px, and apply it.
+- Locate a wood-deposit cell and add a rejection fixture.
