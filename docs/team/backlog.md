@@ -30,10 +30,10 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Done (device numbers Pending AI-011) | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
-| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | In Progress | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
+| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Done (Coder, 4182); playtest and art recheck pending | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (rules + fixtures, `de59270`); in-match raid check pending | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
-| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 1 done (`1b9871e`); review pending; phase 2 Runtime after AI-033 | AI-023, KA-02 |
+| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 In Progress (Runtime writer) | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
@@ -679,3 +679,22 @@ Phase 2, after AI-033 releases Runtime:
 - Show a marker on each unit's cell.
 
 The Reviewer (Sonnet) is dispatched.
+
+**AI-033 result.** The code is `9fdc0a4`. The frozen build was made from worktree commit `dde8e39`, which includes AI-064 and AI-027 but not AI-029. It runs on port 4182 with wasm `34d6543c…`. See [the report](ai-033-visual-slice.md).
+
+What changed:
+- The meadow mean luminance went from 166 to 139.
+- All HUD text is at least 14 px, and resources show an icon, a label and a value.
+- STOP sits in the orders row, and PAUSE, SAVE and NEW sit in a muted row below.
+- The selected-unit panel fits without clipping.
+- The HUD layout follows `Screen.safeArea`.
+- A tap outside the map shows a toast.
+- A finished match shows its outcome and NEW only.
+- The HUD reads its population limit from the simulation.
+
+Checks: 77 keys pass on the build source and the merged commit passes too. `check-web --mobile` passed.
+
+Still open:
+- A replay on 4182 and an Art Director recheck.
+- The WebGL template crops the wordmark at 420×740 (AI-026 item 6).
+- Real safe-area insets only show in an Android build.
