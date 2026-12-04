@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-076 review Done
+
+- A Game Reviewer (Sonnet) reviewed AI-076. See [the review](ai-076-counterattack.md#ai-076-review). It found 0 Blocker, 0 High, 1 Medium, 3 Low and 1 Info.
+- The mutation check passed: removing the `CallDefenders` hook fails `VerifyCounterattackIdleEngages`.
+- The Phaser constants, fog checks, determinism, old-save loading and order priority are confirmed.
+- F-076-01 (Medium): after an explicit order replaces Defend, the unit keeps stale `cargo` and `queued` values, so the HUD shows "CARRY n" on Footmen.
+  - The Simulation reset and the fixture `defend_fields_cleared_on_order` were added to AI-083.
+  - The Runtime part, showing CARRY only for workers, was added to AI-078.
+- Recorded as accepted deviations, in line with the AI-082 ruling:
+  - F-076-03: Advance does not respond to a counterattack, while Phaser `advance` would respond.
+  - F-076-04: the structure radius is a flat 9 cells, while Phaser uses 8 cells plus the pixel radius.
+- Next action: AI-083 lands the passive-raid fixture and the F-076-01 fix. When AI-070 lands, freeze the AI-084 candidate.
+
 ### 2026-12-05 · AI-082 ruling Done; AI-083 dispatched; AI-084 planned
 
 - AI-082 (RTS Gameplay Expert, Opus) ruled in the [replay report](ai-069-victory-replay.md#ai-082-gameplay-ruling).
