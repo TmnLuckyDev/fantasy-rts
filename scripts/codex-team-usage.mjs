@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
-const checkpointAt = 85;
+const checkpointAt = 90;
 const cacheDurationMs = 45_000;
 const projectKey = createHash('sha256').update(new URL('../', import.meta.url).href).digest('hex').slice(0, 16);
 const cachePath = join(tmpdir(), `ash-and-iron-codex-usage-${projectKey}.json`);

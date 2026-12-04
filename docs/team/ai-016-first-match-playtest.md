@@ -1,0 +1,201 @@
+# AI-016: First-match playtest
+
+**Owner:** Game Playtester  
+**Status:** In Progress — frozen `4db36f9` desktop mouse economy and same-origin reload passed; combat/fog, emulator and physical-device execution remain pending.  
+**Dependencies:** AI-005 validation matrix, AI-014 targets, AI-004 playable execution; AI-011 owns physical Pixel 3 acceptance.
+
+## Evidence boundary
+
+This report defines the repeatable session sheet and event log for the first offline portrait match. Evidence must be labeled separately as **Phaser browser reference**, **Unity Web desktop**, **Unity Web emulated mobile viewport**, **Editor/batch**, **Android emulator (smoke only)**, or **physical Pixel 3 (acceptance)**. Browser evidence can establish the playable loop and comparable framing, but cannot satisfy native Android lifecycle, physical touch, safe-area, frame-pacing, memory or thermal acceptance.
+
+Current environment: Windows; Unity 6000.6.5f1; branch `ai-004-first-unity-match`. AI-018 records local Unity Web build `cf9ee3f` in desktop Chromium and a Pixel 7 emulated viewport: normal mouse controls completed gathering, building, recruitment, combat and an HQ victory, same-origin reload restored a progressed checkpoint, and emulated touch taps plus one-finger drag reached the canvas. The terminal-outcome fix at `e553d79` passed fixtures but has not received the required victory/reload browser retest. ADB/device execution remains unavailable. Coordinate future Unity runs with the coder to avoid project-lock conflicts.
+
+## Preimplementation capture gate
+
+**Verdict: Go with adjustments.** The opening, contact fight and HQ flow are reachable through the running player's normal click/tap, HUD and camera controls. Existing AI-018 evidence is sufficient to hand the capture contract to the Coder, but not to accept the corrected build. The checked-in `unity/scripts/check-web.mjs` verifies loader, canvas, WebAssembly and browser errors only; the recorded gameplay was manually driven through Playwright mouse/touch input. The corrected candidate therefore needs a retained, deterministic normal-control recording rather than a startup screenshot or a save/state mutation.
+
+Use one candidate build SHA for every paired Unity capture. Start each run in a fresh browser profile at the served URL, keep the same origin for reload, and do not edit IndexedDB, invoke Unity internals, use a developer fixture, or seed a progressed save. Record UTC time, browser/version, viewport, device emulation, input method, canvas bounds, build SHA and whether the screenshot is a full page or canvas crop. The Phaser opening source is `unity/Logs/ai013/original-phaser-portrait.png` (1082 × 2202); compare it to a canvas-only Unity portrait crop, not to the 1440 × 900 page framing in `desktop-real-blocker.png`.
+
+### Recordable scenario A — matched portrait opening
+
+1. Use a fresh profile and load the normal scene at a 420 × 740 reference player or the Pixel 7 emulated 412 × 839 viewport. Wait for the loader to disappear, then define `T=0` when the match, top resources and bottom actions are all stable for 1 second.
+2. At `T=1.0 s`, retain an unselected opening still showing the Human HQ, at least one worker and Footman, terrain/resource landmark, full HUD and unobscured portrait edges. Camera zoom must be the default; no browser zoom or post-capture enlargement.
+3. At `T=2.0 s`, tap/click one Human worker. At the first rendered selection feedback, retain a frame and record latency from input. At `T=3.0 s`, issue GOLD through the visible HUD. Record 2 seconds before through 3 seconds after the command and retain the acknowledgement frame plus any 0.35–0.75 second order marker.
+4. Repeat the same no-selection and worker-selection states in the Phaser reference through its normal controls if a new matched capture is needed. The supplied original still is valid as the composition reference only; it is not evidence of the corrected Unity candidate or of command feedback.
+
+### Recordable scenario B — passage clash
+
+1. Continue from a fresh normal match. Select a starting Footman, pan through the central passage with drag, scout until an Orc guard is visibly revealed, and return the camera to a portrait crop containing the passage and representatives of both factions. A single-unit route is acceptable for this round; log its tap count.
+2. Start a 12-second normal-speed recording with the selected Footman, target and both faction silhouettes visible. At clip `T=2.0 s`, issue ATTACK using the visible HUD/target flow. Do not pause, slow the simulation or inject target IDs.
+3. Retain frames at command acknowledgement, the first attack anticipation, the first impact/health change and `T=10.0 s`. The target/order marker should remain perceivable for 0.35–0.75 seconds; no actor may be hidden by an effect for more than 0.5 seconds. Log first-strike time and every unintended/rejected tap.
+4. Make the equivalent Phaser contact capture at normal portrait zoom when available. Until that paired contact frame exists, the original opening can establish palette/proportion but not matched clash readability.
+
+### Recordable scenario C — full HQ and persistence flow
+
+1. From a clean match, complete gather → Barracks → recruit → scout → attack using visible world/HUD controls only. Record `LCH`, `SEL`, `ORD`, `BLD`, `REC`, `SPN`, `EXP` and first `ATT` with a monotonic timer. At a named mid-match checkpoint, press PAUSE, press SAVE, reload the same origin, press RESUME and verify the named state before continuing.
+2. Reveal the full-health Orc HQ, select a Footman and issue ATTACK against the visible HQ. Start a 15-second clip at least 2 seconds before its final damage. Retain the last impact/health frame, the destroyed-HQ presentation and the explicit `Victory · HQ destroyed` overlay; the battlefield cause must remain visible behind or immediately before the result.
+3. After the outcome has remained visible for 1 second, reload the same origin without pressing SAVE or mutating storage. Resume if the normal startup asks. Pass only if the terminal outcome and destroyed-HQ state are restored from the `e553d79` candidate save. Record the stored-result observation separately from the first victory observation.
+4. For a browser-offline probe, allow the local assets to load, then set the context offline before the first gameplay input and keep it offline through victory. Re-enable access only to fetch the same local build during reload. This proves no runtime backend dependency after load; it does not prove native Android airplane-mode launch.
+
+### Evidence boundaries for the corrected build
+
+| Layer | What this round may credit | What remains outside the claim |
+|---|---|---|
+| Phaser browser reference | Original opening, palette/HUD/silhouette comparison, and a new matched clash if normally played | Unity behavior, Android behavior or Unity performance |
+| Unity Web desktop Chromium | Normal mouse loop, exact screenshots/clips, command timing, browser save/reload and terminal-state persistence | Touch ergonomics, Android lifecycle, safe areas, Pixel 3 performance |
+| Unity Web Pixel 7 emulation | Portrait layout, browser touch event delivery, tap/drag/pinch scripts and obvious clipping | Physical latency/reach, OS lifecycle, thermal, memory, GPU or Pixel 3 acceptance |
+| Android emulator | E-01 through E-03 functional smoke with a real APK | Physical touch, safe area and performance acceptance |
+| Physical Pixel 3 / AI-011 | P-01 through P-04 and the approved frame-time, memory, thermal and 30-attempt touch measurements | Nothing may be promoted here from browser or emulator evidence |
+
+The opening and clash visual verdicts belong to AI-020, and the economy/group/combat/fog interpretation belongs to AI-021. AI-016 records whether the scenarios ran, their timings, inputs, errors and retained evidence.
+
+## Frozen `4db36f9` fresh-input economy and reload run — 2026-12-02
+
+**Evidence layer: browser automation, not an emulator or physical phone.** A fresh Playwright Chromium context opened the already-served Unity Web artifact at `http://127.0.0.1:4174/`. Environment was Windows NT 10.0.19045.0, Node 24.18.1, Chromium 159.0.8154.6, desktop mouse input, 420 × 740 viewport/canvas, device scale factor 1, and the candidate's default camera `(5,28,2.1)`, orthographic size `12.8`, tilt `68°`. The frozen source/build lineage is `4db36f9`; the current checkout SHA was not used to rebuild it. The test used a new browser context, normal rendered world/HUD clicks, and `page.evaluate(readWebMatch)` from `unity/scripts/read-web-match.mjs` to read durable snapshots. It did not inject a fixture, mutate IndexedDB, call Unity internals, or change gameplay code.
+
+| Step | Expected | Actual |
+|---|---|---|
+| Fresh entry | Stable offline match and a durable tick | Passed. `LCH` was 9.643 s after navigation; no page/console errors. |
+| Select Peasant #2 at `(181,462)`; click **GOLD** `(34,595)` | Gather order accepted | Passed. Durable snapshot showed Peasant #2 gathering gold. `ORD-LCH` was **1.047 s**; the click itself occurred at 0.528 s. |
+| Select Peasant #3 and #4; click **WOOD** and **STONE** | Both gather orders accepted; enough Barracks resources | Passed. At tick 160 the Human bank was `[105 gold, 90 wood, 45 stone]`. |
+| Click **BARRACKS** `(56,641)` | Placement starts and completes | Passed. Building existed at tick 180 and was `Ready`, 550 HP, work 140 at tick 360. |
+| Click **TRAIN FOOTMAN** `(267,641)` | Queue reservation then third Footman spawn | Passed. Queue acceptance was observed at tick 380. `REC-LCH` was **17.917 s**; Footman #16 spawned at tick 480, **5.077 s** after the durable recruit observation. |
+| Click **SAVE**, reload the same origin, wait for the real match, then click **RESUME** | Ready Barracks and recruited Footman persist; reload opens paused and Resume advances simulation | Passed. Reloaded durable state retained the ready Barracks and Footmen `[5,6,16]`, held at tick 540 for a two-second paused check, displayed `Saved match ready. Tap Resume.`, and advanced to tick 560 after the normal Resume click. |
+
+There were **0 observed rejected or unintended clicks across 10 scripted mouse clicks**. This is not the 30-attempt touch metric. At normal zoom, the retained frames show blue Human workers/Footmen, the Human HQ and the completed blue-roof Barracks without overlap or HUD clipping; this is a tester observation, not participant recognition, grayscale, team-confusion or Art Director acceptance. Retained ignored evidence is `unity/Logs/ai016-4db36f9/01-fresh-opening.png` through `06-after-resume.png`; the bounded driver is `.tmp/ai016-fresh-economy.mjs`.
+
+Pending and explicitly uncredited: the scout-owned fog/contact flow, attack/HQ victory, match duration, Phaser-paired clash, touch latency, 30-attempt accidental-tap rate, Android lifecycle, frame-time percentiles, memory, thermal behavior, safe areas, Android emulator E-01–E-03, and physical Pixel 3 P-01–P-04. No editor run, Android emulator run, or physical-phone run was performed in this checkpoint.
+
+## KA-01 staged HUD baseline — 2026-12-03
+
+**Evidence layer: browser automation, not an editor, simulator/emulator or physical phone.** A fresh Playwright Chromium context exercised the normal rendered world and HUD at `http://127.0.0.1:4175/`. Environment: Windows 10.0.19045, staged source/build lineage `cdb1a64`, Chromium 159.0.8154.6, 420 × 740 viewport/canvas, device scale factor 1 and desktop mouse input. Durable state was observed read-only with `readWebMatch`; no fixture, IndexedDB mutation, Unity internal call or gameplay-code edit was used. The bounded ignored driver is `.tmp/ai016-ka01-queue-cancel.mjs`; ignored screenshots are `unity/Logs/ai016-cdb1a64-ka01/01-two-queued-no-cancel-control.png` and `02-head-progress-no-cancel-control.png`.
+
+| Exact normal-entry step | Expected | Actual |
+|---|---|---|
+| Fresh match; select Peasants #2/#3/#4 and issue **GOLD**, **WOOD**, **STONE**; build **BARRACKS** | Economy orders accepted and construction starts | Passed with no page or console errors. |
+| At construction work 35, click **PAUSE**, wait 2 seconds, then **RESUME** | Tick, work and construction cost remain unchanged while paused; Resume completes the building | Passed. State stayed tick `208`, work `35`, wood `35`, stone `0` for the full pause; Barracks became Ready at tick `320`. |
+| Wait for 150 gold; click **TRAIN FOOTMAN** twice | Gold falls by 150, queue and reserved population become 2 | Passed. Before queue: tick `460`, gold `165`, reserved `0`. Two-queue snapshot: tick `500`, gold `15`, queue `2`, reserved `2`, head progress `26`. |
+| Allow the queue head to progress while the tail remains queued | Both recruits remain queued and head progress becomes observable | Passed. At tick `520`: gold `45`, queue `2`, reserved `2`, head progress `46`. |
+| Through the normal HUD, cancel the newest queued recruit | Refund 75 gold, queue `2 → 1`, reserved `2 → 1`, no spawn, and preserve head progress `46` | **Not exercisable / baseline gap reproduced.** The HUD exposes no queue-cancel control, so no refund, reservation release or progress-preservation result can be credited from normal play. |
+
+This run establishes the repeatable after-build regression scenario: reproduce the first four rows, click the candidate's visible normal-entry cancel control once, then require gold `+75`, queue `-1`, reserved `-1`, unchanged head progress and no new Footman before the original head reaches its remaining completion ticks. Pending/unmet KA-01 criteria are the actual cancel input, refund, reservation release, newest-item removal, preserved head progress and subsequent original-timing head spawn on a candidate that exposes cancellation. This baseline does not provide touch, Android lifecycle, frame-time, memory, thermal, emulator or physical-device evidence.
+
+### KA-01 cancellation candidate retest
+
+**PASS — browser automation only.** The same bounded fresh-context scenario ran against the separate candidate at `http://127.0.0.1:4176/` in Chromium 159.0.8154.6 on Windows 10.0.19045, 420 × 740, desktop mouse. At test time the candidate was an uncommitted source/build change on top of `cdb1a64`, so it has no distinct immutable SHA yet; do not attribute this result to a later commit without freezing or comparing that artifact. The normal rendered **CANCEL LAST (2)** button was clicked at `(344,641)`; durable state remained read-only.
+
+- Construction pause/resume independently repeated: at tick `208`, construction work `35`, wood `35` and stone `0` stayed unchanged for two seconds; Resume completed the Barracks at tick `320`.
+- Before recruitment at tick `460`: gold `165`, reserved `0`. With two queued at tick `500`: gold `15`, reserved `2`, queue `2`, head progress `25`.
+- Immediately before cancellation at tick `520`: gold `45`, reserved `2`, queue `2`, head progress `45`, Footmen `2`. After the normal cancel input was durably observed at tick `540`: gold `120` (**+75**), reserved `1`, queue `1`, head progress `65`, Footmen `2`.
+- Progress preservation passed: the observed head value `65` exactly equals prior progress `45` plus the 20 elapsed simulation ticks, so cancellation did not reset the head. Tick `560` still had two Footmen. The preserved head was due at simulation tick `570`; the first periodic durable snapshot after completion was tick `580`, with Footmen `3`, reserved `0` and queue `0`.
+- No page or console error occurred. Ignored evidence is `unity/Logs/ai016-ka01-candidate/01-two-queued-no-cancel-control.png` and `03-candidate-cancel-and-head-spawn.png`; despite the inherited first filename, it is the candidate two-queue pre-cancel frame. The ignored driver remains `.tmp/ai016-ka01-queue-cancel.mjs`.
+
+KA-01's normal-input cancel/refund/reservation/newest-item/head-progress scenario is satisfied for this exact port-4176 artifact. Still pending and uncredited: touch/emulated-mobile execution, Android emulator, physical Pixel 3, frame-time percentiles, memory, thermal and save/reopen with a queued/canceled recruit. **Exact next action:** freeze the port-4176 candidate as an immutable commit/build SHA, retaining this pass only if that artifact is unchanged.
+
+**Final frozen artifact replay — PASS.** After the candidate was committed and frozen, the same browser-automation scenario passed again on port 4176 at source SHA `aa17430`. The served `Web.wasm.gz` independently matched SHA-256 `A3D80B3FF17CB7947569026A1F755A64906AB62323847AA1C44988B105B2416B`. Construction pause held tick/work/bank at `211/39/35 wood/0 stone` for two seconds and Resume completed at tick `320`. Before cancel at tick `520`, state was gold `45`, reserved `2`, queue `2`, head progress `45`, Footmen `2`; after the rendered cancel input at tick `527`, it was gold `120`, reserved `1`, queue `1`, head progress `52`, Footmen `2`. The progress value exactly preserved the prior `45` plus seven elapsed simulation ticks. Tick `560` still had two Footmen; the preserved head remained due at tick `570`, and the first periodic durable observation at tick `580` had Footmen `3`, reserved `0`, queue `0`. No page or console errors occurred. This immutable replay supersedes the earlier uncommitted-artifact caveat for KA-01. **Exact next action:** run the separately assigned KA-02 scenario against `aa17430`; KA-01 needs no further browser rerun unless the artifact changes.
+
+## AI-022 / ST-02 rendered movement baseline — 2026-12-04
+
+**Status: blocky baseline reproduced; matched candidate smoothing passed. Evidence layer: Unity Web browser automation, not the Unity Editor, a simulator/emulator, or a physical phone.** Gameplay code remained read-only. The frozen baseline was source `68635e5e387f0a60e2bf4c2c955bd62220430f0a`, served at `http://127.0.0.1:4177/`; its `Web.wasm.gz` SHA-256 was `735769038090C9686515CAB9294DE9DD389A276CBB06430F819CE5C403A65E01`. Environment was Windows 10.0.19045, Chromium 159.0.8154.6, a fresh touch-enabled Playwright context, 420 × 740 CSS px at DPR 1, and the build's 30 fps target. The Unity camera stayed at its default position/orthographic zoom. Touchscreen taps were delivered to the normal visible Unity canvas; no fixture, save mutation, Unity internal call or gameplay-code edit was used.
+
+### Repeatable normal-entry route and result
+
+1. Load a fresh context and wait for the real match plus a durable tick.
+2. Tap Footman #5 at canvas `(297,408)`, corresponding to world `(8,12)`, and verify the rendered gold selection ring and `Footman #5 selected.` notice.
+3. Start a PNG browser-frame screencast, wait 0.3 s, then tap open ground at `(384,408)`. The accepted order resolved to world `(11,11)`, a three-boundary diagonal/east route. Keep camera and zoom untouched and record 2.6 s.
+4. Track the selected ring in every captured rendered frame. Use the durable save only to confirm the final logical endpoint, not to infer visual cadence.
+5. After the capture, tap **PAUSE**, compare two durable reads 0.8 s apart, tap **RESUME**, and require the tick to advance.
+
+| Check | Expected | Actual baseline |
+|---|---|---|
+| Normal touch route | Footman #5 accepts the open-ground order and reaches the target | Passed. The selected unit moved from `(8,12)` to `(11,11)`, then became `Idle`; the rendered notice said `Move order accepted.` |
+| Rendered cadence | Motion between logical grid steps should progress continuously enough to read as movement | **Failed / issue reproduced.** All **70/70** captured frames contained a trackable selected-ring color signal. During the 32-frame active-travel interval its horizontal centroid had only **7 unique positions rounded to 0.1 px**; only **5/31** adjacent frame pairs moved by more than 0.15 px. The maximum single-frame jump was **9.33 px**, while the longest interior span constrained within 1 px lasted **416.6 ms across 11 frames**. The first moving frame arrived **115.5 ms after the touch tap completed**; the defect is the long holds and large jumps, not this input-to-first-frame observation. This is rendered PNG evidence, not a conclusion from logical save samples. |
+| Pause/Resume | Simulation holds while paused and continues after Resume | Passed. Tick stayed `133 → 133` across the 0.8 s paused sample and advanced to `140` after Resume. |
+| Moving-unit hit test (separate fresh trial) | An ordinary tap on the visibly moving selected Footman should hit the actor rather than ground and must not corrupt its route | Passed. At 650 ms after the same destination tap, a normal canvas tap at `(306,408)` visibly restored the `Footman #5 selected.` notice while the unit was away from its starting point. The unit still completed `(8,12) → (11,11)` and became `Idle`; no browser error occurred. This trial was kept separate from the cadence run. |
+| Input/errors | No accidental/rejected route inputs or browser errors | Passed for this bounded trial: two intentional world taps, zero observed accidental/rejected taps, and zero page/console errors. This is not the 30-attempt physical-touch metric. |
+
+Ignored retained cadence evidence is `unity/Logs/ai022-motion-68635e5/`: `01-selected-start.png`, `02-route-end.png`, `cadence.json`, and `frames/000.png` through `frames/069.png`. The separate moving-unit hit evidence is `unity/Logs/ai022-moving-hit-68635e5/01-moving-footman-retap.png` plus `result.json`. The bounded ignored drivers are `.tmp/ai022-motion-cadence.mjs` and `.tmp/ai022-moving-hit.mjs`. The specialist interpretation of gameplay feel and art remains with AI-021 and AI-020 respectively.
+
+### Matched smoothing candidate — PASS for ST-02
+
+The unchanged route was repeated against frozen source/build `d264ea7086711415e19e8f9368dd14446a1cc651` at `http://127.0.0.1:4178/`. The served `Build/Web.wasm.gz` independently hashed to `6D8528277C56A5855EDCBA7FA7EEDD75BBAE265A832A4833E474137BECE2EFC3`. Browser, viewport, DPR, touch delivery, fixed camera/zoom, unit, taps, endpoint rule, screencast format and analysis matched the baseline.
+
+| Measure | `68635e5` baseline | `d264ea7` candidate | Result |
+|---|---:|---:|---|
+| Active-travel rendered frames | 32 | 29 | Comparable captured route; CDP screencast is event/frame driven and not a native frame-time trace. |
+| Unique horizontal ring-color centroids, rounded to 0.1 px | 7 | **28** | Candidate advances through nearly every rendered sample. |
+| Adjacent travel pairs with `|Δx| > 0.15 px` | 5 / 31 | **26 / 28** | Candidate visibly progresses instead of holding for a logical tick. |
+| Maximum adjacent horizontal displacement | 9.33 px | **1.86 px** | Large grid jumps removed in the captured route. |
+| Longest interior span contained within 1 px | 416.6 ms / 11 frames | **100.0 ms / 3 frames** | Meaningful hold reduced by 316.6 ms; the remainder includes 30 fps presentation and variable screencast sampling. |
+| Touch-complete to first moving frame | 115.5 ms | 112.7 ms | Comparable browser observation; not physical-touch latency. |
+| Logical endpoint | `(11,11)`, `Idle` | `(11,11)`, `Idle` | Preserved. |
+| Pause/Resume after route | `133 → 133 → 140` | `127 → 127 → 140` | Both held while paused and advanced after Resume. |
+
+Candidate `cadence.json` retains all 70 centroid samples. Its moving signal progresses `312.74, 314.44, 314.95, 316.50, 316.94, 317.74, 318.94…` through `339.38`; direct inspection of raw frames (for example frame 025) shows Footman #5 and its gold ring between grid endpoints. Zero page or console error occurred. Retained ignored evidence is `unity/Logs/ai022-motion-d264ea7/` with start/end stills, `cadence.json`, and `frames/000.png` through `frames/069.png`.
+
+**Moving-unit hit test also passed in a separate fresh trial.** At 650 ms after the same destination tap, raw frame inspection placed Footman #5's visible feet at `(338,408)`. An ordinary canvas tap there visibly produced `Footman #5 selected.` and kept the ring on the moving actor; the original target and endpoint remained `(11,11)` and the unit became `Idle`. Zero browser error occurred. Earlier diagnostic taps at `(306,408)` and `(309,416)` intentionally/accidentally hit ground behind the moving sprite and are not treated as hit-test regressions. Retained ignored evidence is `unity/Logs/ai022-moving-hit-d264ea7/01-moving-footman-retap.png` plus `result.json`.
+
+Pending and explicitly uncredited: Phaser matched movement; Unity Editor execution; Android emulator execution; physical Pixel 3 execution; native frame-time percentiles, memory, thermal, safe area and 30-attempt touch measurements. **Exact next action:** run this frozen candidate's same route once on the physical Pixel 3 under AI-011 and retain native frame-time plus touch evidence; browser ST-02 needs no rerun unless the artifact changes.
+
+### AI-022 checkpoint
+
+- **Assignment/status:** AI-022 / ST-02 browser comparison complete; frozen `68635e5` reproduced hold/jump motion and frozen `d264ea7` passed matched rendered cadence, Pause/Resume and moving-unit retap.
+- **Files:** this AI-016 evidence section plus ignored `.tmp/ai022-motion-cadence.mjs`, `.tmp/ai022-moving-hit.mjs` and the ignored AI-022 log directories. Gameplay code was read-only.
+- **Checks/result:** matched 70-frame traces. Baseline: 7 unique 0.1 px travel positions, 5/31 moving pairs, 9.33 px maximum jump, 416.6 ms longest ≤1 px hold. Candidate: 28 unique positions, 26/28 moving pairs, 1.86 px maximum movement, 100 ms longest ≤1 px hold. Both ended `(11,11)` Idle; candidate Pause held `127 → 127` and Resume reached `140`; accurate visible-feet moving retap preserved the route; zero browser errors.
+- **Remaining:** Phaser pairing and native/editor/emulator/physical-device layers listed above.
+- **Exact next action:** under AI-011, run the frozen `d264ea7` route once on the physical Pixel 3 and record native movement frame timing plus touch behavior.
+
+## First-match event log (one row per observable event)
+
+Use a monotonic timer from cold launch and a screen recording. Record the exact build commit/hash, editor version, Development/Release, Mono/IL2CPP, renderer/API, device profile, orientation, font/display scale and navigation mode before starting. Use event codes so timestamps can be compared across sessions.
+
+| Code | Event to record | Pass evidence / failure detail |
+|---|---|---|
+| LCH | Cold launch reaches offline-ready match | No backend wait, crash or missing asset; record startup ms |
+| SEL | First worker/unit selected | Selection ring/name/faction visible; record time and accidental taps |
+| ORD | First successful gather/move/build order | Accepted intent and visible feedback; record time-to-order from ready state |
+| BLD | Building placement and construction begins | Cost/resource delta, legal placement, progress visible; log rejected/duplicate taps |
+| REC | First recruit command accepted | Queue reservation and cost visible; record time-to-recruit command |
+| SPN | First unit spawns | Population/queue state updates; distinguish command time from spawn time |
+| EXP | First fog reveal/exploration | Revealed terrain and destination are legible; no hidden command |
+| MOV | Move command reaches intended destination | Unit/team identity and destination feedback unambiguous |
+| ATT | Attack order and combat feedback | Target, hit/HP/damage and defeat feedback visible; no color-only dependency |
+| HQW | Enemy HQ destroyed / explicit win | Outcome remains visible and match ends deterministically |
+| SAV | Named checkpoint committed, pause/background/resume | Tick stops while paused/backgrounded; checkpoint timestamp and save generation recorded |
+| ROP | Force-stop/cold reopen and Resume | Latest valid checkpoint returns; no blank match or silent progress loss |
+| ERR | Any rejected intent, unintended tap or recovery | Capture coordinates, gesture, expected/actual result and screenshot/frame |
+
+## Session sheet
+
+| Field | Record |
+|---|---|
+| Session ID / tester / consent |  |
+| Evidence layer | Phaser reference · Unity Web desktop · Unity Web emulated viewport · Editor/batch · Android emulator · physical Pixel 3 |
+| Build commit/APK SHA-256 |  |
+| Unity/editor/build settings | 6000.6.5f1; Development/Release; IL2CPP/Mono; graphics API |
+| Device/runtime | Model, Android/API, ABI, RAM/cores, resolution/DPI, navigation, font/display scale |
+| Start state | Airplane mode, battery %, temperature/thermal state, free storage, clean/upgrade install |
+| Time to first order | `ORD - LCH` (ms); order type and accepted feedback |
+| Time to first recruit | `REC - LCH` (ms); spawn time `SPN - REC` (ms) |
+| Unintended taps | Count / total attempts; coordinates and command log links |
+| Recognition | At normal zoom and grayscale: faction, selected unit, passage, fog, target, threat, affordability, error (identify without prompting) |
+| Match duration/outcome | `HQW - LCH` (mm:ss), win/abandon, pauses and retries |
+| Save recovery | Checkpoint name, pause/background cycles, force-stop result, loss bound, fallback/error |
+| Frame timing | p50/p95/p99, worst hitch; movement/combat/camera separately; target p95 ≤36.7ms, p99 ≤50ms, no hitch >100ms |
+| Memory | Warm-up and peak PSS; target ≤400 MiB and post-warm-up growth ≤50 MiB |
+| Touch feedback | 30 scripted selection/target/pan/pinch attempts; accepted/rejected feedback latency, target p95 ≤100ms |
+| Notes/evidence | Video, screenshots, Unity log, `dumpsys meminfo`, frame trace, command log |
+
+## Execution status and next action
+
+The frozen `4db36f9` browser candidate now has fresh normal-control mouse evidence for gather → Barracks → recruit and same-origin save/reopen. Its browser time-to-order and time-to-recruit values above are measured, and its scripted mouse flow had no observed rejected or unintended input. Combat/fog interpretation, HQ victory, match duration, participant recognition, terminal-outcome recovery, frame time, memory, all touch metrics and all native/device results remain **Pending**; no visual, gameplay-feel, native lifecycle or physical-device claim is approved. The 10–15 minute match-length statement remains a hypothesis requiring at least 12 consented sessions.
+
+**Exact next action:** install the APK built from the same accepted candidate lineage on the physical Pixel 3 and run P-01 once from a clean install, recording cold-launch-to-first-order time and every touch attempt on the session sheet.
+
+## Checkpoint
+
+- **Assignment/status:** AI-016 In Progress; frozen `4db36f9` desktop mouse gather/build/recruit and same-origin save/reopen passed; combat/fog and device gates remain open.
+- **Files changed:** this report only. Ignored evidence was added under `unity/Logs/ai016-4db36f9/`, with the ignored bounded driver at `.tmp/ai016-fresh-economy.mjs`. Gameplay code remained read-only.
+- **Validation:** fresh Playwright Chromium 159.0.8154.6 context, 420 × 740 desktop canvas, normal mouse clicks and durable `readWebMatch` reads. `ORD-LCH=1.047 s`, `REC-LCH=17.917 s`, `SPN-REC=5.077 s`; Human bank reached `[105,90,45]`; Barracks became ready; Footman #16 spawned; reload retained the Barracks and Footmen `[5,6,16]`, remained paused for two seconds and advanced after Resume. Zero page/console errors and zero observed rejected/unintended clicks across 10 scripted clicks. Final quota check was 84% primary / 13% secondary, below the 90% wrap threshold.
+- **Remaining work:** scout-owned fog/contact; HQ outcome and terminal reload; comparable Phaser clash; emulator E-01–E-03; physical Pixel 3 P-01–P-04; participant recognition; touch metrics; frame-time percentiles, memory, thermal and safe-area evidence.
+- **Exact next action:** install the APK from the same accepted candidate lineage on the physical Pixel 3 and run P-01 once from a clean install, recording cold-launch-to-first-order time and every touch attempt on the session sheet.

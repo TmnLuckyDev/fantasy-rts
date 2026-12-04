@@ -7,16 +7,25 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-001](#ai-001-current-game-and-migration-baseline) | P0 | Audit current game and Unity/mobile migration baseline | Game Architect | Done | — |
 | [AI-002](#ai-002-unity-migration-architecture) | P0 | Define Unity targets, runtime boundaries and migration phases | Game Architect | Done | AI-001 |
 | [AI-003](#ai-003-mobile-game-direction-and-gameplay-scope) | P0 | Define visual direction, core-loop parity and slice acceptance | Game Architect | Done | AI-001 |
-| [AI-004](#ai-004-first-unity-mobile-vertical-slice) | P0 | Implement the first playable Unity mobile vertical slice | Game Coder | Ready | AI-009, AI-012 |
+| [AI-004](#ai-004-first-unity-mobile-vertical-slice) | P0 | Implement the first playable Unity mobile vertical slice | Game Coder | In Progress | AI-009, AI-012 |
 | [AI-005](#ai-005-mobile-validation-plan) | P1 | Create the mobile test matrix and run the prototype baseline | Game Playtester | Done | AI-002, AI-003 |
 | [AI-006](#ai-006-migration-review-gates) | P1 | Review the proposed architecture and define migration review gates | Game Reviewer | Done | AI-002, AI-003 |
 | [AI-007](#ai-007-mobile-positioning-brief) | P2 | Draft mobile audience positioning and an internal store-page brief | Game Marketing | Done | AI-003 |
 | [AI-008](#ai-008-unity-toolchain-preflight) | P0 | Verify the local Unity editor and Android build toolchain | Game Coder | Done | AI-002 |
 | [AI-009](#ai-009-fixed-first-match-rules) | P0 | Specify the first playable match and its gameplay parity scenarios | Game Architect | Done | AI-001, AI-003, AI-006 |
-| [AI-010](#ai-010-prototype-restart-recovery-on-windows) | P1 | Diagnose the multiplayer server restart test timeout on Windows | Game Coder | Ready | AI-006 |
+| [AI-010](#ai-010-prototype-restart-recovery-on-windows) | P1 | Diagnose the multiplayer server restart test timeout on Windows | Game Coder | In Progress | AI-006 |
 | [AI-011](#ai-011-physical-android-acceptance) | P1 | Validate the Unity slice on real Android hardware | Game Playtester | Blocked | AI-004, AI-005, physical Pixel 3 |
 | [AI-012](#ai-012-unity-project-bootstrap) | P0 | Create the Unity project and verify its Android smoke build | Game Coder | Done | AI-008 preflight |
-| [AI-013](#ai-013-mobile-visual-and-touch-polish) | P1 | Polish the first Unity map, units and touch HUD | Game Coder | Backlog | AI-003, AI-004, AI-005 |
+| [AI-013](#ai-013-mobile-visual-and-touch-polish) | P0 | Restore the original Ash & Iron look in the Unity match | Game Coder | In Progress | Phaser reference, Unity browser build, AI-019 through AI-021 |
+| [AI-014](#ai-014-unity-round-architecture) | P0 | Confirm AI-004 runtime, visual sample and device budgets | Game Architect | Done | AI-009, AI-012 |
+| [AI-015](#ai-015-monetization-hypotheses) | P1 | Compare fair paid models and design a willingness-to-pay study | Game Marketing | Done | AI-007 |
+| [AI-016](#ai-016-first-match-playtest) | P1 | Prepare and run the first-match and readability playtest | Game Playtester | In Progress | AI-005, AI-014 for targets, AI-004 for execution |
+| [AI-017](#ai-017-independent-round-review) | P1 | Review the Unity slice and monetization evidence | Game Reviewer | In Progress | AI-004 diff, AI-015 draft |
+| [AI-018](#ai-018-play-unity-first-match-in-a-browser) | P1 | Build and test the Unity first match in a browser | Game Coder | In Progress | AI-004 build at `9643e21` |
+| [AI-019](#ai-019-first-match-round-architecture) | P0 | Fix the scope and measurement gates for the next match build | Game Architect | Done | AI-009, AI-014 |
+| [AI-020](#ai-020-visual-direction-gate) | P0 | Set and verify the original gameplay visual gate | Game Art Director | In Progress | AI-013 |
+| [AI-021](#ai-021-gameplay-feel-gate) | P0 | Compare economy, group control, combat and scouting | RTS Gameplay Expert | In Progress | AI-004, AI-009 |
+| [AI-022](#ai-022-smooth-unit-movement) | P0 | Remove visible stops between movement steps in Unity | Game Coder | Done | KA-02 Web build, AI-016 verification |
 
 ## Task details
 
@@ -40,7 +49,11 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 
 ### AI-004: First Unity mobile vertical slice
 
-**Next action** In `unity/`, use AI-009's Start through Recruitment checks to implement the first C# simulation fixtures. Then connect the match to touch controls and the startup flow.
+**Next action** Validate install, touch, HQ victory and save/reopen on Android. Continue the remaining rules work for fog, armor, placement, and separation of the full simulation from the scene. [AI-004 checkpoint](ai-004-unity-gameplay.md)
+
+**Evidence** Unity 6000.6.5f1 passed opening, queue, capacity, save/resume and corrupt-save recovery fixtures across `aa5f25a` and `9643e21`. The rebuilt Android development APK passed portrait, ARM64 and API 31 manifest checks. ADB found no attached device. [Unity report](ai-004-unity-gameplay.md) · [Independent review](ai-017-independent-round-review.md)
+
+**Round update** Commit `4db36f9` adds a persistent three-state fog model and hidden-target validation. Unity 6000.6.5f1 passed `scouting=1 hidden_target=1` alongside economy and save fixtures. The current Web opening launched in desktop and emulated mobile Chromium. A full corrected fight and physical-device validation remain pending.
 
 **Acceptance** Build and launch an offline portrait Android match with touch-first controls, a Human player and an Orc AI on one land map. Demonstrate gathering, building, recruitment, exploration, issuing orders, HQ destruction and save/reopen. Run the rules and lifecycle checks from AI-005, AI-006 and AI-009. AI-011 tracks physical-device acceptance.
 
@@ -80,6 +93,8 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 
 **Acceptance** Identify whether the failing path is in the host test harness or game persistence, validate both seats and the reserved queue after a controlled restart, and record the check on Windows and CI. Offline Unity work can proceed while this is investigated.
 
+**Progress** Local commit `75725b8` makes the test child request the existing graceful shutdown through IPC. On Windows, the focused restart test, socket suite and all 160 Node tests passed on Node 24.18.1. The socket suite and full suite also passed on Node 22.22.0. TypeScript check passed. CI confirmation remains pending. [Restart recovery report](ai-010-restart-recovery.md)
+
 ### AI-011: Physical Android acceptance
 
 **Start condition** Obtain an AI-004 build, the AI-005 test matrix and a physical Google Pixel 3 (2018) on Android 12. The user set an eight-year-old phone as the baseline. This model has a Snapdragon 845 and 4 GB RAM. [Google device specifications](https://support.google.com/pixelphone/answer/16043605?hl=en) · [Google factory image catalog](https://developers.google.com/android/images#blueline)
@@ -96,6 +111,79 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 
 ### AI-013: Mobile visual and touch polish
 
-**Deliverable** Refine the first land map, faction and unit silhouettes, selection and order feedback, and portrait HUD using the visual direction in AI-003. Validate the direction with labeled screenshots from actual gameplay before producing the full asset set.
+**Deliverable** Restore the visual identity of the playable Phaser edition. Capture its Human-versus-Orc battlefield and HUD first. Use the existing terrain art, faction silhouettes, structures, portraits, colors and HUD hierarchy as the reference. Reuse or port the original artwork where practical. Begin with a single playable scene covering camera and framing, terrain and props, headquarters, a worker, infantry, faction cues and command feedback. [Original terrain](../../src/client/voxel.ts) · [Sprites](../../src/client/sprites.ts) · [Portraits](../../src/client/portraits.ts) · [HUD styling](../../src/client/style.css)
 
-**Acceptance** On the Pixel 3, players can recognize units, buildings and faction identity from shape and icons, read orders and affordability at default text scale, and reach frequent controls in portrait. Use AI-005 for touch targets, safe areas and performance measurements. Link gameplay screenshots and measurement results.
+**Acceptance** Compare side-by-side screenshots from actual Phaser and Unity gameplay at comparable zoom. The Unity scene should feel like the same game at first glance. Check portrait input, readability and performance separately on the Pixel 3. Capture the first corrected browser build for feedback before extending the look to additional content.
+
+**Candidate** The Web build uses 23 original Phaser textures from `0a7d332` and the presentation in `4db36f9`. The Art Director passed opening terrain, Human HQ and unit identity at matched portrait scale. The full gate is **Revise** pending the original HUD hierarchy, deeper terrain values and Orc/clash feedback evidence. [Implementation report](ai-013-unity-visual-polish.md) · [Visual review](ai-020-visual-gate.md)
+
+**2026-12-02 follow-up** Commit `cdb1a64` adds the HUD hierarchy and darker terrain. Unity fixtures passed. The isolated Web build and paired portrait screenshots remain pending. [Checkpoint](checkpoint.md)
+
+### AI-014: Unity round architecture
+
+**Evidence** Verified the pinned Quantum reference and kept AI-004 in this repository. Decided the original portrait art sample and provisional Pixel 3 targets before measurement. [Architecture handoff](ai-014-unity-round-architecture.md)
+
+**Acceptance** Reconcile `unity/` and the separate Quantum reference at `377a6b7a0df4aeb91e9620c3ac4c897855511020`. Confirm boundaries and ownership, and record the original art sample and measurable Pixel 3 targets before measuring. Keep the offline match independent of network and commerce services.
+
+### AI-015: Monetization hypotheses
+
+**Evidence** The internal draft recommends testing a free demo plus a hypothetical $6.99 one-time unlock, with hypothetical $5.99 premium entry as the reserve. It includes three scenarios, checked break-even arithmetic and a disclosed-intent test. Participant data and build footage are pending. [Decision brief](ai-015-monetization-hypotheses.md)
+
+**Acceptance** Compare a demo and one-time unlock, premium entry, and optional supporter or cosmetic content with possible solo campaigns. Recommend a primary and fallback hypothesis, model weak/base/strong unit contribution and break-even with sources, and define an inexpensive study with verified claims and genuine gameplay footage.
+
+### AI-016: First-match playtest
+
+**Evidence** The event log and session sheet are prepared. Execution awaits a playable build and device access. [Playtest protocol](ai-016-first-match-playtest.md)
+
+**Acceptance** Record time to first successful order and first recruit, unintended taps, unit and faction recognition, match time, save recovery, frame time and memory. Keep editor, emulator and physical evidence distinct. AI-011 remains the physical Pixel 3 acceptance gate.
+
+### AI-017: Independent round review
+
+**Evidence** The initial review confirmed the monetization arithmetic, assumptions and fairness boundaries. The study guide records how to interpret the smallest sample. Unity diff review is pending. [Independent review](ai-017-independent-round-review.md)
+
+**Acceptance** Review the local branch diff against the verified baseline. Provide severity, file, reproduction and impact for findings. Check saves, gameplay parity, touch and visuals, performance evidence, competitive fairness and external claims. Verify fixes before accepting the next quality milestone.
+
+### AI-018: Play Unity first match in a browser
+
+**Owner** Game Coder. Game Playtester verifies browser play. Game Architect confirms the hosting target before remote deployment.
+
+**Progress** Unity Web builds locally with `FirstMatchWebBuild.BuildWeb`. Desktop Chromium passed mouse input for gathering, construction, recruitment, camera panning and HQ victory. Same-origin reload restored progress in IndexedDB. A separate recovery test preserved two invalid save generations and let the player start fresh with **NEW**. Pixel 7 emulation passed clean startup and touch tap/drag. The external test URL and physical Android browser checks remain open. [Build instructions](../../unity/README.md#build-for-the-browser) · [Browser playtest](ai-018-web-playtest.md)
+
+**Deliverable** Add a repeatable Unity 6000.6.5f1 Web (WebGL/WebAssembly) build for the existing `FirstMatch` scene, starting from `9643e21`. Document how to build it and serve it locally over HTTP. Provide a separate browser test URL once the intended host is confirmed. The first release is the same solo match against Orc AI. The existing Phaser app keeps its current route and Render deployment. [Unity Web documentation](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/intro)
+
+**Acceptance**
+
+1. Start a fresh match from a served URL. On desktop Chrome, use mouse controls to gather, build, recruit, move or attack, and win by destroying the enemy HQ. Verify touch controls and the portrait layout in Android Chrome, preferably on the reference Pixel 3. Record the browser, device and outcome for each run.
+2. Verify browser save and resume after reloading the same origin. Adapt the file-based save path to browser persistence if required and verify recoverable failure when storage is unavailable or invalid.
+3. Before remote publication, confirm which service should serve the web files. Verify HTTPS, WebAssembly MIME type and headers for the chosen compression. Record the build commit, test URL and any mobile limits. [Unity deployment headers](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/webgl/building-distribution/deploying)
+
+**Server readiness** The current Unity project has an Android build entry point and offline runtime. The `render.yaml` service builds and starts the existing Phaser/Node application. The repo has no documented deployment target named Proton. If Proton means Photon, the separate Quantum project is a reference and the current Unity game has no Photon integration or verified online rooms. Treat multiplayer transport as a decision under AI-002. Local browser work can start while hosting is clarified. [Unity architecture handoff](ai-014-unity-round-architecture.md) · [Render configuration](../../render.yaml) · [Photon Quantum setup](https://doc.photonengine.com/quantum/v3/getting-started/initial-setup)
+
+### AI-019: First match round architecture
+
+Record source and build SHAs, confirm the offline Unity boundary and the role of Quantum, and set file ownership and measurable device criteria before changes are measured. [Architecture handoff](ai-019-first-match-round.md)
+
+| Card | Assignment and owner | Status | Evidence and dependency |
+| --- | --- | --- | --- |
+| GR-01 | AI-019 · Coordinator | Done | Local baseline `cdb1a64` and first missing player action selected. [Checkpoint](checkpoint.md) |
+| GR-03 | AI-021 · RTS Gameplay Expert | Done | The reference specifies the opening economy, group redirection and retreat, with evidence types, mobile thresholds and known Unity divergences. AI-021 retains the live gameplay gate. [Scenarios and reference comparison](ai-021-gameplay-gate.md#pre-declared-comparison-scenarios) |
+| KA-01 | AI-004 · Game Coder | Done | GR-01 and GR-03 complete. Unity opening fixtures and AI-016's normal-input Web replay passed on `aa17430`. [Playtest](ai-016-first-match-playtest.md#ka-01-staged-hud-baseline--2026-12-03) |
+| KA-02 | AI-004 · Game Coder | In Progress | `68635e5` passed the Unity duel, three HQ results and terminal order fixtures. Stage the Web build for normal-input replay. Live scouting and hidden-target validation remain open. [Handoff](ai-004-unity-gameplay.md) |
+
+### AI-022 Smooth unit movement
+
+Implement the unit motion portion of ST-02. Preserve deterministic rules and keep taps and selection aligned with the visible unit. Compare the same uninterrupted march in the frozen `68635e5` Web release and a separate candidate, using comparable frame traces and a browser build available for user playtest. Game Playtester owns the independent comparison under AI-016. Full ST-02 acceptance also covers the camera and device tests.
+
+**Acceptance evidence** `d264ea7` passed focused Unity fixtures and the matched browser march. The raw candidate trace shows 28 consecutive frames of movement at the same camera and destination that produced discrete tile jumps in the baseline. The candidate is available locally on port 4178. [Implementation](ai-022-smooth-movement.md) · [Playtest](ai-016-first-match-playtest.md)
+
+### AI-020: Visual direction gate
+
+Set normal-zoom criteria for recognizable Ash & Iron terrain, factions, HQ, units, feedback and HUD. Compare matched captures before and after the implementation. Record pass, revise or unverified for each criterion.
+
+**Evidence** The graybox baseline requires revision. The report defines the portrait reference and asset reuse. The same candidate will be checked against the gameplay gate. [Visual gate](ai-020-visual-gate.md)
+
+### AI-021: Gameplay feel gate
+
+Use the same economy, group-control, combat and scouting cases in Phaser and Unity. Record evidence, accepted mobile adjustments, regressions, and a repeatable retest. Use the same candidate as AI-020.
+
+**Evidence** Baseline review identified the missing scouting and fog behavior as critical. Group controls, pathing and armor remain scoped parity work. Three focused Phaser reference tests passed. [Gameplay gate](ai-021-gameplay-gate.md)
