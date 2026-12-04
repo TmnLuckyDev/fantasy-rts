@@ -31,7 +31,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Done (device numbers Pending AI-011) | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | In Progress | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
-| [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | In Progress (Simulation only) | KA-02 |
+| [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (Coder); review and in-match check pending | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
@@ -603,3 +603,23 @@ New Low findings:
 - **A64-03:** two friendly attackers can still overlap. This is an accepted limit.
 
 The sign-off covers the rules and fixtures only. The HQ victory replay, scenario 1c and a diagonal contact with no overlap are still needed on the AI-033 candidate.
+
+**AI-027 result.** `5747e83`. See [the report](ai-027-orc-ai.md).
+
+Fixes:
+- The Orc AI now targets only what it can see, through `CanSee` and `Sees`, so the fog gap is closed.
+- A dead builder is replaced.
+- A blocked site is not paid for and is retried.
+- A lost guard is replaced.
+- The first wave leaves as a pair.
+- Grunt queueing respects population.
+
+The save format and tick order are unchanged. The 7 new keys bring the total to 71, all green. Save and restore at ticks 1599, 1600 and 1601 equals an uninterrupted run.
+
+Orc milestones: first gold at tick 54, barracks paid at 81, war barracks ready at 258, first raid at 1601, HQ attacked at 1905, Defeat at 2794.
+
+Still open:
+- The Reviewer has not checked it yet.
+- A check in the normal match on the AI-033 candidate.
+- A mutation run of the fog fix.
+- Caching `CanSee` before AI-031.
