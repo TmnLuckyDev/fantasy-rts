@@ -51,7 +51,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
 | [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | Done | AI-025 |
-| [AI-048](#ai-048-idle-worker-shortcut) | P1 | Find and select idle workers with one tap | Game Coder | Backlog | AI-023, AI-033 |
+| [AI-048](#ai-048-idle-worker-shortcut) | P0 | Find and select idle workers with one tap (Phaser has `idle-worker` button + count, key I) | Game Coder | Ready (user-requested 2026-12-04) | AI-023, AI-033 |
 | [AI-049](#ai-049-readable-recruitment-queue) | P1 | Show what is training and what is queued | Game Coder | Backlog | KA-01, AI-033 |
 | [AI-050](#ai-050-first-match-without-coaching) | P1 | Observe new players in their first match | Game Playtester | Backlog (needs real new players from the user) | AI-027, AI-029, AI-033 |
 | [AI-051](#ai-051-contextual-first-match-help) | P1 | Help players recover at the first unclear step | Game Coder | Backlog | AI-050 |
@@ -73,6 +73,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Done (Coder, 4185); browser replay pending | AI-033 replay |
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (single-reserve fallback, Grunts-first 3/3 wins) | AI-065, AI-027 |
 | [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (10/12 valid runs, quota checkpoint) | AI-029, AI-068 |
+| [AI-070](#ai-070-selection-parity-with-phaser) | P0 | Selection parity with Phaser: deselect button, drag-box / multi-select on touch, select-by-type groups | Game Coder + Mobile UI Expert | Ready (user-requested 2026-12-04) | AI-029, AI-069 |
 
 ## Next assignments for Claude
 
@@ -872,3 +873,12 @@ Still open:
 **Codex replay checkpoint** 10 of 12 valid 4184 runs are complete. Neither Line B variant nor the lone Footman won. Corrected Line A run 1 won at tick 3559 with six losses and Town Hall 1500, outside the gate. The one-reserve fallback on 4186 then won Grunts-first 3/3, with one run above the expected losses. [4184 evidence](ai-069-victory-replay.md) · [4186 evidence](ai-068-orc-home-defense.md)
 
 **Exact next action** Run `node .tmp/ai069-run.mjs a-continuous 2` and then run ID 3 on 4184. Then verify AI-067 and AI-066 on 4185 before continuing the Runtime queue.
+
+### AI-070 Selection parity with Phaser
+
+The user requested this on 2026-12-04, after trying the build. Unity is missing three selection features that the Phaser game has:
+- **Deselect.** Phaser has a `deselect` button (`main.ts:690`, `battle.ts:381`) and the Escape key.
+- **Drag-box selection.** Phaser selects by dragging a box (`battle.ts:771` `selectBox`, with append). Unity only has SELECT ARMY, which selects every combat unit.
+- **Selection by group.** Phaser has `selectAll` and `selectGroup` by troop type (`battle.ts:390-392`).
+
+The Mobile UI Expert first designs a touch-first version, for example a selection mode toggle with a drag box, plus a DESELECT button. The design must keep the AI-023 rule that pan and pinch never issue orders. The Coder then implements it as the Runtime writer and adds fixtures. Run it together with AI-048 (the idle-worker button with a count) in one Runtime pass.

@@ -60,6 +60,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · User playtest feedback** Unity is missing three things the user expects:
+  - deselect;
+  - mass or drag selection, since SELECT ARMY is not enough;
+  - an idle-worker button.
+
+  AI-048 was raised to P0 Ready, and AI-070 was added for selection parity with Phaser. **Exact next action:** a Mobile UI Expert brief, then one Coder Runtime pass for AI-070 and AI-048 on port 4186, before the AI-065 x3 replay.
+
 - **2026-12-04 · CODEX HANDOFF 2 (Claude near its usage limit)** AI-069, AI-067 and AI-066 are done by the Coder. Two frozen candidates are served from `.tmp/combined-unity-20261204` and `.tmp/ai067-unity-20261204`:
   - **4184:** AI-068 and AI-029 phase 2, 100 keys, wasm `7B586EF7…`.
   - **4185:** adds AI-067 and AI-066, 105 keys, wasm `5F6FB1A7…`. **This is the preferred candidate.**
