@@ -26,6 +26,16 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-020](#ai-020-visual-direction-gate) | P0 | Set and verify the original gameplay visual gate | Game Art Director | In Progress | AI-013 |
 | [AI-021](#ai-021-gameplay-feel-gate) | P0 | Compare economy, group control, combat and scouting | RTS Gameplay Expert | In Progress | AI-004, AI-009 |
 | [AI-022](#ai-022-smooth-unit-movement) | P0 | Remove visible stops between movement steps in Unity | Game Coder | Done | KA-02 Web build, AI-016 verification |
+| [AI-023](#ai-023-unambiguous-touch-orders) | P0 | Make tap, drag and orders unambiguous on touch (ST-01) | Game Coder | In Progress | KA-01 |
+| [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
+| [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Ready | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
+| [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Ready | AI-019 |
+| [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Backlog | KA-02 |
+| [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
+| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
+| [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
+| [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
+| [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Ready | AI-021 / GR-03 |
 
 ## Task details
 
@@ -187,3 +197,17 @@ Set normal-zoom criteria for recognizable Ash & Iron terrain, factions, HQ, unit
 Use the same economy, group-control, combat and scouting cases in Phaser and Unity. Record evidence, accepted mobile adjustments, regressions, and a repeatable retest. Use the same candidate as AI-020.
 
 **Evidence** Baseline review identified the missing scouting and fog behavior as critical. Group controls, pathing and armor remain scoped parity work. Three focused Phaser reference tests passed. [Gameplay gate](ai-021-gameplay-gate.md)
+
+### AI-023 Unambiguous touch orders
+
+Plan card [ST-01](../../ash-iron-opgaveplan/kort/ST-01.md). Five valid orders produce five single acknowledgements. Pan, pinch, cancelled touches, an extra finger and HUD taps produce zero unintended world orders under the AI-005 cases. Selection and rejected orders are visible. Frequent controls are at least 48 dp. Game Playtester replays the frozen candidate under AI-016. Dispatched 2026-12-04 to the Claude `game-coder` profile.
+
+### AI-024 Measurement budget
+
+Plan card [GR-04](../../ash-iron-opgaveplan/kort/GR-04.md). Turn the AI-014/AI-019 budgets and the proposed [measurement plan](../../ash-iron-opgaveplan/MAALEPLAN.md) into one binding table for device, OS, build, resolution, graphics profile, scene and profiling method, precise enough that Playtester and Reviewer compute the same result. Also propose AI-NNN mappings for the remaining ready plan cards. Dispatched 2026-12-04 to the Claude `game-architect` profile.
+
+**Result** The binding budget, its computation rules and the browser-now versus Pixel 3-pending split are recorded. AI-014/AI-019 values win where they conflict with the measurement plan: p95 ≤ 36.7 ms, p99 ≤ 50 ms, worst ≤ 100 ms, growth ≤ 50 MiB over three warmed cycles, PSS ≤ 400 MiB. Tick stability is 5,940–6,060 per 300 s plus 1,188–1,212 per 60 s slice. Browser runs may gate fixtures, tick stability, pause, scripted unintended orders and relative regressions against a frozen baseline only. Absolute device numbers remain targets until AI-011. [Measurement budget](ai-024-measurement-budget.md)
+
+### AI-025 to AI-032 mapped plan cards
+
+Mapped by the Architect in [AI-024 section 3](ai-024-measurement-budget.md), which holds each item's dependencies and acceptance checks. GR-02 is covered by the existing AI-016. Recommended models: AI-025, AI-027 and AI-030 Sonnet medium; AI-026, AI-029 and AI-032 Opus medium; AI-028 and AI-031 Opus high. Keep one writer on `FirstMatchRuntime.cs` at a time. Suggested order: AI-023, AI-025, then AI-027, AI-028 and AI-029 in sequence, then AI-030 and AI-031. AI-026 and AI-032 are documents and can run in parallel.
