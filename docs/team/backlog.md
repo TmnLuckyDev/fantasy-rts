@@ -53,7 +53,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | Done | AI-025 |
 | [AI-048](#ai-048-idle-worker-shortcut) | P1 | Find and select idle workers with one tap | Game Coder | Backlog | AI-023, AI-033 |
 | [AI-049](#ai-049-readable-recruitment-queue) | P1 | Show what is training and what is queued | Game Coder | Backlog | KA-01, AI-033 |
-| [AI-050](#ai-050-first-match-without-coaching) | P1 | Observe new players in their first match | Game Playtester | Backlog | AI-027, AI-029, AI-033 |
+| [AI-050](#ai-050-first-match-without-coaching) | P1 | Observe new players in their first match | Game Playtester | Backlog (needs real new players from the user) | AI-027, AI-029, AI-033 |
 | [AI-051](#ai-051-contextual-first-match-help) | P1 | Help players recover at the first unclear step | Game Coder | Backlog | AI-050 |
 | [AI-052](#ai-052-two-viable-openings) | P1 | Make two opening plans worth choosing | Game Coder | Backlog | AI-027, AI-036 |
 | [AI-053](#ai-053-readable-melee-animation) | P1 | Make melee wind-up, contact and recovery readable | Game Coder | Backlog | AI-036, AI-042, AI-045 |

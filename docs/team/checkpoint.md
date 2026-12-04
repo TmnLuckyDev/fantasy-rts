@@ -45,6 +45,23 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · Resume after the Claude 5-hour limit and backlog review** AI-036 (source in `b101375`; Web build still pending) and AI-043 (with uncommitted `sprites.ts` work) were cut off by the usage limit and have now been resumed with their saved context. Codex's AI-048–AI-063 cards and the new expert profiles are committed in `6e301dc`. Claude profiles `game-ash-and-iron-expert` and `game-mobile-ui-expert` were added to match. CLAUDE.md now sets the 90% rule: start nothing new, and have every agent checkpoint and hand back.
+
+  Runtime has one writer at a time, in this order:
+  1. AI-036
+  2. AI-033, including safe area, ray-miss feedback and the panel clip, with a Mobile UI Expert brief
+  3. AI-027, the Orc AI (KA-03)
+  4. AI-048 and AI-049, the HUD shortcuts
+  5. AI-045 and AI-041, art in Runtime
+  6. AI-029, AI-028 (Opus) and AI-052
+
+  Running in parallel without Runtime:
+  - The Playtester's HQ victory replay on 4181 after AI-036.
+  - The `sprites.ts` art: AI-043, then the remaining art.
+
+  AI-050 and AI-055 need real new players, so they need the user. AI-063 needs the Pixel 3.
+
+  Exact next action: collect AI-036 and AI-043, then dispatch AI-033 and the HQ victory replay.
 
 - **2026-12-04 · AI-022 / ST-02 movement dispatched** Coder owns the runtime fix and Unity fixtures. Playtester owns independent frame evidence in the browser. At intake the Unity source was clean on `ai-004-first-unity-match` at `6d0c731`; quota was 1% primary and 23% secondary. Baseline `68635e5` WebGL succeeded and serves on 4177. The known source symptom is one logical tile step every eight or nine 50 ms ticks with rendered positions snapping at each new tile. Candidate serves separately on 4178 after build and verification.
 - **AI-022 baseline reproduced** In Chromium touch emulation at 420 × 740, tap Footman #5 at `(297,408)` and ground at `(384,408)` with the default camera. The unit traveled from tile `(8,12)` to `(11,11)`. The retained 70-frame screencast shows a 433 ms stationary stretch during the march and jumps of about 9 screen pixels. First visible displacement occurred 528 ms after the tap completed. Replay the same route on 4178 and confirm the same destination. [Playtest](ai-016-first-match-playtest.md)
