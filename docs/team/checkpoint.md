@@ -45,6 +45,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · Simulation work complete; waiting for the user** AI-068 follow-up is in `c0c8b52` and `843e749`. Every ready Simulation-only assignment is done. The next steps all need the Runtime candidate.
+
+  Waiting for the user:
+  1. Approval to run `git cherry-pick 5a4e5ef 92299e8` (AI-029 phase 2 from `.tmp/ai029b-unity-20261204`).
+  2. The AI-043 file scope: `art.ts`, `battle.ts` and the export script.
+
+  After approval:
+  1. A Game Coder (Sonnet) builds the combined candidate from HEAD on port 4184. It also does AI-066 (the template crop) and AI-067 (terminal HUD polish and the group-tap notice) in the same Runtime pass.
+  2. The Playtester runs the AI-065 x3 lines.
+
 - **2026-12-04 · AI-068 review accepted** The Coder was resumed for A68-01 (a `CanSee` guard on the leash) and A68-02 (mutation evidence for the lone rush). The Hall radius stays at 6, and ≤ 7 is an accepted deviation. Exact next action: collect the AI-068 follow-up. The user must approve the AI-029 cherry-pick for the combined build on 4184.
 - **2026-12-04 · AI-068 Coder done (`ab230e1`)** Orc home defense, with 77 keys green. Open item: the Hall sight radius is 6, not the 10 the spec assumes. A Reviewer (Sonnet) is dispatched. The combined Runtime candidate (AI-029 phase 2 plus AI-068) still waits for the user to approve the cherry-pick of `5a4e5ef` and `92299e8`. Exact next action: collect the AI-068 review. After approval, cherry-pick, build the combined candidate on 4184, and run the AI-065 x3 replay.
 - **2026-12-04 · AI-065 decided; AI-068 dispatched** C1 home defense goes to AI-068 (Coder, Sonnet, Simulation only) in `.tmp/ai068-unity-20261204`. The revised victory criterion is tick 3150 or earlier with continuous recruiting, in at least 2 of 3 runs. Exact next action: collect AI-068. The user must approve the AI-029 cherry-pick before a Runtime build combines everything.

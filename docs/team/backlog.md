@@ -71,7 +71,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (decision recorded) | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
-| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (Coder, `ab230e1`); review and replay pending | AI-065, AI-027 |
+| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (rules accepted, `c0c8b52`); replay pending on combined candidate | AI-065, AI-027 |
 
 ## Next assignments for Claude
 
@@ -833,3 +833,10 @@ The replay x3 needs a Runtime candidate that also includes AI-029 phase 2, which
   - A68-03: Unity uses ≤ 7 cells where Phaser uses < 7 tiles.
   - The Hall radius stays at 6, and the trigger keeps using `CanSee`. If play shows the 6–7 ring goes unanswered, the RTS Expert changes the trigger to "within 6".
 - **Merge with AI-029 phase 2:** expected to be trivial. Only the verifier's call list and marker conflict, and both sides are kept.
+
+**AI-068 follow-up.** `c0c8b52` and `843e749`:
+- A68-01: the leash applies only when the Hall can see the target.
+- A68-02: a lone-rush mutation run fails as expected.
+- A68-03: recorded as an accepted deviation.
+
+77 keys pass, and the milestones are unchanged.
