@@ -71,7 +71,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (decision recorded) | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
-| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | In Progress (Simulation only) | AI-065, AI-027 |
+| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (Coder, `ab230e1`); review and replay pending | AI-065, AI-027 |
 
 ## Next assignments for Claude
 
@@ -814,3 +814,13 @@ Then the Playtester runs each of these 3 times:
 - Line B Grunts-first
 - Line B HQ-first
 - Line A with continuous recruiting
+
+**AI-068 result.** `ab230e1`. See [the report](ai-068-orc-home-defense.md).
+- `HomeDefense` runs in the Orc think.
+- 77 keys are green.
+- The milestones are unchanged.
+- A mutation run shows the trigger fixture fails without the trigger.
+
+Open decision for the RTS Expert: the Great Hall's sight radius is 6 in code, but the spec assumes 10. An intruder 6–7 cells away is only answered if another Orc unit sees it. The coordinator kept the current fog and did not change the radius.
+
+The replay x3 needs a Runtime candidate that also includes AI-029 phase 2, which is waiting for the cherry-pick.
