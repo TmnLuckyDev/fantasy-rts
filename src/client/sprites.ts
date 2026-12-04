@@ -67,6 +67,15 @@ function flag(ink: Ink, color: Faces, x: number, y: number) {
   ink.rect('#ffe5a8', x + 5, y + 4, 3, 3)
 }
 
+function bigBanner(ink: Ink, color: Faces, x: number, y: number) {
+  ink.rect('#e8c98b', x, y, 2, 24)
+  ink.rect('#fff0b8', x - 1, y - 2, 4, 2)
+  ink.poly(color[2], x + 2, y + 2, x + 24, y + 5, x + 19, y + 10, x + 23, y + 17, x + 2, y + 14)
+  ink.poly(color[1], x + 2, y + 1, x + 22, y + 4, x + 17, y + 9, x + 2, y + 11)
+  ink.rect(color[0], x + 3, y + 2, 14, 2)
+  ink.rect('#ffe5a8', x + 8, y + 6, 4, 4)
+}
+
 function battlements(ink: Ink, face: Faces, x: number, y: number, w: number, orc: boolean) {
   ink.block(face, x, y, w, 6, 6)
   for (let col = 0; col < w - 3; col += 7) {
@@ -105,7 +114,7 @@ function headquarters(faction: Race) {
     poly(iron[2], 19, 34, 37, 4, 53, 34)
     poly(team[0], 34, 17, 38, 12, 42, 17, 38, 22)
   }
-  flag(ink, team, 40, 2)
+  bigBanner(ink, team, 40, 1)
   for (const x of [7, 51]) {
     masonry(ink, wall, x, 29, 12, 23, 6)
     battlements(ink, plinth, x - 2, 27, 16, orc)
@@ -121,7 +130,20 @@ function headquarters(faction: Race) {
   if (orc) {
     poly(bone[0], 20, 51, 17, 38, 21, 43, 24, 52)
     poly(bone[1], 48, 51, 53, 38, 51, 51, 49, 53)
+    // rough hide drapes and rope lashings: Orc material identity
+    for (const x of [24, 34, 44]) {
+      rect(leather[2], x, 40, 1, 10)
+      rect(leather[0], x - 1, 44, 3, 1)
+    }
+    poly(leather[1], 22, 28, 30, 28, 28, 34, 25, 32)
+  } else if (human) {
+    // steel-capped finial and cut-stone window: Human material identity
+    rect(steel[0], 39, 0, 4, 2)
+    rect('#34404b', 33, 33, 3, 5)
+    rect(steel[0], 33, 32, 3, 1)
   }
+  paintFinish(surface)
+  contactShadow(surface, 37, 55, 36, 6)
   return surface
 }
 
@@ -145,7 +167,7 @@ function structure(faction: Race, kind: BuildingKind) {
     block(oak, 31, 22, 9, 8, 4)
     block(brass, 33, 27, 7, 5, 4)
     flag(ink, team, 28, 3)
-    return surface
+    return finishBuilding(surface, 23, 34, 21, 6)
   }
   if (kind === 'port') {
     block(oak, 2, 26, 39, 7, 5)
@@ -156,12 +178,12 @@ function structure(faction: Race, kind: BuildingKind) {
     block(team, 8, 15, 23, 12, 5)
     pitchedRoof(ink, team, 6, 17, 26, 8, 9)
     flag(ink, team, 29, 3)
-    return surface
+    return finishBuilding(surface, 23, 36, 21, 5)
   }
   if (kind === 'wall') {
     masonry(ink, plinth, 8, 23, 27, 10, 5)
     battlements(ink, human ? sandstone : iron, 8, 21, 27, orc)
-    return surface
+    return finishBuilding(surface, 22, 33, 18, 5)
   }
   if (tall) {
     block(plinth, 10, 37, 22, 5, 5)
@@ -170,7 +192,7 @@ function structure(faction: Race, kind: BuildingKind) {
     rect('#303943', 18, 28, 4, 8)
     rect('#fcc36a', 19, 32, 2, 2)
     flag(ink, team, 24, 2)
-    return surface
+    return finishBuilding(surface, 21, 42, 14, 6)
   }
   const width = kind === 'farm' || kind === 'range' ? 22 : 31
   block(plinth, 3, 31, width + 4, 4, 6)
@@ -198,11 +220,12 @@ function structure(faction: Race, kind: BuildingKind) {
       rect(team[0], x + 2, y - 3, 2, 2)
     }
   } else if (kind === 'farm') {
-    block(timber, 27, 31, 10, 4, 4)
+    // field strips in front of the barn: furrowed rows with grain heads
     for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) rect(human ? '#f8d782' : '#e9a48e',
-        28 + col * 4 + row, 25 + row * 3, 2, 3)
+      rect('#5a3f2c', 26, 29 + row * 3, 17, 2)
+      for (let col = 0; col < 5; col++) rect(human ? '#f8d782' : '#e9a48e', 27 + col * 3 + row, 28 + row * 3, 2, 2)
     }
+    block(timber, 24, 31, 4, 4, 3)
   } else if (kind === 'range') {
     block(oak, 32, 26, 3, 7, 2)
     block(bone, 28, 20, 10, 8, 3)
@@ -229,11 +252,22 @@ function structure(faction: Race, kind: BuildingKind) {
       rect(iron[2], 23, 24, 3, 5)
     }
   } else {
+    // barracks: weapon rack with three upright arms and a tall team banner
+    rect(timber[2], 31, 23, 1, 9)
+    rect(timber[2], 40, 23, 1, 9)
+    rect(timber[1], 31, 25, 10, 1)
+    for (const x of [33, 36, 39]) {
+      rect(human ? steel[1] : bone[1], x, 16 + (x % 2) * 2, 1, 14)
+      if (human) rect(steel[0], x - 1, 14 + (x % 2) * 2, 3, 3)
+      else poly(bone[0], x - 1, 19, x + 1, 14, x + 2, 19)
+    }
     rect(team[2], 25, 22, 6, 8)
     rect(team[0], 27, 24, 2, 3)
-    block(brass, 29, 14, 4, 4, 3)
+    poly(team[1], 5, 16, 11, 16, 11, 24, 8, 21, 5, 24)
+    rect(team[0], 5, 16, 6, 1)
+    block(brass, 29, 12, 4, 4, 3)
   }
-  return surface
+  return finishBuilding(surface, 23, 34, 22, 6)
 }
 
 // Painted finish for unit sprites: 1 px dark outline, bright upper-left rim light and a
@@ -259,6 +293,31 @@ function paintFinish(surface: HTMLCanvasElement) {
   }
   ctx.putImageData(img, 0, 0)
   return surface
+}
+
+// Soft contact shadow painted behind the finished art so the outline never swallows it.
+function contactShadow(surface: HTMLCanvasElement, cx: number, cy: number, rx: number, ry: number) {
+  const ctx = surface.getContext('2d')!
+  ctx.save()
+  ctx.globalCompositeOperation = 'destination-over'
+  for (const [scale, alpha] of [[1, 0.34], [0.72, 0.3]] as const) {
+    ctx.fillStyle = `rgba(14,24,22,${alpha})`
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, rx * scale, ry * scale, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+function finishBuilding(surface: HTMLCanvasElement, cx: number, cy: number, rx: number, ry: number) {
+  paintFinish(surface)
+  contactShadow(surface, cx, cy, rx, ry)
+  return surface
+}
+
+// Shared by props in art.ts: outline, rim light and a contact shadow.
+export function finishProp(surface: HTMLCanvasElement, cx: number, cy: number, rx: number, ry: number) {
+  return finishBuilding(surface, cx, cy, rx, ry)
 }
 
 function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) {
@@ -320,7 +379,9 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     block(boot, 10 - step, 23, heavy ? 6 : 4, 6, 2)
     block(boot, 19 + step, 22, heavy ? 6 : 4, 7 - step, 2)
   }
-  const outfit = worker ? oak : ranged || scout ? leather : armor
+  // AI-042 follow-up: common Orc chest band is vermilion, not pale olive iron/oak/leather.
+  const orcBand: Faces = ['#cc5340', '#883832', '#5e2a2c']
+  const outfit = orc && !heavy && !scout && kind !== 'vanguard' ? orcBand : worker ? oak : ranged || scout ? leather : armor
   block(team, 10, 16, heavy ? 13 : 10, 9, 3)
   block(outfit, heavy ? 7 : 9, 14, heavy ? 16 : 11, 6, 4)
   block(team, 12, 17, 8, 6, 2)
@@ -391,7 +452,7 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     poly(team[0], 25, 9, 29, 3, 33, 8, 29, 13)
   } else if (orc && kind === 'pathfinder') {
     // Recurved horn bow with a drawn string; tips flare away from the archer.
-    poly(oak[1], 29, 3, 33, 2, 32, 6, 28, 9, 29, 14, 28, 20, 30, 24, 33, 27, 32, 29, 27, 26, 25, 20, 26, 14, 26, 9)
+    poly('#d9b27a', 29, 3, 34, 2, 33, 6, 29, 9, 30, 14, 29, 20, 31, 24, 34, 27, 33, 30, 26, 27, 24, 20, 25, 14, 25, 9)
     poly(bone[0], 31, 4, 24, 16, 31, 27, 31, 25, 26, 16, 31, 6)
     rect(bone[1], 26, 13, 3, 3)
   } else if ((kind === 'ranged' && !orc) ||
