@@ -59,3 +59,15 @@ Tapping the last-known HQ gives a Move toward the remembered position, and never
 - Status: In Progress. All rule fixes and fixtures are implemented in the staging worktree, and the full fixture marker is green (exit 0, `Exiting batchmode successfully now!`). Log: `.tmp/ai036-unity-20261204/unity/Logs/ai036-fixtures.log`.
 - Files: `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs` (new), `FirstMatchPath.cs`, `FirstMatchCombat.cs`, `Runtime/FirstMatchRuntime.cs`, `Editor/FirstMatchFixtureVerifier.cs`.
 - Next action: commit, build Web from the committed SHA in the worktree with `FirstMatchWebBuild.BuildWeb`, serve on 4181, smoke and record the WASM SHA-256.
+
+## Checkpoint 2 — 2026-12-04, frozen Web candidate
+
+- Status: Done for the Coder. Source `b101375e8f291186808be3a4e7bea299fb5b6f24`. The staging worktree is at that SHA with no source changes. Only build-time line-ending churn remains in `ProjectSettings/*.asset`.
+- Fixtures: `FirstMatchFixtureVerifier.RunOpeningEconomy` printed the full `AI004_OPENING_FIXTURES_SUCCEEDED` marker with every earlier key and the 22 new AI-036 keys, exit 0.
+- Web: `FirstMatchWebBuild.BuildWeb` printed `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=6410033`, exit 0. Log: `.tmp/ai036-unity-20261204/unity/Logs/ai036-web-build.log`.
+- Frozen artifact: `.tmp/ai036-unity-20261204/unity/Builds/Web`, served with `node scripts/serve-web.mjs 4181` from the staging `unity/` folder. Do not rebuild over it.
+  - `Build/Web.wasm.gz` SHA-256 `6ec103e0e8910058b0737f455694dda627735b155d54ca81ec2a0a2e539fcd35`
+  - `Build/Web.data.gz` SHA-256 `837a0facadc32cacc117391308ef084dfb206b8609f7ae6a90b688f53c1b21ac`
+- Smoke: `check-web.mjs http://127.0.0.1:4181/` passed on desktop Chromium 1440×900 in 6772 ms and with `--mobile` on Pixel 7 emulation in 14652 ms.
+- Not verified by the Coder: played touch or mouse replay of the new rules in the browser, and HQ victory.
+- Next action: the Playtester replays HQ victory on `http://127.0.0.1:4181/` at 420×740 with mouse, then AI-016 scenario 1c with the revised expectation above. Re-record Orc milestone ticks, because think now starts at tick 0.
