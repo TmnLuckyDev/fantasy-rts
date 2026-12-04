@@ -46,10 +46,11 @@ namespace AshAndIron.Game.Rules
                 if (!FirstMatchVisibility.CanTarget(u, enemy, s.humanVisibility)) return "Target is hidden by fog. Scout it again.";
                 u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
             }
-            if (order != "Move") return "Unknown order.";
+            if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
+            if (order != "Move" && order != "Advance") return "Unknown order.";
             // R17-U09: only open land inside the map; rock and resource cells are static, public terrain.
             if (!FirstMatchPath.IsPassable(x, y)) return "That ground is blocked. Tap open land.";
-            u.order = "Move"; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
+            u.order = order; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
 
         // AI-073 free placement (Phaser economy.ts placementError). TryBuild validates one Human build intent as a whole
@@ -167,7 +168,7 @@ namespace AshAndIron.Game.Rules
                 if (hq == null) { reason = GroupNoHome; return "There is no headquarters to retreat to."; }
                 x = hq.x; y = hq.y;
             }
-            else if (order != "Move") { reason = GroupOrder; return "Unknown order."; }
+            else if (order != "Move" && order != "Advance") { reason = GroupOrder; return "Unknown order."; }
             else if (!FirstMatchPath.IsPassable(x, y)) { reason = GroupBlocked; return "That ground is blocked. Tap open land."; }
             var slots = GroupSlots(s, team, group, x, y);
             if (slots.Count < group.Count) { reason = GroupNoRoom; return "No room for the group there. Tap open land."; }
@@ -176,7 +177,7 @@ namespace AshAndIron.Game.Rules
             for (int i = 0; i < group.Count; i++)
             {
                 var u = group[i];
-                u.order = "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
+                u.order = order == "Advance" && IsCombat(u) ? "Advance" : "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
                 ClearHold(u); // a queued stride resumes next tick, never carries a wait
             }
             return "";
@@ -209,7 +210,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (v.hp <= 0 || group.Contains(v)) continue;
                 if (v.team != team) { if (seen && v.x == x && v.y == y) return false; continue; }
-                if ((v.x == x && v.y == y) || (v.order == "Move" && v.targetX == x && v.targetY == y)) return false;
+                if ((v.x == x && v.y == y) || ((v.order == "Move" || v.order == "Advance") && v.targetX == x && v.targetY == y)) return false;
             }
             return true;
         }
@@ -228,6 +229,7 @@ namespace AshAndIron.Game.Rules
                 if (u.order == "Gather") GatherTick(s, u, notice);
                 else if (u.order == "Build") BuildTick(s, u, notice);
                 else if (u.order == "Move") { StrikeInReach(s, u, strike); Walk(s, u); }
+                else if (u.order == "Advance") AdvanceTick(s, u, strike);
                 else if (u.order == "Attack") AttackTick(s, u, strike);
                 else if (u.order == "Raid") RaidTick(s, u, strike);
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
@@ -305,14 +307,14 @@ namespace AshAndIron.Game.Rules
         {
             u.walking = true;
             u.movement++; if (u.movement < Pace(u)) return;
-            if (u.x == u.targetX && u.y == u.targetY) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
+            if (u.x == u.targetX && u.y == u.targetY && !(u.order == "Advance" && AdvanceTarget(s, u) != null)) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
             var next = Next(s, u, out bool pursuing);
             if (next.x == u.x && next.y == u.y)
             {
                 // A Move never enters a hostile structure, and an Attack walking to a last seen cell never enters a
                 // hostile: both stop at the last free cell and become Idle. A pursuer waits for a free in-reach cell.
                 u.movement = 0;
-                if (u.order == "Move" || (u.order == "Attack" && !pursuing)) { u.order = "Idle"; u.walking = false; }
+                if (u.order == "Move" || ((u.order == "Attack" || u.order == "Advance") && !pursuing)) { u.order = "Idle"; u.walking = false; }
                 return;
             }
             // AI-029 passage queue: a Move takes a free passage lane, else holds its stride (movement keeps counting)
@@ -331,13 +333,13 @@ namespace AshAndIron.Game.Rules
 
         public const int PassageWaitTicks = 20;
         public static bool InPassage(int x, int y) => (x == 17 || x == 18) && y >= 11 && y <= 14;
-        static bool Queues(MatchUnit u) => u.order == "Move" && u.movement < Pace(u) + PassageWaitTicks;
+        static bool Queues(MatchUnit u) => (u.order == "Move" || u.order == "Advance") && u.movement < Pace(u) + PassageWaitTicks;
 
         // A passage cell held by another friendly unit that is still walking a Move order.
         static bool PassageHeld(MatchState s, MatchUnit u, int x, int y)
         {
             if (!InPassage(x, y)) return false;
-            foreach (var v in s.units) if (v != u && v.team == u.team && v.hp > 0 && v.order == "Move" && v.x == x && v.y == y && (v.x != v.targetX || v.y != v.targetY)) return true;
+            foreach (var v in s.units) if (v != u && v.team == u.team && v.hp > 0 && (v.order == "Move" || v.order == "Advance") && v.x == x && v.y == y && (v.x != v.targetX || v.y != v.targetY)) return true;
             return false;
         }
 
@@ -346,7 +348,7 @@ namespace AshAndIron.Game.Rules
         // evaluated on the mover's neighbours, which a Human unit always sees.
         static Vector2Int Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false)
         {
-            var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : null;
+            var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
             pursuing = target != null;
             int gx = u.targetX, gy = u.targetY;
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
@@ -405,6 +407,30 @@ namespace AshAndIron.Game.Rules
             }
             else if (target != null && target.hp <= 0 && (u.team != 0 || FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2)) { u.order = "Idle"; return; }
             else StrikeInReach(s, u, strike);
+            Walk(s, u);
+        }
+
+        // AI-072 attack-move. The order keeps its destination in targetX/Y and stores no target: every tick it picks the
+        // nearest hostile combat unit within RaidAcquireCells that the unit can see (Human fog, so hidden enemies are
+        // ignored), ties by lower ID. It stands and strikes while that target is in reach, closes on it otherwise, and
+        // resumes the walk once none is visible. Reaching the destination with no target ends it Idle like a Move.
+        public static MatchUnit AdvanceTarget(MatchState s, MatchUnit u)
+        {
+            MatchUnit target = null; int best = RaidAcquireCells * RaidAcquireCells + 1;
+            foreach (var e in s.units)
+            {
+                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || !CanSee(s, u, e)) continue;
+                int d = CellDist2(e, u);
+                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+            }
+            return target;
+        }
+
+        static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            var target = AdvanceTarget(s, u);
+            if (target == null) { StrikeInReach(s, u, strike); Walk(s, u); return; }
+            if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
             Walk(s, u);
         }
 
@@ -549,6 +575,13 @@ namespace AshAndIron.Game.Rules
         public static bool WillWalk(MatchState s, MatchUnit u)
         {
             if (u.order == "Move") return u.x != u.targetX || u.y != u.targetY;
+            if (u.order == "Advance")
+            {
+                var foe = AdvanceTarget(s, u);
+                if (foe == null) return u.x != u.targetX || u.y != u.targetY;
+                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, foe.kind, foe.x, foe.y)) return false;
+                var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
+            }
             if (u.order == "Attack")
             {
                 var target = Find(s, u.work);

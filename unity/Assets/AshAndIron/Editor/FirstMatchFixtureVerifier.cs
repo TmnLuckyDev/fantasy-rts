@@ -54,6 +54,12 @@ public static class FirstMatchFixtureVerifier
         VerifyOrcHomeDefenseSaveRestore();
         VerifyOrcLoneFootmanRush();
         VerifyOrcHomeDefenseSingleReserve();
+        // AI-072
+        VerifyAdvanceEngagesInPassing();
+        VerifyAdvanceIgnoresHidden();
+        VerifyAdvanceVsMove();
+        VerifyAdvanceGroup();
+        VerifyAdvanceSaveRestore();
         // AI-029: group orders, destination slots and the passage queue (ST-03).
         VerifyGroupPassageRuns();
         VerifyGroupRedirectAndRetreat();
@@ -89,7 +95,13 @@ public static class FirstMatchFixtureVerifier
         VerifyBuildTwoBarracksTwoQueues();
         VerifyBuildCheckpointWrapper();
         VerifyBuildSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1");
+        // AI-072
+        VerifyAdvanceEngagesInPassing();
+        VerifyAdvanceIgnoresHidden();
+        VerifyAdvanceVsMove();
+        VerifyAdvanceGroup();
+        VerifyAdvanceSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1881,6 +1893,99 @@ public static class FirstMatchFixtureVerifier
                 True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "build restore at tick " + at);
                 while (restored.tick < 400) FirstMatchSimulation.Step(restored, NoThink);
                 Equal(expected, JsonUtility.ToJson(restored), "build save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // ---- AI-072: attack-move ("Advance"). A destination order that engages visible hostile combat units met on the way. ----
+    private static AshAndIron.Game.MatchState AdvanceArena(string order = "Advance")
+    {
+        var s = Arena(); s.nextId = 60;
+        Unit(s, 40, 0, "Footman", 14, 13); Unit(s, 41, 1, "Grunt", 19, 11, "Stop");
+        Equal("", FirstMatchSimulation.Issue(s, 0, 40, order, 24, 13, 0), order + " accepted");
+        return s;
+    }
+
+    private static void VerifyAdvanceEngagesInPassing()
+    {
+        var s = AdvanceArena(); var f = s.units.Find(u => u.id == 40); bool engaged = false;
+        for (int i = 0; i < 600 && f.order != "Idle"; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink);
+            if (s.units.Exists(u => u.id == 41 && u.hp < 94)) engaged = true;
+        }
+        True(engaged, "the Footman struck the Grunt on its route");
+        False(s.units.Exists(u => u.id == 41), "the Grunt is dead");
+        Equal("Idle", f.order, "the Footman ends idle"); Equal(new Vector2Int(24, 13), new Vector2Int(f.x, f.y), "the Footman reaches the goal");
+        Equal(96, f.hp, "a Stop Grunt never strikes back");
+        var again = AdvanceArena(); for (int i = 0; i < 600; i++) FirstMatchSimulation.Step(again, NoThink);
+        var replay = AdvanceArena(); for (int i = 0; i < 600; i++) FirstMatchSimulation.Step(replay, NoThink);
+        Equal(JsonUtility.ToJson(again), JsonUtility.ToJson(replay), "advance replays to identical JSON");
+        Equal("Headquarters cannot take that order.", FirstMatchSimulation.Issue(s, 0, 1, "Advance", 20, 13, 0), "an HQ cannot advance");
+        var w = Arena(); Unit(w, 50, 0, "Peasant", 10, 10);
+        Equal("Only Footmen and Grunts can attack-move.", FirstMatchSimulation.Issue(w, 0, 50, "Advance", 20, 13, 0), "a worker cannot advance");
+        Equal("That ground is blocked. Tap open land.", FirstMatchSimulation.Issue(AdvanceArena(), 0, 40, "Advance", 0, 0, 0), "a blocked cell is rejected");
+    }
+
+    // The enemy is adjacent and in reach but its cell is explored, not visible: Advance does not see it and strikes nothing.
+    private static void VerifyAdvanceIgnoresHidden()
+    {
+        var s = Arena(); s.nextId = 60;
+        var f = Unit(s, 40, 0, "Footman", 14, 13); var g = Unit(s, 41, 1, "Grunt", 15, 13, "Stop");
+        Equal("", FirstMatchSimulation.Issue(s, 0, 40, "Advance", 24, 13, 0), "advance accepted");
+        s.humanVisibility[g.y * FirstMatchVisibility.Width + g.x] = 1;
+        True(FirstMatchSimulation.AdvanceTarget(s, f) == null, "a hidden Grunt is not an advance target");
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal(94, g.hp, "no strike against a hidden Grunt"); Equal("Advance", f.order, "the order continues");
+        True(FirstMatchSimulation.AdvanceTarget(s, f) == g, "the recomputed fog shows it again");
+        FirstMatchSimulation.Step(s, NoThink); Equal(82, g.hp, "the visible Grunt is struck once seen");
+    }
+
+    private static void VerifyAdvanceVsMove()
+    {
+        var s = AdvanceArena("Move"); var f = s.units.Find(u => u.id == 40); var g = s.units.Find(u => u.id == 41);
+        for (int i = 0; i < 400 && f.order != "Idle"; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal("Idle", f.order, "the Move ends"); Equal(new Vector2Int(24, 13), new Vector2Int(f.x, f.y), "the Move walks straight to the goal");
+        Equal(94, g.hp, "a plain Move never chases a hostile two cells off its route");
+    }
+
+    private static void VerifyAdvanceGroup()
+    {
+        string Run()
+        {
+            var s = GroupArena(3); Unit(s, 46, 1, "Grunt", 19, 12, "Stop");
+            AcceptGroup(s, "Advance", 23, 13);
+            foreach (var id in GroupIds) Equal(id == 41 || id == 44 ? "Move" : "Advance", s.units.Find(u => u.id == id).order, "#" + id + " order after a mixed group advance");
+            int i = 0; while (i++ < 1200 && s.units.Exists(u => u.team == 0 && Array.IndexOf(GroupIds, u.id) >= 0 && u.order != "Idle")) FirstMatchSimulation.Step(s, NoThink);
+            False(s.units.Exists(u => u.id == 46), "the group killed the Grunt on the way");
+            foreach (var id in GroupIds) { var u = s.units.Find(v => v.id == id); Equal("Idle", u.order, "#" + id + " idle"); True(FirstMatchPath.Distance(u.x, u.y, 23, 13) <= FirstMatchSimulation.GroupSlotSteps, "#" + id + " rests near the goal"); }
+            return JsonUtility.ToJson(s);
+        }
+        Equal(Run(), Run(), "group advance replays to identical JSON");
+        var bad = GroupArena(1); Equal(FirstMatchSimulation.GroupOrder, Reason(bad, "Charge"), "unknown group order keeps its code");
+        Equal(FirstMatchSimulation.GroupBlocked, Reason(bad, "Advance", 0, 0), "advance to rock is blocked");
+    }
+
+    private static string Reason(AshAndIron.Game.MatchState s, string order, int x = 23, int y = 13)
+    { FirstMatchSimulation.IssueGroup(s, 0, GroupIds, order, x, y, out var r); return r; }
+
+    private static void VerifyAdvanceSaveRestore()
+    {
+        var full = AdvanceArena(); for (int i = 0; i < 300; i++) FirstMatchSimulation.Step(full, NoThink);
+        string expected = JsonUtility.ToJson(full);
+        string directory = Path.Combine(Path.GetTempPath(), "ai072-advance-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1, 40, 70, 100 })
+            {
+                var run = AdvanceArena(); for (int i = 0; i < at; i++) FirstMatchSimulation.Step(run, NoThink);
+                string path = Path.Combine(directory, "advance-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "advance restore at tick " + at);
+                while (restored.tick < 300) FirstMatchSimulation.Step(restored, NoThink);
+                Equal(expected, JsonUtility.ToJson(restored), "advance save and restore at tick " + at + " equals the uninterrupted run");
             }
         }
         finally { Directory.Delete(directory, true); }
