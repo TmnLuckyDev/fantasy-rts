@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-083 Done
+
+- AI-083 (Game Coder, Sonnet) is Done at `28956a1`. See the [report](ai-083-passive-raid.md).
+- **Passive raid:** with no player input, the match ends in Defeat at tick 3742, inside the AI-082 limit of 4500. This satisfies the AI-076 condition, so no wave-pacing decision is needed. New key: `passive_raid_defeat_by_4500`.
+- **F-076-01:** `ClearDefend` now resets `cargo` and `queued` when an explicit order replaces Defend. New key: `defend_fields_cleared_on_order`. The Runtime CARRY gate is still part of AI-078.
+- **Fixtures and milestones:** 165 keys. Milestones are 258/1601/1954, with Defeat at 3742.
+- **AI-084 freeze:** the freeze coder was asked to use `28956a1` if the Web build had not started. Otherwise it keeps `1372009` and records that the F-076-01 fix is missing.
+- **Still running:** AI-075 (Runtime), AI-081 (Opus), and the AI-084 freeze.
+
 ### 2026-12-05 · AI-070/048 Done; AI-075 and the AI-084 freeze dispatched
 
 - AI-070 and AI-048 (Game Coder, Sonnet) are Done. Commits: `bba88c2`, `cdb4556`, `5ece5b6` and `1372009`. Report: [ai-070-selection-parity.md](ai-070-selection-parity.md).
