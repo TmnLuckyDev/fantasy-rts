@@ -60,6 +60,12 @@ public static class FirstMatchFixtureVerifier
         VerifyAdvanceVsMove();
         VerifyAdvanceGroup();
         VerifyAdvanceSaveRestore();
+        // AI-076
+        VerifyCounterattackIdleEngages();
+        VerifyCounterattackMovePriority();
+        VerifyCounterattackLeashBreaksOff();
+        VerifyCounterattackHiddenAttackerIgnored();
+        VerifyCounterattackSaveRestore();
         // AI-029: group orders, destination slots and the passage queue (ST-03).
         VerifyGroupPassageRuns();
         VerifyGroupRedirectAndRetreat();
@@ -115,7 +121,13 @@ public static class FirstMatchFixtureVerifier
         VerifyConstructionResumeByOtherWorker();
         VerifyConstructionCancelRefund();
         VerifyAi077SaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1");
+        // AI-076
+        VerifyCounterattackIdleEngages();
+        VerifyCounterattackMovePriority();
+        VerifyCounterattackLeashBreaksOff();
+        VerifyCounterattackHiddenAttackerIgnored();
+        VerifyCounterattackSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2318,6 +2330,100 @@ public static class FirstMatchFixtureVerifier
     {
         if (cancel == null) { while (s.tick < total) FirstMatchSimulation.Step(s, NoThink); return s; }
         return ResumeScript(s, total, cancel.Value);
+    }
+
+    // AI-076. Victim Footman #50 (Stop, so it does not answer itself) at (14,13); Orc Grunt #51 stands beside it and strikes.
+    private static AshAndIron.Game.MatchState CounterArena()
+    {
+        var s = Arena(); s.nextId = 70;
+        Unit(s, 50, 0, "Footman", 14, 13, "Stop"); Unit(s, 51, 1, "Grunt", 15, 13);
+        Unit(s, 52, 0, "Footman", 10, 13); Unit(s, 53, 0, "Footman", 14, 5); Unit(s, 54, 0, "Footman", 14, 4);
+        return s;
+    }
+
+    private static void VerifyCounterattackIdleEngages()
+    {
+        var s = CounterArena(); FirstMatchSimulation.Step(s, NoThink);
+        True(s.units.Find(u => u.id == 50).hp < 96, "the Grunt struck the victim");
+        foreach (var id in new[] { 52, 53 }) { var u = s.units.Find(v => v.id == id); Equal("Defend", u.order, "#" + id + " within 8 cells responds"); Equal(51, u.work, "#" + id + " targets the attacker"); }
+        Equal("Idle", s.units.Find(u => u.id == 54).order, "9 cells away does not respond");
+        Equal("Stop", s.units.Find(u => u.id == 50).order, "the Stop victim keeps its order");
+        var near = s.units.Find(u => u.id == 52); int startX = near.x;
+        for (int i = 0; i < 400 && s.units.Exists(u => u.id == 51); i++) FirstMatchSimulation.Step(s, NoThink);
+        True(near.x > startX, "the responder walked to the fight"); False(s.units.Exists(u => u.id == 51), "the responders killed the Grunt");
+        FirstMatchSimulation.Step(s, NoThink);
+        foreach (var id in new[] { 52, 53 }) { var u = s.units.Find(v => v.id == id); Equal("Idle", u.order, "#" + id + " is idle when the threat is gone"); Equal(0, u.queued + u.cargo + u.work, "#" + id + " keeps no defense state"); }
+        // A structure hit calls defenders one cell farther: Town Hall (5,13); a Footman at 9 cells is inside, at 10 outside.
+        var h = Arena(); h.nextId = 70; Unit(h, 60, 1, "Grunt", 6, 13); Unit(h, 61, 0, "Footman", 5, 22); Unit(h, 62, 0, "Footman", 5, 23);
+        FirstMatchSimulation.Step(h, NoThink);
+        Equal("Defend", h.units.Find(u => u.id == 61).order, "a Footman 9 cells from the Town Hall responds");
+        Equal("Idle", h.units.Find(u => u.id == 62).order, "a Footman 10 cells from the Town Hall does not respond");
+    }
+
+    private static void VerifyCounterattackMovePriority()
+    {
+        var s = CounterArena(); Unit(s, 55, 0, "Footman", 12, 13, "Move"); Unit(s, 56, 0, "Footman", 12, 12, "Stop"); Unit(s, 57, 0, "Footman", 12, 14, "Advance");
+        Unit(s, 58, 0, "Peasant", 13, 14, "Gather"); Unit(s, 59, 0, "Footman", 13, 12, "Attack").work = 7;
+        s.units.Find(u => u.id == 55).targetX = 11; s.units.Find(u => u.id == 55).targetY = 13; s.units.Find(u => u.id == 57).targetX = 11; s.units.Find(u => u.id == 57).targetY = 14;
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal("Defend", s.units.Find(u => u.id == 52).order, "the Idle Footman responds");
+        Equal("Move", s.units.Find(u => u.id == 55).order, "a Move is not overridden"); Equal("Stop", s.units.Find(u => u.id == 56).order, "a Stop is not overridden");
+        Equal("Advance", s.units.Find(u => u.id == 57).order, "an Advance is not overridden"); Equal("Gather", s.units.Find(u => u.id == 58).order, "a worker never responds");
+        Equal("Attack", s.units.Find(u => u.id == 59).order, "an Attack is not overridden");
+        // An explicit order replaces the response.
+        Accept(s, 0, 52, "Move", 8, 13, 0); Equal("Move", s.units.Find(u => u.id == 52).order, "a Move replaces the response");
+    }
+
+    private static void VerifyCounterattackLeashBreaksOff()
+    {
+        // The attacker is pulled to 13 cells from the anchor while a Stop watcher still shows it: the response ends at the next step.
+        var s = CounterArena(); Unit(s, 65, 0, "Footman", 25, 13, "Stop");
+        FirstMatchSimulation.Step(s, NoThink); Equal("Defend", s.units.Find(u => u.id == 52).order, "response started");
+        var g = s.units.Find(u => u.id == 51); g.x = 27; g.order = "Stop"; Refog(s); True(FirstMatchVisibility.At(s.humanVisibility, 27, 13) == 2, "the attacker is still visible");
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal("Idle", s.units.Find(u => u.id == 52).order, "the responder breaks off beyond the leash"); Equal(10, s.units.Find(u => u.id == 52).x, "it does not chase");
+        // The 80-tick timer: a tough Stop Grunt that cannot hit back, struck but never hitting the Humans again.
+        var t = CounterArena(); t.units.Find(u => u.id == 51).hp = 5000; FirstMatchSimulation.Step(t, NoThink);
+        int started = t.tick; t.units.Find(u => u.id == 51).order = "Stop";
+        while (t.tick < started + FirstMatchSimulation.DefenseTicks - 1) FirstMatchSimulation.Step(t, NoThink);
+        Equal("Defend", t.units.Find(u => u.id == 52).order, "still defending before the timer lapses");
+        FirstMatchSimulation.Step(t, NoThink); FirstMatchSimulation.Step(t, NoThink);
+        Equal("Idle", t.units.Find(u => u.id == 52).order, "the timer ends the response");
+    }
+
+    private static void VerifyCounterattackHiddenAttackerIgnored()
+    {
+        var s = CounterArena(); var g = s.units.Find(u => u.id == 51);
+        s.humanVisibility[g.y * FirstMatchVisibility.Width + g.x] = 1;
+        FirstMatchSimulation.Step(s, NoThink);
+        True(s.units.Find(u => u.id == 50).hp < 96, "the hidden Grunt still struck");
+        foreach (var id in new[] { 52, 53 }) Equal("Idle", s.units.Find(v => v.id == id).order, "#" + id + " ignores a hidden attacker");
+        // Once the fog shows the Grunt, the next hit (after the cooldown) calls the defenders.
+        for (int i = 0; i < 12 && s.units.Find(u => u.id == 52).order == "Idle"; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal("Defend", s.units.Find(u => u.id == 52).order, "a visible attacker calls them");
+    }
+
+    private static string CounterRun(int ticks) { var s = CounterArena(); for (int i = 0; i < ticks; i++) FirstMatchSimulation.Step(s, NoThink); return JsonUtility.ToJson(s); }
+
+    private static void VerifyCounterattackSaveRestore()
+    {
+        Equal(CounterRun(300), CounterRun(300), "counterattack replays to identical JSON");
+        string expected = CounterRun(300);
+        string directory = Path.Combine(Path.GetTempPath(), "ai076-counter-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1, 2, 5, 20, 60 })
+            {
+                var run = CounterArena(); for (int i = 0; i < at; i++) FirstMatchSimulation.Step(run, NoThink);
+                string path = Path.Combine(directory, "counter-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "counterattack restore at tick " + at);
+                while (restored.tick < 300) FirstMatchSimulation.Step(restored, NoThink);
+                Equal(expected, JsonUtility.ToJson(restored), "counterattack save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     private static FirstMatchEconomy GatheredMatch()

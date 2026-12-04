@@ -332,6 +332,7 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Advance") AdvanceTick(s, u, strike);
                 else if (u.order == FirstMatchScout.ExploreOrder) FirstMatchScout.Tick(s, u);
                 else if (u.order == "Attack") AttackTick(s, u, strike);
+                else if (u.order == "Defend") DefendTick(s, u, strike);
                 else if (u.order == "Raid") RaidTick(s, u, strike);
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
             }
@@ -432,7 +433,7 @@ namespace AshAndIron.Game.Rules
                 // A Move never enters a hostile structure, and an Attack walking to a last seen cell never enters a
                 // hostile: both stop at the last free cell and become Idle. A pursuer waits for a free in-reach cell.
                 u.movement = 0;
-                if (u.order == "Move" || u.order == FirstMatchScout.ExploreOrder || ((u.order == "Attack" || u.order == "Advance") && !pursuing)) { u.order = "Idle"; u.walking = false; }
+                if (u.order == "Move" || u.order == FirstMatchScout.ExploreOrder || ((u.order == "Attack" || u.order == "Advance" || u.order == "Defend") && !pursuing)) { u.order = "Idle"; u.walking = false; }
                 return;
             }
             // AI-029 passage queue: a Move takes a free passage lane, else holds its stride (movement keeps counting)
@@ -466,11 +467,11 @@ namespace AshAndIron.Game.Rules
         // evaluated on the mover's neighbours, which a Human unit always sees.
         static Vector2Int Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false)
         {
-            var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
+            var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Defend" ? DefenseTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
             pursuing = target != null;
             int gx = u.targetX, gy = u.targetY;
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
-            bool avoid = pursuing || u.order == "Attack";
+            bool avoid = pursuing || u.order == "Attack" || u.order == "Defend";
             return FirstMatchPath.NextStep(u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
@@ -605,6 +606,52 @@ namespace AshAndIron.Game.Rules
             strike?.Invoke(a.id, s.tick);
             FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.StrikeCooldownTicks;
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
+            if (a.team == 1 && b.team == 0) CallDefenders(s, b, a);
+        }
+
+        // AI-076 counterattack (Phaser server/match.ts callDefenders/defendedAgainst, lines 1630-1655). When a Human unit or
+        // structure is struck by an Orc the Human fog shows, every Idle Human combat unit within DefenseCells of the victim
+        // (one more cell for a structure) takes the "Defend" order on the attacker. It never touches Move, Stop (Phaser
+        // halt), Attack, Advance, Gather or Build. The state lives in existing MatchUnit fields so the save format is
+        // unchanged: work = attacker ID, cargo = anchor cell (y * 64 + x, the victim cell at the last hit), queued = expiry
+        // tick. The response ends Idle where the unit stands when the attacker dies, leaves the fog, the 80-tick timer
+        // lapses (each further hit refreshes it) or either side is more than DefenseLeashCells from the anchor.
+        public const int DefenseCells = 8, DefenseLeashCells = 11, DefenseTicks = 80;
+        static void CallDefenders(MatchState s, MatchUnit victim, MatchUnit attacker)
+        {
+            if (attacker.hp <= 0 || FirstMatchVisibility.At(s.humanVisibility, attacker.x, attacker.y) != 2) return;
+            if (CellDist2(victim, attacker) > DefenseLeashCells * DefenseLeashCells) return;
+            int radius = DefenseCells + (IsCombat(victim) || IsWorker(victim) ? 0 : 1), anchor = victim.y * 64 + victim.x;
+            foreach (var u in s.units)
+            {
+                if (u.team != 0 || u.hp <= 0 || !IsCombat(u) || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
+                if (u.order == "Defend" && u.work != attacker.id)
+                {
+                    var current = DefenseTarget(s, u);
+                    if (current != null && CellDist2(u, current) <= CellDist2(u, attacker)) continue;
+                }
+                u.order = "Defend"; u.work = attacker.id; u.cargo = anchor; u.queued = s.tick + DefenseTicks;
+            }
+        }
+
+        // The attacker a Defend unit still fights, or null when the response is over.
+        static MatchUnit DefenseTarget(MatchState s, MatchUnit u)
+        {
+            var t = Find(s, u.work);
+            if (t == null || t.hp <= 0 || s.tick >= u.queued || FirstMatchVisibility.At(s.humanVisibility, t.x, t.y) != 2) return null;
+            int ax = u.cargo % 64, ay = u.cargo / 64, lim = DefenseLeashCells * DefenseLeashCells;
+            if ((u.x - ax) * (u.x - ax) + (u.y - ay) * (u.y - ay) > lim || (t.x - ax) * (t.x - ax) + (t.y - ay) * (t.y - ay) > lim) return null;
+            return t;
+        }
+
+        static void DefendTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            var target = DefenseTarget(s, u);
+            if (target == null)
+            { u.order = "Idle"; u.work = 0; u.cargo = 0; u.queued = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; StrikeInReach(s, u, strike); return; }
+            u.targetX = target.x; u.targetY = target.y;
+            if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+            Walk(s, u);
         }
 
         // AI-027: Human targets are filtered by the persisted Human fog; an Orc sees a target only while it is inside the
@@ -698,6 +745,12 @@ namespace AshAndIron.Game.Rules
                 var foe = AdvanceTarget(s, u);
                 if (foe == null) return u.x != u.targetX || u.y != u.targetY;
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, foe.kind, foe.x, foe.y)) return false;
+                var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
+            }
+            if (u.order == "Defend")
+            {
+                var foe = DefenseTarget(s, u);
+                if (foe == null || FirstMatchCombat.InReach(u.kind, u.x, u.y, foe.kind, foe.x, foe.y)) return false;
                 var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
             }
             if (u.order == "Attack")
