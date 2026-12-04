@@ -332,8 +332,9 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     }
     if (kind === 'pathfinder') {
       // Low, flat hood pulled to the brow with a bone clasp.
-      poly(leather[1], 10, head + 4, 11, head, 16, head - 2, 22, head, 23, head + 4, 20, head + 3, 13, head + 3)
-      rect(leather[2], 14, head + 1, 7, 1)
+      poly(team[1], 10, head + 4, 11, head, 16, head - 2, 22, head, 23, head + 4, 20, head + 3, 13, head + 3)
+      rect(team[2], 14, head + 1, 7, 1)
+      rect(team[0], 9, 15, 13, 2)
       rect(bone[0], 21, head + 3, 2, 2)
     }
   }
@@ -346,9 +347,9 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
   } else if (worker && orc) {
     // Mattock: short heavy haft, blunt hammer face and a downturned adze blade.
     rect(oak[1], 25, 11, 3, 16)
-    block(iron, 20, 7, 13, 5, 3)
-    poly(iron[1], 29, 12, 33, 12, 32, 18)
-    rect(steel[0], 21, 8, 2, 3)
+    block(iron, 21, 8, 9, 2, 2)
+    poly(iron[1], 29, 8, 33, 11, 34, 17, 32, 16, 31, 12, 29, 10)
+    rect(steel[0], 22, 8, 2, 1)
   } else if (worker) {
     rect(oak[1], 26, 12, 2, 15)
     poly(steel[0], 21, 11, 26, 7, 32, 10, 32, 13, 26, 10, 21, 14)
@@ -408,9 +409,10 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
       poly(bone[0], 24, 12, 26, 6, 29, 12)
       poly(bone[0], 1, 18, 0, 15, 4, 17)
       // Tall notched slab shield.
-      poly(iron[2], 0, 8, 8, 8, 10, 12, 8, 16, 10, 20, 8, 31, 0, 31)
-      poly(iron[1], 1, 9, 7, 9, 8, 12, 6, 16, 8, 20, 7, 30, 1, 30)
-      rect(team[0], 2, 13, 2, 14)
+      poly(iron[2], 0, 9, 3, 9, 4, 7, 6, 9, 8, 9, 9, 12, 8, 16, 9, 20, 8, 29, 0, 29)
+      poly(iron[1], 1, 10, 7, 10, 8, 12, 6, 16, 8, 20, 7, 28, 1, 28)
+      rect(team[1], 2, 13, 2, 13)
+      poly(team[1], 19, 22, 26, 22, 27, 29, 20, 30)
       rect(bone[0], 4, 20, 2, 3)
     } else if (kind === 'vanguard') {
       poly(team[0], 8, 11, 12, 3, 17, 6, 22, 2, 25, 12)
