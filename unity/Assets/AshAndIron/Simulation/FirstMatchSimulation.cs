@@ -167,6 +167,8 @@ namespace AshAndIron.Game.Rules
                 if (u == null || u.team != team || u.hp <= 0 || IsHeadquarters(u)) { reason = GroupActor; return "Only your living units can take that order."; }
                 group.Add(u);
             }
+            if (order == "Gather") return GroupGather(s, group, x, out reason);
+            if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")
             {
                 var hq = s.units.Find(v => v.team == team && v.hp > 0 && IsHeadquarters(v));
@@ -193,6 +195,91 @@ namespace AshAndIron.Game.Rules
                 u.order = order == "Advance" && IsCombat(u) ? "Advance" : "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
                 ClearHold(u); // a queued stride resumes next tick, never carries a wait
             }
+            return "";
+        }
+
+        // AI-077 group economy orders. Reject codes added to the AI-029 set; a rejection leaves the state unchanged.
+        public const string GroupNotWorker = "not_worker", GroupResource = "unknown_resource", GroupNoSite = "no_foundation",
+            GroupHasBuilder = "has_builder", GroupUnreachable = "unreachable", GroupComplete = "complete";
+
+        // Group "Gather": `resource` is 0 gold, 1 wood, 2 stone (the x argument of IssueGroup). Every worker gets a standing
+        // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then y, x;
+        // the ring is reused when the group is larger). The cell is kept in targetX/Y; GatherTick works from it.
+        static string GroupGather(MatchState s, List<MatchUnit> group, int resource, out string reason)
+        {
+            reason = "";
+            foreach (var u in group) if (!IsWorker(u)) { reason = GroupNotWorker; return "Only Peasants and Peons can gather."; }
+            if (resource < 0 || resource > 2) { reason = GroupResource; return "Unknown resource."; }
+            DepositFor(group[0].team, resource, out int dx, out int dy);
+            var ring = new List<Vector2Int>();
+            for (int y = dy - 1; y <= dy + 1; y++)
+            for (int x = dx - 1; x <= dx + 1; x++)
+                if ((x != dx || y != dy) && FirstMatchPath.IsPassable(x, y) && !s.buildings.Exists(b => b.hp > 0 && b.x == x && b.y == y)) ring.Add(new Vector2Int(x, y));
+            var left = new List<MatchUnit>(group); var plan = new List<(MatchUnit u, Vector2Int c)>();
+            while (left.Count > 0)
+            {
+                var free = new List<Vector2Int>(ring); bool any = false;
+                while (left.Count > 0 && free.Count > 0)
+                {
+                    MatchUnit bu = null; Vector2Int bc = default; int bd = int.MaxValue;
+                    foreach (var u in left) foreach (var c in free)
+                    {
+                        int d = FirstMatchPath.Distance(u.x, u.y, c.x, c.y);
+                        if (d < 0) continue;
+                        if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && (c.y < bc.y || (c.y == bc.y && c.x < bc.x)))))) { bd = d; bu = u; bc = c; }
+                    }
+                    if (bu == null) break;
+                    plan.Add((bu, bc)); left.Remove(bu); free.Remove(bc); any = true;
+                }
+                if (!any) { reason = GroupUnreachable; return "The group cannot reach that resource."; }
+            }
+            foreach (var (u, c) in plan) { u.order = "Gather"; u.resource = resource; u.work = 0; u.targetX = c.x; u.targetY = c.y; ClearHold(u); }
+            return "";
+        }
+
+        // The foundation a Build order means: the unfinished structure on the tapped cell (x,y), else on the id in x when y < 0.
+        static MatchUnit FoundationAt(MatchState s, int team, int x, int y) =>
+            y < 0 ? s.buildings.Find(b => b.id == x && b.team == team && b.hp > 0) : s.buildings.Find(b => b.team == team && b.hp > 0 && b.x == x && b.y == y);
+
+        public static bool HasBuilder(MatchState s, MatchUnit site) =>
+            s.units.Exists(u => u.hp > 0 && u.team == site.team && u.order == "Build" && u.work == site.id);
+
+        // Group "Build" (resume): the nearest given worker takes an abandoned foundation (path distance, ties lower id).
+        // Work and HP are kept and nothing is charged again. A foundation with a builder rejects (Phaser: duplicate builder).
+        static string GroupBuild(MatchState s, int team, List<MatchUnit> group, int x, int y, out string reason)
+        {
+            reason = "";
+            foreach (var u in group) if (!IsWorker(u)) { reason = GroupNotWorker; return "Only Peasants and Peons can build."; }
+            var site = FoundationAt(s, team, x, y);
+            if (site == null) { reason = GroupNoSite; return "Tap an unfinished building."; }
+            if (site.order != "Building") { reason = GroupComplete; return "That building is already complete."; }
+            if (HasBuilder(s, site)) { reason = GroupHasBuilder; return "That building already has a builder."; }
+            MatchUnit best = null; int bd = int.MaxValue;
+            foreach (var u in group)
+            {
+                int d = FirstMatchPath.Distance(u.x, u.y, site.x, site.y);
+                if (d < 0) continue;
+                if (d < bd || (d == bd && u.id < best.id)) { bd = d; best = u; }
+            }
+            if (best == null) { reason = GroupUnreachable; return "The builder cannot reach that site."; }
+            best.order = "Build"; best.work = site.id; ClearHold(best);
+            return "";
+        }
+
+        // AI-077 cancel: removes an unfinished foundation of `team`, releases its builder and refunds
+        // floor(cost * (duration - work) / duration) per resource (AI-009, Phaser match.ts cancelConstruction).
+        public static string CancelFoundation(MatchState s, int team, int foundationId, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = GroupEnded; return "Match ended. Tap NEW to start another match."; }
+            var site = s.buildings.Find(b => b.id == foundationId && b.team == team && b.hp > 0);
+            if (site == null) { reason = GroupNoSite; return "Select an unfinished building."; }
+            if (site.order != "Building") { reason = GroupComplete; return "That building is already complete."; }
+            bool farm = site.kind == "Farm"; int duration = farm ? 100 : 140;
+            int wood = farm ? FirstMatchEconomy.FarmWoodCost : FirstMatchEconomy.BarracksWoodCost, stone = farm ? FirstMatchEconomy.FarmStoneCost : FirstMatchEconomy.BarracksStoneCost;
+            s.bank[team * 3 + 1] += wood * (duration - site.work) / duration; s.bank[team * 3 + 2] += stone * (duration - site.work) / duration;
+            foreach (var u in s.units) if (u.team == team && u.order == "Build" && u.work == site.id) { u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; }
+            s.buildings.Remove(site);
             return "";
         }
 
@@ -264,11 +351,27 @@ namespace AshAndIron.Game.Rules
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {
             DepositCell(u, out int gx, out int gy);
-            if (u.cargo == 0) { if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1) { u.targetX = gx; u.targetY = gy; Walk(s, u); return; } u.work++; if (u.work < 30) return; u.cargo = u.resource == 0 ? 30 : u.resource == 1 ? 35 : 25; u.cargoType = u.resource; u.work = 0; }
+            if (u.cargo == 0)
+            {
+                // AI-077: a group Gather keeps a standing cell beside the deposit in targetX/Y; work starts only on it.
+                if (HasStand(s, u, gx, gy)) { if (u.x != u.targetX || u.y != u.targetY) { Walk(s, u); return; } }
+                else if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1) { u.targetX = gx; u.targetY = gy; Walk(s, u); return; }
+                u.work++; if (u.work < 30) return; u.cargo = u.resource == 0 ? 30 : u.resource == 1 ? 35 : 25; u.cargoType = u.resource; u.work = 0;
+            }
             var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
             if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; u.cargo = 0; u.work = 0; if (u.team == 0) notice?.Invoke("Resource delivered."); }
-            else if (hq != null) { u.targetX = hq.x; u.targetY = hq.y; Walk(s, u); }
+            else if (hq != null)
+            {
+                bool stand = HasStand(s, u, gx, gy); int sx = u.targetX, sy = u.targetY;
+                u.targetX = hq.x; u.targetY = hq.y; Walk(s, u);
+                if (stand) { u.targetX = sx; u.targetY = sy; }
+            }
         }
+
+        // True when targetX/Y is a standing cell: a passable, unbuilt cell touching the deposit cell (not the deposit itself).
+        static bool HasStand(MatchState s, MatchUnit u, int gx, int gy) =>
+            Math.Max(Math.Abs(u.targetX - gx), Math.Abs(u.targetY - gy)) == 1 && FirstMatchPath.IsPassable(u.targetX, u.targetY) &&
+            !s.buildings.Exists(b => b.hp > 0 && b.x == u.targetX && b.y == u.targetY);
 
         static void BuildTick(MatchState s, MatchUnit u, Action<string> notice)
         {
@@ -607,7 +710,7 @@ namespace AshAndIron.Game.Rules
             if (u.order == "Gather")
             {
                 DepositCell(u, out int gx, out int gy);
-                if (u.cargo == 0) return Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1;
+                if (u.cargo == 0) return HasStand(s, u, gx, gy) ? u.x != u.targetX || u.y != u.targetY : Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1;
                 var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
                 return hq != null && CellDistance2(u, hq) > 4;
             }
@@ -616,10 +719,12 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
-        static void DepositCell(MatchUnit u, out int gx, out int gy)
+        static void DepositCell(MatchUnit u, out int gx, out int gy) => DepositFor(u.team, u.resource, out gx, out gy);
+
+        static void DepositFor(int team, int resource, out int gx, out int gy)
         {
-            gx = u.team == 0 ? (u.resource == 2 ? 9 : 2) : (u.resource == 2 ? 26 : 33);
-            gy = u.resource == 0 ? 9 : u.resource == 1 ? 17 : 18;
+            gx = team == 0 ? (resource == 2 ? 9 : 2) : (resource == 2 ? 26 : 33);
+            gy = resource == 0 ? 9 : resource == 1 ? 17 : 18;
         }
 
         public static MatchUnit Find(MatchState s, int id) => s.units.Find(u => u.id == id);

@@ -109,7 +109,13 @@ public static class FirstMatchFixtureVerifier
         VerifyExploreFogSafe();
         VerifyExploreSaveRestore();
         VerifyExploreGroupReject();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1");
+        // AI-077: group gather, builder assignment, cancel and resume of foundations.
+        VerifyGroupGatherThreeWorkers();
+        VerifyGroupGatherRejects();
+        VerifyConstructionResumeByOtherWorker();
+        VerifyConstructionCancelRefund();
+        VerifyAi077SaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2141,6 +2147,177 @@ public static class FirstMatchFixtureVerifier
             True(q.units.Exists(u => u.kind == "Scout"), "restored queue still delivers the Scout");
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    // ---- AI-077: group gather, builder assignment, cancel and resume of foundations. ----
+    private static readonly int[] Peasants = { 2, 3, 4 };
+
+    private static AshAndIron.Game.MatchState GatherScript(int to)
+    {
+        var s = FirstMatchSimulation.NewMatch();
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, Peasants, "Gather", 1, 0, out _), "group gather accepted");
+        while (s.tick < to) FirstMatchSimulation.Step(s, NoThink);
+        return s;
+    }
+
+    private static void VerifyGroupGatherThreeWorkers()
+    {
+        var s = FirstMatchSimulation.NewMatch(); int wood0 = s.bank[1];
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, Peasants, "Gather", 1, 0, out var reason), "group gather accepted"); Equal("", reason, "accepted reason");
+        var stands = new System.Collections.Generic.List<Vector2Int>();
+        foreach (var id in Peasants)
+        {
+            var u = FirstMatchSimulation.Find(s, id);
+            Equal("Gather", u.order, "#" + id + " gathers"); Equal(1, u.resource, "#" + id + " chops wood");
+            var c = new Vector2Int(u.targetX, u.targetY);
+            True(Math.Max(Math.Abs(c.x - 2), Math.Abs(c.y - 17)) == 1 && FirstMatchPath.IsPassable(c.x, c.y), "#" + id + " stand cell touches the deposit");
+            False(stands.Contains(c), "#" + id + " has its own stand cell"); stands.Add(c);
+        }
+        var working = new System.Collections.Generic.HashSet<int>(); bool distinct = true;
+        for (int i = 0; i < 900; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink);
+            var seen = new System.Collections.Generic.List<Vector2Int>();
+            foreach (var id in Peasants) { var u = FirstMatchSimulation.Find(s, id); if (u.cargo == 0 && u.work > 0) { working.Add(id); var c = new Vector2Int(u.x, u.y); if (seen.Contains(c)) distinct = false; seen.Add(c); } }
+        }
+        Equal(3, working.Count, "all three workers chopped"); True(distinct, "workers never chop on the same cell");
+        True(s.bank[1] >= wood0 + 3 * 35, "all three delivered wood to the Town Hall");
+        Equal(JsonUtility.ToJson(GatherScript(300)), JsonUtility.ToJson(GatherScript(300)), "group gather replays to identical JSON");
+        var big = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 9; i++) FirstMatchSimulation.Add(big, big.nextId++, 0, "Peasant", 10 + i % 3, 20 + i / 3, 55);
+        var ids = big.units.FindAll(u => u.team == 0 && u.kind == "Peasant").ConvertAll(u => u.id).ToArray();
+        Equal("", FirstMatchSimulation.IssueGroup(big, 0, ids, "Gather", 1, 0, out _), "twelve workers accepted (ring reused)");
+    }
+
+    private static void VerifyGroupGatherRejects()
+    {
+        var s = FirstMatchSimulation.NewMatch(); string before = JsonUtility.ToJson(s);
+        void Rej(int[] ids, int res, string code, string label)
+        {
+            True(FirstMatchSimulation.IssueGroup(s, 0, ids, "Gather", res, 0, out var r).Length > 0, label + " has a notice");
+            Equal(code, r, label); Equal(before, JsonUtility.ToJson(s), label + " leaves the state identical");
+        }
+        Rej(new[] { 2, 5 }, 1, FirstMatchSimulation.GroupNotWorker, "a Footman in the group rejects the whole group");
+        Rej(new[] { 5, 6 }, 1, FirstMatchSimulation.GroupNotWorker, "combat units only");
+        Rej(new[] { 2, 3 }, 3, FirstMatchSimulation.GroupResource, "unknown resource");
+        Rej(new[] { 2, 2 }, 1, FirstMatchSimulation.GroupDuplicate, "duplicate");
+        Rej(new[] { 2, 8 }, 1, FirstMatchSimulation.GroupActor, "enemy worker");
+        Rej(new[] { 2, 1 }, 1, FirstMatchSimulation.GroupActor, "headquarters");
+        Rej(new int[0], 1, FirstMatchSimulation.GroupEmpty, "empty");
+        var ended = FirstMatchSimulation.NewMatch(); ended.outcome = "victory";
+        Equal("match_ended", Reason2(ended, Peasants, "Gather", 1), "ended match");
+    }
+
+    private static string Reason2(AshAndIron.Game.MatchState s, int[] ids, string order, int x, int y = 0)
+    { FirstMatchSimulation.IssueGroup(s, 0, ids, order, x, y, out var r); return r; }
+
+    // Barracks at (9,9) by #2 (wood 90 / stone 45 spent). Returns once the foundation has exactly `work` ticks.
+    private static AshAndIron.Game.MatchState FoundationAt(int work, out AshAndIron.Game.MatchUnit site)
+    {
+        var s = BuildArena(90, 45);
+        Equal("", BuildTry(s, 2, "Barracks", 9, 9, out _), "barracks foundation");
+        site = s.buildings.Find(b => b.kind == "Barracks");
+        for (int i = 0; i < 400 && site.work < work; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(work, site.work, "foundation reaches " + work + " work ticks");
+        return s;
+    }
+
+    private static void VerifyConstructionResumeByOtherWorker()
+    {
+        var s = FoundationAt(40, out var site);
+        Equal(235, site.hp, "hp at 40/140"); Equal(0, s.bank[1], "wood spent once"); Equal(0, s.bank[2], "stone spent once");
+        string busy = JsonUtility.ToJson(s);
+        Equal(FirstMatchSimulation.GroupHasBuilder, Reason2(s, new[] { 3 }, "Build", 9, 9), "a foundation with a builder rejects a second builder");
+        Equal(busy, JsonUtility.ToJson(s), "reject leaves the state identical");
+        Equal(FirstMatchSimulation.GroupNoSite, Reason2(s, new[] { 3 }, "Build", 12, 12), "no foundation on that cell");
+        Equal(FirstMatchSimulation.GroupNotWorker, Reason2(s, new[] { 5 }, "Build", 9, 9), "a Footman cannot build");
+        Accept(s, 0, 2, "Move", 7, 13, 0);
+        for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(40, site.work, "an abandoned foundation does not progress"); Equal(235, site.hp, "abandoned hp unchanged");
+        False(FirstMatchSimulation.HasBuilder(s, site), "the foundation is abandoned");
+        Equal("", Reason2(s, new[] { 3, 4 }, "Build", 9, 9), "another worker resumes");
+        var near = FirstMatchSimulation.Find(s, 3); var far = FirstMatchSimulation.Find(s, 4);
+        int builders = 0; foreach (var id in Peasants) { var u = FirstMatchSimulation.Find(s, id); if (u.order == "Build" && u.work == site.id) builders++; }
+        Equal(1, builders, "exactly one builder takes the site");
+        for (int i = 0; i < 400 && site.order != "Ready"; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal("Ready", site.order, "barracks completes"); Equal(550, site.hp, "completed barracks has 550 hp"); Equal(0, s.bank[1], "no second wood charge"); Equal(0, s.bank[2], "no second stone charge");
+        Equal(FirstMatchSimulation.GroupComplete, Reason2(s, new[] { 3 }, "Build", 9, 9), "a complete building rejects Build");
+        True(near != null && far != null, "workers alive");
+        // A builder killed mid-build abandons the foundation, which another worker can resume.
+        var t = FoundationAt(30, out var site2);
+        FirstMatchSimulation.Find(t, 2).hp = 0; FirstMatchSimulation.Step(t, NoThink);
+        False(t.units.Exists(u => u.id == 2), "the builder died"); False(FirstMatchSimulation.HasBuilder(t, site2), "abandoned after the builder died");
+        Equal("", Reason2(t, new[] { 4 }, "Build", 9, 9), "replacement builder accepted");
+        for (int i = 0; i < 400 && site2.order != "Ready"; i++) FirstMatchSimulation.Step(t, NoThink);
+        Equal(550, site2.hp, "replacement finishes the barracks");
+    }
+
+    private static void VerifyConstructionCancelRefund()
+    {
+        var s = FoundationAt(40, out var site);
+        string notice = FirstMatchSimulation.CancelFoundation(s, 0, site.id, out var reason);
+        Equal("", notice, "cancel accepted"); Equal("", reason, "cancel reason");
+        Equal(64, s.bank[1], "cancel refunds 64 wood"); Equal(32, s.bank[2], "cancel refunds 32 stone");
+        False(s.buildings.Exists(b => b.id == site.id), "the foundation is removed");
+        var w = FirstMatchSimulation.Find(s, 2); Equal("Idle", w.order, "the builder is released");
+        string after = JsonUtility.ToJson(s);
+        FirstMatchSimulation.Step(s, NoThink); Equal(64, s.bank[1], "no further refund");
+        Equal(FirstMatchSimulation.GroupNoSite, CancelReason(s, 0, site.id), "cancel twice rejects");
+        // Farm refund uses the Farm cost: 70 wood and 20 stone at 50/100 work gives 35 and 10.
+        var f = BuildArena(70, 20); Equal("", BuildTry(f, 3, "Farm", 12, 16, out _), "farm foundation");
+        var farm = f.buildings.Find(b => b.kind == "Farm");
+        for (int i = 0; i < 400 && farm.work < 50; i++) FirstMatchSimulation.Step(f, NoThink);
+        Equal("", FirstMatchSimulation.CancelFoundation(f, 0, farm.id, out _), "farm cancel accepted");
+        Equal(35, f.bank[1], "farm refund wood"); Equal(10, f.bank[2], "farm refund stone");
+        // Completed, foreign and unknown foundations reject and leave the state identical.
+        var d = BuildArena(70, 20); BuildTry(d, 3, "Farm", 12, 16, out _); var done = d.buildings.Find(b => b.kind == "Farm");
+        for (int i = 0; i < 400 && done.order != "Ready"; i++) FirstMatchSimulation.Step(d, NoThink);
+        string snap = JsonUtility.ToJson(d);
+        Equal(FirstMatchSimulation.GroupComplete, CancelReason(d, 0, done.id), "complete rejects"); Equal(FirstMatchSimulation.GroupNoSite, CancelReason(d, 1, done.id), "foreign team rejects");
+        Equal(FirstMatchSimulation.GroupNoSite, CancelReason(d, 0, 999), "unknown id rejects"); Equal(snap, JsonUtility.ToJson(d), "rejects leave the state identical");
+    }
+
+    private static string CancelReason(AshAndIron.Game.MatchState s, int team, int id) { FirstMatchSimulation.CancelFoundation(s, team, id, out var r); return r; }
+
+    private static AshAndIron.Game.MatchState ResumeScript(AshAndIron.Game.MatchState s, int to, bool cancel)
+    {
+        while (s.tick < to)
+        {
+            if (s.tick == 60) { if (cancel) FirstMatchSimulation.CancelFoundation(s, 0, s.buildings.Find(b => b.kind == "Barracks").id, out _); else FirstMatchSimulation.Issue(s, 0, 2, "Move", 7, 13, 0); }
+            if (s.tick == 100 && !cancel) FirstMatchSimulation.IssueGroup(s, 0, new[] { 3, 4 }, "Build", 9, 9, out _);
+            FirstMatchSimulation.Step(s, NoThink);
+        }
+        return s;
+    }
+
+    private static void VerifyAi077SaveRestore()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai077-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        void Check(string name, Func<int, AshAndIron.Game.MatchState> prepare, int total, int[] ats)
+        {
+            string expected = JsonUtility.ToJson(prepare(total));
+            foreach (var at in ats)
+            {
+                string path = Path.Combine(directory, name + "-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, prepare(at));
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), name + " restore at tick " + at);
+                restored = name == "gather" ? Continue(restored, total, null) : Continue(restored, total, name == "cancel");
+                Equal(expected, JsonUtility.ToJson(restored), name + " save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        try
+        {
+            Check("gather", at => GatherScript(at), 400, new[] { 1, 40, 120, 250 });
+            Check("resume", at => { var s = BuildArena(90, 45); BuildTry(s, 2, "Barracks", 9, 9, out _); return ResumeScript(s, at, false); }, 320, new[] { 1, 40, 61, 99, 140, 200 });
+            Check("cancel", at => { var s = BuildArena(90, 45); BuildTry(s, 2, "Barracks", 9, 9, out _); return ResumeScript(s, at, true); }, 200, new[] { 1, 40, 61, 100 });
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static AshAndIron.Game.MatchState Continue(AshAndIron.Game.MatchState s, int total, bool? cancel)
+    {
+        if (cancel == null) { while (s.tick < total) FirstMatchSimulation.Step(s, NoThink); return s; }
+        return ResumeScript(s, total, cancel.Value);
     }
 
     private static FirstMatchEconomy GatheredMatch()

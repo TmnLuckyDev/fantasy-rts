@@ -172,8 +172,9 @@ namespace AshAndIron.Game.Rules
             if (!buildings.TryGetValue(buildingId, out var building) || building.IsComplete)
                 return false;
             var remaining = building.WorkDuration - building.WorkTicks;
-            HumanBank.Wood += BarracksWoodCost * remaining / building.WorkDuration;
-            HumanBank.Stone += BarracksStoneCost * remaining / building.WorkDuration;
+            bool farm = building.Kind == BuildingKind.Farm;
+            HumanBank.Wood += (farm ? FarmWoodCost : BarracksWoodCost) * remaining / building.WorkDuration;
+            HumanBank.Stone += (farm ? FarmStoneCost : BarracksStoneCost) * remaining / building.WorkDuration;
             buildings.Remove(buildingId);
             return true;
         }
