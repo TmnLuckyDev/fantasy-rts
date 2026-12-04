@@ -18,6 +18,9 @@ namespace AshAndIron.Game
     public static class FirstMatchHud
     {
         public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f;
+        public const string EndedNotice = "Match ended. Tap NEW to start another match.";
+        // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.
+        public static int FontUnits(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
         public const string MissNotice = "Outside the map. Tap the land.";
         public const float ToastSeconds = 1.2f;
         static readonly float[][] RowWeights = { new[] { 1f, 1f, 1f, 1f, 1.2f, 1f }, new[] { 1.8f, 1f }, new[] { 1.4f, 1f, 1.9f, 1.4f }, new[] { 1.2f, 1f, 1f } };

@@ -175,10 +175,11 @@ namespace AshAndIron.Game
             if(IsHud(point))return;
             var ray=gameCamera.ScreenPointToRay(point); if(!GroundHit(ray,out var hit)){Reject(FirstMatchHud.MissNotice,0,0,false);toast.Show(FirstMatchHud.MissNotice,Time.unscaledTime);return;}
             int x=Mathf.RoundToInt(hit.point.x), y=Mathf.RoundToInt(hit.point.z);
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,true);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             MatchUnit nearest=null;float d=1.6f;
             foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
-            if(nearest!=null){if(nearest.team==0){selected=nearest.id;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else Reject("Select a Footman or worker first.",x,y,true);}
+            if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0){selected=nearest.id;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else Reject("Select a Footman or worker first.",x,y,true);}
             else switch(FirstMatchGroup.Route(selectedGroup,selected))
             {
                 case GroundRoute.Group:IssueGroupOrder("Move",x,y);break;
@@ -327,7 +328,7 @@ namespace AshAndIron.Game
         {
             if(state==null)return;
             EnsureHudStyles();
-            var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));
+            var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
             DrawFrame(h.Top);
             int humanLimit=PopulationLimit(0);
             GUI.Label(h.Title,"ASH & IRON",titleStyle);
@@ -340,9 +341,10 @@ namespace AshAndIron.Game
             DrawSelection(h,Find(selected),selectedGroup);
             DrawMinimap(h);
             var r0=h.Rows[0];
-            if(Btn(r0[0],"GOLD"))Issue("Gather",0,1,0);if(Btn(r0[1],"WOOD"))Issue("Gather",1,1,0);if(Btn(r0[2],"STONE"))Issue("Gather",2,1,0);if(Btn(r0[3],"MOVE")){notice="Tap a walkable destination.";}if(Btn(r0[4],"ATTACK")){notice="Tap an enemy unit or the Orc Hall.";}if(Btn(r0[5],"STOP",stopButtonStyle))Issue("Stop",0,0,0);
+            bool live=state.outcome.Length==0;
+            if(live){if(Btn(r0[0],"GOLD"))Issue("Gather",0,1,0);if(Btn(r0[1],"WOOD"))Issue("Gather",1,1,0);if(Btn(r0[2],"STONE"))Issue("Gather",2,1,0);if(Btn(r0[3],"MOVE")){notice="Tap a walkable destination.";}if(Btn(r0[4],"ATTACK")){notice="Tap an enemy unit or the Orc Hall.";}if(Btn(r0[5],"STOP",stopButtonStyle))Issue("Stop",0,0,0);}
             var rg=h.Rows[FirstMatchHud.GroupRow];
-            if(Btn(rg[0],FirstMatchGroup.ArmyLabel+" ("+FirstMatchGroup.Army(state).Length+")"))SelectArmy();if(Btn(rg[1],FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder("Retreat",0,0);
+            if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel+" ("+FirstMatchGroup.Army(state).Length+")"))SelectArmy();if(Btn(rg[1],FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder("Retreat",0,0);}
             var r1=h.Rows[FirstMatchHud.BuildRow];
             if(Btn(r1[0],"BARRACKS"))BuildHuman();if(Btn(r1[1],"FARM"))BuildFarm();if(Btn(r1[2],"TRAIN FOOTMAN"))TrainHuman();if(Btn(r1[3],"CANCEL ("+HumanRecruitCount()+")"))CancelLastHumanRecruit();
             var r2=h.Rows[FirstMatchHud.SystemRow];
@@ -354,6 +356,8 @@ namespace AshAndIron.Game
             if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,toast.Text,toastStyle);
             GUI.matrix=Matrix4x4.identity;
         }
+        int fontUnits=14;
+        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
         void EnsureHudStyles()
         {

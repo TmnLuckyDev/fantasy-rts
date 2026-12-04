@@ -68,12 +68,17 @@ public static class FirstMatchFixtureVerifier
         VerifyGroupTap();
         VerifyRetreatLayout();
         VerifyGestureNoGroupOrder();
+        // AI-067: terminal HUD polish, group tap, font px policy and deposit rejection.
+        VerifyTerminalHud();
+        VerifyGroupTapNearFriendly();
+        VerifyFontPxPolicy();
+        VerifyWoodDepositReject();
         VerifyHudSafeArea();
         VerifyHudText14();
         VerifySelectionNoClip();
         VerifyRayMissNotice();
         VerifyTerminalNoResume();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1592,6 +1597,45 @@ public static class FirstMatchFixtureVerifier
         Equal(FirstMatchSimulation.GroupEmpty, FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), -1), "Retreat", 0, 0, out reason) == "" ? "" : reason, "RETREAT with nothing selected is rejected as empty");
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(src.Contains("FirstMatchSimulation.IssueGroup(state,0,ids,order,x,y,out var reason)") && src.Contains("AI029_GROUP_ORDER reason=") && src.Contains("case GroundRoute.Group:IssueGroupOrder(\"Move\",x,y)"), "the Runtime routes group taps through IssueGroup and logs AI029_GROUP_ORDER");
+    }
+
+    private static void VerifyTerminalHud()
+    {
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        True(AshAndIron.Game.FirstMatchHud.EndedNotice.StartsWith("Match ended. Tap NEW"), "the terminal notice names NEW");
+        int ended = src.IndexOf("Reject(FirstMatchHud.EndedNotice,x,y,true)"), paused = src.IndexOf("Paused. Tap Resume to select or command.\",x,y,true)");
+        True(ended > 0 && paused > ended, "a world tap after the outcome says Match ended before the paused notice, so it never selects");
+        True(src.Contains("bool live=state.outcome.Length==0;") && src.Contains("if(live){if(Btn(r0[0],\"GOLD\"))") && src.Contains("if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel"), "the orders and group rows are not drawn after the outcome");
+        Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true, true).Length, "only NEW remains after the outcome");
+    }
+
+    private static void VerifyGroupTapNearFriendly()
+    {
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        True(src.Contains("if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder(\"Move\",x,y);else if(nearest.team==0){selected=nearest.id;"), "a ground tap near a friendly unit with a group selected issues the group Move and keeps the group");
+        var s = GroupArena(1);
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", 23, 13, out _), "the group Move is accepted at a cell beside a friendly unit");
+    }
+
+    private static void VerifyFontPxPolicy()
+    {
+        Equal(14, AshAndIron.Game.FirstMatchHud.FontUnits(1f), "14 layout units at scale 1");
+        Equal(14, AshAndIron.Game.FirstMatchHud.FontUnits(1.6f), "14 layout units above scale 1");
+        foreach (var scale in new[] { .95f, .86f, .76f, .6f, .5f })
+            True(AshAndIron.Game.FirstMatchHud.FontUnits(scale) * scale >= 13.999f, "text stays at least 14 CSS px at scale " + scale);
+    }
+
+    private static void VerifyWoodDepositReject()
+    {
+        var cells = new[] { (9, 18), (26, 18), (2, 9), (2, 17), (33, 9), (33, 17) };
+        foreach (var c in cells)
+        {
+            True(FirstMatchPath.IsDeposit(c.Item1, c.Item2) && !FirstMatchPath.IsPassable(c.Item1, c.Item2), "deposit cell " + c + " is impassable");
+            var s = GroupArena(1); var before = JsonUtility.ToJson(s);
+            var text = FirstMatchSimulation.Issue(s, 0, 40, "Move", c.Item1, c.Item2, 0);
+            True(text.StartsWith("That ground is blocked"), "Move to deposit " + c + " is rejected with the blocked notice");
+            Equal(before, JsonUtility.ToJson(s), "a Move to deposit " + c + " changes nothing");
+        }
     }
 
     private static void VerifyRetreatLayout()
