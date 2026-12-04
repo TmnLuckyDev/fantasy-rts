@@ -306,3 +306,78 @@ The candidate can continue to the Playtester replay (HQ victory and AI-016 1c) o
 ### Exact next action
 
 AI-064 (Game Coder) fixes A36-01, A36-02, A36-05 and A36-06, tightens `raid_gate` and adds the destruction fixture from A36-07, all as Step-driven fixtures. It records the A36-04 shift, then re-runs `FirstMatchFixtureVerifier.RunOpeningEconomy` in an isolated `.tmp/` worktree and hands the marker log to the Reviewer.
+
+## 2026-12-04 — AI-064 review, `4d80f83` (fix) and `69b76e5` (report) (Game Reviewer, Opus)
+
+Scope: `git show 4d80f83`, covering `Simulation/FirstMatchSimulation.cs`, `FirstMatchCombat.cs` and the AI-064 block in `Editor/FirstMatchFixtureVerifier.cs`, plus `docs/team/ai-064-review-fixes.md`. I compared it with the AI-036 findings above, AI-009 lines 44, 47 and 52, and Phaser `match.ts:1537-1577`. `git diff --check 85847d2 4d80f83` is clean. This was a read-only review and I did not re-run Unity.
+
+**Verdict: KA-02 rules sign-off granted at `4d80f83`** for the first-land rules and fixture layer. A36-01, A36-02, A36-04, A36-05, A36-06 and A36-07 are closed, and A36-03 was already closed. The remaining items below are all Low and do not block. Sign-off does not cover touch or HUD behaviour, a browser or device replay, or performance (G-04/G-05). Those stay with AI-033 and the Playtester.
+
+### Finding closure
+
+- **A36-01 closed.**
+  - A pursuer (an Attack with a visible target, or a Raid with a target) routes to `ApproachCell` (`FirstMatchSimulation.cs`, the new `Next`/`ApproachCell`/`Taken`). That is the free in-reach cell nearest by BFS distance, ties by `y` then `x` because the scan is strict `<`, and never the target's own cell.
+  - The 5×5 search window is enough, because the largest reach (Footman→Hall 54 units) is under 2 cells.
+  - Attack walks and pursuits treat hostile units as blocked. For a Human mover, `HostileUnitAt` and `Taken` only consider hostiles on fog-2 cells, so nothing hidden leaks into the route choice.
+  - When every in-reach cell is taken, the pursuer closes on the target and waits. It keeps its order, and `WillWalk` reports false because it now compares `NextCell` with the unit's own cell.
+  - Fixtures `diagonal_attack_approach`, `diagonal_raid_approach` and `approach_wait_no_stack` cover the diagonal start I named, the raider case and the saturated ring.
+  - Mutation log `ai064-mutation-a3601.log:377` fails with `Fixture failed: diagonal Attack never shares the target's cell` (return code 1).
+- **A36-02 closed. I accept the deviation and withdraw my suggested rule.**
+  - The Coder is right. My rule was "Idle at once when the last seen cell is visible". It leaks, because a last seen cell can be visible while the target, alive or dead, is hidden elsewhere: in the AI-036 fixture the target is at (30,21) and (23,13) is visible.
+  - The implemented rule ends the order at once only when the death itself is observable:
+    - the unit's own killing strike;
+    - a corpse with `hp <= 0`, still in the list during its death step, on a fog-2 cell.
+  - A dead or removed target on a hidden cell follows the hidden-alive path exactly.
+  - `attack_dead_hidden_walks` asserts identical per-tick traces (cell, order, walking) for alive, killed and removed in fog. That is the right non-interference test.
+  - Mutation log `ai064-mutation-a3602.log:373` fails with `expected=(23, 13); actual=(20, 13)` (return code 1).
+  - Residual case: a target killed later in the same step by another unit is gone by the attacker's next turn. The attacker then walks to the last seen cell, which is visible, and idles. This depends on list order but is deterministic, reveals nothing hidden and matches Phaser. The report lists it.
+- **A36-05 closed.** `Armor` returns 1 for `Farm`/`Boar Farm`. `farm_armor` asserts 310 → 296. I traced the mutation by source: without the fix the Farm ends at 295.
+- **A36-06 closed.**
+  - `ProductionTick` holds the head at 95 while `used + 1 > PopulationLimit`, and this check runs before the spawn-cell search. That matches AI-009 line 44.
+  - `PopulationLimit` counts only live Ready Farms.
+  - `farm_loss_spawn_hold` checks four things: the limit drops from 20 to 10, nothing spawns for 150 ticks, the reservation and queue are held at 95, and the unit spawns and converts once capacity frees up.
+- **A36-07 closed.**
+  - `raid_gate_required` now requires a raid, and the log has `first_raid=1601`.
+  - `building_loss_release` covers both reservations being released and no refund.
+  - `builder_site_lost` covers the builder going Idle when its site is destroyed.
+  - `orc_build_no_notice` asserts that the only notice is `Barracks complete.` when both completions happen in one step.
+- **A36-04 closed (recorded and pinned).**
+  - The report explains that D20 effects now appear one step later.
+  - `d20_drive_tick` pins drive calls at state ticks 0, 20 and 40, a top-up that is absent at 20 and present at 21, and the repeat drive at tick 0 after `Populate` being a no-op.
+  - D20 figures quoted from before AI-036 (AI-025 run 1, "automatic window at tick 240") are correctly marked as not comparable.
+
+### New findings (all Low, none blocking)
+
+- **R17-A64-01 — Low, maintainability/G-01 drift risk: the population limit is duplicated.** `FirstMatchRuntime.cs:373` keeps its own `PopulationLimit` for `TrainHuman` and the HUD, alongside `FirstMatchSimulation.PopulationLimit`. Today they are equivalent: the runtime copy has no `hp > 0` check, but dead buildings are removed inside `Step` before any HUD read. A future change to one will silently desync the "Train" check from the spawn gate. **Follow-up (AI-033, which owns Runtime):** call `FirstMatchSimulation.PopulationLimit(state, 0)` and delete the runtime copy.
+- **R17-A64-02 — Low, G-05 evidence gap: the pursuit path is computed every frame and the BFS cache can grow.**
+  - `RenderUnits` calls `NextCell` → `Next` → `ApproachCell` for each walking unit every frame. That is up to 24 `Distance` lookups, each of which may build a new BFS field for an unseen goal, plus an O(N) scan in `Taken`.
+  - The static `Fields` cache can grow to 936 goals × 936 ints, about 3.5 MB.
+  - This is cheap at first-land scale but unmeasured on Pixel 3 and under D20 density.
+  - **Follow-up:** this is not a code change now. Add it to the next Pixel 3 or D20 frame-time capture. If it shows up there, cache the approach cell per tick in the simulation instead of recomputing it in presentation.
+- **R17-A64-03 — Low, accepted limit: two friendly pursuers can claim the same approach cell on the same pace tick and stack.** `Taken` only sees current occupancy, so once one unit has arrived a later chaser re-picks. A Move can still pass over an enemy unit, which AI-009 line 47 allows. Both are listed in the report. **Follow-up:** address this with group-control and formation work (deferred in AI-009 line 83). No action for KA-02.
+- **Carried over, unchanged:** for team 1, `FirstMatchVisibility.CanTarget` ignores fog (`FirstMatchVisibility.cs:31-35`), while AI-009 line 51 says the AI uses the same visibility as the player. This predates AI-036. It is now relevant to the AI-027 Orc AI economy work that was just dispatched, so AI-027 should either decide it or record it as a deviation.
+
+### Verified
+
+- `.tmp/ai064-unity-20261204/unity/Logs/ai064-fixtures-4d80f83.log` (23,115 bytes, 16:23, after the commit at 16:22:20):
+  - one `AI004_OPENING_FIXTURES_SUCCEEDED` line with **64 keys**: the 52 earlier keys plus the 12 AI-064 keys `diagonal_attack_approach` … `raid_gate_required`;
+  - `AI036_ORC_MILESTONES war_barracks_ready=258 first_raid=1601 end_tick=2794 outcome=Defeat` (line 364);
+  - `Exiting batchmode successfully now!` (line 414);
+  - no `Fixture failed` and no `error CS`.
+- The staging worktree is at `HEAD` `4d80f8309f110951b4dde17811cb294ed215d6fb` and has no changes outside `ProjectSettings`. This closes the AI-036 gap where the log was older than the commit.
+- Mutation logs `ai064-mutation-a3601.log` (16:20) and `ai064-mutation-a3602.log` (16:21) each fail on the intended assertion with return code 1.
+- I read every AI-064 fixture body. Each asserts the end state and the invariant, not just the absence of an exception.
+
+### Not verified
+
+- I did not re-run Unity myself. I left the staging Library untouched.
+- No Web build, browser, touch or Pixel 3 evidence for these rules exists yet. AI-033 builds on top.
+- The A36-05, A36-06 and `raid_gate` mutations were traced by source only.
+
+### Release impact
+
+KA-02 rules are signed off at `4d80f83`. AI-033 must rebase onto `4d80f83`, keep both fixture blocks and land A64-01. The next frozen Web candidate built from AI-033 needs the Playtester replay (HQ victory, AI-016 1c, and a diagonal Attack contact with no stacking). Re-record D20 numbers on that candidate.
+
+### Exact next action
+
+AI-033 (Game Coder) rebases onto `4d80f83`, replaces the runtime `PopulationLimit` with `FirstMatchSimulation.PopulationLimit` (A64-01) and re-runs `RunOpeningEconomy`; the 64-key marker plus any AI-033 keys must be green. AI-033 then builds the frozen Web candidate for the Playtester replay.
