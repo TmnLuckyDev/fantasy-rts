@@ -21,6 +21,27 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-072 Done; AI-076 dispatched
+
+- AI-072 (Game Coder, Sonnet) is Done at `1669d07`; see the [report](ai-072-attack-move.md).
+  - It adds the order `"Advance"` to `Issue` and `IssueGroup`. A unit engages the nearest visible hostile within 3 cells, then resumes its walk.
+  - It is fog-safe: it uses `CanSee` on the persisted fog.
+  - Workers in a mixed group get a plain Move.
+  - The AI-029 passage queue covers Advance.
+- There is no tick-order change and no save change.
+- After the merge with AI-073 there are 121 keys, and the Orc milestones are unchanged.
+- The Runtime hook for AI-078 is written down:
+  - `world` must also be true for `"Advance"`.
+  - The ATTACK MOVE button arms the order.
+  - `AdvanceTarget` provides feedback.
+- AI-076 (counterattack when an ally is hit) is dispatched in `.tmp/ai076-unity-20261205`. It may move the Orc milestones, so it must explain any shift.
+- Still running:
+  - AI-070/048 (Runtime)
+  - AI-074 (scout and explore)
+  - AI-077 (group gather and foundations)
+  - Playtester
+- Next action: when AI-070 hands back, start AI-075 (placement UI).
+
 ### 2026-12-05 · AI-073 Done; AI-077 dispatched
 
 - AI-073 (Game Coder, Sonnet) is Done at `5aef45b`; see the [report](ai-073-free-placement.md). The commit adds:

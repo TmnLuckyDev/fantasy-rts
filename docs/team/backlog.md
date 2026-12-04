@@ -75,11 +75,11 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (10/12 valid runs, quota checkpoint) | AI-029, AI-068 |
 | [AI-070](#ai-070-selection-parity-with-phaser) | P0 | Selection parity with Phaser: deselect button, drag-box / multi-select on touch, select-by-type groups | Game Coder + Mobile UI Expert | In Progress (with AI-048, port 4187) | AI-029, AI-069 |
 | [AI-071](#ai-071-phaser-parity-audit) | P0 | Phaser→Unity feature parity audit and top-10 parity cards (AI-072..AI-081) | Ash & Iron Expert | Done | — |
-| [AI-072](ai-071-phaser-parity-audit.md) | P0 | Attack-move (Simulation) | Game Coder | In Progress | AI-071 |
+| [AI-072](ai-072-attack-move.md) | P0 | Attack-move (Simulation) | Game Coder | Done (1669d07) | AI-071 |
 | [AI-073](ai-073-free-placement.md) | P0 | Free building placement and multiple buildings (Simulation) | Game Coder | Done (5aef45b) | AI-071 |
 | [AI-074](ai-071-phaser-parity-audit.md) | P0 | Scout and auto-explore (Simulation) | Game Coder | In Progress | AI-071 |
 | [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | Backlog, after AI-070 (AI-073 done) | AI-073 |
-| [AI-076](ai-071-phaser-parity-audit.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | Backlog | AI-071 |
+| [AI-076](ai-071-phaser-parity-audit.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | In Progress | AI-071 |
 | [AI-077](ai-071-phaser-parity-audit.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | In Progress | AI-073 |
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
 | [AI-079](ai-071-phaser-parity-audit.md) | P1 | Repair (Simulation) | Game Coder | Backlog | AI-071 |
