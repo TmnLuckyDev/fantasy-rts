@@ -69,22 +69,23 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (decision recorded) | AI-036 replay, AI-027 |
-| [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | In Progress (4185 frozen, capture pending) | AI-033 |
-| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Done (Coder, 4185); browser replay pending | AI-033 replay |
+| [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Done (accepted on 4185 at 420×740 and 412×915) | AI-033 |
+| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Done (browser acceptance passed on 4185; Low label-clipping findings go to AI-078) | AI-033 replay |
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (single-reserve fallback, Grunts-first 3/3 wins) | AI-065, AI-027 |
-| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (10/12 valid runs, quota checkpoint) | AI-029, AI-068 |
+| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | Done: 12/12 runs. Line A wins every run but meets the ≤3150-tick/≤4-loss gate only 1/3 times; the Gameplay Expert rules on it in AI-082 | AI-029, AI-068 |
 | [AI-070](#ai-070-selection-parity-with-phaser) | P0 | Selection parity with Phaser: deselect button, drag-box / multi-select on touch, select-by-type groups | Game Coder + Mobile UI Expert | In Progress (with AI-048, port 4187) | AI-029, AI-069 |
 | [AI-071](#ai-071-phaser-parity-audit) | P0 | Phaser→Unity feature parity audit and top-10 parity cards (AI-072..AI-081) | Ash & Iron Expert | Done | — |
 | [AI-072](ai-072-attack-move.md) | P0 | Attack-move (Simulation) | Game Coder | Done (1669d07) | AI-071 |
 | [AI-073](ai-073-free-placement.md) | P0 | Free building placement and multiple buildings (Simulation) | Game Coder | Done (5aef45b) | AI-071 |
 | [AI-074](ai-074-scout-explore.md) | P0 | Scout and auto-explore (Simulation) | Game Coder | Done (ec690ab) | AI-071 |
 | [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | Backlog, after AI-070 (AI-073 done) | AI-073 |
-| [AI-076](ai-071-phaser-parity-audit.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | In Progress | AI-071 |
+| [AI-076](ai-076-counterattack.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | Done (6537bcc); review in progress | AI-071 |
 | [AI-077](ai-077-group-gather-foundations.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | Done (de294cc) | AI-073 |
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
 | [AI-079](ai-071-phaser-parity-audit.md) | P1 | Repair (Simulation) | Game Coder | In Progress | AI-071 |
 | [AI-080](ai-071-phaser-parity-audit.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder (Opus: save format) | In Progress | AI-071 |
 | [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder | Backlog | AI-071 |
+| [AI-082](ai-069-victory-replay.md) | P1 | Gameplay ruling on Line A (1/3 under 3150 ticks/4 losses) and re-check after AI-076 counterattack | RTS Gameplay Expert (Opus: gate verdict) | In Progress | AI-069 |
 
 ## Next assignments for Claude
 

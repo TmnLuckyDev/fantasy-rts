@@ -382,3 +382,26 @@ Orc pair (Grunts #13 and #14) got `Raid` at tick 1620 from (24,10-11), walked th
 Physical Pixel 3 (touch, DPR 2.75 dp sizes, safe-area, lifecycle, thermal), Android emulator, frame-time p50/p95/p99 and memory, A29-03 (Gather, Attack or Build source order replaced by a group Move), A29-06 for slots next to the ridge, group blocked-destination by touch, group Move by emulated touch through the passage (touch run used 2 Footmen and one tap), a rerun of Line A at 6 Footmen with better dispatch, HQ-first Line B, Line A n>1.
 
 **Exact next action:** RTS Gameplay Expert to decide whether Line A's 3000-tick criterion applies to the 6-Footman opening or the recruit-continuously play (AI-052 openings), and whether Line B at 2066 closes C1; Coder (AI-066 queue) to consider a notice when a group tap selects a unit, and the terminal message. The AI-029 cherry-pick stays pending user approval.
+
+
+## 2026-12-04 AI-067 / AI-066 acceptance (Unity Web desktop, 4185)
+
+**Layer:** Unity Web desktop, Playwright Chromium 159.0.8154.6 headless, Windows 10.0.19045, DPR 1, mouse input (not touch), fresh context per run. Build: branch `807f1eb` + `3b02b8e` on port 4185; `Web.wasm.gz` served SHA-256 begins `5F6FB1A7...` (first 16 hex `5f6fb1a748c99684`, matches the frozen record). Viewports 420 x 740 and 412 x 915; canvas rect is exactly the viewport (0,0,W,H) with scrollWidth/Height equal to the viewport (no page chrome). Driver `.tmp/ai067-accept.mjs` and `.tmp/ai067-accept2.mjs`; screenshots in `unity/Logs/ai067-accept/` (`<size>-worker-selected`, `-footman-selected`, `-reject-tree`, `-group-*`, `-terminal-*`). Camera at the initial opening view; no saves or fixtures touched. Each check n=1 per size.
+
+| Check | Expected | Actual 420x740 | Actual 412x915 | Class |
+|---|---|---|---|---|
+| Terminal tap text | After Defeat a ground tap says "Match ended. Tap NEW" | Defeat tick 2806; `AI023_REJECT reason=Match ended. Tap NEW to start another match.` | Same, tick 2806 | Pass, actual-played |
+| Terminal row hiding | Order row and group row hidden | Panel shows only BARRACKS/FARM/TRAIN/CANCEL and NEW; GOLD..STOP, SELECT ARMY/RETREAT, PAUSE/SAVE gone. Taps on barracks, train, gold and army produced no order logs | Same | Pass, actual-played. Build row stays visible but inert; confirm that is intended |
+| Group tap near Footman | Group Move, group kept | SELECT ARMY (2), then tap beside Footman: `AI029_GROUP_ORDER reason=ok units=2 at=9,14`; tap directly on Footman: `reason=ok units=2 at=8,12`; panel still "ARMY 2 UNITS" | Same (at=9,14 and at=8,12) | Pass, actual-played |
+| Wood deposit Move rejected | Rejected with blocked notice | Peasant #3 selected, tap on the tree cluster (cell 2,17): `AI023_REJECT That ground is blocked. Tap open land.`, magenta marker, no order | Same message | Pass, actual-played. The tree cell is identified as wood visually only; no gold or stone cell was tapped |
+| Full-viewport, no top-bar crop | Whole top bar visible | "ASH & IRON GOLD WOOD STONE POP" and notice line fully visible, no crop | Same | Pass visually, actual-played |
+| Text >= 14 CSS px | >= 14 | Not measurable from the canvas | Not measurable | Source-only: `FirstMatchHud.MinFont = 14f`, styles fontSize 14, fixtures check it. Unverified at runtime |
+
+Captured: worker selected, Footman selected and reject toast at both sizes (selected worker panel shows PEASANT HP 55/55; Footman tap logs `AI023_SELECT unit=6`). Zero page or console errors in all runs.
+
+**Findings (Low):**
+1. At 412 x 915 the "TRAIN FOOTMAN" label touches/clips both button edges and "STONE" in the top bar touches its right edge ("TRAIN FOOTMAN" is tight at 420 too). Repro 2/2 on load. Visual only, no order impact.
+2. The terminal state hides the orders and group rows but leaves the inert build row (BARRACKS/FARM/TRAIN/CANCEL); taps there give no feedback in the logs (the notice line is the same text). Repro 2/2.
+3. The toast on a terminal tap overlays the world and is dim; subjective.
+
+**Pending/unverified:** runtime font size in CSS px, gold and stone deposit rejects (source fixtures only), physical Pixel 3 touch, safe-area insets, performance. Emulated-touch pass was not run in this round.

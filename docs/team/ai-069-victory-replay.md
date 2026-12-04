@@ -1,7 +1,7 @@
 # AI-069: Combined-candidate victory replay
 
 **Owner:** Game Playtester  
-**Status:** In Progress — 10 of 12 required valid baseline runs complete; stopped before new runs at the 90% quota warning.  
+**Status:** Playtester runs complete — 12 of 12 valid 4184 baseline runs, plus one comparison run on 4186. Verdicts below; the Gameplay Expert owns interpretation.  
 **Dependencies:** AI-065 Decision replay contract; AI-068 home defense; AI-029 group controls; frozen combined candidate AI-069.
 
 ## Evidence boundary and environment
@@ -54,7 +54,7 @@ The opening and two rendered group moves match Set 2, but after staging the seve
 
 **Set result: 0/3 Victory; 7 Footmen lost in every run.** AI-065 required at least two Footmen lost and described Victory as possible only with seven, not mandatory, so the loss condition is satisfied. HQ-first is tactically distinct and materially stronger against the objective than Grunts-first: it removed 830–900 HP before the force died, whereas Grunts-first did zero HQ damage. It still did not win against two responding reserves plus the guard. All runs used valid rendered input and ended without page or console errors.
 
-## Set 4 — Line A continuous recruiting, 1 of 3 valid runs
+## Set 4 — Line A continuous recruiting, 3 of 3 valid runs
 
 The first three executions reached Victory at ticks 3413, 3414 and 3203 with losses 8, 5 and 3, but are **driver-invalid and excluded**: the prescribed second group hop never produced `AI029_GROUP_ORDER reason=ok`; all four normal ground taps landed in the crowded army and selected actors instead. Those traces/screenshots are retained separately in `unity/Logs/ai069-victory-replay/invalid-a-second-hop/`. The ignored driver was then narrowed to open candidate cells and made to fail explicitly if the second hop is not accepted.
 
@@ -62,7 +62,29 @@ The first three executions reached Victory at ticks 3413, 3414 and 3203 with los
 |---|---|---|---|
 | 1 | `reason=ok units=14` at tick **2625**, destination logged `(25,18)` from rendered open-ground input | **Victory tick 3559**; 6 of 16 seen Footmen lost; 10 alive; Town Hall **1500**; zero browser errors. | Fail: later than 3150 and more than 4 lost; Town Hall gate passes. |
 
-Two further valid runs are pending. The valid run is retained as `a-continuous-run1.json` and screenshots in the main evidence directory; invalid artifacts were moved before the rerun and were not overwritten.
+| 2 | accepted (driver gate) | **Victory tick 3344**; 5 of 15 seen Footmen lost; 10 alive; Town Hall **1500**; zero browser errors. | Fail: later than 3150 and more than 4 lost. |
+| 3 | accepted (driver gate) | **Victory tick 3143**; 4 of 15 seen Footmen lost; 11 alive; Town Hall **1500**; zero browser errors. | **Pass** (3143 <= 3150, 4 <= 4, Town Hall >= 1200). |
+
+**Set verdict (2026-12-04, Playtester, Unity Web desktop, 4184): 1 of 3 runs pass the compound gate, so Line A FAILS the AI-065 criterion of at least 2 of 3.** Victory ticks 3559, 3344, 3143; losses 6, 5, 4; Town Hall 1500 in all. The one pass is on the edge (7 ticks of margin). All three Victories are valid, the failure is timing and losses, not outcome. Line A is therefore a reliable Victory but slow and costly; whether to treat 3150/4 as too tight is the Expert's call. The valid runs is retained as `a-continuous-run1.json` and screenshots in the main evidence directory; invalid artifacts were moved before the rerun and were not overwritten.
+
+## Comparison — Line A on the 4186 single-reserve fallback (n=1)
+
+Build `c747ce4`, `http://127.0.0.1:4186/`, wasm `E7EC321C...48B9D3` (as recorded in the AI-068 report; not re-hashed). Same Chromium 159.0.8154.6, 420 x 740, desktop mouse. The 4186 page is full-viewport, so the driver clicks were recalibrated (`.tmp/ai069b-lib.mjs`, HUD rows +19 px; same Line A orders). Two uncalibrated attempts with the 4184 coordinates (`a-continuous-run41/42`, error `barracks resources timeout`) are excluded; the first group hop `reason=ok units=13` at tick 2313 and second hop `reason=ok units=12 at=25,16` at tick 2523.
+
+| Run | Actual | Gate |
+|---|---|---|
+| 1 | **Victory tick 3382**; 4 of 15 Footmen lost; 11 alive; Town Hall **1500**; zero errors. | Fail: tick above 3150 (losses and Town Hall pass). |
+
+n=1 only; no inference against 4184. Evidence: `unity/Logs/ai069-fallback-4186-lineA/`. Note on both builds: Line A Victory tick spreads 3143-3559, so a 3150 threshold sits at the lower edge of the observed distribution.
+
+## Final replay summary (4184 `9e65f15`)
+
+| Set | Result |
+|---|---|
+| Lone Footman | PASS 3/3 (Footman dies, 0 Victories) |
+| Line B Grunts-first | FAIL 0/3 Victory (triggers reserve fallback, since built as 4186 and won 3/3) |
+| Line B HQ-first | 0/3 Victory, 7 lost, HQ 600-670 left |
+| Line A continuous | FAIL 1/3 compound gate (3559/6, 3344/5, 3143/4) |
 
 ## Checkpoint 1
 
@@ -71,3 +93,9 @@ Two further valid runs are pending. The valid run is retained as `a-continuous-r
 - **Checks/results:** lone rush 0/3 Victory with the dispatched Footman dead each time. Grunts-first 0/3 Victory; all seven Footmen died with Orc HQ untouched. HQ-first 0/3 Victory; all seven died at tick 1660, leaving Orc HQ 620/670/600. Corrected Line A valid run 1 won at 3559 with six lost and Town Hall 1500, failing tick/loss gates. Two parallel-load attempts and three missing-second-hop A runs explicitly excluded.
 - **Remaining:** corrected Line A valid runs 2 and 3; final compound verdict; separate fallback retest on 4186; bounded AI-066/067 check on 4185; native/device layers.
 - **Exact next action:** when quota permits, run `node .tmp/ai069-run.mjs a-continuous 2` against unchanged 4184, then run ID 3 only after ID 2 finishes.
+
+## Checkpoint 2 (2026-12-04, Playtester)
+
+- **Status:** all 12 valid 4184 runs complete; Line A 1/3 pass; one 4186 Line A comparison run (Victory 3382, 4 lost).
+- **Files:** this report, ignored `.tmp/ai069-run.mjs`, `.tmp/ai069b-lib.mjs`, `.tmp/ai069b-run.mjs`, evidence `unity/Logs/ai069-victory-replay/` and `unity/Logs/ai069-fallback-4186-lineA/`. `.tmp/ai069-lib.mjs` gained an optional `AI069_ORIGIN` env override.
+- **Exact next action:** Gameplay Expert decides whether Line A passes with the 3150/4 thresholds (1/3 vs 2/3), and whether more 4186 Line A runs are wanted (two more runs of `node .tmp/ai069b-run.mjs a-continuous 2|3`).

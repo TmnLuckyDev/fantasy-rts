@@ -21,6 +21,38 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-076 Done; review dispatched; the Orc end milestone moved
+
+- AI-076 (Game Coder, Sonnet) is Done at `6537bcc`; see the [report](ai-076-counterattack.md).
+  - Idle Footmen within 8 cells of a struck Human (9 for a structure) chase a visible attacker, with an 11-cell leash and an 80-tick timer. This follows Phaser `callDefenders`.
+  - Stop (hold) and workers do not respond.
+  - The state is kept in existing fields (`work`, `cargo`, `queued`), so the save format is unchanged. There are 142 keys.
+- **Milestone shift, intended:**
+  - `hq_attacked` moved from 1905 to 1954.
+  - The scripted raid no longer ends in Defeat at 2794. There is no outcome by tick 3000, with the Town Hall at 620 HP.
+  - `war_barracks_ready=258` and `first_raid=1601` are unchanged.
+  - From now on, the milestone baseline is the AI-076 values.
+- A Game Reviewer (Sonnet) checks parity, fog, determinism, the overloaded fields, and the skipped mutation check, in `.tmp/ai076r-unity-20261205`.
+- AI-082 (RTS expert) was told that the AI-069 runs came from a build without counterattack. AI-079 and AI-080 were told the new baseline.
+- AI-081 waits for the AI-076 review and the AI-082 ruling, because both affect combat balance.
+- Still running: AI-070/048, AI-079, AI-080, AI-082, and the AI-076 review.
+
+### 2026-12-05 · AI-069 replay and AI-067/066 acceptance done; AI-082 ruling dispatched
+
+- **AI-069, Line A on 4184** (Game Playtester): see the [replay report](ai-069-victory-replay.md).
+  - Run 1: victory at tick 3559 with 6 Footmen lost.
+  - Run 2: victory at tick 3344 with 5 Footmen lost.
+  - Run 3: victory at tick 3143 with 4 Footmen lost.
+  - The Town Hall ends at 1500 HP in every run.
+  - Only 1 of 3 runs meets the AI-065 gate of ≤3150 ticks and ≤4 losses, so Line A fails as specified.
+- **Line A on 4186** (single reserve): one run, victory at tick 3382 with 4 Footmen lost.
+- **AI-067 and AI-066 acceptance on 4185**, at 420×740 and 412×915: pass, with 0 console errors. Captures are in `unity/Logs/ai067-accept/`. Three Low findings, all for AI-078:
+  - "TRAIN FOOTMAN" and "STONE" are clipped at 412 px wide.
+  - The build row stays visible but inert after the match ends.
+  - The terminal toast is dim.
+- **AI-082** (RTS Gameplay Expert, Opus, gate verdict) has been dispatched. It decides whether the 3150-tick and 4-loss thresholds are right, and whether AI-076 (counterattack) should change the line before re-runs.
+- **Still running:** AI-070/048, AI-076, AI-079, AI-080.
+
 ### 2026-12-05 · AI-077 Done; AI-080 dispatched (Opus)
 
 - AI-077 (Game Coder, Sonnet) is Done at `de294cc`; see the [report](ai-077-group-gather-foundations.md). It adds:
