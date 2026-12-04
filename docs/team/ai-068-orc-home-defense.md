@@ -47,3 +47,13 @@ Spec correction: the spec says Hall sight is 10 tiles; `FirstMatchVisibility.Rad
 - Unity 6000.6.5f1 on Windows 10.0.19045 ran `FirstMatchFixtureVerifier.RunOpeningEconomy` with exit 0 and 106 fixture keys including the 105 earlier markers. The Orc milestones are barracks ready at 258, first raid at 1601, HQ attacked at 1905 and match end at 2794. The log is at `unity/Logs/ai068-reserve-fixtures.log` in the detached worktree.
 - `FirstMatchWebBuild.BuildWeb` exited 0 with a reported WebGL build size of 6,405,503 bytes. The local `unity/Builds/Web/Build/Web.wasm.gz` and the raw HTTP response from port 4186 both have SHA-256 `E7EC321CBF99E89F5ADADD4A663FEF2744F4B5624105B505E57AA693F248B9D3`. The loader smoke passed in Pixel 7 emulation with headless Chromium. Evidence is in `unity/Logs/ai068-reserve-web-build.log`, `unity/Logs/ai068-reserve-wasm.headers` and `unity/Logs/ai068-reserve-web/mobile-startup.json`.
 - The Playtester next runs three fresh Line B Grunts-first replays sequentially on frozen port 4186 to check the two-wins-in-three gate.
+## Codex browser replay on 4186
+
+The one-reserve build includes the 4185 HUD and full-viewport template. The driver uses the same Grunts-first orders as the frozen 4184 comparison and recalibrates the clicks to the full-viewport canvas. An opening attempt using uncalibrated coordinates is excluded. Evidence is under `unity/Logs/ai068-fallback-replay/`, with a separate copy of the runner in `.tmp/ai068-fallback-run.mjs`.
+
+| Run | Result | Tick | Footmen lost | Human Town Hall |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Victory | 1925 | 1 | 1500 |
+
+This is browser automation through rendered mouse controls. Exact next action: finish runs 2 and 3, then compare the result against the two-of-three rule.
+
