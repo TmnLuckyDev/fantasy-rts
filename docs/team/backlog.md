@@ -50,7 +50,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-044](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Framed mobile HUD with portrait slot and resource icons | Game Coder | Backlog (art wave) | AI-040, AI-033 |
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
-| [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | In Progress | AI-025 |
+| [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | Done | AI-025 |
 
 ## Task details
 
@@ -392,3 +392,11 @@ Sonnet. Fix these review findings:
 - Optionally add pause-spanning, BACKGROUND and multi-window cases to the hand fixture (L-4).
 
 Touch only `MeasurementTelemetry.cs` and `unity/scripts/analyze-measurement*`, not `FirstMatchRuntime.cs`, which AI-036 owns.
+
+**AI-047 result.** `936d9f9`:
+- `telemetry.log` is truncated on each launch, and `LAUNCH` carries a launch ID. The analyzer splits on `LAUNCH` and uses the last launch by default.
+- `--touch` makes `--expected-intents` mandatory, and the analyzer reports lost and extra intents separately.
+- Unusable input exits 2.
+- Tests pass 13/13, and the Editor fixtures pass, including `telemetry_format=1`.
+
+Touch captures must now pass `--touch --expected-intents <tap count>`. [Checkpoint](ai-025-instrumentation.md)
