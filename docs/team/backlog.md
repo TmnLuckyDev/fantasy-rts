@@ -26,7 +26,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-020](#ai-020-visual-direction-gate) | P0 | Set and verify the original gameplay visual gate | Game Art Director | In Progress | AI-013 |
 | [AI-021](#ai-021-gameplay-feel-gate) | P0 | Compare economy, group control, combat and scouting | RTS Gameplay Expert | In Progress | AI-004, AI-009 |
 | [AI-022](#ai-022-smooth-unit-movement) | P0 | Remove visible stops between movement steps in Unity | Game Coder | Done | KA-02 Web build, AI-016 verification |
-| [AI-023](#ai-023-unambiguous-touch-orders) | P0 | Make tap, drag and orders unambiguous on touch (ST-01) | Game Coder | In Progress | KA-01 |
+| [AI-023](#ai-023-unambiguous-touch-orders) | P0 | Make tap, drag and orders unambiguous on touch (ST-01) | Game Coder | Done (emulated; device Pending in AI-011) | KA-01 |
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | In Progress | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
@@ -234,6 +234,11 @@ Style sheet, silhouette rules, grayscale checks G1–G7, provenance rules and an
 
 Implement items 1 and 3 of [AI-026 section 10](ai-026-form-language.md) in Unity: darken and slightly desaturate the meadow without changing actors, and bring the HUD to at least 14 px text with labelled resources, an uncropped wordmark and Pause/Save/New below the orders. Build an isolated frozen candidate. The Art Director reruns G1–G5 and the AI-020 HUD and terrain rows at 420×740. Item 2, distinct Orc silhouettes, changes Phaser `src/client/sprites.ts` and awaits a user decision.
 
+**Added from the AI-023 playtest:**
+- Apply `Screen.safeArea` insets to the HUD. The bottom row ends 14 px from the edge at 412×915.
+- Show a visible reject notice when a tap's raycast misses (`TryWorldTap` returns silently today).
+- Stop the selected-unit panel from clipping its status line under the HP row.
+
 ### AI-032 result
 
 Role cards, code-linked hero numbers and three deterministic scenarios HS-1 to HS-3 in [AI-032 hero roles](ai-032-hero-roles.md). Focused Phaser hero tests passed 5/5. Findings: War Cry text promises an ally aura while code only boosts the Vanguard; the reference AI never casts classic hero abilities; an empty Arrow Storm spends its full cooldown. README hero numbers are stale.
@@ -249,6 +254,15 @@ Decide the three questions from AI-032: War Cry self-only versus ally aura, the 
 ### AI-023 progress
 
 `26400d6` adds a pure gesture classifier (`FirstMatchGesture.cs`), single order and reject acknowledgements with `AI023_ORDER`/`AI023_REJECT` log lines, and 48-unit HUD buttons. Seven new fixture keys and all earlier keys passed in Unity 6000.6.5f1. The isolated WebGL candidate serves on 4179 with WASM SHA-256 `98c97826b1c73dd6844d2553435e9b5f6b8f8f2ab0ed92ee8f4e14ec8e367b8b`. In emulated Pixel 7 touch, five valid taps gave five orders and eleven pan, pinch, extra-finger, cancel, hold and HUD probes gave zero orders. Independent Playtester replay of AI-005 P-02/P-03 is pending; physical touch stays with AI-011. [Report](ai-023-touch-orders.md)
+
+**Independent playtest (emulated mobile, 2026-12-04).** Candidate `26400d6` on 4179, baseline `d264ea7` on 4178, at 420×740 and 412×915. See [AI-016](ai-016-first-match-playtest.md).
+- No pan, pinch, extra-finger, cancel, long-hold, HUD-tap or HUD-drag probe issued an order: 0 of about 156 gestures. On the baseline, pan, pinch and drag changed unit targets.
+- Every one of 30 intended taps gave exactly one acknowledgement, either an order or a select near a unit. No miss was silent and no order doubled.
+- Mouse behaves the same as touch.
+- Frequent HUD controls are at least 48 px high and 67 px wide at DPR 1.
+- Findings: the panel status line clips (Low), a tap whose raycast misses gives no feedback (Low, unverified), and there is no safe-area handling. All three go to AI-033.
+
+Verdict: P-02 and P-03 pass on emulated touch. The device check stays Pending in AI-011.
 
 ### KA-02 live replay and review, 2026-12-04
 

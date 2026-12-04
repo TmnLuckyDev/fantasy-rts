@@ -222,3 +222,39 @@ The frozen `4db36f9` browser candidate now has fresh normal-control mouse eviden
 - Per-tick hit timestamps (only saved-snapshot ticks available), emulated touch, physical Pixel 3 and frame timing remain unverified.
 
 **Exact next action:** replay scenario 3 on `d264ea7` with all Footmen spread to separate cells first (recruit 5+, send each one at spawn, kill the 3 Grunts, then attack HQ) and reuse `unity/Logs/ka02-d264ea7/` and `.tmp/ka02-hq.mjs`; for finding 1, Coder decides the remembered-target tap behavior.
+
+## 2026-12-04 - AI-023 independent touch playtest (P-02 touch arbitration, P-03 target size) - Game Playtester
+
+**Layer: Unity Web emulated mobile** (Playwright Chromium 159.0.8154.6, Windows 10.0.19045, Pixel 7 UA, `hasTouch`, DPR 1, raw CDP `Input.dispatchTouchEvent`, headless software GL). Not a physical-Pixel-3 result; AI-011/AI-005 P-02/P-03 device gates stay Pending.
+**Builds:** candidate `26400d6` on `http://127.0.0.1:4179/`, `Web.wasm.gz` SHA-256 `98c97826b1c73dd6844d2553435e9b5f6b8f8f2ab0ed92ee8f4e14ec8e367b8b` (verified identical to staging copy); baseline `d264ea7` on `:4178`. Viewports 420x740 and 412x915. Drivers: `.tmp/ai023-pt-lean.mjs`, `.tmp/ai023-pt-lean2.mjs`, `.tmp/ai023-pt-w2h.mjs`, `.tmp/ai023-pt-mouse.mjs` (the first heavier `ai023-pt-matrix.mjs` was abandoned: snapshot polling after each tap made it >50 min). Evidence: `unity/Logs/ai023-26400d6/` (valid-order and cancelled-gesture PNGs for both builds/viewports, `vid-4179-420x740/*.webm` screencast of the full probe run), `.tmp/ai023-pt-lean-*.json/.txt`.
+**Method:** fresh context, normal touch input only. Candidate command log = console `AI023_ORDER/REJECT/SELECT`. Baseline has no log, so orders are inferred from saved-snapshot `targetX/targetY` changes (coarser; attribution can lag a probe). Classification: actual-played.
+
+| Probe (3 reps each, per run) | Candidate 420x740 (2 runs) | Candidate 412x915 (2 runs) | Baseline d264ea7 420x740 |
+|---|---|---|---|
+| 30 intended ground taps | run A 20 order + 10 unlogged (not classified; see note), run B 18 order + 12 select-instead, 0 reject, 0 silent, 0 double | run A 25 order + 5 unlogged, run B 25 order + 5 select-instead, 0 silent, 0 double | n/a (no log) |
+| One-finger pan fast / slow | 0 orders, view panned | 0 orders, view panned | targets changed (order issued) in 1/1 run |
+| Pinch out / in | 0 orders, view changed | 0 orders | targets changed |
+| Pinch with stationary finger | 0 orders | 0 orders | targets changed |
+| Extra-finger tap | 0 | 0 | 0 |
+| touchcancel | 0 | 0 (1 snapshot-diff, no ORDER log; not reproduced) | 0 |
+| Long hold 900 ms | 0 | 0 | 0 |
+| HUD top bar / selection panel taps | 0 | 0 | selection panel: targets changed |
+| HUD drags (up, across) | 0 | 0 | drag across: targets changed |
+| World-down, release over HUD | 0 | 0 (2 snapshot diffs in matrix, 0 ORDER logs; isolated rerun 0/5 with 5 s settles) | 0 |
+| Taps after probe matrix | 4/6 and 6/6 orders | 0/6 (camera had been panned/zoomed by the probes; no reject or error logged) | 0 |
+
+- **Totals, candidate:** 0 ORDER log lines from any of the 13 unintended-input probes in 4 matrix runs (about 156 gestures). 0 console errors. 30/30 intended taps gave exactly one acknowledgement (order or select) with no silent miss and no double order in the two classified runs (420x740 18+12, 412x915 25+5); tap-near-own-unit selects instead of moving, as designed (1.6 tile radius), but it is the reason "30/30 single order" is not literally 30 orders. Earlier "unlogged" counts were my classifier not counting `AI023_SELECT`.
+- **Baseline contrast:** on `d264ea7` the same pan/pinch/stationary-finger/drag probes changed unit targets in the snapshot, consistent with unintended Move orders from pan and pinch; candidate shows none. Inference only (snapshot diff, n=1 run).
+- **Mouse parity (desktop Chromium 420x740, `.tmp/ai023-pt-mouse.mjs`):** select 1/1, ground clicks 5 orders of 6 (one select-instead), 3 click-drags 0 orders, HUD clicks and world-to-HUD drags 0 orders, 0 rejects. Parity holds.
+- **P-03 sizes (pixel measure of screenshots plus `FirstMatchGesture.ControlHeight` source):** 420x740 (scale 1.00): button rows 48 px high, narrowest GOLD/WOOD/STONE/MOVE 68 px; 412x915 (scale 0.98): rows 48 px, narrowest 67 px. All frequent HUD controls are at least 48 CSS px in both axes at DPR 1. Baseline was 42 layout units high, so this is an improvement. Caveats: (1) no `Screen.safeArea` handling exists in the source, and notch/cutout/gesture-bar insets cannot be emulated here (bottom NEW row ends 14 px above the 412x915 edge); (2) dp equals CSS px only assumed, DPR 1; Pixel 3 (DPR 2.75, 1080x2160) not run; (3) the minimap and the selection panel text ("Move" line clipped under the HP row) were not evaluated as targets.
+
+### Findings
+1. **Low, repro 4/4 runs.** Selected-unit panel clips its status line ("Move" cut off under the HP line) at both viewports (see PNGs). Cosmetic, for the Art Director.
+2. **Low/Unverified.** After a pan+pinch sequence the camera can leave the ground points used before; 0/6 follow-up taps ordered at 412x915 with no REJECT feedback logged (taps may have selected nothing or hit non-ground). Needs a targeted check of tap-with-no-feedback when the ray misses (`TryWorldTap` returns silently if the raycast misses).
+3. **Info.** No defect found in touch arbitration; candidate meets the emulated 0-unintended-orders target (0 of about 156 probe gestures; the AI-005 target of 30 attempts is covered), but only for emulated touch.
+
+### Pending / unverified
+- Physical Pixel 3 touch, lifecycle, 48 dp at DPR 2.75, safe areas/notch, touch-to-feedback latency p95 (not measured; no frame/latency capture in this run), frame-time percentiles and thermal.
+- Baseline per-gesture attribution (no logs on `d264ea7`).
+
+**Exact next action:** Architect to mark P-02/P-03 as "emulated pass, device Pending" for `26400d6`; Coder to add a safe-area inset and a visible reject notice for ray-miss taps; rerun the matrix with `.tmp/ai023-pt-lean2.mjs http://127.0.0.1:<port>/ 412x915 3` on the Pixel 3 emulator or device when attached. Proposed follow-ups: AI-023a safe-area insets, AI-023b ray-miss feedback.
