@@ -33,7 +33,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | In Progress | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (Coder); review and in-match check pending | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
-| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
+| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | In Progress (phase 1, Simulation) | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
