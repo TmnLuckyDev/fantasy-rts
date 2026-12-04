@@ -38,3 +38,11 @@ Not done: wave-2 and later raiders walk from the barracks (same route, `work=0`)
 - Status: Done for the Coder, pending review. Files: `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs`, `FirstMatchVisibility.cs`, `unity/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.cs`, this report.
 - Check: `FirstMatchFixtureVerifier.RunOpeningEconomy`, exit 0, marker with 64 earlier keys plus 7 AI-027 keys, `Exiting batchmode successfully now!`, no `Fixture failed`, no `error CS`. Log `.tmp/ai027-unity-20261204/unity/Logs/ai027-fixtures.log`.
 - Next action: the next Runtime candidate (AI-033 base) includes this; the Playtester confirms the raid is visible in the normal match.
+
+## Checkpoint 2, 2026-12-04, review follow-up (fixtures only)
+
+- R17-A27-01: new `VerifyOrcPopulationCap`, key `orc_pop_cap`. With used 10, or used 9 plus 1 reserved, no gold is paid and nothing is queued; with used 9 one Grunt is paid, reserved and queued. Reverting the clause at `FirstMatchSimulation.cs:307` makes the first case pay 75 and fail (traced by source, not executed).
+- R17-A27-02: `VerifyOrcBuilderReplacement` kills #10 through a real `Step` (no think due), asserts that the first think at tick 20 gives #8 `Build` on the site while #9 stays `Gather`, and that the set of builders seen until completion is exactly `{8}`.
+- R17-A27-03: a hidden unit inside the 3-tile radius cannot exist (Orc sight 5 covers it), so the hold case now asserts the full 80-tick trace stays at (14,13) instead of only tick 1.
+- R17-A27-04 note: `Occupied(26,9)` reads hidden Human units. (26,9) is always inside Great Hall sight, so it leaks nothing today. If the site or Hall moves, route the check through `CanSee`.
+- Check: staging at `5b723bf` plus these edits, `RunOpeningEconomy` exit 0, 72 keys (71 + `orc_pop_cap`), `AI036_ORC_MILESTONES war_barracks_ready=258 first_raid=1601 end_tick=2794` and `AI027_ORC_MILESTONES` unchanged, no `Fixture failed`, no `error CS`. Log `.tmp/ai027-unity-20261204/unity/Logs/ai027-followup.log`. No rule files changed.

@@ -43,10 +43,11 @@ public static class FirstMatchFixtureVerifier
         // AI-027: Orc economy, home guard, first wave and Orc-side fog.
         VerifyOrcBuilderReplacement();
         VerifyOrcSiteRetry();
+        VerifyOrcPopulationCap();
         VerifyOrcGuardAndWave();
         VerifyOrcFogHold();
         VerifyOrcMilestones();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -843,10 +844,37 @@ public static class FirstMatchFixtureVerifier
         True(site != null && site.order == "Building", "Orc starts the War Barracks at tick 0");
         Equal(0, s.bank[4] + s.bank[5] - 0 , "the Orc paid 90 wood and 45 stone"); Equal(10, FirstMatchSimulation.Find(s, 10).id, "builder #10 present");
         Equal("Build", FirstMatchSimulation.Find(s, 10).order, "#10 builds");
-        FirstMatchSimulation.Find(s, 10).hp = 0;
-        for (int i = 0; i < 400 && site.order != "Ready"; i++) FirstMatchSimulation.Step(s);
-        Equal("Ready", site.order, "a surviving worker finishes the War Barracks");
-        Equal(8, s.units.Find(u => u.team == 1 && u.order == "Gather" && u.id == 8).id, "the replacement builder returns to its own work");
+        // R17-A27-02: #10 dies through a real step (no think due), so the next think at tick 20 must pick #8.
+        FirstMatchSimulation.Find(s, 10).hp = 0; FirstMatchSimulation.Step(s, NoThink);
+        True(FirstMatchSimulation.Find(s, 10) == null, "#10 is removed by the step");
+        while (s.tick < 20) FirstMatchSimulation.Step(s, NoThink);
+        FirstMatchSimulation.Step(s); // think at tick 20
+        var h8 = FirstMatchSimulation.Find(s, 8); var h9 = FirstMatchSimulation.Find(s, 9);
+        True(h8.order == "Build" && h8.work == site.id, "the first think after the loss hands the foundation to #8");
+        Equal("Gather", h9.order, "#9 keeps gathering");
+        var builders = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < 400 && site.order != "Ready"; i++)
+        {
+            foreach (var u in s.units) if (u.team == 1 && u.order == "Build" && u.work == site.id) builders.Add(u.id);
+            FirstMatchSimulation.Step(s);
+        }
+        Equal("Ready", site.order, "the replacement finishes the War Barracks");
+        Equal("8", string.Join(",", builders), "only #8 built after the loss");
+        Equal("Gather", FirstMatchSimulation.Find(s, 8).order, "the replacement builder returns to Gather");
+    }
+
+    private static void VerifyOrcPopulationCap()
+    {
+        // R17-A27-01 (G6): queueing needs used + reserved + 1 <= limit (10, no Farm).
+        foreach (var c in new[] { new[] { 10, 0, 0 }, new[] { 9, 1, 0 } })
+        {
+            var s = OrcBase(); s.bank[3] = 225; s.used[1] = c[0]; s.reserved[1] = c[1];
+            FirstMatchSimulation.Step(s);
+            Equal(225, s.bank[3], "no gold is paid at the cap (used " + c[0] + ", reserved " + c[1] + ")");
+            Equal(c[1], s.reserved[1], "no reservation at the cap"); Equal(0, s.buildings.Find(b => b.id == 30).queued, "nothing queued at the cap");
+        }
+        var ok = OrcBase(); ok.bank[3] = 225; ok.used[1] = 9; FirstMatchSimulation.Step(ok);
+        Equal(150, ok.bank[3], "one slot free: a Grunt is paid"); Equal(1, ok.reserved[1], "one slot free: reserved"); Equal(1, ok.buildings.Find(b => b.id == 30).queued, "one slot free: queued");
     }
 
     private static void VerifyOrcSiteRetry()
@@ -932,7 +960,7 @@ public static class FirstMatchFixtureVerifier
             var s = Arena(); s.units.Find(u => u.id == 1).x = hx[k]; Refog(s); var r = Unit(s, 40, 1, "Grunt", 14, 13, "Raid"); r.work = 4;
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < 80; i++) { FirstMatchSimulation.Step(s, NoThink); sb.Append(r.x).Append(',').Append(r.y).Append(';'); }
-            Equal("14,13;", sb.ToString().Substring(0, 6), "a raider with no visible target holds"); hold[k] = sb.ToString();
+            Equal(string.Concat(System.Linq.Enumerable.Repeat("14,13;", 80)), sb.ToString(), "a raider with no visible target holds for the whole run"); hold[k] = sb.ToString();
             Equal(1500, s.units.Find(u => u.id == 1).hp, "hidden HQ is untouched");
         }
         Equal(hold[0], hold[1], "the hold does not depend on the hidden HQ position");
