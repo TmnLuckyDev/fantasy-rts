@@ -38,7 +38,10 @@ namespace AshAndIron.Game
         readonly Dictionary<int,GameObject> views = new Dictionary<int,GameObject>();
         readonly Dictionary<string,Material> materials = new Dictionary<string,Material>();
         float accumulator;
-        bool paused = true;
+        bool pausedState=true;
+        bool paused{get=>pausedState;set{if(pausedState==value)return;pausedState=value;telemetry?.Marker(value?"PAUSE":"RESUME");}}
+        MeasurementTelemetry telemetry;
+        bool density;
         bool saveRecoveryRequired;
         int selected = -1;
         readonly FirstMatchGesture touchGesture=new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels), mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
@@ -60,14 +63,36 @@ namespace AshAndIron.Game
         {
             Application.targetFrameRate=30;
             Screen.orientation=ScreenOrientation.Portrait;
+            telemetry=MeasurementTelemetry.TryCreate(Application.persistentDataPath,out density);
+            telemetry?.Marker("LAUNCH");
+            telemetry?.Header(density?1:0);
+            telemetry?.Marker("LOAD_START");
             BuildWorld();
-            if (MatchSaveStore.HasAny(SavePath))
+            if(density)StartDensityFixture();
+            else if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice="Saved match ready. Tap Resume.";}
                 else {NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}
             }
             else NewMatch();
+            telemetry?.Marker("LOAD_END");
+            telemetry?.Marker("MATCH_READY");
         }
+
+        // AI-025: developer-only D20 dense passage entry. Never saves, never reads the player save.
+        void StartDensityFixture()
+        {
+            NewStateWithoutSaving();
+            FirstMatchDensityFixture.Populate(state);
+            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
+            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
+            gameCamera.transform.position=new Vector3(FirstMatchDensityFixture.CameraTargetX,28,FirstMatchDensityFixture.CameraTargetZ-CameraGroundForward);
+            paused=false;notice="D20 dense passage fixture.";
+        }
+
+        // AI-025: Web SendMessage target ("start", "end", "cycle").
+        public void MeasureCommand(string command){telemetry?.Command(command);}
+        void OnApplicationQuit(){telemetry?.Flush();}
 
         void BuildWorld()
         {
@@ -81,8 +106,11 @@ namespace AshAndIron.Game
 
         void NewMatch()
         {
+            if(density){telemetry?.Marker("LOAD_START");StartDensityFixture();telemetry?.Marker("LOAD_END");return;}
             if(saveRecoveryRequired&&!PreserveRecoveryFiles())return;
+            telemetry?.Marker("LOAD_START");
             NewStateWithoutSaving();paused=false;Save();
+            telemetry?.Marker("LOAD_END");
         }
 
         void NewStateWithoutSaving()
@@ -101,6 +129,7 @@ namespace AshAndIron.Game
 
         void Update()
         {
+            telemetry?.Frame(state?.tick??0);
             if(Input.touchCount>0)
             {
                 bool extra=Input.touchCount>1;
@@ -160,7 +189,7 @@ namespace AshAndIron.Game
 
         void Reject(string message,int x,int y,bool world)
         {
-            notice=message;rejectSeq++;
+            notice=message;rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world)presentation?.ShowMarker(x,y,MarkerKind.Reject);
         }
@@ -186,7 +215,7 @@ namespace AshAndIron.Game
                 u.walking=WillWalkContinuously(u);
                 presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);
             }
-            orderSeq++;
+            orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
             Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
             Save();
         }
@@ -194,7 +223,8 @@ namespace AshAndIron.Game
         void Tick()
         {
             state.tick++;
-            if(state.tick%20==0) ThinkOrcs();
+            if(density){if(state.tick%20==0)FirstMatchDensityFixture.Drive(state);}
+            else if(state.tick%20==0) ThinkOrcs();
             foreach(var u in state.units)u.walking=false;
             foreach(var u in state.units.ToArray())
             {
@@ -212,6 +242,7 @@ namespace AshAndIron.Game
             state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
             FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             CheckResult();
+            telemetry?.AfterTick(state,gameCamera);
             if(state.tick%20==0||state.outcome.Length>0)Save();
         }
 
@@ -271,7 +302,7 @@ namespace AshAndIron.Game
                 var h=state.units.Find(e=>e.team==0&&e.kind=="Town Hall");if(h!=null){if(Distance(u,h)<=1)Strike(u,h);else {u.targetX=h.x;u.targetY=h.y;Walk(u);}}
             }
         }
-        void Strike(MatchUnit a,MatchUnit b){FirstMatchCombat.ApplyHit(a.kind,b.kind,ref b.hp);a.cooldown=FirstMatchCombat.StrikeCooldownTicks;if(b.hp<=0&&FirstMatchCombat.UsesPopulation(b.kind))state.used[b.team]=Math.Max(0,state.used[b.team]-1);}
+        void Strike(MatchUnit a,MatchUnit b){telemetry?.Strike(a.id,state.tick);FirstMatchCombat.ApplyHit(a.kind,b.kind,ref b.hp);a.cooldown=FirstMatchCombat.StrikeCooldownTicks;if(b.hp<=0&&FirstMatchCombat.UsesPopulation(b.kind))state.used[b.team]=Math.Max(0,state.used[b.team]-1);}
 
         void ThinkOrcs()
         {
@@ -292,7 +323,7 @@ namespace AshAndIron.Game
             var human=Find(1);var orc=Find(7);
             if(state.outcome.Length>0)return;
             state.outcome=FirstMatchCombat.ResolveOutcome(human!=null&&human.hp>0,orc!=null&&orc.hp>0);
-            if(state.outcome.Length>0){state.outcomeReason="headquarters";paused=true;notice=state.outcome+". Headquarters destroyed.";}
+            if(state.outcome.Length>0){state.outcomeReason="headquarters";paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
         }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>u.kind=="Peasant"||u.kind=="Peon";
@@ -317,7 +348,7 @@ namespace AshAndIron.Game
         static float Distance(MatchUnit a,MatchUnit b)=>Vector2.Distance(new Vector2(a.x,a.y),new Vector2(b.x,b.y));
         void Save()
         {
-            if(state==null||saveRecoveryRequired)return;
+            if(state==null||saveRecoveryRequired||density)return;
             try{MatchSaveStore.Save(SavePath,state);}
             catch(Exception e){notice="Save failed: "+e.Message;}
         }
@@ -338,7 +369,7 @@ namespace AshAndIron.Game
             if(MatchSaveStore.PreserveRecovery(SavePath)){saveRecoveryRequired=false;return true;}
             notice="Could not preserve invalid saves. They have not been replaced.";return false;
         }
-        void OnApplicationPause(bool value){if(value)Save();else if(!paused)accumulator=0;}
+        void OnApplicationPause(bool value){telemetry?.Marker(value?"BACKGROUND":"FOREGROUND");if(value)Save();else if(!paused)accumulator=0;}
 
         void RenderUnits()
         {

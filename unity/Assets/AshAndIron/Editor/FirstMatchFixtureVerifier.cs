@@ -22,7 +22,9 @@ public static class FirstMatchFixtureVerifier
         VerifyGestureTapAndPan();
         VerifyGestureRejectsAmbiguousInput();
         VerifyHudTargetSize();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1");
+        VerifyDensityFixture();
+        VerifyTelemetryFormat();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -352,6 +354,43 @@ public static class FirstMatchFixtureVerifier
     {
         foreach (var scale in new[] { .55f, .8f, .98f, 1f, 1.5f, 2.4f })
             True(AshAndIron.Game.FirstMatchGesture.ControlHeight(scale) * scale >= 47.99f, "frequent control >= 48 dp at scale " + scale);
+    }
+
+    private static void VerifyDensityFixture()
+    {
+        var a = new AshAndIron.Game.MatchState(); AshAndIron.Game.FirstMatchDensityFixture.Populate(a);
+        var b = new AshAndIron.Game.MatchState(); AshAndIron.Game.FirstMatchDensityFixture.Populate(b);
+        Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(b), "D20 start is deterministic");
+        int humans = 0, orcs = 0; var ids = new System.Collections.Generic.HashSet<int>();
+        foreach (var u in a.units)
+        {
+            True(ids.Add(u.id), "D20 unit ids are unique");
+            True(u.x >= 1 && u.x <= 34 && u.y >= 11 && u.y <= 14, "D20 units start inside the passage band");
+            if (u.kind == "Footman") { humans++; Equal(0, u.team, "D20 footman is Human"); }
+            if (u.kind == "Grunt") { orcs++; Equal(1, u.team, "D20 grunt is Orc"); }
+        }
+        Equal(20, humans, "D20 Human melee count"); Equal(20, orcs, "D20 Orc melee count");
+        Equal(52, a.nextId, "D20 next entity id");
+        Equal(2, a.units.FindAll(u => u.kind.EndsWith("Hall")).Count, "D20 keeps both headquarters out of the fight");
+        var first = a.units.Find(u => u.id == 12);
+        Equal("Attack", first.order, "D20 driver orders attack");
+        Equal(36, first.work, "D20 nearest enemy with lowest-id tie");
+        a.units.RemoveAll(u => u.id >= 12 && u.id < 17); a.units.Find(u => u.id == 40).hp = 0;
+        AshAndIron.Game.FirstMatchDensityFixture.Drive(a);
+        humans = 0; orcs = 0;
+        foreach (var u in a.units) { if (u.hp > 0 && u.kind == "Footman") humans++; if (u.hp > 0 && u.kind == "Grunt") orcs++; }
+        Equal(20, humans, "D20 tops Human side back up to 20"); Equal(20, orcs, "D20 tops Orc side back up to 20");
+        Equal(58, a.nextId, "D20 reinforcement ids continue from next id");
+    }
+
+    private static void VerifyTelemetryFormat()
+    {
+        Equal("AI025 M WINDOW_START mono_ns=5 boot_ns=-1 tick=100 how=auto", AshAndIron.Game.MeasurementTelemetry.FormatMarker("WINDOW_START", 5, -1, 100, "how=auto"), "marker line");
+        Equal("AI025 M PAUSE mono_ns=7 boot_ns=9 tick=3", AshAndIron.Game.MeasurementTelemetry.FormatMarker("PAUSE", 7, 9, 3), "marker line without extra");
+        Equal("AI025 C mono_ns=1 tick=20 alive_h=20 alive_o=19 visible=30 engaged=12", AshAndIron.Game.MeasurementTelemetry.FormatCounts(1, 20, 20, 19, 30, 12), "counts line");
+        False(AshAndIron.Game.MeasurementTelemetry.IsEngaged(-1, 50), "never struck is not engaged");
+        True(AshAndIron.Game.MeasurementTelemetry.IsEngaged(10, 30), "strike 20 ticks ago is engaged");
+        False(AshAndIron.Game.MeasurementTelemetry.IsEngaged(10, 31), "strike 21 ticks ago is not engaged");
     }
 
     private static FirstMatchEconomy GatheredMatch()

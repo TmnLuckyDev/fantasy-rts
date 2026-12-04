@@ -1,0 +1,27 @@
+AI025 H format=1 unity=6000.6.5f1 platform=hand-fixture scene=D20 auto_window=0
+AI025 M LAUNCH mono_ns=0 boot_ns=-1 tick=0
+AI025 M LOAD_START mono_ns=100000000 boot_ns=-1 tick=0
+AI025 M LOAD_END mono_ns=400000000 boot_ns=-1 tick=0
+AI025 M MATCH_READY mono_ns=400000000 boot_ns=-1 tick=0
+AI025 F prev_ns=500000000 at_ns=900000000 tick=60 us=400000
+AI025 M WINDOW_START mono_ns=1000000000 boot_ns=-1 tick=100 how=manual
+AI025 F prev_ns=1000000000 at_ns=1760100000 tick=138 us=33300,33300,33300,33300,33300,33300,33300,33300,33300,33300,33400,33400,33400,33400,33400,36700,36700,36700,50000,100000
+AI025 C mono_ns=2000000000 tick=100 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=3000000000 tick=120 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=4000000000 tick=140 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=5000000000 tick=160 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=6000000000 tick=180 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=7000000000 tick=200 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=8000000000 tick=220 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=9000000000 tick=240 alive_h=20 alive_o=20 visible=25 engaged=12
+AI025 C mono_ns=10000000000 tick=260 alive_h=20 alive_o=20 visible=19 engaged=9
+AI025 C mono_ns=11000000000 tick=280 alive_h=20 alive_o=20 visible=19 engaged=9
+AI025 M WINDOW_END mono_ns=11000000000 boot_ns=-1 tick=300
+AI025 F prev_ns=11500000000 at_ns=11533300000 tick=310 us=33300
+AI025 M PAUSE mono_ns=12000000000 boot_ns=-1 tick=310
+AI025 M RESUME mono_ns=14000000000 boot_ns=-1 tick=310
+AI025 I mono_ns=3000000000 tick=120 kind=world accepted=1 order=Move unit=5
+AI025 I mono_ns=3100000000 tick=121 kind=world accepted=1 order=Move unit=5
+AI025 I mono_ns=3200000000 tick=122 kind=world accepted=1 order=Move unit=5
+AI025 I mono_ns=3300000000 tick=123 kind=world accepted=0 order=Move unit=5
+AI025 I mono_ns=3400000000 tick=124 kind=hud accepted=1 order=Move unit=5
