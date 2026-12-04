@@ -9,7 +9,9 @@
 | Game Marketing | [game_marketing](../../.codex/agents/game_marketing.toml) | GPT-5.6 Sol | Positioning, store drafts and creative briefs |
 | RTS Gameplay Expert | [game_rts_gameplay_expert](../../.codex/agents/game_rts_gameplay_expert.toml) | GPT-5.6 Sol | Economy, group control, pacing and combat readability |
 | Art Director | [game_art_director](../../.codex/agents/game_art_director.toml) | GPT-5.6 Sol | Original art direction and visual comparison at gameplay zoom |
-| Warcraft III Style Expert | [game_wc3_style_expert](../../.codex/agents/game_wc3_style_expert.toml) | GPT-5.6 Sol | Scores likeness to the Warcraft III readability style and flags anything copied too closely |
+| Ash & Iron Expert | [game_ash_and_iron_expert](../../.codex/agents/game_ash_and_iron_expert.toml) | GPT-6.0 Sol | Verifies existing Phaser features, player choices and Unity parity |
+| Mobile UI Expert | [game_mobile_ui_expert](../../.codex/agents/game_mobile_ui_expert.toml) | GPT-6.0 Sol | Improves the portrait HUD, touch controls and command feedback |
+| Warcraft III Expert | [game_wc3_style_expert](../../.codex/agents/game_wc3_style_expert.toml) | GPT-6.0 Sol | Uses Warcraft III as a reference for visual and tactical readability |
 
 ## Start or resume work
 
@@ -21,7 +23,7 @@ Search by immutable `AI-NNN` ID, for example `rg -n AI-004 docs/team`. Each assi
 
 ## Claude Code profiles
 
-The same roles exist as Claude Code subagents in [`.claude/agents/`](../../.claude/agents/): `game-architect`, `game-coder`, `game-playtester`, `game-reviewer`, `game-rts-gameplay-expert`, `game-art-director`, `game-marketing` and `game-wc3-style-expert`. Each profile sets its own model, effort and tools. The main Claude session acts as coordinator: it updates this backlog and the checkpoint index, and delegates by assignment ID, for example `Have game-coder pick up AI-004 / KA-02 from its latest checkpoint`. The brief should contain the ID, local status, relevant paths, existing evidence and the desired result. Each subagent writes its own report and returns a handoff with one exact next action.
+Claude Code keeps its profiles in [`.claude/agents/`](../../.claude/agents/). Each profile sets its own model, effort and tools. The main Claude session coordinates the backlog and checkpoint index and delegates by assignment ID. The brief includes the ID, local status, relevant paths, existing evidence and desired result. Each subagent writes its own report and returns a handoff with one exact next action.
 
 **Model choice.** `game-architect` runs on Opus at high effort. The other roles default to Sonnet at medium effort. The coordinator overrides a single launch to Opus when the assignment involves determinism or tick order, save-format migration, a cross-system refactor, a milestone or release-gate verdict, or a decision that several later assignments depend on. Routine fixtures, replays, captures, copy and bounded fixes stay on Sonnet. A Sonnet role that finds the work harder than briefed checkpoints and recommends escalation.
 

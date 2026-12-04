@@ -8,6 +8,7 @@ Use Warcraft III as a readability reference for painted materials and expressive
 
 - Start with [the team workflow](docs/team/README.md), [the backlog](docs/team/backlog.md) and [the checkpoint index](docs/team/checkpoint.md). Use the existing `AI-NNN` assignment ID or allocate the next unused one. Record the owner, dependencies and acceptance evidence.
 - The Architect sequences work. The RTS Gameplay Expert and Art Director set and verify their gates with the Architect and Playtester. The Coder implements scoped changes. The Playtester records reproducible evidence, the Reviewer verifies findings and Marketing prepares evidence-based briefs.
+- Use the Ash & Iron Expert to establish how the existing Phaser game works, the Mobile UI Expert to improve portrait HUD and touch interactions, and the Warcraft III Expert for visual and tactical readability references.
 - Delegate by assignment ID. The coordinator updates the shared backlog and checkpoint index. Each assignment owner writes its own task report or handoff. Preserve other agents' work in the shared checkout.
 - Use the model and reasoning settings in each role profile. Match the Architect's effort to the complexity of the decision.
 - Resume from the assignment ID, its latest checkpoint and the relevant files. Give agents a short task brief with fresh context, use focused reads and bounded tool output, and return a compact handoff with evidence and the exact next action.

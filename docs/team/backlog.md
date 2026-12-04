@@ -51,6 +51,90 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
 | [AI-047](#ai-047-measurement-analysis-hardening) | P1 | Harden telemetry log and analyzer (AI-025 review M-1, M-2, L-2) | Game Coder | Done | AI-025 |
+| [AI-048](#ai-048-idle-worker-shortcut) | P1 | Find and select idle workers with one tap | Game Coder | Backlog | AI-023, AI-033 |
+| [AI-049](#ai-049-readable-recruitment-queue) | P1 | Show what is training and what is queued | Game Coder | Backlog | KA-01, AI-033 |
+| [AI-050](#ai-050-first-match-without-coaching) | P1 | Observe new players in their first match | Game Playtester | Backlog | AI-027, AI-029, AI-033 |
+| [AI-051](#ai-051-contextual-first-match-help) | P1 | Help players recover at the first unclear step | Game Coder | Backlog | AI-050 |
+| [AI-052](#ai-052-two-viable-openings) | P1 | Make two opening plans worth choosing | Game Coder | Backlog | AI-027, AI-036 |
+| [AI-053](#ai-053-readable-melee-animation) | P1 | Make melee wind-up, contact and recovery readable | Game Coder | Backlog | AI-036, AI-042, AI-045 |
+| [AI-054](#ai-054-audio-cues-with-tactical-meaning) | P2 | Make important orders and alerts recognizable by sound | Game Coder | Backlog | AI-027, AI-045 |
+| [AI-055](#ai-055-first-match-fun-and-usability-gate) | P1 | Verify that a first match is understandable and worth replaying | Game Playtester | Backlog | AI-046, AI-051, AI-052, AI-053 |
+| [AI-056](#ai-056-base-and-front-shortcuts) | P1 | Jump between the base and threatened troops on touch | Game Coder | Backlog | AI-029, AI-030, AI-033 |
+| [AI-057](#ai-057-vanguard-in-unity-combat) | P1 | Give Vanguard a readable close-range decision | Game Coder | Backlog | AI-039, AI-053, AI-035 |
+| [AI-058](#ai-058-pathfinder-in-unity-combat) | P1 | Give Pathfinder a readable ranged decision | Game Coder | Backlog | AI-039, AI-045, AI-035 |
+| [AI-059](#ai-059-hero-orders-by-thumb) | P1 | Cast and cancel a hero ability reliably during a fight | Game Coder | Backlog | AI-028, AI-057, AI-058 |
+| [AI-060](#ai-060-a-second-map-with-route-choices) | P2 | Build one second skirmish map with a risky shortcut and an expansion | Game Coder | Backlog | AI-029, AI-052, KA-05 |
+| [AI-061](#ai-061-mixed-army-counterplay) | P2 | Make one mixed-army choice matter in actual combat | Game Coder | Backlog | AI-060, HE-08 |
+| [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
+| [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
+
+## Next assignments for Claude
+
+The cards AI-048–AI-055 are queued. Start an eligible card only after its dependencies are satisfied and the current checkpoint allows another assignment. AI-048 and AI-049 can follow the existing HUD work independently. AI-050 informs AI-051. AI-052 and AI-053 can advance separately while the first-match feedback is collected. Run AI-055 on one frozen build once the required changes are available. Keep one writer per shared runtime or art file.
+
+### AI-048 Idle worker shortcut
+
+**Owner** Game Coder with a Mobile UI Expert brief. First record the analogous action in Phaser. In the Unity portrait match, one tap selects and centers the next idle worker. With two idle workers and one gathering worker, the shortcut cycles only through the idle workers. A worker leaves the cycle when assigned work. A tap with no idle workers gives clear feedback and preserves the current selection and camera. Verify on the rendered HUD with touch.
+
+### AI-049 Readable recruitment queue
+
+**Owner** Game Coder. Compare the selected production building in Phaser and Unity. In the Unity portrait HUD, show the active recruit, its progress and how many recruits are waiting. Queue two Footmen, select away and return, then observe completion and cancel the remaining recruit in a second run. Display agrees with actual progress, queue count and cancellation. The card covers queue information within the existing HUD design.
+
+### AI-050 First match without coaching
+
+**Owner** Game Playtester. Ask at least three new players to play the same frozen portrait build without gameplay instructions. Give them only the goal of winning the match. Record whether they assign a worker, recruit, give a group order and find the enemy. Record the first point each player cannot resolve, time to recover and what they thought the game was asking them to do. Use a phone when available and record the input and device for each session. Hand the highest-impact shared difficulty to AI-051.
+
+### AI-051 Contextual first-match help
+
+**Owner** Game Coder with a Mobile UI Expert brief. Address the first recurring issue observed in AI-050 using one contextual cue in the normal match. It must clear when the player succeeds and remain out of the way during combat. Test with fresh players over the same opening, and report how many complete the target step without help and how many need a repeated cue. Experienced players can ignore it and continue immediately.
+
+### AI-052 Two viable openings
+
+**Owner** Game Coder with the Ash & Iron Expert's Phaser reference. Record an early-pressure opening and a scout-first opening in the existing game. Use the fixed Unity map and one repeatable Orc response to prototype both routes. Demonstrate that each trades a clear benefit for a cost, and that scouting can inform whether to press or retreat. Record first contact, resources committed and the player's next meaningful decision for both attempts. Keep the scope to the first offline match.
+
+### AI-053 Readable melee animation
+
+**Owner** Game Coder with Warcraft III and Art Director references. Use AI-040's visual targets and build an original wind-up, contact and recovery for one Human Footman and one Orc Grunt. In a short portrait fight, the playtester can identify the attacker, contact and whether the unit is free to move again. Compare fixed-camera clips against the same engagement before the change. Damage ticks, cooldowns and movement orders match the existing rules. Use the AI-024 device budget.
+
+### AI-054 Audio cues with tactical meaning
+
+**Owner** Game Coder. Implement this bounded portion of AR-04 using original sounds for order acknowledgement, recruit readiness and the first attack on the player's base. Capture the same small fight with audio off and on. Normal controls remain understandable with sound off, and each audible cue is identifiable amid combat. Repeated taps or hits should not drown out the base alert. Record peak concurrent audio voices and the tested device.
+
+### AI-055 First-match fun and usability gate
+
+**Owner** Game Playtester. On a single frozen build, repeat AI-050 with a fresh group on phones when available. Record unassisted progress, unintended orders, whether players can explain a tactical choice and whether they start an offered rematch. Save clips of selection and the first clash at normal zoom for review against the AI-046 visual gate. Report device, build, counts and recurring issues. Return a ranked set of evidence-backed follow-up cards for any gate that needs revision.
+
+### AI-056 Base and front shortcuts
+
+Implements ST-05. In the portrait match, send a group through the passage, pan back to the base, and let the group come under attack. Provide a clear alert and a one-tap jump to the threatened group, plus a one-tap route back to base. The camera jump preserves the selection and sends no order. The player can find the group and begin a retreat while the fight is active.
+
+### AI-057 Vanguard in Unity combat
+
+Implements HE-03. Reproduce Vanguard's behavior in Phaser and implement the approved AI-035 rules in Unity. In the same encounter, show a useful activation from a good position and a mistimed activation the opponent can escape or exploit. The playtester can identify the activation, who is affected, and when its effects end at normal portrait zoom. Verify the effect and cooldown in a deterministic fixture.
+
+### AI-058 Pathfinder in Unity combat
+
+Implements HE-04. Reproduce Pathfinder's ranged option in Phaser and apply the approved targeting rules, including the empty Arrow Storm case. In Unity, make placement and cast timing visible. Compare an early cast enemies can leave with a cast timed against their committed route. Show readable effects at gameplay zoom and verify targeting and outcome in a deterministic fixture.
+
+### AI-059 Hero orders by thumb
+
+Implements the portrait input portion of HE-06. In the middle of a group fight, select the hero, preview an ability target, cancel once and then cast successfully. The cancel consumes no cooldown and sends no move order. A successful cast acknowledges the intended area and commits once. After a reload, the ability controls reflect the saved match state. Record missed and accidental taps in the same repeatable sequence.
+
+### AI-060 A second map with route choices
+
+Implements TA-02. Use the existing Phaser maps as references for pacing and resource stakes. Build one original Unity skirmish map with a safer rally route, a faster exposed route and a contested expansion. In two played runs, show how scouting changes the choice of route or expansion. Verify that a group can traverse both routes and that the minimap makes the branching routes readable at normal portrait zoom.
+
+### AI-061 Mixed-army counterplay
+
+Implements a bounded part of TA-03. Use one unit role or upgrade already present in the Phaser rules. Play the same encounter with two similarly priced compositions and show a scenario where each has a reason to exist. The player can identify what to recruit, its cost and how to respond to the opposing choice. Keep the trial to one unit role or upgrade on the AI-060 map.
+
+### AI-062 Clear match ending and rematch
+
+From a normal Unity match, verify that victory, defeat and draw each make the outcome and its immediate cause clear. Offer one visible rematch action. Reloading a finished match restores the result. Starting a rematch clears the finished match and gives the default starting units, banks, camera and fog. In separate portrait trials, a new player can explain why the match ended and start again without coaching.
+
+### AI-063 Physical-phone stress acceptance
+
+Implements SL-06. Run the existing 32v32, 64v64 and 100v100 scenarios on the physical Pixel 3 from cold and after sustained play. Record active, visible and fighting counts, frame-time percentiles, spikes, simulation rate and touch-to-feedback latency during a pan, group order and hero cast. Compare against AI-024 and identify the first failing tier. Record the device, OS and build ID. Keep the card pending if the phone is unavailable.
 
 ## Task details
 
