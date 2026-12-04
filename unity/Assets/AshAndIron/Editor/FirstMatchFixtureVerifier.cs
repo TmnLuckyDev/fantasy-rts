@@ -47,6 +47,12 @@ public static class FirstMatchFixtureVerifier
         VerifyOrcGuardAndWave();
         VerifyOrcFogHold();
         VerifyOrcMilestones();
+        // AI-068: Orc home defense.
+        VerifyOrcHomeDefenseTrigger();
+        VerifyOrcHomeDefenseEnd();
+        VerifyOrcHomeDefenseFog();
+        VerifyOrcHomeDefenseSaveRestore();
+        VerifyOrcLoneFootmanRush();
         // AI-029: group orders, destination slots and the passage queue (ST-03).
         VerifyGroupPassageRuns();
         VerifyGroupRedirectAndRetreat();
@@ -58,7 +64,7 @@ public static class FirstMatchFixtureVerifier
         VerifySelectionNoClip();
         VerifyRayMissNotice();
         VerifyTerminalNoResume();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1085,6 +1091,125 @@ public static class FirstMatchFixtureVerifier
         True(raid >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than tick 1600"); Equal(1, guardAtRaid, "one home guard remains when the wave leaves");
         True(hq > raid, "the raid reaches and attacks the Human headquarters");
         Debug.Log("AI027_ORC_MILESTONES first_gold=" + firstDelivery[0] + " first_wood=" + firstDelivery[1] + " first_stone=" + firstDelivery[2] + " barracks_paid=" + paid + " war_barracks_ready=" + ready + " reinforcements_done=" + grunts2 + " first_raid=" + raid + " hq_attacked=" + hq + " end_tick=" + s.tick + " outcome=" + s.outcome);
+    }
+
+    // ---- AI-068: Orc home defense. Every case drives FirstMatchSimulation.Step with the real Orc think. ----
+    private static AshAndIron.Game.MatchState HomeArena(int intruderX, int intruderY, bool viewers = true, string kind = "Footman")
+    {
+        var s = OrcBase(); s.nextId = 100;
+        if (viewers) { Unit(s, 11, 1, "Grunt", 27, 12, "Guard"); Unit(s, 41, 1, "Grunt", 28, 11); }
+        else { Unit(s, 11, 1, "Grunt", 30, 8, "Guard"); Unit(s, 41, 1, "Grunt", 31, 8); }
+        if (intruderX >= 0) Unit(s, 60, 0, kind, intruderX, intruderY, "Stop");
+        return s;
+    }
+
+    private static string HomeTrace(AshAndIron.Game.MatchState s, int ticks)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < ticks; i++)
+        {
+            FirstMatchSimulation.Step(s);
+            foreach (var u in s.units) if (u.team == 1) sb.Append(u.id).Append(':').Append(u.order).Append(',').Append(u.x).Append(',').Append(u.y).Append(',').Append(u.work).Append(',').Append(u.hp).Append(';');
+        }
+        return sb.ToString();
+    }
+
+    private static void VerifyOrcHomeDefenseTrigger()
+    {
+        // Exactly 7.0 cells from the Great Hall (30,13): the reserve responds, the guard stays.
+        var s = HomeArena(23, 13); FirstMatchSimulation.Step(s);
+        var r = s.units.Find(u => u.id == 41);
+        Equal("Attack", r.order, "reserve answers an intruder at 7.0 cells"); Equal(60, r.work, "the response targets the intruder");
+        Equal("Guard", s.units.Find(u => u.id == 11).order, "the guard keeps its post");
+        // 7.07 cells (23,14): outside the radius.
+        var far = HomeArena(23, 14); FirstMatchSimulation.Step(far);
+        Equal("Idle", far.units.Find(u => u.id == 41).order, "no response at 7.07 cells");
+        // A Peasant is ignored.
+        var peasant = HomeArena(25, 13, true, "Peasant"); FirstMatchSimulation.Step(peasant);
+        Equal("Idle", peasant.units.Find(u => u.id == 41).order, "a Peasant does not trigger");
+        // Raid, Build and Gather orders do not respond; a Grunt already within 3 cells is skipped.
+        var o = HomeArena(25, 13); Unit(o, 43, 1, "Grunt", 28, 10, "Raid"); o.buildings.Add(new AshAndIron.Game.MatchUnit { id = 31, team = 1, kind = "War Barracks", x = 28, y = 8, hp = 110, order = "Building" }); Unit(o, 44, 1, "Peon", 28, 9, "Build").work = 31; Unit(o, 45, 1, "Peon", 29, 15, "Gather"); Unit(o, 46, 1, "Grunt", 27, 13);
+        FirstMatchSimulation.Step(o);
+        Equal("Raid", o.units.Find(u => u.id == 43).order, "a raider keeps its order"); Equal("Build", o.units.Find(u => u.id == 44).order, "a builder keeps its order");
+        Equal("Gather", o.units.Find(u => u.id == 45).order, "a gatherer keeps its order");
+        Equal("Idle", o.units.Find(u => u.id == 46).order, "a Grunt within 3 cells of the intruder is skipped");
+        Equal("Attack", o.units.Find(u => u.id == 41).order, "the other idle Grunt responds");
+        // Nearest to the Hall wins; ties go to the lower ID.
+        var n = HomeArena(24, 13); Unit(n, 61, 0, "Footman", 24, 13 + 1, "Stop"); Unit(n, 62, 0, "Footman", 25, 13, "Stop");
+        FirstMatchSimulation.Step(n);
+        Equal(62, n.units.Find(u => u.id == 41).work, "the intruder nearest the Hall is chosen");
+        var tie = HomeArena(-1, 0); Unit(tie, 63, 0, "Footman", 25, 14, "Stop"); Unit(tie, 62, 0, "Footman", 25, 12, "Stop");
+        FirstMatchSimulation.Step(tie);
+        Equal(62, tie.units.Find(u => u.id == 41).work, "ties go to the lower ID");
+        // The response fights: the Grunt reaches and hits the Footman.
+        for (int i = 0; i < 200 && s.units.Exists(u => u.id == 60 && u.hp > 0); i++) FirstMatchSimulation.Step(s);
+        True(s.units.Find(u => u.id == 60) == null || s.units.Find(u => u.id == 60).hp < 96, "the responder strikes the intruder");
+    }
+
+    private static void VerifyOrcHomeDefenseEnd()
+    {
+        // Target dies: the order ends and nothing re-triggers.
+        var d = HomeArena(23, 13); FirstMatchSimulation.Step(d); Equal("Attack", d.units.Find(u => u.id == 41).order, "response starts");
+        d.units.Find(u => u.id == 60).hp = 0;
+        for (int i = 0; i < 80; i++) FirstMatchSimulation.Step(d);
+        Equal("Idle", d.units.Find(u => u.id == 41).order, "the response ends when the target dies and does not re-trigger");
+        // Leash: the target passes 11 cells from the Hall while another Orc still sees it; the order ends at the think.
+        var l = HomeArena(23, 13); Unit(l, 8, 1, "Peon", 20, 13, "Stop"); FirstMatchSimulation.Step(l);
+        Equal("Attack", l.units.Find(u => u.id == 41).order, "leash case: response starts");
+        var f = l.units.Find(u => u.id == 60); f.x = 18; f.y = 13; Refog(l);
+        while (l.tick < 20) FirstMatchSimulation.Step(l, NoThink);
+        FirstMatchSimulation.Step(l);
+        Equal("Idle", l.units.Find(u => u.id == 41).order, "the response ends beyond 11 cells even while the target is seen");
+        for (int i = 0; i < 100; i++) FirstMatchSimulation.Step(l);
+        Equal("Idle", l.units.Find(u => u.id == 41).order, "no re-trigger loop outside 7 cells");
+        // Hidden: the Grunt walks to the last seen cell, stops, and never follows into fog.
+        var h = HomeArena(23, 13); FirstMatchSimulation.Step(h);
+        var g = h.units.Find(u => u.id == 60); g.x = 14; g.y = 13; Refog(h);
+        for (int i = 0; i < 300; i++) FirstMatchSimulation.Step(h);
+        var gr = h.units.Find(u => u.id == 41);
+        Equal("Idle", gr.order, "a hidden target ends the response"); True(gr.x >= 20, "the Grunt does not chase into fog");
+    }
+
+    private static void VerifyOrcHomeDefenseFog()
+    {
+        // An unseen Human unit at 8-10 cells (or at 7.0 with no Orc viewer in range) changes nothing: identical to absent.
+        foreach (var c in new[] { new[] { 22, 13, 1 }, new[] { 21, 13, 1 }, new[] { 20, 13, 1 }, new[] { 23, 13, 0 } })
+        {
+            var absent = HomeArena(-1, 0, c[2] == 1); var hidden = HomeArena(c[0], c[1], c[2] == 1);
+            False(FirstMatchSimulation.CanSee(hidden, hidden.units.Find(u => u.id == 7), hidden.units.Find(u => u.id == 60)), "intruder at " + c[0] + " is unseen");
+            Equal(HomeTrace(absent, 100), HomeTrace(hidden, 100), "hidden intruder at (" + c[0] + "," + c[1] + ") gives the Orc trace of an absent one");
+        }
+    }
+
+    private static void VerifyOrcHomeDefenseSaveRestore()
+    {
+        const int end = 200;
+        var straight = HomeArena(23, 13); while (straight.tick < end) FirstMatchSimulation.Step(straight);
+        string expected = JsonUtility.ToJson(straight);
+        string directory = Path.Combine(Path.GetTempPath(), "ai068-home-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 0, 1, 19, 20, 21, 60 })
+            {
+                var run = HomeArena(23, 13); while (run.tick < at) FirstMatchSimulation.Step(run);
+                string path = Path.Combine(directory, "home-" + at + ".json"); AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "home defense restore at tick " + at);
+                while (restored.tick < end) FirstMatchSimulation.Step(restored);
+                Equal(expected, JsonUtility.ToJson(restored), "save and restore at tick " + at + " equals the straight run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static void VerifyOrcLoneFootmanRush()
+    {
+        // One Footman at the Great Hall around tick 500 against guard plus reserves: it dies, the Hall stays healthy.
+        var s = FirstMatchSimulation.NewMatch(); while (s.tick < 500) FirstMatchSimulation.Step(s);
+        var f = FirstMatchSimulation.Add(s, s.nextId++, 0, "Footman", 25, 13, 96); Refog(s);
+        Equal("", FirstMatchSimulation.Issue(s, 0, f.id, "Attack", 0, 0, 7), "the lone Footman is ordered onto the Great Hall");
+        for (int i = 0; i < 1000 && f.hp > 0 && s.outcome.Length == 0; i++) FirstMatchSimulation.Step(s);
+        True(f.hp <= 0, "the lone Footman dies"); Equal("", s.outcome, "no outcome yet");
+        True(s.units.Find(u => u.id == 7).hp >= 1400, "the Orc HQ stays at 1400 HP or more");
     }
 
     // ---- AI-029: group orders through the central passage (ST-03). Every case drives FirstMatchSimulation.Step. ----

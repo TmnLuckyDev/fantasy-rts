@@ -404,11 +404,46 @@ namespace AshAndIron.Game.Rules
             // Home guard: keep exactly one; if it dies the lowest-ID Grunt outside the raid takes the post.
             if (!s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Guard"))
             { MatchUnit guard = null; foreach (var u in s.units) if (u.team == 1 && u.hp > 0 && u.kind == "Grunt" && u.order == "Idle" && (guard == null || u.id < guard.id)) guard = u; if (guard != null) guard.order = "Guard"; }
+            HomeDefense(s);
             // Wave: at or after tick 1600, once no raider lives, send the two lowest-ID reserves together.
             if (s.tick < RaidStartTick || s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Raid")) return;
             var reserves = s.units.FindAll(u => u.team == 1 && u.hp > 0 && u.kind == "Grunt" && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
             if (reserves.Count >= 2) { reserves[0].order = "Raid"; reserves[1].order = "Raid"; }
         }
+
+        // AI-068 (AI-065 C1, Phaser computer.ts:329-337): inside the Orc think, Idle Grunts answer the visible Human
+        // non-Peasant nearest the Great Hall within 7 cells. No new order, field or save state: the response is the
+        // ordinary Attack order, which already holds at the last seen cell when the target is hidden.
+        public const int HomeDefenseCells = 7, HomeLeashCells = 11, HomeSkipCells = 3;
+        static void HomeDefense(MatchState s)
+        {
+            var hall = s.units.Find(u => u.team == 1 && u.hp > 0 && u.kind == "Great Hall");
+            if (hall == null) return;
+            // A response ends when its target is farther than the leash from the Hall (dead or hidden ends in AttackTick).
+            foreach (var u in s.units)
+            {
+                if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Attack") continue;
+                var t = Find(s, u.work);
+                if (t == null || t.team != 0 || t.hp <= 0) continue;
+                if (CellDist2(t, hall) > HomeLeashCells * HomeLeashCells) { u.order = "Idle"; u.walking = false; }
+            }
+            MatchUnit intruder = null; int best = int.MaxValue;
+            foreach (var e in s.units)
+            {
+                if (e.team != 0 || e.hp <= 0 || IsWorker(e) || IsHeadquarters(e) || !CanSee(s, hall, e)) continue;
+                int d = CellDist2(e, hall);
+                if (d > HomeDefenseCells * HomeDefenseCells) continue;
+                if (d < best || (d == best && e.id < intruder.id)) { best = d; intruder = e; }
+            }
+            if (intruder == null) return;
+            foreach (var u in s.units)
+            {
+                if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Idle" || CellDist2(u, intruder) <= HomeSkipCells * HomeSkipCells) continue;
+                u.order = "Attack"; u.targetX = intruder.x; u.targetY = intruder.y; u.work = intruder.id;
+            }
+        }
+
+        static int CellDist2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
 
         public static bool WillWalk(MatchState s, MatchUnit u)
         {
