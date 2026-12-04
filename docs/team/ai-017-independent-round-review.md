@@ -426,3 +426,46 @@ KA-03 simulation rules are acceptable at `5747e83`. KA-03 is not complete until 
 ### Exact next action
 
 Game Coder adds a population-cap fixture (A27-01), tightens the builder assertion (A27-02), re-runs `RunOpeningEconomy` after the AI-033 rebase (expect 72+ keys, milestones unchanged). The Playtester then confirms the raid is visible in the next Runtime candidate.
+
+## 2026-12-04 AI-029 review (Game Reviewer): phase 1 group passage, commit `1b9871e`
+
+Scope: `1b9871e` (`Simulation/FirstMatchSimulation.cs`, `Editor/FirstMatchFixtureVerifier.cs`, `docs/team/ai-029-group-passage.md`) against ST-03, AI-024 §3, AI-009 and `src/server/match.ts`. Read-only; I did not run Unity.
+
+### Findings
+
+- **R17-A29-01 - Medium (evidence gap, deadlock claim untested):** `FirstMatchSimulation.cs:246-252` (`Queues`, `PassageHeld`) and fixture `FirstMatchFixtureVerifier.cs:1155-1180`. "Head-on deadlock impossible, last unit always arrives" rests on the 20-tick bound, but only run 1 ever holds (9 held ticks); runs 2 (east to west) and 3 have `queue_holds=0`, and no fixture sends two groups head-on, so the `PassageWaitTicks` release path is never reached. Scenario: two groups crossing opposite ways with both lanes occupied; correctness relies on reasoning only (by reading it is sound: each hold is at most 20 ticks and `Queues` goes false at `Pace+20`). Follow-up: add a head-on fixture (two Move groups, opposite ends) asserting a hold of exactly 20 ticks is reached and both finish.
+- **R17-A29-02 - Medium (claim "single-unit Move unchanged" is only true without friendly movers in the passage):** `Queues(u)` applies to every `Move`, including a single Move and Orc Moves. Two single Moves, or one single Move plus a group, through lanes 17..18 x 11..14 now hold up to 20 ticks, unlike AI-009 line 47 (friendly units passable). Orc AI issues no `Move` (grep), so `orc_milestones=2794` is unaffected, and the Human single-Move fixtures have no second mover, so none would catch it. Not a defect if accepted: record it as a deliberate deviation in AI-009/AI-017 and add a fixture (two single Moves through the passage) so the behaviour is pinned.
+- **R17-A29-03 - Low (replace semantics partly untested):** `IssueGroup` (`:76-93`) overwrites Gather, Attack, Stop, Build, Raid with Move and sets `work = 0`. The fixtures only replace a `Move` (redirect and retreat). Reading shows it is correct (same as single `Move`: `order/targetX/targetY/work`, cargo kept), but a Build or Gather source order is not asserted. A Peasant with a Build order whose foundation is unpaid or paid is left with an orphan site (same as the single Move; check parity with Phaser `cancel`). Follow-up: one fixture with a Gather, an Attack and a Build unit in the group.
+- **R17-A29-04 - Low (stale wait on non-group orders):** `Walk` now lets `movement` exceed `Pace`. `IssueGroup` clears it (`:92`), but a single `Stop`, `Gather` or `Move` given to a held unit leaves `movement` at up to `Pace+19`, so its next stride fires on the next tick instead of after a full `Pace` (never slower, at most one early step). Deterministic and saved in the existing `movement` field, so it is not a save problem. Low: note it or clamp in `Issue`.
+- **R17-A29-05 - Low (fixture strength):** `Equal(end, arrived[last], ...)` in `group_last_unit` is nearly tautological (`GroupUntilIdle` returns when all are idle). It does prove the order ends, but not that the last unit is the slowest by path. Mutating slot assignment to "nearest unit takes farthest slot" would still pass; no ordering assertion exists for the slot tie-break rules (path, squared distance, y, x). Follow-up: assert one exact slot list for run 1.
+- **R17-A29-06 - Low (design note):** slots allow up to 4 path steps, so a destination at x=16 or x=19 can split the group across the ridge through the passage (distance is path, not Euclidean). Within ST-03 ("<= 4 path steps"), but a Phase 2 playtest tap near the ridge should be watched. Also slots inside lanes 17..18 are legal; arrived Idle units there do not block the queue (`PassageHeld` ignores non-Move).
+
+No Blocker or High findings.
+
+### Checked and found sound
+
+- **Validation:** `IssueGroup` validates every id before any mutation, so every rejection returns with state unchanged (fixture compares JSON). Duplicate is checked before actor; terminal outcome first. `no_room` and `no_headquarters` have no fixture (declared).
+- **End cells:** deterministic (total key `d,sq,y,x`; unit order by path then id, comparer is total so the unstable `List.Sort` is safe; key packing is safe for a 36x26 map). Slots <= 4 path steps by construction.
+- **Fog:** `SlotFree` (`:112-126`) skips a hostile building or unit only when `team != 0 || visibility == 2`; a hidden hostile changes nothing. The fixture proves it (a hidden Grunt on the destination leaves all six slots identical; a visible Grunt is avoided). Mutation by reasoning: forcing `seen = true` flips the hidden-Grunt slot list and fails `group_fog_slots`. Caveat: no fixture for a hidden hostile structure.
+- **Queue:** only friendly walking Moves count, an arrived unit never blocks, `NextStep` returns the same cell when no lane makes progress, hold bounded by `Pace+20`, so no deadlock. `NextCell` previews the own cell; the Runtime progress is `Clamp01` so a held unit renders at full progress on its own cell (no overshoot).
+- **Tick order / determinism:** `Step` untouched; the only `Walk` edits move `movement = 0` into each exit, equivalent to before when `Queues` is false. Integer only, no new field or order string, so old saves load unchanged; a held unit round-trips through the existing `movement`. `group_save_restore` covers ticks mid-1, mid, mid+1, mid+5.
+- **Fixture to feature:** all 10 drive `Step`. Mutations by reasoning: no slots (all to target) fails distinct/no-stack; no replace fails redirect/retreat; no whole-list rejection fails `group_reject_whole`; queue off is shown failing in `ai029-mutation-queue.log`.
+- **Phaser:** `src/server/match.ts` uses `formationSlots`/`fitFormationSlot` for formation orders. Unity group slots are intentionally simpler and ST-03 does not require parity. No shared code changed, so `npm run check` is not required.
+
+### Verified (artifacts, not re-run)
+
+- `.tmp/ai029-unity-20261204/unity/Logs/ai029-fixtures-c2a57fa.log`: one `AI004_OPENING_FIXTURES_SUCCEEDED` line with 82 `=1` keys (including the 10 `group_*` keys), 0 matches for `Fixture failed`/`error CS`, ends `Exiting batchmode successfully now!` with return code 0. `AI027_ORC_MILESTONES` unchanged per the report.
+- `ai029-mutation-queue.log`: fails with `Fixture failed: group run 1 no two walking units share passage cell 17,13 at tick 45`, return code 1, as claimed. Only the queue mutation was run; the others are by reasoning.
+- `git diff --check 1b9871e~1 1b9871e`: clean.
+
+### Not verified
+
+- I did not run Unity or any mutation. The log is from commit `c2a57fa` (the rebased source of `1b9871e`); I did not diff the two trees. No Runtime, touch, Web or Pixel 3 evidence (phase 2). Phase 2 plan (select group, `IssueGroup` at the ground tap `FirstMatchRuntime.cs:179`, RETREAT HUD button, `Reject(...)` for blocked, log `AI029_GROUP_ORDER`) is sound. Add: the RETREAT and multi-select controls must be >= 48 dp and not colour-only (G-04), a gesture fixture must show pan/pinch create zero group orders, and the played evidence must include the redirect mid-passage.
+
+### Verdict and release impact
+
+Phase 1 simulation is acceptable: ST-03 rules, fog safety, save compatibility and tick order hold. ST-03 is not complete until phase 2 shows six units through the passage three times in the Runtime plus one redirect. No effect on the frozen candidate.
+
+### Exact next action
+
+Game Coder, in phase 2 or a small follow-up: add a head-on passage fixture (A29-01) and a two-single-Move fixture or record the deviation (A29-02), then wire the Runtime hook after AI-033 releases `Runtime/`.

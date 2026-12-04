@@ -698,3 +698,13 @@ Still open:
 - A replay on 4182 and an Art Director recheck.
 - The WebGL template crops the wordmark at 420×740 (AI-026 item 6).
 - Real safe-area insets only show in an Android build.
+
+**AI-029 phase 1 review: accepted**, with no Blocker or High findings. These follow-ups were added to phase 2:
+- **A29-01:** a head-on passage fixture.
+- **A29-02:** record and pin the deviation that two single Moves now also queue.
+- **A29-04:** reset `movement` when a held unit gets a new order.
+- **A29-05:** pin the slot tie-break.
+- **48 dp controls:** multi-select and RETREAT must be at least 48 dp and must not rely on colour alone.
+- **Gesture fixture:** pan and pinch must give zero group orders.
+
+ST-03 is complete only after the Runtime shows 6 units through the passage 3 times, plus a redirect.
