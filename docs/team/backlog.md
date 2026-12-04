@@ -37,7 +37,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
-| [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | In Progress | AI-026 |
+| [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | Done | AI-026 |
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | In Progress | AI-032 |
 | [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown and invalid move targets (AI-017 R17-U01..U03, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 decisions for U05/U06 |
 
@@ -249,3 +249,7 @@ The Reviewer's source review of `aa17430..d264ea7` confirmed the KA-02 numbers, 
 ### AI-036 KA-02 rule fixes
 
 Launch on Opus. Fix R17-U01 (blocked ridge steps snap to the passage row, so units stall at (16,11) or jump six cells; route through the passage one cell per step and replace the stuck-result fixture with an arrival check), R17-U02 (Guard and Raid Grunts strike from 3.1 tiles; apply the AI-009 reach), R17-U03 (cooldown pauses during a chase; follow the Phaser absolute next-strike rule) and R17-U09 (reject rock and resource cells as Move destinations). Add U05/U06 and the hidden-HQ tap rule if AI-035 schedules them, and the stacked-spawn selection finding. Each fix gets a fixture that drives the runtime tick, not only the rule helpers. Then the Playtester replays HQ victory on the frozen candidate.
+
+### AI-034 result
+
+`630ecc4` gives the Orc worker a jaw, tusks and mattock, the Orc Vanguard a horn crest, spiked pauldrons and slab shield, and the Orc Pathfinder a low hood and recurved bow in `src/client/sprites.ts`. Human art is unchanged. The export now holds 31 textures including both heroes for both factions. `npm run check`, `npm test` 160/160, `npm run build` and `tests/races.spec.ts` passed. Unity has not imported the eight new `.meta` files yet, and Runtime does not use the hero textures yet. The Orc Vanguard is about 1.7× the Grunt area against a 1.4× guide. Art Director G1–G3 recheck is dispatched. [Report](ai-034-orc-silhouettes.md)
