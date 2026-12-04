@@ -40,7 +40,13 @@ public static class FirstMatchFixtureVerifier
         VerifyFarmArmorAndCapacity();
         VerifyBuildingDestruction();
         VerifyD20DriveTick();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1");
+        // AI-027: Orc economy, home guard, first wave and Orc-side fog.
+        VerifyOrcBuilderReplacement();
+        VerifyOrcSiteRetry();
+        VerifyOrcGuardAndWave();
+        VerifyOrcFogHold();
+        VerifyOrcMilestones();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -818,6 +824,146 @@ public static class FirstMatchFixtureVerifier
         Equal(20, s.units.FindAll(u => u.kind == "Footman").Count, "the top-up is in the state at tick 21");
         while (s.tick < 41) FirstMatchSimulation.Step(s, drive);
         Equal("0,20,40", string.Join(",", calls), "driver runs at state ticks 0, 20 and 40");
+    }
+
+    // AI-027 -----------------------------------------------------------------------------------------------------
+    private static AshAndIron.Game.MatchState OrcBase(int barracksX = 26)
+    {
+        var s = Arena(); s.bank = new[] { 0, 0, 0, 0, 0, 0 };
+        s.buildings.Add(new AshAndIron.Game.MatchUnit { id = 30, team = 1, kind = "War Barracks", x = barracksX, y = 9, hp = 550, order = "Ready" });
+        return s;
+    }
+
+    private static void VerifyOrcBuilderReplacement()
+    {
+        // Builder #10 dies after the foundation starts: the lowest-ID survivor (#8) finishes the paid War Barracks.
+        var s = FirstMatchSimulation.NewMatch(); s.bank[4] = 90; s.bank[5] = 45;
+        FirstMatchSimulation.Step(s);
+        var site = s.buildings.Find(b => b.team == 1);
+        True(site != null && site.order == "Building", "Orc starts the War Barracks at tick 0");
+        Equal(0, s.bank[4] + s.bank[5] - 0 , "the Orc paid 90 wood and 45 stone"); Equal(10, FirstMatchSimulation.Find(s, 10).id, "builder #10 present");
+        Equal("Build", FirstMatchSimulation.Find(s, 10).order, "#10 builds");
+        FirstMatchSimulation.Find(s, 10).hp = 0;
+        for (int i = 0; i < 400 && site.order != "Ready"; i++) FirstMatchSimulation.Step(s);
+        Equal("Ready", site.order, "a surviving worker finishes the War Barracks");
+        Equal(8, s.units.Find(u => u.team == 1 && u.order == "Gather" && u.id == 8).id, "the replacement builder returns to its own work");
+    }
+
+    private static void VerifyOrcSiteRetry()
+    {
+        var s = FirstMatchSimulation.NewMatch(); s.bank[4] = 90; s.bank[5] = 45;
+        var blocker = FirstMatchSimulation.Add(s, 60, 0, "Footman", 26, 9, 96); blocker.order = "Stop"; Refog(s);
+        FirstMatchSimulation.Step(s);
+        True(s.buildings.Count == 0 && s.bank[4] == 90 && s.bank[5] == 45, "a blocked site is not paid for");
+        while (s.tick < 20) FirstMatchSimulation.Step(s);
+        True(s.buildings.Count == 0, "still blocked at tick 20");
+        s.units.Remove(blocker);
+        FirstMatchSimulation.Step(s); // tick 20 think
+        True(s.buildings.Count == 1 && s.bank[4] == 0 && s.bank[5] == 0, "the build retries at the next think and pays once");
+    }
+
+    private static void VerifyOrcGuardAndWave()
+    {
+        var s = OrcBase(); var g = Unit(s, 11, 1, "Grunt", 27, 12); Unit(s, 41, 1, "Grunt", 27, 11); Unit(s, 42, 1, "Grunt", 28, 11);
+        s.tick = 1580;
+        FirstMatchSimulation.Step(s); // think at 1580 keeps one guard
+        Equal("Guard", g.order, "#11 is the first guard");
+        Equal(0, s.units.FindAll(u => u.order == "Raid").Count, "no raider before tick 1600");
+        while (s.tick < 1600) FirstMatchSimulation.Step(s);
+        Equal(0, s.units.FindAll(u => u.order == "Raid").Count, "still no raider at tick 1600 before the think runs");
+        FirstMatchSimulation.Step(s); // think at 1600
+        Equal("Raid,Raid", string.Join(",", s.units.FindAll(u => u.team == 1 && u.kind == "Grunt" && u.id != 11).ConvertAll(u => u.order)), "the two reserves leave together");
+        Equal("Guard", g.order, "the guard stays home");
+
+        // Guard lost: the lowest-ID Grunt outside the raid takes the post; new Grunts wait as a pair for the next wave.
+        var t = OrcBase(); Unit(t, 41, 1, "Grunt", 27, 11, "Raid"); Unit(t, 42, 1, "Grunt", 28, 11, "Raid"); Unit(t, 43, 1, "Grunt", 27, 10); Unit(t, 44, 1, "Grunt", 28, 10); Unit(t, 45, 1, "Grunt", 29, 10);
+        t.tick = 1600; FirstMatchSimulation.Step(t);
+        Equal("Guard", t.units.Find(u => u.id == 43).order, "lowest-ID Grunt outside the raid becomes the guard");
+        Equal("Idle,Idle", t.units.Find(u => u.id == 44).order + "," + t.units.Find(u => u.id == 45).order, "no new wave while a raider lives");
+        t.units.Find(u => u.id == 41).hp = 0; t.units.Find(u => u.id == 42).hp = 0;
+        while (t.tick % 20 != 0) FirstMatchSimulation.Step(t, NoThink);
+        FirstMatchSimulation.Step(t); // think after both raiders died
+        Equal("Raid,Raid", t.units.Find(u => u.id == 44).order + "," + t.units.Find(u => u.id == 45).order, "the next wave leaves when two reserves are ready");
+
+        var one = OrcBase(); Unit(one, 43, 1, "Grunt", 27, 10, "Guard"); Unit(one, 44, 1, "Grunt", 28, 10);
+        one.tick = 1600; FirstMatchSimulation.Step(one);
+        Equal("Idle", one.units.Find(u => u.id == 44).order, "a single reserve is not sent");
+
+        // Save and restore around the first wave equals the uninterrupted run.
+        var straight = FirstMatchSimulation.NewMatch(); while (straight.tick < 1720) FirstMatchSimulation.Step(straight);
+        string expected = JsonUtility.ToJson(straight);
+        string directory = Path.Combine(Path.GetTempPath(), "ai027-wave-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1599, 1600, 1601 })
+            {
+                var run = FirstMatchSimulation.NewMatch(); while (run.tick < at) FirstMatchSimulation.Step(run);
+                string path = Path.Combine(directory, "save-" + at + ".json"); AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "restore at tick " + at);
+                while (restored.tick < 1720) FirstMatchSimulation.Step(restored);
+                Equal(expected, JsonUtility.ToJson(restored), "save and restore at tick " + at + " equals the uninterrupted wave");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static void VerifyOrcFogHold()
+    {
+        // Orc sight is radius-based from live Orc entities; a target outside it cannot be chosen.
+        var v = Arena(); var grunt = Unit(v, 40, 1, "Grunt", 20, 13); var near = Unit(v, 41, 0, "Footman", 20, 18); var far = Unit(v, 42, 0, "Footman", 20, 19);
+        True(FirstMatchSimulation.CanSee(v, grunt, near), "an Orc sees a target five cells away");
+        False(FirstMatchSimulation.CanSee(v, grunt, far), "an Orc does not see a target six cells away");
+
+        // The same raider with a hidden Human unit at two different cells behaves identically (no leak).
+        string[] traces = new string[2]; int[] ys = { 20, 22 };
+        for (int k = 0; k < 2; k++)
+        {
+            var s = Arena(); var r = Unit(s, 40, 1, "Grunt", 24, 13, "Raid"); Unit(s, 41, 0, "Footman", 20, ys[k]);
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < 120; i++) { FirstMatchSimulation.Step(s, NoThink); sb.Append(r.x).Append(',').Append(r.y).Append(',').Append(r.work).Append(',').Append(r.hp).Append(';'); }
+            traces[k] = sb.ToString();
+        }
+        Equal(traces[0], traces[1], "a hidden Human unit at another cell changes nothing for the raider");
+
+        // Last waypoint reached with the HQ out of sight: hold. HQ moved to another hidden cell: same trace.
+        string[] hold = new string[2]; int[] hx = { 5, 3 };
+        for (int k = 0; k < 2; k++)
+        {
+            var s = Arena(); s.units.Find(u => u.id == 1).x = hx[k]; Refog(s); var r = Unit(s, 40, 1, "Grunt", 14, 13, "Raid"); r.work = 4;
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < 80; i++) { FirstMatchSimulation.Step(s, NoThink); sb.Append(r.x).Append(',').Append(r.y).Append(';'); }
+            Equal("14,13;", sb.ToString().Substring(0, 6), "a raider with no visible target holds"); hold[k] = sb.ToString();
+            Equal(1500, s.units.Find(u => u.id == 1).hp, "hidden HQ is untouched");
+        }
+        Equal(hold[0], hold[1], "the hold does not depend on the hidden HQ position");
+
+        // HQ in sight at the last waypoint: the raider attacks it.
+        var h = Arena(); var q = Unit(h, 40, 1, "Grunt", 9, 13, "Raid"); q.work = 4;
+        for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(h, NoThink);
+        True(h.units.Find(u => u.id == 1).hp < 1500, "a raider that sees the Human HQ attacks it");
+    }
+
+    private static void VerifyOrcMilestones()
+    {
+        var s = FirstMatchSimulation.NewMatch(); int[] firstDelivery = { -1, -1, -1 }; int paid = -1, ready = -1, grunts2 = -1, raid = -1, hq = -1, guardAtRaid = 0;
+        int[] prev = (int[])s.bank.Clone();
+        while (s.tick < 3000 && s.outcome.Length == 0)
+        {
+            FirstMatchSimulation.Step(s);
+            for (int r = 0; r < 3; r++) if (firstDelivery[r] < 0 && s.bank[3 + r] > prev[3 + r]) firstDelivery[r] = s.tick;
+            if (paid < 0 && s.buildings.Exists(b => b.team == 1)) paid = s.tick;
+            if (ready < 0 && s.buildings.Exists(b => b.team == 1 && b.order == "Ready")) ready = s.tick;
+            if (grunts2 < 0 && s.units.FindAll(u => u.team == 1 && u.kind == "Grunt").Count >= 3) grunts2 = s.tick;
+            if (raid < 0 && s.units.Exists(u => u.order == "Raid")) { raid = s.tick; guardAtRaid = s.units.FindAll(u => u.team == 1 && u.order == "Guard").Count; }
+            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < 1500)) hq = s.tick;
+            prev = (int[])s.bank.Clone();
+        }
+        True(firstDelivery[0] > 0 && firstDelivery[1] > 0 && firstDelivery[2] > 0, "the Orc delivers gold, wood and stone");
+        True(paid > 0 && ready > paid, "the War Barracks is paid for and completes");
+        True(grunts2 > ready && grunts2 < raid, "two reinforcements are trained before the raid");
+        True(raid >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than tick 1600"); Equal(1, guardAtRaid, "one home guard remains when the wave leaves");
+        True(hq > raid, "the raid reaches and attacks the Human headquarters");
+        Debug.Log("AI027_ORC_MILESTONES first_gold=" + firstDelivery[0] + " first_wood=" + firstDelivery[1] + " first_stone=" + firstDelivery[2] + " barracks_paid=" + paid + " war_barracks_ready=" + ready + " reinforcements_done=" + grunts2 + " first_raid=" + raid + " hq_attacked=" + hq + " end_tick=" + s.tick + " outcome=" + s.outcome);
     }
 
     private static FirstMatchEconomy GatheredMatch()

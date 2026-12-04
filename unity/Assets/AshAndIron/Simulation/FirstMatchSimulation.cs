@@ -204,7 +204,7 @@ namespace AshAndIron.Game.Rules
             s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && (team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2));
 
         static MatchUnit VisibleAttackTarget(MatchState s, MatchUnit u)
-        { var t = Find(s, u.work); return FirstMatchVisibility.CanTarget(u, t, s.humanVisibility) ? t : null; }
+        { var t = Find(s, u.work); return CanSee(s, u, t) ? t : null; }
 
         // R17-U06c: chase while visible; if hidden, walk to the last seen cell (targetX/Y) and stop there unless the
         // target is seen again first. Strikes in passing during that walk.
@@ -214,7 +214,7 @@ namespace AshAndIron.Game.Rules
         static void AttackTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
             var target = Find(s, u.work);
-            if (FirstMatchVisibility.CanTarget(u, target, s.humanVisibility))
+            if (CanSee(s, u, target))
             {
                 u.targetX = target.x; u.targetY = target.y;
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y))
@@ -231,11 +231,11 @@ namespace AshAndIron.Game.Rules
             MatchUnit target = null; int best = RaidAcquireCells * RaidAcquireCells + 1;
             foreach (var e in s.units)
             {
-                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || !FirstMatchVisibility.CanTarget(u, e, s.humanVisibility)) continue;
+                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || !CanSee(s, u, e)) continue;
                 int d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
                 if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
             }
-            if (target == null && u.work >= 4) target = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e));
+            if (target == null && u.work >= 4) { var hq = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e)); if (CanSee(s, u, hq)) target = hq; } // AI-027: attack the HQ only when the Orcs see it; otherwise hold
             return target;
         }
 
@@ -266,7 +266,7 @@ namespace AshAndIron.Game.Rules
             foreach (var e in list)
             {
                 if (e.team == u.team || e.hp <= 0 || !FirstMatchCombat.InReach(u.kind, u.x, u.y, e.kind, e.x, e.y)) continue;
-                if (!FirstMatchVisibility.CanTarget(u, e, s.humanVisibility)) continue;
+                if (!CanSee(s, u, e)) continue;
                 double d = FirstMatchCombat.Separation(u.x, u.y, e.kind, e.x, e.y);
                 if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
             }
@@ -280,18 +280,39 @@ namespace AshAndIron.Game.Rules
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
         }
 
+        // AI-027: Human targets are filtered by the persisted Human fog; an Orc sees a target only while it is inside the
+        // vision radius of a live Orc unit or building this step. That is a pure function of the state, so Orc fog adds
+        // nothing to MatchState and the save format is unchanged.
+        public static bool CanSee(MatchState s, MatchUnit attacker, MatchUnit target)
+        {
+            if (attacker == null || target == null || attacker.team == target.team || target.hp <= 0) return false;
+            return attacker.team == 0 ? FirstMatchVisibility.CanTarget(attacker, target, s.humanVisibility) : FirstMatchVisibility.Sees(attacker.team, target, attacker, s.units, s.buildings);
+        }
+
+        // AI-009 Orc brain (R17-A36-04: runs at state ticks 0, 20, ... before the tick advances). Roles live in the
+        // persisted unit orders (Build, Gather, Guard, Raid), so no AI field is stored.
         public static void ThinkOrcs(MatchState s)
         {
             foreach (var id in new[] { 8, 9, 10 }) { var u = Find(s, id); if (u == null || u.order != "Idle") continue; u.order = "Gather"; u.resource = id == 8 ? 0 : id == 9 ? 1 : 2; u.targetY = 1; }
             var barr = s.buildings.Find(b => b.team == 1);
-            if (barr == null && s.bank[4] >= 90 && s.bank[5] >= 45) { s.bank[4] -= 90; s.bank[5] -= 45; barr = new MatchUnit { id = s.nextId++, team = 1, kind = "War Barracks", x = 26, y = 9, hp = 110, order = "Building" }; s.buildings.Add(barr); var builder = Find(s, 10); if (builder != null) { builder.order = "Build"; builder.work = barr.id; } }
-            int gruntCount = 0; foreach (var unit in s.units) if (unit.team == 1 && unit.kind == "Grunt") gruntCount++;
-            if (barr != null && barr.order == "Ready" && gruntCount + s.reserved[1] < 3 && s.bank[3] >= 75) { s.bank[3] -= 75; s.reserved[1]++; barr.queued++; }
-            if (barr != null && barr.order == "Ready")
+            // AI-027: a blocked site is retried at the next think without paying.
+            if (barr == null && s.bank[4] >= 90 && s.bank[5] >= 45 && !Occupied(s, 26, 9)) { s.bank[4] -= 90; s.bank[5] -= 45; barr = new MatchUnit { id = s.nextId++, team = 1, kind = "War Barracks", x = 26, y = 9, hp = 110, order = "Building" }; s.buildings.Add(barr); }
+            if (barr != null && barr.order == "Building" && !s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Build" && u.work == barr.id))
             {
-                var guard = Find(s, 11); if (guard != null && guard.order == "Idle") guard.order = "Guard";
-                if (s.tick >= RaidStartTick) foreach (var raider in s.units) if (raider.team == 1 && raider.kind == "Grunt" && raider.id != 11 && raider.order == "Idle") raider.order = "Raid";
+                // #10 builds; if it is gone, the lowest-ID surviving worker takes over (also after a builder loss).
+                var builder = Find(s, 10); if (builder == null) foreach (var w in s.units) if (w.team == 1 && w.hp > 0 && IsWorker(w) && (builder == null || w.id < builder.id)) builder = w;
+                if (builder != null) { builder.order = "Build"; builder.work = barr.id; }
             }
+            int gruntCount = 0; foreach (var unit in s.units) if (unit.team == 1 && unit.kind == "Grunt") gruntCount++;
+            if (barr != null && barr.order == "Ready" && gruntCount + s.reserved[1] < 3 && s.bank[3] >= 75 && s.used[1] + s.reserved[1] + 1 <= PopulationLimit(s, 1)) { s.bank[3] -= 75; s.reserved[1]++; barr.queued++; }
+            if (barr == null || barr.order != "Ready") return;
+            // Home guard: keep exactly one; if it dies the lowest-ID Grunt outside the raid takes the post.
+            if (!s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Guard"))
+            { MatchUnit guard = null; foreach (var u in s.units) if (u.team == 1 && u.hp > 0 && u.kind == "Grunt" && u.order == "Idle" && (guard == null || u.id < guard.id)) guard = u; if (guard != null) guard.order = "Guard"; }
+            // Wave: at or after tick 1600, once no raider lives, send the two lowest-ID reserves together.
+            if (s.tick < RaidStartTick || s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Raid")) return;
+            var reserves = s.units.FindAll(u => u.team == 1 && u.hp > 0 && u.kind == "Grunt" && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
+            if (reserves.Count >= 2) { reserves[0].order = "Raid"; reserves[1].order = "Raid"; }
         }
 
         public static bool WillWalk(MatchState s, MatchUnit u)
@@ -300,7 +321,7 @@ namespace AshAndIron.Game.Rules
             if (u.order == "Attack")
             {
                 var target = Find(s, u.work);
-                if (!FirstMatchVisibility.CanTarget(u, target, s.humanVisibility)) return u.x != u.targetX || u.y != u.targetY;
+                if (!CanSee(s, u, target)) return u.x != u.targetX || u.y != u.targetY;
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) return false;
                 var next = NextCell(s, u); return next.x != u.x || next.y != u.y;
             }
