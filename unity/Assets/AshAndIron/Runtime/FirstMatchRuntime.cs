@@ -653,7 +653,7 @@ namespace AshAndIron.Game
             GUI.DrawTexture(dot,unit.team==0?humanDotTexture:orcDotTexture);
         }
         static int MaxHp(MatchUnit unit)
-        {if(unit.kind.Contains("Hall"))return 1500;if(unit.kind=="Footman")return 96;if(unit.kind=="Grunt")return 94;if(unit.kind=="Peasant"||unit.kind=="Peon")return 55;if(unit.kind=="Barracks"||unit.kind=="Farm")return 310;return 110;}
+        {if(unit.kind.Contains("Hall"))return 1500;if(unit.kind=="Footman")return 96;if(unit.kind=="Grunt")return 94;if(unit.kind=="Peasant"||unit.kind=="Peon")return 55;if(unit.kind=="Barracks"||unit.kind=="Farm")return FirstMatchTroops.BuildMaxHp(unit.kind);return 110;}
         static Texture2D Solid(Color color){var texture=new Texture2D(1,1);texture.SetPixel(0,0,color);texture.Apply();return texture;}
         int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);
         int HumanRecruitCount()=>FirstMatchPlacement.CancelBarracks(state,siteSel)?.queued??0;
