@@ -52,6 +52,91 @@ namespace AshAndIron.Game.Rules
             u.order = "Move"; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
 
+        // AI-073 free placement (Phaser economy.ts placementError). TryBuild validates one Human build intent as a whole
+        // and, on success, spends the cost, adds the foundation (state kind "Barracks" or "Farm", order "Building",
+        // hp 110, snapped to the cell) and orders the worker to build it. A rejection leaves the state unchanged and
+        // sets a stable `reason` code. The Orc AI keeps its own fixed site (ThinkOrcs) and does not use this path.
+        public const string BuildEnded = "match_ended", BuildTeam = "team", BuildKind = "unknown_kind", BuildWorker = "worker",
+            BuildOutside = "outside_map", BuildUnexplored = "unexplored", BuildTerrain = "terrain", BuildBlocked = "blocked_site",
+            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable";
+        public const int CheckpointBarracksX = 9, CheckpointBarracksY = 9, CheckpointFarmX = 9, CheckpointFarmY = 16;
+
+        public static string TryBuild(MatchState s, int team, int workerId, string kind, int x, int y, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = BuildEnded; return PlacementNotice(reason); }
+            if (team != 0) { reason = BuildTeam; return PlacementNotice(reason); }
+            if (kind != "Barracks" && kind != "Farm") { reason = BuildKind; return PlacementNotice(reason); }
+            var w = Find(s, workerId);
+            if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason); }
+            reason = PlacementError(s, kind, x, y);
+            if (reason == "")
+            {
+                int wood = kind == "Farm" ? FirstMatchEconomy.FarmWoodCost : FirstMatchEconomy.BarracksWoodCost;
+                int stone = kind == "Farm" ? FirstMatchEconomy.FarmStoneCost : FirstMatchEconomy.BarracksStoneCost;
+                if (s.bank[1] < wood) reason = BuildWood;
+                else if (s.bank[2] < stone) reason = BuildStone;
+                else if (FirstMatchPath.Distance(w.x, w.y, x, y) < 0) reason = BuildUnreachable;
+                else
+                {
+                    s.bank[1] -= wood; s.bank[2] -= stone;
+                    var b = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = x, y = y, hp = 110, order = "Building" };
+                    s.buildings.Add(b); w.order = "Build"; w.work = b.id; return "";
+                }
+            }
+            return PlacementNotice(reason);
+        }
+
+        // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
+        // Terrain, explored ground and visible entities report their own code; a hidden obstruction reports the same
+        // generic BuildBlocked as terrain-free "blocked", so a rejection leaks no fogged entity.
+        public static string PlacementError(MatchState s, string kind, int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= FirstMatchPath.Width || y >= FirstMatchPath.Height) return BuildOutside;
+            if (FirstMatchVisibility.At(s.humanVisibility, x, y) < 1) return BuildUnexplored;
+            if (!FirstMatchPath.IsPassable(x, y)) return BuildTerrain;
+            int radius = BuildRadius(kind); bool hidden = false; string seen = "";
+            foreach (var list in new[] { s.units, s.buildings })
+            foreach (var e in list)
+            {
+                if (e.hp <= 0) continue;
+                bool structure = IsHeadquarters(e) || list == s.buildings;
+                int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
+                if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
+                int fog = FirstMatchVisibility.At(s.humanVisibility, e.x, e.y);
+                if (e.team != 0 && fog < (structure ? 1 : 2)) { hidden = true; continue; }
+                if (seen == "") seen = structure ? BuildTooClose : BuildUnit;
+                else if (structure) seen = BuildTooClose;
+            }
+            return seen != "" ? seen : hidden ? BuildBlocked : "";
+        }
+
+        // Footprint radii in Phaser pixels (32 px per cell): round(radius * 0.78) for Barracks and Farm, full for halls.
+        const int UnitRadius = 9;
+        static int BuildRadius(string kind) => kind.Contains("Hall") ? 30 : kind.Contains("Barracks") ? 20 : 16;
+
+        public static string PlacementNotice(string reason) => reason switch
+        {
+            BuildEnded => "Match ended. Tap NEW to start another match.",
+            BuildTeam => "Only the Human side can build here.",
+            BuildKind => "Unknown building.",
+            BuildWorker => "Select a living Peasant to build.",
+            BuildOutside => "That site is outside the map.",
+            BuildUnexplored => "Explore that ground first.",
+            BuildTerrain => "Blocked by terrain.",
+            BuildBlocked => "That site is blocked.",
+            BuildTooClose => "Too close to another building.",
+            BuildUnit => "Blocked by a unit.",
+            BuildWood => "Not enough wood.",
+            BuildStone => "Not enough stone.",
+            BuildUnreachable => "The builder cannot reach that site.",
+            _ => ""
+        };
+
+        // The fixed-cell path for the existing HUD buttons: Peasant 2 builds the Barracks at (9,9), Peasant 3 the Farm at (9,16).
+        public static string BuildAtCheckpoint(MatchState s, string kind, out string reason) =>
+            kind == "Farm" ? TryBuild(s, 0, 3, "Farm", CheckpointFarmX, CheckpointFarmY, out reason) : TryBuild(s, 0, 2, kind, CheckpointBarracksX, CheckpointBarracksY, out reason);
+
         // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
         static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; }
 

@@ -80,7 +80,16 @@ public static class FirstMatchFixtureVerifier
         VerifySelectionNoClip();
         VerifyRayMissNotice();
         VerifyTerminalNoResume();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1");
+        // AI-073: free placement and multiple buildings.
+        VerifyBuildFreeSiteOk();
+        VerifyBuildRejects();
+        VerifyBuildFundsAndWorker();
+        VerifyBuildHiddenBlocker();
+        VerifyBuildSecondFarmRaisesCap();
+        VerifyBuildTwoBarracksTwoQueues();
+        VerifyBuildCheckpointWrapper();
+        VerifyBuildSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1709,6 +1718,172 @@ public static class FirstMatchFixtureVerifier
         Equal(1, orders, "one clean tap is the only gesture that reaches a group order");
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(src.Contains("touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap") && !src.Contains("IssueGroupOrder(\"Move\",x,y);break;}if"), "group orders only come from TryWorldTap, which only a clean tap reaches");
+    }
+
+
+    // ---- AI-073: free building placement, multiple Barracks and Farms. ----
+    private static AshAndIron.Game.MatchState BuildArena(int wood, int stone)
+    {
+        var s = FirstMatchSimulation.NewMatch();
+        for (int i = 0; i < s.humanVisibility.Length; i++) s.humanVisibility[i] = Math.Max(1, s.humanVisibility[i]);
+        s.bank[1] = wood; s.bank[2] = stone;
+        return s;
+    }
+
+    private static string BuildTry(AshAndIron.Game.MatchState s, int worker, string kind, int x, int y, out string reason) => FirstMatchSimulation.TryBuild(s, 0, worker, kind, x, y, out reason);
+
+    private static void BuildRejected(AshAndIron.Game.MatchState s, int worker, string kind, int x, int y, string code)
+    {
+        string before = JsonUtility.ToJson(s);
+        string notice = BuildTry(s, worker, kind, x, y, out var reason);
+        Equal(code, reason, kind + " at " + x + "," + y + " reason");
+        True(notice.Length > 0, "reject " + code + " has a notice");
+        Equal(before, JsonUtility.ToJson(s), "reject " + code + " leaves the state identical");
+    }
+
+    private static void VerifyBuildFreeSiteOk()
+    {
+        var s = BuildArena(160, 65);
+        Equal("", BuildTry(s, 3, "Farm", 12, 16, out var r), "free site farm accepted");
+        Equal("", r, "accepted reason is empty");
+        Equal(90, s.bank[1], "farm 12,16 spends 70 wood"); Equal(45, s.bank[2], "farm 12,16 spends 20 stone");
+        var f = s.buildings.Find(b => b.kind == "Farm");
+        True(f != null && f.x == 12 && f.y == 16 && f.hp == 110 && f.order == "Building" && f.team == 0, "foundation at the chosen cell, hp 110");
+        var w = FirstMatchSimulation.Find(s, 3);
+        True(w.order == "Build" && w.work == f.id, "worker ordered to build the foundation");
+        Equal("", BuildTry(s, 4, "Farm", 12, 19, out _), "second free site farm accepted");
+        Equal(2, s.buildings.FindAll(b => b.kind == "Farm").Count, "two farm foundations");
+        Equal(20, s.bank[1], "two farms spend 140 wood"); Equal(25, s.bank[2], "two farms spend 40 stone");
+    }
+
+    private static void VerifyBuildRejects()
+    {
+        var fresh = FirstMatchSimulation.NewMatch();
+        BuildRejected(fresh, 3, "Farm", 20, 20, FirstMatchSimulation.BuildUnexplored); // build_unexplored_reject
+        fresh.bank[1] = 160; fresh.bank[2] = 65;
+        BuildRejected(fresh, 3, "Farm", 20, 20, FirstMatchSimulation.BuildUnexplored);
+        var s = BuildArena(400, 200);
+        BuildRejected(s, 3, "Farm", 17, 5, FirstMatchSimulation.BuildTerrain);   // build_rock_reject: ridge
+        BuildRejected(s, 3, "Farm", 9, 18, FirstMatchSimulation.BuildTerrain);   // deposit cell
+        BuildRejected(s, 3, "Farm", 0, 5, FirstMatchSimulation.BuildTerrain);    // map border
+        BuildRejected(s, 3, "Farm", -1, 5, FirstMatchSimulation.BuildOutside);
+        BuildRejected(s, 3, "Farm", 6, 13, FirstMatchSimulation.BuildTooClose);  // build_overlap_reject: Town Hall
+        BuildRejected(s, 3, "Barracks", 8, 12, FirstMatchSimulation.BuildUnit);  // a Footman stands there
+        Equal("", BuildTry(s, 3, "Barracks", 12, 9, out _), "first barracks");
+        BuildRejected(s, 4, "Barracks", 13, 9, FirstMatchSimulation.BuildTooClose);
+        BuildRejected(s, 4, "Farm", 12, 9, FirstMatchSimulation.BuildTooClose);
+        Equal("", BuildTry(s, 4, "Barracks", 13, 10, out _), "diagonal barracks needs only 1.25 cells");
+        var ended = BuildArena(400, 200); ended.outcome = "victory";
+        BuildRejected(ended, 3, "Farm", 12, 16, FirstMatchSimulation.BuildEnded);
+    }
+
+    private static void VerifyBuildFundsAndWorker()
+    {
+        var s = BuildArena(89, 45);
+        BuildRejected(s, 2, "Barracks", 12, 9, FirstMatchSimulation.BuildWood);
+        s.bank[1] = 90; s.bank[2] = 44;
+        BuildRejected(s, 2, "Barracks", 12, 9, FirstMatchSimulation.BuildStone);
+        s.bank[2] = 45;
+        BuildRejected(s, 5, "Barracks", 12, 9, FirstMatchSimulation.BuildWorker);  // Footman
+        BuildRejected(s, 8, "Barracks", 12, 9, FirstMatchSimulation.BuildWorker);  // Orc Peon
+        BuildRejected(s, 99, "Barracks", 12, 9, FirstMatchSimulation.BuildWorker);
+        BuildRejected(s, 2, "Tower", 12, 9, FirstMatchSimulation.BuildKind);
+        Equal("", BuildTry(s, 2, "Barracks", 12, 9, out _), "exact funds accepted");
+        Equal(0, s.bank[1], "wood spent"); Equal(0, s.bank[2], "stone spent");
+    }
+
+    // The same rejection for a hidden obstruction as for any generic blocked site; once visible it names the unit.
+    private static void VerifyBuildHiddenBlocker()
+    {
+        var s = BuildArena(160, 65);
+        FirstMatchSimulation.Add(s, s.nextId++, 1, "Grunt", 20, 20, 94);
+        BuildRejected(s, 3, "Farm", 20, 20, FirstMatchSimulation.BuildBlocked);
+        s.humanVisibility[20 * FirstMatchVisibility.Width + 20] = 2;
+        BuildRejected(s, 3, "Farm", 20, 20, FirstMatchSimulation.BuildUnit);
+        var t = BuildArena(160, 65);
+        Equal("", BuildTry(t, 3, "Farm", 20, 20, out _), "an empty explored site builds");
+    }
+
+    private static void VerifyBuildSecondFarmRaisesCap()
+    {
+        var s = BuildArena(160, 65);
+        Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "base limit 10");
+        Equal("", BuildTry(s, 3, "Farm", 12, 16, out _), "farm A");
+        Equal("", BuildTry(s, 4, "Farm", 12, 19, out _), "farm B");
+        Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "foundations add no capacity");
+        int firstDone = -1, secondDone = -1;
+        for (int i = 0; i < 700 && secondDone < 0; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink);
+            int ready = s.buildings.FindAll(b => b.kind == "Farm" && b.order == "Ready").Count;
+            if (ready == 1 && firstDone < 0) { firstDone = s.tick; Equal(20, FirstMatchSimulation.PopulationLimit(s, 0), "one Farm gives 20"); }
+            if (ready == 2) secondDone = s.tick;
+        }
+        True(firstDone > 0 && secondDone >= firstDone, "both Farms completed");
+        Equal(30, FirstMatchSimulation.PopulationLimit(s, 0), "two Farms give 30");
+        foreach (var b in s.buildings.FindAll(b => b.kind == "Farm")) Equal(310, b.hp, "farm reaches 310 hp");
+    }
+
+    private static void VerifyBuildTwoBarracksTwoQueues()
+    {
+        var s = BuildArena(180, 90);
+        Equal("", BuildTry(s, 2, "Barracks", 12, 9, out _), "barracks A");
+        Equal("", BuildTry(s, 3, "Barracks", 12, 12, out _), "barracks B");
+        for (int i = 0; i < 700 && s.buildings.FindAll(b => b.kind == "Barracks" && b.order == "Ready").Count < 2; i++) FirstMatchSimulation.Step(s, NoThink);
+        var barracks = s.buildings.FindAll(b => b.kind == "Barracks");
+        Equal(2, barracks.Count, "two Barracks stand");
+        foreach (var b in barracks) { Equal("Ready", b.order, "barracks ready"); Equal(550, b.hp, "barracks 550 hp"); b.queued = 1; s.reserved[0]++; s.bank[0] -= 75; }
+        int footmen = s.units.FindAll(u => u.team == 0 && u.kind == "Footman").Count;
+        for (int i = 0; i < FirstMatchSimulation.ProductionTicks + 2; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(footmen + 2, s.units.FindAll(u => u.team == 0 && u.kind == "Footman").Count, "both queues train in parallel");
+        Equal(0, s.reserved[0], "reservations released"); Equal(7, s.used[0], "two Footmen used");
+    }
+
+    private static void VerifyBuildCheckpointWrapper()
+    {
+        var a = FirstMatchSimulation.NewMatch(); a.bank[1] = 160; a.bank[2] = 65;
+        var b = Clone(a);
+        Equal("", FirstMatchSimulation.BuildAtCheckpoint(a, "Barracks", out _), "wrapper barracks");
+        Equal("", FirstMatchSimulation.TryBuild(b, 0, 2, "Barracks", 9, 9, out _), "direct barracks");
+        Equal(JsonUtility.ToJson(b), JsonUtility.ToJson(a), "wrapper equals TryBuild at (9,9)");
+        var bk = a.buildings.Find(v => v.kind == "Barracks");
+        True(bk.x == 9 && bk.y == 9 && bk.hp == 110 && FirstMatchSimulation.Find(a, 2).work == bk.id, "barracks foundation as the old HUD path");
+        Equal("", FirstMatchSimulation.BuildAtCheckpoint(a, "Farm", out _), "wrapper farm");
+        var fm = a.buildings.Find(v => v.kind == "Farm");
+        True(fm.x == 9 && fm.y == 16 && FirstMatchSimulation.Find(a, 3).work == fm.id, "farm foundation at (9,16)");
+        Equal(0, a.bank[1] - (160 - 90 - 70), "wood spent 160 -> 0");
+        // The fixed Orc site stays outside TryBuild: a Human foundation there blocks the AI until freed, as in AI-027.
+        var o = FirstMatchSimulation.NewMatch(); o.bank[4] = 90; o.bank[5] = 45;
+        FirstMatchSimulation.ThinkOrcs(o);
+        True(o.buildings.Exists(v => v.team == 1 && v.x == 26 && v.y == 9), "Orc AI still builds at (26,9)");
+    }
+
+    private static void VerifyBuildSaveRestore()
+    {
+        AshAndIron.Game.MatchState Prepare(int stopAt)
+        {
+            var s = BuildArena(160, 65);
+            FirstMatchSimulation.TryBuild(s, 0, 3, "Farm", 12, 16, out _); FirstMatchSimulation.TryBuild(s, 0, 4, "Farm", 12, 19, out _);
+            while (s.tick < stopAt) FirstMatchSimulation.Step(s, NoThink);
+            return s;
+        }
+        var whole = Prepare(400);
+        string expected = JsonUtility.ToJson(whole);
+        string directory = Path.Combine(Path.GetTempPath(), "ai073-build-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1, 40, 120, 200 })
+            {
+                var run = Prepare(at);
+                string path = Path.Combine(directory, "build-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "build restore at tick " + at);
+                while (restored.tick < 400) FirstMatchSimulation.Step(restored, NoThink);
+                Equal(expected, JsonUtility.ToJson(restored), "build save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     private static FirstMatchEconomy GatheredMatch()
