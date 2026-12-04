@@ -33,7 +33,7 @@ namespace AshAndIron.Game
             ground.transform.position = new Vector3(17.5f, -.08f, 12.5f);
             ground.transform.localScale = new Vector3(36, .16f, 26);
             // Tint only the ground into the Phaser mid-green range; actor sprites stay bright.
-            var groundMaterial = Mat("meadow ground", new Color(.58f, .72f, .50f));
+            var groundMaterial = Mat("meadow ground", new Color(.44f, .54f, .385f));
             groundMaterial.mainTexture = meadow;
             groundMaterial.mainTextureScale = new Vector2(4.5f, 3.25f);
             ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;

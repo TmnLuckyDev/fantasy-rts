@@ -53,7 +53,12 @@ public static class FirstMatchFixtureVerifier
         VerifyGroupRejections();
         VerifyGroupFogSlots();
         VerifyGroupSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1");
+        VerifyHudSafeArea();
+        VerifyHudText14();
+        VerifySelectionNoClip();
+        VerifyRayMissNotice();
+        VerifyTerminalNoResume();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -383,6 +388,88 @@ public static class FirstMatchFixtureVerifier
     {
         foreach (var scale in new[] { .55f, .8f, .98f, 1f, 1.5f, 2.4f })
             True(AshAndIron.Game.FirstMatchGesture.ControlHeight(scale) * scale >= 47.99f, "frequent control >= 48 dp at scale " + scale);
+    }
+
+    private static void VerifyHudSafeArea()
+    {
+        foreach (var c in new[] { (420f, 740f, 0f, 0f, 0f, 0f), (412f, 915f, 0f, 0f, 48f, 34f), (412f, 915f, 0f, 0f, 0f, 0f), (360f, 800f, 0f, 0f, 24f, 20f) })
+        {
+            var safe = new Rect(c.Item3, c.Item6, c.Item1 - c.Item3 - c.Item4, c.Item2 - c.Item6 - c.Item5);
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe);
+            var tag = c.Item1 + "x" + c.Item2 + " ";
+            float safeTop = h.InsetT, safeBottom = h.Height - h.InsetB;
+            True(Mathf.Abs(h.InsetT * h.Scale - c.Item5) < .01f && Mathf.Abs(h.InsetB * h.Scale - c.Item6) < .01f, tag + "insets converted");
+            True(h.Title.y >= safeTop && h.Notice.y >= safeTop, tag + "top content inside safe area");
+            foreach (var r in h.Resources) True(r.y >= safeTop && r.xMax <= h.Width - h.InsetR, tag + "resource inside safe area");
+            True(h.Resources[0].x >= h.Title.xMax, tag + "title and resources do not overlap");
+            True(h.Notice.yMax <= h.Top.yMax && h.Top.yMax <= h.Bottom.y, tag + "top bar above bottom panel");
+            True(h.Selection.xMax <= h.Minimap.x, tag + "selection left of minimap");
+            for (int r = 0; r < h.Rows.Length; r++)
+                for (int i = 0; i < h.Rows[r].Length; i++)
+                {
+                    var b = h.Rows[r][i];
+                    True(b.yMax <= safeBottom && b.xMin >= h.InsetL && b.xMax <= h.Width - h.InsetR, tag + "button inside safe area " + r + "," + i);
+                    True(b.height * h.Scale >= 47.99f && b.width * h.Scale >= 47.99f, tag + "button 48 dp " + r + "," + i);
+                    if (i > 0) True(b.x >= h.Rows[r][i - 1].xMax, tag + "buttons do not overlap");
+                    if (r > 0) True(b.y >= h.Rows[r - 1][0].yMax, tag + "rows do not overlap");
+                }
+            True(h.Rows[2][0].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
+            True(h.IsHud(1f, c.Item2) && h.IsHud(c.Item2 - 1f, c.Item2) && !h.IsHud(c.Item2 * .5f, c.Item2), tag + "IsHud matches panels");
+            True(h.IsHud(h.BottomPixels - .5f, c.Item2) && !h.IsHud(h.BottomPixels + .5f, c.Item2), tag + "IsHud bottom edge");
+        }
+    }
+
+    private static void VerifyHudText14()
+    {
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(src, @"fontSize=(\d+)"))
+            True(int.Parse(m.Groups[1].Value) >= 14 || m.Groups[1].Value == "22", "HUD font size >= 14: " + m.Value);
+        True(!src.Contains("GUILayout.Button"), "HUD buttons use explicit rects");
+        var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
+        True(h.Rows[0].Length == 6, "STOP is in the orders row");
+        True(h.Resources[0].height >= 2 * AshAndIron.Game.FirstMatchHud.MinFont, "resource cell fits two 14 px lines");
+    }
+
+    private static void VerifySelectionNoClip()
+    {
+        var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
+        True(h.SelLine1.height >= 14 * 1.2f && h.SelLine2.height >= 14 * 1.2f, "status lines fit 14 px text");
+        True(h.SelLine1.yMax <= h.SelLine2.y + 2f, "status lines stack");
+        True(h.SelLine2.yMax <= h.SelBar.y, "status line 2 stays above the HP bar");
+        True(h.SelBar.yMax <= h.Selection.yMax, "HP bar inside the panel");
+        True(h.SelLine1.xMax <= h.Selection.xMax && h.SelBar.xMax <= h.Selection.xMax, "status inside panel width");
+    }
+
+    private static void VerifyRayMissNotice()
+    {
+        var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        ground.transform.position = new Vector3(17.5f, -.08f, 12.5f); ground.transform.localScale = new Vector3(36, .16f, 26);
+        Physics.SyncTransforms();
+        try
+        {
+            True(AshAndIron.Game.FirstMatchRuntime.GroundHit(new Ray(new Vector3(17, 20, 12), Vector3.down), out _), "ray over the map hits");
+            False(AshAndIron.Game.FirstMatchRuntime.GroundHit(new Ray(new Vector3(-10, 20, 12), Vector3.down), out _), "ray off the map misses");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(ground); }
+        var toast = new AshAndIron.Game.HudToast();
+        False(toast.Active(0f), "toast starts hidden");
+        toast.Show(AshAndIron.Game.FirstMatchHud.MissNotice, 10f);
+        True(toast.Active(10.5f) && toast.Text == AshAndIron.Game.FirstMatchHud.MissNotice, "toast visible after a miss");
+        False(toast.Active(10f + AshAndIron.Game.FirstMatchHud.ToastSeconds + .01f), "toast expires");
+    }
+
+    private static void VerifyTerminalNoResume()
+    {
+        var done = AshAndIron.Game.FirstMatchHud.SystemButtons(true, true);
+        True(done.Length == 1 && done[0] == "NEW", "finished match shows NEW only");
+        var live = AshAndIron.Game.FirstMatchHud.SystemButtons(false, true);
+        True(live.Length == 3 && live[0] == "RESUME", "paused running match keeps Resume");
+        var n = AshAndIron.Game.FirstMatchHud.LoadedNotice("Defeat");
+        True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
+        True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
+        var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
+        var r = AshAndIron.Game.FirstMatchHud.SystemRowRect(h.Rows[2], 1);
+        True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, "NEW alone is a 48 dp target");
     }
 
     private static void VerifyDensityFixture()
