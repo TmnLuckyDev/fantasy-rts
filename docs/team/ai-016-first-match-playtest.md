@@ -319,3 +319,66 @@ Human units (blue shield, white), Peasants (brown) and the Orc Grunts (red/green
 Physical Pixel 3 (touch, 48 dp at DPR 2.75, safe-area insets: Web reports the full screen), frame time and thermal; Android emulator; wood-deposit Move rejection (cell not located); selection panel with carry text and a Barracks; Move rejection of rock cells re-test; fog edge behaviour at the map border; AI-029 group passage is not in this build; exact font px (source-only); touch-to-feedback latency (not measured).
 
 **Exact next action:** Coder to decide findings 1-3 (terminal message and inert orders row); Art Director to give the meadow verdict from the attached screenshots; Architect to note STOP restore and terminal NEW-only as "emulated pass, device Pending" for 4182; re-run `ai033-touch2.mjs` and `ai033-run.mjs` on the combined AI-029 + AI-033 Web build once it exists. Proposed follow-ups: AI-033a terminal-state messages and hiding the orders row, AI-033b font px policy at non-420 widths, AI-033c wood-deposit rejection test with a located cell. Port 4182 left running; no background processes of mine remain.
+
+## 2026-12-04 AI-029/AI-065 replay on frozen candidate 4183 (Playtester, AI-016)
+
+**Build:** `http://127.0.0.1:4183/` (AI-064, AI-027, AI-033, AI-029 phase 2; source in worktree `.tmp/ai029b-unity-20261204`, not on the branch). `Web.wasm.gz` SHA-256 `93750454BC14DA72A702EF23FB9DDA0C446ADEFCE2AE3A6F75C4E67A4633EF6E`, verified against `.tmp/ai029b-unity-20261204/unity/Builds/Web/Build/Web.wasm.gz`. Server and build untouched.
+**Environment:** Windows 10.0.19045, Playwright Chromium 159.0.8154.6 headless, DPR 1, fresh context per run, normal input only (no fixtures, no save edits). Gameplay speed was about 20 ticks per second.
+**Layers (never merged):** (M) Unity Web desktop, mouse, 420 x 740. (T) Unity Web emulated mobile, 412 x 915, `hasTouch`, `isMobile`, Pixel 7 user agent, raw CDP `Input.dispatchTouchEvent`. Nothing here is physical Pixel 3 or Android. Frame time and memory were not measured (headless, not a performance layer).
+**Script note:** "Checkpoint 4 (Playtester script)" is not in `ai-029-group-passage.md` on the branch (it ends at Checkpoint 2) or in the worktree copy (ends at Checkpoint 3). I ran the seven steps as briefed. Say so if a different Checkpoint 4 exists.
+**Drivers and evidence:** `unity/Logs/ai029b-replay/drivers/` (`ai029r-lib.mjs`, `-g.mjs`, `-line.mjs`, `-touch.mjs`, `-raid.mjs`, `-scan2.mjs`; adapted from `.tmp/ai036-*.mjs` and `ai033-reg.mjs`). JSON: `g-mouse.json`, `lineA.json`, `lineA2.json`, `lineB.json`, `touch-g.json`, `raid-watch.json`, `prev/lineA2-run1-stall.json`. Screenshots in the same folder. HUD recalibrated from `cal-420x740.png` and `cal-touch.png`: orders row, group row (SELECT ARMY, RETREAT), build row, system row; minimap at x 321-410, y 453-492.
+
+### AI-029 steps 1-7
+
+| # | Step | Expected | Actual | Layer | Status |
+|---|---|---|---|---|---|
+| 1a | RETREAT with nothing selected (tick 40) | rejected `empty` | `AI029_GROUP_ORDER reason=empty units=0 order=Retreat`, toast "Select a unit first.", no state change. 1/1 | M | Pass, actual-played |
+| 1b | SELECT ARMY with 5 Footmen (tick 771) | group of 5 | `AI029_GROUP_SELECT units=5`; panel "ARMY 11 UNITS / Tap ground: group move" seen with 11 (`lineA2-raid-in-view.png`). Button label follows the count (2, 6, 12 seen). Also 2 on touch. | M, T | Pass |
+| 2 | Group Move through the passage, distinct end cells (5 Footmen, tick 926, from (14-16,13-15) to (24,14)) | all 5 arrive on 5 different cells | Slots (24,15) (24,14) (24,13) (23,14) (25,14), all distinct, `reason=ok units=5`. Also (16,14) slots (14,14) (16,14) (15,13) (15,15) (15,14) arrived in 94 ticks. Every later group order (5, 7, 11, 13, 14 units) ended on distinct cells. 7+ runs, 0 duplicates. | M | Pass |
+| 3a | Redirect mid-passage, forward (tick 966, units at x 18-20 inside/at the exit of columns 17-18) | new distinct slots, no deadlock | New slots (24,16) (23,16) (23,15) (22,16) (23,17), `reason=ok`; all idle on 5 distinct cells at tick 1040 (74 ticks) | M | Pass |
+| 3b | Reverse (west order at 1067, east again at 1140 with units at x 14-17 on the west side of the passage) | no deadlock | Group re-routed through the passage, 5 distinct cells at tick 1240 (100 ticks). The reversal was ordered when the units had already left the passage to the west, so it is a weaker test than 3a. | M | Pass (weak) |
+| 4 | RETREAT from (22-24,12-14) at tick 1267 | all go home to distinct cells | `reason=ok units=5 order=Retreat`; targets (4,13) (5,12) (6,13) (5,14) (4,12); all idle there at tick 1460 (193 ticks). Also RETREAT by touch: `units=2 ok`. | M, T | Pass |
+| 5a | Blocked destination, group tap on the gold-mine cell (2,9) | reject, no state change | `reason=blocked_destination`, toast "That ground is blocked. Tap open land."; targets unchanged. 1/1 (only one valid blocked tap; taps at (3,17) and (4,18) hit a Peasant instead, see finding 3). | M | Pass, n=1 |
+| 5b | Empty rejection | see 1a | Pass | M | Pass |
+| 6a | Gestures with a group selected, mouse drag pan + wheel zoom | 0 group orders | 0 `AI029_GROUP_ORDER`. 1 rep only. | M | Pass, thin |
+| 6b | Gestures with a group of 2 selected, touch, 3 reps each: one-finger pan, slow pan, pinch out, pinch in, pinch with stationary finger, extra-finger tap, touchcancel, 900 ms hold, top-bar tap, world drag released over RETREAT, world drag released over SELECT ARMY, HUD drag away from RETREAT | 0 group orders | 12 probes x 3 reps (36 gestures): 0 group orders, 0 `AI023_ORDER`, targets unchanged, ticks advancing. Pans and pinches changed the view; tap-like probes did not. Then one clean tap: first tap landed outside the map ("Outside the map. Tap the land.", no order), second tap produced exactly 1 `AI029_GROUP_ORDER reason=ok units=2`. | T | Pass |
+| 7 | Controls on screen at 412 x 915 | group row visible, >= 48 | Pixel column scan: orders row y 696-743, group row y 747-794, build row y 799-846, system row y 851-898, each 48 px tall, bottom bezel y 912-914, all inside the viewport. SELECT ARMY about x 8-260, RETREAT about x 265-404, both text-labelled (RETREAT is also red). At DPR 1, 48 px; real dp on a Pixel 3 (DPR 2.75) is Pending. | T | Pass (emulated) |
+| A29-06 | Slots split across the ridge | watch | Not observed in 9 group orders: every slot set lay on one side of the destination. No order targeted a cell next to the ridge columns 17-18, so the risky case itself is Unverified. | M | Unverified |
+
+### AI-065 Line A (Farm and defend, then group push), Unity Web desktop mouse 420 x 740
+
+Both runs used a Farm built at tick about 253, 4 Footmen queued (spawns 440-920, 6 total), group select for every order.
+
+| Run | Variant | Result |
+|---|---|---|
+| A1 | As scripted: 6 Footmen, no replacements | **Defeat at tick 3960** (Human HQ lost). Raiders at x <= 19 from tick 1700 (pair launched 1620). Defended with 5 of 6 alive, two at 12 and 24 HP of 96. The push at 2340 met a refilled Orc pair plus the guard and lost all 6. Orc HQ stayed 1500 HP. |
+| A2 | Same opening plus continuous recruiting from tick 920 (15 Footmen in total by 2300, Farm cap 20) | **Victory at tick 3031**. Footmen lost 3 of 15 (12 alive), Town Hall 1500 / 1500, Orc HQ killed in 211 ticks (2820 to 3031) with 12 attackers. Defense of both raid waves cost 0 Footmen; the 3 losses came in the push (Grunt pairs refilled twice while staging). |
+
+Pass criteria: Victory by tick 3000 **not met (31 ticks over)**, at most 3 lost **met (3)**, Town Hall >= 1200 **met (1500)**. The push order was issued at tick 2332 against the script's 2250 (my loop waits for no raiders within x 20); about 80 ticks of that is driver latency, so the gap is within play noise, but the strict criterion is a miss and A1, the literal script (6 Footmen), is a Defeat. Orders after the result: group select said "Match ended. Tap NEW to start another match.", ground tap said "Paused. Tap Resume to select or command." (the AI-033 finding 1 wording), TRAIN and MOVE were silent, no tick or population change. Reload: same-origin reload shows tick 3031 outcome Victory "Victory. Headquarters destroyed. Tap NEW to start another match." (`lineA2-after-reload.png`); the system row shows NEW only, the orders row is still drawn (AI-033 finding 2, 3rd repeat). Classification: actual-played, n=1 Victory (A2), n=1 Defeat (A1). A run with the 15-Footman reserve is not what Line A prescribes; the Expert decides whether the prescribed 6 is the intended opening.
+
+### AI-065 Line B (early 7-Footman push, no Farm), mouse
+
+- 7 Footmen are not ready at tick 750 as modelled but at **tick 1040** (recruit orders 340, 480, 600, 800, 920; each waits for 75 gold, the income, not the 95-tick queue, is the limit). Group Move to (16,13) at 1062, to (23,14) at 1186, staged 1260.
+- **Victory at tick 2066.** Footmen lost 1 of 7 (6 alive, one at 12 HP). Orc HQ fell in about 270 ticks (1800 to 2066). Town Hall 1500.
+- **No reserve Grunt left the barracks.** Grunts #14 and #15 stayed Idle at (26,8) and (25,9) until my Footmen reached and killed them there (ticks 1260-1520); no Grunt had a Raid order or an x below 25 for the whole run. The guard #11 stayed at (27,12). Replacements #21, #22 and #25 spawned as Guards at 1460, 1560, 2000. No raid launched (first raid would have been about 1620).
+- **C1 decision rule (Victory before 1600 with at least 5 alive): not met as played** (2066, 6 alive). My driver killed Grunts first (about 420 ticks, 1260-1680) as the script says; an HQ-first push was not tried, so a sub-1600 victory is neither shown nor excluded. The play does confirm that idle reserve Grunts do not respond to an intruder. Decision stays with the RTS Gameplay Expert.
+
+### Gold per tick (one worker, Peasant #2, 0.0 other gold workers)
+
+Steady state 30 gold per delivery every 60 ticks (deliveries at 420, 480, 540, 600, 680 on `lineA.json`) = **0.50 gold/tick**, matching the AI-065 estimate. Whole-run average, tick 0-1600, sum of positive bank steps 630 gold (21 deliveries): **0.39 gold/tick** (0.43 from the first delivery at tick 120). Resolution 20 ticks.
+
+### KA-03 hand-in: Orc raid visible in the normal match
+
+Orc pair (Grunts #13 and #14) got `Raid` at tick 1620 from (24,10-11), walked the passage in fog (visibility 0 at every sampled tick from 1620 to 1740), and first became visible (visibility 2) at tick 1760 at x 11-12 beside the Town Hall; first blows at tick 1780. Red Grunts and the Human units are clearly distinct in `raid-visible-0-t1760.png`, and a red dot shows on the minimap. Visible in a normal match: **yes, 1 of 1 watched; 3 of 3 runs saw raiders** (`lineA2` raid-in-view tick 1780). Warning time before contact is about 20-40 ticks (1-2 s): the raid is seen only when it arrives. Subjective, for the Expert.
+
+### Findings
+
+1. **Medium (balance, for the Expert), n=1 each.** Line A as scripted (6 Footmen) was Defeat at 3960. Only the 15-Footman variant won, at 3031 (31 over the 3000 criterion). The 10-population cap is not the limit (Farm gives 20) but gold and the 95-tick serial queue are. Repro `.tmp/ai029r-line.mjs A` and `A more`.
+2. **Low-medium (UX), repro 1/1.** With 13 to 15 Footmen idle in the staging area, a group ground tap that lands within about a unit of a Footman selects that Footman (group dropped, order not sent, no notice). It cost a 2000-tick stall in a run (`prev/lineA2-run1-stall.json`: all Footmen idle while Orc pairs wore them down). It is the intended tap-select rule, but a crowded staging area makes it easy to hit. Same for taps (3,17) and (4,18) in step 5, which selected and moved Peasant #3.
+3. **Low, repro 3/3 (3 end states).** After Victory the ground tap still says "Paused. Tap Resume..." and the orders row is still drawn (AI-033 findings 1 and 2 persist on 4183).
+
+### Pending / unverified
+
+Physical Pixel 3 (touch, DPR 2.75 dp sizes, safe-area, lifecycle, thermal), Android emulator, frame-time p50/p95/p99 and memory, A29-03 (Gather, Attack or Build source order replaced by a group Move), A29-06 for slots next to the ridge, group blocked-destination by touch, group Move by emulated touch through the passage (touch run used 2 Footmen and one tap), a rerun of Line A at 6 Footmen with better dispatch, HQ-first Line B, Line A n>1.
+
+**Exact next action:** RTS Gameplay Expert to decide whether Line A's 3000-tick criterion applies to the 6-Footman opening or the recruit-continuously play (AI-052 openings), and whether Line B at 2066 closes C1; Coder (AI-066 queue) to consider a notice when a group tap selects a unit, and the terminal message. The AI-029 cherry-pick stays pending user approval.

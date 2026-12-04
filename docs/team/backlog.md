@@ -31,7 +31,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Done (device numbers Pending AI-011) | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Done (emulated pass on 4182; device Pending AI-011) | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
-| [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (rules + fixtures, `de59270`); in-match raid check pending | KA-02 |
+| [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (raid visible in normal match on 4183) | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 built on 4183; commits `5a4e5ef`/`92299e8` not yet on branch (cherry-pick awaits user approval) | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
@@ -70,7 +70,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (analysis); Lines A and B replay pending | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
-| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
+| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
 
 ## Next assignments for Claude
 
@@ -759,3 +759,28 @@ Sonnet, as the Runtime writer after the AI-029 cherry-pick:
 - After the outcome, taps say "Match ended. Tap NEW" and the orders row is hidden.
 - Decide whether text means 14 layout units or 14 CSS px, and apply it.
 - Locate a wood-deposit cell and add a rejection fixture.
+
+**AI-029 and AI-065 replay on 4183** ([AI-016](ai-016-first-match-playtest.md)):
+
+AI-029 steps 1–7 pass:
+- Group select.
+- Distinct end cells for groups of 5 to 14 units.
+- A mid-passage redirect.
+- RETREAT.
+- The `blocked_destination` and `empty` rejections.
+- 0 group orders from 36 touch probes.
+- All 4 HUD rows fit at 412×915.
+
+Still unverified there: A29-03 and A29-06 at the ridge.
+
+Line A and Line B:
+- **Line A1** (6 Footmen): Defeat at tick 3960.
+- **Line A2** (15 Footmen): Victory at tick 3031.
+- **Line B:** Victory at tick 2066, with no raid launched.
+- **Gold:** one worker gathers 0.50 per tick.
+
+KA-03 hand-in: the Orc raid is visible in the normal match at tick 1760.
+
+New finding, Low to Medium: a group tap near an idle Footman selects it and silently drops the group. This goes to AI-067.
+
+The RTS Expert decides C1 and the criteria.
