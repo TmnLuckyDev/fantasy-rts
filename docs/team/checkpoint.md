@@ -21,6 +21,26 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-074 Done; AI-079 dispatched
+
+- AI-074 (Game Coder, Sonnet) is Done at `ec690ab`; see the [report](ai-074-scout-explore.md).
+  - The Scout is trained at the Town Hall: 85 gold, 110 ticks, 48 HP, pace 5, cannot attack.
+  - New `FirstMatchScout.cs`.
+  - New `"Explore"` order, single or group. It goes to the nearest unexplored passable cell by path distance, uses own fog only, and stops on a new order.
+  - A group that mixes Scouts and other units is rejected (`GroupActor`).
+- There is no save or validator change.
+- The Orc milestones are unchanged. The fixture keys cover AI-072, AI-073 and AI-074.
+- Open deviation: Scout sight is 9 cells, against 13 in Phaser, scaled to Unity's Footman sight of 5. The RTS expert should confirm it during the parity playtest.
+- Tooling note: `Start-Process -Wait` can return 255 before Unity has exited. Use `WaitForExit` on the process before launching again.
+- The Runtime hooks for AI-078 are in the report: the EXPLORE and TRAIN SCOUT buttons, the Scout view, and max HP 48.
+- AI-079 (Repair) is dispatched in `.tmp/ai079-unity-20261205`.
+- Still running:
+  - AI-070/048 (Runtime)
+  - AI-076
+  - AI-077
+  - Playtester
+- Next action: when AI-070 hands back, start AI-075.
+
 ### 2026-12-05 · AI-072 Done; AI-076 dispatched
 
 - AI-072 (Game Coder, Sonnet) is Done at `1669d07`; see the [report](ai-072-attack-move.md).
