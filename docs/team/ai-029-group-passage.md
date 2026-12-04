@@ -63,3 +63,10 @@ Mutation evidence: with `Queues` forced false, `Logs/ai029-mutation-queue.log` f
 - Files: `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs`, `unity/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.cs`, this report.
 - Check: `FirstMatchFixtureVerifier.RunOpeningEconomy` in the staging worktree, exit 0, full marker with every earlier key plus the 10 AI-029 keys, `Exiting batchmode successfully now!`. Log `.tmp/ai029-unity-20261204/unity/Logs/ai029-fixtures.log`.
 - Next action: rebase onto the branch head (AI-027 follow-up `de59270`, 72 keys), re-run the fixtures on the rebased commit and commit.
+
+## Checkpoint 2, 2026-12-04, rebased and re-verified
+
+- Status: phase 1 done for the Coder, pending review. Phase 2 is blocked on AI-033 releasing `Runtime/`.
+- Rebased onto `69df1bd`, which includes the AI-027 follow-up `de59270`. The one conflict, in the `RunOpeningEconomy` call list and marker, was resolved by keeping both: `VerifyOrcPopulationCap` and `orc_pop_cap=1` plus the AI-029 block and its 10 keys. Source commit `c2a57fa`.
+- Check on `c2a57fa`: `FirstMatchFixtureVerifier.RunOpeningEconomy`, exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with 82 keys (72 earlier + 10 AI-029), the same `AI029_*` lines as above, `AI027_ORC_MILESTONES` unchanged (`war_barracks_ready=258 first_raid=1601 end_tick=2794`), `Exiting batchmode successfully now!`, no `Fixture failed`, no `error CS`. Log `.tmp/ai029-unity-20261204/unity/Logs/ai029-fixtures-c2a57fa.log`.
+- Next action: the Game Reviewer checks the slot, queue and rejection rules against ST-03 and AI-009. After AI-033, a phase 2 Runtime task wires the hook above, and the Playtester records one redirect in the middle of the passage.
