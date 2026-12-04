@@ -74,21 +74,20 @@ namespace AshAndIron.Game.Rules
             reason = "";
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = BuildEnded; return PlacementNotice(reason); }
             if (team != 0) { reason = BuildTeam; return PlacementNotice(reason); }
-            if (kind != "Barracks" && kind != "Farm") { reason = BuildKind; return PlacementNotice(reason); }
+            if (kind != "Barracks" && kind != "Farm" && kind != FirstMatchTroops.Range) { reason = BuildKind; return PlacementNotice(reason); } // AI-081: Archery Range
             var w = Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason); }
             reason = PlacementError(s, kind, x, y);
             if (reason == "")
             {
-                int wood = kind == "Farm" ? FirstMatchEconomy.FarmWoodCost : FirstMatchEconomy.BarracksWoodCost;
-                int stone = kind == "Farm" ? FirstMatchEconomy.FarmStoneCost : FirstMatchEconomy.BarracksStoneCost;
+                int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (s.bank[1] < wood) reason = BuildWood;
                 else if (s.bank[2] < stone) reason = BuildStone;
                 else if (FirstMatchPath.Distance(w.x, w.y, x, y) < 0) reason = BuildUnreachable;
                 else
                 {
                     s.bank[1] -= wood; s.bank[2] -= stone;
-                    var b = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = x, y = y, hp = 110, order = "Building" };
+                    var b = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = x, y = y, hp = FirstMatchTroops.FoundationHp(kind), order = "Building" };
                     s.buildings.Add(b); w.order = "Build"; w.work = b.id; return "";
                 }
             }
@@ -119,9 +118,10 @@ namespace AshAndIron.Game.Rules
             return seen != "" ? seen : hidden ? BuildBlocked : "";
         }
 
-        // Footprint radii in Phaser pixels (32 px per cell): round(radius * 0.78) for Barracks and Farm, full for halls.
+        // Footprint radii in Phaser pixels (32 px per cell): round(radius * 0.78) for Barracks, Archery Range (24 -> 19)
+        // and Farm, full for halls.
         const int UnitRadius = 9;
-        static int BuildRadius(string kind) => kind.Contains("Hall") ? 30 : kind.Contains("Barracks") ? 20 : 16;
+        static int BuildRadius(string kind) => kind.Contains("Hall") ? 30 : kind.Contains("Barracks") ? 20 : kind == FirstMatchTroops.Range ? 19 : 16;
 
         public static string PlacementNotice(string reason) => reason switch
         {
@@ -280,8 +280,7 @@ namespace AshAndIron.Game.Rules
             var site = s.buildings.Find(b => b.id == foundationId && b.team == team && b.hp > 0);
             if (site == null) { reason = GroupNoSite; return "Select an unfinished building."; }
             if (site.order != "Building") { reason = GroupComplete; return "That building is already complete."; }
-            bool farm = site.kind == "Farm"; int duration = farm ? 100 : 140;
-            int wood = farm ? FirstMatchEconomy.FarmWoodCost : FirstMatchEconomy.BarracksWoodCost, stone = farm ? FirstMatchEconomy.FarmStoneCost : FirstMatchEconomy.BarracksStoneCost;
+            int duration = FirstMatchTroops.BuildTicks(site.kind), wood = FirstMatchTroops.BuildWood(site.kind), stone = FirstMatchTroops.BuildStone(site.kind);
             s.bank[team * 3 + 1] += wood * (duration - site.work) / duration; s.bank[team * 3 + 2] += stone * (duration - site.work) / duration;
             foreach (var u in s.units) if (u.team == team && u.order == "Build" && u.work == site.id) { u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; }
             s.buildings.Remove(site);
@@ -390,7 +389,7 @@ namespace AshAndIron.Game.Rules
             RepairFoundation = "foundation", RepairFull = "full_hp", RepairBusy = "already_repairing";
         public const int RepairHealth = 20, RepairTicks = 14, RepairWoodCost = 1, RepairStoneCost = 1;
 
-        public static int RepairMaxHp(MatchUnit site) => IsHeadquarters(site) ? 1500 : site.kind.Contains("Farm") ? 310 : 550;
+        public static int RepairMaxHp(MatchUnit site) => IsHeadquarters(site) ? 1500 : site.kind.Contains("Farm") ? 310 : site.kind == FirstMatchTroops.Range ? FirstMatchTroops.RangeHp : 550;
         static int RepairReach(MatchUnit site) => IsHeadquarters(site) ? 4 : 2;
         static bool HasRepairStock(MatchState s, int team) => s.bank[team * 3 + 1] >= RepairWoodCost && s.bank[team * 3 + 2] >= RepairStoneCost;
 
@@ -473,22 +472,24 @@ namespace AshAndIron.Game.Rules
         {
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building");
             if (b == null) { u.order = "Idle"; return; }
-            int duration = b.kind == "Farm" ? 100 : 140, maxHp = b.kind == "Farm" ? 310 : 550;
-            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = 110 + (maxHp - 110) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == 0) notice?.Invoke(b.kind + " complete."); } }
+            int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchTroops.BuildMaxHp(b.kind), start = FirstMatchTroops.FoundationHp(b.kind);
+            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == 0) notice?.Invoke(b.kind + " complete."); } }
             else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
         }
 
         static void ProductionTick(MatchState s, MatchUnit building)
         {
-            if (building.cooldown < ProductionTicks) building.cooldown++;
-            if (building.cooldown < ProductionTicks) return;
+            // AI-081: the head's kind sets its work ticks (Footman and Grunt 95, Pikeman and Archer 120).
+            string kind = FirstMatchTroops.HeadKind(building); int ticks = FirstMatchTroops.TrainTicks(kind);
+            if (building.cooldown < ticks) building.cooldown++;
+            if (building.cooldown < ticks) return;
             int team = building.team;
-            // R17-A36-06 (AI-009): the head waits at 95 until live capacity exists, so a lost Farm blocks spawning.
+            // R17-A36-06 (AI-009): the head waits at full work until live capacity exists, so a lost Farm blocks spawning.
             if (s.used[team] + 1 > PopulationLimit(s, team)) return;
             if (!TrySpawnCell(s, building, out var cell)) return;
-            var trained = Add(s, s.nextId++, team, team == 0 ? "Footman" : "Grunt", cell.x, cell.y, team == 0 ? 96 : 94);
+            var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind));
             FirstMatchStats.Trained(s, team, trained.kind);
-            building.cooldown = 0; building.queued--; s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
+            building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
         }
 
         // AI-009 spawn search: cells outside the producer, nearest first, ties by y then x, never on an occupied cell.
@@ -576,9 +577,9 @@ namespace AshAndIron.Game.Rules
         // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
-            ax = u.x; ay = u.y; int best = int.MaxValue;
-            for (int y = target.y - 2; y <= target.y + 2; y++)
-            for (int x = target.x - 2; x <= target.x + 2; x++)
+            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind); // AI-081: 4 for an Archer, 2 for melee
+            for (int y = target.y - w; y <= target.y + w; y++)
+            for (int x = target.x - w; x <= target.x + w; x++)
             {
                 if ((x == target.x && y == target.y) || !FirstMatchPath.IsPassable(x, y)) continue;
                 if (!FirstMatchCombat.InReach(u.kind, x, y, target.kind, target.x, target.y) || Taken(s, u, x, y)) continue;
@@ -701,7 +702,8 @@ namespace AshAndIron.Game.Rules
         {
             strike?.Invoke(a.id, s.tick);
             bool alive = b.hp > 0;
-            FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.StrikeCooldownTicks;
+            // AI-081: an Archer's shot lands on the strike tick (no projectile in flight; the arrow is presentation, AI-045).
+            FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
             if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, a.team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
             if (a.team == 1 && b.team == 0) CallDefenders(s, b, a);
@@ -882,7 +884,7 @@ namespace AshAndIron.Game.Rules
 
         public static MatchUnit Find(MatchState s, int id) => s.units.Find(u => u.id == id);
         public static bool IsWorker(MatchUnit u) => u.kind == "Peasant" || u.kind == "Peon";
-        public static bool IsCombat(MatchUnit u) => u.kind == "Footman" || u.kind == "Grunt";
+        public static bool IsCombat(MatchUnit u) => u.kind == "Footman" || u.kind == "Grunt" || u.kind == FirstMatchTroops.Pikeman || u.kind == FirstMatchTroops.Archer;
         public static bool IsHeadquarters(MatchUnit u) => u.kind == "Town Hall" || u.kind == "Great Hall";
         static int CellDistance2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
     }

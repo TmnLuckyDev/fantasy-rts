@@ -70,7 +70,7 @@ namespace AshAndIron.Game.Rules
             return new TeamStats(m, team, army, military);
         }
 
-        public static int TrainingGold(string kind) => kind == FirstMatchScout.Kind ? FirstMatchScout.GoldCost : kind == "Footman" || kind == "Grunt" ? FirstMatchEconomy.FootmanGoldCost : 0;
+        public static int TrainingGold(string kind) => FirstMatchTroops.GoldCost(kind); // AI-081 adds: Pikeman 105, Archer 90
 
         // Step hooks. Each is called at the point the Phaser server counts the same event.
         internal static void Delivered(MatchState s, int team, int resource, int amount) => s.stats.gathered[team * 3 + resource] += amount;

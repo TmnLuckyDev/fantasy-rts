@@ -154,7 +154,17 @@ public static class FirstMatchFixtureVerifier
         VerifySelectAppendToggle();
         VerifyMixedGroupOrders();
         VerifySelectionPanelCounts();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1");
+        // AI-081: Pikeman, Archery Range and Archer.
+        VerifyPikemanStatsAndCost();
+        VerifyPikemanQueueFifo();
+        VerifyRangeBuild();
+        VerifyRangeRequiresCompleteBuilding();
+        VerifyArcherStrikesAtRange();
+        VerifyArcherBlockedByHiddenTarget();
+        VerifyNewUnitsRespond();
+        VerifyAi081OldSaveLoads();
+        VerifyAi081SaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2970,6 +2980,310 @@ public static class FirstMatchFixtureVerifier
         }
         var src = RuntimeSource();
         True(src.Contains("GUI.Label(h.SelLine1,FirstMatchSelection.Counts(state,group),statusStyle)"), "the panel shows the counts for a group");
+    }
+
+    // AI-081 ----------------------------------------------------------------------------------------------------
+    // Pikeman (Barracks), Archery Range and Archer with a ranged strike. Producers are placed Ready unless noted.
+    private static AshAndIron.Game.MatchUnit Producer(AshAndIron.Game.MatchState s, int id, int team, string kind, int x, int y, string order = "Ready")
+    {
+        var b = new AshAndIron.Game.MatchUnit { id = id, team = team, kind = kind, x = x, y = y, order = order, hp = order == "Ready" ? FirstMatchTroops.BuildMaxHp(kind) : FirstMatchTroops.FoundationHp(kind) };
+        s.buildings.Add(b); Refog(s); return b;
+    }
+
+    private static AshAndIron.Game.MatchUnit Troop(AshAndIron.Game.MatchState s, int id, int team, string kind, int x, int y, string order = "Idle")
+    { var u = Unit(s, id, team, kind, x, y, order); u.hp = FirstMatchTroops.MaxHp(kind); return u; }
+
+    private static void TrainRejected(AshAndIron.Game.MatchState s, int producer, string kind, string code)
+    {
+        string before = JsonUtility.ToJson(s);
+        string notice = FirstMatchTroops.Train(s, 0, producer, kind, out var reason);
+        Equal(code, reason, kind + " at #" + producer + " reason"); True(notice.Length > 0, "reject " + code + " has a notice");
+        Equal(before, JsonUtility.ToJson(s), "reject " + code + " leaves the state identical");
+    }
+
+    private static void TrainAccepted(AshAndIron.Game.MatchState s, int producer, string kind)
+    { Equal("", FirstMatchTroops.Train(s, 0, producer, kind, out var reason), kind + " queued at #" + producer); Equal("", reason, "accepted reason is empty"); }
+
+    private static void VerifyPikemanStatsAndCost()
+    {
+        var s = Arena(); var bk = Producer(s, 40, 0, "Barracks", 12, 9); s.bank[0] = 105;
+        TrainAccepted(s, 40, FirstMatchTroops.Pikeman);
+        Equal(0, s.bank[0], "a Pikeman costs 105 gold"); Equal(1, s.reserved[0], "one population reserved"); Equal(1, bk.queued, "queued at the Barracks");
+        Equal(FirstMatchTroops.Pikeman, FirstMatchTroops.HeadKind(bk), "the head is a Pikeman");
+        for (int i = 0; i < 119; i++) FirstMatchSimulation.Step(s, NoThink);
+        False(s.units.Exists(u => u.kind == FirstMatchTroops.Pikeman), "no Pikeman before 120 work ticks");
+        FirstMatchSimulation.Step(s, NoThink);
+        var p = s.units.Find(u => u.kind == FirstMatchTroops.Pikeman);
+        True(p != null && p.team == 0 && p.hp == 120, "a 120 HP Pikeman spawns on tick 120");
+        Equal(6, s.used[0], "the Pikeman uses one population"); Equal(0, s.reserved[0], "the reservation is converted"); Equal(0, bk.resource, "no queue bits left");
+        True(FirstMatchSimulation.IsCombat(p) && FirstMatchCombat.UsesPopulation(p.kind), "a Pikeman is a combat unit with population");
+        // Stats: range 34 reaches one cell like a Footman, two cells into a Hall; damage 19, armor 4, cooldown 15.
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Pikeman, 0, 0, "Grunt", 1, 0), "Pikeman reaches an adjacent Grunt");
+        False(FirstMatchCombat.InReach(FirstMatchTroops.Pikeman, 0, 0, "Grunt", 1, 1), "Pikeman does not reach a diagonal Grunt");
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Pikeman, 0, 0, "Great Hall", 2, 0), "Pikeman reaches a Hall two cells away");
+        False(FirstMatchCombat.InReach("Footman", 0, 0, "Great Hall", 2, 0), "a Footman does not");
+        int hp = 94; Equal(16, FirstMatchCombat.ApplyHit(FirstMatchTroops.Pikeman, "Grunt", ref hp), "Pikeman hits a Grunt for 19 - 3");
+        hp = 120; Equal(11, FirstMatchCombat.ApplyHit("Grunt", FirstMatchTroops.Pikeman, ref hp), "a Grunt hits a Pikeman for 15 - 4");
+        Equal(15, FirstMatchCombat.CooldownTicks(FirstMatchTroops.Pikeman), "Pikeman cooldown 15");
+        Equal(12, FirstMatchCombat.CooldownTicks("Footman"), "Footman cooldown stays 12");
+        // Cadence: Attack on a stopped Grunt; strikes on ticks 1, 16, 31, ... and the sixth hit kills it on tick 76.
+        var c = Arena(); Troop(c, 40, 0, FirstMatchTroops.Pikeman, 13, 13); Unit(c, 41, 1, "Grunt", 14, 13, "Stop");
+        Accept(c, 0, 40, "Attack", 14, 13, 41); var ticks = new List<int>();
+        for (int i = 0; i < 100 && c.units.Exists(u => u.id == 41); i++) FirstMatchSimulation.Step(c, NoThink, (id, t) => { if (id == 40) ticks.Add(t); });
+        Equal("1,16,31,46,61,76", string.Join(",", ticks), "Pikeman strike ticks");
+        False(c.units.Exists(u => u.id == 41), "the Grunt dies on the sixth hit"); Equal(3, c.used[1], "its population is released");
+        // A Pikeman rejects with too little gold, as a Footman does.
+        var r = Arena(); Producer(r, 40, 0, "Barracks", 12, 9); r.bank[0] = 104;
+        TrainRejected(r, 40, FirstMatchTroops.Pikeman, FirstMatchTroops.TrainGold);
+        r.bank[0] = 105; r.used[0] = 10; TrainRejected(r, 40, FirstMatchTroops.Pikeman, FirstMatchTroops.TrainPopulation);
+    }
+
+    // Mixed Footman and Pikeman queue at one Barracks: FIFO, each head takes its own work ticks; cancel refunds the newest kind.
+    private static void VerifyPikemanQueueFifo()
+    {
+        var s = Arena(); var bk = Producer(s, 40, 0, "Barracks", 12, 9); s.bank[0] = 1000;
+        TrainAccepted(s, 40, "Footman"); TrainAccepted(s, 40, FirstMatchTroops.Pikeman); TrainAccepted(s, 40, "Footman");
+        Equal(1000 - 75 - 105 - 75, s.bank[0], "three troops paid"); Equal(3, s.reserved[0], "three reserved"); Equal(2, bk.resource, "slot 1 is the Pikeman");
+        var spawned = new List<string>();
+        for (int i = 0; i < 320; i++)
+        {
+            int n = s.units.Count; FirstMatchSimulation.Step(s, NoThink);
+            if (s.units.Count > n) spawned.Add(s.units[s.units.Count - 1].kind + "@" + s.tick);
+        }
+        Equal("Footman@95,Pikeman@215,Footman@310", string.Join(",", spawned), "FIFO kinds and work ticks");
+        Equal(0, bk.queued, "queue empty"); Equal(0, s.reserved[0], "reservations converted"); Equal(8, s.used[0], "three troops used");
+        // Cancel newest refunds the newest kind's full cost.
+        var c = Arena(); var cb = Producer(c, 40, 0, "Barracks", 12, 9); c.bank[0] = 180;
+        TrainAccepted(c, 40, "Footman"); TrainAccepted(c, 40, FirstMatchTroops.Pikeman); Equal(0, c.bank[0], "both paid");
+        Equal("", FirstMatchTroops.CancelNewest(c, 0, 40, out _), "cancel the Pikeman"); Equal(105, c.bank[0], "105 refunded");
+        Equal(1, cb.queued, "the Footman stays"); Equal(0, cb.resource, "the Pikeman slot is cleared"); Equal(1, c.reserved[0], "one reservation left");
+        TrainAccepted(c, 40, "Footman"); Equal("Footman", FirstMatchTroops.KindAt(cb, 1), "a later Footman does not inherit the cancelled slot");
+        Equal("", FirstMatchTroops.CancelNewest(c, 0, 40, out _), "cancel the Footman"); Equal(105, c.bank[0], "75 refunded");
+        Equal("", FirstMatchTroops.CancelNewest(c, 0, 40, out _), "cancel the head"); Equal(180, c.bank[0], "all gold back");
+        string before = JsonUtility.ToJson(c);
+        Equal(FirstMatchTroops.TrainNotice(FirstMatchTroops.TrainEmpty, ""), FirstMatchTroops.CancelNewest(c, 0, 40, out var why), "empty cancel rejects");
+        Equal(FirstMatchTroops.TrainEmpty, why, "empty cancel code"); Equal(before, JsonUtility.ToJson(c), "empty cancel changes nothing");
+        // The Runtime HUD path (queued++ with no bit) still trains a Footman at 95.
+        var h = Arena(); var hb = Producer(h, 40, 0, "Barracks", 12, 9); hb.queued = 1; h.reserved[0] = 1;
+        for (int i = 0; i < 95; i++) FirstMatchSimulation.Step(h, NoThink);
+        True(h.units.Exists(u => u.kind == "Footman" && u.hp == 96), "the old queue path still trains a Footman at 95");
+    }
+
+    private static void VerifyRangeBuild()
+    {
+        var s = BuildArena(100, 40);
+        Equal("", BuildTry(s, 2, FirstMatchTroops.Range, 12, 9, out _), "Archery Range accepted through TryBuild");
+        Equal(0, s.bank[1], "100 wood spent"); Equal(0, s.bank[2], "40 stone spent");
+        var r = s.buildings.Find(b => b.kind == FirstMatchTroops.Range);
+        True(r != null && r.order == "Building" && r.hp == 98 && r.x == 12 && r.y == 9, "foundation at 20% of 490 rounded up");
+        Equal(r.id, FirstMatchSimulation.Find(s, 2).work, "the worker builds it");
+        int done = -1, work = 0;
+        for (int i = 0; i < 400 && done < 0; i++) { FirstMatchSimulation.Step(s, NoThink); if (r.order == "Ready") done = s.tick; else work = r.work; }
+        True(done > 0, "the Range completes"); Equal(490, r.hp, "490 HP when complete"); Equal(154, work, "after 155 work ticks");
+        Equal(FirstMatchTroops.RangeBuildTicks, r.work, "work 155");
+        Equal(0, s.bank[1], "no second wood charge"); Equal(0, s.bank[2], "no second stone charge");
+        // Rejects through the same codes.
+        var f = BuildArena(99, 40); BuildRejected(f, 2, FirstMatchTroops.Range, 12, 9, FirstMatchSimulation.BuildWood);
+        f.bank[1] = 100; f.bank[2] = 39; BuildRejected(f, 2, FirstMatchTroops.Range, 12, 9, FirstMatchSimulation.BuildStone);
+        var o = BuildArena(400, 200); Equal("", BuildTry(o, 2, FirstMatchTroops.Range, 12, 9, out _), "first Range");
+        BuildRejected(o, 3, FirstMatchTroops.Range, 13, 9, FirstMatchSimulation.BuildTooClose);
+        BuildRejected(o, 3, "Barracks", 12, 10, FirstMatchSimulation.BuildTooClose);
+        Equal("", BuildTry(o, 3, FirstMatchTroops.Range, 13, 10, out _), "a diagonal Range fits (45 px >= 38)");
+        Equal(FirstMatchSimulation.BuildTerrain, FirstMatchSimulation.PlacementError(o, FirstMatchTroops.Range, 17, 5), "rock rejects a Range");
+        // Cancel refunds by the Range cost; repair restores up to 490.
+        var k = BuildArena(100, 40); BuildTry(k, 2, FirstMatchTroops.Range, 12, 9, out _); var site = k.buildings[k.buildings.Count - 1];
+        Equal("", FirstMatchSimulation.CancelFoundation(k, 0, site.id, out _), "cancel the Range");
+        Equal(100, k.bank[1], "full wood refund at work 0"); Equal(40, k.bank[2], "full stone refund at work 0");
+        Equal(490, FirstMatchSimulation.RepairMaxHp(r), "repair limit 490");
+        int armor = 100; Equal(13, FirstMatchCombat.ApplyHit("Footman", FirstMatchTroops.Range, ref armor), "Range armor 2: a Footman hits for 15 - 2");
+    }
+
+    private static void VerifyRangeRequiresCompleteBuilding()
+    {
+        var s = Arena(); s.bank[0] = 1000;
+        Producer(s, 40, 0, FirstMatchTroops.Range, 12, 9, "Building"); Producer(s, 41, 0, "Barracks", 12, 13);
+        Producer(s, 42, 1, FirstMatchTroops.Range, 26, 9); Producer(s, 43, 1, "War Barracks", 26, 13);
+        TrainRejected(s, 40, FirstMatchTroops.Archer, FirstMatchTroops.TrainUnfinished);      // foundation
+        TrainRejected(s, 41, FirstMatchTroops.Archer, FirstMatchTroops.TrainWrongProducer);   // Barracks
+        TrainRejected(s, 40, FirstMatchTroops.Pikeman, FirstMatchTroops.TrainWrongProducer);  // a Range never trains Pikemen
+        TrainRejected(s, 42, FirstMatchTroops.Archer, FirstMatchTroops.TrainProducer);        // enemy Range
+        TrainRejected(s, 43, FirstMatchTroops.Pikeman, FirstMatchTroops.TrainProducer);       // enemy War Barracks
+        TrainRejected(s, 99, FirstMatchTroops.Archer, FirstMatchTroops.TrainProducer);        // no such building
+        TrainRejected(s, 1, FirstMatchTroops.Archer, FirstMatchTroops.TrainProducer);         // the Town Hall is not a producer here
+        TrainRejected(s, 41, "Scout", FirstMatchTroops.TrainWrongProducer);
+        var e = Arena(); Producer(e, 40, 0, FirstMatchTroops.Range, 12, 9); e.bank[0] = 1000; e.outcome = "Defeat";
+        TrainRejected(e, 40, FirstMatchTroops.Archer, FirstMatchTroops.TrainEnded);
+        var q = Arena(); var qr = Producer(q, 40, 0, FirstMatchTroops.Range, 12, 9); q.bank[0] = 1000; qr.queued = FirstMatchTroops.QueueLimit;
+        TrainRejected(q, 40, FirstMatchTroops.Archer, FirstMatchTroops.TrainQueueFull);
+        // Once complete the same building accepts: Archer 90 gold, 120 ticks, 66 HP.
+        var a = Arena(); var range = Producer(a, 40, 0, FirstMatchTroops.Range, 12, 9, "Building"); a.bank[0] = 90;
+        TrainRejected(a, 40, FirstMatchTroops.Archer, FirstMatchTroops.TrainUnfinished);
+        range.order = "Ready"; range.hp = 490; TrainAccepted(a, 40, FirstMatchTroops.Archer); Equal(0, a.bank[0], "an Archer costs 90 gold");
+        for (int i = 0; i < 119; i++) FirstMatchSimulation.Step(a, NoThink);
+        False(a.units.Exists(u => u.kind == FirstMatchTroops.Archer), "no Archer before 120 ticks");
+        FirstMatchSimulation.Step(a, NoThink);
+        var archer = a.units.Find(u => u.kind == FirstMatchTroops.Archer);
+        True(archer != null && archer.hp == 66 && archer.team == 0, "a 66 HP Archer spawns on tick 120"); Equal(6, a.used[0], "one population used");
+        True(FirstMatchSimulation.IsCombat(archer), "an Archer is a combat unit");
+        // Sight 6 cells (Pikeman 5), Range sight 4 like a Barracks.
+        Equal(2, FirstMatchVisibility.At(a.humanVisibility, archer.x + 6, archer.y), "Archer sees 6 cells");
+    }
+
+    // Archer reach 127 + target radius: up to 4 cells (squared 18) to a Grunt; strikes on cooldown 17 for 13 - armor.
+    private static void VerifyArcherStrikesAtRange()
+    {
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, "Grunt", 4, 0), "4 cells in reach");
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, "Grunt", 3, 3), "3,3 (18) in reach");
+        False(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, "Grunt", 5, 0), "5 cells out of reach");
+        False(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, "Grunt", 4, 2), "4,2 (20) out of reach");
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, "Great Hall", 4, 2), "a Hall is reached at 4,2");
+        int hp = 94; Equal(10, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Grunt", ref hp), "13 - 3 to a Grunt");
+        hp = 66; Equal(14, FirstMatchCombat.ApplyHit("Grunt", FirstMatchTroops.Archer, ref hp), "a Grunt hits an Archer for 15 - 1");
+        hp = 1500; Equal(8, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Great Hall", ref hp), "13 - 5 to a Hall");
+        // An Idle Archer shoots a stopped Grunt 4 cells away without moving: ticks 1, 18, ...; the 10th hit kills on tick 154.
+        var s = Arena(); var a = Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); var g = Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
+        var ticks = new List<int>();
+        for (int i = 0; i < 200 && s.units.Exists(u => u.id == 41); i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) ticks.Add(t); });
+        Equal("1,18,35,52,69,86,103,120,137,154", string.Join(",", ticks), "Archer strike ticks");
+        False(s.units.Exists(u => u.id == 41), "the Grunt dies on the tenth arrow"); True(a.x == 10 && a.y == 13, "the Archer never moved");
+        // Five cells: no strike when Idle.
+        var far = Arena(); Troop(far, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(far, 41, 1, "Grunt", 15, 13, "Stop"); int hits = 0;
+        for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(far, NoThink, (id, t) => hits++);
+        Equal(0, hits, "an Idle Archer does not shoot at 5 cells");
+        // Attack: the Archer closes only until in reach and shoots from there, never adjacent.
+        var c = Arena(); var ca = Troop(c, 40, 0, FirstMatchTroops.Archer, 8, 13); Unit(c, 41, 1, "Grunt", 14, 13, "Stop");
+        Accept(c, 0, 40, "Attack", 14, 13, 41); int firstD = -1, minD = int.MaxValue;
+        for (int i = 0; i < 300 && c.units.Exists(u => u.id == 41); i++)
+        {
+            FirstMatchSimulation.Step(c, NoThink, (id, t) => { if (id == 40 && firstD < 0) firstD = (ca.x - 14) * (ca.x - 14) + (ca.y - 13) * (ca.y - 13); });
+            minD = Math.Min(minD, (ca.x - 14) * (ca.x - 14) + (ca.y - 13) * (ca.y - 13));
+        }
+        False(c.units.Exists(u => u.id == 41), "the Archer kills the Grunt");
+        True(firstD >= 16 && firstD <= 18, "first arrow from 4 cells (squared " + firstD + ")"); True(minD >= 16, "the Archer never closed in (squared " + minD + ")");
+        Equal("Idle", ca.order, "Idle after the kill");
+        // As in Phaser (fog, not terrain, gates a shot), an Archer shoots over the rock ridge.
+        var ridge = Arena(); Troop(ridge, 40, 0, FirstMatchTroops.Archer, 15, 6); var rg = Unit(ridge, 41, 1, "Grunt", 19, 6, "Stop");
+        FirstMatchSimulation.Step(ridge, NoThink); Equal(84, rg.hp, "the arrow crosses the ridge");
+        // Archers strike buildings too (Idle auto-target includes structures).
+        var bld = Arena(); Troop(bld, 40, 0, FirstMatchTroops.Archer, 22, 9); var wb = Producer(bld, 41, 1, "War Barracks", 26, 9);
+        FirstMatchSimulation.Step(bld, NoThink); Equal(540, wb.hp, "13 - 3 to a War Barracks");
+    }
+
+    private static void VerifyArcherBlockedByHiddenTarget()
+    {
+        var s = Arena(); var a = Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); var g = Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
+        s.humanVisibility[13 * FirstMatchVisibility.Width + 14] = 1;
+        string before = JsonUtility.ToJson(s);
+        Equal("Target is hidden by fog. Scout it again.", FirstMatchSimulation.Issue(s, 0, 40, "Attack", 14, 13, 41), "a hidden target rejects");
+        Equal(before, JsonUtility.ToJson(s), "the reject changes nothing");
+        int hits = 0; FirstMatchSimulation.Step(s, NoThink, (id, t) => hits++);
+        Equal(0, hits, "no arrow at a hidden Grunt in reach"); Equal(94, g.hp, "the Grunt is untouched");
+        FirstMatchSimulation.Step(s, NoThink, (id, t) => hits++);
+        Equal(1, hits, "the next step, with the Grunt seen, shoots"); Equal(84, g.hp, "one arrow");
+        // A hidden Grunt is also never picked by Advance; a visible one is.
+        var v = Arena(); var va = Troop(v, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(v, 41, 1, "Grunt", 12, 13, "Stop");
+        v.humanVisibility[13 * FirstMatchVisibility.Width + 12] = 1;
+        True(FirstMatchSimulation.AdvanceTarget(v, va) == null, "Advance ignores a hidden Grunt");
+        Refog(v); Equal(41, FirstMatchSimulation.AdvanceTarget(v, va).id, "and takes it once seen");
+    }
+
+    // Counterattack (AI-076) and attack-move (AI-072) include the new units, as Phaser does for every unit with damage.
+    private static void VerifyNewUnitsRespond()
+    {
+        var s = Arena(); s.nextId = 70;
+        Unit(s, 50, 0, "Footman", 14, 13, "Stop"); var g = Unit(s, 51, 1, "Grunt", 15, 13);
+        var p = Troop(s, 52, 0, FirstMatchTroops.Pikeman, 10, 13); var a = Troop(s, 53, 0, FirstMatchTroops.Archer, 14, 7);
+        var w = Unit(s, 54, 0, "Peasant", 13, 14);
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal("Defend", p.order, "an Idle Pikeman responds"); Equal("Defend", a.order, "an Idle Archer responds"); Equal("Idle", w.order, "a worker does not");
+        bool shotFromRange = false;
+        for (int i = 0; i < 300 && s.units.Exists(u => u.id == 51); i++)
+            FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 53 && (a.x - g.x) * (a.x - g.x) + (a.y - g.y) * (a.y - g.y) >= 9) shotFromRange = true; });
+        False(s.units.Exists(u => u.id == 51), "the responders kill the Grunt"); True(shotFromRange, "the Archer shot from 3 or more cells");
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal("Idle", p.order, "Pikeman idle afterwards"); Equal("Idle", a.order, "Archer idle afterwards");
+        // Attack-move: an Archer and a Pikeman advance past a stopped Grunt, kill it and reach slots near the goal.
+        var m = Arena(); m.nextId = 70; var ma = Troop(m, 40, 0, FirstMatchTroops.Archer, 13, 13); var mp = Troop(m, 42, 0, FirstMatchTroops.Pikeman, 14, 13);
+        Unit(m, 41, 1, "Grunt", 19, 11, "Stop");
+        Equal("", FirstMatchSimulation.IssueGroup(m, 0, new[] { 40, 42 }, "Advance", 24, 13, out _), "group Advance accepted");
+        Equal("Advance", ma.order, "the Archer advances"); Equal("Advance", mp.order, "the Pikeman advances");
+        for (int i = 0; i < 600 && (ma.order != "Idle" || mp.order != "Idle"); i++) FirstMatchSimulation.Step(m, NoThink);
+        False(m.units.Exists(u => u.id == 41), "the Grunt on the route dies");
+        True(Math.Abs(ma.x - 24) <= FirstMatchSimulation.GroupSlotSteps && Math.Abs(mp.x - 24) <= FirstMatchSimulation.GroupSlotSteps, "both end on slots near the goal"); Equal("Idle", ma.order, "Archer idle at the goal");
+        // The Orc raid takes a Pikeman or Archer as a combat target (AI-009 raid rule uses IsCombat).
+        var o = Arena(); var raider = Unit(o, 41, 1, "Grunt", 20, 13, "Raid"); var ta = Troop(o, 40, 0, FirstMatchTroops.Archer, 22, 13);
+        FirstMatchSimulation.Step(o, NoThink);
+        Equal(22, raider.targetX, "the raider turns on the Archer instead of waypoint 24");
+    }
+
+    // An AI-080-era or older save has no Pikeman bits (the field is absent or 0): the queue loads as all Footmen.
+    private static void VerifyAi081OldSaveLoads()
+    {
+        var s = Arena(); s.nextId = 50; var bk = Producer(s, 40, 0, "Barracks", 12, 9); bk.queued = 2; s.reserved[0] = 2;
+        string json = JsonUtility.ToJson(s); True(json.Contains("\"resource\":0,"), "fixture JSON carries the field");
+        var old = JsonUtility.FromJson<AshAndIron.Game.MatchState>(json.Replace("\"resource\":0,", ""));
+        True(AshAndIron.Game.MatchSaveStore.IsValid(old), "a save without the field is valid");
+        for (int i = 0; i < 190; i++) FirstMatchSimulation.Step(old, NoThink);
+        Equal(2, old.units.FindAll(u => u.kind == "Footman").Count, "both queued units are Footmen");
+        // A save with the new kinds is valid too.
+        var n = Arena(); Producer(n, 40, 0, FirstMatchTroops.Range, 12, 9); Troop(n, 41, 0, FirstMatchTroops.Archer, 10, 10); Troop(n, 42, 0, FirstMatchTroops.Pikeman, 10, 11); n.nextId = 50;
+        True(AshAndIron.Game.MatchSaveStore.IsValid(n), "a save with an Archery Range, Archer and Pikeman is valid");
+    }
+
+    // Full match from NewMatch with the real Orc brain: build a Barracks and a Range, train P F P and A A at tick 400,
+    // group Advance at tick 650. Replays to identical JSON; save and restore at several ticks equals the straight run.
+    private static void Ai081Script(AshAndIron.Game.MatchState s)
+    {
+        if (s.tick == 0)
+        {
+            for (int i = 0; i < s.humanVisibility.Length; i++) s.humanVisibility[i] = Math.Max(1, s.humanVisibility[i]);
+            s.bank[0] = 1000; s.bank[1] = 300; s.bank[2] = 200;
+            Equal("", FirstMatchSimulation.TryBuild(s, 0, 2, "Barracks", 12, 9, out _), "script Barracks");
+            Equal("", FirstMatchSimulation.TryBuild(s, 0, 3, FirstMatchTroops.Range, 12, 12, out _), "script Range");
+        }
+        if (s.tick == 400)
+        {
+            var bk = s.buildings.Find(b => b.team == 0 && b.kind == "Barracks"); var rg = s.buildings.Find(b => b.team == 0 && b.kind == FirstMatchTroops.Range);
+            TrainAccepted(s, bk.id, FirstMatchTroops.Pikeman); TrainAccepted(s, bk.id, "Footman"); TrainAccepted(s, bk.id, FirstMatchTroops.Pikeman);
+            TrainAccepted(s, rg.id, FirstMatchTroops.Archer); TrainAccepted(s, rg.id, FirstMatchTroops.Archer);
+        }
+        if (s.tick == 820)
+        {
+            var ids = s.units.FindAll(u => u.team == 0 && FirstMatchSimulation.IsCombat(u)).ConvertAll(u => u.id).ToArray();
+            Equal("", FirstMatchSimulation.IssueGroup(s, 0, ids, "Advance", 22, 13, out _), "script Advance");
+        }
+    }
+
+    private static AshAndIron.Game.MatchState Ai081Run(AshAndIron.Game.MatchState s, int end)
+    {
+        while (s.tick < end) { Ai081Script(s); FirstMatchSimulation.Step(s); }
+        return s;
+    }
+
+    private static void VerifyAi081SaveRestore()
+    {
+        const int end = 1300;
+        var whole = Ai081Run(FirstMatchSimulation.NewMatch(), end);
+        string expected = JsonUtility.ToJson(whole);
+        Equal(expected, JsonUtility.ToJson(Ai081Run(FirstMatchSimulation.NewMatch(), end)), "the AI-081 match replays to identical JSON");
+        var mid = Ai081Run(FirstMatchSimulation.NewMatch(), 800);
+        Equal(2, mid.units.FindAll(u => u.team == 0 && u.kind == FirstMatchTroops.Pikeman).Count, "two Pikemen trained");
+        Equal(2, mid.units.FindAll(u => u.team == 0 && u.kind == FirstMatchTroops.Archer).Count, "two Archers trained");
+        Equal(10, mid.used[0], "population 10 of 10");
+        string directory = Path.Combine(Path.GetTempPath(), "ai081-troops-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1, 150, 400, 401, 520, 650, 820, 900 })
+            {
+                var run = Ai081Run(FirstMatchSimulation.NewMatch(), at);
+                string path = Path.Combine(directory, "troops-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "AI-081 restore at tick " + at);
+                Equal(expected, JsonUtility.ToJson(Ai081Run(restored, end)), "AI-081 save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     private static FirstMatchEconomy GatheredMatch()

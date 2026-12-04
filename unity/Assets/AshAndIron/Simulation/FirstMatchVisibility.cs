@@ -52,7 +52,9 @@ namespace AshAndIron.Game.Rules
             return dx * dx + dy * dy <= r * r;
         }
 
-        static int Radius(MatchUnit e) => e.kind == FirstMatchScout.Kind ? FirstMatchScout.Sight : e.kind.Contains("Hall") ? 6 : e.kind.Contains("Barracks") || e.kind == "Farm" ? 4 : 5;
+        // AI-081: Archer 6 (Phaser 8 against Footman 7, scaled to Unity's Footman 5), Pikeman 5, Archery Range 4 like a Barracks.
+        static int Radius(MatchUnit e) => e.kind == FirstMatchScout.Kind ? FirstMatchScout.Sight : e.kind == FirstMatchTroops.Archer ? FirstMatchTroops.ArcherSight :
+            e.kind.Contains("Hall") ? 6 : e.kind.Contains("Barracks") || e.kind == "Farm" || e.kind == FirstMatchTroops.Range ? FirstMatchTroops.RangeSight : 5;
 
         static void RevealFrom(int[] cells, int team, IEnumerable<MatchUnit> entities)
         {

@@ -20,7 +20,7 @@ namespace AshAndIron.Game.Rules
         }
 
         public static bool UsesPopulation(string kind) =>
-            kind == "Peasant" || kind == "Peon" || kind == "Footman" || kind == "Grunt" || kind == "Scout";
+            kind == "Peasant" || kind == "Peon" || kind == "Footman" || kind == "Grunt" || kind == "Scout" || kind == FirstMatchTroops.Pikeman || kind == FirstMatchTroops.Archer;
 
         public static string ResolveOutcome(bool humanHeadquartersAlive, bool orcHeadquartersAlive)
         {
@@ -36,7 +36,13 @@ namespace AshAndIron.Game.Rules
         // simulation units (32 per cell), compared on squared integers so no float enters the rule.
         public const int UnitsPerCell = 32;
 
-        public static int BaseRange(string kind) => kind == "Footman" ? 24 : kind == "Grunt" ? 23 : 0;
+        public static int BaseRange(string kind) => kind == "Footman" ? 24 : kind == "Grunt" ? 23 : kind == FirstMatchTroops.Pikeman ? 34 : kind == FirstMatchTroops.Archer ? 127 : 0;
+
+        // AI-081: strike cooldown per kind (Phaser units.ts): Footman and Grunt 12, Pikeman 15, Archer 17.
+        public static int CooldownTicks(string kind) => kind == FirstMatchTroops.Pikeman ? 15 : kind == FirstMatchTroops.Archer ? 17 : StrikeCooldownTicks;
+
+        // AI-081: the square window, in cells, in which a pursuer looks for a free in-reach approach cell (2 for melee).
+        public static int ReachCells(string kind) => Math.Max(2, (BaseRange(kind) + 30) / UnitsPerCell);
 
         public static int Radius(string kind)
         {
@@ -65,13 +71,15 @@ namespace AshAndIron.Game.Rules
         // R17-U03: cooldown elapses every tick for every live combat unit (Phaser absolute `nextStrike`).
         public static void ElapseCooldown(ref int cooldown) { if (cooldown > 0) cooldown--; }
 
-        static int Damage(string kind) => kind == "Footman" || kind == "Grunt" ? 15 : 0;
+        static int Damage(string kind) => kind == "Footman" || kind == "Grunt" ? 15 : kind == FirstMatchTroops.Pikeman ? 19 : kind == FirstMatchTroops.Archer ? 13 : 0;
 
         static int Armor(string kind)
         {
             if (kind == "Town Hall" || kind == "Great Hall") return 5;
             if (kind == "Footman" || kind == "Grunt" || kind == "Barracks" || kind == "War Barracks") return 3;
-            if (kind == "Farm" || kind == "Boar Farm") return 1; // R17-A36-05: AI-009 and units.ts
+            if (kind == "Farm" || kind == "Boar Farm" || kind == FirstMatchTroops.Archer) return 1; // R17-A36-05: AI-009 and units.ts
+            if (kind == FirstMatchTroops.Pikeman) return 4; // AI-081
+            if (kind == FirstMatchTroops.Range) return 2;
             return 0;
         }
     }
