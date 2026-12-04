@@ -80,10 +80,10 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-074](ai-074-scout-explore.md) | P0 | Scout and auto-explore (Simulation) | Game Coder | Done (ec690ab) | AI-071 |
 | [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | Backlog, after AI-070 (AI-073 done) | AI-073 |
 | [AI-076](ai-071-phaser-parity-audit.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | In Progress | AI-071 |
-| [AI-077](ai-071-phaser-parity-audit.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | In Progress | AI-073 |
+| [AI-077](ai-077-group-gather-foundations.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | Done (de294cc) | AI-073 |
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
 | [AI-079](ai-071-phaser-parity-audit.md) | P1 | Repair (Simulation) | Game Coder | In Progress | AI-071 |
-| [AI-080](ai-071-phaser-parity-audit.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder | Backlog | AI-071 |
+| [AI-080](ai-071-phaser-parity-audit.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder (Opus: save format) | In Progress | AI-071 |
 | [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder | Backlog | AI-071 |
 
 ## Next assignments for Claude

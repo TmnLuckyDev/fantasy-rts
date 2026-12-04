@@ -21,6 +21,20 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-077 Done; AI-080 dispatched (Opus)
+
+- AI-077 (Game Coder, Sonnet) is Done at `de294cc`; see the [report](ai-077-group-gather-foundations.md). It adds:
+  - Group gather. `IssueGroup("Gather")` gives each worker its own standing cell on the ring around the deposit.
+  - Resume of an abandoned foundation. `IssueGroup("Build")` lets another worker continue an abandoned foundation. A foundation that still has a builder rejects with `has_builder`, as in Phaser.
+  - `CancelFoundation`, with a refund of `floor(cost*(d-p)/d)`.
+  - A fix for `FirstMatchEconomy.CancelConstruction`, which refunded the Barracks cost even when a Farm was cancelled.
+- There is no save change. The fixture keys now include 9 more from AI-077, and the Orc milestones are unchanged.
+- Open rule question: extra builders do not speed up construction, which matches Phaser (one builder per site). A helper speed-up would be an Architect or user decision.
+- The Runtime hooks are in the report: group GOLD/WOOD/STONE, RESUME on a foundation, and CANCEL. They belong to AI-075.
+- AI-080 (match statistics) is dispatched on Opus, because it adds an optional versioned save field. It runs in `.tmp/ai080-unity-20261205`.
+- Still running: AI-070/048 (Runtime), AI-076, AI-079 and the playtester.
+- Next action: when AI-070 hands back, start AI-075 with the AI-073 and AI-077 hooks. AI-081 comes after AI-076, because both can shift combat balance.
+
 ### 2026-12-05 · AI-074 Done; AI-079 dispatched
 
 - AI-074 (Game Coder, Sonnet) is Done at `ec690ab`; see the [report](ai-074-scout-explore.md).
