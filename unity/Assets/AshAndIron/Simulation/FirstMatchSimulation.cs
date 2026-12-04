@@ -414,9 +414,8 @@ namespace AshAndIron.Game.Rules
             if (reserves.Count >= 2) { reserves[0].order = "Raid"; reserves[1].order = "Raid"; }
         }
 
-        // AI-068 (AI-065 C1, Phaser computer.ts:329-337): inside the Orc think, Idle Grunts answer the visible Human
-        // non-Peasant nearest the Great Hall within 7 cells. No new order, field or save state: the response is the
-        // ordinary Attack order, which already holds at the last seen cell when the target is hidden.
+        // AI-068 (AI-065 C1): one Idle Grunt answers the visible Human non-Peasant nearest the Great Hall within
+        // 7 cells. The ordinary Attack order tracks the active response, including movement to the last seen cell.
         public const int HomeDefenseCells = 7, HomeLeashCells = 11, HomeSkipCells = 3;
         static void HomeDefense(MatchState s)
         {
@@ -424,13 +423,20 @@ namespace AshAndIron.Game.Rules
             if (hall == null) return;
             // A response ends when a seen target is farther than the leash from the Hall. A hidden target is never read here
             // (A68-01): the ordinary hidden path walks to the last seen cell, so the leash leaks nothing about fog.
+            bool hasResponder = false;
             foreach (var u in s.units)
             {
                 if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Attack") continue;
                 var t = Find(s, u.work);
-                if (t == null || t.team != 0 || t.hp <= 0) continue;
-                if (CanSee(s, hall, t) && CellDist2(t, hall) > HomeLeashCells * HomeLeashCells) { u.order = "Idle"; u.walking = false; }
+                if (CanSee(s, hall, t) && CellDist2(t, hall) > HomeLeashCells * HomeLeashCells)
+                {
+                    u.order = "Idle";
+                    u.walking = false;
+                    continue;
+                }
+                hasResponder = true;
             }
+            if (hasResponder) return;
             MatchUnit intruder = null; int best = int.MaxValue;
             foreach (var e in s.units)
             {
@@ -440,11 +446,17 @@ namespace AshAndIron.Game.Rules
                 if (d < best || (d == best && e.id < intruder.id)) { best = d; intruder = e; }
             }
             if (intruder == null) return;
+            MatchUnit reserve = null;
             foreach (var u in s.units)
             {
                 if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Idle" || CellDist2(u, intruder) <= HomeSkipCells * HomeSkipCells) continue;
-                u.order = "Attack"; u.targetX = intruder.x; u.targetY = intruder.y; u.work = intruder.id;
+                if (reserve == null || u.id < reserve.id) reserve = u;
             }
+            if (reserve == null) return;
+            reserve.order = "Attack";
+            reserve.targetX = intruder.x;
+            reserve.targetY = intruder.y;
+            reserve.work = intruder.id;
         }
 
         static int CellDist2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
