@@ -44,20 +44,20 @@ namespace AshAndIron.Game.Rules
                 if (!FirstMatchScout.IsScout(u)) return "Only Scouts can explore.";
                 FirstMatchScout.Begin(u); ClearHold(u); return "";
             }
-            if (order == "Stop") { u.order = "Stop"; u.targetX = u.x; u.targetY = u.y; u.work = 0; ClearHold(u); return ""; }
+            if (order == "Stop") { ClearDefend(u); u.order = "Stop"; u.targetX = u.x; u.targetY = u.y; u.work = 0; ClearHold(u); return ""; }
             if (order == "Attack")
             {
                 if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team);
                 if (enemy == null || (!IsCombat(enemy) && !IsHeadquarters(enemy))) return "That target cannot be attacked.";
                 if (!FirstMatchVisibility.CanTarget(u, enemy, s.humanVisibility)) return "Target is hidden by fog. Scout it again.";
-                u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
+                ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
             }
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
             if (order != "Move" && order != "Advance") return "Unknown order.";
             // R17-U09: only open land inside the map; rock and resource cells are static, public terrain.
             if (!FirstMatchPath.IsPassable(x, y)) return "That ground is blocked. Tap open land.";
-            u.order = order; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
+            ClearDefend(u); u.order = order; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
 
         // AI-073 free placement (Phaser economy.ts placementError). TryBuild validates one Human build intent as a whole
@@ -146,6 +146,8 @@ namespace AshAndIron.Game.Rules
             kind == "Farm" ? TryBuild(s, 0, 3, "Farm", CheckpointFarmX, CheckpointFarmY, out reason) : TryBuild(s, 0, 2, kind, CheckpointBarracksX, CheckpointBarracksY, out reason);
 
         // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
+        // F-076-01: Defend borrows cargo (anchor cell) and queued (expiry tick); an explicit order must not leave them behind.
+        static void ClearDefend(MatchUnit u) { if (u.order == "Defend") { u.cargo = 0; u.queued = 0; } }
         static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; }
 
         // AI-029 group order. `order` is "Move" (destination x,y) or "Retreat" (own headquarters). Accepted as a whole:
@@ -195,7 +197,7 @@ namespace AshAndIron.Game.Rules
             for (int i = 0; i < group.Count; i++)
             {
                 var u = group[i];
-                u.order = order == "Advance" && IsCombat(u) ? "Advance" : "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
+                ClearDefend(u); u.order = order == "Advance" && IsCombat(u) ? "Advance" : "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
                 ClearHold(u); // a queued stride resumes next tick, never carries a wait
             }
             return "";
