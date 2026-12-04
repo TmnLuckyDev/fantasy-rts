@@ -69,6 +69,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (analysis); Lines A and B replay pending | AI-036 replay, AI-027 |
+| [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
 
 ## Next assignments for Claude
 
@@ -708,3 +709,14 @@ Still open:
 - **Gesture fixture:** pan and pinch must give zero group orders.
 
 ST-03 is complete only after the Runtime shows 6 units through the passage 3 times, plus a redirect.
+
+**AI-033 Art Director recheck** ([AI-026 §15](ai-026-form-language.md)):
+- Meadow value passes at 131–141.
+- The HUD hierarchy passes at 412×915. At 420×740 it is unverified, because the page template crops the top bar.
+- G4 is Revise: rock matches the meadow in grayscale, and trees are only 25 darker against a target of 40. This goes to AI-041.
+- HUD framing and icons are Revise. This goes to AI-044.
+- Pillar scores: UI goes from 2 to 3 and terrain from 2 to about 2.5. The average is about 2.6.
+
+### AI-066 Full-viewport WebGL template
+
+Sonnet. Add a custom WebGL page template with a full-viewport canvas, no page chrome and no crop at 420×740 or 412×915, and select it in the Web build. Afterwards, capture a selected worker, a selected Footman and the reject toast at both sizes. Start after the AI-029 phase 2 build is frozen, so the two Web builds do not overlap.

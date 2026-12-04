@@ -201,3 +201,86 @@ Optional, P1 (game-coder, `sprites.ts` Orc Pathfinder only):
 3. Keep the hero-to-soldier ratio (Human 1.41, Orc 1.60) as is; do not enlarge further.
 
 Retest: re-run `.tmp/ai042-sheet.mjs` after item 1 and compare the silhouette row; then the crowded four-unit fight at 420x740 in the Unity web rebuild (AI-020 and AI-046), checking Orc Pathfinder bow read and chest-band colour under overlapping effects.
+
+## 15. Gate recheck for AI-033 (frozen 4182, `dde8e39`), 2026-12-04
+
+Method: Art Director review of `unity/Logs/ai033/before-{420x740,412x915}.png` against `after-{420x740,412x915}.png`, plus a luminance sample (Rec.709, PowerShell System.Drawing) on `after-412x915.png`. No code touched and the 4182 build was not recaptured. The after captures show the opening scene with no selection only; the worker and Footman selected states, the toast and the NEW-only terminal screen are not seen here.
+
+### 15.1 Meadow value (section 10 item 1): Pass, with a grayscale Revise
+
+- Mean grass 131 to 141 in my patches (the Coder's green-dominant sample gives 138.8), inside 125-145. The grass is no longer the brightest mass. It reads as a mid-value ground, and the HQ, blue roof, Footman and Peasant now stand off it.
+- Grayscale patch means (0-255):
+
+| Element | Mean | Reading |
+| --- | --- | --- |
+| Meadow | 131-141 | ground |
+| Rock cliff top | about 139 | same as meadow |
+| Tree cluster | about 114 | 25 darker than grass, weak |
+| HQ roof zone | about 119 | acceptable, the outline and the pale walls carry it |
+| Fog | about 18 | very clear, but a hard black field |
+| Units | outlined, darkest pixels 25 | separated by the AI-042 outline, not by body value |
+
+- Units, HQ and fog separate well. Two pairs do not: **rock against meadow** is identical in mean value, so in grayscale the cliff blocks and the mine rock separate only by outline and hue. **Trees against meadow** differ by only about 25 against the AI-026 G4 target of at least 40 for the darkest face. This is a G4 Revise, but it is a terrain-pack job.
+- Paths and dirt: none exist in the scene, so grass-against-path separation (target at least 15) is unproven, not failed.
+- Within-grass range is 113-189 on one patch and the speckle is still a hard square pattern. Visible patch seams remain at the right edge.
+
+### 15.2 HUD hierarchy (section 10 item 3): Pass for hierarchy and size, Revise for framing
+
+What improved (before, after):
+
+- Text: every label is now 14 px or more. Resources have a label (GOLD, WOOD, STONE, POP) above a bold value, and the title is clear. At 412x915 the top bar reads cleanly with no crop.
+- Orders against the muted row: row 1 (GOLD WOOD STONE MOVE ATTACK STOP) is a stronger teal tile. STOP carries a danger red. PAUSE, SAVE and NEW sit on a darker, flatter row with dimmer text (mean about 41 against about 65). The two tiers read in under a second. This is the intended hierarchy.
+- Minimap: the "FIRST LAND" title no longer overlaps it; it now says MAP. The selection panel text is larger and not clipped.
+- Button height is about 48 px, and the labels sit with room except TRAIN FOOTMAN and CANCEL (0), which are within 2-3 px of the edge.
+
+Remaining issues:
+
+1. **420x740 clipping.** The page template still shifts the canvas up. The title is cut off and the resource labels (GOLD, WOOD, STONE, POP) are partly hidden above the crop, so the top bar is only half legible at the primary capture size. The Coder already notes this (AI-026 item 6). It stays a blocker for the 420x740 gate until the template is fixed. It does not affect 412x915.
+2. **Resource icons are still plain flat squares** (gold, brown, grey, blue). They are labelled now, so recognition does not rely on colour, but they are not coin, log, stone or house icons. The labels are tight: "STONE 20" and "POP" touch at 412x915.
+3. **The system row is muted by fill and text only**, not separated by a gold rule or a gap. Disabled, pressed and selected states are not visible in this capture. Orders are not visually grouped by kind (gather, build, command).
+4. **The panel is flat.** Thin gold edge, no 9-slice bevel, no studs, no portrait slot (the left area is a dark empty rectangle with text at the right). Contrast is fine; character is not.
+5. The notice line ("Select a unit. Drag open land to pan.") is 14 px but low-key grey-white on dark and sits alone in a tall dark bar that wastes about 35 px of play area.
+
+### 15.3 AI-040 pillar delta
+
+| Pillar | Before (AI-040) | After AI-033 | Delta | Why |
+| --- | --- | --- | --- | --- |
+| Terrain | 2 | 2.5 (round to 2 for the gate) | +0.5 | Value fixed, so the ground no longer fights the units. Still one flat tile, hard seams, hard fog, repeated cliff blocks, rock equal to grass in value. Tiling, edges, variants and road are untouched. |
+| UI framing | 2 | 3 | +1 | Readable 14 px hierarchy, labelled resources, a distinct danger STOP and a demoted system row, MAP label fixed. It is still a flat, uniform panel with no portrait slot, flat resource chips and no state styling, so it cannot go higher before AI-044. |
+
+The other pillars are unchanged. The average moves from about 2.4 to about 2.6.
+
+### 15.4 Verdicts for AI-020
+
+| Criterion | Verdict |
+| --- | --- |
+| Meadow value (G4, ground) | Pass (125-145 met) |
+| G4 grayscale: rock and trees against meadow | Revise (rock equals meadow, trees +25 not 40) |
+| HUD text size (at least 14 px) | Pass at 412x915; Unverified at 420x740 because of the template crop |
+| HUD hierarchy (orders against system) | Pass |
+| HUD framing and resource icons | Revise (move to AI-044) |
+| Selected, toast, NEW-only terminal states | Unverified (not in the capture) |
+
+Polish blockers: the 420x740 template crop only. Everything else is optional or moves to a later assignment.
+
+### 15.5 Move to AI-041 (terrain)
+
+1. Darken the tree canopy by 30 to 40 luminance or add a 1 px dark outline, and darken the cliff top (or give the cliff a dark side face) so rock sits at least 40 below or above the meadow in grayscale.
+2. Keep the meadow mean as is (131-141). Add 4 variants and a path or dirt tile at least 15 away in value, and soften the seam at the right edge.
+3. Fog: replace the hard black with a one-tile falloff, and hide the grey off-map strip.
+Retest: `.tmp/ai033-lum.mjs` and the grayscale patch table above at both sizes.
+
+### 15.6 Move to AI-044 (HUD framing)
+
+1. Generated coin, log, stone and house icons in the resource cells, with 4 px of spacing so "STONE 20" and "POP" do not touch.
+2. A 9-slice panel with a gold rule between the orders and the system row, plus a gap between the gather, build and command groups.
+3. A round or notched portrait slot with a team border, as AI-040 section 3 describes, to fill the empty left of the selection panel.
+4. Pressed, disabled and selected button states that differ in fill and border.
+5. Tighten the notice bar height to about 1 line plus padding.
+Keep AI-040 watch item 1: no stone-and-gold console and no grid of square ability buttons.
+
+### 15.7 Not for AI-044 or AI-041: template crop
+
+The 420x740 top crop (about 19 px) comes from the WebGL page template and is assigned to AI-026 item 6. Ask game-coder for a custom template with no header and a full-viewport canvas; recheck the top bar at 420x740 afterwards.
+
+Retest: capture 4182 (or the next build, since 4182 predates AI-029) with a worker and a Footman selected at both sizes, and then a rejected tap to see the toast.
