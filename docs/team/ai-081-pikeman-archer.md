@@ -45,3 +45,11 @@ No new field. The production queue reuses existing `MatchUnit` fields. A produce
 - Baseline at `b3f7399` before the change: `base.log`, exit 0, 151 keys, `war_barracks_ready=258 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` (none).
 - After: `c5.log`, exit 0, 162 keys, no `Fixture failed`, no `error CS`. Orc milestones identical: 258 / 1601 / 1954, no outcome at 3000, `reinforcements_done=450`. The scripted match trains no new unit, and Footman and Grunt rules, costs and cooldowns are unchanged.
 - Not done: mutation run, Runtime wiring, Playtester scenario.
+
+## Checkpoint 2, 2026-12-05 (rebased)
+
+- Status: Done for the Coder, pending review and the Runtime hooks.
+- Rebased onto `e53ee36` (AI-080 stats, AI-083 passive raid and Defend clean-up, AI-070/048 selection). The conflicts in `BuildTick`, `ProductionTick` and `Strike` kept both sides: the AI-080 `Built`, `Trained` and `Destroyed` hooks are fed the AI-081 kind, HP and cooldown. The fixture list and marker kept every key.
+- Hook 5 applied, because AI-080 has landed: `FirstMatchStats.TrainingGold` now returns `FirstMatchTroops.GoldCost(kind)`. The values for Footman, Grunt and Scout are unchanged, and Pikeman 105 and Archer 90 are added.
+- Check: `RunOpeningEconomy` exit 0 (`Logs/r1.log`), 176 keys (165 at `e53ee36` plus 11), no `Fixture failed`, no `error CS`. `AI027_ORC_MILESTONES ... war_barracks_ready=258 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` is unchanged. `AI083_PASSIVE end_tick=3742 outcome=Defeat` is green. `AI080_STATS` lines are green.
+- Next action: Game Reviewer reads the diff. The Runtime writer then applies hooks 1-4 together, so that the train and cancel buttons and the Range views ship at the same time. After that, the Playtester runs the card scenario: Barracks and Range, 2 Pikemen and 2 Archers against the 1601 raid.
