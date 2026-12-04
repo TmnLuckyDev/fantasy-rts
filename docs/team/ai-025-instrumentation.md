@@ -58,3 +58,19 @@ node unity/scripts/analyze-measurement.mjs run.log --scene d20 --source device -
 ```
 
 Exit 0 pass, 1 fail, 2 invalid (repeat the run: density under 80 %, pause or background inside a window, no window) or unusable input.
+
+`unity/scripts/capture-measurement.mjs` records the console output of a Web build in the B-REF harness (it publishes `unityInstance` by rewriting `index.html` in flight, so `--command start@12,end@80` can drive manual windows).
+
+## Checkpoint
+
+### AI-025 / Game Coder (2026-12-04)
+- Status: Done for the instrumentation, build entry, fixture and script. Every performance number remains Pending Pixel 3 (AI-011).
+- Source SHA: `471a9dd` (instrumentation, fixture, build entry, analysis script, tests); the capture script and this report were committed afterwards and do not affect any build.
+- Editor/batch: `AI004_OPENING_FIXTURES_SUCCEEDED` with all 30 prior keys plus `density_fixture=1 density_drive=1 telemetry_format=1`, exit 0, Unity 6000.6.5f1 in `.tmp/ai025-unity-20261204`.
+- Web build: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=6406424`. `Web.wasm.gz` SHA-256 `defe7e0d44c824d83e7e8e8e4e22c0200364bec718be564106ee8ff5062af635`, `Web.data.gz` `b5968faa456e2daf0a10f71619f8973b11dd761df45210cfd9da76ab2d562ba8`. Served on port 4180, then stopped.
+- Release-like Android build: `AI025_ANDROID_RELEASE_BUILD_SUCCEEDED path=Builds/Android/AshAndIron-FirstMatch-Release.apk bytes=150650792 package=com.ashandiron.unity.firstmatch.release development=0 telemetry=1`. APK SHA-256 `a262fb1ebf5bd00dd1fb6fe0ff4ed0cdfb9b19c498fa68fff1ce6d8d4d8a3f56` (in the ignored worktree `.tmp/ai025-unity-20261204/unity/Builds/Android/`). Not installed or run: no device or emulator.
+- Analysis tests: `node --test unity/scripts/analyze-measurement.test.mjs` 6/6 pass, including the hand-computed fixture (p50 33.3, p95 50.0, p99 100.0, worst 100.0 at N=20; 200 ticks over 10 s; density 8/10). The Reviewer should recompute those numbers from `unity/scripts/fixtures/measurement-hand.log`.
+- Real-log run, **Unity Web emulated mobile viewport** (B-REF 420x740 DPR 1 touch, Chromium 159.0.8154.6, Windows 10.0.19045, WebGL renderer ANGLE Vulkan SwiftShader, so no GPU): `http://127.0.0.1:4180/?d20=1`, automatic window at tick 240, 300 s. `node unity/scripts/analyze-measurement.mjs unity/Logs/ai025-d20-run1.log --scene d20` gives a valid window with n=6,320 frames, p50 45.3, p95 64.7, p99 74.0, worst 98.7 ms (fails the frame thresholds, as expected on SwiftShader and not meaningful for the device), 6,000 ticks in 299.945 s (passes, tolerance 59), sub-windows 1,193 / 1,214 / 1,184 / 1,210 ticks over 59.7 / 60.7 / 59.2 / 60.5 s (all pass), density 300/300 seconds at 20/10, verdict FAIL on frame time only. Raw log and JSON: `unity/Logs/ai025-d20-run1.log` and `.json` (ignored directory).
+- Not verified: Perfetto SQL, device-clock `boot_ns` and the `telemetry.cmd` path (no device). Disabled-versus-enabled cost was not measured; the enabled path allocates about 1 KB per second. A sub-window slice uses a 1 s-cadence tick sample, so its span is 60 s +/- about 1 s (decision 3). A window slightly under 300 s yields 4 full slices.
+- Remaining work: AI-011 physical Pixel 3 runs; the Architect confirms the frame-timeline SQL on the first trace; freeze the GR-02 order script and feed `--expected-intents`; add `ABILITY_FIRST` with heroes; touch-latency and PSS inputs are outside this script.
+- Exact next action: the Reviewer recomputes the hand fixture and the Playtester repeats the D20 capture A B A B A B in B-REF against the frozen baseline; the Architect reviews decision 1 (D20 reinforcement).
