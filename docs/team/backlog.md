@@ -67,7 +67,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-061](#ai-061-mixed-army-counterplay) | P2 | Make one mixed-army choice matter in actual combat | Game Coder | Backlog | AI-060, HE-08 |
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
-| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | In Progress | AI-036 review; Simulation only, coordinate with AI-033 |
+| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (Coder); review pending | AI-036 review; Simulation only, coordinate with AI-033 |
 
 ## Next assignments for Claude
 
@@ -574,3 +574,23 @@ This touches only `Simulation/` and the fixtures. Afterwards the Reviewer gives 
   - A36-06: hold the spawn when population is full.
   - A36-07: tighten `raid_gate` and add the destruction fixtures.
 - Rules sign-off for KA-02 waits for AI-064.
+
+**AI-064 result.** `4d80f83` and `69b76e5`. See [the report](ai-064-review-fixes.md).
+
+Fixes:
+- **A36-01:** Attack and Raid go to the nearest free cell they can strike from. Enemies count as blocked while attacking, and an attacker waits if every such cell is taken.
+- **A36-02:** a missing or dead target is treated like a hidden one. The unit stops at once only when the player saw the death, which is a deliberate stricter deviation from the review's rule.
+- **A36-05:** Farm armour is 1.
+- **A36-06:** `FirstMatchSimulation.PopulationLimit` holds a spawn when the population is full. The Runtime HUD is switched over to it in AI-033.
+- **A36-07:** the fixtures are tightened.
+- **A36-04:** the timing shift is pinned by the `d20_drive_tick` fixture.
+
+Checks:
+- 64 fixture keys pass, and the Orc milestones are unchanged.
+- Mutation runs show the A36-01 and A36-02 fixtures fail without their fixes.
+
+Still open:
+- Two friendly chasers can stand on the same cell.
+- A Move can pass over an enemy unit's cell.
+- The Orc AI ignores fog. This was already there before AI-036.
+- The AI-025 D20 numbers must be measured again after AI-036.
