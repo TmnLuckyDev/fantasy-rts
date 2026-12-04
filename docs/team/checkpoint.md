@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-081 review: changes requested; fix round and AI-086 dispatched
+
+- AI-081 was reviewed by a Game Reviewer on Opus; see the [review](ai-081-pikeman-archer.md#ai-081-review). Three mutation runs were each caught by a fixture. Findings:
+  - **F-081-01 (Blocker):** `FirstMatchCombat.Radius` lacks the Pikeman, Archer and Archery Range, so Grunts never hit them. The fix is Pikeman 10, Archer 9 and Range 24, plus reach and duel fixtures.
+  - **F-081-02 (Medium):** the old Runtime cancel can leave a stale Pikeman bit set. The fix is a Simulation mask plus a fixture.
+  - **F-081-03:** arrow damage lands on the strike tick rather than after the arrow's flight.
+  - **F-081-05:** Orcs do not call defenders when they are hit.
+  - **F-081-04:** reusing the `resource` bitmask is safe for now.
+- **Fix round:** the AI-081 coder (Opus) is fixing F-081-01 and F-081-02 in the same worktree. AI-085 (the Runtime hooks) must not start until a delta re-review passes.
+- **AI-086:** the Game Architect (Opus) decides F-081-03 (accept the deviation or add a `missiles` field) and F-081-05 (symmetric `CallDefenders`).
+- **Not affected:** the AI-084 sign-off build (`28956a1`) predates AI-081.
+- **Still running:** AI-075 (Runtime), the AI-084 playtester, the AI-081 fix and AI-086.
+
 ### 2026-12-05 · AI-081 Done; Opus review dispatched; AI-085 queued
 
 - AI-081 (Game Coder, Opus) is Done at `c89d4ff` and `a320966`. See the [report](ai-081-pikeman-archer.md).

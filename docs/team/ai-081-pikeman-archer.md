@@ -53,3 +53,86 @@ No new field. The production queue reuses existing `MatchUnit` fields. A produce
 - Hook 5 applied, because AI-080 has landed: `FirstMatchStats.TrainingGold` now returns `FirstMatchTroops.GoldCost(kind)`. The values for Footman, Grunt and Scout are unchanged, and Pikeman 105 and Archer 90 are added.
 - Check: `RunOpeningEconomy` exit 0 (`Logs/r1.log`), 176 keys (165 at `e53ee36` plus 11), no `Fixture failed`, no `error CS`. `AI027_ORC_MILESTONES ... war_barracks_ready=258 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` is unchanged. `AI083_PASSIVE end_tick=3742 outcome=Defeat` is green. `AI080_STATS` lines are green.
 - Next action: Game Reviewer reads the diff. The Runtime writer then applies hooks 1-4 together, so that the train and cancel buttons and the Range views ship at the same time. After that, the Playtester runs the card scenario: Barracks and Range, 2 Pikemen and 2 Archers against the 1601 raid.
+
+## AI-081 Review
+
+Reviewer: Game Reviewer (Opus), 2026-12-05. Scope: `c89d4ff` (`git diff c89d4ff~1..c89d4ff`, 8 files, `git diff --check` clean), against Phaser `src/shared/units.ts:37-39`, `economy.ts:23,93,94,101`, `server/match.ts:1237,1903`, `server/visibility.ts:9-10` and AI-009 (`ai-009-first-slice-rules.md:30`). Verdict: **not ready to merge**. One Blocker.
+
+### F-081-01 Blocker: no target radius for Pikeman, Archer or Archery Range, so a Grunt can never hit a Pikeman or an Archer
+
+- Where: `unity/Assets/AshAndIron/Simulation/FirstMatchCombat.cs:47-54`. `Radius` was not extended. All three new kinds fall through to `return 8`. Phaser and AI-009 use Pikeman 10, Archer 9 and Range 24 (`units.ts:27,38,39`, `ai-009-first-slice-rules.md:30`).
+- Effect on reach (`InReach`, `(range + radius)^2 >= d^2 * 1024`): a Grunt gets (23 + 8)^2 = 961 < 1024, so it **cannot reach an adjacent Pikeman or Archer**. With the Phaser radii it would get 33^2 = 1089 and 32^2 = 1024, so one orthogonal cell, the same as a Footman. Against the Range, a Grunt reaches nothing at all, a Footman only orthogonally (Phaser 48^2 gives d^2 <= 2), a Pikeman d^2 <= 1 (Phaser 3) and an Archer d^2 <= 17 (Phaser 22). `Separation`, which ranks auto-targets, is also off for these kinds.
+- Observed with a probe (`ProbeAi081R` in the scratch tree, log `.tmp/ai081r-unity-20261205/unity/Logs/rv-probe.log`):
+  - `AI081R_REACH Grunt->Pikeman@1,0=False Grunt->Archer@1,0=False Grunt->Footman@1,0=True Grunt->Archery Range@1,0=False ... radiusP=8 radiusA=8 radiusR=8`
+  - `AI081R_DUEL victim=Pikeman (Stop) grunt_strikes_300=0 victim_hp=120`, the same for an Archer (0 strikes, 66 HP). The Footman control takes 8 strikes and dies.
+  - `AI081R_RAID grunt_strikes=0 archer_strikes=10 archer_hp=66 grunt_alive=False tick=154`: a raiding Grunt turns on the Archer, stands next to it and is shot dead without striking once.
+- Impact: Pikemen and Archers are invulnerable to every Orc unit. The raid, home defense and Guard cannot damage them, and the Orcs cannot damage an Archery Range. The Playtester scenario ("Archers win with fewer losses than four Footmen") would pass for the wrong reason. This breaks G-01 parity, the discrete outcome of every fight involving the new units.
+- Why the fixtures missed it: `new_units_defend_and_advance` checks only that the raider *targets* the Archer (`raider.targetX == 22`). `pikeman_stats_and_cost` tests `ApplyHit` both ways but not `InReach("Grunt", ..., Pikeman)`. In the AI-081 replay the Advance ends before the 1601 raid, so no Grunt ever meets a new unit.
+- Proposed follow-up (Coder): add `Pikeman 10`, `Archer 9` and `Archery Range 24` to `Radius`. Add fixtures: Grunt reaches a Pikeman and an Archer at (1,0); a Grunt kills a stopped Archer and its strike count matches the cooldown; Footman to Range at (1,1) is in reach; Archer to Range is in reach up to d^2 = 22. Then re-run the full marker and the Orc milestones. Re-check the Archer reach table: Archer to Pikeman stays at 18.
+
+### F-081-02 Medium: the legacy Runtime cancel leaves a stale Pikeman bit (latent until a Pikeman button ships)
+
+- Where: `Runtime/FirstMatchRuntime.cs:521-528` (`TrainHuman` does `queued++`; `CancelLastHumanRecruit` calls `FirstMatchRecruitment.TryCancelNewest` with a flat 75) and `Simulation/FirstMatchTroops.cs:56,92-104`.
+- Observed (probe `AI081R_LEGACY`): queue Footman and then Pikeman through `Train`, cancel through the legacy path, then buy a Footman through the legacy `queued++`. The result is `bank 895` (105 paid, only 75 refunded) and `resource=2`, and slot 1 now reads **Pikeman**: a Pikeman for 75 gold. This matches the coder's own note (hook 2).
+- Impact: none today, because nothing in Runtime sets a bit. It becomes a gold exploit and a wrong refund as soon as hook 1 ships without hook 2.
+- Proposed follow-up: make it impossible rather than relying on shipping order. Either (a) mask stale bits in Simulation wherever the queue is read or written (for example `producer.resource &= (1 << producer.queued) - 1` at the top of `ProductionTick` and `Train`), or (b) remove `CancelLastHumanRecruit` and the `queued++` path in the same change that adds the Pikeman button (AI-085). Add a fixture for the legacy cancel followed by a legacy recruit.
+
+### F-081-03 Medium (design call, Architect): resolving the arrow on the strike tick
+
+- Is it acceptable for now? **Yes, as a recorded deviation, but not for a parity or balance claim.** AI-009 explicitly defers ranged projectiles (`ai-009-first-slice-rules.md:83`), and no Phaser comparator covers ranged units, so G-01 is not broken by this alone. Record it in the deviation register.
+- Outcome differences against Phaser (`match.ts:1912-1918`, flight `max(2, ceil(dist/24))`):
+  - Timing: the damage lands earlier by 2 (adjacent), 3 (d^2 = 4), 4 (d^2 = 9) or 6 ticks (d^2 = 16-18). That is less than one melee cooldown (12), but enough to flip close kill races. A Grunt that would land one last hit while the killing arrow is in flight does not land it in Unity.
+  - Overkill: in Phaser, several Archers focusing one target waste every arrow already in flight once the target dies, and each wasted arrow costs a full 17-tick cooldown. In Unity, later Archers in the same tick see the target dead and retarget immediately. Massed Archers are therefore systematically stronger in Unity.
+  - Target leaving reach: no difference, because Phaser missiles home on `targetId` and still land.
+  - Archer dies with the arrow in flight: no difference, because the damage is already applied in Unity and still lands in Phaser.
+  - `CallDefenders` and the AI-080 `Destroyed` stats fire up to 6 ticks earlier. The stat totals are unchanged.
+- Recommendation: keep it for this slice. Before any balance claim based on the AI-081 Playtester scenario, or any Orc ranged unit, the Architect should decide on a versioned `missiles` list in `MatchState` (`Runtime/FirstMatchRuntime.cs`, using the AI-080 `stats` pattern). Overkill waste is the difference most likely to change discrete results.
+
+### F-081-04 Low: `resource` reused as the queue bitmask
+
+- Verified safe at `c89d4ff`. `git grep` finds every write to `.resource` (`FirstMatchSimulation.cs:40,241,770`) on a unit, never on a building. The reads (`366`, `877`) are worker gather and deposit. AI-077 standing cells, AI-079 repair, AI-080 stats, Runtime and `MatchSaveStore` never touch a building's `resource`. `IsValid` ignores it.
+- The bit shift is correct: `PopHead` shifts right and masks to 30 bits after each spawn, and `CancelNewest` reads `KindAt(queued-1)` before it decrements, then clears that bit. Bits 30 and 31 can never be set through `SetSlot`. Old saves load as an all-Footman queue (`ai081_old_save_loads`, green).
+- Residual risk: any future building-side use of `resource` (drop-off type, or a second queue kind at the War Barracks once a Cleaver exists) would collide silently. A hand-edited or damaged save with stray bits at or beyond `queued`, or bits on a War Barracks, passes `IsValid` and is read as Pikemen. A Range ignores its bits.
+- Proposed follow-up: no change needed now. At the next planned `MatchState` change, replace the bitmask with a dedicated versioned queue field (a list of kinds), together with F-081-03 if `missiles` is added. Until then, the masking in F-081-02 (a) also covers stray bits.
+
+### F-081-05 Low (design question): the Orc side does not respond to a ranged harasser
+
+- Code reading only, no scenario run. `CallDefenders` fires only for Orc-on-Human hits (`FirstMatchSimulation.cs:709`). `HomeDefense` answers only intruders within 7 cells of the Great Hall (`:795-823`). An Archer can hit the War Barracks (26,9) from d^2 <= 22 (with the F-081-01 fix), for example from (22,9). That cell is d^2 = 137 from the Hall at (30,13) per `Arena()`; the NewMatch Hall position is not checked. No Orc reacts except a Guard that happens to be in reach. A Footman has the same gap, but range widens it. Phaser's `callDefenders` runs for both factions (`match.ts:1966`).
+- Units do not kite automatically. Manual kiting needs a pace advantage, and the Archer and Grunt paces were not checked. Not verified by a run.
+- Proposed follow-up: the Architect or Designer decides whether Orc-side `CallDefenders` belongs in AI-076 or a later Orc card. This is not a blocker for AI-081 once F-081-01 is fixed.
+
+### F-081-06 Low: fixture gaps that hid F-081-01
+
+`new_units_defend_and_advance` (raider vs Archer) asserts targeting, not damage. The replay never brings a Grunt into contact with a new unit. Add the reach and duel fixtures from F-081-01, and extend `ai081_save_restore` past tick 1601, or script a contact, so the replay covers Orc-versus-new-unit combat.
+
+### Checked and accepted
+
+- Stats against `units.ts:38-39` and `economy.ts:23,93,94,101`:
+  - Pikeman 120/4/19/34/15, 105 gold, 120 ticks, 1 population.
+  - Archer 66/1/13/127/17, 90 gold, 120 ticks.
+  - Range 490 HP, armor 2, 100 wood, 40 stone, 155 ticks, placement 19 (round(24 x 0.78)), foundation 98 (ceil 20% of 490).
+  - Barracks trains Footman and Pikeman; Range trains Archer.
+  - Sight scaling (Archer 8 to 6, Pikeman 7 to 5, Range 5 to 4) is consistent with the existing Unity scale.
+  - Integer reach: Archer to a 9 px unit is 136^2 / 1024 = 18.06, so d^2 <= 18. Pikeman to a Hall is 64^2 / 1024 = 4 exactly, and `<=` admits 2 cells. Both are correct. The Radius defect is in the *target* side only (F-081-01).
+- Determinism: `ApproachCell` scans y ascending, then x ascending, with a strict `<` on path distance, so ties go to the lower y and then the lower x. Path fields are cached per cell, so an 81-cell window costs lookups, not BFS. `AdvanceTarget`, `RaidTarget` and `AutoTarget` keep their lower-ID tie-break. Replay and save/restore at 8 ticks are green.
+- Fog: `archer_blocked_by_hidden_target` is correct. The fog of the pre-step state gates the shot, so the shot comes the step after `Recompute`. Advance ignores a hidden Grunt. Archer sight 6 exceeds reach 4, so it shoots only at what it sees.
+- Separation: rules only in `Simulation/`, `Runtime/` untouched. No new serialized presentation data. No purchase path.
+
+### Verified
+
+- Scratch worktree `.tmp/ai081r-unity-20261205` at `c89d4ff`, Library copied from `.tmp/ai081-unity-20261205/unity/Library`. Unity 6000.6.5f1 batch run of `FirstMatchFixtureVerifier.RunOpeningEconomy`, started with `Start-Process -PassThru` and `.WaitForExit()`, with quoted paths.
+  - Baseline plus probe (`Logs/rv-probe.log`): exit 0, the full `AI004_OPENING_FIXTURES_SUCCEEDED` marker with 176 keys, and `AI027_ORC_MILESTONES ... war_barracks_ready=258 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=`. The probe lines are quoted above.
+  - Mutation M1, `PopHead` no longer shifts (`rv-m1.log`): exit 1, `Fixture failed: no queue bits left; expected=0; actual=1`. **Caught.**
+  - Mutation M1b, `CancelNewest` does not clear the bit (`rv-m1b.log`): exit 1, `Fixture failed: the Pikeman slot is cleared; expected=0; actual=2`. **Caught.**
+  - Mutation M2, `ReachCells` fixed at 2 (`rv-m2.log`): exit 1, `Fixture failed: first arrow from 4 cells (squared 13)`. **Caught.**
+- The mutations were reverted. The scratch tree keeps only the uncommitted probe in the verifier and a Unity-touched `ProjectAuditorSettings.asset`. Nothing was committed.
+
+### Not verified / evidence gaps
+
+The F-081-05 harass scenario and kiting paces were not run. No Phaser side-by-side run with ranged units, because no comparator exists. No Pixel 3 performance for the 9x9 approach window. No Runtime hooks or Playtester scenario, which are out of scope. `npm run check` and `npm test` were not run: no shared TS changed.
+
+### Checkpoint (Reviewer), 2026-12-05
+
+- Status: Review done. Changes requested.
+- Changed files: this section only.
+- Next action: the Game Coder fixes F-081-01 (`Radius` for Pikeman 10, Archer 9, Archery Range 24, plus the reach and duel fixtures), applies the F-081-02 (a) bit masking with a fixture, re-runs `RunOpeningEconomy` and the Orc milestones, and then requests a re-review of the delta. The Architect records F-081-03 as an accepted deviation, or schedules `missiles`.
