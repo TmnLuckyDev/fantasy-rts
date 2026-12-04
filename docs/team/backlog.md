@@ -29,7 +29,8 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-023](#ai-023-unambiguous-touch-orders) | P0 | Make tap, drag and orders unambiguous on touch (ST-01) | Game Coder | In Progress | KA-01 |
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Ready | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
-| [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Ready | AI-019 |
+| [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
+| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Ready after AI-025 | AI-026, AI-023 releases `FirstMatchRuntime.cs` |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Backlog | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
@@ -211,3 +212,11 @@ Plan card [GR-04](../../ash-iron-opgaveplan/kort/GR-04.md). Turn the AI-014/AI-0
 ### AI-025 to AI-032 mapped plan cards
 
 Mapped by the Architect in [AI-024 section 3](ai-024-measurement-budget.md), which holds each item's dependencies and acceptance checks. GR-02 is covered by the existing AI-016. Recommended models: AI-025, AI-027 and AI-030 Sonnet medium; AI-026, AI-029 and AI-032 Opus medium; AI-028 and AI-031 Opus high. Keep one writer on `FirstMatchRuntime.cs` at a time. Suggested order: AI-023, AI-025, then AI-027, AI-028 and AI-029 in sequence, then AI-030 and AI-031. AI-026 and AI-032 are documents and can run in parallel.
+
+### AI-026 result
+
+Style sheet, silhouette rules, grayscale checks G1–G7, provenance rules and an ordered AR-02 work list in [AI-026 form language](ai-026-form-language.md). Captures from frozen `d264ea7` at 420×740 are in `unity/Logs/ai026/`. Blockers: meadow luminance 169–172 against a 125–145 target; Orc worker, Vanguard and Pathfinder share the Human outline; HUD text below 14 px with unlabelled resource icons and a clipped wordmark. Threat brackets, a double gold selection ring and a provenance register are optional P1 work.
+
+### AI-033 First visual slice
+
+Implement items 1 and 3 of [AI-026 section 10](ai-026-form-language.md) in Unity: darken and slightly desaturate the meadow without changing actors, and bring the HUD to at least 14 px text with labelled resources, an uncropped wordmark and Pause/Save/New below the orders. Build an isolated frozen candidate. The Art Director reruns G1–G5 and the AI-020 HUD and terrain rows at 420×740. Item 2, distinct Orc silhouettes, changes Phaser `src/client/sprites.ts` and awaits a user decision.
