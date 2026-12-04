@@ -33,7 +33,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Done (emulated pass on 4182; device Pending AI-011) | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (raid visible in normal match on 4183) | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
-| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 built on 4183; commits `5a4e5ef`/`92299e8` not yet on branch (cherry-pick awaits user approval) | AI-023, KA-02 |
+| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 on branch (`536babd`, `9e65f15`); combined build pending (AI-069) | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
@@ -72,6 +72,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (rules accepted, `c0c8b52`); replay pending on combined candidate | AI-065, AI-027 |
+| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184, then AI-067 and AI-066 on 4185 | Game Coder | In Progress | AI-029, AI-068 |
 
 ## Next assignments for Claude
 
@@ -840,3 +841,15 @@ The replay x3 needs a Runtime candidate that also includes AI-029 phase 2, which
 - A68-03: recorded as an accepted deviation.
 
 77 keys pass, and the milestones are unchanged.
+
+### AI-069 Combined candidate
+
+The user approved the AI-029 cherry-pick on 2026-12-04. The coordinator applied it as `536babd` and `9e65f15`. The marker conflict was resolved by keeping both sides, giving 100 keys. That tree has not been compiled yet.
+
+The Coder (Sonnet):
+1. Compiles and runs every fixture.
+2. Freezes the combined candidate on port 4184.
+3. Does AI-067 (terminal HUD and the group-tap fix) on 4185.
+4. Does AI-066 (WebGL template) if usage allows.
+
+After that, the Playtester runs the AI-065 lines three times each.

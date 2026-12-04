@@ -45,6 +45,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · AI-029 cherry-picked; AI-069 dispatched** The user approved the cherry-pick at about 87% Claude usage. The wrap-up threshold is now 95%. AI-029 phase 2 is on the branch as `536babd` and `9e65f15`, and the marker conflict was resolved to 100 keys, not yet compiled. AI-069 (Coder, Sonnet) does the combined build in `.tmp/combined-unity-20261204` on port 4184, then AI-067 on port 4185, then AI-066.
+
+  The AI-043 file scope is still unanswered and has not started.
+
+  Exact next action: collect AI-069, then the Playtester runs the AI-065 x3 lines on 4184 or 4185.
+
 - **2026-12-04 · Simulation work complete; waiting for the user** AI-068 follow-up is in `c0c8b52` and `843e749`. Every ready Simulation-only assignment is done. The next steps all need the Runtime candidate.
 
   Waiting for the user:
