@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
+    public enum MarkerKind { Move, Attack, Reject, Select }
+
     public sealed class AshAndIronPresentation
     {
         const string ArtRoot = "AshAndIron/ReferenceArt/";
@@ -15,7 +17,7 @@ namespace AshAndIron.Game
         Texture2D fogTexture;
         GameObject fogPlane;
         GameObject orderMarker;
-        float orderMarkerUntil;
+        float orderMarkerUntil, markerStart, markerBase;
 
         public AshAndIronPresentation(Camera camera, Dictionary<string, Material> materials)
         {
@@ -82,7 +84,7 @@ namespace AshAndIron.Game
             ring.name = "selection ring";
             ring.transform.SetParent(root.transform, false);
             ring.transform.localPosition = new Vector3(0, .02f, 0);
-            ring.transform.localScale = Vector3.one * (IsStructure(entity) ? 1.45f : .72f);
+            ring.transform.localScale = Vector3.one * (IsStructure(entity) ? 1.45f : .95f);
             ring.transform.localScale = new Vector3(ring.transform.localScale.x, .025f, ring.transform.localScale.z);
             ring.GetComponent<Renderer>().sharedMaterial = Mat("selection idle", new Color(.14f, .22f, .17f));
             UnityEngine.Object.Destroy(ring.GetComponent<Collider>());
@@ -131,24 +133,30 @@ namespace AshAndIron.Game
             fogTexture.Apply(false, false);
         }
 
-        public void ShowOrder(int x, int y, bool attack)
+        public void ShowMarker(float x, float y, MarkerKind kind)
         {
             if (orderMarker == null)
             {
                 orderMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 orderMarker.name = "command acknowledgement";
-                orderMarker.transform.localScale = new Vector3(.65f, .025f, .65f);
                 UnityEngine.Object.Destroy(orderMarker.GetComponent<Collider>());
             }
-            orderMarker.GetComponent<Renderer>().sharedMaterial = Mat(attack ? "attack marker" : "move marker", attack ? new Color(.86f, .22f, .12f) : new Color(.95f, .72f, .22f));
-            orderMarker.transform.position = new Vector3(x, .18f, y);
+            var color = kind == MarkerKind.Attack ? new Color(.86f, .22f, .12f) : kind == MarkerKind.Reject ? new Color(.55f, .1f, .5f) : kind == MarkerKind.Select ? new Color(.96f, .96f, .85f) : new Color(.95f, .72f, .22f);
+            orderMarker.GetComponent<Renderer>().sharedMaterial = Mat("marker " + kind, color);
+            markerBase = kind == MarkerKind.Reject ? 1.1f : kind == MarkerKind.Select ? 1.25f : .8f;
+            orderMarker.transform.localScale = new Vector3(markerBase, .03f, markerBase);
+            orderMarker.transform.position = new Vector3(x, .2f, y);
             orderMarker.SetActive(true);
-            orderMarkerUntil = Time.unscaledTime + .65f;
+            markerStart = Time.unscaledTime;
+            orderMarkerUntil = markerStart + (kind == MarkerKind.Reject ? .9f : kind == MarkerKind.Select ? .5f : .7f);
         }
 
         public void UpdateTransient()
         {
-            if (orderMarker != null && orderMarker.activeSelf && Time.unscaledTime >= orderMarkerUntil) orderMarker.SetActive(false);
+            if (orderMarker == null || !orderMarker.activeSelf) return;
+            if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.SetActive(false); return; }
+            var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
+            orderMarker.transform.localScale = new Vector3(markerBase * pulse, .03f, markerBase * pulse);
         }
 
         public Texture Portrait(MatchUnit selected)

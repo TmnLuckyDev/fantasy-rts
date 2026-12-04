@@ -19,7 +19,10 @@ public static class FirstMatchFixtureVerifier
         VerifyPresentationMotion();
         VerifyMovementPathParity();
         VerifySaveResumeAndRecovery();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1");
+        VerifyGestureTapAndPan();
+        VerifyGestureRejectsAmbiguousInput();
+        VerifyHudTargetSize();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -306,6 +309,49 @@ public static class FirstMatchFixtureVerifier
         Equal(new Vector2Int(9,11),FirstMatchPath.NextStep(8,12,11,11),"touch destination uses diagonal logical step");
         Equal(new Vector2Int(16,11),FirstMatchPath.NextStep(16,11,20,5),"blocked ridge step preserves current cell");
         Equal(new Vector2Int(17,11),FirstMatchPath.NextStep(16,10,20,13),"ridge passage step remains legal");
+    }
+
+    private static bool Tap(AshAndIron.Game.FirstMatchGesture g, float x, float y, float t0 = 0f, float t1 = .1f, bool hud = false)
+    { g.Down(x, y, t0, hud); return g.Up(x + 2, y, t1); }
+
+    private static void VerifyGestureTapAndPan()
+    {
+        var g = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.TouchSlopPixels);
+        for (var i = 0; i < 5; i++) True(Tap(g, 100 + i * 40, 400, i, i + .1f), "valid tap " + i + " yields one order");
+        g.Down(100, 400, 0, false);
+        False(g.Move(110, 400, out _, out _), "movement inside slop does not pan");
+        True(g.Move(160, 400, out var dx, out _), "movement beyond slop pans");
+        Equal(-60f, dx, "first pan delta spans from the start point");
+        False(g.Up(160, 400, .2f), "a pan never ends as a world order");
+        g.Down(100, 400, 0, false);
+        g.Move(160, 400, out _, out _);
+        False(g.Up(100, 400, .3f), "pan back to the start point is still not a tap");
+    }
+
+    private static void VerifyGestureRejectsAmbiguousInput()
+    {
+        var g = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.TouchSlopPixels);
+        g.Down(100, 400, 0, false); g.Invalidate();
+        False(g.Up(100, 400, .1f), "an extra finger invalidates the tap");
+        g.Down(100, 400, 0, false); g.Move(200, 400, out _, out _); g.Invalidate();
+        False(g.Move(260, 400, out _, out _), "pinch with a second finger stops one-finger pan");
+        False(g.Up(260, 400, .2f), "pinch release is not a tap");
+        g.Down(100, 400, 0, false); g.Cancel();
+        False(g.Up(100, 400, .1f), "canceled touch cannot order");
+        True(Tap(g, 100, 400), "gesture state is clean after cancel");
+        False(Tap(g, 100, 100, 0, .1f, true), "HUD-origin tap issues no world order");
+        g.Down(100, 100, 0, true);
+        False(g.Move(200, 300, out _, out _), "HUD-origin drag does not pan the world");
+        g.Cancel();
+        False(Tap(g, 100, 400, 0, 5f), "long hold is not a tap");
+        g.Down(100, 400, 0, false);
+        False(g.Up(160, 400, .1f), "release outside the slop is not a tap");
+    }
+
+    private static void VerifyHudTargetSize()
+    {
+        foreach (var scale in new[] { .55f, .8f, .98f, 1f, 1.5f, 2.4f })
+            True(AshAndIron.Game.FirstMatchGesture.ControlHeight(scale) * scale >= 47.99f, "frequent control >= 48 dp at scale " + scale);
     }
 
     private static FirstMatchEconomy GatheredMatch()
