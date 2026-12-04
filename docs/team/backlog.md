@@ -33,7 +33,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | In Progress | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (rules + fixtures, `de59270`); in-match raid check pending | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
-| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | In Progress (phase 1, Simulation) | AI-023, KA-02 |
+| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 1 done (`1b9871e`); review pending; phase 2 Runtime after AI-033 | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
@@ -665,3 +665,17 @@ The Expert also gives the Playtester a scripted victory line for the next candid
 Proposed improvement C1: idle Grunts near the Great Hall advance on visible intruders, as in Phaser. Decide it only if Line B wins before tick 1600 with 5 or more Footmen alive.
 
 Next step: the Playtester runs Lines A and B on the first candidate with AI-027 and AI-029 group select.
+
+**AI-029 phase 1 result.** `1b9871e` and `e8e53f9`. See [the report](ai-029-group-passage.md).
+- **Group command:** `FirstMatchSimulation.IssueGroup` handles Move and Retreat. A rejection gives a reason code and changes nothing.
+- **Arrival:** each unit gets its own end cell, so they do not stack.
+- **Passage:** a lane queue with a wait of at most 20 ticks.
+- **Redirect and retreat:** a new group order replaces the old one, and Retreat ends around the Town Hall, never on it.
+- **Fixtures:** 82 keys are green. Three runs of 6 units through the passage all arrive by tick 135. Save and restore equality holds. A mutation check shows the queue fixture fails without the queue.
+
+Phase 2, after AI-033 releases Runtime:
+- Keep a `selectedGroup` list and call `IssueGroup` from `FirstMatchRuntime.cs:179`.
+- Add a RETREAT button.
+- Show a marker on each unit's cell.
+
+The Reviewer (Sonnet) is dispatched.
