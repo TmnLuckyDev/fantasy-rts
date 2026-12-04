@@ -34,7 +34,13 @@ public static class FirstMatchFixtureVerifier
         VerifyHiddenAttackTarget();
         VerifyMoveTargets();
         VerifySpawnOffset();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1");
+        // AI-064: AI-036 review fixes (R17-A36-01/02/04/05/06/07).
+        VerifyDiagonalApproach();
+        VerifyHiddenTargetDeath();
+        VerifyFarmArmorAndCapacity();
+        VerifyBuildingDestruction();
+        VerifyD20DriveTick();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -539,7 +545,7 @@ public static class FirstMatchFixtureVerifier
             if (barracksTick < 0 && full.buildings.Exists(b => b.team == 1 && b.order == "Ready")) barracksTick = full.tick;
             if (raidTick < 0 && full.units.Exists(u => u.order == "Raid")) raidTick = full.tick;
         }
-        True(raidTick < 0 || raidTick >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than tick 1600");
+        True(raidTick >= FirstMatchSimulation.RaidStartTick, "a raid happens, no earlier than tick 1600 (R17-A36-07)");
         Debug.Log("AI036_ORC_MILESTONES war_barracks_ready=" + barracksTick + " first_raid=" + raidTick + " end_tick=" + full.tick + " outcome=" + full.outcome);
     }
 
@@ -645,6 +651,173 @@ public static class FirstMatchFixtureVerifier
         Equal(new Vector2Int(8, 9), new Vector2Int(men[1].x, men[1].y), "second spawn takes the next free cell");
         Equal(new Vector2Int(10, 9), new Vector2Int(men[2].x, men[2].y), "third spawn takes the next free cell");
         Equal(0, s.reserved[0], "spawns convert every reservation");
+    }
+
+    // ---- AI-064: AI-036 review fixes. Every case drives FirstMatchSimulation.Step. ----
+    private static void VerifyDiagonalApproach()
+    {
+        // R17-A36-01 Attack: Footman diagonal to a Grunt (reach 33 is orthogonal only) must not step onto it.
+        var s = Arena(); var f = Unit(s, 40, 0, "Footman", 26, 11); var g = Unit(s, 41, 1, "Grunt", 27, 12, "Stop");
+        Accept(s, 0, 40, "Attack", 27, 12, 41);
+        int first = -1; var at = new Vector2Int(-1, -1);
+        for (int i = 0; i < 40; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40 && first < 0) { first = t; at = new Vector2Int(f.x, f.y); } });
+            True(f.x != g.x || f.y != g.y, "diagonal Attack never shares the target's cell");
+        }
+        Equal(new Vector2Int(27, 11), at, "diagonal Attack strikes from the nearest in-reach cell, ties by lower y");
+        Equal(10, first, "diagonal Attack strikes on the tick after its pace step");
+
+        // R17-A36-01 Raid: a raider diagonal to a Footman closes to an orthogonal cell.
+        var r = Arena(); var foot = Unit(r, 40, 0, "Footman", 25, 12, "Stop"); var raider = Unit(r, 41, 1, "Grunt", 26, 13, "Raid");
+        first = -1; at = new Vector2Int(-1, -1);
+        for (int i = 0; i < 40; i++)
+        {
+            FirstMatchSimulation.Step(r, NoThink, (id, t) => { if (id == 41 && first < 0) { first = t; at = new Vector2Int(raider.x, raider.y); } });
+            True(raider.x != foot.x || raider.y != foot.y, "diagonal raider never shares the Footman's cell");
+        }
+        Equal(new Vector2Int(26, 12), at, "raider strikes from the nearest in-reach cell");
+        Equal(10, first, "raider strikes on the tick after its pace step");
+
+        // Every in-reach cell taken: the chaser waits without walking or stacking, then takes a freed cell.
+        var w = Arena(); var c = Unit(w, 40, 0, "Footman", 26, 11); var t0 = Unit(w, 41, 1, "Grunt", 27, 12, "Stop");
+        var ring = new[] { new Vector2Int(27, 11), new Vector2Int(26, 12), new Vector2Int(28, 12), new Vector2Int(27, 13) };
+        for (int i = 0; i < ring.Length; i++) Unit(w, 42 + i, 0, "Footman", ring[i].x, ring[i].y, "Stop");
+        Accept(w, 0, 40, "Attack", 27, 12, 41);
+        for (int i = 0; i < 40; i++)
+        {
+            FirstMatchSimulation.Step(w, NoThink);
+            Equal(new Vector2Int(26, 11), new Vector2Int(c.x, c.y), "chaser waits when every in-reach cell is taken");
+            False(c.walking, "a waiting chaser is not presented as walking");
+        }
+        Equal("Attack", c.order, "waiting chaser keeps its Attack order"); Equal(94, t0.hp, "no strike from the diagonal");
+        w.units.RemoveAll(u => u.id == 42); // (27,11) frees up
+        for (int i = 0; i < 20; i++) { FirstMatchSimulation.Step(w, NoThink); True(c.x != t0.x || c.y != t0.y, "freed chaser never stacks"); }
+        Equal(new Vector2Int(27, 11), new Vector2Int(c.x, c.y), "chaser takes the freed in-reach cell");
+        True(t0.hp < 94, "chaser strikes once in reach");
+    }
+
+    private static void VerifyHiddenTargetDeath()
+    {
+        // R17-A36-02: alive in fog, killed in fog and removed in fog give the same per-tick trace (no death leak).
+        var traces = new string[3];
+        for (int run = 0; run < 3; run++)
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 13); var g = Unit(s, 41, 1, "Grunt", 23, 13, "Stop");
+            Accept(s, 0, 40, "Attack", 23, 13, 41);
+            g.x = 30; g.y = 21;
+            var trace = new System.Text.StringBuilder();
+            for (int i = 0; i < 60; i++)
+            {
+                if (i == 2 && run == 1) g.hp = 0;
+                if (i == 2 && run == 2) s.units.Remove(g);
+                FirstMatchSimulation.Step(s, NoThink);
+                trace.Append(f.x).Append(',').Append(f.y).Append(f.order).Append(f.walking ? "w;" : ";");
+            }
+            Equal("Idle", f.order, "hidden-target run " + run + " ends Idle");
+            Equal(new Vector2Int(23, 13), new Vector2Int(f.x, f.y), "hidden-target run " + run + " stops at the last seen cell");
+            traces[run] = trace.ToString();
+        }
+        Equal(traces[0], traces[1], "a target killed in fog is indistinguishable from a hidden live target");
+        Equal(traces[0], traces[2], "a target removed in fog is indistinguishable from a hidden live target");
+
+        // A seen death ends the order at once: the unit's own kill, or a visible corpse.
+        var own = Arena(); var k = Unit(own, 40, 0, "Footman", 23, 13); var prey = Unit(own, 41, 1, "Grunt", 24, 13, "Stop"); prey.hp = 10;
+        Accept(own, 0, 40, "Attack", 24, 13, 41);
+        FirstMatchSimulation.Step(own, NoThink);
+        Equal("Idle", k.order, "own kill ends the Attack at once");
+        for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(own, NoThink);
+        Equal(new Vector2Int(23, 13), new Vector2Int(k.x, k.y), "own kill does not step onto the corpse cell");
+
+        var seen = Arena(); var v = Unit(seen, 40, 0, "Footman", 21, 13); var corpse = Unit(seen, 41, 1, "Grunt", 23, 13, "Stop");
+        Accept(seen, 0, 40, "Attack", 23, 13, 41);
+        corpse.hp = 0; // killed by another hand on a visible cell
+        FirstMatchSimulation.Step(seen, NoThink);
+        Equal("Idle", v.order, "a visible death ends the Attack at once");
+        Equal(new Vector2Int(21, 13), new Vector2Int(v.x, v.y), "a visible death does not walk on");
+    }
+
+    private static void VerifyFarmArmorAndCapacity()
+    {
+        // R17-A36-05: Farm armour 1, so a Grunt hit takes 14.
+        var s = Arena();
+        s.buildings.Add(new AshAndIron.Game.MatchUnit { id = 12, team = 0, kind = "Farm", x = 9, y = 16, hp = 310, order = "Ready" });
+        Unit(s, 41, 1, "Grunt", 10, 16);
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal(296, s.buildings[0].hp, "an idle Grunt takes a Ready Farm from 310 to 296");
+
+        // R17-A36-06: at 10 used with a queued Footman and 20 capacity, a lost Farm holds the spawn at 95.
+        var p = Arena(); p.used[0] = 10; p.reserved[0] = 1;
+        var farm = new AshAndIron.Game.MatchUnit { id = 12, team = 0, kind = "Farm", x = 9, y = 16, hp = 310, order = "Ready" };
+        var barracks = new AshAndIron.Game.MatchUnit { id = 13, team = 0, kind = "Barracks", x = 9, y = 9, hp = 550, order = "Ready", queued = 1 };
+        p.buildings.Add(farm); p.buildings.Add(barracks);
+        Equal(20, FirstMatchSimulation.PopulationLimit(p, 0), "Ready Farm raises the limit to 20");
+        farm.hp = 0;
+        for (int i = 0; i < 150; i++) FirstMatchSimulation.Step(p, NoThink);
+        Equal(10, FirstMatchSimulation.PopulationLimit(p, 0), "lost Farm lowers the limit to 10");
+        Equal(0, p.units.FindAll(u => u.kind == "Footman").Count, "no spawn without live capacity");
+        Equal(10, p.used[0], "used stays at the limit"); Equal(1, p.reserved[0], "reservation held"); Equal(1, barracks.queued, "head stays queued");
+        Equal(FirstMatchSimulation.ProductionTicks, barracks.cooldown, "head waits at 95");
+        p.used[0] = 9; // capacity frees up
+        FirstMatchSimulation.Step(p, NoThink);
+        Equal(1, p.units.FindAll(u => u.kind == "Footman").Count, "spawn once capacity exists");
+        Equal(10, p.used[0], "spawn converts the reservation"); Equal(0, p.reserved[0], "reservation released by the spawn");
+    }
+
+    private static void VerifyBuildingDestruction()
+    {
+        // R17-A36-07: a destroyed Ready producer releases its queued reservations without refund.
+        var s = Arena(); s.reserved[0] = 2;
+        var barracks = new AshAndIron.Game.MatchUnit { id = 12, team = 0, kind = "Barracks", x = 9, y = 9, hp = 550, order = "Ready", queued = 2, cooldown = 40 };
+        s.buildings.Add(barracks);
+        string bank = string.Join(",", s.bank);
+        barracks.hp = 0;
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal(0, s.reserved[0], "destroyed Barracks releases both reservations");
+        Equal(bank, string.Join(",", s.bank), "destruction refunds nothing");
+        Equal(0, s.buildings.Count, "destroyed Barracks removed");
+        Equal(0, s.units.FindAll(u => u.kind == "Footman").Count, "destroyed Barracks spawns nothing");
+
+        // The builder of a destroyed foundation becomes Idle.
+        var b = Arena();
+        var site = new AshAndIron.Game.MatchUnit { id = 13, team = 0, kind = "Farm", x = 9, y = 16, hp = 110, order = "Building" };
+        b.buildings.Add(site);
+        var builder = Unit(b, 42, 0, "Peasant", 4, 16, "Build"); builder.work = 13;
+        for (int i = 0; i < 5; i++) FirstMatchSimulation.Step(b, NoThink);
+        Equal("Build", builder.order, "builder works its site");
+        site.hp = 0;
+        FirstMatchSimulation.Step(b, NoThink); FirstMatchSimulation.Step(b, NoThink);
+        Equal("Idle", builder.order, "builder of a destroyed foundation becomes Idle");
+
+        // Completion notices: Human yes, Orc never.
+        var n = Arena(); var notices = new System.Collections.Generic.List<string>();
+        var war = new AshAndIron.Game.MatchUnit { id = 14, team = 1, kind = "War Barracks", x = 26, y = 9, hp = 547, order = "Building", work = 139 };
+        var human = new AshAndIron.Game.MatchUnit { id = 15, team = 0, kind = "Barracks", x = 9, y = 9, hp = 547, order = "Building", work = 139 };
+        n.buildings.Add(war); n.buildings.Add(human);
+        Unit(n, 43, 1, "Peon", 26, 10, "Build").work = 14;
+        Unit(n, 44, 0, "Peasant", 9, 10, "Build").work = 15;
+        FirstMatchSimulation.Step(n, NoThink, null, text => notices.Add(text));
+        Equal("Ready", war.order, "Orc War Barracks completes"); Equal("Ready", human.order, "Human Barracks completes");
+        Equal("Barracks complete.", string.Join("|", notices), "only the Human completion is announced");
+    }
+
+    private static void VerifyD20DriveTick()
+    {
+        // R17-A36-04: the D20 driver runs before the tick advances, at state ticks 0, 20, 40 (steps 1, 21, 41).
+        var s = new AshAndIron.Game.MatchState(); AshAndIron.Game.FirstMatchDensityFixture.Populate(s);
+        var copy = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s));
+        AshAndIron.Game.FirstMatchDensityFixture.Drive(copy);
+        Equal(JsonUtility.ToJson(s), JsonUtility.ToJson(copy), "the repeat drive at tick 0 after Populate is a no-op");
+        var calls = new System.Collections.Generic.List<int>();
+        Action<AshAndIron.Game.MatchState> drive = st => { calls.Add(st.tick); AshAndIron.Game.FirstMatchDensityFixture.Drive(st); };
+        FirstMatchSimulation.Step(s, drive);
+        s.units.Find(u => u.id == 12).hp = 0; // dies after the tick-0 drive
+        while (s.tick < 20) FirstMatchSimulation.Step(s, drive);
+        Equal(19, s.units.FindAll(u => u.kind == "Footman").Count, "no top-up is visible at tick 20");
+        FirstMatchSimulation.Step(s, drive);
+        Equal(20, s.units.FindAll(u => u.kind == "Footman").Count, "the top-up is in the state at tick 21");
+        while (s.tick < 41) FirstMatchSimulation.Step(s, drive);
+        Equal("0,20,40", string.Join(",", calls), "driver runs at state ticks 0, 20 and 40");
     }
 
     private static FirstMatchEconomy GatheredMatch()

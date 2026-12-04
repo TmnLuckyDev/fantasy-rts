@@ -71,6 +71,7 @@ namespace AshAndIron.Game.Rules
         {
             if (kind == "Town Hall" || kind == "Great Hall") return 5;
             if (kind == "Footman" || kind == "Grunt" || kind == "Barracks" || kind == "War Barracks") return 3;
+            if (kind == "Farm" || kind == "Boar Farm") return 1; // R17-A36-05: AI-009 and units.ts
             return 0;
         }
     }

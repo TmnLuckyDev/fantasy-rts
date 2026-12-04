@@ -104,8 +104,10 @@ namespace AshAndIron.Game.Rules
         {
             if (building.cooldown < ProductionTicks) building.cooldown++;
             if (building.cooldown < ProductionTicks) return;
-            if (!TrySpawnCell(s, building, out var cell)) return;
             int team = building.team;
+            // R17-A36-06 (AI-009): the head waits at 95 until live capacity exists, so a lost Farm blocks spawning.
+            if (s.used[team] + 1 > PopulationLimit(s, team)) return;
+            if (!TrySpawnCell(s, building, out var cell)) return;
             Add(s, s.nextId++, team, team == 0 ? "Footman" : "Grunt", cell.x, cell.y, team == 0 ? 96 : 94);
             building.cooldown = 0; building.queued--; s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
         }
@@ -127,6 +129,14 @@ namespace AshAndIron.Game.Rules
         static bool Occupied(MatchState s, int x, int y) =>
             s.units.Exists(v => v.hp > 0 && v.x == x && v.y == y) || s.buildings.Exists(v => v.hp > 0 && v.x == x && v.y == y);
 
+        // Live population capacity: 10 plus 10 per completed Farm (AI-009). The runtime HUD keeps an equal copy.
+        public static int PopulationLimit(MatchState s, int team)
+        {
+            int cap = 10;
+            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && b.order == "Ready" && (b.kind == "Farm" || b.kind == "Boar Farm")) cap += 10;
+            return cap;
+        }
+
         public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : 9;
 
         static void Walk(MatchState s, MatchUnit u)
@@ -134,41 +144,89 @@ namespace AshAndIron.Game.Rules
             u.walking = true;
             u.movement++; if (u.movement < Pace(u)) return; u.movement = 0;
             if (u.x == u.targetX && u.y == u.targetY) { u.order = "Idle"; u.walking = false; return; }
-            var next = NextCell(s, u);
+            var next = Next(s, u, out bool pursuing);
             if (next.x == u.x && next.y == u.y)
             {
-                // A Move never enters a hostile structure: it stops at the last free cell and becomes Idle.
-                if (u.order == "Move") { u.order = "Idle"; u.walking = false; }
+                // A Move never enters a hostile structure, and an Attack walking to a last seen cell never enters a
+                // hostile: both stop at the last free cell and become Idle. A pursuer waits for a free in-reach cell.
+                if (u.order == "Move" || (u.order == "Attack" && !pursuing)) { u.order = "Idle"; u.walking = false; }
                 return;
             }
             u.x = next.x; u.y = next.y;
         }
 
         // The step Walk would take next; presentation previews the same cell.
-        public static Vector2Int NextCell(MatchState s, MatchUnit u) =>
-            FirstMatchPath.NextStep(u.x, u.y, u.targetX, u.targetY, (x, y) => HostileStructureAt(s, u.team, x, y));
+        public static Vector2Int NextCell(MatchState s, MatchUnit u) => Next(s, u, out _);
+
+        // R17-A36-01: a pursuer (Attack on a visible target, Raid with a target) heads for its approach cell, and every
+        // Attack or pursuit treats hostile units as blocked, so a chaser never stands on an enemy. Blocking is only
+        // evaluated on the mover's neighbours, which a Human unit always sees.
+        static Vector2Int Next(MatchState s, MatchUnit u, out bool pursuing)
+        {
+            var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : null;
+            pursuing = target != null;
+            int gx = u.targetX, gy = u.targetY;
+            if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
+            bool avoid = pursuing || u.order == "Attack";
+            return FirstMatchPath.NextStep(u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)));
+        }
+
+        // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never
+        // the target's own cell. Free means no other live unit or structure; a Human pursuer ignores hostiles it
+        // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
+        static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
+        {
+            ax = u.x; ay = u.y; int best = int.MaxValue;
+            for (int y = target.y - 2; y <= target.y + 2; y++)
+            for (int x = target.x - 2; x <= target.x + 2; x++)
+            {
+                if ((x == target.x && y == target.y) || !FirstMatchPath.IsPassable(x, y)) continue;
+                if (!FirstMatchCombat.InReach(u.kind, x, y, target.kind, target.x, target.y) || Taken(s, u, x, y)) continue;
+                int d = FirstMatchPath.Distance(u.x, u.y, x, y);
+                if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
+            }
+            return best != int.MaxValue;
+        }
+
+        static bool Taken(MatchState s, MatchUnit u, int x, int y)
+        {
+            bool seen = u.team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            foreach (var v in s.units) if (v != u && v.hp > 0 && v.x == x && v.y == y && (v.team == u.team || seen)) return true;
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == u.team || seen)) return true;
+            return false;
+        }
 
         static bool HostileStructureAt(MatchState s, int team, int x, int y) =>
             s.units.Exists(v => v.team != team && v.hp > 0 && IsHeadquarters(v) && v.x == x && v.y == y) ||
             s.buildings.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y);
 
+        static bool HostileUnitAt(MatchState s, int team, int x, int y) =>
+            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && (team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2));
+
+        static MatchUnit VisibleAttackTarget(MatchState s, MatchUnit u)
+        { var t = Find(s, u.work); return FirstMatchVisibility.CanTarget(u, t, s.humanVisibility) ? t : null; }
+
         // R17-U06c: chase while visible; if hidden, walk to the last seen cell (targetX/Y) and stop there unless the
         // target is seen again first. Strikes in passing during that walk.
+        // R17-A36-02 (Phaser match.ts:1537-1548): a missing or dead target is handled like a hidden one, so a death in
+        // fog is not revealed. Idle at once only when the death is seen: this unit's own kill, or a corpse still on a
+        // visible cell this step.
         static void AttackTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
-            var target = s.units.Find(v => v.id == u.work);
-            if (target == null || target.hp <= 0) { u.order = "Idle"; return; }
+            var target = Find(s, u.work);
             if (FirstMatchVisibility.CanTarget(u, target, s.humanVisibility))
             {
                 u.targetX = target.x; u.targetY = target.y;
-                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y))
+                { if (u.cooldown == 0) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
             }
+            else if (target != null && target.hp <= 0 && (u.team != 0 || FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2)) { u.order = "Idle"; return; }
             else StrikeInReach(s, u, strike);
             Walk(s, u);
         }
 
         // AI-009 Orc raid: nearest combat unit within three cells, ties by lower ID; otherwise the route, then the HQ.
-        static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        static MatchUnit RaidTarget(MatchState s, MatchUnit u)
         {
             MatchUnit target = null; int best = RaidAcquireCells * RaidAcquireCells + 1;
             foreach (var e in s.units)
@@ -178,6 +236,12 @@ namespace AshAndIron.Game.Rules
                 if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
             }
             if (target == null && u.work >= 4) target = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e));
+            return target;
+        }
+
+        static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            var target = RaidTarget(s, u);
             if (target != null)
             {
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
@@ -235,10 +299,10 @@ namespace AshAndIron.Game.Rules
             if (u.order == "Move") return u.x != u.targetX || u.y != u.targetY;
             if (u.order == "Attack")
             {
-                var target = s.units.Find(v => v.id == u.work && v.hp > 0);
-                if (target == null) return false;
+                var target = Find(s, u.work);
                 if (!FirstMatchVisibility.CanTarget(u, target, s.humanVisibility)) return u.x != u.targetX || u.y != u.targetY;
-                return !FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y);
+                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) return false;
+                var next = NextCell(s, u); return next.x != u.x || next.y != u.y;
             }
             if (u.order == "Gather")
             {
