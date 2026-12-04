@@ -32,6 +32,7 @@ namespace AshAndIron.Game.Rules
             var u = Find(s, unitId);
             if (u == null || u.team != team || u.hp <= 0) return "Select a unit first.";
             if (IsHeadquarters(u)) return "Headquarters cannot take that order.";
+            if (order == RepairOrder) return TryRepair(s, team, new[] { unitId }, target, out _);
             if (order == "Gather")
             {
                 if (!IsWorker(u)) return "Only Peasants and Peons can gather.";
@@ -154,9 +155,10 @@ namespace AshAndIron.Game.Rules
             GroupOrder = "unknown_order", GroupBlocked = "blocked_destination", GroupNoRoom = "no_room", GroupNoHome = "no_headquarters";
         public const int GroupSlotSteps = 4;
 
-        public static string IssueGroup(MatchState s, int team, int[] unitIds, string order, int x, int y, out string reason)
+        public static string IssueGroup(MatchState s, int team, int[] unitIds, string order, int x, int y, out string reason, int target = 0)
         {
             reason = "";
+            if (order == RepairOrder) return TryRepair(s, team, unitIds, target, out reason);
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = GroupEnded; return "Match ended. Tap NEW to start another match."; }
             if (unitIds == null || unitIds.Length == 0) { reason = GroupEmpty; return "Select a unit first."; }
             var group = new List<MatchUnit>();
@@ -328,6 +330,7 @@ namespace AshAndIron.Game.Rules
                 if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
                 if (u.order == "Gather") GatherTick(s, u, notice);
                 else if (u.order == "Build") BuildTick(s, u, notice);
+                else if (u.order == RepairOrder) RepairTick(s, u, notice);
                 else if (u.order == "Move") { StrikeInReach(s, u, strike); Walk(s, u); }
                 else if (u.order == "Advance") AdvanceTick(s, u, strike);
                 else if (u.order == FirstMatchScout.ExploreOrder) FirstMatchScout.Tick(s, u);
@@ -373,6 +376,94 @@ namespace AshAndIron.Game.Rules
         static bool HasStand(MatchState s, MatchUnit u, int gx, int gy) =>
             Math.Max(Math.Abs(u.targetX - gx), Math.Abs(u.targetY - gy)) == 1 && FirstMatchPath.IsPassable(u.targetX, u.targetY) &&
             !s.buildings.Exists(b => b.hp > 0 && b.x == u.targetX && b.y == u.targetY);
+
+        // AI-079 repair (Phaser economy.ts REPAIR/repairCost, match.ts:832 and :1292). A worker with order "Repair" and
+        // work = site id walks beside an owned, completed, damaged building or Hall, and every RepairTicks steps spends
+        // 1 wood and 1 stone to restore RepairHealth HP (the last pulse is paid in full, as Phaser), stopping at full HP,
+        // when the site is gone, when the stock is short, or on any new order. `cooldown` of a worker (unused by
+        // non-combat units) counts the ticks of the current pulse, so MatchState gains no field. One repairer per site.
+        public const string RepairOrder = "Repair", RepairNotFriendly = "not_friendly", RepairNotBuilding = "not_building",
+            RepairFoundation = "foundation", RepairFull = "full_hp", RepairBusy = "already_repairing";
+        public const int RepairHealth = 20, RepairTicks = 14, RepairWoodCost = 1, RepairStoneCost = 1;
+
+        public static int RepairMaxHp(MatchUnit site) => IsHeadquarters(site) ? 1500 : site.kind.Contains("Farm") ? 310 : 550;
+        static int RepairReach(MatchUnit site) => IsHeadquarters(site) ? 4 : 2;
+        static bool HasRepairStock(MatchState s, int team) => s.bank[team * 3 + 1] >= RepairWoodCost && s.bank[team * 3 + 2] >= RepairStoneCost;
+
+        // An owned live structure: a completed or building-order building, or a Hall.
+        static MatchUnit RepairSite(MatchState s, int team, int id)
+        {
+            var b = s.buildings.Find(v => v.id == id && v.team == team && v.hp > 0);
+            if (b != null) return b.order == "Building" ? null : b;
+            var h = Find(s, id); return h != null && h.team == team && h.hp > 0 && IsHeadquarters(h) ? h : null;
+        }
+
+        // Accepted as a whole. The worker nearest the site (path distance, ties by lower ID) repairs; the others keep
+        // their orders (Phaser assignWorkers). Reason codes: match_ended empty duplicate actor not_friendly (missing, hostile
+        // or hidden: one code, so no id probing) not_building foundation full_hp need_wood need_stone already_repairing unreachable.
+        public static string TryRepair(MatchState s, int team, int[] workerIds, int siteId, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = GroupEnded; return RepairNotice(reason); }
+            if (workerIds == null || workerIds.Length == 0) { reason = GroupEmpty; return RepairNotice(reason); }
+            var group = new List<MatchUnit>();
+            foreach (var id in workerIds)
+            {
+                var w = Find(s, id);
+                if (group.Exists(g => g.id == id)) { reason = GroupDuplicate; return RepairNotice(reason); }
+                if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = GroupActor; return RepairNotice(reason); }
+                group.Add(w);
+            }
+            var site = RepairSite(s, team, siteId);
+            if (site == null && s.buildings.Exists(v => v.id == siteId && v.team == team && v.hp > 0 && v.order == "Building")) reason = RepairFoundation;
+            else if (site == null) { var own = Find(s, siteId); reason = own != null && own.team == team && own.hp > 0 ? RepairNotBuilding : RepairNotFriendly; }
+            else if (site.hp >= RepairMaxHp(site)) reason = RepairFull;
+            else if (s.bank[team * 3 + 1] < RepairWoodCost) reason = BuildWood;
+            else if (s.bank[team * 3 + 2] < RepairStoneCost) reason = BuildStone;
+            else if (s.units.Exists(v => v.hp > 0 && v.order == RepairOrder && v.team == team && v.work == siteId && !group.Contains(v))) reason = RepairBusy;
+            if (reason != "") return RepairNotice(reason);
+            MatchUnit best = null; int bestD = int.MaxValue;
+            foreach (var w in group)
+            {
+                int d = FirstMatchPath.Distance(w.x, w.y, site.x, site.y);
+                if (d < 0) continue;
+                if (d < bestD || (d == bestD && w.id < best.id)) { bestD = d; best = w; }
+            }
+            if (best == null) { reason = BuildUnreachable; return RepairNotice(reason); }
+            best.order = RepairOrder; best.work = siteId; best.cooldown = 0; best.targetX = site.x; best.targetY = site.y; ClearHold(best);
+            return "";
+        }
+
+        public static string RepairNotice(string reason) => reason switch
+        {
+            GroupEnded => "Match ended. Tap NEW to start another match.",
+            GroupEmpty => "Select a Peasant to repair.",
+            GroupDuplicate => "Each unit can be ordered once.",
+            GroupActor => "Only your living Peasants and Peons can repair.",
+            RepairNotFriendly => "Select one of your own buildings to repair.",
+            RepairNotBuilding => "Only buildings can be repaired.",
+            RepairFoundation => "Finish building it first.",
+            RepairFull => "Already at full health.",
+            BuildWood => "Not enough wood to repair.",
+            BuildStone => "Not enough stone to repair.",
+            RepairBusy => "A worker is already repairing that building.",
+            BuildUnreachable => "The worker cannot reach that building.",
+            _ => ""
+        };
+
+        static void RepairTick(MatchState s, MatchUnit u, Action<string> notice)
+        {
+            var site = RepairSite(s, u.team, u.work);
+            if (site == null || site.hp >= RepairMaxHp(site)) { StopRepair(u); return; }
+            if (!HasRepairStock(s, u.team)) { StopRepair(u); if (u.team == 0) notice?.Invoke(s.bank[1] < RepairWoodCost ? RepairNotice(BuildWood) : RepairNotice(BuildStone)); return; }
+            if (CellDistance2(u, site) > RepairReach(site)) { u.targetX = site.x; u.targetY = site.y; Walk(s, u); return; }
+            if (++u.cooldown < RepairTicks) return;
+            u.cooldown = 0; s.bank[u.team * 3 + 1] -= RepairWoodCost; s.bank[u.team * 3 + 2] -= RepairStoneCost;
+            site.hp = Math.Min(RepairMaxHp(site), site.hp + RepairHealth);
+            if (site.hp >= RepairMaxHp(site)) { StopRepair(u); if (u.team == 0) notice?.Invoke(site.kind + " repaired."); }
+        }
+
+        static void StopRepair(MatchUnit u) { u.order = "Idle"; u.work = 0; u.cooldown = 0; u.walking = false; }
 
         static void BuildTick(MatchState s, MatchUnit u, Action<string> notice)
         {
@@ -769,6 +860,8 @@ namespace AshAndIron.Game.Rules
             }
             if (u.order == "Build")
             { var building = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building"); return building != null && CellDistance2(u, building) > 1; }
+            if (u.order == RepairOrder)
+            { var site = RepairSite(s, u.team, u.work); return site != null && site.hp < RepairMaxHp(site) && CellDistance2(u, site) > RepairReach(site) && HasRepairStock(s, u.team); }
             return false;
         }
 

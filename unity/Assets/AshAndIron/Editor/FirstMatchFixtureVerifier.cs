@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
 using UnityEngine;
@@ -127,7 +128,17 @@ public static class FirstMatchFixtureVerifier
         VerifyCounterattackLeashBreaksOff();
         VerifyCounterattackHiddenAttackerIgnored();
         VerifyCounterattackSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1");
+        // AI-079: repair.
+        VerifyRepairRestoresPerStep();
+        VerifyRepairStopsFull();
+        VerifyRepairStopsNoResources();
+        VerifyRepairRejects();
+        VerifyRepairGroup();
+        VerifyRepairNewOrderStops();
+        VerifyRepairStopsDestroyed();
+        VerifyRepairHall();
+        VerifyRepairSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2322,6 +2333,164 @@ public static class FirstMatchFixtureVerifier
             Check("gather", at => GatherScript(at), 400, new[] { 1, 40, 120, 250 });
             Check("resume", at => { var s = BuildArena(90, 45); BuildTry(s, 2, "Barracks", 9, 9, out _); return ResumeScript(s, at, false); }, 320, new[] { 1, 40, 61, 99, 140, 200 });
             Check("cancel", at => { var s = BuildArena(90, 45); BuildTry(s, 2, "Barracks", 9, 9, out _); return ResumeScript(s, at, true); }, 200, new[] { 1, 40, 61, 100 });
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // ---- AI-079: repair. A worker restores 20 HP per 14 ticks of an owned completed building for 1 wood and 1 stone. ----
+    private static AshAndIron.Game.MatchState RepairArena(int hp, int wood, int stone, int wx = 11, int wy = 16)
+    {
+        var s = Arena(); s.nextId = 60; s.bank[1] = wood; s.bank[2] = stone;
+        s.buildings.Add(new AshAndIron.Game.MatchUnit { id = 50, team = 0, kind = "Barracks", x = 12, y = 16, hp = hp, order = "Ready", targetX = 12, targetY = 16 });
+        Unit(s, 41, 0, "Peasant", wx, wy);
+        return s;
+    }
+
+    private static AshAndIron.Game.MatchUnit RepairSite(AshAndIron.Game.MatchState s) => s.buildings.Find(b => b.id == 50);
+
+    private static void RepairSteps(AshAndIron.Game.MatchState s, int ticks, Action<string> notice = null)
+    { for (int i = 0; i < ticks; i++) FirstMatchSimulation.Step(s, NoThink, null, notice); }
+
+    private static void VerifyRepairRestoresPerStep()
+    {
+        var s = RepairArena(400, 20, 20);
+        Equal("", FirstMatchSimulation.Issue(s, 0, 41, "Repair", 0, 0, 50), "repair accepted");
+        RepairSteps(s, 13); Equal(400, RepairSite(s).hp, "no HP before the 14th tick"); Equal(20, s.bank[1], "no wood before the 14th tick");
+        RepairSteps(s, 1); Equal(420, RepairSite(s).hp, "first step restores 20 HP"); Equal(19, s.bank[1], "first step spends 1 wood"); Equal(19, s.bank[2], "first step spends 1 stone");
+        RepairSteps(s, 14); Equal(440, RepairSite(s).hp, "second step at tick 28");
+        RepairSteps(s, 6 * 14); Equal(550, RepairSite(s).hp, "550 HP after 8 steps (last pulse capped)");
+        Equal(12, s.bank[1], "8 steps spend 8 wood"); Equal(12, s.bank[2], "8 steps spend 8 stone");
+        Equal("Idle", FirstMatchSimulation.Find(s, 41).order, "worker idle at full HP");
+        // From a distance the worker walks first, then repairs.
+        var far = RepairArena(400, 20, 20, 8, 13);
+        Accept(far, 0, 41, "Repair", 0, 0, 50);
+        RepairSteps(far, 400);
+        Equal(550, RepairSite(far).hp, "walking worker finishes the repair"); Equal(12, far.bank[1], "walking worker spent 8 wood");
+        Equal("Idle", FirstMatchSimulation.Find(far, 41).order, "walking worker idle at the end");
+    }
+
+    private static void VerifyRepairStopsFull()
+    {
+        var s = RepairArena(540, 20, 20);
+        var notes = new List<string>(); Accept(s, 0, 41, "Repair", 0, 0, 50);
+        RepairSteps(s, 14, notes.Add);
+        Equal(550, RepairSite(s).hp, "540 HP repairs to the 550 cap"); Equal(19, s.bank[1], "the partial pulse is paid in full");
+        Equal("Idle", FirstMatchSimulation.Find(s, 41).order, "worker stops at full HP"); True(notes.Contains("Barracks repaired."), "repaired notice");
+        string before = JsonUtility.ToJson(s); RepairSteps(s, 60);
+        Equal(19, s.bank[1], "no further spending at full HP");
+        string after = JsonUtility.ToJson(s); True(after != before, "tick advances");
+        var again = RepairArena(550, 20, 20); string snap = JsonUtility.ToJson(again);
+        Equal("Already at full health.", FirstMatchSimulation.Issue(again, 0, 41, "Repair", 0, 0, 50), "full HP rejected");
+        FirstMatchSimulation.TryRepair(again, 0, new[] { 41 }, 50, out var r); Equal("full_hp", r, "full_hp code"); Equal(snap, JsonUtility.ToJson(again), "full HP reject leaves state identical");
+    }
+
+    private static void VerifyRepairStopsNoResources()
+    {
+        var s = RepairArena(400, 3, 20); var notes = new List<string>();
+        Accept(s, 0, 41, "Repair", 0, 0, 50);
+        RepairSteps(s, 14 * 3 + 1, notes.Add);
+        Equal(460, RepairSite(s).hp, "three pulses, then the bank is empty"); Equal(0, s.bank[1], "wood spent");
+        Equal("Idle", FirstMatchSimulation.Find(s, 41).order, "worker stops with no wood"); True(notes.Contains("Not enough wood to repair."), "no-wood notice");
+        var t = RepairArena(400, 20, 1); notes.Clear(); Accept(t, 0, 41, "Repair", 0, 0, 50); RepairSteps(t, 14 * 2 + 1, notes.Add);
+        Equal(420, RepairSite(t).hp, "one pulse on one stone"); True(notes.Contains("Not enough stone to repair."), "no-stone notice");
+        foreach (var c in new[] { new[] { 0, 20 }, new[] { 20, 0 } })
+        {
+            var z = RepairArena(400, c[0], c[1]); string snap = JsonUtility.ToJson(z);
+            string notice = FirstMatchSimulation.TryRepair(z, 0, new[] { 41 }, 50, out var r);
+            Equal(c[0] == 0 ? "need_wood" : "need_stone", r, "short bank code"); True(notice.Length > 0, "short bank has a notice"); Equal(snap, JsonUtility.ToJson(z), "short bank reject leaves state identical");
+        }
+    }
+
+    private static void VerifyRepairRejects()
+    {
+        var s = RepairArena(400, 20, 20);
+        s.buildings.Add(new AshAndIron.Game.MatchUnit { id = 51, team = 1, kind = "War Barracks", x = 26, y = 9, hp = 300, order = "Ready" });
+        s.buildings.Add(new AshAndIron.Game.MatchUnit { id = 52, team = 0, kind = "Farm", x = 12, y = 19, hp = 110, order = "Building" });
+        Unit(s, 42, 0, "Footman", 11, 17);
+        string snap = JsonUtility.ToJson(s);
+        void Reject(int[] ids, int target, string code, string label)
+        {
+            string notice = FirstMatchSimulation.TryRepair(s, 0, ids, target, out var r);
+            Equal(code, r, label); True(notice.Length > 0, label + " has a notice"); Equal(snap, JsonUtility.ToJson(s), label + " leaves state identical");
+        }
+        Reject(new[] { 41 }, 51, "not_friendly", "enemy building"); Reject(new[] { 41 }, 7, "not_friendly", "enemy Hall");
+        Reject(new[] { 41 }, 999, "not_friendly", "missing target"); Reject(new[] { 41 }, 52, "foundation", "foundation");
+        Reject(new[] { 41 }, 42, "not_building", "own unit"); Reject(new[] { 42 }, 50, "actor", "combat unit cannot repair");
+        Reject(new[] { 41, 41 }, 50, "duplicate", "duplicate"); Reject(new int[0], 50, "empty", "empty");
+        Reject(new[] { 41, 42 }, 50, "actor", "group rejected whole");
+        FirstMatchSimulation.TryRepair(s, 1, new[] { 8 }, 50, out var other); Equal("actor", other, "other team worker is not mine to order");
+        s.outcome = "Victory"; snap = JsonUtility.ToJson(s); Reject(new[] { 41 }, 50, "match_ended", "ended match");
+        s.outcome = "";
+        // Only one repairer per site.
+        Accept(s, 0, 41, "Repair", 0, 0, 50); Unit(s, 43, 0, "Peasant", 11, 15);
+        snap = JsonUtility.ToJson(s); Reject(new[] { 43 }, 50, "already_repairing", "second repairer");
+    }
+
+    private static void VerifyRepairGroup()
+    {
+        var s = RepairArena(400, 20, 20, 8, 13); Unit(s, 42, 0, "Peasant", 11, 15); Unit(s, 43, 0, "Peasant", 8, 16);
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, new[] { 41, 42, 43 }, "Repair", 0, 0, out var r, 50), "group repair accepted"); Equal("", r, "accepted reason empty");
+        Equal("Repair", FirstMatchSimulation.Find(s, 42).order, "nearest worker (#42) repairs");
+        Equal("Idle", FirstMatchSimulation.Find(s, 41).order, "others keep their orders"); Equal("Idle", FirstMatchSimulation.Find(s, 43).order, "others keep their orders (2)");
+        RepairSteps(s, 300);
+        Equal(550, RepairSite(s).hp, "group repair completes"); Equal(12, s.bank[1], "one repairer pays once per step");
+        var tie = RepairArena(400, 20, 20, 11, 15); Unit(tie, 40, 0, "Peasant", 11, 17);
+        Equal("", FirstMatchSimulation.IssueGroup(tie, 0, new[] { 41, 40 }, "Repair", 0, 0, out _, 50), "tie group accepted");
+        Equal("Repair", FirstMatchSimulation.Find(tie, 40).order, "equal distance goes to the lower ID");
+        var bad = RepairArena(400, 20, 20); string snap = JsonUtility.ToJson(bad);
+        FirstMatchSimulation.IssueGroup(bad, 0, new[] { 41 }, "Repair", 0, 0, out var br, 51); Equal("not_friendly", br, "group reject code"); Equal(snap, JsonUtility.ToJson(bad), "group reject leaves state identical");
+    }
+
+    private static void VerifyRepairNewOrderStops()
+    {
+        foreach (var next in new[] { "Move", "Gather", "Stop" })
+        {
+            var s = RepairArena(400, 20, 20); Accept(s, 0, 41, "Repair", 0, 0, 50); RepairSteps(s, 20);
+            Equal(420, RepairSite(s).hp, next + ": one step done");
+            Accept(s, 0, 41, next, 11, 14, 0); RepairSteps(s, 60);
+            Equal(420, RepairSite(s).hp, next + " ends the repair"); True(FirstMatchSimulation.Find(s, 41).order != "Repair", next + " replaces the order");
+        }
+        // A fresh Repair after an interrupted pulse starts a full 14 ticks again.
+        var t = RepairArena(400, 20, 20); Accept(t, 0, 41, "Repair", 0, 0, 50); RepairSteps(t, 10); Accept(t, 0, 41, "Stop", 0, 0, 0);
+        Accept(t, 0, 41, "Repair", 0, 0, 50); RepairSteps(t, 13); Equal(400, RepairSite(t).hp, "interrupted pulse is not kept"); RepairSteps(t, 1); Equal(420, RepairSite(t).hp, "full pulse after re-issue");
+    }
+
+    private static void VerifyRepairStopsDestroyed()
+    {
+        var s = RepairArena(400, 20, 20); Accept(s, 0, 41, "Repair", 0, 0, 50); RepairSteps(s, 5);
+        RepairSite(s).hp = 0; RepairSteps(s, 2);
+        Equal("Idle", FirstMatchSimulation.Find(s, 41).order, "worker idle when the building is destroyed"); Equal(20, s.bank[1], "nothing spent"); Equal(0, s.buildings.FindAll(b => b.id == 50).Count, "building removed");
+    }
+
+    private static void VerifyRepairHall()
+    {
+        var s = Arena(); s.bank[1] = 20; s.bank[2] = 20; FirstMatchSimulation.Find(s, 1).hp = 1400; Unit(s, 41, 0, "Peasant", 7, 13);
+        Accept(s, 0, 41, "Repair", 0, 0, 1); RepairSteps(s, 14); Equal(1420, FirstMatchSimulation.Find(s, 1).hp, "Town Hall repairs 20 HP per step");
+        var o = Arena(); o.bank[4] = 20; o.bank[5] = 20; FirstMatchSimulation.Find(o, 7).hp = 1000; Unit(o, 41, 1, "Peon", 28, 13);
+        Equal("", FirstMatchSimulation.Issue(o, 1, 41, "Repair", 0, 0, 7), "Orc worker repairs its Hall"); RepairSteps(o, 14); Equal(1020, FirstMatchSimulation.Find(o, 7).hp, "Great Hall repaired from the Orc bank"); Equal(19, o.bank[4], "Orc wood spent");
+    }
+
+    private static void VerifyRepairSaveRestore()
+    {
+        const int end = 150;
+        AshAndIron.Game.MatchState Prepare(int stopAt)
+        {
+            var s = RepairArena(400, 20, 20, 8, 13); Accept(s, 0, 41, "Repair", 0, 0, 50);
+            while (s.tick < stopAt) FirstMatchSimulation.Step(s, NoThink);
+            return s;
+        }
+        string expected = JsonUtility.ToJson(Prepare(end));
+        string directory = Path.Combine(Path.GetTempPath(), "ai079-repair-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 0, 1, 20, 40, 60, 99 })
+            {
+                var run = Prepare(at); string path = Path.Combine(directory, "repair-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "repair restore at tick " + at);
+                while (restored.tick < end) FirstMatchSimulation.Step(restored, NoThink);
+                Equal(expected, JsonUtility.ToJson(restored), "repair save and restore at tick " + at + " equals the straight run");
+            }
         }
         finally { Directory.Delete(directory, true); }
     }
