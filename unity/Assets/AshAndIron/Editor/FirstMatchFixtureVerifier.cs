@@ -73,12 +73,13 @@ public static class FirstMatchFixtureVerifier
         VerifyGroupTapNearFriendly();
         VerifyFontPxPolicy();
         VerifyWoodDepositReject();
+        VerifyWebTemplate();
         VerifyHudSafeArea();
         VerifyHudText14();
         VerifySelectionNoClip();
         VerifyRayMissNotice();
         VerifyTerminalNoResume();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1623,6 +1624,16 @@ public static class FirstMatchFixtureVerifier
         Equal(14, AshAndIron.Game.FirstMatchHud.FontUnits(1.6f), "14 layout units above scale 1");
         foreach (var scale in new[] { .95f, .86f, .76f, .6f, .5f })
             True(AshAndIron.Game.FirstMatchHud.FontUnits(scale) * scale >= 13.999f, "text stays at least 14 CSS px at scale " + scale);
+    }
+
+    // AI-066: the Web page has one full-viewport canvas and no footer, so the 420x740 layout is scaled, never cropped.
+    private static void VerifyWebTemplate()
+    {
+        var html = File.ReadAllText("Assets/WebGLTemplates/AshIron/index.html");
+        True(html.Contains("id=\"unity-canvas\"") && html.Contains("width: 100vw") && html.Contains("height: 100dvh") && html.Contains("position: fixed"), "the canvas fills the viewport");
+        True(!html.Contains("unity-footer") && !html.Contains("unity-fullscreen-container") && !html.Contains("420px") && !html.Contains("740px"), "no footer, fixed-size container or fixed pixel size");
+        True(html.Contains("viewport-fit=cover") && html.Contains("overflow: hidden"), "the page does not scroll or leave the safe area");
+        True(File.ReadAllText("Assets/AshAndIron/Editor/FirstMatchWebBuild.cs").Contains("PlayerSettings.WebGL.template = \"PROJECT:AshIron\""), "the Web build selects the template");
     }
 
     private static void VerifyWoodDepositReject()

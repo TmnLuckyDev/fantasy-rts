@@ -43,6 +43,7 @@ public static class FirstMatchWebBuild
         PlayerSettings.bundleVersion = "0.1.0";
         PlayerSettings.defaultWebScreenWidth = 420;
         PlayerSettings.defaultWebScreenHeight = 740;
+        PlayerSettings.WebGL.template = "PROJECT:AshIron";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = false;
         EditorUserBuildSettings.development = false;
