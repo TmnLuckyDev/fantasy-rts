@@ -68,9 +68,10 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
-| [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (analysis); Lines A and B replay pending | AI-036 replay, AI-027 |
+| [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (decision recorded) | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
+| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | In Progress (Simulation only) | AI-065, AI-027 |
 
 ## Next assignments for Claude
 
@@ -784,3 +785,32 @@ KA-03 hand-in: the Orc raid is visible in the normal match at tick 1760.
 New finding, Low to Medium: a group tap near an idle Footman selects it and silently drops the group. This goes to AI-067.
 
 The RTS Expert decides C1 and the criteria.
+
+**AI-065 decision** ([report](ai-065-victory-path-check.md), "Decision" section):
+- C1 goes ahead as AI-068.
+- The time criterion applies to continuous recruiting: Victory by tick 3150 or earlier, at most 4 Footmen lost, Town Hall at 1200 or more, in at least 2 of 3 runs.
+- 6 Footmen is the defence baseline.
+- No tuning to costs, income or the population cap.
+- AI-052 gets the "extra Peasant and Farm" opening against "early push without a Farm".
+
+### AI-068 Orc home defense
+
+Sonnet, Simulation only. The spec is in AI-065's Decision section:
+- **Trigger:** in the existing think, a visible living non-Peasant Human within 7 tiles of the Great Hall. The nearest one is chosen, and ties go to the lower ID.
+- **Responders:** Grunts with an Idle order get an Attack order. The Guard, Raid, Build and Gather orders never respond.
+- **End:** the Attack ends when the target dies, is hidden, or is more than 11 tiles from the Hall.
+- **Unchanged:** no new order string, no new state field and no save change.
+- **Fixtures:**
+  - `orc_home_defense_trigger`
+  - `orc_home_defense_end`
+  - `orc_home_defense_fog`
+  - `orc_home_defense_save_restore`
+  - a lone-Footman fixture in which the Footman dies and the HQ stays at 1400 or more
+
+  The AI-027 milestones must stay unchanged.
+
+Then the Playtester runs each of these 3 times:
+- a lone-Footman rush
+- Line B Grunts-first
+- Line B HQ-first
+- Line A with continuous recruiting

@@ -92,3 +92,55 @@ Gold per tick (0.5 is an estimate), the exact HQ attack ring for 7 Footmen (HQ r
 - Decisions: do not change wave size, timing or the 10 cap. C1 (home-defense response) only if line B wins before 1600.
 - Remaining: run line A and B on a candidate with AI-027 plus AI-029 group select. Measure gold/tick and Orc reserve behavior.
 - Next action: Playtester runs lines A and B (reuse `.tmp/ai036-hq.mjs`).
+
+## 2026-12-04 Decision (RTS Gameplay Expert), after the replay on candidate 4183
+
+Evidence used: `docs/team/ai-016-first-match-playtest.md` "AI-029/AI-065 replay" and `unity/Logs/ai029b-replay/`. Played results: A1 (6 Footmen, no replacement) Defeat 3960. A2 (continuous recruiting, 15 Footmen) Victory 3031, 3 lost, Town Hall 1500. Line B (7 Footmen, no Farm) Victory 2066, 1 lost, no reserve Grunt left the barracks. Gold 0.50/tick steady, 0.39 over ticks 0-1600. AI-033 replay on 4182: one opening Footman sent alone won at tick 2294 (n=1).
+
+**Correction to my first report.** My abstract model predicted a win for 6 Footmen. It ignored wounds carried between fights and the Orc pair refilling while the group stages. A1 shows the 6-Footman line is a Defeat. The 15-Footman line landed 31 ticks over my 3000 estimate, inside the stated +-250 band. Line B's 7th Footman came at 1040, not 750, because income (0.39 average), not the 95-tick queue, is the limit.
+
+### 1. C1 goes ahead as AI-068 (Game Coder, Simulation only)
+
+Reason: a lone opening Footman (n=1) and Line B both win because idle Orc Grunts never respond to an intruder. That makes the field fight (A1 lost all 6 to refilled pairs) hard and the home fight trivial. Phaser pulls reserves to an intruder within 7 tiles (`computer.ts:329-337`). The change restores parity, makes Grunts-first against HQ-first a real choice, and does not touch wave timing or size.
+
+**Spec (AI-068).** Constants: `HomeDefenseCells = 7` (7 x 32 = 224 units from the Great Hall #7 center, compare squared), leash 11 tiles (Phaser `defenseLeash`).
+
+- Evaluated inside the existing Orc think (tick 0 and every 20 ticks, before the step). No new per-tick scan.
+- Intruder: a living Human unit that is not a Peasant, that `CanSee` returns true for at this think, and whose center is within 7 tiles of the Hall center. Pick the nearest to the Hall, ties by lower ID.
+- Responders: Orc Grunts whose order is `Idle`. The `Guard` stays on its post (still strikes in reach). Grunts with `Raid`, `Build`, `Gather` or a spawn pending do not respond. A Grunt already within 3 tiles of the intruder is skipped (Phaser rule).
+- Response: set order `Attack` on the intruder ID, using the existing Attack movement, strike timing and "hidden target: go to last seen, then stop" rule. No new order string, no new `MatchState` field, no save change. End the response (the existing Attack end) when the intruder dies, is hidden, or is more than 11 tiles from the Hall. Responders stay idle where they stand and are eligible again for the pair-wave rule and the next think.
+- Raid precedence: unchanged. At tick >= 1600 with no `Raid` alive the two lowest-ID `Idle` Grunts leave; Grunts busy responding at that think are not `Idle`, so the pair waits for the next think.
+- Fog safety: Hall sight is 10 tiles, so an intruder within 7 always passes `CanSee`; the check is still routed through `CanSee`, not entity lookups. Fixture proves identical Orc traces for a Human unit at 8-10 tiles when it is hidden versus absent.
+- Determinism: Grunts and intruders iterated in ID order. Think-boundary save/restore at ticks 1599/1600/1601 and at a response tick must equal the straight run.
+- Fixtures (appended keys, 72 earlier keys kept): `orc_home_defense_trigger` (in at 7.0 tiles responds, 7.1 does not; Peasant ignored; Raid, Build and Guard orders unchanged), `orc_home_defense_end` (target dies, goes out of sight, or passes 11 tiles: order ends, no re-trigger loop), `orc_home_defense_fog` (hidden at 8+ tiles gives no response and an identical trace), `orc_home_defense_save_restore`, plus a lone-Footman fixture: one Footman reaching the Hall at about tick 500 against guard plus 2 reserves dies and leaves Orc HQ >= 1400. All earlier keys (`orc_wave_pair`, `orc_fog_hold`, AI036 and AI027 milestones: `war_barracks_ready=258 first_raid=1601 hq_attacked=1905 end_tick=2794`) must stay unchanged.
+
+**Expected effect (to verify, n >= 3 each):**
+
+| Line | Today | After AI-068 |
+| --- | --- | --- |
+| Lone Footman rush | Victory 2294 (n=1) | 0 of 3 Victories before tick 2794; the Footman dies |
+| Line B, Grunts-first | Victory 2066, 1 lost | still wins at least 2 of 3, Victory 1900-2600, 1-4 lost (reserves now engage) |
+| Line B, HQ-first (new) | untested | at least 2 Footmen lost, Victory possible only with 7 Footmen (about 257 ticks on the HQ against 2 chasers); with 5 or fewer it is a Defeat of the force |
+| Line A2 (continuous recruiting) | 3031 | within +-150 ticks (reserves are away on raids) |
+| A1 | Defeat 3960 | unchanged Defeat; not a target |
+
+Pass rule: lone-Footman rush no longer wins, Line B still wins at least 2 of 3. If Line B drops below 2 of 3, reduce responders to the lowest-ID one reserve and retest before changing anything else.
+
+### 2. The 3000-tick criterion applies to continuous recruiting, not to 6 Footmen
+
+The prescribed Line A is now: Farm, defend both waves, recruit continuously (replace losses, spend gold as it arrives), push as one group. 6 Footmen is the Farm-and-defend baseline for the defense phase, not a victory line. Revised pass: Victory at tick <= 3150 (my original 2700-2900 estimate plus the stated 250-tick error band; the 31-tick miss and 80 ticks of driver latency fit inside it), at most 4 Footmen lost, Town Hall >= 1200, at least 2 of 3 runs. A1 stays recorded as a known consequence of not replacing losses (not an Orc fairness defect). AI-052 owns it as the "Farm and defend" opening; its retest must use continuous recruiting.
+
+### 3. Tuning from 0.50 gold/tick
+
+None. Do not change costs, income, train time, the 10 population cap or Orc wave rules.
+
+- One gold worker gives one Footman per 150 ticks, so gold, not the 95-tick queue, is the Human limit (7th Footman at 1040). The Orc is not limited by gold; its bank grows unspent against the 3-Grunt ceiling and the 95-tick serial queue. That asymmetry is the deliberate AI-009 design and does not need a number change.
+- The 0.50 rate makes a second gold Peasant (60 g, pays back in about 120 ticks, pop 6 of 10) the key opening decision. This is the real content for AI-052: "Peasant boom plus Farm" against "early push, no Farm". Retest for AI-052: with one extra Peasant on gold by tick about 120, 7 Footmen are ready by tick <= 900 (against 1040). The cap is 5 workers per mine, so a third is unnecessary.
+- Not a gold issue but noted: the raid is first seen at contact (about 20-40 ticks, 1-2 s warning at tick 1760). Raise this as a readability proposal (UI/Art, not a balance change); no rule change recommended here.
+
+### Checkpoint 2 (AI-065)
+
+- Status: decision made. Verdict for victory reachability now **pass (played)** for continuous recruiting (A2, n=1 at 3031, inside the revised 3150 bar, thin), **revise** for tactical choice until AI-068 lands.
+- Files: this report only. Nothing committed, backlog and checkpoint not edited. Implementation files read-only.
+- Decisions: AI-068 (C1) approved with the spec above; criterion moved to continuous recruiting at 3150; no gold or Orc number tuning.
+- Next action: Coordinator allocates AI-068 to the Game Coder. The Playtester, after AI-068, runs: lone Footman rush x3, Line B Grunts-first x3, Line B HQ-first x3 and Line A continuous recruiting x3.
