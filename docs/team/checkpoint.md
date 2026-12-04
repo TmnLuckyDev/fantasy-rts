@@ -21,6 +21,20 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-073 Done; AI-077 dispatched
+
+- AI-073 (Game Coder, Sonnet) is Done at `5aef45b`; see the [report](ai-073-free-placement.md). The commit adds:
+  - `FirstMatchSimulation.TryBuild(state, team, workerId, kind, x, y, out reason)`, which takes any building kind and cell.
+  - `PlacementError`, for the AI-075 ghost, and `BuildAtCheckpoint`, a wrapper for the fixed cells (9,9) and (9,16).
+  - Multiple Barracks and Farms. Each Farm adds 10 to the population limit.
+- Placement validation follows Phaser: explored ground, terrain, footprint, resources and reachability. A hidden obstruction returns the generic `blocked_site`.
+- Saves are unchanged: a foundation is an ordinary `MatchUnit`.
+- The fixture marker now has 116 keys, 10 of them new. The Orc milestones are unchanged: 258, 1601, 1905 and 2794.
+- The HUD still uses one Barracks and one Farm at the fixed cells until AI-075. The Runtime hook is in the report.
+- AI-077 (group gather and foundation assignment, cancel and resume) has been dispatched in `.tmp/ai077-unity-20261205`. It rebases on whatever AI-072 and AI-074 land and keeps every marker key.
+- Still running: AI-070/048 (Runtime writer, 4187), AI-072, AI-074, and the playtester (AI-069 runs 2–3, then acceptance on 4185).
+- Next action: when AI-070 hands back, start AI-075, the placement UI. It is a Runtime card and uses the AI-073 hook.
+
 - **2026-12-05 · AI-071 Done; AI-072/073/074 dispatched** The parity cards AI-072 to AI-081 are in the backlog. Three Simulation Coders (Sonnet) work in parallel in `.tmp/ai072-…`, `.tmp/ai073-…` and `.tmp/ai074-…`, each with its own fixture block. The second and third to merge rebase and keep every marker key. Exact next action: collect AI-070/048, AI-072, AI-073, AI-074 and the replay.
 
 - **2026-12-05 · Claude resumed with new usage: the parity wave** The user asked to set everything going and to move closer to the old Phaser version's features. Dispatched:
