@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+- **2026-12-05 · Claude resumed with new usage: the parity wave** The user asked to set everything going and to move closer to the old Phaser version's features. Dispatched:
+  - **AI-070 and AI-048 (Coder, Sonnet):** the Runtime writer. Deselect, IDLE (n), box select, select by type and panel counts, in `.tmp/ai070-unity-20261205`, port 4187.
+  - **AI-071 (Ash & Iron Expert):** the parity audit and cards AI-072 to AI-081.
+  - **Playtester:** finishes AI-069 Line A runs 2 and 3 on port 4184, then the AI-067 and AI-066 acceptance on 4185.
+
+  Exact next action: collect these three, then dispatch the Simulation-tagged parity cards in parallel and the Runtime-tagged cards in sequence.
+
 - **2026-12-04 · Codex wrapped at 90% primary** AI-069 In Progress at 10/12 valid browser runs. Files: [AI-069 replay](ai-069-victory-replay.md), backlog and this index. The first corrected Line A trial won at tick 3559 with six losses and Town Hall 1500. The earlier attempts with missing group movement and the parallel timeouts are excluded. No agent remains active. Exact next action: `node .tmp/ai069-run.mjs a-continuous 2` on frozen 4184, then run ID 3. AI-067/066 browser acceptance on 4185 and the rest of the Runtime queue remain pending.
 - **2026-12-04 · AI-068 fallback complete** Branch commit `c747ce4`, 106 Unity fixture keys, frozen 4186. The calibrated Grunts-first browser trials won 3/3 at ticks 1925, 2423 and 1953 with 1, 5 and 3 Footmen lost. Five losses exceed the expected range. Files: Simulation, verifier, [AI-068 report](ai-068-orc-home-defense.md) and local JSON evidence. Exact next action: preserve 4186 and resume AI-069 on 4184.
 
