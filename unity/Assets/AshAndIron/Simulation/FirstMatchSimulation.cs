@@ -52,6 +52,80 @@ namespace AshAndIron.Game.Rules
             u.order = "Move"; u.targetX = x; u.targetY = y; u.work = 0; return "";
         }
 
+        // AI-029 group order. `order` is "Move" (destination x,y) or "Retreat" (own headquarters). Accepted as a whole:
+        // every unit gets its own destination slot and a plain Move order that replaces its previous order, so the
+        // save format is unchanged. Returns "" when accepted, otherwise the notice text; `reason` is a stable code
+        // (GroupEnded, GroupEmpty, GroupDuplicate, GroupActor, GroupOrder, GroupBlocked, GroupNoRoom, GroupNoHome).
+        public const string GroupEnded = "match_ended", GroupEmpty = "empty", GroupDuplicate = "duplicate", GroupActor = "actor",
+            GroupOrder = "unknown_order", GroupBlocked = "blocked_destination", GroupNoRoom = "no_room", GroupNoHome = "no_headquarters";
+        public const int GroupSlotSteps = 4;
+
+        public static string IssueGroup(MatchState s, int team, int[] unitIds, string order, int x, int y, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = GroupEnded; return "Match ended. Tap NEW to start another match."; }
+            if (unitIds == null || unitIds.Length == 0) { reason = GroupEmpty; return "Select a unit first."; }
+            var group = new List<MatchUnit>();
+            foreach (var id in unitIds)
+            {
+                var u = Find(s, id);
+                if (group.Exists(g => g.id == id)) { reason = GroupDuplicate; return "Each unit can be ordered once."; }
+                if (u == null || u.team != team || u.hp <= 0 || IsHeadquarters(u)) { reason = GroupActor; return "Only your living units can take that order."; }
+                group.Add(u);
+            }
+            if (order == "Retreat")
+            {
+                var hq = s.units.Find(v => v.team == team && v.hp > 0 && IsHeadquarters(v));
+                if (hq == null) { reason = GroupNoHome; return "There is no headquarters to retreat to."; }
+                x = hq.x; y = hq.y;
+            }
+            else if (order != "Move") { reason = GroupOrder; return "Unknown order."; }
+            else if (!FirstMatchPath.IsPassable(x, y)) { reason = GroupBlocked; return "That ground is blocked. Tap open land."; }
+            var slots = GroupSlots(s, team, group, x, y);
+            if (slots.Count < group.Count) { reason = GroupNoRoom; return "No room for the group there. Tap open land."; }
+            // Nearest unit (path distance to the destination, ties by lower ID) takes the nearest slot.
+            group.Sort((a, b) => { int c = FirstMatchPath.Distance(a.x, a.y, x, y).CompareTo(FirstMatchPath.Distance(b.x, b.y, x, y)); return c != 0 ? c : a.id.CompareTo(b.id); });
+            for (int i = 0; i < group.Count; i++)
+            {
+                var u = group[i];
+                u.order = "Move"; u.targetX = slots[i].x; u.targetY = slots[i].y; u.work = 0;
+                if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; // a queued stride resumes next tick, never carries a wait
+            }
+            return "";
+        }
+
+        // Free cells within GroupSlotSteps path steps of the destination: nearest by path, then squared distance, then
+        // lower y, then lower x. Free excludes structures, friendly units outside the group and the destinations of
+        // other friendly Moves; a Human group ignores hostiles it cannot see, so the choice leaks nothing.
+        static List<Vector2Int> GroupSlots(MatchState s, int team, List<MatchUnit> group, int cx, int cy)
+        {
+            var cells = new List<Vector2Int>(); var keys = new List<long>();
+            for (int y = cy - GroupSlotSteps; y <= cy + GroupSlotSteps; y++)
+            for (int x = cx - GroupSlotSteps; x <= cx + GroupSlotSteps; x++)
+            {
+                if (!FirstMatchPath.IsPassable(x, y)) continue;
+                int d = FirstMatchPath.Distance(x, y, cx, cy);
+                if (d < 0 || d > GroupSlotSteps || !SlotFree(s, team, group, x, y)) continue;
+                long key = ((long)d << 40) | ((long)((x - cx) * (x - cx) + (y - cy) * (y - cy)) << 20) | ((long)y << 10) | (long)x;
+                int at = 0; while (at < keys.Count && keys[at] < key) at++;
+                keys.Insert(at, key); cells.Insert(at, new Vector2Int(x, y));
+            }
+            return cells;
+        }
+
+        static bool SlotFree(MatchState s, int team, List<MatchUnit> group, int x, int y)
+        {
+            bool seen = team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == team || seen)) return false;
+            foreach (var v in s.units)
+            {
+                if (v.hp <= 0 || group.Contains(v)) continue;
+                if (v.team != team) { if (seen && v.x == x && v.y == y) return false; continue; }
+                if ((v.x == x && v.y == y) || (v.order == "Move" && v.targetX == x && v.targetY == y)) return false;
+            }
+            return true;
+        }
+
         // One simulation step N -> N+1. AI intents due at tick N apply first (R17-U05), then actors in list order.
         public static void Step(MatchState s, Action<MatchState> think = null, Action<int, int> strike = null, Action<string> notice = null)
         {
@@ -142,33 +216,54 @@ namespace AshAndIron.Game.Rules
         static void Walk(MatchState s, MatchUnit u)
         {
             u.walking = true;
-            u.movement++; if (u.movement < Pace(u)) return; u.movement = 0;
-            if (u.x == u.targetX && u.y == u.targetY) { u.order = "Idle"; u.walking = false; return; }
+            u.movement++; if (u.movement < Pace(u)) return;
+            if (u.x == u.targetX && u.y == u.targetY) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
             var next = Next(s, u, out bool pursuing);
             if (next.x == u.x && next.y == u.y)
             {
                 // A Move never enters a hostile structure, and an Attack walking to a last seen cell never enters a
                 // hostile: both stop at the last free cell and become Idle. A pursuer waits for a free in-reach cell.
+                u.movement = 0;
                 if (u.order == "Move" || (u.order == "Attack" && !pursuing)) { u.order = "Idle"; u.walking = false; }
                 return;
             }
+            // AI-029 passage queue: a Move takes a free passage lane, else holds its stride (movement keeps counting)
+            // for at most PassageWaitTicks, then passes through as AI-009 allows for friendly units.
+            if (Queues(u)) { next = Next(s, u, out _, true); if (next.x == u.x && next.y == u.y) return; }
+            u.movement = 0;
             u.x = next.x; u.y = next.y;
         }
 
-        // The step Walk would take next; presentation previews the same cell.
-        public static Vector2Int NextCell(MatchState s, MatchUnit u) => Next(s, u, out _);
+        // The step Walk would take next; presentation previews the same cell (a queued unit previews its own cell).
+        public static Vector2Int NextCell(MatchState s, MatchUnit u)
+        {
+            var next = Next(s, u, out _);
+            return (next.x != u.x || next.y != u.y) && Queues(u) ? Next(s, u, out _, true) : next;
+        }
+
+        public const int PassageWaitTicks = 20;
+        public static bool InPassage(int x, int y) => (x == 17 || x == 18) && y >= 11 && y <= 14;
+        static bool Queues(MatchUnit u) => u.order == "Move" && u.movement < Pace(u) + PassageWaitTicks;
+
+        // A passage cell held by another friendly unit that is still walking a Move order.
+        static bool PassageHeld(MatchState s, MatchUnit u, int x, int y)
+        {
+            if (!InPassage(x, y)) return false;
+            foreach (var v in s.units) if (v != u && v.team == u.team && v.hp > 0 && v.order == "Move" && v.x == x && v.y == y && (v.x != v.targetX || v.y != v.targetY)) return true;
+            return false;
+        }
 
         // R17-A36-01: a pursuer (Attack on a visible target, Raid with a target) heads for its approach cell, and every
         // Attack or pursuit treats hostile units as blocked, so a chaser never stands on an enemy. Blocking is only
         // evaluated on the mover's neighbours, which a Human unit always sees.
-        static Vector2Int Next(MatchState s, MatchUnit u, out bool pursuing)
+        static Vector2Int Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false)
         {
             var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : null;
             pursuing = target != null;
             int gx = u.targetX, gy = u.targetY;
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
             bool avoid = pursuing || u.order == "Attack";
-            return FirstMatchPath.NextStep(u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)));
+            return FirstMatchPath.NextStep(u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
         // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never

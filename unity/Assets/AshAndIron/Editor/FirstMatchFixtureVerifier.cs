@@ -47,7 +47,13 @@ public static class FirstMatchFixtureVerifier
         VerifyOrcGuardAndWave();
         VerifyOrcFogHold();
         VerifyOrcMilestones();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1");
+        // AI-029: group orders, destination slots and the passage queue (ST-03).
+        VerifyGroupPassageRuns();
+        VerifyGroupRedirectAndRetreat();
+        VerifyGroupRejections();
+        VerifyGroupFogSlots();
+        VerifyGroupSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -992,6 +998,220 @@ public static class FirstMatchFixtureVerifier
         True(raid >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than tick 1600"); Equal(1, guardAtRaid, "one home guard remains when the wave leaves");
         True(hq > raid, "the raid reaches and attacks the Human headquarters");
         Debug.Log("AI027_ORC_MILESTONES first_gold=" + firstDelivery[0] + " first_wood=" + firstDelivery[1] + " first_stone=" + firstDelivery[2] + " barracks_paid=" + paid + " war_barracks_ready=" + ready + " reinforcements_done=" + grunts2 + " first_raid=" + raid + " hq_attacked=" + hq + " end_tick=" + s.tick + " outcome=" + s.outcome);
+    }
+
+    // ---- AI-029: group orders through the central passage (ST-03). Every case drives FirstMatchSimulation.Step. ----
+    private static readonly int[] GroupIds = { 40, 41, 42, 43, 44, 45 };
+
+    private static AshAndIron.Game.MatchState GroupArena(int run)
+    {
+        var s = Arena(); s.nextId = 60; // above every fixture ID, so MatchSaveStore accepts the state
+        if (run == 1) { int[,] at = { { 12, 11 }, { 12, 12 }, { 12, 13 }, { 12, 14 }, { 11, 12 }, { 11, 13 } }; for (int i = 0; i < 6; i++) Unit(s, GroupIds[i], 0, "Footman", at[i, 0], at[i, 1]); }
+        else if (run == 2) { int[,] at = { { 23, 11 }, { 23, 12 }, { 23, 13 }, { 24, 12 }, { 24, 13 }, { 24, 14 } }; for (int i = 0; i < 6; i++) Unit(s, GroupIds[i], 0, "Footman", at[i, 0], at[i, 1]); }
+        else { int[,] at = { { 10, 8 }, { 11, 16 }, { 13, 10 }, { 9, 13 }, { 12, 15 }, { 14, 12 } }; for (int i = 0; i < 6; i++) Unit(s, GroupIds[i], 0, i == 1 || i == 4 ? "Peasant" : "Footman", at[i, 0], at[i, 1]); }
+        return s;
+    }
+
+    private static void AcceptGroup(AshAndIron.Game.MatchState s, string order, int x, int y)
+    {
+        var text = FirstMatchSimulation.IssueGroup(s, 0, GroupIds, order, x, y, out var reason);
+        Equal("", reason, "group " + order + " to " + x + "," + y + " accepted (" + text + ")");
+    }
+
+    private static Vector2Int[] GroupTargets(AshAndIron.Game.MatchState s)
+    { var t = new Vector2Int[GroupIds.Length]; for (int i = 0; i < t.Length; i++) { var u = FirstMatchSimulation.Find(s, GroupIds[i]); t[i] = new Vector2Int(u.targetX, u.targetY); } return t; }
+
+    private static void DistinctSlots(AshAndIron.Game.MatchState s, Vector2Int[] slots, int cx, int cy, string label)
+    {
+        for (int i = 0; i < slots.Length; i++)
+        {
+            Equal("Move", FirstMatchSimulation.Find(s, GroupIds[i]).order, label + ": #" + GroupIds[i] + " holds the new Move");
+            int d = FirstMatchPath.Distance(slots[i].x, slots[i].y, cx, cy);
+            True(d >= 0 && d <= FirstMatchSimulation.GroupSlotSteps && FirstMatchPath.IsPassable(slots[i].x, slots[i].y), label + ": slot " + slots[i] + " is open land near the destination");
+            for (int j = 0; j < i; j++) True(slots[i] != slots[j], label + ": slots are distinct");
+        }
+    }
+
+    // Steps until every group unit is Idle. Per tick: one cell per step, never on rock or a deposit, never two walking
+    // group units on one passage cell, and a queued stride never holds longer than PassageWaitTicks.
+    private static int GroupUntilIdle(AshAndIron.Game.MatchState s, int limit, string label, bool[] crossed, int[] arrived, ref int holds, Action<AshAndIron.Game.MatchState> onTick = null)
+    {
+        for (int i = 0; i < limit; i++)
+        {
+            var before = new Vector2Int[GroupIds.Length];
+            for (int k = 0; k < before.Length; k++) { var u = FirstMatchSimulation.Find(s, GroupIds[k]); before[k] = new Vector2Int(u.x, u.y); }
+            FirstMatchSimulation.Step(s, NoThink);
+            bool all = true;
+            for (int k = 0; k < GroupIds.Length; k++)
+            {
+                var u = FirstMatchSimulation.Find(s, GroupIds[k]);
+                True(Math.Abs(u.x - before[k].x) <= 1 && Math.Abs(u.y - before[k].y) <= 1, label + " #" + u.id + " moves at most one cell per step");
+                True(FirstMatchPath.IsPassable(u.x, u.y), label + " #" + u.id + " never stands on rock or a deposit");
+                True(u.movement < FirstMatchSimulation.Pace(u) + FirstMatchSimulation.PassageWaitTicks, label + " #" + u.id + " queue wait is bounded");
+                if (u.order == "Move" && u.movement >= FirstMatchSimulation.Pace(u)) holds++;
+                if (crossed != null && FirstMatchSimulation.InPassage(u.x, u.y)) crossed[k] = true;
+                if (u.order == "Move" && FirstMatchSimulation.InPassage(u.x, u.y))
+                    for (int j = 0; j < k; j++)
+                    {
+                        var v = FirstMatchSimulation.Find(s, GroupIds[j]);
+                        True(v.order != "Move" || v.x != u.x || v.y != u.y, label + " no two walking units share passage cell " + u.x + "," + u.y + " at tick " + s.tick);
+                    }
+                if (u.order == "Idle" && arrived != null && arrived[k] < 0) arrived[k] = s.tick;
+                if (u.order != "Idle") all = false;
+            }
+            onTick?.Invoke(s);
+            if (all) return s.tick;
+        }
+        throw new InvalidOperationException("Fixture failed: " + label + " never arrived at tick " + s.tick);
+    }
+
+    private static void VerifyGroupPassageRuns()
+    {
+        // Baseline (unchanged single-unit Move): six Moves to one cell all stack there.
+        var single = GroupArena(1);
+        foreach (var id in GroupIds) Accept(single, 0, id, "Move", 23, 13, 0);
+        for (int i = 0; i < 600 && single.units.Exists(u => u.order == "Move"); i++) FirstMatchSimulation.Step(single, NoThink);
+        foreach (var id in GroupIds) { var u = FirstMatchSimulation.Find(single, id); Equal(new Vector2Int(23, 13), new Vector2Int(u.x, u.y), "baseline single Move #" + id + " stacks on the tapped cell"); }
+
+        var goals = new[] { new Vector2Int(23, 13), new Vector2Int(12, 13), new Vector2Int(24, 17) };
+        for (int run = 1; run <= 3; run++)
+        {
+            var s = GroupArena(run); var goal = goals[run - 1]; string label = "group run " + run;
+            AcceptGroup(s, "Move", goal.x, goal.y);
+            var slots = GroupTargets(s); DistinctSlots(s, slots, goal.x, goal.y, label);
+            var crossed = new bool[6]; var arrived = new[] { -1, -1, -1, -1, -1, -1 }; int holds = 0;
+            int end = GroupUntilIdle(s, 900, label, crossed, arrived, ref holds);
+            int last = 0;
+            for (int k = 0; k < 6; k++)
+            {
+                var u = FirstMatchSimulation.Find(s, GroupIds[k]);
+                True(crossed[k], label + " #" + u.id + " went through the passage");
+                Equal(slots[k], new Vector2Int(u.x, u.y), label + " #" + u.id + " ends on its own slot");
+                Equal("Idle", u.order, label + " #" + u.id + " is Idle on arrival");
+                if (arrived[k] > arrived[last]) last = k;
+            }
+            for (int a = 0; a < 6; a++) for (int b = 0; b < a; b++)
+            { var ua = FirstMatchSimulation.Find(s, GroupIds[a]); var ub = FirstMatchSimulation.Find(s, GroupIds[b]); True(ua.x != ub.x || ua.y != ub.y, label + " no stacking on arrival"); }
+            if (run == 1) True(holds > 0, "run 1 queues at the passage (a stride is held for a walking friendly)");
+            var lu = FirstMatchSimulation.Find(s, GroupIds[last]);
+            Equal(end, arrived[last], label + " the last unit's arrival ends the order");
+            var replay = GroupArena(run); AcceptGroup(replay, "Move", goal.x, goal.y);
+            while (replay.tick < end) FirstMatchSimulation.Step(replay, NoThink);
+            Equal(JsonUtility.ToJson(s), JsonUtility.ToJson(replay), label + " is deterministic");
+            Debug.Log("AI029_GROUP_PASSAGE run=" + run + " goal=" + goal.x + "," + goal.y + " last_unit=" + lu.id + " last_kind=" + lu.kind + " last_cell=" + lu.x + "," + lu.y + " last_order=" + lu.order + " last_tick=" + end + " queue_holds=" + holds);
+        }
+    }
+
+    private static int TickWithInPassage(Func<AshAndIron.Game.MatchState> make, string order, int gx, int gy, int count)
+    {
+        var s = make(); AcceptGroup(s, order, gx, gy);
+        for (int i = 0; i < 600; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink);
+            int n = 0; foreach (var id in GroupIds) { var u = FirstMatchSimulation.Find(s, id); if (FirstMatchSimulation.InPassage(u.x, u.y)) n++; }
+            if (n >= count) return s.tick;
+        }
+        throw new InvalidOperationException("Fixture failed: group never had " + count + " units in the passage");
+    }
+
+    private static void VerifyGroupRedirectAndRetreat()
+    {
+        int mid = TickWithInPassage(() => GroupArena(1), "Move", 23, 13, 2);
+        var oldSlots = GroupTargets(PrepareGroup(1, 23, 13, 0));
+
+        // Redirect mid-passage: the new order replaces the old one; nobody stops on an old slot.
+        var r = PrepareGroup(1, 23, 13, mid);
+        AcceptGroup(r, "Move", 24, 6);
+        var newSlots = GroupTargets(r); DistinctSlots(r, newSlots, 24, 6, "redirect");
+        int holds = 0;
+        GroupUntilIdle(r, 900, "redirect", null, null, ref holds);
+        for (int k = 0; k < 6; k++) { var u = FirstMatchSimulation.Find(r, GroupIds[k]); Equal(newSlots[k], new Vector2Int(u.x, u.y), "redirect #" + u.id + " ends on its new slot"); foreach (var o in oldSlots) True(o != new Vector2Int(u.x, u.y), "redirect #" + u.id + " is not on an old slot"); }
+        Debug.Log("AI029_GROUP_REDIRECT at_tick=" + mid + " end_tick=" + r.tick);
+
+        // Retreat mid-passage: back to free cells around the own Town Hall, never on it; it replaces a redirect too.
+        var t = PrepareGroup(1, 23, 13, mid);
+        AcceptGroup(t, "Move", 24, 6); FirstMatchSimulation.Step(t, NoThink);
+        AcceptGroup(t, "Retreat", 0, 0);
+        var home = GroupTargets(t); DistinctSlots(t, home, 5, 13, "retreat");
+        GroupUntilIdle(t, 900, "retreat", null, null, ref holds);
+        for (int k = 0; k < 6; k++)
+        {
+            var u = FirstMatchSimulation.Find(t, GroupIds[k]);
+            Equal(home[k], new Vector2Int(u.x, u.y), "retreat #" + u.id + " ends on its home slot");
+            True(u.x != 5 || u.y != 13, "retreat #" + u.id + " never stands on the Town Hall");
+            True(u.x < 17, "retreat #" + u.id + " is back west of the ridge");
+        }
+        Debug.Log("AI029_GROUP_RETREAT at_tick=" + (mid + 1) + " end_tick=" + t.tick);
+    }
+
+    private static AshAndIron.Game.MatchState PrepareGroup(int run, int gx, int gy, int until)
+    { var s = GroupArena(run); AcceptGroup(s, "Move", gx, gy); while (s.tick < until) FirstMatchSimulation.Step(s, NoThink); return s; }
+
+    private static void VerifyGroupRejections()
+    {
+        var s = GroupArena(1); string before = JsonUtility.ToJson(s);
+        foreach (var at in new[] { new Vector2Int(17, 5), new Vector2Int(2, 9), new Vector2Int(33, 17), new Vector2Int(9, 18), new Vector2Int(0, 5), new Vector2Int(40, 13) })
+        {
+            var text = FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", at.x, at.y, out var reason);
+            Equal(FirstMatchSimulation.GroupBlocked, reason, "group Move to " + at + " is rejected as blocked");
+            True(text.Length > 0, "blocked destination " + at + " has feedback text");
+            Equal(before, JsonUtility.ToJson(s), "blocked destination " + at + " changes nothing");
+        }
+        void Reject(int[] ids, string order, string code, string label)
+        {
+            FirstMatchSimulation.IssueGroup(s, 0, ids, order, 23, 13, out var reason);
+            Equal(code, reason, label); Equal(before, JsonUtility.ToJson(s), label + " changes nothing");
+        }
+        Reject(new int[0], "Move", FirstMatchSimulation.GroupEmpty, "empty group");
+        Reject(new[] { 40, 41, 40 }, "Move", FirstMatchSimulation.GroupDuplicate, "duplicate actor");
+        Reject(new[] { 40, 41, 7 }, "Move", FirstMatchSimulation.GroupActor, "foreign actor rejects the whole list");
+        Reject(new[] { 40, 1 }, "Move", FirstMatchSimulation.GroupActor, "headquarters actor rejects the whole list");
+        Reject(new[] { 40, 99 }, "Move", FirstMatchSimulation.GroupActor, "dead or missing actor rejects the whole list");
+        Reject(GroupIds, "Dance", FirstMatchSimulation.GroupOrder, "unknown group order");
+        var ended = GroupArena(1); ended.outcome = "Victory"; string endedJson = JsonUtility.ToJson(ended);
+        FirstMatchSimulation.IssueGroup(ended, 0, GroupIds, "Move", 23, 13, out var endedReason);
+        Equal(FirstMatchSimulation.GroupEnded, endedReason, "a finished match rejects group orders"); Equal(endedJson, JsonUtility.ToJson(ended), "finished match unchanged");
+    }
+
+    private static void VerifyGroupFogSlots()
+    {
+        // A hidden Grunt on a candidate cell does not change the slots (no leak); a visible one is avoided.
+        var open = GroupArena(1); AcceptGroup(open, "Move", 23, 13); var a = GroupTargets(open);
+        var hidden = GroupArena(1); Unit(hidden, 50, 1, "Grunt", 23, 13, "Stop");
+        Equal(0, FirstMatchVisibility.At(hidden.humanVisibility, 23, 13) == 2 ? 1 : 0, "the Grunt cell is hidden");
+        AcceptGroup(hidden, "Move", 23, 13); var b = GroupTargets(hidden);
+        for (int k = 0; k < 6; k++) Equal(a[k], b[k], "hidden Grunt leaves slot " + k + " unchanged");
+        var near = GroupArena(1); Unit(near, 50, 1, "Grunt", 14, 12, "Stop");
+        AcceptGroup(near, "Move", 13, 12);
+        foreach (var t in GroupTargets(near)) True(t != new Vector2Int(14, 12), "a visible Grunt cell is not a slot");
+        // A friendly unit outside the group, and another group's destination, are not slots either.
+        var busy = GroupArena(1); Unit(busy, 46, 0, "Footman", 23, 13); Unit(busy, 47, 0, "Footman", 10, 20);
+        Accept(busy, 0, 47, "Move", 23, 12, 0);
+        AcceptGroup(busy, "Move", 23, 13);
+        foreach (var t in GroupTargets(busy)) True(t != new Vector2Int(23, 13) && t != new Vector2Int(23, 12), "occupied and reserved cells are not slots");
+    }
+
+    private static void VerifyGroupSaveRestore()
+    {
+        int mid = TickWithInPassage(() => GroupArena(1), "Move", 23, 13, 2);
+        var straight = PrepareGroup(1, 23, 13, 0); int holds = 0;
+        int end = GroupUntilIdle(straight, 900, "save straight", null, null, ref holds);
+        string expected = JsonUtility.ToJson(straight);
+        string directory = Path.Combine(Path.GetTempPath(), "ai029-group-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { mid - 1, mid, mid + 1, mid + 5 })
+            {
+                var run = PrepareGroup(1, 23, 13, at);
+                string path = Path.Combine(directory, "group-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "group restore at tick " + at);
+                while (restored.tick < end) FirstMatchSimulation.Step(restored, NoThink);
+                Equal(expected, JsonUtility.ToJson(restored), "group save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     private static FirstMatchEconomy GatheredMatch()
