@@ -70,7 +70,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (decision recorded) | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
-| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
+| [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Done (Coder, 4185); browser replay pending | AI-033 replay |
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (rules accepted, `c0c8b52`); replay pending on combined candidate | AI-065, AI-027 |
 | [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (build frozen, replay pending) | AI-029, AI-068 |
 
@@ -847,3 +847,24 @@ The replay x3 needs a Runtime candidate that also includes AI-029 phase 2, which
 The combined `9e65f15` source passed all 100 Unity fixture keys, with Orc milestones at 258, 1601, 1905 and 2794. The WebGL build serves on port 4184. The raw served WASM gzip matched the frozen hash. [Build files, logs and hash](ai-069-combined-candidate.md)
 
 **Exact next action** Play all four AI-065 Decision lines three times each on 4184. Follow the documented reserve fallback if the qualifying Line B falls below two wins. Then take AI-067 and AI-066 in sequence, with one Runtime writer.
+
+**AI-069 result.** See [the report](ai-069-combined-candidate.md).
+
+| Port | Contents | Commits | Fixture keys | wasm SHA-256 |
+| --- | --- | --- | --- | --- |
+| 4184 | AI-068 and AI-029 phase 2 | `9e65f15` (staging) | 100 | `7B586EF7…` |
+| 4185 | 4184 plus AI-067 and AI-066 | branch `807f1eb`, `3b02b8e` | 105 | `5F6FB1A7…` |
+
+Both builds keep the Orc milestones unchanged, and `check-web` passes on both, on mobile and desktop.
+
+What AI-067 and AI-066 add on 4185:
+- A tap after the outcome says "Match ended. Tap NEW", and the orders and group rows are hidden.
+- A ground tap with a group selected keeps the group, even near a friendly unit. This is a change to the selection rule: with a group selected, tapping a friendly unit no longer selects that unit.
+- The font has a minimum of 14 CSS px.
+- A wood-deposit rejection fixture.
+- A custom `AshIron` WebGL template with a full-viewport canvas.
+
+Still open:
+- A browser replay of the AI-067 changes.
+- Crop captures at 420×740 and 412×915.
+- The AI-065 lines, three times each.

@@ -21,6 +21,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+- **2026-12-04 · AI-069 lone-Footman replay complete** In three fresh Web runs on frozen 4184 the Footman died and won zero times. Orc HQ ended at 1350, 1360 and 1440 HP. Two earlier parallel attempts timed out and are excluded. [AI-069 replay evidence](ai-069-victory-replay.md). Status remains In Progress. Exact next action: finish the three Line B Grunts-first runs sequentially.
+
 - **2026-12-04 · AI-069 combined build verified, replay dispatched** Branch `ai-004-first-unity-match`, Unity source `9e65f15`. Found the existing frozen build and left staging untouched. The fixture log has 100 keys and the requested Orc ticks 258, 1601, 1905 and 2794. WebGL build succeeded and port 4184 served the recorded WASM SHA-256 `7B586EF78E1060EF2CE78AA4F9072DF009B8F16F80BDC2618D8573AD78DF4BAC`. Files: [AI-069 build report](ai-069-combined-candidate.md), backlog and this index. Exact next action: collect the Playtester's four AI-065 lines at three valid runs each before starting Runtime changes.
 
 - **Backlog extension for Claude** AI-056–AI-063 are queued for base/front controls, hero combat and touch, a second map, army counterplay, rematches and physical-phone stress tests. Existing plan cards are mapped where they apply. Follow the dependencies in the backlog. At 91% primary Codex usage no agents or implementation assignments were started.
@@ -47,6 +49,31 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · CODEX HANDOFF 2 (Claude near its usage limit)** AI-069, AI-067 and AI-066 are done by the Coder. Two frozen candidates are served from `.tmp/combined-unity-20261204` and `.tmp/ai067-unity-20261204`:
+  - **4184:** AI-068 and AI-029 phase 2, 100 keys, wasm `7B586EF7…`.
+  - **4185:** adds AI-067 and AI-066, 105 keys, wasm `5F6FB1A7…`. **This is the preferred candidate.**
+
+  If a server is down, restart it with `node scripts/serve-web.mjs <port>` from that worktree's `unity/` folder. Never rebuild over a frozen port. The next free port is 4186.
+
+  No Claude agents are active.
+
+  Exact next action: `game_playtester` uses 4185 to check, at 420×740 and 412×915:
+  - taps after the outcome;
+  - a group tap near a friendly Footman;
+  - the HUD crop.
+
+  Then run the AI-065 lines three times each (see "Decision" in `ai-065-victory-path-check.md`):
+  - lone Footman
+  - Line B Grunts-first
+  - Line B HQ-first
+  - Line A with continuous recruiting
+
+  The Unity batch gotcha: put literal quotes around `-projectPath` and `-logFile`, and use `Start-Process -Wait -PassThru`.
+
+  Still blocked on the user: the AI-043 file scope; new players for AI-050 and AI-055; a Pixel 3 for AI-011 and AI-063.
+
+  The next free ID is AI-070.
+
 - **2026-12-04 · AI-029 cherry-picked; AI-069 dispatched** The user approved the cherry-pick at about 87% Claude usage. The wrap-up threshold is now 95%. AI-029 phase 2 is on the branch as `536babd` and `9e65f15`, and the marker conflict was resolved to 100 keys, not yet compiled. AI-069 (Coder, Sonnet) does the combined build in `.tmp/combined-unity-20261204` on port 4184, then AI-067 on port 4185, then AI-066.
 
   The AI-043 file scope is still unanswered and has not started.
