@@ -12,6 +12,7 @@ namespace AshAndIron.Game
         public int id, team, hp, x, y, targetX, targetY, cargo, cargoType, work, cooldown, movement, queued, resource;
         public string kind, order;
         public bool selected;
+        [NonSerialized] public bool walking;
     }
 
     [Serializable]
@@ -88,6 +89,7 @@ namespace AshAndIron.Game
 
         void NewStateWithoutSaving()
         {
+            ResetPresentationViews();
             state=new MatchState(); state.units.Clear(); state.buildings.Clear();
             Add(1,0,"Town Hall",5,13,1500); Add(2,0,"Peasant",4,10,55); Add(3,0,"Peasant",4,16,55); Add(4,0,"Peasant",7,15,55); Add(5,0,"Footman",8,12,96); Add(6,0,"Footman",8,14,96);
             Add(7,1,"Great Hall",30,13,1500); Add(8,1,"Peon",31,10,55); Add(9,1,"Peon",31,16,55); Add(10,1,"Peon",28,15,55); Add(11,1,"Grunt",27,12,94);
@@ -134,11 +136,14 @@ namespace AshAndIron.Game
                 float prior=Vector2.Distance(a.position-a.deltaPosition,b.position-b.deltaPosition);
                 if(prior>1)gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*prior/current,6f,19f);
             }
-            if(state!=null){RenderUnits();presentation?.UpdateTransient();}
-            if(paused||state==null||state.outcome.Length>0)return;
-            accumulator+=Mathf.Min(Time.deltaTime,.2f);
-            while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
+            if(state==null)return;
+            if(!paused&&state.outcome.Length==0)
+            {
+                accumulator+=Mathf.Min(Time.deltaTime,.2f);
+                while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
+            }
             if(paused)accumulator=0;
+            RenderUnits();presentation?.UpdateTransient();
         }
 
         bool IsHud(Vector2 p)=>p.y<230f*HudScale||p.y>Screen.height-96f*HudScale;
@@ -149,7 +154,7 @@ namespace AshAndIron.Game
             var ray=gameCamera.ScreenPointToRay(point); if(!Physics.Raycast(ray,out var hit,100))return;
             int x=Mathf.RoundToInt(hit.point.x), y=Mathf.RoundToInt(hit.point.z);
             MatchUnit nearest=null;float d=1.6f;
-            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;float n=Vector2.Distance(new Vector2(u.x,u.y),new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
             if(nearest!=null){if(nearest.team==0){selected=nearest.id;notice=nearest.kind+" #"+nearest.id+" selected.";}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}}
             else if(selected>0)Issue("Move",x,y,0);
         }
@@ -171,6 +176,7 @@ namespace AshAndIron.Game
                 if(order=="Attack"&&(enemy==null||(!IsCombat(enemy)&&enemy.kind!="Town Hall"&&enemy.kind!="Great Hall"))){notice="That target cannot be attacked.";return;}
                 if(order=="Attack"&&!FirstMatchVisibility.CanTarget(u,enemy,state.humanVisibility)){notice="Target is hidden by fog. Scout it again.";return;}
                 x=Mathf.Clamp(x,1,34);y=Mathf.Clamp(y,1,24);u.order=order;u.targetX=x;u.targetY=y;u.work=target;notice=order+" order accepted.";
+                u.walking=WillWalkContinuously(u);
                 presentation?.ShowOrder(x,y,order=="Attack");
             }
             Save();
@@ -180,6 +186,7 @@ namespace AshAndIron.Game
         {
             state.tick++;
             if(state.tick%20==0) ThinkOrcs();
+            foreach(var u in state.units)u.walking=false;
             foreach(var u in state.units.ToArray())
             {
                 if(u.hp<=0)continue;
@@ -192,6 +199,7 @@ namespace AshAndIron.Game
             state.units.RemoveAll(u=>u.hp<=0);
             foreach(var b in state.buildings) if(b.hp>0&&b.order=="Build") b.work++;
             foreach(var b in state.buildings) if(b.hp>0&&b.queued>0&&b.order=="Ready") ProductionTick(b);
+            foreach(var u in state.units)if(u.order!="Raid"&&u.order!="Guard")u.walking=WillWalkContinuously(u);
             state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
             FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             CheckResult();
@@ -231,11 +239,11 @@ namespace AshAndIron.Game
         }
         void Walk(MatchUnit u)
         {
+            u.walking=true;
             u.movement++;int pace=IsWorker(u)?8:9;if(u.movement<pace)return;u.movement=0;
-            int dx=Math.Sign(u.targetX-u.x),dy=Math.Sign(u.targetY-u.y);if(dx==0&&dy==0){u.order="Idle";return;}
-            int nx=u.x+dx,ny=u.y+dy;
-            if((nx==17||nx==18)&&(ny<11||ny>14)){nx=u.x;ny=Math.Clamp(u.y,11,14);}
-            u.x=Math.Clamp(nx,1,34);u.y=Math.Clamp(ny,1,24);
+            if(u.x==u.targetX&&u.y==u.targetY){u.order="Idle";u.walking=false;return;}
+            var next=FirstMatchPath.NextStep(u.x,u.y,u.targetX,u.targetY);
+            u.x=next.x;u.y=next.y;
         }
         void MoveTick(MatchUnit u)
         {
@@ -280,6 +288,23 @@ namespace AshAndIron.Game
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>u.kind=="Peasant"||u.kind=="Peon";
         static bool IsCombat(MatchUnit u)=>u.kind=="Footman"||u.kind=="Grunt";
+        bool WillWalkContinuously(MatchUnit u)
+        {
+            if(u.order=="Move")return u.x!=u.targetX||u.y!=u.targetY;
+            if(u.order=="Attack")
+            {var target=state.units.Find(v=>v.id==u.work&&v.hp>0);return target!=null&&Distance(u,target)>1;}
+            if(u.order=="Gather")
+            {
+                int gx=u.team==0?(u.resource==0?2:u.resource==1?2:9):(u.resource==0?33:u.resource==1?33:26);
+                int gy=u.team==0?(u.resource==0?9:u.resource==1?17:18):(u.resource==0?9:u.resource==1?17:18);
+                if(u.cargo==0)return Math.Abs(u.x-gx)>1||Math.Abs(u.y-gy)>1;
+                var hq=state.units.Find(v=>v.team==u.team&&(v.kind=="Town Hall"||v.kind=="Great Hall"));
+                return hq!=null&&Distance(u,hq)>2;
+            }
+            if(u.order=="Build")
+            {var building=state.buildings.Find(v=>v.id==u.work&&v.team==u.team&&v.order=="Building");return building!=null&&Distance(u,building)>1;}
+            return false;
+        }
         static float Distance(MatchUnit a,MatchUnit b)=>Vector2.Distance(new Vector2(a.x,a.y),new Vector2(b.x,b.y));
         void Save()
         {
@@ -290,6 +315,7 @@ namespace AshAndIron.Game
         bool LoadSave()
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
+            ResetPresentationViews();
             state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
             FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
@@ -308,9 +334,15 @@ namespace AshAndIron.Game
         void RenderUnits()
         {
             presentation?.UpdateFog(state.humanVisibility);
-            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}presentation.UpdateEntity(obj,u,u.id==selected,u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2);}
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==selected,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2);}
-            foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);}
+            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchPath.NextStep(u.x,u.y,u.targetX,u.targetY):new Vector2Int(u.x,u.y);int pace=IsWorker(u)?8:9;float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected,u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2,next,progress,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==selected,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
+        }
+        void ResetPresentationViews()
+        {
+            foreach(var view in views.Values)if(view!=null)Destroy(view);
+            views.Clear();
+            presentation?.ResetEntityMotion();
         }
         GameObject MakeUnit(MatchUnit u)
         {

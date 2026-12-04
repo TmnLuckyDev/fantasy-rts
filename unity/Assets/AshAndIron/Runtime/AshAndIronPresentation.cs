@@ -10,6 +10,7 @@ namespace AshAndIron.Game
         const string ArtRoot = "AshAndIron/ReferenceArt/";
         readonly Dictionary<string, Material> materials;
         readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        readonly FirstMatchMotion motion = new FirstMatchMotion();
         readonly Camera camera;
         Texture2D fogTexture;
         GameObject fogPlane;
@@ -88,11 +89,13 @@ namespace AshAndIron.Game
             return root;
         }
 
-        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible)
+        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion)
         {
             view.SetActive(visible);
+            var logical = new Vector2(entity.x, entity.y);
+            var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
+            view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
             if (!visible) return;
-            view.transform.position = new Vector3(entity.x, .18f, entity.y);
             var art = view.transform.Find("painted sprite");
             if (art != null)
             {
@@ -109,6 +112,12 @@ namespace AshAndIron.Game
                 if (selected) ring.GetComponent<Renderer>().material.color = new Color(.96f, .72f, .22f);
             }
         }
+
+        public void RemoveEntity(int entityId) => motion.Remove(entityId);
+
+        public void ResetEntityMotion() => motion.Reset();
+
+        public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
         public void UpdateFog(int[] visibility)
         {
@@ -208,5 +217,6 @@ namespace AshAndIron.Game
         {
             return entity.kind.Contains("Hall") || entity.kind.Contains("Barracks") || entity.kind == "Farm";
         }
+
     }
 }

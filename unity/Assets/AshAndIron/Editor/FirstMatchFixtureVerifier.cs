@@ -16,8 +16,10 @@ public static class FirstMatchFixtureVerifier
         VerifyScoutingVisibility();
         VerifyMeleeCadenceAndCasualty();
         VerifyHeadquartersOutcomes();
+        VerifyPresentationMotion();
+        VerifyMovementPathParity();
         VerifySaveResumeAndRecovery();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 save_resume=1 recovery=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -283,6 +285,27 @@ public static class FirstMatchFixtureVerifier
         False(FirstMatchCombat.CanAcceptGameplay("Victory"), "terminal result rejects later orders");
         False(FirstMatchCombat.CanAcceptGameplay("Defeat"), "resume cannot reopen defeat commands");
         True(FirstMatchCombat.CanAcceptGameplay(""), "active match accepts gameplay");
+    }
+
+    private static void VerifyPresentationMotion()
+    {
+        var motion = new AshAndIron.Game.FirstMatchMotion();
+        Equal(new Vector2(8,12),motion.Sample(5,new Vector2(8,12),new Vector2(8,12),0f,true,true),"motion starts at logical cell");
+        var firstFrame=motion.Sample(5,new Vector2(8,12),new Vector2(9,12),.33f,true,true);
+        True(firstFrame.x>8f&&firstFrame.x<9f,"motion interpolates between logical cells");
+        var paused=motion.Sample(5,new Vector2(8,12),new Vector2(9,12),.7f,true,false);
+        Equal(firstFrame,paused,"paused presentation does not advance");
+        Equal(new Vector2(9.5f,12),motion.Sample(5,new Vector2(9,12),new Vector2(10,12),.5f,false,true),"hidden motion follows without a visible trail");
+        Equal(new Vector2(9.5f,12),motion.Sample(5,new Vector2(9,12),new Vector2(10,12),.5f,true,true),"revealed actor snaps without ghosting");
+        motion.Reset();
+        Equal(new Vector2(4,4),motion.Sample(5,new Vector2(4,4),new Vector2(4,4),0f,true,true),"new or restored match clears stale motion");
+    }
+
+    private static void VerifyMovementPathParity()
+    {
+        Equal(new Vector2Int(9,11),FirstMatchPath.NextStep(8,12,11,11),"touch destination uses diagonal logical step");
+        Equal(new Vector2Int(16,11),FirstMatchPath.NextStep(16,11,20,5),"blocked ridge step preserves current cell");
+        Equal(new Vector2Int(17,11),FirstMatchPath.NextStep(16,10,20,13),"ridge passage step remains legal");
     }
 
     private static FirstMatchEconomy GatheredMatch()
