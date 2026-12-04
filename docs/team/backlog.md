@@ -85,7 +85,9 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-079](ai-079-repair.md) | P1 | Repair (Simulation) | Game Coder | Done (18007f0) | AI-071 |
 | [AI-080](ai-071-phaser-parity-audit.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder (Opus: save format) | In Progress | AI-071 |
 | [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder | Backlog | AI-071 |
-| [AI-082](ai-069-victory-replay.md) | P1 | Gameplay ruling on Line A (1/3 under 3150 ticks/4 losses) and re-check after AI-076 counterattack | RTS Gameplay Expert (Opus: gate verdict) | In Progress | AI-069 |
+| [AI-082](ai-069-victory-replay.md) | P1 | Gameplay ruling on Line A (1/3 under 3150 ticks/4 losses) and re-check after AI-076 counterattack | RTS Gameplay Expert (Opus: gate verdict) | Done (revised Line A gate; 11-run plan on a candidate ≥6537bcc) | AI-069 |
+| [AI-083](ai-069-victory-replay.md) | P1 | Passive-raid fixture: scripted raid with no input must end in Defeat by tick 4500 after AI-076 | Game Coder | In Progress | AI-076, AI-082 |
+| [AI-084](ai-069-victory-replay.md) | P0 | Victory sign-off: freeze a candidate ≥6537bcc that includes AI-070, then run the 11-run AI-082 plan | Game Coder + Game Playtester | Backlog, after AI-070 | AI-082, AI-070 |
 
 ## Next assignments for Claude
 

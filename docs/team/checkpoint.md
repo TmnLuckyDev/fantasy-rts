@@ -21,6 +21,26 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-082 ruling Done; AI-083 dispatched; AI-084 planned
+
+- AI-082 (RTS Gameplay Expert, Opus) ruled in the [replay report](ai-069-victory-replay.md#ai-082-gameplay-ruling).
+  - The 3150-tick/4-loss gate was an estimate. The new Line A gate is:
+    - Victory in 3 of 3 runs.
+    - Median victory tick at most 3400, and no run above 3600.
+    - At most 6 losses in a run, with a median of at most 5.
+    - Town Hall at 1200 or more.
+  - The spread comes from the driver: base-clear window and serial targeting. It is not balance, so the Orc is not retuned.
+  - AI-076 is accepted as Phaser parity, on one condition: a passive player must still lose by tick 4500. If that fails, the Architect reviews wave pacing. AI-076 is not weakened to fix it.
+  - Runs from 4184 and 4186 no longer count toward sign-off. The extra 4186 runs are cancelled.
+- AI-083 (Game Coder, Sonnet) has been dispatched. It extends the passive-raid fixture past tick 3000 and asserts Defeat by tick 4500.
+- AI-084 is planned. When AI-070 lands, freeze one Runtime candidate (port 4188) and run the 11-run AI-082 plan with the calibrated driver `.tmp/ai069b-lib.mjs`. The driver must be recalibrated if AI-070 moves the HUD. The plan:
+  - Line A: 3 runs.
+  - Line B Grunts-first: 3 runs.
+  - Lone Footman: 3 runs.
+  - Passive raid: 1 run.
+  - Line B HQ-first: 1 run.
+- Still running: AI-070/048, AI-080, the AI-076 review, and AI-083.
+
 ### 2026-12-05 · AI-079 Done
 
 - AI-079 (Game Coder, Sonnet) is Done at `18007f0`, with doc `cbea7f1`; see the [report](ai-079-repair.md).
