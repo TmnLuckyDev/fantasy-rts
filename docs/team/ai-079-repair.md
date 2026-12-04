@@ -10,8 +10,8 @@
 - **Reason codes** `match_ended empty duplicate actor not_friendly not_building foundation full_hp need_wood need_stone already_repairing unreachable`. `not_friendly` covers a hostile, hidden or missing id (one code, so no id probing leaks fog). A reject leaves the state JSON identical (fixture).
 - **Group** As Phaser `assignWorkers`: accepted as a whole, the worker nearest the site (path distance, ties by lower ID) repairs, the others keep their orders. One repairer per site (`already_repairing`).
 - **State and tick order** Unchanged. No new field: the pulse counter lives in the worker's `cooldown` (only combat units use it). Step adds one `else if (order == "Repair")` branch in the existing actor loop. Old saves load as before.
-- **Fixtures** 137 keys (128 plus 9, in a `// AI-079` block): `repair_restores_20_per_step repair_stops_full repair_stops_no_resources repair_rejects_enemy_and_foundation repair_group repair_new_order_stops repair_stops_destroyed repair_hall repair_save_restore`. Scenario: Barracks at 400 HP reaches 550 after 8 steps (tick 112), 8 wood and 8 stone spent. Save at ticks 0, 1, 20, 40, 60, 99 equals the straight run at tick 150.
-- **Orc milestones** `war_barracks_ready=258 first_raid=1601 hq_attacked=1905 end_tick=2794`, unchanged.
+- **Fixtures** 151 keys on top of AI-076 (142 plus 9, in a `// AI-079` block): `repair_restores_20_per_step repair_stops_full repair_stops_no_resources repair_rejects_enemy_and_foundation repair_group repair_new_order_stops repair_stops_destroyed repair_hall repair_save_restore`. Scenario: Barracks at 400 HP reaches 550 after 8 steps (tick 112), 8 wood and 8 stone spent. Save at ticks 0, 1, 20, 40, 60, 99 equals the straight run at tick 150.
+- **Orc milestones** Rebased on AI-076 (6537bcc): `war_barracks_ready=258 first_raid=1601 hq_attacked=1954`, no outcome by tick 3000. Identical with and without AI-079 (before the rebase, with AI-079 only: 1905 and 2794).
 
 ## Runtime hook for the REPAIR button (AI-078, not applied)
 
