@@ -381,3 +381,48 @@ KA-02 rules are signed off at `4d80f83`. AI-033 must rebase onto `4d80f83`, keep
 ### Exact next action
 
 AI-033 (Game Coder) rebases onto `4d80f83`, replaces the runtime `PopulationLimit` with `FirstMatchSimulation.PopulationLimit` (A64-01) and re-runs `RunOpeningEconomy`; the 64-key marker plus any AI-033 keys must be green. AI-033 then builds the frozen Web candidate for the Playtester replay.
+
+## 2026-12-04 AI-027 review (Game Reviewer, commit `5747e83`, base `3b24df6`)
+
+Scope: `FirstMatchSimulation.cs`, `FirstMatchVisibility.cs`, the AI-027 block of `FirstMatchFixtureVerifier.cs`, `docs/team/ai-027-orc-ai.md`, against KA-03, AI-024 section 3, AI-009 "Orc opponent" and line 51 (fog). Source read only; I did not re-run Unity.
+
+**Verdict: Accept with conditions (no Blocker, no High).** Rules match AI-009. Conditions: R17-A27-01 and -02 are fixture gaps to close before sign-off, and the in-match raid check stays open.
+
+### Findings
+
+- **R17-A27-01 - Medium (evidence gap): G6 (population cap on Orc queueing) has no fixture.** `FirstMatchSimulation.cs:307` added `used + reserved + 1 <= PopulationLimit(s, 1)`. The 7 new keys and the report table contain no population case. Reverting the clause leaves all 71 keys green. Scenario: Orc `used[1]=10`, no Farm, barracks Ready, bank[3] >= 75 and fewer than 3 Grunts. Expected: nothing is paid or queued. **Follow-up:** add a `Verify*` (and key) driving `Step` with that setup.
+- **R17-A27-02 - Medium (weak fixture): `VerifyOrcBuilderReplacement` does not prove who built.** `FirstMatchFixtureVerifier.cs`, last assertion `Equal(8, ...Find(u => ... && u.id == 8).id ...)` is a tautology. It only checks that #8 exists and is in Gather. It passes if #9 built or if #8 never left Gather and the site completed some other way. Also `Find(s,10).hp = 0` is set before `Step`, and the think runs before removal at the step end. The dead #10 is re-ordered to Build at tick 0 and only the next think (tick 20) hands over to #8. Real deaths are resolved at the end of the same step, so this is a test artifact, not a game defect. **Follow-up:** assert that the builder at the first think after removal is #8 (`order=="Build" && work==site.id`) and that #9 stays Gather.
+- **R17-A27-03 - Low (fixture strength): `orc_fog_hold` hidden-unit trace case cannot catch a leak.** The hidden Footman at (20,20)/(20,22) is outside the 3-tile acquire radius, so the two traces are identical even with the old `CanTarget` (always true for team 1). The case that kills the old code is the radius-edge `False(CanSee(far))` plus the HQ-hold case. The `Substring(0,6)` check covers tick 1 only. Whole-run hold is guaranteed only by trace equality. **Follow-up:** place the hidden Human unit inside 3 cells but outside Orc sight (needs the viewer removed) or assert the full 80-tick trace stays at (14,13).
+- **R17-A27-04 - Low (information use, accepted): `Occupied(s,26,9)` at `FirstMatchSimulation.cs:129,~291` reads hidden Human units.** (26,9) is always inside Great Hall sight (dx=4, dy=4, 32 <= 36), so it is never hidden and there is no leak today. If the site or Hall ever moves, the check must go through `CanSee`. **Follow-up:** note in AI-027 report.
+- **R17-A27-05 - Low (inherited, not new): `Recompute`/`RevealFrom` (`FirstMatchVisibility.cs`) and the new `InRadius` count foundations as viewers.** AI-009 line 51 says foundations give no sight. `InRadius` does not check `order=="Building"`. The Orc foundation at (26,9) is inside Hall sight anyway, so no behavioural effect on the Orcs; the Human fog is unchanged from before. **Follow-up:** the Architect decides whether to record it as a legacy deviation or fix in both.
+- **R17-A27-06 - Low (cost note for AI-031):** `Sees` takes `IEnumerable<MatchUnit>` and `foreach`es `s.units`/`s.buildings`. Passing `List<T>` boxes the enumerator, so about 2 small allocations per call. `CanSee` is called per enemy per raider per tick in `RaidTarget`, per `StrikeInReach` candidate and per `WillWalk`. Complexity O(raiders x enemies x Orc entities), under about 25 x raiders x enemies integer checks at first-land scale. The `ToArray()` in `Step` already allocates every tick. **Follow-up:** AI-031 measures it. Cheap fix is `List<MatchUnit>` parameters or an index loop. Do not change before measurement.
+- **R17-A27-07 - Evidence gap (not a defect): the KA-03 hand-in "raid visible in the normal match" is not met.** Only `Simulation/` ran. Per the report, it needs the next Runtime candidate (AI-033) and the Playtester.
+- **R17-A27-08 - Low (log hygiene):** the fixture log was written at 16:28:16 and the commit is at 16:28:35, so the log predates the commit. The staging sources were last modified 16:25:59 and 16:26:48, and a diff (ignoring CRLF) shows all three files identical to `5747e83`, so the log does cover the commit content. Not the strict "after the commit" form used for AI-064. Weak consequence; re-run after rebase anyway.
+
+### Per-gap check
+
+- **G1:** `CanSee` for team 1 is a pure function of `units`/`buildings`. No hidden information flows in, and it is deterministic. Radii (Hall 6, Barracks/Farm 4, else 5, circular `dx^2+dy^2 <= r^2`) are shared with `RevealFrom` through `Radius()` and match AI-009 (Barracks 5 in the sight table, but the code already used 4 for Human fog before this commit; it is the existing value and the same on both sides). Human path unchanged. Effective change is only the raider HQ branch (`RaidTarget`), because unit acquisition at 3 cells is always inside sight 5. The change is real and matches AI-009 "attack the HQ when visible and hold otherwise".
+- **G2:** matches KA-03 "next action feasible". Lowest-ID surviving worker; `Find(s,10)` first. Reassigns on every think while no Build-order unit has `work == barr.id`; fine.
+- **G3:** a blocked site is not paid and is retried at the next think. Matches AI-009. Fixture drives `Step` (ticks 0 and 20) and fails without the fix (paid at tick 0 with a foundation).
+- **G4/G5:** match AI-009 (guard = lowest-ID idle Grunt, two reserves leave together at >= 1600, new wave only after no `Raid` unit lives, one reserve waits). Fixture covers them through `Step`. Mutation (drop the `Raid` exists guard) would fail "no new wave while a raider lives".
+- **G6:** correct by reading (reserved counted), no fixture (A27-01).
+- **Save claim:** `git diff --stat` shows no change to `MatchState`/save files. Roles live in `order` (`Guard`, `Raid`, `Build`), so nothing new is serialized. The 1599/1600/1601 save/restore to 1720 compares the full `JsonUtility` state with the straight run and goes through `MatchSaveStore.Save/TryLoad`. Sound.
+- **Tick order:** `Step` is untouched; think still runs at `tick % 20 == 0` before `tick++`. Log milestones `war_barracks_ready=258 first_raid=1601 end_tick=2794 outcome=Defeat` equal AI-036/AI-064.
+- **Mutation on `orc_fog_hold`:** replacing `CanSee` by the old always-true team-1 rule fails `False(CanSee(far))` and the `"14,13;"` hold assertion (the raider would step toward the HQ at tick 1). Removing the `CanSee(hq)` guard in `RaidTarget` fails the hold case. Both would be caught. Mutations traced by source, not executed.
+
+### Verified
+
+- `.tmp/ai027-unity-20261204/unity/Logs/ai027-fixtures.log` (28,034 bytes): one `AI004_OPENING_FIXTURES_SUCCEEDED` line with **71 keys** (64 + `orc_builder_replace`, `orc_site_retry`, `orc_guard_replace`, `orc_wave_pair`, `orc_fog_hold`, `orc_milestones`, `orc_wave_save_restore`), `Exiting batchmode successfully now!`, return code 0, 0 matches for `Fixture failed` and `error CS`. `AI027_ORC_MILESTONES ... first_raid=1601 hq_attacked=1905 end_tick=2794 outcome=Defeat` present. The marker is a literal printed after the calls, so each key proves only that the preceding checks did not throw. I read all 5 new fixture bodies.
+- Diff scope: 4 files; no Runtime/, no MatchState.
+
+### Not verified
+
+- I did not run Unity or the mutations. No Web/Pixel 3 evidence. Phaser `computer.ts` has a different structure and no raid-wave logic to compare. AI-009 is the binding spec. `npm run check` not run (shared code untouched).
+
+### Release impact
+
+KA-03 simulation rules are acceptable at `5747e83`. KA-03 is not complete until the raid is seen in a normal Runtime match and A27-01 is closed. No effect on the frozen candidate.
+
+### Exact next action
+
+Game Coder adds a population-cap fixture (A27-01), tightens the builder assertion (A27-02), re-runs `RunOpeningEconomy` after the AI-033 rebase (expect 72+ keys, milestones unchanged). The Playtester then confirms the raid is visible in the next Runtime candidate.

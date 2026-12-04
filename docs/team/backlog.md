@@ -623,3 +623,12 @@ Still open:
 - A check in the normal match on the AI-033 candidate.
 - A mutation run of the fog fix.
 - Caching `CanSee` before AI-031.
+
+**AI-027 review: accept with conditions.** The rules are acceptable at `5747e83`: Orc sight is pure, and the save format and tick order are untouched.
+
+Follow-up for the Coder:
+- **A27-01:** there is no fixture for the G6 population cap.
+- **A27-02:** the builder-replacement assertion is a tautology.
+- **A27-03 to A27-06:** Low. They cover a hidden-unit trace outside the acquire radius, foundations counting as viewers, and `Sees` boxing its enumerator (relevant to AI-031 performance).
+
+KA-03 as a whole stays open until A27-01 is closed and the raid is seen in a normal match on the AI-033 candidate.
