@@ -68,7 +68,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
 | [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | Done (KA-02 rules signed off at `4d80f83`) | AI-036 review; Simulation only, coordinate with AI-033 |
-| [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | In Progress | AI-036 replay, AI-027 |
+| [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (analysis); Lines A and B replay pending | AI-036 replay, AI-027 |
 
 ## Next assignments for Claude
 
@@ -656,3 +656,12 @@ The RTS Gameplay Expert (Sonnet) decides:
 - which measurable tuning, if any, should be made, and by which assignment.
 
 The Expert also gives the Playtester a scripted victory line for the next candidate.
+
+**AI-065 result** ([report](ai-065-victory-path-check.md)): victory is estimated reachable, but it is not yet played. No Orc retune is recommended, because the Unity Orc is milder than Phaser normal.
+- Farm and defend: victory at about tick 2700–2900.
+- Early 7-Footman push: victory at about tick 1300–1500.
+- The replay Defeats came from single-select dispatch, about 230 ticks for 6 Footmen, which AI-029 covers.
+
+Proposed improvement C1: idle Grunts near the Great Hall advance on visible intruders, as in Phaser. Decide it only if Line B wins before tick 1600 with 5 or more Footmen alive.
+
+Next step: the Playtester runs Lines A and B on the first candidate with AI-027 and AI-029 group select.
