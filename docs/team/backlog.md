@@ -33,7 +33,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Done (Coder, 4182); playtest and art recheck pending | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Done (rules + fixtures, `de59270`); in-match raid check pending | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
-| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 In Progress (Runtime writer) | AI-023, KA-02 |
+| [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Phase 2 built on 4183; commits `5a4e5ef`/`92299e8` not yet on branch (cherry-pick awaits user approval) | AI-023, KA-02 |
 | [AI-030](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Glide camera and verify two display rates (ST-02 remainder) | Game Coder | Backlog | AI-023, AI-024 |
 | [AI-031](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Reproducible 32/64/100-per-side load test (SL-01) | Game Coder | Backlog | AI-024, AI-025, KA-02 |
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
@@ -720,3 +720,14 @@ ST-03 is complete only after the Runtime shows 6 units through the passage 3 tim
 ### AI-066 Full-viewport WebGL template
 
 Sonnet. Add a custom WebGL page template with a full-viewport canvas, no page chrome and no crop at 420×740 or 412×915, and select it in the Web build. Afterwards, capture a selected worker, a selected Footman and the reject toast at both sizes. Start after the AI-029 phase 2 build is frozen, so the two Web builds do not overlap.
+
+**AI-029 phase 2 result.** Port 4183, wasm `93750454…`. The commits `5a4e5ef` (code) and `92299e8` (docs) exist only in the detached worktree `.tmp/ai029b-unity-20261204`. The agent's cherry-pick onto the branch was refused by the permission system. The coordinator did not repeat it; the user must approve it or run `git cherry-pick 5a4e5ef 92299e8`.
+
+What it adds:
+- A SELECT ARMY button.
+- A group Move through `IssueGroup`.
+- A RETREAT button with a text label.
+- A marker on each unit's slot.
+- Review follow-ups A29-01, A29-02, A29-04 and A29-05.
+
+95 keys are green. The Playtester runs the AI-065 Lines A and B on 4183.
