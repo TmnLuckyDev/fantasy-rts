@@ -45,6 +45,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · AI-036 review Done: Accept with follow-ups** See [AI-017](ai-017-independent-round-review.md). The AI-064 scope was updated: A36-03 is dropped, and A36-05, A36-06 and A36-07 are added. The replay on 4181 continues. Exact next action: collect AI-033, AI-064 and the replay.
 - **2026-12-04 · Claude resumed (user: continue until 90% usage)** The following were resumed with their own context:
   - AI-033: Coder, Runtime writer, port 4182.
   - AI-036 replay: Playtester on 4181.

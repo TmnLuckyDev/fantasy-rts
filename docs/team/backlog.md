@@ -67,7 +67,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-061](#ai-061-mixed-army-counterplay) | P2 | Make one mixed-army choice matter in actual combat | Game Coder | Backlog | AI-060, HE-08 |
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
-| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Recruit order, D20 step | Game Coder | In Progress | AI-036 review; Simulation only, coordinate with AI-033 |
+| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Farm armour, spawn vs population, fixture gaps (A36-01/02/04/05/06/07) | Game Coder | In Progress | AI-036 review; Simulation only, coordinate with AI-033 |
 
 ## Next assignments for Claude
 
@@ -562,3 +562,15 @@ The findings are in "AI-036 review (partial)" in [AI-017](ai-017-independent-rou
 - **A36-04:** recheck the timing of the D20 driver.
 
 This touches only `Simulation/` and the fixtures. Afterwards the Reviewer gives the final AI-036 verdict.
+
+**AI-036 final review: Accept with follow-ups.**
+- The determinism, tick order, fixtures, save compatibility and side fixes all pass.
+- A36-03 is closed, because no build ever wrote `"Recruit"`.
+- AI-064 now covers:
+  - A36-01: a diagonal attacker steps onto its target's cell. Route to a free cell in reach.
+  - A36-02: hidden death leak.
+  - A36-04: record the D20 driver shift.
+  - A36-05: Farm armour must be 1.
+  - A36-06: hold the spawn when population is full.
+  - A36-07: tighten `raid_gate` and add the destruction fixtures.
+- Rules sign-off for KA-02 waits for AI-064.
