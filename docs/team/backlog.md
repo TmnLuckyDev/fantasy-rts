@@ -43,9 +43,9 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | Done | AI-034 |
 | [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | Done | AI-035 |
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
-| [AI-040](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Warcraft III style baseline: score the current look and set measurable original targets | WC3 Style Expert + Art Director | Backlog (art wave) | AI-037 |
+| [AI-040](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Warcraft III style baseline: score the current look and set measurable original targets | WC3 Style Expert + Art Director | Done | AI-037 |
 | [AI-041](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted terrain: tiles, blended edges and value separation | Game Coder | Backlog (art wave) | AI-040, AI-024 budget |
-| [AI-042](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Chunky proportions and painted shading for both factions' units and heroes | Game Coder | Backlog (art wave) | AI-040 |
+| [AI-042](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Chunky proportions and painted shading for both factions' units and heroes | Game Coder | In Progress | AI-040 |
 | [AI-043](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted buildings and doodads (HQ, barracks, mine, trees, rocks) | Game Coder | Backlog (art wave) | AI-040 |
 | [AI-044](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Framed mobile HUD with portrait slot and resource icons | Game Coder | Backlog (art wave) | AI-040, AI-033 |
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
@@ -400,3 +400,29 @@ Touch only `MeasurementTelemetry.cs` and `unity/scripts/analyze-measurement*`, n
 - Tests pass 13/13, and the Editor fixtures pass, including `telemetry_format=1`.
 
 Touch captures must now pass `--touch --expected-intents <tap count>`. [Checkpoint](ai-025-instrumentation.md)
+
+**AI-040 result** ([baseline](ai-040-wc3-style-baseline.md)):
+
+| Pillar | Score (0–5) |
+| --- | --- |
+| Materials | 3 |
+| Proportions | 3 |
+| Team colour | 3 |
+| Terrain | 2 |
+| Doodads | 3 |
+| UI | 2 |
+| Feedback | 1 |
+
+The average is about 2.4. Nothing in the current look is too close to Warcraft III. The report lists four guards for the wave: no bottom-console HUD, our own ring colours, keep the faction shapes, and Footman and Grunt keep their own look.
+
+Recommended order:
+1. AI-041 terrain gives the biggest gain.
+2. AI-045 feedback.
+3. AI-042 units.
+4. AI-043 buildings.
+5. AI-044 HUD.
+
+**Coordinator sequencing:**
+- AI-041's first target, meadow luminance, is the same work as AI-033 item 1. Both AI-041 and AI-045 edit `AshAndIronPresentation.cs`. So both wait until AI-036 and AI-033 have released Runtime.
+- AI-042 only touches `sprites.ts` plus the export, so it runs now.
+- AI-043 follows AI-042, because it uses the same file.
