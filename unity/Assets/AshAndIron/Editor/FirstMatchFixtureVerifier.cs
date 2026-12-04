@@ -138,7 +138,12 @@ public static class FirstMatchFixtureVerifier
         VerifyRepairStopsDestroyed();
         VerifyRepairHall();
         VerifyRepairSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1");
+        // AI-080: match statistics.
+        VerifyStatsCountsScriptedMatch();
+        VerifyStatsOldSaveLoads();
+        VerifyStatsSaveRestore();
+        VerifyStatsDeterministic();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2593,6 +2598,165 @@ public static class FirstMatchFixtureVerifier
             }
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    // AI-080 ------------------------------------------------------------------------------------------------------
+    // Two scripted lines with the real Orc AI. "raid": the AI-004/AI-027 line with an idle Human side to tick 3000
+    // (AI-076 baseline: no outcome by 3000). "opening": the AI-004 opening (Peasants 2/3/4 gather gold/wood/stone,
+    // Barracks at the checkpoint once affordable, one Footman) to tick 1000. Each step is checked against an
+    // independent oracle that reads only entity changes, never the counters.
+    private static AshAndIron.Game.MatchState StatsScript(bool opening, int to, AshAndIron.Game.MatchState s = null, int[] oracle = null)
+    {
+        if (s == null)
+        {
+            s = FirstMatchSimulation.NewMatch();
+            if (opening) for (int id = 2; id <= 4; id++) Equal("", FirstMatchSimulation.Issue(s, 0, id, "Gather", id - 2, 0, 0), "opening gather " + id);
+        }
+        while (s.tick < to && s.outcome.Length == 0)
+        {
+            if (opening && !s.buildings.Exists(b => b.team == 0) && s.bank[1] >= 90 && s.bank[2] >= 45) FirstMatchSimulation.BuildAtCheckpoint(s, "Barracks", out _);
+            var bk = s.buildings.Find(b => b.team == 0 && b.kind == "Barracks" && b.order == "Ready");
+            if (opening && bk != null && bk.queued == 0 && s.bank[0] >= 75 && s.units.FindAll(u => u.team == 0 && u.kind == "Footman").Count < 3) { s.bank[0] -= 75; s.reserved[0]++; bk.queued++; }
+            var before = oracle != null ? Clone(s) : null;
+            FirstMatchSimulation.Step(s);
+            if (oracle != null) StatsOracle(before, s, oracle);
+        }
+        return s;
+    }
+
+    // Oracle layout: gathered[0..5], trained[6..7], built[8..9], razed[10..11], killed[12..13], unitsLost[14..15], buildingsLost[16..17].
+    private static void StatsOracle(AshAndIron.Game.MatchState a, AshAndIron.Game.MatchState b, int[] o)
+    {
+        foreach (var u in a.units)
+        {
+            var now = b.units.Find(v => v.id == u.id);
+            bool hq = FirstMatchSimulation.IsHeadquarters(u);
+            if (now == null) { if (hq) { o[10 + 1 - u.team]++; o[16 + u.team]++; } else { o[12 + 1 - u.team]++; o[14 + u.team]++; } continue; }
+            if (FirstMatchSimulation.IsWorker(u) && u.cargo > 0 && now.cargo == 0) o[u.team * 3 + u.cargoType] += u.cargo;
+        }
+        foreach (var u in b.units) if (!a.units.Exists(v => v.id == u.id)) o[6 + u.team]++;
+        foreach (var x in a.buildings)
+        {
+            var now = b.buildings.Find(v => v.id == x.id);
+            if (now == null) { o[10 + 1 - x.team]++; o[16 + x.team]++; }
+            else if (x.order == "Building" && now.order == "Ready") o[8 + x.team]++;
+        }
+    }
+
+    private static int[] StatsFlat(MatchStats m)
+    {
+        var r = new int[18]; Array.Copy(m.gathered, r, 6);
+        int i = 6; foreach (var a in new[] { m.unitsTrained, m.buildingsBuilt, m.buildingsRazed, m.enemiesKilled, m.unitsLost, m.buildingsLost }) { r[i++] = a[0]; r[i++] = a[1]; }
+        return r;
+    }
+
+    private static string StatsLine(MatchStats m) => string.Join(",", StatsFlat(m));
+
+    private static void VerifyStatsCountsScriptedMatch()
+    {
+        var start = FirstMatchSimulation.NewMatch();
+        Equal(FirstMatchStats.Version, start.stats.version, "a new match records stats version 1");
+        Equal("0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0", StatsLine(start.stats), "starting units and bank are not counted");
+        var t0 = FirstMatchStats.Read(start, 0);
+        Equal(2, t0.Army, "Human army counts the two starting Footmen"); Equal(150, t0.Military, "two Footmen are worth 150 gold");
+        foreach (var opening in new[] { false, true })
+        {
+            int[] oracle = new int[18];
+            var s = StatsScript(opening, opening ? 1000 : 3000, null, oracle);
+            Equal(string.Join(",", oracle), StatsLine(s.stats), (opening ? "opening" : "raid") + " counters equal the entity oracle");
+            Equal(s.stats.unitsTrained[0], s.stats.troopsTrained[0], "no worker training: Human troops equal units trained");
+            Equal(s.stats.unitsTrained[1], s.stats.troopsTrained[1], "no worker training: Orc troops equal units trained");
+            var h = FirstMatchStats.Read(s, 0); var o = FirstMatchStats.Read(s, 1);
+            Debug.Log("AI080_STATS line=" + (opening ? "opening" : "raid") + " tick=" + s.tick + " outcome=" + (s.outcome.Length > 0 ? s.outcome : "none") +
+                " human_gathered=" + h.Gold + "/" + h.Wood + "/" + h.Stone + " orc_gathered=" + o.Gold + "/" + o.Wood + "/" + o.Stone +
+                " trained=" + h.UnitsTrained + "/" + o.UnitsTrained + " built=" + h.BuildingsBuilt + "/" + o.BuildingsBuilt + " razed=" + h.BuildingsRazed + "/" + o.BuildingsRazed +
+                " killed=" + h.EnemiesKilled + "/" + o.EnemiesKilled + " units_lost=" + h.UnitsLost + "/" + o.UnitsLost + " buildings_lost=" + h.BuildingsLost + "/" + o.BuildingsLost +
+                " army=" + h.Army + "/" + o.Army + " military=" + h.Military + "/" + o.Military);
+            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " pinned AI-076 baseline counts");
+        }
+    }
+
+    // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
+    private const string RaidExpected = "0,0,0,1440,1680,875,0,3,0,1,0,0,1,2,2,1,0,0", OpeningExpected = "360,560,300,480,560,250,1,2,1,1,0,0,0,0,0,0,0,0";
+
+    private static void VerifyStatsOldSaveLoads()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai080-old-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string Strip(string json) { var r = System.Text.RegularExpressions.Regex.Replace(json, ",\"stats\":\\{[^{}]*\\}", ""); True(!r.Contains("\"stats\""), "old-format JSON has no stats field"); return r; }
+        try
+        {
+            // An AI-079-era save of the opening at tick 400: no stats field, revision 1.
+            var at400 = StatsScript(true, 400); var whole = StatsScript(true, 1000);
+            string path = Path.Combine(directory, "old.json");
+            File.WriteAllText(path, Strip(JsonUtility.ToJson(at400)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var old, out var result), "old save without stats loads");
+            Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "old save is the current generation");
+            var r = FirstMatchStats.Read(old, 0);
+            Equal(400, r.SinceTick, "old save counts from the load tick"); Equal(0, r.Gold + r.Wood + r.Stone + r.UnitsTrained + r.BuildingsBuilt, "old save starts at zero");
+            Equal(FirstMatchStats.Version, old.stats.version, "old save upgraded to stats version 1");
+            StatsScript(true, 1000, old);
+            int[] full = StatsFlat(whole.stats), early = StatsFlat(at400.stats), late = StatsFlat(old.stats);
+            for (int i = 0; i < 18; i++) Equal(full[i] - early[i], late[i], "old save counts only events after load, slot " + i);
+            var g1 = Clone(old); var g2 = Clone(whole); g1.stats = new MatchStats(); g2.stats = new MatchStats();
+            Equal(JsonUtility.ToJson(g2), JsonUtility.ToJson(g1), "gameplay after an old-save load equals the uninterrupted run");
+            // A terminal old save still yields readable zero totals.
+            var ended = FirstMatchSimulation.NewMatch(); ended.tick = 2222; ended.outcome = "Victory"; ended.outcomeReason = "headquarters";
+            File.WriteAllText(path, Strip(JsonUtility.ToJson(ended)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var done, out _), "terminal old save loads");
+            var d = FirstMatchStats.Read(done, 1); Equal(2222, d.SinceTick, "terminal old save since its tick"); Equal(0, d.EnemiesKilled + d.UnitsLost, "terminal old save zero totals");
+            // A damaged block (wrong length, negative) restarts at zero instead of throwing.
+            var bad = Clone(at400); bad.stats.unitsLost = new int[1]; FirstMatchSimulation.Step(bad, NoThink);
+            Equal(2, bad.stats.unitsLost.Length, "short array repaired"); Equal(400, bad.stats.sinceTick, "damaged block restarts at the tick it is found (before the step)");
+            var neg = Clone(at400); neg.stats.gathered[0] = -5; Equal(0, FirstMatchStats.Read(neg, 0).Gold, "negative counter resets");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static void VerifyStatsSaveRestore()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai080-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var opening in new[] { false, true })
+            {
+                int total = opening ? 1000 : 3000;
+                string expected = JsonUtility.ToJson(StatsScript(opening, total));
+                foreach (var at in opening ? new[] { 1, 300, 700 } : new[] { 1, 258, 1601, 1954, 2500 })
+                {
+                    string path = Path.Combine(directory, (opening ? "opening-" : "raid-") + at + ".json");
+                    var run = StatsScript(opening, at);
+                    AshAndIron.Game.MatchSaveStore.Save(path, run);
+                    True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "stats restore at " + at);
+                    Equal(JsonUtility.ToJson(run.stats), JsonUtility.ToJson(restored.stats), "stats restored exactly at " + at);
+                    StatsScript(opening, total, restored);
+                    Equal(expected, JsonUtility.ToJson(restored), (opening ? "opening" : "raid") + " save at " + at + " equals the uninterrupted run");
+                }
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static void VerifyStatsDeterministic()
+    {
+        foreach (var opening in new[] { false, true })
+        {
+            int total = opening ? 1000 : 3000;
+            var a = StatsScript(opening, total); var b = StatsScript(opening, total);
+            Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(b), (opening ? "opening" : "raid") + " stats and state identical across runs");
+            // Callbacks are presentation only: a run with strike and notice listeners counts the same.
+            var c = FirstMatchSimulation.NewMatch(); int strikes = 0, notices = 0;
+            if (opening) for (int id = 2; id <= 4; id++) FirstMatchSimulation.Issue(c, 0, id, "Gather", id - 2, 0, 0);
+            while (c.tick < total && c.outcome.Length == 0)
+            {
+                if (opening && !c.buildings.Exists(x => x.team == 0) && c.bank[1] >= 90 && c.bank[2] >= 45) FirstMatchSimulation.BuildAtCheckpoint(c, "Barracks", out _);
+                var bk = c.buildings.Find(x => x.team == 0 && x.kind == "Barracks" && x.order == "Ready");
+                if (opening && bk != null && bk.queued == 0 && c.bank[0] >= 75 && c.units.FindAll(u => u.team == 0 && u.kind == "Footman").Count < 3) { c.bank[0] -= 75; c.reserved[0]++; bk.queued++; }
+                FirstMatchSimulation.Step(c, null, (_, __) => strikes++, _ => notices++);
+            }
+            Equal(StatsLine(a.stats), StatsLine(c.stats), (opening ? "opening" : "raid") + " stats independent of presentation callbacks");
+        }
     }
 
     private static FirstMatchEconomy GatheredMatch()

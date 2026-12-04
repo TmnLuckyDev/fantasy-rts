@@ -46,7 +46,7 @@ namespace AshAndIron.Game.Rules
                 if (hall.cooldown < TrainTicks) hall.cooldown++;
                 if (hall.cooldown < TrainTicks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
                 if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var cell)) continue;
-                FirstMatchSimulation.Add(s, s.nextId++, hall.team, Kind, cell.x, cell.y, Hp);
+                FirstMatchSimulation.Add(s, s.nextId++, hall.team, Kind, cell.x, cell.y, Hp); FirstMatchStats.Trained(s, hall.team, Kind);
                 hall.cooldown = 0; hall.queued--; s.used[hall.team]++; s.reserved[hall.team] = Math.Max(0, s.reserved[hall.team] - 1);
             }
         }

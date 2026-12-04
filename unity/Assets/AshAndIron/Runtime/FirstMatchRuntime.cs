@@ -26,6 +26,7 @@ namespace AshAndIron.Game
         public string outcome = "", outcomeReason = "";
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
+        public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
     }
 
     public sealed class FirstMatchRuntime : MonoBehaviour

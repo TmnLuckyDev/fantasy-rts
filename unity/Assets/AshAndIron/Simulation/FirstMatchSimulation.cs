@@ -18,6 +18,7 @@ namespace AshAndIron.Game.Rules
             Add(s, 7, 1, "Great Hall", 30, 13, 1500); Add(s, 8, 1, "Peon", 31, 10, 55); Add(s, 9, 1, "Peon", 31, 16, 55); Add(s, 10, 1, "Peon", 28, 15, 55); Add(s, 11, 1, "Grunt", 27, 12, 94);
             s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
             FirstMatchVisibility.Recompute(s.humanVisibility, 0, s.units, s.buildings);
+            FirstMatchStats.Ensure(s);
             return s;
         }
 
@@ -321,6 +322,7 @@ namespace AshAndIron.Game.Rules
         public static void Step(MatchState s, Action<MatchState> think = null, Action<int, int> strike = null, Action<string> notice = null)
         {
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return;
+            FirstMatchStats.Ensure(s); // AI-080: normalises an old or damaged stats block; no gameplay effect
             if (s.tick % ThinkInterval == 0) (think ?? ThinkOrcs)(s);
             s.tick++;
             foreach (var u in s.units) u.walking = false;
@@ -363,7 +365,7 @@ namespace AshAndIron.Game.Rules
                 u.work++; if (u.work < 30) return; u.cargo = u.resource == 0 ? 30 : u.resource == 1 ? 35 : 25; u.cargoType = u.resource; u.work = 0;
             }
             var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
-            if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; u.cargo = 0; u.work = 0; if (u.team == 0) notice?.Invoke("Resource delivered."); }
+            if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == 0) notice?.Invoke("Resource delivered."); }
             else if (hq != null)
             {
                 bool stand = HasStand(s, u, gx, gy); int sx = u.targetX, sy = u.targetY;
@@ -470,7 +472,7 @@ namespace AshAndIron.Game.Rules
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building");
             if (b == null) { u.order = "Idle"; return; }
             int duration = b.kind == "Farm" ? 100 : 140, maxHp = b.kind == "Farm" ? 310 : 550;
-            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = 110 + (maxHp - 110) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; u.order = "Gather"; if (u.team == 0) notice?.Invoke(b.kind + " complete."); } }
+            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = 110 + (maxHp - 110) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == 0) notice?.Invoke(b.kind + " complete."); } }
             else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
         }
 
@@ -482,7 +484,8 @@ namespace AshAndIron.Game.Rules
             // R17-A36-06 (AI-009): the head waits at 95 until live capacity exists, so a lost Farm blocks spawning.
             if (s.used[team] + 1 > PopulationLimit(s, team)) return;
             if (!TrySpawnCell(s, building, out var cell)) return;
-            Add(s, s.nextId++, team, team == 0 ? "Footman" : "Grunt", cell.x, cell.y, team == 0 ? 96 : 94);
+            var trained = Add(s, s.nextId++, team, team == 0 ? "Footman" : "Grunt", cell.x, cell.y, team == 0 ? 96 : 94);
+            FirstMatchStats.Trained(s, team, trained.kind);
             building.cooldown = 0; building.queued--; s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
         }
 
@@ -695,7 +698,9 @@ namespace AshAndIron.Game.Rules
         static void Strike(MatchState s, MatchUnit a, MatchUnit b, Action<int, int> strike)
         {
             strike?.Invoke(a.id, s.tick);
+            bool alive = b.hp > 0;
             FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.StrikeCooldownTicks;
+            if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, a.team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
             if (a.team == 1 && b.team == 0) CallDefenders(s, b, a);
         }
