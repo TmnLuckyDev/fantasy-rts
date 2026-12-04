@@ -136,3 +136,26 @@ These are AI-020 rows checked on the 4178 opening plus the generator sheet. Rows
 | HUD text size and hierarchy | Revise | 9–13 px labels and unlabelled resource squares |
 | Selection and threat language | Revise (threat), unverified (dynamic) | Only a disc marker exists. No target brackets. |
 | Crowded fight, impact, outcome, performance, audio | Unverified | Not captured in this static review |
+
+## 12. Gate recheck for AI-034 (commit 630ecc4), 2026-12-04
+
+Method: Art Director visual review of `unity/Logs/ai026/form-sheet-recognition-before-ai034.png` and `form-sheet-recognition-after-ai034.png` (static sheet, generator output; no code touched, no sheet re-run, no running build). Gameplay-scale and running-build behaviour remain unverified.
+
+| Criterion | Verdict | Evidence |
+| --- | --- | --- |
+| G2 faction from silhouette | Pass (about 10/10 by eye) | Worker: Orc has a heavy flat-headed mattock and drooping hook against the Human curved pick. Vanguard: horns plus tall slab against crown plus round shield. Pathfinder: no hood peak and a recurved bow against the pointed hood and arc. Soldier and HQ unchanged. A formal two-reviewer blind test is still owed. |
+| G3 faction with team colour hidden | Pass | Rows 7-8: every Orc pair differs from its Human pair in shape (the grey-tunic Orc worker, Vanguard and Pathfinder are not confusable with Human ones). |
+| G1 role from silhouette | Revise (minor) | Orc worker tool and Grunt axe are now both a flat block at the top right, so worker against soldier relies on posture and the hook tail. Pathfinder is clearly a bow. Vanguard is clearly the largest. |
+| Team-colour readability (Orc share about 0.14) | Revise (minor) | Ownership is carried by shape (G2/G3), so faction is not colour-only. But vermilion is now only a small tunic patch: the Vanguard shield hides most of it (one orange stripe), and the Pathfinder hood went from vermilion to brown, so that unit reads as brown at a glance. Cobalt Human units keep large cobalt masses, so the factions are asymmetric in colour weight at 36 px. |
+| Orc Vanguard size (about 1.7x Grunt area against 1.4x guide) | Pass with note | The silhouette is the largest in the sheet and still fits the cell, so the hero tier is clear. 1.7x exceeds the guide, and the left slab is a near-flat rectangle that reads as a block rather than a shield. Optional trim below. Gameplay hitbox and selection radius must still come from the sim, not from art size, so equal visibility holds. |
+
+### Shape and colour changes for game-coder (all inside `sprites.ts` Orc generators, P1, not blockers)
+
+1. **Pathfinder hood:** restore vermilion (`#cc5340` family) to the hood or add a 2-cell-tall vermilion band/mantle across the shoulders. Target Orc team-colour share of at least 0.20 on the Pathfinder.
+2. **Vanguard:** widen the vermilion tunic or add a vermilion cloth hanging below the belt on the right, since the slab covers the left. Make the slab stripe vermilion (`#cc5340`), not orange. Optional size trim: drop the slab bottom 2 rows and 1 column of width, and notch its top edge to break the rectangle (target about 1.5-1.6x Grunt).
+3. **Worker vs Grunt tool:** make the Orc worker tool a hooked pick or mattock with the head pointing down-forward and a thinner head (2 cells tall instead of 3), leaving the flat block head to the Grunt axe.
+4. **Gameplay-scale check:** the minimum Orc cue at 420 x 740 is a vermilion area of at least 6 x 5 px on each Orc unit.
+
+### Retest
+
+Re-run `node .tmp/ai026-sheet.mjs` after the change and add a downscaled row at gameplay scale (about 36 x 35 px) plus a grayscale row. Then check the crowded four-unit fight in the running build (AI-020, still unverified). None of these items block the AI-034 landing.

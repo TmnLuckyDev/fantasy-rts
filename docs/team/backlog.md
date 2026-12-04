@@ -40,6 +40,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | Done | AI-026 |
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | In Progress | AI-032 |
 | [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown and invalid move targets (AI-017 R17-U01..U03, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 decisions for U05/U06 |
+| [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | In Progress | AI-034 |
 
 ## Task details
 
@@ -253,3 +254,9 @@ Launch on Opus. Fix R17-U01 (blocked ridge steps snap to the passage row, so uni
 ### AI-034 result
 
 `630ecc4` gives the Orc worker a jaw, tusks and mattock, the Orc Vanguard a horn crest, spiked pauldrons and slab shield, and the Orc Pathfinder a low hood and recurved bow in `src/client/sprites.ts`. Human art is unchanged. The export now holds 31 textures including both heroes for both factions. `npm run check`, `npm test` 160/160, `npm run build` and `tests/races.spec.ts` passed. Unity has not imported the eight new `.meta` files yet, and Runtime does not use the hero textures yet. The Orc Vanguard is about 1.7× the Grunt area against a 1.4× guide. Art Director G1–G3 recheck is dispatched. [Report](ai-034-orc-silhouettes.md)
+
+**Art Director recheck (AI-026 §12).** G2 faction from silhouette and G3 team colour hidden pass on the generator sheets. G1 role from silhouette is revise-minor, because the Orc worker tool and Grunt axe are both flat blocks. Orc team-colour weight is revise-minor at about 0.14 share. The Vanguard at 1.7× passes with a note. The running-build checks and the blind two-reviewer test stay in AI-020.
+
+### AI-037 Orc team colour and worker tool
+
+Sonnet. In `src/client/sprites.ts`, restore vermilion on the Orc Pathfinder hood or add a shoulder band, aiming for at least 0.20 share. Make the Vanguard slab stripe `#cc5340` and add vermilion cloth below the belt, with an optional slab trim to about 1.5–1.6× Grunt area. Give the Orc worker a thinner hooked pick that points down and forward. Keep at least 6×5 px of vermilion on every Orc unit at 420×740. Re-export the Unity textures, run the Phaser checks, and regenerate the AI-026 sheet with gameplay-scale and grayscale rows under `unity/Logs/ai026/`. Human art stays unchanged.
