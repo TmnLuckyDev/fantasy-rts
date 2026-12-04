@@ -54,6 +54,7 @@ The one-reserve build includes the 4185 HUD and full-viewport template. The driv
 | Run | Result | Tick | Footmen lost | Human Town Hall |
 | --- | --- | ---: | ---: | ---: |
 | 1 | Victory | 1925 | 1 | 1500 |
+| 2 | Victory | 2423 | 5 | 1500 |
+| 3 | Victory | 1953 | 3 | 1500 |
 
-This is browser automation through rendered mouse controls. Exact next action: finish runs 2 and 3, then compare the result against the two-of-three rule.
-
+The fallback passed the primary two-win gate with 3/3 victories. Run 2 exceeded the expected 1–4 losses by one. This is browser automation through rendered mouse controls. Exact next action: preserve the 4186 evidence and resume the remaining baseline Line A trials on 4184.

@@ -71,8 +71,8 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-065](#ai-065-victory-path-check) | P0 | Check that HQ victory is reachable against the current Orc pressure | RTS Gameplay Expert | Done (decision recorded) | AI-036 replay, AI-027 |
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | In Progress (4185 frozen, capture pending) | AI-033 |
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Done (Coder, 4185); browser replay pending | AI-033 replay |
-| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | In Progress (AI-065 reserve fallback) | AI-065, AI-027 |
-| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (build frozen, replay pending) | AI-029, AI-068 |
+| [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (single-reserve fallback, Grunts-first 3/3 wins) | AI-065, AI-027 |
+| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (10/12 valid runs, quota checkpoint) | AI-029, AI-068 |
 
 ## Next assignments for Claude
 
@@ -868,3 +868,7 @@ Still open:
 - A browser replay of the AI-067 changes.
 - Crop captures at 420×740 and 412×915.
 - The AI-065 lines, three times each.
+
+**Codex replay checkpoint** 10 of 12 valid 4184 runs are complete. Neither Line B variant nor the lone Footman won. Corrected Line A run 1 won at tick 3559 with six losses and Town Hall 1500, outside the gate. The one-reserve fallback on 4186 then won Grunts-first 3/3, with one run above the expected losses. [4184 evidence](ai-069-victory-replay.md) · [4186 evidence](ai-068-orc-home-defense.md)
+
+**Exact next action** Run `node .tmp/ai069-run.mjs a-continuous 2` and then run ID 3 on 4184. Then verify AI-067 and AI-066 on 4185 before continuing the Runtime queue.
