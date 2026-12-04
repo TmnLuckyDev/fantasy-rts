@@ -435,4 +435,4 @@ Recommended order:
 | Hero to Grunt area | Human 1.41, Orc 1.60 |
 | Luminance steps per unit | 18–20 |
 
-Phaser checks passed 160/160, plus the build and `races.spec.ts`. The sheets are in `unity/Logs/ai042/`. The Art Director rechecks G1 and G2. AI-043 is dispatched and reuses `paintFinish`. [Report](ai-042-unit-shading.md)
+Phaser checks passed 160/160, plus the build and `races.spec.ts`. The sheets are in `unity/Logs/ai042/`. AI-043 is dispatched and reuses `paintFinish`. The Art Director recheck ([AI-026 §14](ai-026-form-language.md)) passed G1 with a note, and passed G2 (blind test still owed), G3, team colour, painted read at 36 px and the AI-040 guards. Two optional Orc fixes went into AI-043: a clear, lighter bow on the Pathfinder and a vermilion or skin-coloured chest band in place of olive. [Report](ai-042-unit-shading.md)

@@ -176,3 +176,28 @@ Regressions: none seen. Human art unchanged; grayscale row keeps Orc and Human p
 Polish blockers: none. Optional: none carried forward from section 12 items 1-3; item 4 (gameplay-scale colour minimum) stays open for the running-build check.
 
 Retest: crowded four-unit fight at 420x740 in the Unity build (AI-020), checking Orc vermilion visibility and the worker-versus-Grunt tool read under overlapping effects.
+
+## 14. Gate recheck for AI-042 (commit 4fef8a5), 2026-12-04
+
+Method: Art Director static review of `unity/Logs/ai042/sheet-before.png` against `sheet-after.png` (colour, gray, silhouette, 36x35 colour and gray rows) and `docs/team/ai-042-unit-shading.md`. No code touched, no running build, no blind test; crowded-fight behaviour remains unverified.
+
+| Criterion | Verdict | Evidence |
+| --- | --- | --- |
+| G1 role from silhouette | Pass with note | Worker tool, Footman blade, Grunt block head, Vanguard size and horns all still read in the silhouette row and at 36 px. Note: the 1 px outline plus 4x4 weapon hand fattens every silhouette about 25 percent and fills the gaps between body and tool, so thin tools lose some contrast. Orc Pathfinder is the weak one: in silhouette the bow reads as a diagonal stick with a lower tip, and in colour it is brown-orange, so it can be taken for a club or staff. Human Pathfinder keeps the pointed hood and a clear arc. |
+| G2 faction from silhouette | Pass (minor risk) | Human square-keep and pointed hood against Orc horns, hook and notched block still separate. The shared left-hand block now appears on both factions and removes one old difference at worker and soldier level; the tool head and tail still carry the call. A formal blind test is still owed (the coder did not re-run it). |
+| G3 faction with team colour hidden | Pass | Gray row: Orc and Human pairs differ in head shape, tool and shoulder mass. Gray values are now more varied (ramp plus outline), which helps. |
+| Team-colour readability | Pass | Shoulder plate and tabard add cobalt and vermilion in places a player sees at 36 px. Orc worker, Grunt and Pathfinder show a pale olive-green chest band that competes with vermilion; it is skin or trim, not team colour, so verify it does not read as a third colour in a fight. Orc Pathfinder vermilion is now mostly hood and shoulder strip; acceptable. |
+| Painted at 36 px, or noise | Pass, with one hot spot | Outline, upper-left rim and lower-right shade read as one coherent light on 12 of 16 cells and give clear body-to-grass separation, much better than before. It reads as clean pixel art, not yet painterly texture; that is acceptable at this size. Noise: Orc Pathfinder (brown, olive, orange, red and a white bow tip all within about 30 px) and Orc Vanguard (slab, horns, strips and cloth) are busy. Do not add more detail to either. |
+| AI-040 originality guards | Pass | Footman is a short, blocky cobalt unit with a plain blade and no lion or Alliance heraldry; Grunt is a squat vermilion block-hammer orc with no WC3 axe, shoulder spikes or Horde mark. Both keep their own look. |
+| Crowded fight, running build | Unverified | Not captured. AI-046 still owed. |
+
+Regressions: Orc Pathfinder bow legibility (above). Nothing else.
+
+Polish blockers: none.
+
+Optional, P1 (game-coder, `sprites.ts` Orc Pathfinder only):
+1. Leave a 1 px dark gap or a 2-cell light-coloured string line between the bow limbs and the body, and keep the recurved tips outside the outline growth, so the bow reads as an arc not a stick. Colour the bow wood a lighter tan than the brown pack so it separates from the body.
+2. Make the Orc chest band the vermilion tabard colour or the dark skin shade, not pale olive, on worker, Grunt and Pathfinder.
+3. Keep the hero-to-soldier ratio (Human 1.41, Orc 1.60) as is; do not enlarge further.
+
+Retest: re-run `.tmp/ai042-sheet.mjs` after item 1 and compare the silhouette row; then the crowded four-unit fight at 420x740 in the Unity web rebuild (AI-020 and AI-046), checking Orc Pathfinder bow read and chest-band colour under overlapping effects.
