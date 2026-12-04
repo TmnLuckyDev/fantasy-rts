@@ -23,9 +23,9 @@ namespace AshAndIron.Game
         public static int FontUnits(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
         public const string MissNotice = "Outside the map. Tap the land.";
         public const float ToastSeconds = 1.2f;
-        static readonly float[][] RowWeights = { new[] { 1f, 1f, 1f, 1f, 1.2f, 1f }, new[] { 1.8f, 1f }, new[] { 1.4f, 1f, 1.9f, 1.4f }, new[] { 1.2f, 1f, 1f } };
-        // Row indexes: 0 orders, 1 group (SELECT ARMY, RETREAT), 2 build, 3 system (muted).
-        public const int OrdersRow = 0, GroupRow = 1, BuildRow = 2, SystemRow = 3;
+        static readonly float[][] RowWeights = { new[] { 1f, 1f, 1f, 1f, 1.2f, 1f }, new[] { 1f, 1f, 1f }, new[] { 1.7f, 1.4f, 1f }, new[] { 1.4f, 1f, 1.9f, 1.4f }, new[] { 1.2f, 1f, 1f } };
+        // Row indexes: 0 orders, 1 select (IDLE, SELECT, DESELECT), 2 group (SELECT ARMY, WORKERS, RETREAT), 3 build, 4 system (muted).
+        public const int OrdersRow = 0, SelectRow = 1, GroupRow = 2, BuildRow = 3, SystemRow = 4, RowCount = 5;
 
         // A finished match shows its outcome and NEW only; a saved running match offers Resume.
         public static string[] SystemButtons(bool terminal, bool paused) => terminal ? new[] { "NEW" } : new[] { paused ? "RESUME" : "PAUSE", "SAVE", "NEW" };
@@ -48,7 +48,7 @@ namespace AshAndIron.Game
             float rx = right - Margin - 4 * 72 + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * 72, ty + 6, 70, 34);
             l.Notice = new Rect(left + 12, ty + 42, inner - 24, 56);
-            float contentH = 76 + 4 * l.ControlH + 3 * Gap + Margin + Margin;
+            float contentH = 76 + RowCount * l.ControlH + (RowCount - 1) * Gap + Margin + Margin;
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
             float py = l.Bottom.y;
             l.Minimap = new Rect(right - 104, py + 8, 96, 62);
@@ -59,8 +59,8 @@ namespace AshAndIron.Game
             l.SelLine1 = new Rect(tx, l.Selection.y + 4, tw, 20);
             l.SelLine2 = new Rect(tx, l.Selection.y + 22, tw, 20);
             l.SelBar = new Rect(tx, l.Selection.y + 47, Mathf.Max(20, l.Selection.width - 73), 8);
-            l.Rows = new Rect[4][];
-            for (int r = 0; r < 4; r++)
+            l.Rows = new Rect[RowCount][];
+            for (int r = 0; r < RowCount; r++)
             {
                 var w = RowWeights[r]; float sum = 0; foreach (var v in w) sum += v;
                 float unit = (inner - 16 - Gap * (w.Length - 1)) / sum, x = left + 8, y = py + 76 + r * (l.ControlH + Gap);

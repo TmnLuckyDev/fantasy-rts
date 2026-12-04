@@ -47,13 +47,14 @@ namespace AshAndIron.Game
         int selected = -1;
         readonly List<int> selectedGroup=new List<int>(); // AI-029: presentation-only, never saved
         readonly FirstMatchGesture touchGesture=new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels), mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
-        int touchPrimary=-1, orderSeq, rejectSeq;
+        int touchPrimary=-1, orderSeq, rejectSeq, lastIdle;
+        bool selectMode, mouseAppend; // AI-070: presentation-only, never saved
         string notice = "Select a unit. Drag open land to pan.";
         readonly HudToast toast=new HudToast();
         Camera gameCamera;
         AshAndIronPresentation presentation;
-        GUIStyle systemButtonStyle, stopButtonStyle, toastStyle, panelStyle, buttonStyle, titleStyle, noticeStyle, resourceStyle, statusStyle, miniLabelStyle;
-        Texture2D brassTexture, insetTexture, goldIconTexture, woodIconTexture, stoneIconTexture, foodIconTexture, greenTexture, blackTexture, humanDotTexture, orcDotTexture;
+        GUIStyle modeOnStyle, systemButtonStyle, stopButtonStyle, toastStyle, panelStyle, buttonStyle, titleStyle, noticeStyle, resourceStyle, statusStyle, miniLabelStyle;
+        Texture2D boxFillTexture, brassTexture, insetTexture, goldIconTexture, woodIconTexture, stoneIconTexture, foodIconTexture, greenTexture, blackTexture, humanDotTexture, orcDotTexture;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartMatchRuntime()
@@ -120,7 +121,7 @@ namespace AshAndIron.Game
         {
             ResetPresentationViews();
             state=FirstMatchSimulation.NewMatch();
-            selected=-1;selectedGroup.Clear();
+            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;
         }
 
         void Update()
@@ -132,11 +133,11 @@ namespace AshAndIron.Game
                 for(int i=0;i<Input.touchCount;i++)
                 {
                     var touch=Input.GetTouch(i);
-                    if(touch.phase==TouchPhase.Began&&!extra){touchPrimary=touch.fingerId;touchGesture.Down(touch.position.x,touch.position.y,Time.unscaledTime,IsHud(touch.position));}
+                    if(touch.phase==TouchPhase.Began&&!extra){touchPrimary=touch.fingerId;touchGesture.Down(touch.position.x,touch.position.y,Time.unscaledTime,IsHud(touch.position),selectMode);}
                     else if(extra||touch.phase==TouchPhase.Canceled)touchGesture.Invalidate();
                     if(touch.fingerId!=touchPrimary)continue;
                     if(touch.phase==TouchPhase.Moved){if(touchGesture.Move(touch.position.x,touch.position.y,out var px,out var py))Pan(new Vector2(px,py));}
-                    else if(touch.phase==TouchPhase.Ended){if(touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap(touch.position);}
+                    else if(touch.phase==TouchPhase.Ended){if(touchGesture.UpBox(touch.position.x,touch.position.y,out var tbox))CommitBox(tbox,false);else if(touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap(touch.position,touchGesture.Box);}
                     else if(touch.phase==TouchPhase.Canceled)touchGesture.Cancel();
                 }
             }
@@ -144,9 +145,9 @@ namespace AshAndIron.Game
             {
                 if(touchGesture.Active)touchGesture.Cancel();
                 var mouse=(Vector2)Input.mousePosition;
-                if(Input.GetMouseButtonDown(0))mouseGesture.Down(mouse.x,mouse.y,Time.unscaledTime,IsHud(mouse));
+                if(Input.GetMouseButtonDown(0)){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(mouse.x,mouse.y,Time.unscaledTime,IsHud(mouse),selectMode||mouseAppend);}
                 if(Input.GetMouseButton(0)&&mouseGesture.Move(mouse.x,mouse.y,out var mx,out var my))Pan(new Vector2(mx,my));
-                if(Input.GetMouseButtonUp(0)&&mouseGesture.Up(mouse.x,mouse.y,Time.unscaledTime))TryWorldTap(mouse);
+                if(Input.GetMouseButtonUp(0)){if(mouseGesture.UpBox(mouse.x,mouse.y,out var mbox))CommitBox(mbox,mouseAppend);else if(mouseGesture.Up(mouse.x,mouse.y,Time.unscaledTime))TryWorldTap(mouse,mouseGesture.Box);}
             }
             if(Input.touchCount==2)
             {
@@ -157,7 +158,10 @@ namespace AshAndIron.Game
                 if(prior>1)gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*prior/current,6f,19f);
             }
             if(state==null)return;
+            if(Input.GetKeyDown(KeyCode.Escape))Deselect();
+            if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             FirstMatchGroup.Prune(state,selectedGroup);
+            if(FirstMatchGroup.IsGroup(selectedGroup)&&Find(selected)==null)selected=selectedGroup[0];
             if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);
@@ -171,7 +175,7 @@ namespace AshAndIron.Game
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height);
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
-        void TryWorldTap(Vector2 point)
+        void TryWorldTap(Vector2 point,bool append=false)
         {
             if(IsHud(point))return;
             var ray=gameCamera.ScreenPointToRay(point); if(!GroundHit(ray,out var hit)){Reject(FirstMatchHud.MissNotice,0,0,false);toast.Show(FirstMatchHud.MissNotice,Time.unscaledTime);return;}
@@ -180,6 +184,7 @@ namespace AshAndIron.Game
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             MatchUnit nearest=null;float d=1.6f;
             foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
             if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0){selected=nearest.id;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else Reject("Select a Footman or worker first.",x,y,true);}
             else switch(FirstMatchGroup.Route(selectedGroup,selected))
             {
@@ -201,12 +206,13 @@ namespace AshAndIron.Game
             bool world=order!="Gather"&&order!="Stop";
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
-            var ids=(order=="Attack"||order=="Stop")&&FirstMatchGroup.IsGroup(selectedGroup)?selectedGroup.ToArray():new[]{selected};
-            string rejection="";int accepted=0;
-            foreach(var id in ids){var r=FirstMatchSimulation.Issue(state,0,id,order,x,y,target);if(r.Length==0){accepted++;var w=Find(id);w.walking=FirstMatchSimulation.WillWalk(state,w);}else if(rejection.Length==0)rejection=r;}
+            var ids=FirstMatchSelection.OrderIds(state,order,selectedGroup,selected);
+            if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroupNotice:"Select a unit first.",x,y,world);return;}
+            string rejection="";int accepted=0,first=0;
+            foreach(var id in ids){var r=FirstMatchSimulation.Issue(state,0,id,order,x,y,target);if(r.Length==0){accepted++;if(first==0)first=id;var w=Find(id);w.walking=FirstMatchSimulation.WillWalk(state,w);}else if(rejection.Length==0)rejection=r;}
             if(accepted==0){Reject(rejection,x,y,world);return;}
-            var u=Find(selected);
-            notice=order=="Gather"?"Worker assigned. It will gather and deliver.":order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
+            var u=Find(first);
+            notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
             if(world)presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);
             orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
             Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
@@ -230,17 +236,89 @@ namespace AshAndIron.Game
             Save();
         }
 
+        bool SelectGate()
+        {
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",0,0,false);return false;}
+            if(paused){Reject("Paused. Tap Resume to select or command.",0,0,false);return false;}
+            return true;
+        }
+
         void SelectArmy()
         {
-            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",0,0,false);return;}
-            if(paused){Reject("Paused. Tap Resume to select or command.",0,0,false);return;}
+            if(!SelectGate())return;
             var ids=FirstMatchGroup.Army(state);
             Debug.Log("AI029_GROUP_SELECT units="+ids.Length+" tick="+state.tick);
             if(ids.Length==0){Reject("No Footmen yet. Train some at the Barracks.",0,0,false);return;}
-            selectedGroup.Clear();
-            if(ids.Length==1){selected=ids[0];notice="Only one Footman. Selected it.";return;}
-            selectedGroup.AddRange(ids);selected=ids[0];
-            notice="Army selected: "+ids.Length+" units. Tap the ground to move.";
+            FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
+            notice=ids.Length==1?"Only one Footman. Selected it.":"Army selected: "+ids.Length+" units. Tap the ground to move.";
+        }
+
+        // AI-070: WORKERS selects every own worker. Mixed selections come from the box or from SELECT-mode taps.
+        void SelectWorkers()
+        {
+            if(!SelectGate())return;
+            var ids=FirstMatchSelection.Workers(state);
+            Debug.Log("AI070_SELECT mode=workers units="+ids.Length+" tick="+state.tick);
+            if(ids.Length==0){Reject(FirstMatchSelection.NoWorkersNotice,0,0,false);return;}
+            FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
+            notice=ids.Length==1?"Only one worker. Selected it.":"Workers selected: "+ids.Length+". Pick GOLD, WOOD or STONE.";
+        }
+
+        // AI-048: next idle own worker by id (wraps), selected and centred. No idle worker keeps selection and camera.
+        void SelectIdleWorker()
+        {
+            if(!SelectGate())return;
+            var idle=FirstMatchSelection.IdleWorkers(state);int id=FirstMatchSelection.NextIdle(idle,lastIdle);
+            Debug.Log("AI070_SELECT mode=idle idle="+idle.Length+" pick="+id+" tick="+state.tick);
+            if(id<0){Reject(FirstMatchSelection.NoIdleNotice,0,0,false);toast.Show(FirstMatchSelection.NoIdleNotice,Time.unscaledTime);return;}
+            var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
+            gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
+            presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
+            notice="Idle "+w.kind+" #"+id+" selected. "+idle.Length+" idle.";
+        }
+
+        // AI-070: DESELECT button and Escape.
+        void Deselect()
+        {
+            Debug.Log("AI070_SELECT mode=deselect tick="+state.tick);
+            if(!FirstMatchSelection.Has(state,selectedGroup,selected))return;
+            selected=-1;selectedGroup.Clear();notice="Selection cleared.";
+        }
+
+        void ToggleSelectMode()
+        {
+            selectMode=!selectMode;
+            Debug.Log("AI070_SELECT mode=toggle on="+(selectMode?1:0));
+            notice=selectMode?FirstMatchSelection.SelectOnNotice:"SELECT off. Drag pans. Tap to select or order.";
+        }
+
+        void ToggleUnit(MatchUnit u)
+        {
+            var next=FirstMatchSelection.Toggle(FirstMatchSelection.Current(selectedGroup,selected),u.id);
+            FirstMatchSelection.Commit(next,ref selected,selectedGroup);
+            Debug.Log("AI070_SELECT mode=toggle-unit unit="+u.id+" units="+next.Count);
+            presentation?.ShowMarker(u.x,u.y,MarkerKind.Select);
+            notice=next.Count==0?"Selection cleared.":FirstMatchSelection.Counts(state,next)+" selected.";
+        }
+
+        Vector2 ScreenPoint(MatchUnit u)
+        {
+            var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var rendered))feet=rendered;
+            return gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y));
+        }
+
+        void CommitBox(Rect box,bool append)
+        {
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
+            if(paused){Reject("Paused. Tap Resume to select or command.",0,0,false);return;}
+            var h=Hud();float lo=h.BottomPixels,hi=Screen.height-h.TopPixels;
+            box=Rect.MinMaxRect(box.xMin,Mathf.Max(box.yMin,lo),box.xMax,Mathf.Min(box.yMax,hi));
+            var ids=FirstMatchSelection.InBox(state,box,ScreenPoint);
+            Debug.Log("AI070_SELECT mode=box units="+ids.Length+" append="+(append?1:0)+" tick="+state.tick);
+            if(ids.Length==0){Reject("No units in the box. Selection kept.",0,0,false);return;}
+            var next=append?FirstMatchSelection.Union(FirstMatchSelection.Current(selectedGroup,selected),ids):new List<int>(ids);
+            FirstMatchSelection.Commit(next,ref selected,selectedGroup);
+            notice=FirstMatchSelection.BoxNotice(next.Count,FirstMatchSelection.Counts(state,next));
         }
 
         void Tick()
@@ -263,7 +341,7 @@ namespace AshAndIron.Game
         bool LoadSave()
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
-            ResetPresentationViews();selectedGroup.Clear();
+            ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;
             state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
             FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
@@ -344,8 +422,10 @@ namespace AshAndIron.Game
             var r0=h.Rows[0];
             bool live=state.outcome.Length==0;
             if(live){if(Btn(r0[0],"GOLD"))Issue("Gather",0,1,0);if(Btn(r0[1],"WOOD"))Issue("Gather",1,1,0);if(Btn(r0[2],"STONE"))Issue("Gather",2,1,0);if(Btn(r0[3],"MOVE")){notice="Tap a walkable destination.";}if(Btn(r0[4],"ATTACK")){notice="Tap an enemy unit or the Orc Hall.";}if(Btn(r0[5],"STOP",stopButtonStyle))Issue("Stop",0,0,0);}
+            var rs=h.Rows[FirstMatchHud.SelectRow];
+            if(live){int idleCount=FirstMatchSelection.IdleWorkers(state).Length;if(Btn(rs[0],FirstMatchSelection.IdleLabel+" ("+idleCount+")",idleCount>0?null:systemButtonStyle))SelectIdleWorker();if(Btn(rs[1],selectMode?FirstMatchSelection.SelectOnLabel:FirstMatchSelection.SelectLabel,selectMode?modeOnStyle:null))ToggleSelectMode();if(FirstMatchSelection.Has(state,selectedGroup,selected)&&Btn(rs[2],FirstMatchSelection.DeselectLabel,systemButtonStyle))Deselect();}
             var rg=h.Rows[FirstMatchHud.GroupRow];
-            if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel+" ("+FirstMatchGroup.Army(state).Length+")"))SelectArmy();if(Btn(rg[1],FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder("Retreat",0,0);}
+            if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel+" ("+FirstMatchGroup.Army(state).Length+")"))SelectArmy();if(Btn(rg[1],FirstMatchSelection.WorkersLabel+" ("+FirstMatchSelection.Workers(state).Length+")"))SelectWorkers();if(Btn(rg[2],FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder("Retreat",0,0);}
             var r1=h.Rows[FirstMatchHud.BuildRow];
             if(Btn(r1[0],"BARRACKS"))BuildHuman();if(Btn(r1[1],"FARM"))BuildFarm();if(Btn(r1[2],"TRAIN FOOTMAN"))TrainHuman();if(Btn(r1[3],"CANCEL ("+HumanRecruitCount()+")"))CancelLastHumanRecruit();
             var r2=h.Rows[FirstMatchHud.SystemRow];
@@ -353,18 +433,20 @@ namespace AshAndIron.Game
             else{
             if(Btn(r2[0],paused?"RESUME":"PAUSE",systemButtonStyle)){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){paused=true;notice="Match ended. Tap NEW to start another match.";}else{paused=!paused;accumulator=0;Save();}}if(Btn(r2[1],"SAVE",systemButtonStyle))Save();if(Btn(r2[2],"NEW",systemButtonStyle)){NewMatch();}
             }
+            DrawSelectBox(h);
             if(state.outcome.Length>0)GUI.Box(new Rect(20,h.Height*.42f,h.Width-40,100),state.outcome+"  ·  HQ destroyed");
             if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,toast.Text,toastStyle);
             GUI.matrix=Matrix4x4.identity;
         }
         int fontUnits=14;
-        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
+        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
             panelStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.07f,.13f,.14f,.97f)),textColor=new Color(.94f,.78f,.48f)},fontSize=22,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3)};
             buttonStyle=new GUIStyle(GUI.skin.button){normal={background=Solid(new Color(.12f,.21f,.22f,1)),textColor=new Color(.96f,.86f,.68f)},hover={background=Solid(new Color(.19f,.31f,.31f,1)),textColor=Color.white},active={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3),padding=new RectOffset(2,2,0,0)};
+            modeOnStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white}};
             systemButtonStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.09f,.15f,.16f,1)),textColor=new Color(.72f,.68f,.58f)}};
             stopButtonStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.33f,.14f,.11f,1)),textColor=new Color(1f,.84f,.72f)}};
             toastStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.3f,.09f,.08f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
@@ -373,9 +455,18 @@ namespace AshAndIron.Game
             resourceStyle=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=false,clipping=TextClipping.Clip,padding=new RectOffset(0,0,0,0),fontStyle=FontStyle.Bold,normal={textColor=new Color(.96f,.89f,.72f)},alignment=TextAnchor.MiddleLeft};
             statusStyle=new GUIStyle(GUI.skin.label){fontSize=14,clipping=TextClipping.Clip,wordWrap=false,fontStyle=FontStyle.Bold,normal={textColor=new Color(.95f,.86f,.68f)},alignment=TextAnchor.UpperLeft};
             miniLabelStyle=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=false,padding=new RectOffset(0,0,0,0),fontStyle=FontStyle.Bold,normal={textColor=new Color(.94f,.78f,.48f)},alignment=TextAnchor.UpperCenter};
-            brassTexture=Solid(new Color(.67f,.43f,.18f));insetTexture=Solid(new Color(.055f,.105f,.115f,.98f));
+            brassTexture=Solid(new Color(.67f,.43f,.18f));boxFillTexture=Solid(new Color(.95f,.78f,.3f,.22f));insetTexture=Solid(new Color(.055f,.105f,.115f,.98f));
             goldIconTexture=Solid(new Color(.93f,.68f,.18f));woodIconTexture=Solid(new Color(.42f,.27f,.12f));stoneIconTexture=Solid(new Color(.58f,.63f,.60f));foodIconTexture=Solid(new Color(.35f,.57f,.72f));
             greenTexture=Solid(new Color(.25f,.68f,.32f));blackTexture=Solid(Color.black);humanDotTexture=Solid(new Color(.25f,.62f,.9f));orcDotTexture=Solid(new Color(.85f,.25f,.12f));
+        }
+        // AI-070: the live selection box, in HUD layout units (screen pixels are bottom-left, GUI is top-left).
+        void DrawSelectBox(HudLayout h)
+        {
+            var g=touchGesture.BoxDragging?touchGesture:mouseGesture.BoxDragging?mouseGesture:null;if(g==null)return;
+            var px=g.BoxRect;var r=new Rect(px.x/h.Scale,(Screen.height-px.yMax)/h.Scale,px.width/h.Scale,px.height/h.Scale);
+            GUI.DrawTexture(r,boxFillTexture);
+            GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),brassTexture);
+            GUI.DrawTexture(new Rect(r.x,r.y,2,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-2,r.y,2,r.height),brassTexture);
         }
         void DrawFrame(Rect rect)
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}
@@ -388,11 +479,11 @@ namespace AshAndIron.Game
         void DrawSelection(HudLayout h,MatchUnit unit,List<int> group)
         {
             var rect=h.Selection;DrawFrame(rect);var portraitRect=new Rect(rect.x+5,rect.y+5,52,52);GUI.DrawTexture(portraitRect,insetTexture);
-            if(unit==null){GUI.Label(new Rect(rect.x+65,rect.y+8,rect.width-70,42),"NO UNIT SELECTED\nTap a friendly actor",statusStyle);return;}
+            if(unit==null){GUI.Label(new Rect(rect.x+65,rect.y+8,rect.width-70,42),selectMode?"SELECT ON\nDrag a box or tap units":"NO UNIT SELECTED\nTap a friendly actor",statusStyle);return;}
             var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(portraitRect,portrait,ScaleMode.ScaleToFit,true);
             int max=MaxHp(unit);string detail=unit.order;
             if(unit.cargo>0)detail+="  ·  CARRY "+unit.cargo;
-            if(FirstMatchGroup.IsGroup(group)){GUI.Label(h.SelLine1,FirstMatchGroup.Panel1(group.Count),statusStyle);GUI.Label(h.SelLine2,FirstMatchGroup.Panel2,statusStyle);}
+            if(FirstMatchGroup.IsGroup(group)){GUI.Label(h.SelLine1,FirstMatchSelection.Counts(state,group),statusStyle);GUI.Label(h.SelLine2,FirstMatchGroup.Panel2,statusStyle);}
             else{GUI.Label(h.SelLine1,unit.kind.ToUpperInvariant()+"  HP "+Mathf.Max(0,unit.hp)+" / "+max,statusStyle);
             GUI.Label(h.SelLine2,detail,statusStyle);}
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,greenTexture);

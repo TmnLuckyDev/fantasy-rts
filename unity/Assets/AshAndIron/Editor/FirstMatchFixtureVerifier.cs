@@ -143,7 +143,16 @@ public static class FirstMatchFixtureVerifier
         VerifyStatsOldSaveLoads();
         VerifyStatsSaveRestore();
         VerifyStatsDeterministic();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1");
+        // AI-070 and AI-048: selection parity with Phaser and the idle-worker shortcut.
+        VerifyDeselect();
+        VerifyIdleWorkerCycle();
+        VerifyIdleWorkerNone();
+        VerifyBoxSelect();
+        VerifyBoxSelectToggleOffPans();
+        VerifySelectAppendToggle();
+        VerifyMixedGroupOrders();
+        VerifySelectionPanelCounts();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -498,7 +507,7 @@ public static class FirstMatchFixtureVerifier
                     if (i > 0) True(b.x >= h.Rows[r][i - 1].xMax, tag + "buttons do not overlap");
                     if (r > 0) True(b.y >= h.Rows[r - 1][0].yMax, tag + "rows do not overlap");
                 }
-            True(h.Rows[3][0].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
+            True(h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
             True(h.IsHud(1f, c.Item2) && h.IsHud(c.Item2 - 1f, c.Item2) && !h.IsHud(c.Item2 * .5f, c.Item2), tag + "IsHud matches panels");
             True(h.IsHud(h.BottomPixels - .5f, c.Item2) && !h.IsHud(h.BottomPixels + .5f, c.Item2), tag + "IsHud bottom edge");
         }
@@ -553,7 +562,7 @@ public static class FirstMatchFixtureVerifier
         True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
         True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
-        var r = AshAndIron.Game.FirstMatchHud.SystemRowRect(h.Rows[3], 1);
+        var r = AshAndIron.Game.FirstMatchHud.SystemRowRect(h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow], 1);
         True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, "NEW alone is a 48 dp target");
     }
 
@@ -1742,13 +1751,14 @@ public static class FirstMatchFixtureVerifier
             var safe = new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3);
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe); var tag = c.Item1 + "x" + c.Item2 + " ";
             var row = h.Rows[AshAndIron.Game.FirstMatchHud.GroupRow];
-            Equal(2, row.Length, tag + "group row holds SELECT ARMY and RETREAT");
-            for (int i = 0; i < 2; i++)
+            Equal(3, row.Length, tag + "group row holds SELECT ARMY, WORKERS and RETREAT");
+            for (int i = 0; i < 3; i++)
             {
                 True(row[i].width * h.Scale >= 47.99f && row[i].height * h.Scale >= 47.99f, tag + "group control " + i + " is 48 dp");
                 True(row[i].xMin >= h.InsetL && row[i].xMax <= h.Width - h.InsetR && row[i].yMax <= h.Height - h.InsetB && row[i].y >= h.Rows[0][0].yMax, tag + "group control " + i + " inside the safe area, below the orders row");
             }
-            True(row[1].width >= AshAndIron.Game.FirstMatchGroup.RetreatLabel.Length * 10f, tag + "RETREAT text does not clip at 14 px");
+            True(row[2].width >= AshAndIron.Game.FirstMatchGroup.RetreatLabel.Length * 10f, tag + "RETREAT text does not clip at 14 px");
+            True(row[1].width >= (AshAndIron.Game.FirstMatchSelection.WorkersLabel.Length + 5) * 10f, tag + "WORKERS (n) text does not clip at 14 px");
             True(row[0].width >= (AshAndIron.Game.FirstMatchGroup.ArmyLabel.Length + 5) * 10f, tag + "SELECT ARMY (n) text does not clip at 14 px");
             True(h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow][0].y >= row[0].yMax && h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].y >= h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow][0].yMax, tag + "build and system rows stay below");
         }
@@ -2757,6 +2767,174 @@ public static class FirstMatchFixtureVerifier
             }
             Equal(StatsLine(a.stats), StatsLine(c.stats), (opening ? "opening" : "raid") + " stats independent of presentation callbacks");
         }
+    }
+
+    // ---- AI-070 / AI-048 ----
+    private static string RuntimeSource() => File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+    private static System.Collections.Generic.List<int> L(params int[] ids) => new System.Collections.Generic.List<int>(ids);
+
+    private static void VerifyDeselect()
+    {
+        var s = AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch(); int selected = 5; var group = L();
+        True(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "a selected unit counts as a selection");
+        AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3, 5), ref selected, group);
+        Equal(3, group.Count, "a three-unit group is stored");
+        AshAndIron.Game.FirstMatchSelection.Commit(L(), ref selected, group);
+        True(selected == -1 && group.Count == 0, "committing nothing clears the unit and the group");
+        False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
+        var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
+        var src = RuntimeSource();
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))Deselect();") && src.Contains("FirstMatchSelection.Has(state,selectedGroup,selected)&&Btn(rs[2],FirstMatchSelection.DeselectLabel"), "Escape and the DESELECT button clear the selection; the button shows only with a selection");
+        foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
+        {
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
+            var row = h.Rows[AshAndIron.Game.FirstMatchHud.SelectRow];
+            Equal(3, row.Length, tag + "select row holds IDLE, SELECT and DESELECT");
+            for (int i = 0; i < 3; i++)
+            {
+                True(row[i].width * h.Scale >= 47.99f && row[i].height * h.Scale >= 47.99f, tag + "select control " + i + " is 48 dp");
+                True(row[i].xMin >= h.InsetL && row[i].xMax <= h.Width - h.InsetR && row[i].yMax <= h.Height - h.InsetB && row[i].y >= h.Rows[0][0].yMax, tag + "select control " + i + " inside the safe area below the orders row");
+            }
+            True(row[0].width >= "IDLE (12)".Length * 10f && row[1].width >= AshAndIron.Game.FirstMatchSelection.SelectOnLabel.Length * 10f && row[2].width >= AshAndIron.Game.FirstMatchSelection.DeselectLabel.Length * 10f, tag + "select row text does not clip at 14 px");
+            True(h.Rows[AshAndIron.Game.FirstMatchHud.GroupRow][0].y >= row[0].yMax, tag + "group row below the select row");
+        }
+    }
+
+    private static void VerifyIdleWorkerCycle()
+    {
+        var s = AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch(); var F = typeof(AshAndIron.Game.FirstMatchSelection);
+        Equal("2,3,4", string.Join(",", AshAndIron.Game.FirstMatchSelection.IdleWorkers(s)), "three idle Peasants at the start; Footman and Orcs are not workers");
+        var idle = AshAndIron.Game.FirstMatchSelection.IdleWorkers(s); int last = 0, picks = 0; var order = "";
+        for (int i = 0; i < 4; i++) { last = AshAndIron.Game.FirstMatchSelection.NextIdle(idle, last); order += last + ","; picks++; }
+        Equal("2,3,4,2,", order, "the shortcut cycles by id and wraps");
+        // Peasant 3 gets work and leaves the cycle; the cycle skips it.
+        Equal("", FirstMatchSimulation.Issue(s, 0, 3, "Gather", 0, 1, 0), "worker 3 gathers");
+        idle = AshAndIron.Game.FirstMatchSelection.IdleWorkers(s);
+        Equal("2,4", string.Join(",", idle), "a worker leaves the cycle when it gets work");
+        Equal(4, AshAndIron.Game.FirstMatchSelection.NextIdle(idle, 2), "next idle after 2 skips the gathering worker");
+        Equal(2, AshAndIron.Game.FirstMatchSelection.NextIdle(idle, 4), "and wraps to the lowest");
+        Equal("", FirstMatchSimulation.Issue(s, 0, 4, "Stop", 0, 0, 0), "a stopped worker is idle");
+        Equal("2,4", string.Join(",", AshAndIron.Game.FirstMatchSelection.IdleWorkers(s)), "Stop keeps the worker in the cycle");
+        FirstMatchSimulation.Find(s, 2).hp = 0;
+        Equal("4", string.Join(",", AshAndIron.Game.FirstMatchSelection.IdleWorkers(s)), "a dead worker leaves the cycle");
+        var src = RuntimeSource();
+        True(src.Contains("gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);") && src.Contains("selected=id;selectedGroup.Clear();") && src.Contains("if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();") && src.Contains("FirstMatchSelection.IdleLabel+\" (\"+idleCount+\")\""), "the IDLE (n) button and the I key select the next idle worker and centre the camera");
+    }
+
+    private static void VerifyIdleWorkerNone()
+    {
+        var s = AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch();
+        foreach (var id in new[] { 2, 3, 4 }) Equal("", FirstMatchSimulation.Issue(s, 0, id, "Gather", 1, 1, 0), "worker " + id + " gathers");
+        var idle = AshAndIron.Game.FirstMatchSelection.IdleWorkers(s);
+        Equal(0, idle.Length, "no idle workers");
+        Equal(-1, AshAndIron.Game.FirstMatchSelection.NextIdle(idle, 0), "nothing to pick");
+        Equal(-1, AshAndIron.Game.FirstMatchSelection.NextIdle(idle, 99), "nothing to pick after any last id");
+        var src = RuntimeSource();
+        int none = src.IndexOf("if(id<0){Reject(FirstMatchSelection.NoIdleNotice"), pick = src.IndexOf("var w=Find(id);lastIdle=id;selected=id;");
+        True(none > 0 && pick > none && src.Contains("FirstMatchSelection.NoIdleNotice,Time.unscaledTime"), "with no idle worker the tap shows the notice and toast before any selection or camera change");
+        True(AshAndIron.Game.FirstMatchSelection.NoIdleNotice.StartsWith("No idle workers"), "notice text");
+    }
+
+    private static void VerifyBoxSelect()
+    {
+        var s = Arena(); s.nextId = 70;
+        Unit(s, 40, 0, "Footman", 10, 10); Unit(s, 41, 0, "Peasant", 11, 10); Unit(s, 42, 0, "Footman", 20, 10); Unit(s, 43, 1, "Grunt", 11, 11); Unit(s, 44, 0, "Footman", 12, 10).hp = 0;
+        Func<AshAndIron.Game.MatchUnit, Vector2> at = u => new Vector2(u.x * 10f, u.y * 10f);
+        Equal("40,41", string.Join(",", AshAndIron.Game.FirstMatchSelection.InBox(s, new Rect(90, 90, 40, 40), at)), "a box selects own combat units and workers; enemies and the dead are skipped");
+        Equal(0, AshAndIron.Game.FirstMatchSelection.InBox(s, new Rect(300, 300, 40, 40), at).Length, "an empty box selects nothing");
+        var g = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.TouchSlopPixels);
+        g.Down(100, 300, 0f, false, true);
+        False(g.Move(160, 360, out var px, out var py), "a drag with SELECT on never pans"); True(px == 0 && py == 0, "no pan delta in box mode");
+        True(g.BoxDragging, "the box is drawn while dragging");
+        Equal(new Rect(100, 300, 60, 60), g.BoxRect, "the box spans start to finger");
+        True(g.UpBox(200, 380, out var box), "release ends in a box"); Equal(new Rect(100, 300, 100, 80), box, "the committed box is normalised");
+        False(g.Up(200, 380, .3f), "a box is not a tap");
+        g.Down(100, 300, 0f, false, true); True(g.UpBox(60, 250, out box), "drag up-left"); Equal(new Rect(60, 250, 40, 50), box, "reverse drag is normalised");
+        g.Down(100, 300, 0f, false, true); False(g.UpBox(102, 301, out _), "a short touch in box mode is no box"); g.Cancel();
+        g.Down(100, 300, 0f, false, true); True(g.Up(102, 301, .1f) && g.Box, "a short touch in box mode is a single-unit tap");
+        g.Down(100, 100, 0f, true, true); g.Move(200, 300, out _, out _); False(g.UpBox(200, 300, out _), "a box cannot start on the HUD");
+        g.Down(100, 300, 0f, false, true); g.Move(160, 360, out _, out _); g.Invalidate(); False(g.UpBox(160, 360, out _), "a second finger cancels the box");
+        var src = RuntimeSource();
+        True(src.Contains("touchGesture.UpBox(touch.position.x,touch.position.y,out var tbox))CommitBox(tbox,false)") && src.Contains("mouseGesture.Down(mouse.x,mouse.y,Time.unscaledTime,IsHud(mouse),selectMode||mouseAppend)") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
+    }
+
+    private static void VerifyBoxSelectToggleOffPans()
+    {
+        var g = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.TouchSlopPixels);
+        var s = GroupArena(1); var before = JsonUtility.ToJson(s);
+        g.Down(100, 300, 0f, false, false);
+        True(g.Move(160, 300, out var dx, out _), "with SELECT off a drag pans"); Equal(-60f, dx, "pan delta unchanged from AI-023");
+        False(g.BoxDragging, "no box is drawn with SELECT off");
+        False(g.UpBox(160, 300, out _), "no box is committed with SELECT off");
+        False(g.Up(160, 300, .2f), "a pan never ends as a tap or order");
+        g.Down(100, 300, 0f, false); g.Invalidate(); g.Move(160, 300, out _, out _); False(g.UpBox(160, 300, out _), "pinch or a second finger never selects or orders");
+        Equal(before, JsonUtility.ToJson(s), "no gesture changes the match");
+        var src = RuntimeSource();
+        True(src.Contains("touchGesture.Down(touch.position.x,touch.position.y,Time.unscaledTime,IsHud(touch.position),selectMode)") && src.Contains("if(touchGesture.Move(touch.position.x,touch.position.y,out var px,out var py))Pan(new Vector2(px,py))"), "SELECT off: the drag still pans through the AI-023 gesture");
+        True(src.Contains("selectMode=false;"), "a new match starts with SELECT off");
+    }
+
+    private static void VerifySelectAppendToggle()
+    {
+        int selected = -1; var group = L();
+        var cur = AshAndIron.Game.FirstMatchSelection.Current(group, selected);
+        AshAndIron.Game.FirstMatchSelection.Commit(AshAndIron.Game.FirstMatchSelection.Toggle(cur, 5), ref selected, group);
+        True(selected == 5 && group.Count == 0, "the first tap selects one unit");
+        AshAndIron.Game.FirstMatchSelection.Commit(AshAndIron.Game.FirstMatchSelection.Toggle(AshAndIron.Game.FirstMatchSelection.Current(group, selected), 2), ref selected, group);
+        Equal("2,5", string.Join(",", group), "the second tap adds a unit and forms a group");
+        AshAndIron.Game.FirstMatchSelection.Commit(AshAndIron.Game.FirstMatchSelection.Toggle(AshAndIron.Game.FirstMatchSelection.Current(group, selected), 3), ref selected, group);
+        Equal("2,3,5", string.Join(",", group), "the third tap adds another");
+        AshAndIron.Game.FirstMatchSelection.Commit(AshAndIron.Game.FirstMatchSelection.Toggle(AshAndIron.Game.FirstMatchSelection.Current(group, selected), 3), ref selected, group);
+        Equal("2,5", string.Join(",", group), "tapping a selected unit removes it");
+        AshAndIron.Game.FirstMatchSelection.Commit(AshAndIron.Game.FirstMatchSelection.Toggle(AshAndIron.Game.FirstMatchSelection.Current(group, selected), 2), ref selected, group);
+        True(selected == 5 && group.Count == 0, "one left is a single selection, not a group");
+        AshAndIron.Game.FirstMatchSelection.Commit(AshAndIron.Game.FirstMatchSelection.Toggle(AshAndIron.Game.FirstMatchSelection.Current(group, selected), 5), ref selected, group);
+        True(selected == -1 && group.Count == 0, "removing the last unit clears the selection");
+        Equal("5,2,3", string.Join(",", AshAndIron.Game.FirstMatchSelection.Union(L(5, 2), new[] { 2, 3 })), "Shift-box appends without duplicates");
+        var src = RuntimeSource();
+        True(src.Contains("if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice"), "with SELECT on a tap toggles a friendly unit and never orders");
+        True(src.IndexOf("if(append){") < src.IndexOf("IssueGroupOrder(\"Move\",x,y);else if(nearest.team==0)"), "the toggle runs before the group-move rule");
+    }
+
+    private static void VerifyMixedGroupOrders()
+    {
+        var s = GroupArena(3); var group = L(GroupIds);
+        var mixed = AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Move", group, 40);
+        Equal(6, mixed.Length, "a mixed group keeps all six units for Move");
+        Equal("41,44", string.Join(",", AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", group, 40)), "Gather goes to the workers of the group only");
+        Equal(6, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Stop", group, 40).Length, "Stop goes to every unit");
+        Equal(6, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Attack", group, 40).Length, "Attack goes to every unit; the simulation rejects the workers");
+        Equal(0, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(40, 42, 43), 40).Length, "a group without workers has nobody to gather");
+        Equal("40", string.Join(",", AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(), 40)), "one selected unit is passed on so its own rejection shows");
+        foreach (var id in AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", group, 40)) Equal("", FirstMatchSimulation.Issue(s, 0, id, "Gather", 1, 1, 0), "worker " + id + " gathers");
+        Equal("Idle", FirstMatchSimulation.Find(s, 40).order, "Footmen keep their order when the group gathers");
+        Equal("Gather", FirstMatchSimulation.Find(s, 41).order, "the Peasants gather");
+        Equal("Only Footmen and Grunts can attack.", FirstMatchSimulation.Issue(s, 0, 41, "Attack", 0, 0, 99), "a Peasant in a mixed group rejects Attack");
+        // Group Move and Retreat take the whole mixed group through IssueGroup, with distinct slots.
+        var m = GroupArena(3);
+        Equal("", FirstMatchSimulation.IssueGroup(m, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(group, 40), "Move", 23, 13, out var reason), "mixed group Move accepted"); Equal("", reason, "no reason");
+        DistinctSlots(m, GroupTargets(m), 23, 13, "mixed group Move");
+        Equal("", FirstMatchSimulation.IssueGroup(m, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(group, 40), "Retreat", 0, 0, out reason), "mixed group Retreat accepted");
+        foreach (var id in GroupIds) Equal("Move", FirstMatchSimulation.Find(m, id).order, "unit " + id + " retreats with a Move order");
+        var src = RuntimeSource();
+        True(src.Contains("FirstMatchSelection.OrderIds(state,order,selectedGroup,selected)") && src.Contains("var u=Find(first);"), "HUD orders go through OrderIds; group Move and Retreat through IssueGroup");
+    }
+
+    private static void VerifySelectionPanelCounts()
+    {
+        var s = GroupArena(3); s.nextId = 70;
+        Equal("4 Footmen · 2 Peasants", AshAndIron.Game.FirstMatchSelection.Counts(s, GroupIds), "mixed counts by type, combat first");
+        Equal("1 Footman · 1 Peasant", AshAndIron.Game.FirstMatchSelection.Counts(s, new[] { 41, 40 }), "singular names");
+        Equal("2 Peasants", AshAndIron.Game.FirstMatchSelection.Counts(s, new[] { 41, 44 }), "workers only");
+        Equal("3 Footmen", AshAndIron.Game.FirstMatchSelection.Counts(s, new[] { 40, 42, 43 }), "army only");
+        Equal("", AshAndIron.Game.FirstMatchSelection.Counts(s, new int[0]), "empty selection has no counts");
+        foreach (var c in new[] { (420f, 740f), (412f, 915f), (320f, 568f) })
+        {
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, 0, c.Item1, c.Item2));
+            True(h.SelLine1.width >= "12 Footmen · 12 Peasants".Length * 9f, c + " the counts line fits at 14 px");
+        }
+        var src = RuntimeSource();
+        True(src.Contains("GUI.Label(h.SelLine1,FirstMatchSelection.Counts(state,group),statusStyle)"), "the panel shows the counts for a group");
     }
 
     private static FirstMatchEconomy GatheredMatch()
