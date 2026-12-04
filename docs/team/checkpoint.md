@@ -21,6 +21,24 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-080 Done
+
+- AI-080 (Game Coder, Opus) is Done at `065bebc`. See the [report](ai-080-match-stats.md).
+  - Adds per-team stats, named as in Phaser `MatchStats`: resources gathered, units and troops trained, buildings built and razed, kills, losses.
+  - Counters are updated inside the existing Step paths. Starting units and the starting bank are not counted.
+- Save:
+  - `revision` stays at 1, which follows the existing optional-field pattern.
+  - New `stats` block with its own `stats.version = 1`.
+  - Old or damaged saves load with zeroed counters and `SinceTick` set.
+- Fixtures: 155 keys. The milestones match the AI-076 baseline.
+- Accepted deviation: one line added to `Runtime/FirstMatchRuntime.cs`, `MatchState.stats`. `MatchState` is the save schema and lives in that file. The AI-070 Runtime writer was told to keep the line when rebasing.
+- Possible later refactor (Architect): move `MatchState` and `MatchUnit` into `Simulation/`.
+- Hook for the end-of-match screen (AI-062): `FirstMatchStats.Read(state, team)`. When `SinceTick > 0`, the screen should say the totals cover only part of the match.
+- Still running:
+  - AI-070/048 (Runtime)
+  - AI-081 (Opus)
+  - AI-083
+
 ### 2026-12-05 · AI-076 review Done
 
 - A Game Reviewer (Sonnet) reviewed AI-076. See [the review](ai-076-counterattack.md#ai-076-review). It found 0 Blocker, 0 High, 1 Medium, 3 Low and 1 Info.
