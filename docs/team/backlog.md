@@ -39,6 +39,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
 | [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | In Progress | AI-026 |
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | In Progress | AI-032 |
+| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown and invalid move targets (AI-017 R17-U01..U03, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 decisions for U05/U06 |
 
 ## Task details
 
@@ -238,3 +239,13 @@ Decide the three questions from AI-032: War Cry self-only versus ally aura, the 
 ### AI-023 progress
 
 `26400d6` adds a pure gesture classifier (`FirstMatchGesture.cs`), single order and reject acknowledgements with `AI023_ORDER`/`AI023_REJECT` log lines, and 48-unit HUD buttons. Seven new fixture keys and all earlier keys passed in Unity 6000.6.5f1. The isolated WebGL candidate serves on 4179 with WASM SHA-256 `98c97826b1c73dd6844d2553435e9b5f6b8f8f2ab0ed92ee8f4e14ec8e367b8b`. In emulated Pixel 7 touch, five valid taps gave five orders and eleven pan, pinch, extra-finger, cancel, hold and HUD probes gave zero orders. Independent Playtester replay of AI-005 P-02/P-03 is pending; physical touch stays with AI-011. [Report](ai-023-touch-orders.md)
+
+### KA-02 live replay and review, 2026-12-04
+
+The Playtester replayed frozen `d264ea7` at 420×740 with mouse. Fog went 0→2 at tick 200 and 2→1 at tick 240. The isolated Footman-versus-Grunt duel matched AI-009: 12 damage per hit every 12 ticks, Grunt dead after 8 hits. The Defeat path showed the outcome once, rejected later orders and stayed final after save, reload and Resume. HQ victory was not reached and remains Unverified. UI findings: tapping a hidden last-known HQ issues a Move into fog instead of a rejected attack; new Footmen spawn stacked at (10,9) and cannot be selected individually; a reloaded terminal match still says "Tap Resume". [Playtest](ai-016-first-match-playtest.md)
+
+The Reviewer's source review of `aa17430..d264ea7` confirmed the KA-02 numbers, the single end-of-tick result, terminal saves and AI-022's presentation-only motion. KA-02 and AI-022 are not accepted as G-01 rules parity yet. [Review](ai-017-independent-round-review.md)
+
+### AI-036 KA-02 rule fixes
+
+Launch on Opus. Fix R17-U01 (blocked ridge steps snap to the passage row, so units stall at (16,11) or jump six cells; route through the passage one cell per step and replace the stuck-result fixture with an arrival check), R17-U02 (Guard and Raid Grunts strike from 3.1 tiles; apply the AI-009 reach), R17-U03 (cooldown pauses during a chase; follow the Phaser absolute next-strike rule) and R17-U09 (reject rock and resource cells as Move destinations). Add U05/U06 and the hidden-HQ tap rule if AI-035 schedules them, and the stacked-spawn selection finding. Each fix gets a fixture that drives the runtime tick, not only the rule helpers. Then the Playtester replays HQ victory on the frozen candidate.
