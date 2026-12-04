@@ -38,3 +38,4 @@ Spec correction: the spec says Hall sight is 10 tiles; `FirstMatchVisibility.Rad
 - A68-02: per-fixture mutation for `orc_lone_footman_rush` (below).
 - A68-03: accepted deviation, recorded: the Great Hall sight radius stays 6 (`FirstMatchVisibility.Radius`), so the trigger "within 7 cells" is "within 7 cells and seen" (an intruder between 6 and 7 is answered only when another Orc unit sees it within 5). The spec's "Hall sight is 10 tiles" was wrong.
 - Check: `RunOpeningEconomy` exit 0, all 77 keys, milestones unchanged (`war_barracks_ready=258 first_raid=1601 hq_attacked=1905 end_tick=2794`), log `ai068-a6801.log`.
+- A68-02 result: with the `HomeDefense(s)` call disabled and only `VerifyOrcLoneFootmanRush` run (temporary entry point, not committed), exit 1, `Fixture failed: the lone Footman dies`. Log `ai068-lone-mutation.log`. The unmutated fixture passes in the full run.
