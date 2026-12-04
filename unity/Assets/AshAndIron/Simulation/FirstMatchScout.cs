@@ -1,0 +1,103 @@
+using System;
+using UnityEngine;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-074: Scout training at the Town Hall and the deterministic Explore order. Phaser: economy.ts:90 (85 gold,
+    // 110 ticks, 1 population), units.ts (48 HP, speed 148 against Footman 77 gives pace 5), battle.ts:543 and
+    // server/match.ts scoutDestination. Sight is 9 cells: Phaser 13 against Footman 7, scaled to Unity's Footman 5.
+    // The Hall queue reuses the Hall's own `queued` and `cooldown`, so MatchState gains no field.
+    public static class FirstMatchScout
+    {
+        public const int GoldCost = 85, TrainTicks = 110, Hp = 48, Pace = 5, Sight = 9, SpreadCells = 6;
+        public const string Kind = "Scout", ExploreOrder = "Explore";
+
+        public static bool IsScout(MatchUnit u) => u != null && u.kind == Kind;
+
+        public static MatchUnit Hall(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && u.kind == "Town Hall");
+
+        // Queues one Scout at the team's Town Hall. Returns "" or the notice text; a rejection changes nothing.
+        public static string Train(MatchState s, int team)
+        {
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
+            var hall = Hall(s, team);
+            if (hall == null) return "A Town Hall is required to train a Scout.";
+            if (s.bank[team * 3] < GoldCost || s.used[team] + s.reserved[team] + 1 > FirstMatchSimulation.PopulationLimit(s, team))
+                return "Town Hall, 85 gold and free population required.";
+            s.bank[team * 3] -= GoldCost; s.reserved[team]++; hall.queued++;
+            return "";
+        }
+
+        public static string CancelNewest(MatchState s, int team)
+        {
+            var hall = Hall(s, team);
+            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], GoldCost))
+                return "No queued Scout to cancel.";
+            return "";
+        }
+
+        // Called once per step after the Barracks queues. Mirrors AI-009 production: the head waits at full work
+        // while population or a free spawn cell is missing.
+        public static void ProductionTick(MatchState s)
+        {
+            foreach (var hall in s.units.ToArray())
+            {
+                if (hall.hp <= 0 || hall.kind != "Town Hall" || hall.queued <= 0) continue;
+                if (hall.cooldown < TrainTicks) hall.cooldown++;
+                if (hall.cooldown < TrainTicks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
+                if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var cell)) continue;
+                FirstMatchSimulation.Add(s, s.nextId++, hall.team, Kind, cell.x, cell.y, Hp);
+                hall.cooldown = 0; hall.queued--; s.used[hall.team]++; s.reserved[hall.team] = Math.Max(0, s.reserved[hall.team] - 1);
+            }
+        }
+
+        // Starts Explore for one Scout. The first target is chosen on the next step from the player's own fog.
+        public static void Begin(MatchUnit u) { u.order = ExploreOrder; u.targetX = u.x; u.targetY = u.y; u.work = 0; u.walking = false; }
+
+        // One step of Explore: pick the nearest unexplored reachable cell when needed, then walk toward it.
+        public static void Tick(MatchState s, MatchUnit u)
+        {
+            if (u.team != 0) { u.order = "Idle"; return; }
+            bool arrived = u.x == u.targetX && u.y == u.targetY;
+            if (arrived || FirstMatchVisibility.At(s.humanVisibility, u.targetX, u.targetY) != 0)
+            {
+                if (!Pick(s, u, out var cell)) { u.order = "Idle"; u.walking = false; u.movement = 0; return; }
+                u.targetX = cell.x; u.targetY = cell.y;
+            }
+            FirstMatchSimulation.Walk(s, u);
+        }
+
+        // Nearest by path distance from the Scout, then lower y, then lower x. Candidates are passable cells that are
+        // still unexplored in the Human fog. Cells within SpreadCells of another exploring Scout's target are skipped
+        // first (Phaser spacing); if nothing else is left they are allowed. Only terrain and the player's own fog and
+        // units are read, so hidden Orc state cannot steer it.
+        static bool Pick(MatchState s, MatchUnit u, out Vector2Int cell)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int best = int.MaxValue; cell = default;
+                for (int y = 1; y < FirstMatchPath.Height - 1; y++)
+                for (int x = 1; x < FirstMatchPath.Width - 1; x++)
+                {
+                    if (!FirstMatchPath.IsPassable(x, y) || FirstMatchVisibility.At(s.humanVisibility, x, y) != 0) continue;
+                    int d = FirstMatchPath.Distance(x, y, u.x, u.y);
+                    if (d < 0 || d >= best || (pass == 0 && Reserved(s, u, x, y))) continue;
+                    best = d; cell = new Vector2Int(x, y);
+                }
+                if (best != int.MaxValue) return true;
+            }
+            cell = default; return false;
+        }
+
+        static bool Reserved(MatchState s, MatchUnit self, int x, int y)
+        {
+            foreach (var v in s.units)
+            {
+                if (v == self || v.hp <= 0 || v.team != self.team || v.kind != Kind || v.order != ExploreOrder) continue;
+                int dx = v.targetX - x, dy = v.targetY - y;
+                if (dx * dx + dy * dy < SpreadCells * SpreadCells) return true;
+            }
+            return false;
+        }
+    }
+}

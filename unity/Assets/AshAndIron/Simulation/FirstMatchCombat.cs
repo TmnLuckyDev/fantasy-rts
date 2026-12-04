@@ -20,7 +20,7 @@ namespace AshAndIron.Game.Rules
         }
 
         public static bool UsesPopulation(string kind) =>
-            kind == "Peasant" || kind == "Peon" || kind == "Footman" || kind == "Grunt";
+            kind == "Peasant" || kind == "Peon" || kind == "Footman" || kind == "Grunt" || kind == "Scout";
 
         public static string ResolveOutcome(bool humanHeadquartersAlive, bool orcHeadquartersAlive)
         {

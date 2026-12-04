@@ -52,7 +52,7 @@ namespace AshAndIron.Game.Rules
             return dx * dx + dy * dy <= r * r;
         }
 
-        static int Radius(MatchUnit e) => e.kind.Contains("Hall") ? 6 : e.kind.Contains("Barracks") || e.kind == "Farm" ? 4 : 5;
+        static int Radius(MatchUnit e) => e.kind == FirstMatchScout.Kind ? FirstMatchScout.Sight : e.kind.Contains("Hall") ? 6 : e.kind.Contains("Barracks") || e.kind == "Farm" ? 4 : 5;
 
         static void RevealFrom(int[] cells, int team, IEnumerable<MatchUnit> entities)
         {

@@ -101,7 +101,15 @@ public static class FirstMatchFixtureVerifier
         VerifyAdvanceVsMove();
         VerifyAdvanceGroup();
         VerifyAdvanceSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1");
+        // AI-074: Scout and Explore.
+        VerifyScoutTrain();
+        VerifyExploreReveals();
+        VerifyExploreDeterministic();
+        VerifyExploreStopsOnNewOrder();
+        VerifyExploreFogSafe();
+        VerifyExploreSaveRestore();
+        VerifyExploreGroupReject();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1987,6 +1995,150 @@ public static class FirstMatchFixtureVerifier
                 while (restored.tick < 300) FirstMatchSimulation.Step(restored, NoThink);
                 Equal(expected, JsonUtility.ToJson(restored), "advance save and restore at tick " + at + " equals the uninterrupted run");
             }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    private static void VerifyExploreGroupReject()
+    {
+        var s = Arena(); ScoutAt(s, 60, 8, 13); Unit(s, 61, 0, "Footman", 8, 12);
+        string before = JsonUtility.ToJson(s);
+        Equal(FirstMatchSimulation.GroupActor, GroupReason(s, new[] { 60, 61 }), "mixed group rejects Explore");
+        Equal(before, JsonUtility.ToJson(s), "rejected Explore group leaves the state identical");
+        ScoutAt(s, 62, 9, 13);
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, new[] { 62, 60 }, "Explore", 0, 0, out var reason), "scout group accepted"); Equal("", reason, "no reason");
+        Equal("Explore", s.units.Find(u => u.id == 60).order, "group scout 60 explores"); Equal("Explore", s.units.Find(u => u.id == 62).order, "group scout 62 explores");
+    }
+
+    private static string GroupReason(AshAndIron.Game.MatchState s, int[] ids)
+    { FirstMatchSimulation.IssueGroup(s, 0, ids, "Explore", 0, 0, out var reason); return reason; }
+
+    // AI-074 ----------------------------------------------------------------------------------------------------
+    private static AshAndIron.Game.MatchUnit ScoutAt(AshAndIron.Game.MatchState s, int id, int x, int y)
+    { s.nextId = Math.Max(s.nextId, id + 10); var u = Unit(s, id, 0, "Scout", x, y); u.hp = FirstMatchScout.Hp; return u; }
+
+    private static string ExploreTrace(AshAndIron.Game.MatchState s, int id, int ticks)
+    {
+        var sb = new System.Text.StringBuilder(); var u = s.units.Find(v => v.id == id);
+        for (int i = 0; i < ticks; i++) { FirstMatchSimulation.Step(s, NoThink); sb.Append(u.x).Append(',').Append(u.y).Append(u.order == "Explore" ? 'e' : 'i').Append(';'); }
+        return sb.ToString();
+    }
+
+    private static void VerifyScoutTrain()
+    {
+        var s = Arena(); s.bank[0] = 84;
+        Equal("Town Hall, 85 gold and free population required.", FirstMatchScout.Train(s, 0), "84 gold rejects a Scout");
+        Equal(84, s.bank[0], "rejected Scout spends nothing"); Equal(0, s.units.Find(u => u.id == 1).queued, "rejected Scout queues nothing");
+        s.bank[0] = 85; s.used[0] = 10;
+        Equal(true, FirstMatchScout.Train(s, 0).Length > 0, "full population rejects a Scout"); Equal(85, s.bank[0], "population reject spends nothing");
+        s.used[0] = 5; Equal("", FirstMatchScout.Train(s, 0), "85 gold trains a Scout");
+        Equal(0, s.bank[0], "Scout costs 85 gold"); Equal(1, s.reserved[0], "Scout reserves population");
+        Equal("", FirstMatchScout.CancelNewest(s, 0), "cancel refunds"); Equal(85, s.bank[0], "refund 85 gold"); Equal(0, s.reserved[0], "refund population");
+        Equal("", FirstMatchScout.Train(s, 0), "train again");
+        for (int i = 0; i < FirstMatchScout.TrainTicks - 1; i++) FirstMatchSimulation.Step(s, NoThink);
+        False(s.units.Exists(u => u.kind == "Scout"), "no Scout before 110 ticks");
+        FirstMatchSimulation.Step(s, NoThink);
+        var scout = s.units.Find(u => u.kind == "Scout"); True(scout != null, "Scout spawns at tick 110");
+        Equal(48, scout.hp, "Scout HP"); Equal(6, s.used[0], "Scout uses population"); Equal(0, s.reserved[0], "reservation released");
+        Equal("Idle", scout.order, "new Scout is Idle");
+        // Population cap holds the head: 10 used leaves no room even with a paid queue.
+        var full = Arena(); full.bank[0] = 85; Equal("", FirstMatchScout.Train(full, 0), "train at 5 used"); full.used[0] = 10;
+        for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(full, NoThink);
+        False(full.units.Exists(u => u.kind == "Scout"), "capped Scout waits"); Equal(110, full.units.Find(u => u.id == 1).cooldown, "head waits at full work");
+        Equal("Headquarters cannot take that order.", FirstMatchSimulation.Issue(s, 0, 1, "Explore", 0, 0, 0), "HQ cannot explore");
+        var f = Unit(s, 70, 0, "Footman", 8, 12); Equal("Only Scouts can explore.", FirstMatchSimulation.Issue(s, 0, 70, "Explore", 0, 0, 0), "Footman cannot explore");
+        Equal("Only Footmen and Grunts can attack.", FirstMatchSimulation.Issue(s, 0, scout.id, "Attack", 0, 0, 7), "Scout cannot attack");
+    }
+
+    private static void VerifyExploreReveals()
+    {
+        var s = Arena(); var u = ScoutAt(s, 60, 8, 13);
+        Equal(0, FirstMatchVisibility.At(s.humanVisibility, 30, 13), "Great Hall cell starts unexplored");
+        Accept(s, 0, 60, "Explore", 0, 0, 0);
+        int reveal = -1, crossed = -1, ended = -1;
+        for (int i = 0; i < 4000 && ended < 0; i++)
+        {
+            FirstMatchSimulation.Step(s, NoThink);
+            True(FirstMatchPath.IsPassable(u.x, u.y), "explorer stands on open land");
+            if (reveal < 0 && FirstMatchVisibility.At(s.humanVisibility, 30, 13) != 0) reveal = s.tick;
+            if (crossed < 0 && u.x >= 19) crossed = s.tick;
+            if (u.order != "Explore") ended = s.tick;
+        }
+        True(crossed > 0 && reveal > 0, "explorer crosses the passage and reveals the Great Hall");
+        True(ended > 0, "explore ends");
+        for (int y = 1; y < FirstMatchPath.Height - 1; y++) for (int x = 1; x < FirstMatchPath.Width - 1; x++)
+            if (FirstMatchPath.IsPassable(x, y)) True(FirstMatchVisibility.At(s.humanVisibility, x, y) != 0, "cell " + x + "," + y + " explored");
+        Equal("Idle", u.order, "explore ends Idle when nothing is left");
+        int tick = s.tick; var before = JsonUtility.ToJson(s); FirstMatchSimulation.Step(s, NoThink); Equal(tick + 1, s.tick, "match still runs");
+        Equal(true, u.x == JsonUtility.FromJson<AshAndIron.Game.MatchState>(before).units.Find(v => v.id == 60).x, "idle scout stays");
+        Debug.Log("AI074_EXPLORE reveal=" + reveal + " crossed=" + crossed + " ended=" + ended);
+    }
+
+    private static void VerifyExploreDeterministic()
+    {
+        string[] t = new string[2];
+        for (int r = 0; r < 2; r++) { var s = Arena(); ScoutAt(s, 60, 8, 13); Accept(s, 0, 60, "Explore", 0, 0, 0); t[r] = ExploreTrace(s, 60, 600) + JsonUtility.ToJson(s); }
+        Equal(t[0], t[1], "two explore runs are identical");
+        // Tie order: a Scout in the middle of an even field takes the lower y, then lower x cell.
+        var a = Arena(); var u = ScoutAt(a, 60, 8, 13); Accept(a, 0, 60, "Explore", 0, 0, 0); FirstMatchSimulation.Step(a, NoThink);
+        var b = Arena(); ScoutAt(b, 60, 8, 13); Accept(b, 0, 60, "Explore", 0, 0, 0); FirstMatchSimulation.Step(b, NoThink);
+        Equal((u.targetX, u.targetY), (b.units.Find(v => v.id == 60).targetX, b.units.Find(v => v.id == 60).targetY), "first target repeats");
+        Equal(0, FirstMatchVisibility.At(a.humanVisibility, u.targetX, u.targetY), "target is unexplored");
+    }
+
+    private static void VerifyExploreStopsOnNewOrder()
+    {
+        var s = Arena(); var u = ScoutAt(s, 60, 8, 13); Accept(s, 0, 60, "Explore", 0, 0, 0);
+        for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal("Explore", u.order, "still exploring"); True(u.x != 8 || u.y != 13, "explorer moved");
+        Accept(s, 0, 60, "Move", 10, 10, 0); Equal("Move", u.order, "Move replaces Explore");
+        MoveUntilIdle(s, u, 400, "scout move"); Equal((10, 10), (u.x, u.y), "scout reaches the Move cell");
+        for (int i = 0; i < 100; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal((10, 10), (u.x, u.y), "scout does not resume exploring");
+        Accept(s, 0, 60, "Explore", 0, 0, 0); FirstMatchSimulation.Step(s, NoThink); Accept(s, 0, 60, "Stop", 0, 0, 0);
+        int x = u.x, y = u.y; for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal((x, y), (u.x, u.y), "Stop ends Explore");
+    }
+
+    private static void VerifyExploreFogSafe()
+    {
+        // Hidden Orc units elsewhere (or none) leave the explorer's path identical for the whole window.
+        string baseline = null;
+        foreach (var layout in new[] { new int[0], new[] { 28, 22, 29, 3 }, new[] { 27, 4, 33, 23, 25, 24 } })
+        {
+            var s = Arena(); ScoutAt(s, 60, 8, 13);
+            for (int i = 0; i + 1 < layout.Length; i += 2) Unit(s, 80 + i, 1, "Grunt", layout[i], layout[i + 1], "Stop");
+            Accept(s, 0, 60, "Explore", 0, 0, 0);
+            var trace = ExploreTrace(s, 60, 250);
+            if (baseline == null) baseline = trace; else Equal(baseline, trace, "hidden Orc units do not steer Explore");
+        }
+    }
+
+    private static void VerifyExploreSaveRestore()
+    {
+        const int end = 400;
+        var straight = Arena(); ScoutAt(straight, 60, 8, 13); Accept(straight, 0, 60, "Explore", 0, 0, 0);
+        while (straight.tick < end) FirstMatchSimulation.Step(straight, NoThink);
+        string expected = JsonUtility.ToJson(straight);
+        string directory = Path.Combine(Path.GetTempPath(), "ai074-explore-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 0, 1, 7, 50, 199 })
+            {
+                var run = Arena(); ScoutAt(run, 60, 8, 13); Accept(run, 0, 60, "Explore", 0, 0, 0);
+                while (run.tick < at) FirstMatchSimulation.Step(run, NoThink);
+                string path = Path.Combine(directory, "explore-" + at + ".json"); AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "explore restore at tick " + at);
+                while (restored.tick < end) FirstMatchSimulation.Step(restored, NoThink);
+                Equal(expected, JsonUtility.ToJson(restored), "explore save and restore at tick " + at + " equals the straight run");
+            }
+            // A queued Scout and a queued save round-trip too.
+            var q = Arena(); q.bank[0] = 85; FirstMatchScout.Train(q, 0); for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(q, NoThink);
+            string qp = Path.Combine(directory, "queue.json"); AshAndIron.Game.MatchSaveStore.Save(qp, q);
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(qp, out var qr, out _), "queued Scout restores");
+            while (q.tick < 140) { FirstMatchSimulation.Step(q, NoThink); FirstMatchSimulation.Step(qr, NoThink); }
+            Equal(JsonUtility.ToJson(q), JsonUtility.ToJson(qr), "queued Scout save and restore equals the straight run");
+            True(q.units.Exists(u => u.kind == "Scout"), "restored queue still delivers the Scout");
         }
         finally { Directory.Delete(directory, true); }
     }
