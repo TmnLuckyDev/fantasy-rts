@@ -45,6 +45,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · Claude resumed (user: continue until 90% usage)** The following were resumed with their own context:
+  - AI-033: Coder, Runtime writer, port 4182.
+  - AI-036 replay: Playtester on 4181.
+  - AI-036 review: Reviewer on Opus.
+
+  AI-064 was dispatched: Coder on Opus, Simulation only, in `.tmp/ai064-unity-20261204` with no Web build. AI-033 and AI-064 both add fixtures to `FirstMatchFixtureVerifier.cs`, so the one that commits second keeps both sides. AI-043 props are still waiting for the user's file-scope decision. Exact next action: collect the four handoffs.
+
 - **2026-12-04 · AI-036 replay partial (no game evidence)** The hash `6ec103e0…` and port 4181 are verified, and the server is still running. The bottom row is now PAUSE, STOP, SAVE, NEW, so the old click at (157,688) now hits STOP. The drivers are `.tmp/ai036-lib.mjs`, `.tmp/ai036-shot.mjs` and `.tmp/ai036-hq.mjs`, and the screenshots are in `unity/Logs/ai036-b101375/`. See "AI-036 replay (partial)" in [AI-016](ai-016-first-match-playtest.md).
 
   Exact next action: Codex `game_playtester` runs `node .tmp/ai036-hq.mjs` in the foreground until it finishes. If the driver clicks SAVE on reload, fix that click to (229,682) first. Then script scenario 1c and the quick checks, and replace the partial section.

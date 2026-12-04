@@ -67,7 +67,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-061](#ai-061-mixed-army-counterplay) | P2 | Make one mixed-army choice matter in actual combat | Game Coder | Backlog | AI-060, HE-08 |
 | [AI-062](#ai-062-clear-match-ending-and-rematch) | P1 | Explain the match result and offer an immediate rematch | Game Coder | Backlog | AI-028, AI-033, KA-02 |
 | [AI-063](#ai-063-physical-phone-stress-acceptance) | P1 | Verify large fights on the target phone, cold and warm | Game Playtester | Backlog | SL-05, SL-02, AI-054, AI-059, physical Pixel 3 |
-| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Recruit order, D20 step | Game Coder | Ready | AI-036 review; Simulation only, coordinate with AI-033 |
+| [AI-064](#ai-064-ai-036-review-fixes) | P0 | Fix AI-036 review findings: diagonal attackers stack on target, hidden death leak, Recruit order, D20 step | Game Coder | In Progress | AI-036 review; Simulation only, coordinate with AI-033 |
 
 ## Next assignments for Claude
 
