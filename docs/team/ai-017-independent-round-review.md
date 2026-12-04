@@ -469,3 +469,45 @@ Phase 1 simulation is acceptable: ST-03 rules, fog safety, save compatibility an
 ### Exact next action
 
 Game Coder, in phase 2 or a small follow-up: add a head-on passage fixture (A29-01) and a two-single-Move fixture or record the deviation (A29-02), then wire the Runtime hook after AI-033 releases `Runtime/`.
+
+## 2026-12-04 AI-068 review (Game Reviewer)
+
+Scope: commit `ab230e1` against `4303ae7` (`Simulation/FirstMatchSimulation.cs` +35, `Editor/FirstMatchFixtureVerifier.cs` +127, `docs/team/ai-068-orc-home-defense.md`); AI-065 "Decision"; `src/server/computer.ts:329-337`; `5a4e5ef` in `.tmp/ai029b-unity-20261204`. Read-only; I did not rerun Unity. `git diff --check` clean.
+
+### Findings
+
+- A68-01 (Low, observed, hidden information): the leash block in `HomeDefense` (`FirstMatchSimulation.cs:~422-428`) reads the true position of any Attack target (`Find(s, u.work)`, `CellDist2(t, hall)`) without `CanSee`. For a Human unit that is hidden, passing 11 cells makes the Grunt go Idle at once, while a hidden target at <=11 makes it walk to the last seen cell. That is a small behavioural leak of hidden position. Fix: apply the leash only when `CanSee(s, u, t)`, otherwise leave the ordinary hidden rule to end it. The fog fixture does not cover it (it only tests the trigger). Spec text ("more than 11 tiles from the Hall") did not require the fog guard, so this is a spec gap too.
+- A68-02 (Low, evidence gap): the mutation log proves only the first fixture. With the call disabled, the run stops at `orc_home_defense_trigger` ("expected=Attack; actual=Idle", log line 374), so `_end`, `_save_restore` and `_lone_footman_rush` were never shown to fail without the feature. Reasoning: `_end` and `_lone_footman_rush` need Attack orders and would fail (the `_end` first assert requires Attack). `_fog` and `_save_restore` are negative or equality tests and pass without the feature by design: fog (hidden equals absent) is a safety fixture, and save_restore is meaningful only because the trigger path is in the trace. For `_lone_footman_rush`, the "Hall >= 1400, Footman dies" assertions are not shown to fail without the feature (AI-065 saw a lone Footman win, but at a different timing and position). Follow-up: add a per-fixture mutation (feature off, run the lone rush alone) or one-line evidence that Hall HP falls under 1400 without it.
+- A68-03 (Low, parity/design): Phaser uses `distance < 7 * TILE` (strict, `computer.ts:331`); Unity uses `<= 7` cells (the fixture asserts 7.0 responds). On the integer grid this only differs for intruders at exactly 7.0 cells (e.g. (23,13)). The spec says "within 7 tiles / 7.0 responds", so this follows the approved decision. Record it as an accepted deviation if the Expert agrees; no code change needed. Phaser also picks the first visible intruder, Unity the nearest to the Hall (spec-approved).
+- A68-04 (Info): spec says Hall sight 10; the Coder corrected it to 6 (`FirstMatchVisibility.cs:55`). Verified correct. The statement in the spec's "Fog safety" line is therefore wrong and the Coder's note supersedes it.
+
+### Checks against the spec
+
+- Trigger: living Human, not worker (`IsWorker`), not HQ (`IsHeadquarters`), `CanSee(s, hall, e)`, squared cell distance <= 49, nearest then lower ID (`d == best && e.id < intruder.id`; first candidate cannot dereference null because `best` starts at int.MaxValue). Matches.
+- Responder: `team 1`, `Grunt`, order exactly `Idle` (Guard, Raid, Build, Gather excluded); skip within 3 cells (`<= 9`, matches Phaser `> 3 * TILE` for the response). Response is the ordinary `Attack` with `work`, `targetX/Y`. No new order string, field or save state. Matches.
+- End: dead or hidden ends in `AttackTick` (unchanged); leash 11 added. `Idle` plus `walking=false`. A leashed Grunt is eligible again; no loop because the intruder is >11 from the Hall and the trigger needs <=7. Matches (modulo A68-01).
+- Raid precedence: `HomeDefense(s)` sits before the wave rule inside the same think; wave still requires `tick >= RaidStartTick` and no live Raid, and only `Idle` reserves. Responders are not Idle, so the pair waits one think (spec-intended). Consequence worth noting for the Playtester: a Human unit loitering visibly within 7 cells keeps the pair home until it dies (Phaser also `return`s before its attack plan while an intruder exists, so this is parity). The AI-027 milestones in the green log are unchanged (`first_raid=1601 hq_attacked=1905 end_tick=2794` per the report; the log line is on the 77-key marker run).
+- Determinism and tick order: runs inside `ThinkOrcs` (tick 0 and every 20, before the tick advance); lists are iterated in list order (IDs ascend by construction), integer maths only, no new scan per tick, no new state. Save: `_save_restore` compares full `JsonUtility` output after save/restore at ticks 0, 1, 19, 20, 21, 60 against a straight run to 200 through `MatchSaveStore`. Note: it does not restore at 1599/1600/1601 as the spec asked; the Orc wave save fixture (`orc_wave_save_restore`) already covers those and is unchanged, so I judge it acceptable.
+- Fog fixture: asserts `CanSee` false first, then `HomeTrace` equality over 100 ticks for hidden-vs-absent at 8, 9, 10 cells with viewers and 7.0 cells with no viewer. It drives `Step`. Good. Note the hidden-vs-absent trace includes team 1 only, which is what the spec requires.
+- Each fixture drives `Step` with the real think (only `Refog` and `NoThink` helpers where existing fixtures already use them). Trigger and end fixtures are strong (specific orders, nearest, tie, skip, Peasant, Raid/Build/Gather).
+- Green log `.tmp/ai068-unity-20261204/unity/Logs/ai068-green.log`: line 439 holds `AI004_OPENING_FIXTURES_SUCCEEDED` and I counted the keys in the committed `Debug.Log` string; it ends with the five new keys after `terminal_no_resume`, the 72 earlier keys kept (77 total); line 466 `Exiting batchmode successfully now!`; no `Fixture failed` and no `error CS` matches in that log. Mutation log `ai068-mutation.log` ends in `InvalidOperationException: Fixture failed: reserve answers an intruder at 7.0 cells; expected=Attack; actual=Idle` (line 374). I did not see an exit-code line in either log (the report states 0 and 1; take as Coder-stated for the exit codes).
+
+### AI-029 phase 2 merge
+
+`5a4e5ef` changes `Issue` (lines ~35-52, `ClearHold`), `IssueGroup` and the Runtime/HUD files; `ab230e1` changes only the `ThinkOrcs` region plus the helper after it and the verifier. Merge base `c819394`. The Simulation hunks do not overlap, so that file merges trivially. The verifier will conflict textually in the call list and, certainly, in the final `Debug.Log` key string (both append keys); the resolution is mechanical: keep both key sets (72 + 8 AI-029 + 5 AI-068) and re-run the marker. Semantic check: Orc responders set `order = "Attack"` directly, not through `Issue`, so they bypass `ClearHold`. `ClearHold` only matters for Human passage holds (`movement >= Pace`); Orc Grunts are never in group passage, so there is no interaction. I could not run `git merge-tree` in this git version (old syntax), so the "trivial" verdict is by hunk inspection; the merged tree must still be rebuilt and run before any candidate.
+
+### Hall radius recommendation
+
+Keep Hall sight at 6 and keep the check through `CanSee`. Reasons: raising it would change Orc fog for the AI-027 trace (hidden-vs-absent fixtures for hold/raid), the Human-facing visuals if the radius is shared, and the unchanged milestones; the gap is only the 6<d<=7 ring, where an intruder is answered only if some other Orc unit (Guard, Peons, a Grunt) sees it, and the Guard and spawns stand near the Hall. That ring is both narrow and arguably fog-correct (the Orc does not see it). Do not answer out to 7 by bypassing `CanSee`. If the Playtester finds that intruders at 6-7 cells routinely go unanswered, change the trigger radius text to "within 6" (Hall sight) rather than the Hall radius, as an Expert decision. Record the deviation from Phaser (which sees all faction-visible entities within 7) as accepted.
+
+### Not verified
+
+Orc/Human play outcomes (lone rush x3, Line B, Line A2) are the Playtester's next action and are not evidenced here. No Unity rerun by me; no exit codes read from logs; per-fixture mutation for `_end`, `_save_restore` and `_lone_footman_rush`; no Pixel 3 or Runtime check (Simulation only).
+
+### Verdict
+
+Accept `ab230e1` for the Simulation rules. No Blocker or High. Open: A68-01 (fix or accept), A68-02 (mutation evidence), A68-03 (record deviation).
+
+### Exact next action
+
+Game Coder: guard the leash with `CanSee` (A68-01) in a small follow-up with a fixture (hidden target past 11 cells walks to last seen, as before), and add per-fixture mutation evidence for `orc_lone_footman_rush`; Expert records the strict/inclusive 7.0 deviation and the Hall-6 decision; then the Playtester runs the four lines on the next Runtime candidate.

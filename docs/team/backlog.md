@@ -824,3 +824,12 @@ Then the Playtester runs each of these 3 times:
 Open decision for the RTS Expert: the Great Hall's sight radius is 6 in code, but the spec assumes 10. An intruder 6–7 cells away is only answered if another Orc unit sees it. The coordinator kept the current fog and did not change the radius.
 
 The replay x3 needs a Runtime candidate that also includes AI-029 phase 2, which is waiting for the cherry-pick.
+
+**AI-068 review: accepted** ([AI-017](ai-017-independent-round-review.md)).
+- **Follow-up for the Coder:**
+  - A68-01: guard the leash with `CanSee`.
+  - A68-02: add mutation evidence for the lone-rush fixture.
+- **Accepted deviations, recorded by the coordinator on the Reviewer's advice:**
+  - A68-03: Unity uses ≤ 7 cells where Phaser uses < 7 tiles.
+  - The Hall radius stays at 6, and the trigger keeps using `CanSee`. If play shows the 6–7 ring goes unanswered, the RTS Expert changes the trigger to "within 6".
+- **Merge with AI-029 phase 2:** expected to be trivial. Only the verifier's call list and marker conflict, and both sides are kept.
