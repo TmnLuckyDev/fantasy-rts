@@ -45,8 +45,8 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
 | [AI-040](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Warcraft III style baseline: score the current look and set measurable original targets | WC3 Style Expert + Art Director | Done | AI-037 |
 | [AI-041](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted terrain: tiles, blended edges and value separation | Game Coder | Backlog (art wave) | AI-040, AI-024 budget |
-| [AI-042](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Chunky proportions and painted shading for both factions' units and heroes | Game Coder | In Progress | AI-040 |
-| [AI-043](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted buildings and doodads (HQ, barracks, mine, trees, rocks) | Game Coder | Backlog (art wave) | AI-040 |
+| [AI-042](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Chunky proportions and painted shading for both factions' units and heroes | Game Coder | Done (static; runtime check in AI-046) | AI-040 |
+| [AI-043](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Painted buildings and doodads (HQ, barracks, mine, trees, rocks) | Game Coder | In Progress | AI-040 |
 | [AI-044](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Framed mobile HUD with portrait slot and resource icons | Game Coder | Backlog (art wave) | AI-040, AI-033 |
 | [AI-045](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Selection circles, order markers, hit flashes and spell glows | Game Coder | Backlog (art wave) | AI-040, AI-023 |
 | [AI-046](#ai-040-to-ai-046-warcraft-iii-style-pass) | P2 | Style gate on a frozen build: likeness score, originality check and AI-026 readability | WC3 Style Expert + Art Director + Playtester | Backlog (art wave) | AI-041..AI-045 |
@@ -426,3 +426,13 @@ Recommended order:
 - AI-041's first target, meadow luminance, is the same work as AI-033 item 1. Both AI-041 and AI-045 edit `AshAndIronPresentation.cs`. So both wait until AI-036 and AI-033 have released Runtime.
 - AI-042 only touches `sprites.ts` plus the export, so it runs now.
 - AI-043 follows AI-042, because it uses the same file.
+
+**AI-042 result.** `4fef8a5` adds a `paintFinish` post-pass in `sprites.ts`: a dark outline, upper-left rim light, a darkened lower-right edge and a chunky weapon hand. Every unit also gets a team-colour shoulder plate and tabard. Silhouettes are unchanged.
+
+| Measure at 36 px | Result |
+| --- | --- |
+| Team-colour share | 0.223 to 0.397, all at or above 0.22 |
+| Hero to Grunt area | Human 1.41, Orc 1.60 |
+| Luminance steps per unit | 18–20 |
+
+Phaser checks passed 160/160, plus the build and `races.spec.ts`. The sheets are in `unity/Logs/ai042/`. The Art Director rechecks G1 and G2. AI-043 is dispatched and reuses `paintFinish`. [Report](ai-042-unit-shading.md)
