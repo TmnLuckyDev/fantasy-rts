@@ -1,0 +1,133 @@
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public enum PlaceTap { Move, Confirm }
+
+    // AI-075: presentation-only placement mode (ghost, confirm, cancel) and the building controls of the HUD. Nothing
+    // here is serialized. Every rule decision is delegated to FirstMatchSimulation (PlacementError, TryBuild,
+    // IssueGroup, CancelFoundation); a ghost never spends or changes anything.
+    public sealed class FirstMatchPlacement
+    {
+        public const string ConfirmLabel = "CONFIRM", CancelLabel = "CANCEL", ResumeLabel = "RESUME", SiteCancelLabel = "CANCEL";
+        public string Kind = "";
+        public int X, Y;
+        public bool Set;
+        public bool Active => Kind.Length > 0;
+
+        public void Begin(string kind, int x, int y) { Kind = kind; X = x; Y = y; Set = false; }
+        public void Cancel() { Kind = ""; Set = false; }
+        public void MoveTo(int x, int y) { X = x; Y = y; Set = true; }
+
+        // A tap on a new cell moves the ghost there. A tap on the cell the ghost already stands on (put there by a
+        // tap or by the mouse pointer) confirms. Pans, pinches and HUD touches never reach here (FirstMatchGesture).
+        public PlaceTap Tap(int x, int y)
+        {
+            if (Set && x == X && y == Y) return PlaceTap.Confirm;
+            MoveTo(x, y);
+            return PlaceTap.Move;
+        }
+
+        // Ghost validity: the placement rules (terrain, explored ground, clearance, no leak of fogged entities) and then
+        // the cost. "" means the site is legal now. Unexplored ground is one uniform code whatever lies on it.
+        public static string Check(MatchState s, string kind, int x, int y)
+        {
+            var reason = FirstMatchSimulation.PlacementError(s, kind, x, y);
+            if (reason.Length > 0) return reason;
+            if (s.bank[1] < WoodCost(kind)) return FirstMatchSimulation.BuildWood;
+            if (s.bank[2] < StoneCost(kind)) return FirstMatchSimulation.BuildStone;
+            return "";
+        }
+
+        public static int WoodCost(string kind) => kind == "Farm" ? FirstMatchEconomy.FarmWoodCost : FirstMatchEconomy.BarracksWoodCost;
+        public static int StoneCost(string kind) => kind == "Farm" ? FirstMatchEconomy.FarmStoneCost : FirstMatchEconomy.BarracksStoneCost;
+        public static string Label(string kind) => kind.ToUpperInvariant();
+
+        public static string GhostNotice(string kind, string reason) =>
+            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason) : Label(kind) + " site is clear. Tap again or CONFIRM.";
+
+        public static string StartNotice(string kind) =>
+            "Tap the ground to move the " + Label(kind) + " ghost. Tap it again or CONFIRM to build (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone).";
+
+        // Living own workers in the id list, sorted.
+        public static int[] Workers(MatchState s, IEnumerable<int> ids)
+        {
+            var list = new List<int>();
+            foreach (var id in ids) { var u = FirstMatchSimulation.Find(s, id); if (u != null && u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsWorker(u)) list.Add(id); }
+            list.Sort();
+            return list.ToArray();
+        }
+
+        // The worker that builds: nearest to the site by straight line, ties lower id. -1 when none.
+        public static int PickWorker(MatchState s, int[] workerIds, int x, int y)
+        {
+            int best = -1; long bd = long.MaxValue;
+            foreach (var id in workerIds)
+            {
+                var u = FirstMatchSimulation.Find(s, id); if (u == null) continue;
+                long d = (long)(u.x - x) * (u.x - x) + (long)(u.y - y) * (u.y - y);
+                if (d < bd || (d == bd && id < best)) { bd = d; best = id; }
+            }
+            return best;
+        }
+
+        // Several Barracks. Training uses the selected Ready Barracks, else the Ready Barracks with the shortest queue
+        // (ties lower id).
+        public static MatchUnit TrainBarracks(MatchState s, int selectedSite)
+        {
+            var chosen = s.buildings.Find(b => b.id == selectedSite && IsReadyBarracks(b));
+            if (chosen != null) return chosen;
+            foreach (var b in s.buildings)
+                if (IsReadyBarracks(b) && (chosen == null || b.queued < chosen.queued || (b.queued == chosen.queued && b.id < chosen.id))) chosen = b;
+            return chosen;
+        }
+
+        // Queue cancel: the selected Barracks when it has a queue, else the Ready Barracks with the longest queue (ties lower id).
+        public static MatchUnit CancelBarracks(MatchState s, int selectedSite)
+        {
+            var chosen = s.buildings.Find(b => b.id == selectedSite && IsReadyBarracks(b) && b.queued > 0);
+            if (chosen != null) return chosen;
+            foreach (var b in s.buildings)
+                if (IsReadyBarracks(b) && b.queued > 0 && (chosen == null || b.queued > chosen.queued)) chosen = b;
+            return chosen;
+        }
+
+        static bool IsReadyBarracks(MatchUnit b) => b.team == 0 && b.hp > 0 && b.kind == "Barracks" && b.order == "Ready";
+
+        // An own Barracks or Farm (finished or a foundation) under a ground point, by straight line to its cell.
+        public static MatchUnit OwnBuildingAt(MatchState s, float x, float y)
+        {
+            MatchUnit best = null; float bd = 1.1f;
+            foreach (var b in s.buildings)
+            {
+                if (b.team != 0 || b.hp <= 0) continue;
+                float d = Vector2.Distance(new Vector2(b.x, b.y), new Vector2(x, y));
+                if (d < bd) { bd = d; best = b; }
+            }
+            return best;
+        }
+
+        public static bool IsFoundation(MatchUnit b) => b != null && b.team == 0 && b.hp > 0 && b.order == "Building";
+        public static int Progress(MatchUnit b) => b.work * 100 / (b.kind == "Farm" ? 100 : 140);
+
+        // RESUME needs a selected worker and a foundation with nobody building it.
+        public static bool CanResume(MatchState s, MatchUnit site, int workerCount) => IsFoundation(site) && workerCount > 0 && !FirstMatchSimulation.HasBuilder(s, site);
+
+        public static string SiteNotice(MatchState s, MatchUnit site, int workerCount)
+        {
+            string head = Label(site.kind) + " foundation " + Progress(site) + "%. ";
+            if (FirstMatchSimulation.HasBuilder(s, site)) return head + "A builder is on it. CANCEL refunds the unbuilt share.";
+            return workerCount > 0 ? head + "Tap RESUME to send a worker, or CANCEL to refund." : head + "Select a Peasant, then RESUME. CANCEL refunds the rest.";
+        }
+
+        // HUD Gather for two or more workers: one IssueGroup call, accepted as a whole. `resource` 0 gold, 1 wood, 2 stone.
+        public static string GatherGroup(MatchState s, int[] workerIds, int resource, out string reason) =>
+            FirstMatchSimulation.IssueGroup(s, 0, workerIds, "Gather", resource, 0, out reason);
+
+        // RESUME: the nearest selected worker takes the abandoned foundation. No second charge.
+        public static string Resume(MatchState s, int[] workerIds, MatchUnit site, out string reason) =>
+            FirstMatchSimulation.IssueGroup(s, 0, workerIds, "Build", site.x, site.y, out reason);
+    }
+}

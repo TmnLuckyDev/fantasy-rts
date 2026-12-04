@@ -151,6 +151,43 @@ namespace AshAndIron.Game
             orderMarkerUntil = markerStart + (kind == MarkerKind.Reject ? .9f : kind == MarkerKind.Select ? .5f : .7f);
         }
 
+        // AI-075: the placement ghost. Presentation only: tint green when legal, red otherwise (one red for every reason,
+        // so unexplored ground reveals nothing). The cell is the building centre, as the simulation places it.
+        GameObject ghost;
+        SpriteRenderer ghostSprite;
+        Renderer ghostDisc;
+        readonly Dictionary<string, MatchUnit> ghostKinds = new Dictionary<string, MatchUnit>();
+
+        public void ShowGhost(string kind, int x, int y, bool valid)
+        {
+            if (ghost == null)
+            {
+                ghost = new GameObject("placement ghost");
+                var art = new GameObject("ghost sprite");
+                art.transform.SetParent(ghost.transform, false);
+                art.transform.localScale = Vector3.one * 1.55f;
+                art.transform.localPosition = new Vector3(0, 1.35f, 0);
+                ghostSprite = art.AddComponent<SpriteRenderer>();
+                ghostSprite.sortingOrder = 12;
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                disc.name = "ghost footprint";
+                disc.transform.SetParent(ghost.transform, false);
+                disc.transform.localPosition = new Vector3(0, .06f, 0);
+                disc.transform.localScale = new Vector3(1.7f, .02f, 1.7f);
+                UnityEngine.Object.Destroy(disc.GetComponent<Collider>());
+                ghostDisc = disc.GetComponent<Renderer>();
+            }
+            if (!ghostKinds.TryGetValue(kind, out var proxy)) ghostKinds[kind] = proxy = new MatchUnit { kind = kind, team = 0 };
+            ghost.SetActive(true);
+            ghost.transform.position = new Vector3(x, .18f, y);
+            ghostSprite.transform.rotation = camera.transform.rotation;
+            ghostSprite.sprite = SpriteFor(proxy);
+            ghostSprite.color = valid ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
+            ghostDisc.sharedMaterial = Mat(valid ? "ghost valid" : "ghost invalid", valid ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
+        }
+
+        public void HideGhost() { if (ghost != null && ghost.activeSelf) ghost.SetActive(false); }
+
         public void UpdateTransient()
         {
             if (orderMarker == null || !orderMarker.activeSelf) return;

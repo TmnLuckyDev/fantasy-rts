@@ -30,6 +30,8 @@ namespace AshAndIron.Game
         // A finished match shows its outcome and NEW only; a saved running match offers Resume.
         public static string[] SystemButtons(bool terminal, bool paused) => terminal ? new[] { "NEW" } : new[] { paused ? "RESUME" : "PAUSE", "SAVE", "NEW" };
         public static string LoadedNotice(string outcome) => outcome.Length > 0 ? outcome + ". Headquarters destroyed. Tap NEW to start another match." : "Saved match ready. Tap Resume.";
+        // AI-075: one wide control over row slots a..b (placement CONFIRM and CANCEL reuse the build row).
+        public static Rect Span(Rect[] row, int a, int b) => new Rect(row[a].x, row[a].y, row[b].xMax - row[a].x, row[a].height);
         public static Rect SystemRowRect(Rect[] row, int count) => count >= row.Length ? row[0] : new Rect(row[0].x, row[0].y, row[row.Length - 1].xMax - row[0].x, row[0].height);
 
         public static HudLayout Compute(float screenW, float screenH, Rect safePx)

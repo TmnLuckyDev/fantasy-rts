@@ -166,7 +166,15 @@ public static class FirstMatchFixtureVerifier
         VerifyAi081SaveRestore();
         VerifyAi081TargetRadius();
         VerifyAi081LegacyQueueMask();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1");
+        // AI-075: placement UI and the AI-077 foundation controls.
+        VerifyPlacementGhostValidInvalid();
+        VerifyPlacementConfirmBuilds();
+        VerifyPlacementCancelNoCost();
+        VerifyPlacementPanNoBuild();
+        VerifyTwoBarracksTrainSelected();
+        VerifyGroupGatherHud();
+        VerifyFoundationResumeCancelHud();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2817,7 +2825,7 @@ public static class FirstMatchFixtureVerifier
     }
 
     // ---- AI-070 / AI-048 ----
-    private static string RuntimeSource() => File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+    private static string RuntimeSource() => File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs").Replace("\r\n", "\n");
     private static System.Collections.Generic.List<int> L(params int[] ids) => new System.Collections.Generic.List<int>(ids);
 
     private static void VerifyDeselect()
@@ -2831,7 +2839,7 @@ public static class FirstMatchFixtureVerifier
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))Deselect();") && src.Contains("FirstMatchSelection.Has(state,selectedGroup,selected)&&Btn(rs[2],FirstMatchSelection.DeselectLabel"), "Escape and the DESELECT button clear the selection; the button shows only with a selection");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))Deselect();") && src.Contains("FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)&&Btn(rs[2],FirstMatchSelection.DeselectLabel"), "Escape and the DESELECT button clear the selection; the button shows only with a selection");
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
@@ -3368,6 +3376,186 @@ public static class FirstMatchFixtureVerifier
         True(match.TryStartBarracks(2, out barracks), "fixture barracks start");
         match.AdvanceConstruction(barracks.Id, FirstMatchEconomy.BarracksBuildTicks);
         return match;
+    }
+
+    // ---- AI-075: placement UI (ghost, confirm, cancel) and the AI-077 foundation controls. ----
+    private static string Between(string src, string from, string to) { int i = src.IndexOf(from); int j = src.IndexOf(to, i + 1); return src.Substring(i, j - i); }
+    private static int CountOf(string src, string needle) { int n = 0, i = 0; while ((i = src.IndexOf(needle, i)) >= 0) { n++; i += needle.Length; } return n; }
+
+    private static void VerifyPlacementGhostValidInvalid()
+    {
+        var s = BuildArena(180, 90); string before = JsonUtility.ToJson(s);
+        Equal("", AshAndIron.Game.FirstMatchPlacement.Check(s, "Barracks", 12, 16), "a clear explored cell is valid");
+        Equal(FirstMatchSimulation.BuildTerrain, AshAndIron.Game.FirstMatchPlacement.Check(s, "Barracks", 9, 18), "rock is invalid with the terrain reason");
+        Equal(FirstMatchSimulation.BuildOutside, AshAndIron.Game.FirstMatchPlacement.Check(s, "Farm", -1, 5), "outside the map is invalid");
+        var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        Equal(FirstMatchSimulation.BuildTooClose, AshAndIron.Game.FirstMatchPlacement.Check(s, "Farm", hall.x + 1, hall.y), "next to the Town Hall is too close");
+        Equal(before, JsonUtility.ToJson(s), "ghost checks change nothing");
+        Unit(s, 90, 0, "Peasant", 12, 16);
+        Equal(FirstMatchSimulation.BuildUnit, AshAndIron.Game.FirstMatchPlacement.Check(s, "Farm", 12, 16), "a unit on the cell blocks it");
+        Equal(FirstMatchSimulation.BuildWood, AshAndIron.Game.FirstMatchPlacement.Check(BuildArena(50, 90), "Barracks", 12, 16), "short of wood shows the cost reason");
+        Equal(FirstMatchSimulation.BuildStone, AshAndIron.Game.FirstMatchPlacement.Check(BuildArena(180, 10), "Barracks", 12, 16), "short of stone shows the cost reason");
+        True(AshAndIron.Game.FirstMatchPlacement.GhostNotice("Barracks", FirstMatchSimulation.BuildTerrain) == FirstMatchSimulation.PlacementNotice(FirstMatchSimulation.BuildTerrain) && AshAndIron.Game.FirstMatchPlacement.GhostNotice("Farm", "").Contains("clear"), "the invalid ghost shows the PlacementNotice text, the valid one says it is clear");
+        var fog = FirstMatchSimulation.NewMatch(); int gx = -1, gy = -1, rx = -1, ry = -1;
+        for (int y = 0; y < FirstMatchPath.Height; y++) for (int x = 0; x < FirstMatchPath.Width; x++)
+        {
+            if (FirstMatchVisibility.At(fog.humanVisibility, x, y) != 0) continue;
+            if (FirstMatchPath.IsPassable(x, y)) { if (gx < 0) { gx = x; gy = y; } } else if (rx < 0) { rx = x; ry = y; }
+        }
+        True(gx >= 0 && rx >= 0, "the opening has both unexplored grass and unexplored rock");
+        Equal(FirstMatchSimulation.BuildUnexplored, AshAndIron.Game.FirstMatchPlacement.Check(fog, "Barracks", gx, gy), "unexplored grass is invalid");
+        Equal(FirstMatchSimulation.BuildUnexplored, AshAndIron.Game.FirstMatchPlacement.Check(fog, "Barracks", rx, ry), "unexplored rock gives the same code, so the tint reveals nothing");
+        var src = RuntimeSource();
+        True(src.Contains("presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0)") && src.Contains("FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason)") && src.Contains("ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y)"), "the ghost is tinted and labelled from Check");
+        True(File.ReadAllText("Assets/AshAndIron/Runtime/AshAndIronPresentation.cs").Contains("public void ShowGhost(string kind, int x, int y, bool valid)"), "the presentation draws the ghost at the cell");
+    }
+
+    private static void VerifyPlacementConfirmBuilds()
+    {
+        var s = BuildArena(180, 90); var p = new AshAndIron.Game.FirstMatchPlacement();
+        p.Begin("Barracks", 12, 16); True(p.Active && !p.Set, "placement begins unplaced");
+        Equal(AshAndIron.Game.PlaceTap.Move, p.Tap(12, 16), "the first tap moves the ghost");
+        Equal(AshAndIron.Game.PlaceTap.Move, p.Tap(13, 16), "a tap elsewhere moves it again");
+        Equal(AshAndIron.Game.PlaceTap.Confirm, p.Tap(13, 16), "a second tap on the ghost confirms");
+        p.Begin("Barracks", 12, 16); p.MoveTo(12, 16); Equal(AshAndIron.Game.PlaceTap.Confirm, p.Tap(12, 16), "with the mouse the pointer put the ghost there, so one click confirms");
+        var workers = AshAndIron.Game.FirstMatchPlacement.Workers(s, new[] { 2, 3, 4, 5 });
+        Equal("2,3,4", string.Join(",", workers), "only workers can place");
+        int pick = AshAndIron.Game.FirstMatchPlacement.PickWorker(s, workers, 12, 16);
+        int best = -1; long bd = long.MaxValue; foreach (var id in workers) { var u = FirstMatchSimulation.Find(s, id); long d = (u.x - 12) * (u.x - 12) + (u.y - 16) * (u.y - 16); if (d < bd) { bd = d; best = id; } }
+        Equal(best, pick, "the nearest worker builds");
+        string text = FirstMatchSimulation.TryBuild(s, 0, pick, "Barracks", 12, 16, out var reason);
+        Equal("", text, "TryBuild accepts the ghost cell"); Equal("", reason, "no reject reason");
+        Equal(90, s.bank[1], "wood spent once"); Equal(45, s.bank[2], "stone spent once");
+        var site = s.buildings.Find(b => b.kind == "Barracks");
+        True(site != null && site.x == 12 && site.y == 16 && site.order == "Building" && site.hp == 110, "the foundation stands on the ghost cell");
+        var w = FirstMatchSimulation.Find(s, pick); True(w.order == "Build" && w.work == site.id, "the worker is ordered to build it");
+        for (int i = 0; i < 800 && site.order != "Ready"; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal("Ready", site.order, "the worker walks there and finishes it");
+        var bad = BuildArena(180, 90); string snap = JsonUtility.ToJson(bad);
+        True(FirstMatchSimulation.TryBuild(bad, 0, 2, "Barracks", 9, 18, out var br).Length > 0 && br == FirstMatchSimulation.BuildTerrain, "an invalid cell is rejected with its notice");
+        Equal(snap, JsonUtility.ToJson(bad), "a rejected placement changes nothing");
+        var src = RuntimeSource(); var body = Between(src, "void ConfirmPlacement()", "void CancelPlacement()");
+        True(body.Contains("FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason)") && body.Contains("Save();") && body.Contains("if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}"), "CONFIRM calls TryBuild and Save; a reject keeps placement open and shows the notice");
+        True(body.IndexOf("return;}", body.IndexOf("text.Length>0")) < body.IndexOf("placing.Cancel()"), "placement only ends after an accepted build");
+        True(!src.Contains("BuildHuman") && !src.Contains("BuildFarm") && !src.Contains("state.bank[1]-=") && !src.Contains("A Farm already exists") && !src.Contains("no existing Barracks"), "the fixed-cell buttons, their duplicated costs and the one-of-each limit are gone");
+    }
+
+    private static void VerifyPlacementCancelNoCost()
+    {
+        var s = BuildArena(180, 90); string before = JsonUtility.ToJson(s); var p = new AshAndIron.Game.FirstMatchPlacement();
+        p.Begin("Farm", 12, 16); p.Tap(12, 16); p.Cancel();
+        False(p.Active, "CANCEL ends placement"); Equal(before, JsonUtility.ToJson(s), "cancel costs nothing and changes nothing");
+        Equal(180, s.bank[1], "wood untouched");
+        var src = RuntimeSource(); var body = Between(src, "void CancelPlacement()", "// AI-077: a tap on an own");
+        True(!body.Contains("TryBuild") && !body.Contains("Save();") && !body.Contains("bank["), "CancelPlacement never builds, saves or spends");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
+        True(src.Contains("FirstMatchPlacement.CancelLabel,stopButtonStyle))CancelPlacement()"), "the CANCEL button is wired with a text label");
+        True(src.Contains("if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)||SelectedWorkers().Length==0){CancelPlacement();return;}"), "losing the worker or the match cancels placement");
+    }
+
+    private static void VerifyPlacementPanNoBuild()
+    {
+        var s = BuildArena(180, 90); string before = JsonUtility.ToJson(s); var p = new AshAndIron.Game.FirstMatchPlacement(); p.Begin("Barracks", 12, 16);
+        int taps = 0;
+        bool Run(Func<AshAndIron.Game.FirstMatchGesture, bool> script) { var g = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.TouchSlopPixels); if (script(g)) { taps++; return true; } return false; }
+        Run(g => { g.Down(100, 300, 0f, false); g.Move(160, 300, out _, out _); return g.Up(160, 300, .2f); });
+        Run(g => { g.Down(100, 300, 0f, false); g.Invalidate(); g.Move(100, 340, out _, out _); return g.Up(100, 300, .2f); });
+        Run(g => { g.Down(100, 100, 0f, true); return g.Up(100, 100, .1f); });
+        Run(g => { g.Down(100, 300, 0f, false); g.Cancel(); return g.Up(100, 300, .1f); });
+        Run(g => { g.Down(100, 300, 0f, false); return g.Up(100, 300, 1.5f); });
+        Equal(0, taps, "pan, pinch, HUD start, cancel and long hold give no world tap, so placement sees nothing");
+        True(p.Active && !p.Set, "the ghost stayed where it was"); Equal(before, JsonUtility.ToJson(s), "no gesture builds anything");
+        True(Run(g => { g.Down(100, 300, 0f, false); return g.Up(101, 300, .1f); }), "one clean tap is a tap");
+        Equal(AshAndIron.Game.PlaceTap.Move, p.Tap(12, 16), "a first tap only moves the ghost, it never builds");
+        Run(g => { g.Down(100, 300, 0f, false); g.Move(190, 300, out _, out _); return g.Up(190, 300, .3f); });
+        Equal(1, taps, "a pan after the first tap adds no tap, so it cannot confirm");
+        var src = RuntimeSource();
+        Equal(3, CountOf(src, "ConfirmPlacement()"), "ConfirmPlacement has one definition, one tap caller and the CONFIRM button");
+        Equal(2, CountOf(src, "PlacementTap("), "PlacementTap is defined once and called only from TryWorldTap");
+        Equal(1, CountOf(src, "FirstMatchSimulation.TryBuild("), "TryBuild has a single call site");
+        True(src.Contains("touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap") && src.Contains("if(placing.Active){PlacementTap(x,y);return;}"), "only a clean tap reaches PlacementTap");
+        True(src.Contains("!IsHud(m)&&!mouseGesture.Dragging"), "a mouse pan never moves the ghost");
+        True(src.Contains("gameCamera.orthographicSize=Mathf.Clamp(") && src.Contains("Pan(new Vector2(px,py))"), "pan and pinch still run during placement");
+    }
+
+    private static void VerifyTwoBarracksTrainSelected()
+    {
+        var s = BuildArena(0, 0);
+        void Add(int id, string order, int queued) => s.buildings.Add(new AshAndIron.Game.MatchUnit { id = id, team = 0, kind = "Barracks", x = 10 + id, y = 9, hp = 550, order = order, queued = queued });
+        Add(20, "Ready", 2); Add(21, "Ready", 1); Add(22, "Building", 0);
+        Equal(21, AshAndIron.Game.FirstMatchPlacement.TrainBarracks(s, -1).id, "no selection: the shortest queue trains");
+        Equal(20, AshAndIron.Game.FirstMatchPlacement.TrainBarracks(s, 20).id, "a selected Ready Barracks trains");
+        Equal(21, AshAndIron.Game.FirstMatchPlacement.TrainBarracks(s, 22).id, "a selected foundation cannot train; the shortest queue does");
+        Equal(21, AshAndIron.Game.FirstMatchPlacement.TrainBarracks(s, 999).id, "an unknown selection falls back");
+        s.buildings.Find(b => b.id == 21).queued = 2; Equal(20, AshAndIron.Game.FirstMatchPlacement.TrainBarracks(s, -1).id, "equal queues go to the lower id");
+        Equal(20, AshAndIron.Game.FirstMatchPlacement.CancelBarracks(s, -1).id, "queue cancel picks the longest queue, ties lower id");
+        s.buildings.Find(b => b.id == 21).queued = 3; Equal(21, AshAndIron.Game.FirstMatchPlacement.CancelBarracks(s, -1).id, "the longest queue cancels first");
+        Equal(20, AshAndIron.Game.FirstMatchPlacement.CancelBarracks(s, 20).id, "a selected Barracks with a queue cancels first");
+        var t = BuildArena(0, 0); Add2(t, 20, 0); Add2(t, 21, 0); string picks = "";
+        for (int i = 0; i < 3; i++) { var b = AshAndIron.Game.FirstMatchPlacement.TrainBarracks(t, -1); b.queued++; picks += b.id + ","; }
+        Equal("20,21,20,", picks, "unselected training balances the two queues");
+        True(AshAndIron.Game.FirstMatchPlacement.CancelBarracks(BuildArena(0, 0), -1) == null && AshAndIron.Game.FirstMatchPlacement.TrainBarracks(BuildArena(0, 0), -1) == null, "no Barracks gives none");
+        var src = RuntimeSource();
+        True(src.Contains("FirstMatchPlacement.TrainBarracks(state,siteSel)") && src.Contains("FirstMatchPlacement.CancelBarracks(state,siteSel)"), "TRAIN FOOTMAN and the queue CANCEL use the helpers");
+    }
+    private static void Add2(AshAndIron.Game.MatchState s, int id, int queued) => s.buildings.Add(new AshAndIron.Game.MatchUnit { id = id, team = 0, kind = "Barracks", x = 10 + id, y = 9, hp = 550, order = "Ready", queued = queued });
+
+    private static void VerifyGroupGatherHud()
+    {
+        var s = FirstMatchSimulation.NewMatch(); var group = L(2, 3, 4, 5);
+        var ids = AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", group, 2);
+        Equal("2,3,4", string.Join(",", ids), "the HUD sends only the workers of a mixed group");
+        Equal("", AshAndIron.Game.FirstMatchPlacement.GatherGroup(s, ids, 1, out var reason), "WOOD with three workers is one group order"); Equal("", reason, "no reason");
+        var cells = new System.Collections.Generic.HashSet<string>();
+        foreach (var id in ids) { var u = FirstMatchSimulation.Find(s, id); True(u.order == "Gather" && u.resource == 1, "worker " + id + " gathers wood"); cells.Add(u.targetX + "," + u.targetY); }
+        Equal(3, cells.Count, "the workers take distinct cells around the deposit");
+        var t = FirstMatchSimulation.NewMatch(); string tsnap = JsonUtility.ToJson(t);
+        FirstMatchSimulation.IssueGroup(t, 0, new[] { 2, 5 }, "Gather", 0, 0, out var r2); Equal(FirstMatchSimulation.GroupNotWorker, r2, "mixed ids reject whole"); Equal(tsnap, JsonUtility.ToJson(t), "the reject leaves the match unchanged");
+        Equal(0, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(5, 6), 5).Length, "a group with no worker sends nothing");
+        Equal(1, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(), 2).Length, "one worker keeps the single Gather route");
+        var src = RuntimeSource();
+        True(src.Contains("if(order==\"Gather\"&&ids.Length>1)") && src.Contains("FirstMatchPlacement.GatherGroup(state,ids,x,out var greason)") && src.Contains("if(Btn(r0[1],\"WOOD\"))Issue(\"Gather\",1,1,0)"), "GOLD, WOOD and STONE reach IssueGroup(\"Gather\") for two or more workers");
+    }
+
+    private static void VerifyFoundationResumeCancelHud()
+    {
+        var s = FoundationAt(40, out var site);
+        False(AshAndIron.Game.FirstMatchPlacement.CanResume(s, site, 1), "RESUME is hidden while a builder works on the site");
+        True(AshAndIron.Game.FirstMatchPlacement.SiteNotice(s, site, 1).Contains("builder"), "the notice says a builder is on it");
+        Accept(s, 0, 2, "Move", 7, 13, 0); for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s, NoThink);
+        True(AshAndIron.Game.FirstMatchPlacement.CanResume(s, site, 1), "RESUME shows for an abandoned foundation with a worker selected");
+        False(AshAndIron.Game.FirstMatchPlacement.CanResume(s, site, 0), "RESUME needs a selected worker");
+        var notice = AshAndIron.Game.FirstMatchPlacement.SiteNotice(s, site, 1);
+        True(notice.Contains("RESUME") && notice.Contains("%") && AshAndIron.Game.FirstMatchPlacement.SiteNotice(s, site, 0).Contains("Select a Peasant"), "the notices guide the player");
+        Equal(site.id, AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(s, 9.3f, 9.2f).id, "a tap on the foundation selects it");
+        True(AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(s, 20f, 20f) == null && AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(s, 26f, 9f) == null, "a tap on open ground or an enemy cell selects no own building");
+        var tail = Clone(s);
+        Equal("", AshAndIron.Game.FirstMatchPlacement.Resume(s, new[] { 3, 4 }, site, out _), "RESUME sends a worker");
+        True(FirstMatchSimulation.HasBuilder(s, site) && !AshAndIron.Game.FirstMatchPlacement.CanResume(s, site, 2), "it has a builder and RESUME hides");
+        for (int i = 0; i < 400 && site.order != "Ready"; i++) FirstMatchSimulation.Step(s, NoThink);
+        True(site.order == "Ready" && s.bank[1] == 0 && s.bank[2] == 0, "it finishes with no second charge");
+        False(AshAndIron.Game.FirstMatchPlacement.IsFoundation(site), "a finished building is not a foundation: RESUME and CANCEL hide");
+        var foundation = tail.buildings.Find(b => b.kind == "Barracks"); int wood = tail.bank[1], stone = tail.bank[2];
+        Equal("", FirstMatchSimulation.CancelFoundation(tail, 0, foundation.id, out _), "CANCEL on the foundation");
+        Equal(64, tail.bank[1] - wood, "CANCEL refunds 64 wood"); Equal(32, tail.bank[2] - stone, "and 32 stone");
+        True(AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(tail, 9f, 9f) == null, "the foundation is gone");
+        Equal(5, AshAndIron.Game.FirstMatchHud.RowCount, "no new permanent HUD row");
+        foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
+        {
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
+            var row = h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow]; var confirm = AshAndIron.Game.FirstMatchHud.Span(row, 0, 1); var cancel = AshAndIron.Game.FirstMatchHud.Span(row, 2, 3);
+            foreach (var r in new[] { confirm, cancel, row[2], row[3] })
+            {
+                True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "build row control is 48 dp");
+                True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMax <= h.Height - h.InsetB, tag + "build row control inside the safe area");
+            }
+            True(confirm.xMax <= cancel.x && confirm.yMax <= h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].y, tag + "CONFIRM and CANCEL do not overlap and clear the system row");
+            True(confirm.width >= AshAndIron.Game.FirstMatchPlacement.ConfirmLabel.Length * 10f && cancel.width >= AshAndIron.Game.FirstMatchPlacement.CancelLabel.Length * 10f, tag + "CONFIRM and CANCEL do not clip at 14 px");
+            True(row[2].width >= AshAndIron.Game.FirstMatchPlacement.ResumeLabel.Length * 10f && row[3].width >= AshAndIron.Game.FirstMatchPlacement.SiteCancelLabel.Length * 10f, tag + "RESUME and site CANCEL do not clip at 14 px");
+        }
+        var src = RuntimeSource();
+        True(src.Contains("FirstMatchPlacement.CanResume(state,site,SelectedWorkers().Length)&&Btn(r1[2],FirstMatchPlacement.ResumeLabel))ResumeSite(site)") && src.Contains("Btn(r1[3],FirstMatchPlacement.SiteCancelLabel,stopButtonStyle))CancelSite(site)"), "RESUME and CANCEL live in the build row");
+        True(Between(src, "void ResumeSite(", "void CancelSite(").Contains("FirstMatchPlacement.Resume(state,ids,site,out var reason)") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchSimulation.CancelFoundation(state,0,site.id,out var reason)"), "they call IssueGroup Build and CancelFoundation");
     }
 
     private static void True(bool value, string label)

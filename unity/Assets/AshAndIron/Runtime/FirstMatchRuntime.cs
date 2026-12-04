@@ -49,11 +49,13 @@ namespace AshAndIron.Game
         readonly FirstMatchGesture touchGesture=new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels), mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
         int touchPrimary=-1, orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend; // AI-070: presentation-only, never saved
+        readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
+        int siteSel=-1; string ghostReason="", ghostKey=""; Vector2 lastHover;
         string notice = "Select a unit. Drag open land to pan.";
         readonly HudToast toast=new HudToast();
         Camera gameCamera;
         AshAndIronPresentation presentation;
-        GUIStyle modeOnStyle, systemButtonStyle, stopButtonStyle, toastStyle, panelStyle, buttonStyle, titleStyle, noticeStyle, resourceStyle, statusStyle, miniLabelStyle;
+        GUIStyle ghostOkStyle, ghostBadStyle, modeOnStyle, systemButtonStyle, stopButtonStyle, toastStyle, panelStyle, buttonStyle, titleStyle, noticeStyle, resourceStyle, statusStyle, miniLabelStyle;
         Texture2D boxFillTexture, brassTexture, insetTexture, goldIconTexture, woodIconTexture, stoneIconTexture, foodIconTexture, greenTexture, blackTexture, humanDotTexture, orcDotTexture;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -121,7 +123,7 @@ namespace AshAndIron.Game
         {
             ResetPresentationViews();
             state=FirstMatchSimulation.NewMatch();
-            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;
+            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;
         }
 
         void Update()
@@ -162,12 +164,15 @@ namespace AshAndIron.Game
             if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             FirstMatchGroup.Prune(state,selectedGroup);
             if(FirstMatchGroup.IsGroup(selectedGroup)&&Find(selected)==null)selected=selectedGroup[0];
+            if(siteSel>0&&state.buildings.Find(b=>b.id==siteSel&&b.hp>0)==null)siteSel=-1;
+            if(placing.Active)PlacementUpkeep();
             if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);
                 while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
             }
             if(paused)accumulator=0;
+            if(placing.Active)presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);else presentation?.HideGhost();
             RenderUnits();presentation?.UpdateTransient();
         }
 
@@ -182,10 +187,12 @@ namespace AshAndIron.Game
             int x=Mathf.RoundToInt(hit.point.x), y=Mathf.RoundToInt(hit.point.z);
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,true);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
+            if(placing.Active){PlacementTap(x,y);return;}
             MatchUnit nearest=null;float d=1.6f;
             foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
             if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
-            if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0){selected=nearest.id;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else Reject("Select a Footman or worker first.",x,y,true);}
+            if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0){selected=nearest.id;siteSel=-1;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else Reject("Select a Footman or worker first.",x,y,true);}
+            else if(TrySelectSite(hit.point)){}
             else switch(FirstMatchGroup.Route(selectedGroup,selected))
             {
                 case GroundRoute.Group:IssueGroupOrder("Move",x,y);break;
@@ -208,6 +215,14 @@ namespace AshAndIron.Game
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchSelection.OrderIds(state,order,selectedGroup,selected);
             if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroupNotice:"Select a unit first.",x,y,world);return;}
+            if(order=="Gather"&&ids.Length>1)
+            {
+                var gtext=FirstMatchPlacement.GatherGroup(state,ids,x,out var greason);
+                Debug.Log("AI077_GROUP_GATHER reason="+(greason.Length>0?greason:"ok")+" units="+ids.Length+" resource="+x+" tick="+state.tick);
+                if(gtext.Length>0){Reject(gtext,x,y,world);return;}
+                foreach(var gid in ids){var gw=Find(gid);gw.walking=FirstMatchSimulation.WillWalk(state,gw);}
+                notice=ids.Length+" workers assigned. They will gather and deliver.";orderSeq++;telemetry?.Intent("hud",true,"order=GroupGather units="+ids.Length);Save();return;
+            }
             string rejection="";int accepted=0,first=0;
             foreach(var id in ids){var r=FirstMatchSimulation.Issue(state,0,id,order,x,y,target);if(r.Length==0){accepted++;if(first==0)first=id;var w=Find(id);w.walking=FirstMatchSimulation.WillWalk(state,w);}else if(rejection.Length==0)rejection=r;}
             if(accepted==0){Reject(rejection,x,y,world);return;}
@@ -280,9 +295,10 @@ namespace AshAndIron.Game
         // AI-070: DESELECT button and Escape.
         void Deselect()
         {
+            if(placing.Active){CancelPlacement();return;}
             Debug.Log("AI070_SELECT mode=deselect tick="+state.tick);
-            if(!FirstMatchSelection.Has(state,selectedGroup,selected))return;
-            selected=-1;selectedGroup.Clear();notice="Selection cleared.";
+            if(!FirstMatchSelection.Has(state,selectedGroup,selected)&&siteSel<=0)return;
+            selected=-1;selectedGroup.Clear();siteSel=-1;notice="Selection cleared.";
         }
 
         void ToggleSelectMode()
@@ -321,6 +337,101 @@ namespace AshAndIron.Game
             notice=FirstMatchSelection.BoxNotice(next.Count,FirstMatchSelection.Counts(state,next));
         }
 
+        // AI-075 placement. A ghost follows the mouse or the last tap; CONFIRM or a second tap on the ghost builds through
+        // TryBuild; CANCEL, Escape and DESELECT abort at no cost. Only a clean tap (FirstMatchGesture) reaches PlacementTap.
+        int[] SelectedWorkers()=>FirstMatchPlacement.Workers(state,FirstMatchSelection.Current(selectedGroup,selected));
+
+        void BeginPlacement(string kind)
+        {
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
+            if(paused){Reject("Resume before building.",0,0,false);return;}
+            var workers=SelectedWorkers();
+            if(workers.Length==0){var m="Select a Peasant first, then tap "+FirstMatchPlacement.Label(kind)+".";Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return;}
+            var w=Find(workers[0]);int cx=w.x,cy=w.y;var h=Hud();
+            var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
+            if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
+            placing.Begin(kind,cx,cy);siteSel=-1;lastHover=Input.mousePosition;ghostKey="";
+            notice=FirstMatchPlacement.StartNotice(kind);
+            Debug.Log("AI075_PLACE_BEGIN kind="+kind+" x="+cx+" y="+cy+" tick="+state.tick);
+        }
+
+        void PlacementUpkeep()
+        {
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)||SelectedWorkers().Length==0){CancelPlacement();return;}
+            if(Input.touchCount==0)
+            {
+                var m=(Vector2)Input.mousePosition;
+                if(m!=lastHover){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
+            }
+            ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
+            var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
+            if(key!=ghostKey){ghostKey=key;notice=FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason);}
+        }
+
+        void PlacementTap(int x,int y)
+        {
+            if(placing.Tap(x,y)==PlaceTap.Confirm)ConfirmPlacement();
+            else{presentation?.ShowMarker(x,y,MarkerKind.Select);Debug.Log("AI075_PLACE_MOVE x="+x+" y="+y);}
+        }
+
+        void ConfirmPlacement()
+        {
+            if(!placing.Active)return;
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
+            if(paused){Reject("Resume before building.",0,0,false);return;}
+            var workers=SelectedWorkers();if(workers.Length==0){CancelPlacement();return;}
+            int x=placing.X,y=placing.Y,wid=FirstMatchPlacement.PickWorker(state,workers,x,y);string kind=placing.Kind;
+            var text=FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason);
+            Debug.Log("AI075_PLACE kind="+kind+" x="+x+" y="+y+" reason="+(reason.Length>0?reason:"ok")+" worker="+wid+" tick="+state.tick);
+            if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
+            var builder=Find(wid);builder.walking=FirstMatchSimulation.WillWalk(state,builder);
+            placing.Cancel();presentation?.HideGhost();presentation?.ShowMarker(x,y,MarkerKind.Move);
+            notice=FirstMatchPlacement.Label(kind)+" foundation placed. The Peasant is on the way.";
+            orderSeq++;telemetry?.Intent("world",true,"order=Build kind="+kind+" unit="+wid);
+            Save();
+        }
+
+        void CancelPlacement()
+        {
+            if(!placing.Active)return;
+            placing.Cancel();presentation?.HideGhost();notice="Placement canceled. Nothing was spent.";
+            Debug.Log("AI075_PLACE_CANCEL tick="+state.tick);
+        }
+
+        // AI-077: a tap on an own Barracks or Farm selects it. An unfinished one keeps the selected workers so RESUME can use them.
+        bool TrySelectSite(Vector3 point)
+        {
+            var b=FirstMatchPlacement.OwnBuildingAt(state,point.x,point.z);if(b==null)return false;
+            siteSel=b.id;
+            if(FirstMatchPlacement.IsFoundation(b))notice=FirstMatchPlacement.SiteNotice(state,b,SelectedWorkers().Length);
+            else{selected=-1;selectedGroup.Clear();notice=FirstMatchPlacement.Label(b.kind)+" #"+b.id+" selected."+(b.kind=="Barracks"?" TRAIN FOOTMAN uses it.":"");}
+            presentation?.ShowMarker(b.x,b.y,MarkerKind.Select);
+            Debug.Log("AI075_SELECT site="+b.id+" kind="+b.kind+" order="+b.order);
+            return true;
+        }
+
+        void ResumeSite(MatchUnit site)
+        {
+            if(!SelectGate())return;
+            var ids=SelectedWorkers();
+            var text=FirstMatchPlacement.Resume(state,ids,site,out var reason);
+            Debug.Log("AI077_RESUME reason="+(reason.Length>0?reason:"ok")+" site="+site.id+" tick="+state.tick);
+            if(text.Length>0){Reject(text,site.x,site.y,false);return;}
+            foreach(var id in ids){var u=Find(id);if(u!=null&&u.order=="Build"&&u.work==site.id)u.walking=FirstMatchSimulation.WillWalk(state,u);}
+            notice=FirstMatchPlacement.Label(site.kind)+" resumed. A Peasant is on the way. No second charge.";
+            presentation?.ShowMarker(site.x,site.y,MarkerKind.Move);orderSeq++;Save();
+        }
+
+        void CancelSite(MatchUnit site)
+        {
+            if(!SelectGate())return;
+            int wood=state.bank[1],stone=state.bank[2];string label=FirstMatchPlacement.Label(site.kind);
+            var text=FirstMatchSimulation.CancelFoundation(state,0,site.id,out var reason);
+            Debug.Log("AI077_CANCEL reason="+(reason.Length>0?reason:"ok")+" site="+site.id+" tick="+state.tick);
+            if(text.Length>0){Reject(text,site.x,site.y,false);return;}
+            siteSel=-1;notice=label+" foundation canceled. Refunded "+(state.bank[1]-wood)+" wood and "+(state.bank[2]-stone)+" stone.";Save();
+        }
+
         void Tick()
         {
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),text=>notice=text);
@@ -341,7 +452,7 @@ namespace AshAndIron.Game
         bool LoadSave()
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
-            ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;
+            ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;
             state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
             FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
@@ -361,7 +472,7 @@ namespace AshAndIron.Game
         {
             presentation?.UpdateFog(state.humanVisibility);
             var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchSimulation.NextCell(state,u):new Vector2Int(u.x,u.y);int pace=FirstMatchSimulation.Pace(u);float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected||selectedGroup.Contains(u.id),u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2,next,progress,!paused);}
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==selected,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()
@@ -417,35 +528,53 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[3],foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
             GUI.Label(h.Notice,notice,noticeStyle);
             DrawFrame(h.Bottom);
-            DrawSelection(h,Find(selected),selectedGroup);
+            DrawSelection(h,Find(selected)??(siteSel>0?state.buildings.Find(b=>b.id==siteSel):null),selectedGroup);
             DrawMinimap(h);
             var r0=h.Rows[0];
             bool live=state.outcome.Length==0;
             if(live){if(Btn(r0[0],"GOLD"))Issue("Gather",0,1,0);if(Btn(r0[1],"WOOD"))Issue("Gather",1,1,0);if(Btn(r0[2],"STONE"))Issue("Gather",2,1,0);if(Btn(r0[3],"MOVE")){notice="Tap a walkable destination.";}if(Btn(r0[4],"ATTACK")){notice="Tap an enemy unit or the Orc Hall.";}if(Btn(r0[5],"STOP",stopButtonStyle))Issue("Stop",0,0,0);}
             var rs=h.Rows[FirstMatchHud.SelectRow];
-            if(live){int idleCount=FirstMatchSelection.IdleWorkers(state).Length;if(Btn(rs[0],FirstMatchSelection.IdleLabel+" ("+idleCount+")",idleCount>0?null:systemButtonStyle))SelectIdleWorker();if(Btn(rs[1],selectMode?FirstMatchSelection.SelectOnLabel:FirstMatchSelection.SelectLabel,selectMode?modeOnStyle:null))ToggleSelectMode();if(FirstMatchSelection.Has(state,selectedGroup,selected)&&Btn(rs[2],FirstMatchSelection.DeselectLabel))Deselect();}
+            if(live){int idleCount=FirstMatchSelection.IdleWorkers(state).Length;if(Btn(rs[0],FirstMatchSelection.IdleLabel+" ("+idleCount+")",idleCount>0?null:systemButtonStyle))SelectIdleWorker();if(Btn(rs[1],selectMode?FirstMatchSelection.SelectOnLabel:FirstMatchSelection.SelectLabel,selectMode?modeOnStyle:null))ToggleSelectMode();if((FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)&&Btn(rs[2],FirstMatchSelection.DeselectLabel))Deselect();}
             var rg=h.Rows[FirstMatchHud.GroupRow];
             if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel+" ("+FirstMatchGroup.Army(state).Length+")"))SelectArmy();if(Btn(rg[1],FirstMatchSelection.WorkersLabel+" ("+FirstMatchSelection.Workers(state).Length+")"))SelectWorkers();if(Btn(rg[2],FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder("Retreat",0,0);}
             var r1=h.Rows[FirstMatchHud.BuildRow];
-            if(Btn(r1[0],"BARRACKS"))BuildHuman();if(Btn(r1[1],"FARM"))BuildFarm();if(Btn(r1[2],"TRAIN FOOTMAN"))TrainHuman();if(Btn(r1[3],"CANCEL ("+HumanRecruitCount()+")"))CancelLastHumanRecruit();
+            if(placing.Active)
+            {
+                if(Btn(FirstMatchHud.Span(r1,0,1),FirstMatchPlacement.ConfirmLabel,ghostReason.Length==0?modeOnStyle:systemButtonStyle))ConfirmPlacement();
+                if(Btn(FirstMatchHud.Span(r1,2,3),FirstMatchPlacement.CancelLabel,stopButtonStyle))CancelPlacement();
+            }
+            else
+            {
+                if(Btn(r1[0],"BARRACKS"))BeginPlacement("Barracks");if(Btn(r1[1],"FARM"))BeginPlacement("Farm");
+                var site=siteSel>0?state.buildings.Find(b=>b.id==siteSel):null;
+                if(FirstMatchPlacement.IsFoundation(site))
+                {
+                    if(FirstMatchPlacement.CanResume(state,site,SelectedWorkers().Length)&&Btn(r1[2],FirstMatchPlacement.ResumeLabel))ResumeSite(site);
+                    if(Btn(r1[3],FirstMatchPlacement.SiteCancelLabel,stopButtonStyle))CancelSite(site);
+                }
+                else{if(Btn(r1[2],"TRAIN FOOTMAN"))TrainHuman();if(Btn(r1[3],"CANCEL ("+HumanRecruitCount()+")"))CancelLastHumanRecruit();}
+            }
             var r2=h.Rows[FirstMatchHud.SystemRow];
             if(state.outcome.Length>0){if(GUI.Button(FirstMatchHud.SystemRowRect(r2,1),FirstMatchHud.SystemButtons(true,paused)[0],systemButtonStyle))NewMatch();}
             else{
             if(Btn(r2[0],paused?"RESUME":"PAUSE",systemButtonStyle)){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){paused=true;notice="Match ended. Tap NEW to start another match.";}else{paused=!paused;accumulator=0;Save();}}if(Btn(r2[1],"SAVE",systemButtonStyle))Save();if(Btn(r2[2],"NEW",systemButtonStyle)){NewMatch();}
             }
+            if(placing.Active)DrawGhostLabel(h);
             DrawSelectBox(h);
             if(state.outcome.Length>0)GUI.Box(new Rect(20,h.Height*.42f,h.Width-40,100),state.outcome+"  ·  HQ destroyed");
             if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,toast.Text,toastStyle);
             GUI.matrix=Matrix4x4.identity;
         }
         int fontUnits=14;
-        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
+        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
             panelStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.07f,.13f,.14f,.97f)),textColor=new Color(.94f,.78f,.48f)},fontSize=22,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3)};
             buttonStyle=new GUIStyle(GUI.skin.button){normal={background=Solid(new Color(.12f,.21f,.22f,1)),textColor=new Color(.96f,.86f,.68f)},hover={background=Solid(new Color(.19f,.31f,.31f,1)),textColor=Color.white},active={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3),padding=new RectOffset(2,2,0,0)};
+            ghostOkStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.1f,.34f,.16f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};
+            ghostBadStyle=new GUIStyle(ghostOkStyle){normal={background=Solid(new Color(.4f,.09f,.08f,.95f)),textColor=Color.white}};
             modeOnStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white}};
             systemButtonStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.09f,.15f,.16f,1)),textColor=new Color(.72f,.68f,.58f)}};
             stopButtonStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.33f,.14f,.11f,1)),textColor=new Color(1f,.84f,.72f)}};
@@ -458,6 +587,15 @@ namespace AshAndIron.Game
             brassTexture=Solid(new Color(.67f,.43f,.18f));boxFillTexture=Solid(new Color(.95f,.78f,.3f,.22f));insetTexture=Solid(new Color(.055f,.105f,.115f,.98f));
             goldIconTexture=Solid(new Color(.93f,.68f,.18f));woodIconTexture=Solid(new Color(.42f,.27f,.12f));stoneIconTexture=Solid(new Color(.58f,.63f,.60f));foodIconTexture=Solid(new Color(.35f,.57f,.72f));
             greenTexture=Solid(new Color(.25f,.68f,.32f));blackTexture=Solid(Color.black);humanDotTexture=Solid(new Color(.25f,.62f,.9f));orcDotTexture=Solid(new Color(.85f,.25f,.12f));
+        }
+        // AI-075: the verdict next to the ghost, valid or the PlacementNotice, clamped to the land between the bars.
+        void DrawGhostLabel(HudLayout h)
+        {
+            var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));
+            float inner=h.Width-h.InsetL-h.InsetR,tw=Mathf.Min(inner-16,340),th=44;
+            float x=Mathf.Clamp(sp.x/h.Scale-tw*.5f,h.InsetL+8,h.Width-h.InsetR-8-tw);
+            float y=Mathf.Clamp((Screen.height-sp.y)/h.Scale-th-56,h.Top.yMax+4,h.Bottom.y-th-4);
+            GUI.Box(new Rect(x,y,tw,th),FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason),ghostReason.Length==0?ghostOkStyle:ghostBadStyle);
         }
         // AI-070: the live selection box, in HUD layout units (screen pixels are bottom-left, GUI is top-left).
         void DrawSelectBox(HudLayout h)
@@ -482,6 +620,7 @@ namespace AshAndIron.Game
             if(unit==null){GUI.Label(new Rect(rect.x+65,rect.y+8,rect.width-70,42),selectMode?"SELECT ON\nDrag a box or tap units":"NO UNIT SELECTED\nTap a friendly actor",statusStyle);return;}
             var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(portraitRect,portrait,ScaleMode.ScaleToFit,true);
             int max=MaxHp(unit);string detail=unit.order;
+            if(unit.order=="Building")detail="Building "+FirstMatchPlacement.Progress(unit)+"%";else if(unit.kind=="Barracks"&&unit.queued>0)detail="Ready  ·  QUEUE "+unit.queued;
             if(unit.cargo>0)detail+="  ·  CARRY "+unit.cargo;
             if(FirstMatchGroup.IsGroup(group)){GUI.Label(h.SelLine1,FirstMatchSelection.Counts(state,group),statusStyle);GUI.Label(h.SelLine2,FirstMatchGroup.Panel2,statusStyle);}
             else{GUI.Label(h.SelLine1,unit.kind.ToUpperInvariant()+"  HP "+Mathf.Max(0,unit.hp)+" / "+max,statusStyle);
@@ -512,18 +651,16 @@ namespace AshAndIron.Game
             GUI.DrawTexture(dot,unit.team==0?humanDotTexture:orcDotTexture);
         }
         static int MaxHp(MatchUnit unit)
-        {if(unit.kind.Contains("Hall"))return 1500;if(unit.kind=="Footman")return 96;if(unit.kind=="Grunt")return 94;if(unit.kind=="Peasant"||unit.kind=="Peon")return 55;return 110;}
+        {if(unit.kind.Contains("Hall"))return 1500;if(unit.kind=="Footman")return 96;if(unit.kind=="Grunt")return 94;if(unit.kind=="Peasant"||unit.kind=="Peon")return 55;if(unit.kind=="Barracks"||unit.kind=="Farm")return 310;return 110;}
         static Texture2D Solid(Color color){var texture=new Texture2D(1,1);texture.SetPixel(0,0,color);texture.Apply();return texture;}
-        void BuildHuman(){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){notice="Match ended. Tap NEW to start another match.";return;}if(paused){notice="Resume before building.";return;}if(state.bank[1]<90||state.bank[2]<45||state.buildings.Exists(b=>b.team==0&&b.kind=="Barracks")){notice="Need 90 wood, 45 stone and no existing Barracks.";return;}state.bank[1]-=90;state.bank[2]-=45;var b=new MatchUnit{id=state.nextId++,team=0,kind="Barracks",x=9,y=9,hp=110,order="Building"};state.buildings.Add(b);var w=Find(2);if(w!=null){w.order="Build";w.work=b.id;}Save();}
-        void BuildFarm(){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){notice="Match ended. Tap NEW to start another match.";return;}if(paused){notice="Resume before building.";return;}if(state.buildings.Exists(b=>b.team==0&&b.kind=="Farm")){notice="A Farm already exists.";return;}if(state.bank[1]<70||state.bank[2]<20){notice="Farm needs 70 wood and 20 stone.";return;}state.bank[1]-=70;state.bank[2]-=20;var b=new MatchUnit{id=state.nextId++,team=0,kind="Farm",x=9,y=16,hp=110,order="Building"};state.buildings.Add(b);var w=Find(3);if(w!=null){w.order="Build";w.work=b.id;}Save();}
         int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);
-        int HumanRecruitCount(){var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks");return b?.queued??0;}
-        void TrainHuman(){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){notice="Match ended. Tap NEW to start another match.";return;}if(paused){notice="Resume before recruiting.";return;}var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks");if(b==null||state.bank[0]<FirstMatchEconomy.FootmanGoldCost||state.used[0]+state.reserved[0]>=PopulationLimit(0)){notice="Barracks, 75 gold and free population required.";return;}state.bank[0]-=FirstMatchEconomy.FootmanGoldCost;state.reserved[0]++;b.queued++;Save();}
+        int HumanRecruitCount()=>FirstMatchPlacement.CancelBarracks(state,siteSel)?.queued??0;
+        void TrainHuman(){if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){notice="Match ended. Tap NEW to start another match.";return;}if(paused){notice="Resume before recruiting.";return;}var b=FirstMatchPlacement.TrainBarracks(state,siteSel);if(b==null||state.bank[0]<FirstMatchEconomy.FootmanGoldCost||state.used[0]+state.reserved[0]>=PopulationLimit(0)){notice="Barracks, 75 gold and free population required.";return;}state.bank[0]-=FirstMatchEconomy.FootmanGoldCost;state.reserved[0]++;b.queued++;if(state.buildings.FindAll(v=>v.team==0&&v.kind=="Barracks"&&v.order=="Ready").Count>1)notice="Footman queued at Barracks #"+b.id+".";Save();}
         void CancelLastHumanRecruit()
         {
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){notice="Match ended. Tap NEW to start another match.";return;}
             if(paused){notice="Resume before canceling recruitment.";return;}
-            var b=state.buildings.Find(v=>v.team==0&&v.order=="Ready"&&v.kind=="Barracks"&&v.queued>0);
+            var b=FirstMatchPlacement.CancelBarracks(state,siteSel);
             if(b==null){notice="No queued Footman to cancel.";return;}
             if(!FirstMatchRecruitment.TryCancelNewest(ref b.queued,ref b.cooldown,ref state.bank[0],ref state.reserved[0],FirstMatchEconomy.FootmanGoldCost))
             {notice="Recruitment queue could not be reconciled.";return;}
