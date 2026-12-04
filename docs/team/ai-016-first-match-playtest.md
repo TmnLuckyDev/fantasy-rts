@@ -258,3 +258,18 @@ The frozen `4db36f9` browser candidate now has fresh normal-control mouse eviden
 - Baseline per-gesture attribution (no logs on `d264ea7`).
 
 **Exact next action:** Architect to mark P-02/P-03 as "emulated pass, device Pending" for `26400d6`; Coder to add a safe-area inset and a visible reject notice for ray-miss taps; rerun the matrix with `.tmp/ai023-pt-lean2.mjs http://127.0.0.1:<port>/ 412x915 3` on the Pixel 3 emulator or device when attached. Proposed follow-ups: AI-023a safe-area insets, AI-023b ray-miss feedback.
+
+## 2026-12-04 AI-036 replay (partial) on frozen `b101375` (Playtester)
+
+**Layer:** Unity Web desktop (Playwright Chromium, mouse, 420 x 740, DPR 1, Windows 10.0.19045). Build `b101375` on `http://127.0.0.1:4181/` (left running). `Web.wasm.gz` SHA-256 `6ec103e0e8910058b0737f455694dda627735b155d54ca81ec2a0a2e539fcd35` verified from `.tmp/ai036-unity-20261204/unity/Builds/Web/Build/Web.wasm.gz` (matches the Coder's record); server answered HTTP 200. No rebuild.
+
+**Done:**
+- Artifact hash and server check: pass.
+- Loaded the page and read state through `readWebMatch`: tick advances, state readable. The HUD bottom row is now PAUSE / STOP / SAVE / NEW. Button positions for the economy and Barracks/Train rows are unchanged, apart from the SAVE x-position (about 229) and the Barracks row y (about 631). The old driver's SAVE click at (157,688) would now hit STOP.
+- Started the full HQ-victory driver `.tmp/ai036-hq.mjs` (uses `.tmp/ai036-lib.mjs`; includes an Orc milestone sampler). Screenshots were saved for spawn and defend phases only. The run was stopped on the 90% usage rule before it wrote `hq.json`, so no event ticks, milestones or outcome were recorded.
+
+**Unverified (no evidence collected):** HQ victory and the outcome after reload (and the "Tap Resume" note); scenario 1c revised expectation (Move not Attack, free cell adjacent to the HQ, never (30,13), strikes 10 HP per 12 ticks, no hidden-state HUD); ridge crossing without stall; idle auto-strike; STOP button; separate-cell Footman spawn and individual taps (spawn screenshot exists but was not reviewed); Move onto rock/resource rejection feedback; re-recorded Orc milestone ticks (expected up to 20 ticks earlier; Coder's AI-only run says war_barracks_ready=258, first_raid=1601). Frame timing, emulated touch and Pixel 3 remain Pending.
+
+**Evidence:** `unity/Logs/ai036-b101375/shot0.png`, `hq-1-spawn.png`, `hq-2-defend.png`. Drivers: `.tmp/ai036-lib.mjs`, `.tmp/ai036-shot.mjs`, `.tmp/ai036-hq.mjs`.
+
+**Exact next action (Codex):** with `node .tmp/ai036-hq.mjs` (writes `hq.json` only at the end, so run it to completion in the foreground, about 6-10 min), play victory on 4181. Before that, fix the driver's reload step to click SAVE at (229,682) if needed. Then write short scripts for scenario 1c and the quick checks, saving the results under `unity/Logs/ai036-b101375/`, and replace this section with the full "AI-036 replay".
