@@ -28,7 +28,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-022](#ai-022-smooth-unit-movement) | P0 | Remove visible stops between movement steps in Unity | Game Coder | Done | KA-02 Web build, AI-016 verification |
 | [AI-023](#ai-023-unambiguous-touch-orders) | P0 | Make tap, drag and orders unambiguous on touch (ST-01) | Game Coder | In Progress | KA-01 |
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
-| [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Ready | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
+| [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | In Progress | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
 | [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Ready after AI-025 | AI-026, AI-023 releases `FirstMatchRuntime.cs` |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Backlog | KA-02 |
@@ -234,3 +234,7 @@ User decision 2026-12-04: change the Phaser art too. Implement item 2 of [AI-026
 ### AI-035 Hero rule decisions
 
 Decide the three questions from AI-032: War Cry self-only versus ally aura, the Town Hall level requirement in the skirmish ruleset, and whether an empty Arrow Storm is rejected without cost. Record deviations and update the HE-02 brief.
+
+### AI-023 progress
+
+`26400d6` adds a pure gesture classifier (`FirstMatchGesture.cs`), single order and reject acknowledgements with `AI023_ORDER`/`AI023_REJECT` log lines, and 48-unit HUD buttons. Seven new fixture keys and all earlier keys passed in Unity 6000.6.5f1. The isolated WebGL candidate serves on 4179 with WASM SHA-256 `98c97826b1c73dd6844d2553435e9b5f6b8f8f2ab0ed92ee8f4e14ec8e367b8b`. In emulated Pixel 7 touch, five valid taps gave five orders and eleven pan, pinch, extra-finger, cancel, hold and HUD probes gave zero orders. Independent Playtester replay of AI-005 P-02/P-03 is pending; physical touch stays with AI-011. [Report](ai-023-touch-orders.md)
