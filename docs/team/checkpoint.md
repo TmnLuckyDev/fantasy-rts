@@ -21,6 +21,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+- **2026-12-05 · AI-071 Done; AI-072/073/074 dispatched** The parity cards AI-072 to AI-081 are in the backlog. Three Simulation Coders (Sonnet) work in parallel in `.tmp/ai072-…`, `.tmp/ai073-…` and `.tmp/ai074-…`, each with its own fixture block. The second and third to merge rebase and keep every marker key. Exact next action: collect AI-070/048, AI-072, AI-073, AI-074 and the replay.
+
 - **2026-12-05 · Claude resumed with new usage: the parity wave** The user asked to set everything going and to move closer to the old Phaser version's features. Dispatched:
   - **AI-070 and AI-048 (Coder, Sonnet):** the Runtime writer. Deselect, IDLE (n), box select, select by type and panel counts, in `.tmp/ai070-unity-20261205`, port 4187.
   - **AI-071 (Ash & Iron Expert):** the parity audit and cards AI-072 to AI-081.

@@ -74,7 +74,17 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (single-reserve fallback, Grunts-first 3/3 wins) | AI-065, AI-027 |
 | [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (10/12 valid runs, quota checkpoint) | AI-029, AI-068 |
 | [AI-070](#ai-070-selection-parity-with-phaser) | P0 | Selection parity with Phaser: deselect button, drag-box / multi-select on touch, select-by-type groups | Game Coder + Mobile UI Expert | In Progress (with AI-048, port 4187) | AI-029, AI-069 |
-| [AI-071](#ai-071-phaser-parity-audit) | P0 | Phaser→Unity feature parity audit and top-10 parity cards (AI-072..AI-081) | Ash & Iron Expert | In Progress | — |
+| [AI-071](#ai-071-phaser-parity-audit) | P0 | Phaser→Unity feature parity audit and top-10 parity cards (AI-072..AI-081) | Ash & Iron Expert | Done | — |
+| [AI-072](ai-071-phaser-parity-audit.md) | P0 | Attack-move (Simulation) | Game Coder | In Progress | AI-071 |
+| [AI-073](ai-071-phaser-parity-audit.md) | P0 | Free building placement and multiple buildings (Simulation) | Game Coder | In Progress | AI-071 |
+| [AI-074](ai-071-phaser-parity-audit.md) | P0 | Scout and auto-explore (Simulation) | Game Coder | In Progress | AI-071 |
+| [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | Backlog, after AI-070 and AI-073 | AI-071 |
+| [AI-076](ai-071-phaser-parity-audit.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | Backlog | AI-071 |
+| [AI-077](ai-071-phaser-parity-audit.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | Backlog | AI-071 |
+| [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
+| [AI-079](ai-071-phaser-parity-audit.md) | P1 | Repair (Simulation) | Game Coder | Backlog | AI-071 |
+| [AI-080](ai-071-phaser-parity-audit.md) | P2 | Match statistics counters (Simulation, versioned save field) | Game Coder | Backlog | AI-071 |
+| [AI-081](ai-071-phaser-parity-audit.md) | P2 | Pikeman, Archery Range and Archer with ranged strike (Simulation) | Game Coder | Backlog | AI-071 |
 
 ## Next assignments for Claude
 
@@ -887,3 +897,16 @@ The Mobile UI Expert first designs a touch-first version, for example a selectio
 ### AI-071 Phaser parity audit
 
 The user asked on 2026-12-05 to bring Unity closer to the old version's features. The Ash & Iron Expert (Sonnet) maps every player-facing Phaser feature to its Unity status, then proposes ranked cards AI-072 to AI-081. Each card is tagged Runtime or Simulation, so Simulation cards can run in parallel. See the [audit](ai-071-phaser-parity-audit.md).
+
+**AI-071 result** ([audit](ai-071-phaser-parity-audit.md)). Two gaps are essential for the first match:
+- Free building placement with multiple buildings (AI-073, AI-075).
+- Scout and auto-explore (AI-074).
+
+AI-072 to AI-081 are ranked by player impact per effort. Each card has its scenario and fixtures in the audit.
+
+Risks:
+- AI-073, AI-076 and AI-081 can move the Orc milestones, so each must re-run the AI-065 lines.
+- AI-080 and AI-081 need an optional, versioned save field.
+- A change to the tick order goes to the Architect first.
+
+The coordinator runs three Simulation cards in parallel (AI-072, AI-073 and AI-074) to limit machine load and merge churn.
