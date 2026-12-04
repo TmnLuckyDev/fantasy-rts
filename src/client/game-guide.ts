@@ -52,7 +52,7 @@ function unitEntry(race: Race, kind: UnitKind, producers: string[]) {
   if (skill) lines.push(skill.name + ' · ' + skill.description + ' Cooldown ' + skill.cooldown / TICKS_PER_SECOND + 's.')
   else if (isHeroKind(kind)) {
     const ability = heroAbilities[kind]
-    const effect = kind === 'vanguard' ? 'Temporarily increases nearby allies’ attack damage.' :
+    const effect = kind === 'vanguard' ? 'Adds +' + heroAbilities.vanguard.bonus + ' damage to its own attacks for ' + heroAbilities.vanguard.duration / TICKS_PER_SECOND + 's.' :
       'Hits up to ' + heroAbilities.pathfinder.maxTargets + ' nearby enemies.'
     lines.push(ability.name + ' · ' + effect + ' Cooldown ' + ability.cooldown / TICKS_PER_SECOND + 's.', ability.passive)
   }

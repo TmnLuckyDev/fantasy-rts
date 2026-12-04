@@ -582,7 +582,7 @@ function setPracticeStep(step: number) {
     'Select a worker, tap Build, choose Farm and place it on clear ground.',
     'Select All troops, open Groups and create a group from your selection.',
     'Select Practice army and use Replenish to fill its vacant slot.',
-    'Select Hero and use War Cry to boost nearby allies.',
+    'Select Hero and use War Cry to add +8 damage to its own attacks.',
     'Select Workers and tap Board to send them to the transport.',
     'Select the Transport Ship, tap Unload and choose the nearby coastline.'
   ][step])
