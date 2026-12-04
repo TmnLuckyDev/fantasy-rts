@@ -29,3 +29,10 @@ Trees, rocks and the gold mine are drawn in `src/client/art.ts` `propTexture`, n
 
 - Assignment: AI-043. Status: In Progress (buildings and unit follow-up done, props blocked), committed on `ai-004-first-unity-match`, not pushed.
 - Exact next action: coordinator approves the `art.ts`/`battle.ts`/export-script scope, then Game Coder finishes props and re-runs the checks.
+
+## Resume note for Codex (90% rule)
+
+- Status: In Progress. All of `sprites.ts` work is committed (7494d15): building finish, HQ banner and identity, barracks rack, farm strips, Orc Pathfinder bow (done) and Orc chest band (done, Vanguard excluded). Checks green (check, test 160/160, build, races.spec).
+- Uncommitted: none of mine (only untracked `.tmp/`; the sheet script is `.tmp/ai043-sheet.mjs <root> <out> <label>`).
+- Not started: props in `art.ts`/`battle.ts`/export script (needs scope approval, see Blocker).
+- Exact next action: with approval, edit `propTexture` (finishProp outline, forest variant 3, rock variants 3 and 4, bigger mine with gold pile), add `propVariants` to `art.ts` and use it in `battle.ts` and `export-reference-art.mjs`, re-export, re-run checks, regenerate `sheet-after.png`.
