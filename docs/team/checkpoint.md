@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-084 candidate frozen on 4188; sign-off runs dispatched
+
+- **Candidate:** `28956a1` (includes AI-070/048, 072, 073, 074, 076, 077, 079, 080 and 083).
+  - Served on http://127.0.0.1:4188/ from `.tmp/ai084-unity-20261205/unity`, server PID 30484.
+  - wasm.gz SHA-256 `EADB5E31778E37BBA22F55A87632565757CE78D6199F4664D649F97487490FAA`.
+  - 165 keys. `check-web --mobile` passes on the Pixel 7 emulation.
+  - See [the freeze record](ai-069-victory-replay.md#ai-084-candidate-freeze).
+- **Playtester (Sonnet) dispatched for two jobs:**
+  - The AI-070 replay at 420×740 and 412×915, with mouse plus touch emulation.
+  - The 11-run AI-082 plan, using a driver recalibrated to the five-row HUD: `.tmp/ai084-lib.mjs`.
+- **Still running:** AI-075 (Runtime, 4189) and AI-081 (Opus).
+- **Exact next action:** when the playtester hands back, record the gate verdict. If Line A or Line B fails, route it to the RTS Gameplay Expert.
+
 ### 2026-12-05 · AI-083 Done
 
 - AI-083 (Game Coder, Sonnet) is Done at `28956a1`. See the [report](ai-083-passive-raid.md).

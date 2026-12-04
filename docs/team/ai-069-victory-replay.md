@@ -195,3 +195,17 @@ That is 11 runs. Sign-off is complete when rows 1-4 pass. Touch on device (Pixel
 - Decisions: Line A gate is now Victory 3/3, median <= 3400, max <= 3600, max 6 lost (median <= 5), Town Hall >= 1200. The slow win is a driver artefact plus a missing attack-move control, not Orc balance; no Orc retune. AI-076 is accepted as Phaser parity, on the condition that a passive player still loses by tick 4500. 4184/4186 results do not count for sign-off. The two extra 4186 runs are cancelled.
 - Open: passive Defeat after AI-076 (estimate only); touch on device; a rendered Advance control (AI-078).
 - Exact next action: the Coordinator freezes one Runtime Web candidate from HEAD at or after `6537bcc` (SHA, port, wasm hash). The Game Playtester then runs the 11 runs in (d) in table order, sequentially, and appends the results here.
+
+## AI-084 candidate freeze
+
+- Source SHA: `28956a1` (AI-083, on top of `1372009`; the coordinator redirected from `1372009` before the web build started). Detached worktree `.tmp/ai084-unity-20261205`, Unity 6000.6.5f1, Library copied from `.tmp/ai070-merge-20261205`.
+- Fixtures: `FirstMatchFixtureVerifier.RunOpeningEconomy` exit 0, 165 keys green (includes `passive_raid_defeat_by_4500` and `defend_fields_cleared_on_order`). Orc milestones 258 / 1601 / 1954, outcome empty at tick 3000; passive raid Defeat at tick 3742.
+- Web build: `FirstMatchWebBuild.BuildWeb` exit 0, `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=6424067`.
+- SHA-256: `Web.wasm.gz` EADB5E31778E37BBA22F55A87632565757CE78D6199F4664D649F97487490FAA (5111980 B); `Web.data.gz` 28DEF5B48DA3F85683224E60E406F22FDDAFD4570E7B5138D91911283E87B2E4 (1214459 B); `Web.framework.js.gz` 7A9D33A305B4E7A653E4F9AE562692E02394F3B182698FBCE0216A25E92BE6FD; `Web.loader.js` 3501959360FE8E7841D5D6FD98A31CEA032720697DDCED540688E5B714147BF2.
+- Serve: `node scripts/serve-web.mjs 4188` from the worktree `unity/`, background PID 30484.
+- `node scripts/check-web.mjs http://127.0.0.1:4188/ --mobile`: Pixel 7 emulation PASS in 13630 ms.
+- Includes AI-070/048, AI-072, 073, 074, 076, 077, 079, 080, 083.
+
+### Checkpoint 2026-12-04 (AI-084 / Game Coder)
+- Status: Done, candidate frozen on 4188.
+- Next action: game-playtester replay on http://127.0.0.1:4188/.
