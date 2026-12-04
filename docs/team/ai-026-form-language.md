@@ -159,3 +159,20 @@ Method: Art Director visual review of `unity/Logs/ai026/form-sheet-recognition-b
 ### Retest
 
 Re-run `node .tmp/ai026-sheet.mjs` after the change and add a downscaled row at gameplay scale (about 36 x 35 px) plus a grayscale row. Then check the crowded four-unit fight in the running build (AI-020, still unverified). None of these items block the AI-034 landing.
+
+## 13. Gate recheck for AI-037 (commit 489e363), 2026-12-04
+
+Method: Art Director static review of `unity/Logs/ai026/form-sheet-recognition-after-ai034.png` against `form-sheet-recognition-after-ai037.png` (including the new 36x35 colour and grayscale rows) and `docs/team/ai-037-orc-team-colour.md`. No code touched, no running build; gameplay-scale behaviour in a crowded fight remains unverified.
+
+| Criterion | Verdict | Evidence |
+| --- | --- | --- |
+| G1 Orc worker vs Grunt by tool shape | Pass | Worker tool is now a thin, curved, down-forward hooked pick; the silhouette row shows a slim arc with a tail below the grip. The Grunt keeps the flat block head with a vertical notch. At 36 px the two read differently without relying on posture. |
+| Orc team-colour weight vs Human (0.274 / 0.207 / 0.210 / 0.190) | Pass | Pathfinder hood and shoulder band, Vanguard stripe plus hanging cloth, and the tunics read vermilion in the 36 px row, comparable to the cobalt mass on the Human units. Ownership is also carried by shape (G2/G3 unchanged). Pathfinder is now slightly heavier than the Human one; acceptable, do not push further. Worker 0.19 is marginally below the 0.20 target but the tunic patch is large; accepted. The 6x5 px minimum is met by construction on the sheet, not measured in a running build. |
+| Vanguard at 1.70x Grunt area (guide 1.4x) | Accepted as-is | Largest silhouette, fits the cell, hero tier clear. The optional 1.5-1.6x trim is dropped; the slab is no longer a plain rectangle (notched top, vermilion stripe). Condition: hitbox and selection radius come from the sim, not art size. |
+| Crowded fight, running build | Unverified | Not captured. |
+
+Regressions: none seen. Human art unchanged; grayscale row keeps Orc and Human pairs distinct.
+
+Polish blockers: none. Optional: none carried forward from section 12 items 1-3; item 4 (gameplay-scale colour minimum) stays open for the running-build check.
+
+Retest: crowded four-unit fight at 420x740 in the Unity build (AI-020), checking Orc vermilion visibility and the worker-versus-Grunt tool read under overlapping effects.

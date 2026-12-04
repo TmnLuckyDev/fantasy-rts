@@ -41,7 +41,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | Done | AI-032 |
 | [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | Ready after AI-025 | AI-017, AI-035 |
 | [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | Done | AI-034 |
-| [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | In Progress | AI-035 |
+| [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | Done | AI-035 |
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
 
 ## Task details
@@ -299,11 +299,20 @@ Vermilion share at 36×35:
 | Grunt | 0.210 |
 | Worker | 0.190 |
 
-The Vanguard area stays 1.70× the Grunt, because the horns and pauldrons dominate. The Art Director had already passed that with a note. Phaser checks 160/160, build and `races.spec.ts` passed. The sheet is `unity/Logs/ai026/form-sheet-recognition-after-ai037.png`. Art Director sheet recheck dispatched. [Report](ai-037-orc-team-colour.md)
+The Vanguard area stays 1.70× the Grunt, because the horns and pauldrons dominate. The Art Director had already passed that with a note. Phaser checks 160/160, build and `races.spec.ts` passed. The sheet is `unity/Logs/ai026/form-sheet-recognition-after-ai037.png`. Art Director recheck ([AI-026 §13](ai-026-form-language.md)) passed G1 and the Orc colour weight, and accepted the Vanguard at 1.70× as long as hitbox and selection radius come from the simulation. Still open under AI-020: the crowded four-unit fight at 420×740 in a Unity build that uses the new textures. [Report](ai-037-orc-team-colour.md)
 
 ### AI-038 War Cry text fix
 
 Sonnet, low effort. Correct `src/client/main.ts:585`, `src/client/game-guide.ts:55` and `README.md:71-73` so they describe the code: War Cry gives +8 on the Vanguard's own hits for 120 ticks, and the README gives the actual hero costs and stats. The text only changes to match existing behaviour, with no rule change. Run `npm run check`, `npm test` and `npm run build`.
+
+### AI-038 result
+
+`7fdee6d` fixes the text in the practice hint and the unit guide, which is now built from `heroAbilities`, and in the README Heroes section:
+- War Cry is self-only: +8 on the Vanguard's own hits for 120 ticks.
+- A hero costs 460 gold, 80 wood and 480 ticks.
+- Each level gives +26 HP and +4 damage.
+
+`npm run check` and `npm run build` pass. In the main checkout, six `tests/socket.test.ts` cases timed out while Unity work was running there. The same file passes 6/6 on `7fdee6d` in a clean worktree, so the text change is not the cause. Still open: the legacy `{ gold: 225 }` fallback at `src/server/match.ts:1220`. It is rule code, and AI-039 removes it under DV-3. [Report](ai-038-war-cry-text.md)
 
 ### AI-039 Hero recruitment in Unity
 
