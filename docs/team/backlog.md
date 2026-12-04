@@ -30,7 +30,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-024](#ai-024-measurement-budget) | P0 | Record the binding device and measurement budget (GR-04) | Game Architect | Done | GR-01 / AI-019 |
 | [AI-025](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Add measurement instrumentation, release-like build and analysis script | Game Coder | Done (device numbers Pending AI-011) | AI-024, AI-023 hands back `FirstMatchRuntime.cs` |
 | [AI-026](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Define an original, readable form language (AR-01) | Game Art Director | Done | AI-019 |
-| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | Ready after AI-036 | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
+| [AI-033](#ai-033-first-visual-slice) | P0 | Apply the AI-026 meadow value and HUD fixes in one visual slice (AR-02, part 1) | Game Coder | In Progress | AI-026, AI-023; one `FirstMatchRuntime.cs` writer at a time |
 | [AI-027](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Orc AI economy, home guard and first wave (KA-03) | Game Coder | Backlog | KA-02 |
 | [AI-028](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Save a running match and resume it exactly (KA-04) | Game Coder | Backlog | KA-02 |
 | [AI-029](#ai-025-to-ai-032-mapped-plan-cards) | P0 | Move a whole group through the passage (ST-03) | Game Coder | Backlog | AI-023, KA-02 |
@@ -39,7 +39,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-032](#ai-025-to-ai-032-mapped-plan-cards) | P1 | Hero roles and counterplay (HE-01) | RTS Gameplay Expert | Done | AI-021 / GR-03 |
 | [AI-034](#ai-034-distinct-orc-silhouettes) | P0 | Give Orc worker, Vanguard and Pathfinder their own silhouettes in Phaser and re-export | Game Coder | Done | AI-026 |
 | [AI-035](#ai-035-hero-rule-decisions) | P1 | Decide War Cry scope, skirmish hero requirement and empty Arrow Storm rule | Game Architect | Done | AI-032 |
-| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | In Progress | AI-017, AI-035 |
+| [AI-036](#ai-036-ka-02-rule-fixes) | P0 | Fix ridge pathing, Orc strike reach, chase cooldown, invalid move targets, Orc think timing and auto-strike (AI-017 R17-U01..U03, U05, U06, U09) | Game Coder | Done (Coder); replay and review pending | AI-017, AI-035 |
 | [AI-037](#ai-037-orc-team-colour-and-worker-tool) | P1 | Restore Orc vermilion share and give the Orc worker a distinct pick (AI-026 §12) | Game Coder | Done | AI-034 |
 | [AI-038](#ai-038-war-cry-text-fix) | P2 | Make War Cry and hero cost text match the code in Phaser and README | Game Coder | Done | AI-035 |
 | [AI-039](#ai-039-hero-recruitment-in-unity) | P1 | Hero recruitment in Unity with portable HS fixtures (HE-02) | Game Coder | Backlog | KA-05, AI-032, AI-035, AI-036; coordinate with AI-031 |
@@ -327,6 +327,37 @@ Implement items 1 and 3 of [AI-026 section 10](ai-026-form-language.md) in Unity
 ### AI-032 result
 
 Role cards, code-linked hero numbers and three deterministic scenarios HS-1 to HS-3 in [AI-032 hero roles](ai-032-hero-roles.md). Focused Phaser hero tests passed 5/5. Findings: War Cry text promises an ally aura while code only boosts the Vanguard; the reference AI never casts classic hero abilities; an empty Arrow Storm spends its full cooldown. README hero numbers are stale.
+
+### AI-036 result
+
+`b101375` contains the fixes and `70f8f05` records the frozen build. See [the report](ai-036-ka02-rule-fixes.md).
+
+What changed:
+- Units cross the ridge through the passage, one cell per step.
+- Every strike uses one shared AI-009 reach check.
+- The cooldown keeps running during a chase.
+- The Orc AI thinks from tick 0.
+- Units auto-strike when idle and strike in passing while moving.
+- There is a new Stop order and STOP button.
+- An Attack on a target that goes into fog walks to the last seen cell.
+- A Move to rock, a resource cell, outside the map or an HQ is rejected.
+- A Move into a hostile building stops next to it.
+- New Footmen spawn on separate cells.
+- Destroyed buildings are removed.
+- The tick and order validation moved into `Simulation/FirstMatchSimulation.cs`, which the Runtime and all fixtures call through `Step`.
+- The save format is unchanged.
+
+Checks:
+- 22 new fixture keys drive `Step`, and all earlier keys are still green.
+- In the save and restore check at ticks 0, 19, 20 and 21, the restored state equals an uninterrupted run.
+- With the Human side left idle, the Orc milestones are: war barracks at tick 258, first raid at tick 1601, and Defeat at tick 2794.
+
+Build: Web on port 4181, `Web.wasm.gz` SHA-256 `6ec103e0…`.
+
+Still open:
+- The HQ victory replay and the revised AI-016 scenario 1c, both with the Playtester.
+- An Opus review of the refactor and determinism.
+- R17-U07 and U08, which are out of scope.
 
 ### AI-034 Distinct Orc silhouettes
 

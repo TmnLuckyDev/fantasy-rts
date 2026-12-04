@@ -45,6 +45,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **2026-12-04 · AI-040 Done, AI-042 dispatched** The style baseline averages 2.4 out of 5: terrain 2, UI 2, feedback 1. See the [AI-040 baseline](ai-040-wc3-style-baseline.md). AI-042 (unit shading, Sonnet) runs now on `sprites.ts` only. AI-041 and AI-045 wait for Runtime after AI-036 and AI-033. Exact next action: collect AI-036 and AI-042.
 - **2026-12-04 · AI-042 Done, AI-043 dispatched** Units now have painted shading in `4fef8a5`. Team colour is at least 0.22 on every unit, and the Phaser checks are green. AI-043 (buildings and doodads, Sonnet) runs on `sprites.ts`. The Art Director rechecks G1 and G2 on the AI-042 sheet. Exact next action: collect AI-036, AI-043 and the recheck.
 - **2026-12-04 · AI-042 recheck passed** The Art Director passed G1 to G3 and the painted read at 36 px ([AI-026 §14](ai-026-form-language.md)). The Orc Pathfinder bow and chest-band tweaks were added to AI-043, which is the single writer of `sprites.ts`. Exact next action: collect AI-036 and AI-043.
+- **2026-12-04 · AI-036 Coder done, frozen on 4181** `b101375` and `70f8f05` (wasm `6ec103e0…`). Dispatched three assignments:
+  - Playtester (Sonnet): HQ victory and the revised scenario 1c on 4181.
+  - Reviewer (Opus): the determinism and refactor review of `b101375`.
+  - AI-033 (Coder, Sonnet): now the `FirstMatchRuntime.cs` writer, working in `.tmp/ai033-unity-20261204` with port 4182.
+
+  Exact next action: collect these three and AI-043.
 - **2026-12-04 · Resume after the Claude 5-hour limit and backlog review** AI-036 (source in `b101375`; Web build still pending) and AI-043 (with uncommitted `sprites.ts` work) were cut off by the usage limit and have now been resumed with their saved context. Codex's AI-048–AI-063 cards and the new expert profiles are committed in `6e301dc`. Claude profiles `game-ash-and-iron-expert` and `game-mobile-ui-expert` were added to match. CLAUDE.md now sets the 90% rule: start nothing new, and have every agent checkpoint and hand back.
 
   Runtime has one writer at a time, in this order:
