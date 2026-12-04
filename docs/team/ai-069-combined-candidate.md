@@ -10,3 +10,9 @@
 - Serve: `node scripts/serve-web.mjs 4184` from `.tmp/combined-unity-20261204/unity`. `check-web.mjs http://127.0.0.1:4184/ --mobile`: Pixel 7 emulation PASS (14536 ms).
 - Environment: Unity 6000.6.5f1, WebGL, Windows 10. Note: with `Start-Process` the `-projectPath` and `-logFile` arguments must be wrapped in literal quotes because the path contains spaces; otherwise Unity exits 1 with no log.
 - Next: AI-067 on port 4185 (new staging dir), then AI-066.
+
+## Codex takeover
+
+- Status: combined build verified. The Unity source on the branch matches `9e65f15`. The detached staging HEAD `3fd69a5` adds documentation. The staging checkout contains Unity-generated local changes.
+- Checks: `unity/Logs/fx.log` records 100 passing keys and the required Orc milestone ticks 258, 1601, 1905 and 2794. `unity/Logs/web.log` records the successful build. Port 4184 returned HTTP 200 and the raw served gzip SHA-256 matched the report.
+- Exact next action: Game Playtester runs all four AI-065 lines three times each on 4184 before the next Runtime change. Preserve the frozen artifact.

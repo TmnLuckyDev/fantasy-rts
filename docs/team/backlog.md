@@ -72,7 +72,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-066](#ai-066-full-viewport-webgl-template) | P1 | Custom full-viewport WebGL page template so the top bar is not cropped at 420×740 (AI-026 item 6) | Game Coder | Ready after AI-029 phase 2 build | AI-033 |
 | [AI-067](#ai-067-terminal-hud-polish) | P2 | Terminal-state tap messages, hide inert orders row, font px policy, wood-deposit reject test, notice when a group tap selects a unit | Game Coder | Ready after AI-029 cherry-pick | AI-033 replay |
 | [AI-068](#ai-068-orc-home-defense) | P1 | Orc home defense: idle Grunts answer a visible intruder near the Great Hall (AI-065 C1) | Game Coder | Done (rules accepted, `c0c8b52`); replay pending on combined candidate | AI-065, AI-027 |
-| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184, then AI-067 and AI-066 on 4185 | Game Coder | In Progress | AI-029, AI-068 |
+| [AI-069](#ai-069-combined-candidate) | P0 | Combined Runtime candidate (AI-029 phase 2 + AI-068) on 4184 | Game Coder + Game Playtester | In Progress (build frozen, replay pending) | AI-029, AI-068 |
 
 ## Next assignments for Claude
 
@@ -844,12 +844,6 @@ The replay x3 needs a Runtime candidate that also includes AI-029 phase 2, which
 
 ### AI-069 Combined candidate
 
-The user approved the AI-029 cherry-pick on 2026-12-04. The coordinator applied it as `536babd` and `9e65f15`. The marker conflict was resolved by keeping both sides, giving 100 keys. That tree has not been compiled yet.
+The combined `9e65f15` source passed all 100 Unity fixture keys, with Orc milestones at 258, 1601, 1905 and 2794. The WebGL build serves on port 4184. The raw served WASM gzip matched the frozen hash. [Build files, logs and hash](ai-069-combined-candidate.md)
 
-The Coder (Sonnet):
-1. Compiles and runs every fixture.
-2. Freezes the combined candidate on port 4184.
-3. Does AI-067 (terminal HUD and the group-tap fix) on 4185.
-4. Does AI-066 (WebGL template) if usage allows.
-
-After that, the Playtester runs the AI-065 lines three times each.
+**Exact next action** Play all four AI-065 Decision lines three times each on 4184. Follow the documented reserve fallback if the qualifying Line B falls below two wins. Then take AI-067 and AI-066 in sequence, with one Runtime writer.

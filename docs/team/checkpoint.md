@@ -21,6 +21,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+- **2026-12-04 · AI-069 combined build verified, replay dispatched** Branch `ai-004-first-unity-match`, Unity source `9e65f15`. Found the existing frozen build and left staging untouched. The fixture log has 100 keys and the requested Orc ticks 258, 1601, 1905 and 2794. WebGL build succeeded and port 4184 served the recorded WASM SHA-256 `7B586EF78E1060EF2CE78AA4F9072DF009B8F16F80BDC2618D8573AD78DF4BAC`. Files: [AI-069 build report](ai-069-combined-candidate.md), backlog and this index. Exact next action: collect the Playtester's four AI-065 lines at three valid runs each before starting Runtime changes.
+
 - **Backlog extension for Claude** AI-056–AI-063 are queued for base/front controls, hero combat and touch, a second map, army counterplay, rematches and physical-phone stress tests. Existing plan cards are mapped where they apply. Follow the dependencies in the backlog. At 91% primary Codex usage no agents or implementation assignments were started.
 
 - **Backlog planning for Claude** The user requested planning only. AI-048–AI-055 now cover touch shortcuts, queue information, first-match usability, opening choices, melee readability, sound and replay interest. The Ash & Iron and Mobile UI profiles contributed the first two cards. The Art Director launch failed because the account did not support its pinned model. The existing AI-026 and AI-040 reviews supplied the visual targets. All eight remain Backlog. At 90% primary usage both planning agents had ended. Exact next action for Claude is to check the current assignment handoffs before picking the first card with satisfied dependencies in the new backlog section.
