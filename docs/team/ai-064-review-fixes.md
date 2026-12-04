@@ -52,3 +52,10 @@ Mutation evidence (fix removed, fixture run, then restored): `Logs/ai064-mutatio
 - Files: `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs`, `FirstMatchCombat.cs`, `unity/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.cs`, this report.
 - Checks: `FirstMatchFixtureVerifier.RunOpeningEconomy` in the staging worktree, exit 0, full marker with every earlier key plus the 12 AI-064 keys, `AI036_ORC_MILESTONES war_barracks_ready=258 first_raid=1601 end_tick=2794 outcome=Defeat` (unchanged), `Exiting batchmode successfully now!`. Log `.tmp/ai064-unity-20261204/unity/Logs/ai064-fixtures.log`. Only harmless obsolete `BuildTargetGroup` warnings.
 - Next action: commit on `ai-004-first-unity-match`, re-run the fixtures on the committed SHA and hand the marker log to the Reviewer.
+
+## Checkpoint 2 — 2026-12-04, committed and re-verified
+
+- Status: Done for the Coder, pending the Reviewer's confirmation. Source commit `4d80f83` on `ai-004-first-unity-match` (cherry-picked from staging commit `cb54b34`, base `85847d2`). Not pushed.
+- Fixtures on `4d80f83` (staging worktree checked out at that SHA, no source changes): `FirstMatchFixtureVerifier.RunOpeningEconomy`, exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with 64 keys (all 52 earlier keys plus 12 AI-064 keys), `AI036_ORC_MILESTONES war_barracks_ready=258 first_raid=1601 end_tick=2794 outcome=Defeat`, `Exiting batchmode successfully now!`, no `Fixture failed`, no `error CS`. Log: `.tmp/ai064-unity-20261204/unity/Logs/ai064-fixtures-4d80f83.log`.
+- No Web build (AI-033 builds on top). The runtime still has its own `PopulationLimit`; replacing it with `FirstMatchSimulation.PopulationLimit` is a Runtime follow-up for AI-033.
+- Next action: the Game Reviewer checks the log above and the A36-02 deviation, then gives KA-02 rules sign-off; AI-033 rebases onto `4d80f83` and keeps both fixture blocks.
