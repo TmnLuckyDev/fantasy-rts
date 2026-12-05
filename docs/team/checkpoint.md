@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-090 follow-up landed
+
+- AI-090 follow-up (Sonnet) landed as `b68d8de` and `b605442`.
+  - A blocked Defend in `Walk` now calls `ClearDefend` and sets `work=0`.
+  - New fixtures: `defend_blocked_clears_fields` and `orc_defenders_lethal_hit_unseen` (D-090-02).
+  - One mutation was caught.
+- The suite now has 209 keys. The milestones are byte-identical to the AI-097 baseline:
+  - 52/48/72/81/260/450/1601/1954
+  - passive Defeat at 3742
+- Finding: through `Step`, a Defend unit never reaches the blocked branch, so the clear is defensive only.
+- A delta review has been dispatched (resumed reviewer).
+- After that review, AI-090 is fully ready for the AI-096 candidate.
+
 ### 2026-12-05 · AI-102/AI-105 Architect decisions Done
 
 - The Game Architect (Opus) recorded the decisions in [ai-102-save-slots-settings-decisions.md](ai-102-save-slots-settings-decisions.md).
