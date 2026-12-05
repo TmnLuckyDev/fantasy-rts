@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-089 combat FX Done in staging; AI-097 landed
+
+- AI-089 (Game Coder, Sonnet) is done in staging: commits `5c5b097` and `bed87f1`, served on 4190 with wasm `e03a4790…`. See [the report](ai-089-combat-animations.md).
+  - Matches Phaser's numbers: hit flash and spark burst (230 ms); death ghost that rotates to 1.4 rad over 180 ms, then fades over 950 ms; no Human or Orc corpse; building fire below 50% HP plus ash on destruction; arrow flight with flash on arrival.
+  - Labelled as improvements beyond Phaser: a strike lunge and HP bars.
+  - `ObserveCombat` reads the state once per tick. It allocates 0 bytes and leaves the sim JSON unchanged.
+  - It adds 1 hook line in `FirstMatchRuntime.Tick`.
+  - The coder was asked to rebase onto HEAD and cherry-pick it in.
+  - Stutter hint for AI-100 and AI-111: the blade sprite swap steps at the tick rate, and views only move while `advanceMotion` is true.
+- AI-097 landed as `a1c55e4`. Gather work ticks are now 28/24/32, as in Phaser and AI-009, with fixtures for both group and single gather. Its report is pending.
+- Next: a playtester replays the FX on 4190 (`?d20=1`, or a normal match) to check readability. The Art Director checks team colour under the flashes.
+
 ### 2026-12-05 · AI-101 parity matrix Done; AI-102/105 decision dispatched
 
 - **Parity matrix ([parity-matrix.md](parity-matrix.md), Ash & Iron Expert, Sonnet).** 200 rows: 47 Verificeret, 36 Delvis, 108 Mangler, 9 Afventer test.
