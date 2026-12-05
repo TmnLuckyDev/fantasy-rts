@@ -21,6 +21,32 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-102/AI-105 Architect decisions Done
+
+- The Game Architect (Opus) recorded the decisions in [ai-102-save-slots-settings-decisions.md](ai-102-save-slots-settings-decisions.md).
+- **AI-102 (save slots and exits):**
+  - One solo slot plus a backup, using the existing keys. Saved-at is kept in a sidecar. Practice never writes a save.
+  - A finished match reopens read-only. BACK TO MENU and PLAY AGAIN clear the slot.
+  - Two exits: SAVE & QUIT keeps the save, END MATCH deletes it after a confirm. Solo has no Surrender.
+  - Moving the app to the background saves and keeps the match running. A cold start shows the menu with RESUME.
+  - The Resume card (race vs race, map, play time, saved-at) gets its data from `SaveSummary.Of`.
+  - Saving only happens while a match is live (live-flag guard).
+- **AI-105 (match settings):**
+  - An optional versioned `settings` block.
+  - Supported now: Classic, first-land, fixed starts, pop cap and start resources. Everything else is greyed out as "LATER".
+  - The entry point becomes `NewMatch(setup, settings)`. Defaults are byte-identical to the current behaviour.
+  - Steppers replace text fields.
+- **Cards and order:**
+  - AI-102a (Sonnet) starts after the AI-092 merge.
+  - AI-102b (Opus) starts after AI-087 and AI-102a.
+  - AI-104 follows AI-102b.
+  - AI-105 starts after AI-093 step 2.
+  - AI-106 follows AI-105 and AI-104.
+  - AI-103 needs AI-092 accepted and AI-102b in place.
+- **Three AI-092 staging issues** go to AI-102a and AI-104. The AI-092 coder was told not to rework them: the Resume info line, `TryLoad` in the save check, and Esc handled twice.
+- **Deviations:** D-102-01..05 and D-105-01..03 are listed in the report.
+- **Still open:** whether the match should stay paused when returning from the background on mobile. The decision chose to keep running, as in Phaser.
+
 ### 2026-12-05 · AI-089 landed; Art review and AI-095 dispatched
 
 - AI-089 landed as `860d893` and `0e814ef`. All 207 keys pass. The replay build on 4190 is source `5c5b097`, built before AI-090 and AI-097 merged.
