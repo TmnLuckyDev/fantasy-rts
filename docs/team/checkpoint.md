@@ -21,6 +21,22 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-097 Done: gather rate correct, work ticks fixed
+
+- AI-097 (Game Coder, Sonnet) is Done at `a1c55e4` and `84c4ed0`; see the [report](ai-097-gather-rate.md).
+- Group gather is not inflated: it runs 0–5% slower than single gather.
+- The AI-075 totals were real. The deposits sit 3–4 cells from the Hall, so one worker gathers about 650 wood per minute.
+- Real bug, now fixed: every resource used 30 work ticks. They now use 28/24/32, as in Phaser `economy.ts:9-13` and AI-009.
+- Milestone baseline changes (intended, because the Orc economy shares `GatherTick`):
+  - first_gold 54 → 52
+  - first_wood 54 → 48
+  - first_stone 70 → 72
+  - war_barracks_ready 258 → 260
+- These milestones are unchanged: barracks_paid 81, reinforcements 450, first_raid 1601, hq_attacked 1954.
+- The AI-080 stat pins were updated to match the new economy. The suite now has 203 keys.
+- Not ported: Phaser's limit of 5 workers per gold or stone deposit. It never binds with 3 workers, so it is noted for the AI-105 settings (worker caps).
+- The victory lines must be re-run on AI-096 C-RACE, which already covers AI-090 and AI-097.
+
 ### 2026-12-05 · AI-089 combat FX Done in staging; AI-097 landed
 
 - AI-089 (Game Coder, Sonnet) is done in staging: commits `5c5b097` and `bed87f1`, served on 4190 with wasm `e03a4790…`. See [the report](ai-089-combat-animations.md).
