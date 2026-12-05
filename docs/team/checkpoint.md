@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-090 review Done
+
+- AI-090 was reviewed by a Game Reviewer on Sonnet; see [the review](ai-090-orc-call-defenders.md#ai-090-review). No Blocker or High findings, and the coder's own interpretation of the card is accepted.
+- **F-090-01 (Medium):** when a lethal hit kills the only Orc that can see the attacker, no defenders are called. The Human side and Phaser do respond in that case.
+- **F-090-02 (Low):** when a blocked Defend falls back to Idle, it leaves stale values in `work`, `cargo` and `queued`.
+- The AI-086 Architect (Opus) has been resumed to rule on F-090-01, F-090-02 and the Guard reading. These rulings are needed before the AI-096 re-run.
+
 ### 2026-12-05 · AI-090 merged; review dispatched
 
 - AI-090 (Game Coder, Sonnet) landed as `9190385` and `58c225f`. See [the report](ai-090-orc-call-defenders.md).

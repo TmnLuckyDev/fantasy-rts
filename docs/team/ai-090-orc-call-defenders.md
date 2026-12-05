@@ -22,3 +22,42 @@ Archer harass pin: Barracks ends at 530 HP (2 arrows land on it; the Archer then
 - Mutation A (hook back to `a.team == 1 && b.team == 0`): caught by `Grunt #61 within 8 cells defends; expected=Defend; actual=Idle` (idle_engage).
 - Mutation B (`TeamSees` reads `humanVisibility` for team 1): caught by `Human fog over the attacker does not change the Orc response` (fog_no_leak).
 - Open: D-090-01 awaits the AI-021 feel ruling; the victory lines must be re-run on the bundled candidate (re-run rule in the AI-086 file).
+
+## AI-090 Review
+
+Reviewer: Game Reviewer, 2026-12-05. Scope: 9190385 (code) and 58c225f (docs). Read-only review by code and Phaser reading plus the fixture source. No Unity run, no new tests. `git diff --check` is clean. The Coder's log marker (200 keys, exit 0) is taken from the report, not re-run.
+
+### Verdict
+No Blocker or High. The change matches the card. Two Medium-Low items and two notes are recorded below.
+
+### Card conformance (read)
+- Hook: `Strike` now calls `CallDefenders` on `a.team != b.team` (FirstMatchSimulation.cs:709). Matches card rule 1. It also fires for building victims of both teams, as the card intends.
+- `TeamSees` (l.741) is the only visibility source in `CallDefenders` (l.723) and `DefenseTarget` (l.748). Team 1 calls `FirstMatchVisibility.Sees(1, ...)`, a pure function of live Orc units and buildings. `humanVisibility` is read only on the team 0 branch. Verified by grep: no other `humanVisibility` read in the defend path.
+- Responders: the filter `u.team != victim.team || ... || (u.team == 1 && u.kind != "Grunt") || order not Idle/Defend` excludes Guard, Raid, Attack and Peons on the Orc side. Human responders match the old filter, because the victim's team is 0 only when the attacker is Orc, which is the old call.
+- Radius 8 (+1 for a non-combat, non-worker victim), leash 11, timer 80 and "switch only to a strictly closer attacker" are untouched. The diff only changes the visibility call and the team and kind filter.
+- `HomeDefense` is untouched. It reads only `Attack` Grunts and Idle reserves, so a Defend Grunt is invisible to it. The raid pick and the Guard re-pick use Idle only. Each can be delayed by at most 80 ticks plus one think, as predicted.
+
+### Interpretation: "Guard excluded"
+Accepted. The card's reason for excluding Guard is that a Defend ending in Idle would make `ThinkOrcs` re-pick it and drain the reserve. That reason applies to the Guard switching its own order. It does not apply to bystanders answering a hit on the Guard. Phaser's `callDefenders(victim, attacker)` is called for every victim, and bystanders respond whoever the victim is, so this reading is closer to Phaser than "a Guard victim calls nobody". Fixture lines 3782-3789 pin it. The wording "excluded as a victim" in the card is ambiguous. Recommend the Architect confirm it in one line when D-090-01 goes to AI-021, since a lone Guard (the AI-021 test scenario) sees no change either way.
+
+### Findings
+**F-090-01 (Medium, design/parity, not observed in a run).** `TeamSees` for Orc uses live sight, and `Strike` calls `CallDefenders` after `ApplyHit` has set the victim's `hp` to 0 or less. `Sees` skips dead entities (`InRadius`: `e.hp <= 0`). If a killing blow lands on an Orc unit whose sight is the only Orc sight over the attacker, the Orc side sees nothing and no one responds. The Human side reads the persisted fog from the last tick, which still includes the dead victim's sight, so it does answer a kill. Phaser calls `callDefenders` after the damage, but its `canSee` uses faction fog that still includes the victim. Typical case: a lone Grunt far from the others killed by a Footman. Bystanders at 6-8 cells have sight radius 5 and do not see the attacker. Effect: the Orc side answers less after kills than the Human side. Fixtures cover only non-lethal hits. Proposed follow-up: an evidence fixture (a lethal hit on an Idle Grunt with a bystander at 7 cells). The Architect then rules between accepting this as a recorded deviation and having the check use the victim as an extra viewer, for example `Sees(team, target, victim, ...)`. That changes only `TeamSees`'s caller and is Orc-only. It is not a blocker, because a Human win line that kills Grunts one at a time is the case the AI-021 re-run covers.
+
+**F-090-02 (Low, pre-existing, now reachable by Grunts).** `Walk` ends a blocked `Defend` with `order = "Idle"` and does not clear `work`, `cargo` and `queued` (l.533; only `DefendTick` and `ClearDefend` clear them). Human units already had this. Orc Grunts now reach it too, so an Idle Grunt can carry a stale anchor and expiry. Behaviour is unaffected (the next Defend overwrites all three, and `Attack`, `Raid` and `Guard` do not read them). But the card says "No unit carries leftover `cargo` or `queued` in `Attack`", and the fixtures check this only on the unblocked path. A stale pair on a Grunt that later gets HomeDefense `Attack` would break that assertion, and it also enters the save and the `OrcFields` comparison. Proposed follow-up: clear the three fields at l.533 for Defend, or tolerate this and relax the card line. This is a Simulation change with a possible hash effect on Human fixtures, so route it to the Architect.
+
+**F-090-03 (Low, evidence gap).** The accepted acceptance lines (`AI027_ORC_MILESTONES`, `AI083_PASSIVE`) and the 200-key marker are Coder-reported on a worktree, not re-run by me. I do not expect a difference. No Phaser or Web build was involved.
+
+### Determinism and save
+- Iteration is `foreach s.units` in list order (insertion, ids ascending), as before. `TeamSees(1)` is O(units + buildings) per candidate and has no state, so the result does not depend on order.
+- `work`, `cargo` and `queued` for Grunts: before this change no Orc Grunt code read or wrote `cargo` or `queued`. `work` is used by `Attack` and `Raid` only, and it is rewritten on every entry to those orders because `HomeDefense`, the wave pick and the Guard pick choose Idle Grunts. So reuse is safe, apart from the stale-field case in F-090-02. The `Attack` responder check in `HomeDefense` reads `work` only for `Attack` units.
+- Saves: no schema change. Old saves cannot hold an Orc Defend, and Human Defend is unchanged, so they load as before. `orc_defenders_save_restore` covers restore at +0/+1/+40/+80 (fixture read, not run).
+
+### Mutation spot-check
+Mutation B (`TeamSees` team 1 reading `humanVisibility`): confirmed by reading that `VerifyOrcDefendersFogNoLeak` sets a hidden cell (value 1) over the attacker for one arena and compares `OrcFields` of all Orc units against an unmodified run and an all-visible run. The Footman can still strike only if the arena's baseline fog shows the cell, so the mutation would give Defend in run `a` and none in run `b`, and the assertion would fail. The Coder's claim is credible. Mutation A is likewise caught, because the first fixture needs a Human attacker to trigger Orc defenders.
+
+## Checkpoint (2026-12-05) / Game Reviewer
+- Assignment: AI-090 review. Status: Done.
+- Reviewed: 9190385, 58c225f; FirstMatchSimulation.cs, FirstMatchVisibility.cs, FirstMatchFixtureVerifier.cs (AI-090 block), Phaser `callDefenders`.
+- Findings: F-090-01 Medium, F-090-02 Low, F-090-03 Low (evidence). No Blocker or High.
+- Not run: Unity, `npm`.
+- Next action: the Architect decides F-090-01 (accept as a deviation or add the victim as viewer) and F-090-02, and confirms the Guard reading before the AI-021 re-run. The bundled candidate may proceed to the AI-082 11-run plan once these are recorded.
