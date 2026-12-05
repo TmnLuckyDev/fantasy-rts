@@ -161,3 +161,48 @@ The F-081-05 harass scenario and kiting paces were not run. No Phaser side-by-si
   - `legacy_cancel_no_stale_pikeman`: legacy cancel then legacy recruit gives two Footmen; an empty queue keeps no bits; `Train` masks without a step; stray save bits beyond `queued` are dropped.
 - Check: worktree rebased onto `ba54e5b`. `RunOpeningEconomy` exit 0 (`Logs/f1.log`), 180 keys (176 plus 4), no `Fixture failed`, no `error CS`. `AI027_ORC_MILESTONES ... war_barracks_ready=258 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` is unchanged. `AI083_PASSIVE end_tick=3742 outcome=Defeat` is unchanged. Neither the scripted Orc line nor the passive raid has a Pikeman, an Archer or a Range, so the radius fix cannot move them.
 - Next action: the Game Reviewer re-reviews the delta (`FirstMatchCombat.Radius`, `FirstMatchTroops.MaskQueue` and its three call sites, and the 4 fixtures). AI-085 then wires the Runtime hooks.
+
+### AI-081 Delta re-review
+
+Reviewer: Game Reviewer (Opus), 2026-12-05. Scope: `c89d4ff..264b214`, limited to the code and fixture changes in `FirstMatchCombat.cs`, `FirstMatchSimulation.cs`, `FirstMatchTroops.cs` and `FirstMatchFixtureVerifier.cs`. `git diff --check` is clean.
+
+**Verdict: ready for the AI-085 hooks.** F-081-01 and F-081-06 are closed. F-081-02 is closed for the Simulation `Train` path, with one Low residual (R-1 below) that AI-085 hook 2 closes. F-081-03 and F-081-05 stay with the Architect (AI-086), as agreed.
+
+- **F-081-01, closed.**
+  - `Radius` now returns Range 24, Pikeman 10 and Archer 9, which matches `units.ts:27,38,39` and AI-009. `Separation` reads the same function.
+  - Probe on `264b214` (`Logs/rv2-probe.log`):
+    - `AI081R_REACH`: Grunt to Pikeman, Grunt to Archer and Grunt to Range at (1,0) are all `True`. Footman to Range at (1,1), Archer to Range at (4,2) and Pikeman to Range at (1,1) are all `True`. The radii read 10, 9 and 24.
+    - `AI081R_DUEL`: a Grunt kills a stopped Pikeman in 11 strikes and a stopped Archer in 5. The Footman control is unchanged at 8.
+    - `AI081R_RAID`: the raider now kills an Archer that stands 2 cells away. The Archer lands 4 shots and the Grunt survives, which is plausible for an Archer caught in melee.
+  - The reach table in the new fixture matches my own arithmetic: Footman to Range 48^2 gives d^2 <= 2; Pikeman to Range 58^2 gives 3; Archer to Range 151^2 gives 22; Archer to Pikeman 137^2 gives 18.
+- **F-081-06, closed.** The raider fixture now has to deal 14-HP hits. `grunt_kills_archer_and_pikeman` covers contact between Orcs and the new units with the exact strike ticks. The full replay still ends before the raid, and that is acceptable now that the duel fixtures exist.
+- **F-081-02, closed for `Train` and `Step`.**
+  - `MaskQueue` keeps only the bits below `queued`, clamped to 30 bits, and treats `queued < 0` as 0. It is called for every building before production in each `Step`, in `Train` before a slot is written, and in `CancelNewest` after an accepted cancel. A rejected cancel still changes nothing.
+  - The new fixture `legacy_cancel_no_stale_pikeman` covers four cases: a step between a legacy cancel and a legacy recruit, an emptied queue, `Train` called without a step, and stray save bits.
+  - Old saves are unaffected: a save without bits is still an all-Footman queue (`ai081_old_save_loads` green).
+- **R-1, Low (observed, latent; for AI-085):** a legacy cancel followed by a legacy `queued++` recruit *within the same tick*, with no `Step` between, still produces a Pikeman for 75 gold.
+  - Evidence: the probe `AI081R_LEGACY` on `264b214` shows `resource=2 slot1_after_legacy_footman=Pikeman`.
+  - Checkpoint 3 says the stale bit cannot survive "also within one frame, because `Train` masks too". That is true only for `Train`, not for the legacy `TrainHuman` `queued++` path.
+  - In play this needs two HUD taps inside one 50 ms tick while unpaused, because both buttons reject while paused. `TrainHuman` then calls `Save()`, so the bit would persist.
+  - The legacy cancel also still refunds 75 for a Pikeman (a 30-gold loss).
+  - Both close when AI-085 replaces `CancelLastHumanRecruit` and `TrainHuman` with `CancelNewest` and `Train` (hooks 1 and 2 together). No Simulation change is needed.
+  - AI-085 acceptance should state that no Runtime path writes `queued` directly.
+- **Regression check:** `AI027_ORC_MILESTONES ... war_barracks_ready=258 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` is unchanged, and `AI083_PASSIVE end_tick=3742 outcome=Defeat` is green.
+
+#### Verified (delta)
+
+- Scratch tree `.tmp/ai081r-unity-20261205` moved to `264b214`, with the probe re-applied uncommitted. Unity 6000.6.5f1 batch run of `RunOpeningEconomy`, started with `Start-Process -PassThru` and `.WaitForExit()`, with quoted paths.
+  - `rv2-probe.log`: exit 0, full marker with **180 keys**, no `Fixture failed`, no `error CS`.
+  - Mutation M3, the Pikeman radius reverted to 8 (`rv2-m3.log`): exit 1, `Fixture failed: Pikeman radius 10; expected=10; actual=8`. **Caught.**
+  - Mutation M4, the `MaskQueue` call dropped from `Step` (`rv2-m4.log`): exit 1, `Fixture failed: the step clears the stale bit; expected=0; actual=2`. **Caught.**
+- Both mutations were reverted. The scratch tree keeps only the staged probe in the verifier and a Unity-touched `ProjectAuditorSettings.asset`. Nothing was committed.
+
+#### Not verified
+
+The F-081-05 harass scenario. Ranged parity against Phaser (no comparator exists). Pixel 3 performance. The Runtime hooks and the Playtester scenario (AI-085 and later).
+
+#### Checkpoint (Reviewer, delta), 2026-12-05
+
+- Status: Delta re-review done. Verdict: ready for the AI-085 hooks.
+- Changed files: this section only.
+- Next action: AI-085 applies hooks 1-4 together. Its acceptance must remove every direct `queued` write in Runtime (closes R-1). After that, the Playtester runs the Barracks + Range scenario against the 1601 raid.

@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-081 re-review passed; AI-090 dispatched in staging
+
+- AI-081 delta re-review (Opus): ready for the hooks. See [the re-review](ai-081-pikeman-archer.md).
+  - F-081-01, F-081-02 and F-081-06 are closed, with 2 mutations caught.
+  - R-1 (Low): the legacy Runtime cancel followed by `queued++` within one tick can still produce a Pikeman. AI-085 closes it by routing through `Train` and `CancelNewest`. The acceptance check is that no Runtime code writes `queued`.
+- AI-090 (symmetric CallDefenders, Sonnet) is dispatched in `.tmp/ai090-unity-20261205`. It stays in staging and is not cherry-picked until the AI-084 verdict.
+- AI-085 is folded into the AI-087 Runtime card.
+
 ### 2026-12-05 · AI-088 Done; AI-092 and AI-093A dispatched
 
 - The AI-088 spec is in [ai-088-match-setup-race-animations.md](ai-088-match-setup-race-animations.md) (Ash & Iron Expert, Sonnet).
