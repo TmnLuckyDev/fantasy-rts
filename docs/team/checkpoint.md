@@ -21,6 +21,25 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-087 brief Done; AI-099 dispatched
+
+- **AI-087** is done: the Mobile UI Expert (Sonnet) brief is in [ai-087-contextual-command-card.md](ai-087-contextual-command-card.md).
+  - The bottom block goes from 47% to about 25% of the screen at 420×740. The land strip grows from 288 px to 450 px.
+  - New layout:
+    - A fixed strip with IDLE, the selection panel with an X to deselect, and the minimap.
+    - A constant two-row, four-slot contextual card.
+    - Mixed groups use a tab switch.
+    - The SELECT toggle stays.
+    - A MENU button replaces the system row.
+  - The brief lists 18 fixture keys and 19 Playwright steps.
+  - It found three gaps:
+    - MOVE and ATTACK are inert today. They need an "armed" one-shot command contract, which should be built or reviewed on Opus.
+    - There is no Simulation call for TRAIN PEASANT.
+    - HOLD is dropped, because Stop already holds and strikes.
+  - AI-078 and AI-085 are folded into the AI-087 Runtime card, so the five-row layout is not rebuilt.
+- **AI-099** is dispatched: TRAIN PEASANT at the Town Hall (Simulation, Sonnet), in `.tmp/ai099-unity-20261205`. IDs AI-092 to AI-098 are reserved for the AI-088 proposals.
+- **Next action:** when AI-075 hands back, dispatch the AI-087 coder on Opus as the Runtime writer.
+
 ### 2026-12-05 · AI-086 Done
 
 - The Game Architect (Opus) recorded both decisions in [the AI-086 decision log](ai-086-ranged-and-orc-defense-decisions.md).

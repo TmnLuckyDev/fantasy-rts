@@ -1,0 +1,286 @@
+# AI-087 Contextual command card (design brief)
+
+Owner of this brief: Mobile UI Expert (Sonnet). Implementer: Game Coder, `Runtime/` only, after AI-075 releases `FirstMatchRuntime.cs`. No Unity file was edited. Branch `ai-004-first-unity-match`.
+
+Evidence layer: **code and document reading only.** No build was run, no emulation, no device. Every number below is a layout calculation from `FirstMatchHud.Compute` (layout units, `scale = min(w/420, h/740)`), to be proven by the fixtures and the Playwright list at the end. Not read for this brief: AI-005 mobile criteria and the AI-024 latency budget in full. Feedback timing is therefore specified as "same frame as the tap" and left unmeasured. `docs/team/ai-075-placement-ui.md` does not exist yet; the BUILD hand-off to AI-075 is a contract, not a reading.
+
+## 1. Problem and measurements
+
+Today (`FirstMatchHud.cs`) the bottom block is `76 + 5 x 48 + 4 x 4 + 16 = 348` layout units, 47% of 740. Five fixed rows are always drawn whatever is selected: orders (GOLD WOOD STONE MOVE ATTACK STOP), select (IDLE, SELECT, DESELECT), group (SELECT ARMY, WORKERS, RETREAT), build (BARRACKS, FARM, TRAIN FOOTMAN, CANCEL), system (PAUSE, SAVE, NEW). A Footman shows GOLD, WOOD and STONE, a worker shows ATTACK and TRAIN FOOTMAN, and NEW sits two rows from the build controls. The land strip is about 288 px at 420x740. MOVE and ATTACK are inert today (`FirstMatchRuntime.cs:424` only sets a notice); the real orders come from tap context (ground = Move, enemy = Attack).
+
+What Phaser does (`src/client/main.ts:603-690`, `drawSelection`): one `commandContext` (`economy` for workers, `army` for units, empty for nothing), one contextual primary button (`economyAction`: Build for a worker, Train for a producer, Construction for a foundation, Manage otherwise), `gather-open` only with workers, `explore` only with a Scout, `group-retreat` only for a group, `formation` only for non-workers, `deselect` hidden with no selection, and touch collapses the rest behind `battle-more`. So the parity rule is: **commands follow the selection; one slot opens a sub-sheet.** This brief copies that rule, not the Phaser DOM.
+
+## 2. Decisions
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Fixed block | Resources and POP, MENU (top bar); IDLE (n), selection panel with DESELECT, minimap (bottom strip) | The three things a player checks every few seconds stay visible and never move. |
+| Card height | **Constant 2 rows of 48 dp** (blank slots are not drawn), not a card that grows and shrinks | A bottom edge that moves with the selection moves `IsHud` and the camera viewport, so taps near the edge would sometimes hit land and sometimes the HUD. A constant 186-unit block gives the Playtester one boundary. One-row states use the lower row and put a hint line in the upper row. |
+| Columns | 4 equal slots, 98 x 48 at 420 wide, 4 gap | 98 dp fits `BARRACKS` and two-line labels. 3 slots would make `ATTACK MOVE` and `TRAIN PIKEMAN` clip. |
+| Thumb reach | **Lower row = the frequent action, upper row = secondary.** The lower row sits 12 units above the bottom (plus `InsetB`) | Worker: GOLD WOOD STONE BUILD. Combat: ATTACK, ATTACK MOVE, MOVE, STOP. Producer: the TRAIN buttons. |
+| Mixed group | **Tab switch, not the union.** The card shows the dominant type, one slot (upper, column 2) flips to the next type present | Union is 10 buttons (GOLD WOOD STONE BUILD REPAIR ATTACK ATTACK MOVE MOVE STOP RETREAT) against 8 slots, and it moves every button out of its learned position. The tab keeps the pure-type layout, so muscle memory carries over. MOVE, STOP and RETREAT already act on the whole group, so nothing is lost. Default tab: larger count, ties Army then Workers then Scouts. REPAIR is omitted in a mixed group (select the workers alone to repair). |
+| HOLD | **Dropped.** | `Simulation/` has no Hold order. `Stop` ends `Idle`, and an `Idle` unit already strikes in reach (`FirstMatchSimulation.cs:343`) and answers `CallDefenders`. A HOLD button that does the same as STOP is two buttons for one meaning. If a real hold-position is wanted it is a Simulation card, then a slot. The Coder confirms in a fixture that a stopped Footman and Archer strike in reach before this is final (`card_stop_holds_and_strikes`). |
+| SELECT box mode | **Keep the SELECT toggle.** Replace nothing with long-press drag. Slot upper row, column 3, on every card that commands units, and on the empty card | See section 3. |
+| DESELECT | A 48 x 48 `X` inside the selection panel, drawn only with a selection | Frees the select row. Same call as today (`Deselect()`, Escape). |
+| Menu | One 48 x 48 `MENU` button at the top-left of the top bar. It opens a sheet with PAUSE/RESUME, SAVE and NEW. NEW needs a second tap within 3 s (`NEW?`) | Removes the system row (52 units). Rare and destructive actions belong where the thumb does not rest. The ASH & IRON wordmark leaves the in-match bar and stays on the menu sheet and the start page. |
+| TRAIN labels | Two lines, `TRAIN` over the unit name (`FOOTMAN`), cost in the notice and the disabled state | `TRAIN FOOTMAN` is already clipped at 412x915 (AI-084 finding 1). Two lines at 98 wide cannot clip a 7-letter unit name. |
+
+## 3. SELECT toggle versus long-press drag
+
+Keep the toggle. Tradeoffs on touch:
+
+| | SELECT toggle (kept) | Long-press then drag (rejected) |
+| --- | --- | --- |
+| Gesture conflict | None. With it off, a drag pans (AI-023 rule, unchanged). With it on, a drag is only a box. | A hold of about 350 ms must be told apart from a slow tap and from the start of a pan. Finger tremor on a 5 inch screen moves 6 to 10 px in that time, which is more than the pan dead zone, so the box would fire by accident or never fire. |
+| Missed or accidental | One extra tap, visible state (brass fill, label `SELECT ON`, notice). The risk is forgetting it is on: the next tap on ground is rejected, not issued, so nothing bad happens (AI-070). | An accidental hold starts a box while the player is panning, and an expected hold turns into a pan. The failure is silent. |
+| Latency | Box starts at touch-down, no delay. | Adds the hold time before feedback, against the AI-024 budget. |
+| Discoverability | A labelled button. | None on touch. Needs a tutorial line. |
+| Testability | Playwright and CDP can drive it exactly. | Timing-dependent, flaky on emulation, not provable without a device. |
+| Cost | One 98 x 48 slot. | Zero slots. |
+
+The slot cost is paid for by the lower row freed elsewhere. Mitigation for "forgot it is on": the toggle auto-clears after one successful box (single-shot), unless the player double-taps it, which latches it. Latching is shown by the label `SELECT ON` and a brass border. This is a behaviour change from AI-070 (which stays on until toggled off); the Coder keeps AI-070 latching as the default and adds single-shot as `FirstMatchSelection.SingleShotBox = true` only if the Playtester reports stuck-on mode. Do not change it speculatively.
+
+## 4. Geometry (layout units, 420 wide, scale 1)
+
+```
+y 0     +------------------------------------------------+  top bar (unchanged height 104 + InsetT)
+        | [MENU] GOLD  WOOD  STONE  POP                  |  MENU 48x48 at left, resources keep 4 x 70
+        |        notice, 2 lines                         |
+        +------------------------------------------------+
+        |                  LAND  (454 px at 420x740)     |
+        |                                                |
+y 554   +------------------------------------------------+  bottom block starts (740 - 186)
+        | [IDLE ] [portrait name  HP  X ]  [  MAP      ] |  strip  62  (>= ControlH)
+        | [ (n) ] [ ======== bar        ]  [           ] |
+        | [slot0] [slot1] [slot2] [slot3]                |  upper row 48
+        | [slot4] [slot5] [slot6] [slot7]                |  lower row 48  (thumb row)
+        +------------------------------------------------+  12 margin + InsetB
+```
+
+- Bottom block = `8 + max(62, ControlH) + 4 + 2 x ControlH + 4 + 12 = 186` units at scale 1, 25.1% of 740. At 412x915 (scale 0.981): 182 px of 915 = 19.9%. At 360x800 (scale 0.857, `ControlH` 56): about 21%. At 320x568 (scale 0.762, `ControlH` 63): 28.6%. Insets (bottom 34 px on a gesture phone) are added on top and are not counted in the 30% rule (the gate is the layout block, the Playtester also records the inset-inclusive figure).
+- Land strip at 420x740: 740 - 104 - 186 = 450 px (was 288). Roughly 56% more land.
+- Slot x: `left + 8 + c x (98 + 4)`, `c = 0..3`, width from `inner = width - InsetL - InsetR - 16`: `(inner - 12) / 4`. Slot y: upper `strip.yMax + 4`, lower upper + `ControlH` + 4.
+- Strip: IDLE button `76 x max(62, ControlH)` at left, `IDLE` over `(n)` on two lines. Panel from `left + 88` to `minimap.x - 4` (220 at 420). Minimap `96 x 62` at the right (unchanged jump behaviour). Panel `X` button is `ControlH` square, flush to the panel's right edge, so its target is at least 48 dp at every scale. (Today's 62 unit panel is 47 dp at scale 0.762, which is why the strip is `max(62, ControlH)`.)
+- Panel text: single unit keeps the 48 x 48 portrait, line 1 `KIND #id`, line 2 `HP a / b` (width about 108). A group drops the portrait (width about 156) and uses two lines: `3 Footmen` and `2 Peasants`. Drop `CARRY` here (F-076-01, AI-078).
+- Top bar keeps its height. `MENU` takes the title's place (`Title` rect becomes `Menu`, 48 x 48). Notice stays.
+- Safe area: `InsetL`, `InsetR` shrink `inner`; `InsetB` is added under the lower row (`Bottom.height += InsetB`); `InsetT` unchanged. Nothing is drawn under the notch or the gesture bar.
+- `IsHud(pixelY)` keeps the same shape (`BottomPixels` is now constant for the whole match), so the camera and tap routing need no change.
+
+## 5. Card by selection state
+
+Legend: `[ ]` empty slot (not drawn), `(a)` armed state (pressed look: brass fill, `>` after the label), lower row is the thumb row. Labels are the exact strings. Two-line labels are written `A/B`.
+
+### 5.1 Nothing selected
+
+```
+ upper | hint: Tap a unit, or pick a group.   (across slots 0-2) | [ SELECT ]
+ lower | [ SELECT/ARMY (n) ] [ WORKERS/(n) ] [          ] [          ]
+```
+Lower row `SELECT ARMY (n)` slot 4, `WORKERS (n)` slot 5, slots 6-7 empty. Upper row: hint text in slots 0-2, `SELECT` slot 3 (`SELECT ON` when latched). Counts are live (`FirstMatchGroup.Army(state).Length`, `FirstMatchSelection.Workers(state).Length`); a button with count 0 is muted and shows the existing reject notice on tap. No ATTACK, no GOLD.
+
+### 5.2 Worker(s) selected (one or a group of workers)
+
+```
+ upper | [ MOVE ] [ STOP ] [ REPAIR* ] [ SELECT ]
+ lower | [ GOLD ] [ WOOD ] [ STONE   ] [ BUILD  ]
+```
+`REPAIR` shows only when the selection holds a worker, `wood >= 1`, `stone >= 1`, and at least one own completed building or Hall has `hp < FirstMatchSimulation.RepairMaxHp(b)` and `order != "Building"`. Otherwise slot 2 is empty. In a mixed group slot 2 is the tab (5.7).
+
+### 5.3 Build sub-card (worker, after BUILD)
+
+```
+ upper | hint: Pick a building, then tap the land.       |
+ lower | [ BARRACKS ] [ FARM ] [ RANGE ] [ BACK ]
+```
+`BACK` returns to 5.2. `BARRACKS`, `FARM`, `RANGE` start the AI-075 placement ghost; while the ghost is active the whole card is owned by AI-075 (its PLACE / CANCEL). A building the player cannot afford is muted and the tap shows `Need N wood and M stone.` (`FirstMatchTroops.BuildWood/BuildStone`); it does not close the sub-card. The sub-card closes on BACK, on placement start, on deselect, or on any selection change. Costs go in the notice, not in the label (`BARRACKS` is 8 letters, the widest label at 98).
+
+### 5.4 Combat units selected (Footman, Pikeman, Archer, Grunt-class)
+
+```
+ upper | [ RETREAT ] [        ] [        ] [ SELECT ]
+ lower | [ ATTACK  ] [ATTACK/MOVE] [ MOVE ] [ STOP  ]
+```
+`ATTACK` and `MOVE` are armed commands (5.8). A default tap still works unarmed: ground = Move, enemy = Attack, friendly = select (AI-023, AI-067, unchanged), so a new player gets an order from one tap and the buttons are the precise form.
+
+### 5.5 Scout selected
+
+```
+ upper | [        ] [        ] [        ] [ SELECT ]
+ lower | [ EXPLORE ] [ MOVE ] [ STOP ]
+```
+No ATTACK (a Scout cannot attack, `IsCombat` is false), no RETREAT needed (`IssueGroup(.., "Retreat")` accepts it, but it is not offered; the Scout is the player's cheapest unit and runs by MOVE). A group of Scouts shows the same.
+
+### 5.6 Buildings
+
+Town Hall (own, complete):
+```
+ upper | hint: Peasant 50g. Scout 85g. Queue n.
+ lower | [ TRAIN/PEASANT ] [ TRAIN/SCOUT ] [ CANCEL/(n) ]
+```
+Barracks:
+```
+ lower | [ TRAIN/FOOTMAN ] [ TRAIN/PIKEMAN ] [ CANCEL/(n) ]
+```
+Archery Range:
+```
+ lower | [ TRAIN/ARCHER ] [ CANCEL/(n) ]
+```
+Foundation (own, unfinished):
+```
+ upper | hint: Barracks 41%. No builder.   (or: Barracks 41%. Worker #3 building.)
+ lower | [ RESUME ] [ CANCEL ]
+```
+`RESUME` is drawn only when `!FirstMatchSimulation.HasBuilder(state, site)`; with a builder it is replaced by a muted `BUILDING` label (not tappable). No SELECT slot on building cards (the player taps away to leave).
+
+### 5.7 Mixed group (tab)
+
+```
+ upper | [ MOVE ] [ STOP ] [ ARMY>/(2) ] [ SELECT ]      (workers tab, 3 workers + 2 Footmen)
+ lower | [ GOLD ] [ WOOD ] [ STONE ]    [ BUILD  ]
+```
+Tab label names the type it switches to and its count: `ARMY>`, `WORKERS>`, `SCOUTS>`. Flipping is local UI state (`cardTab`), it never changes the selection. The tab is hidden when the selection is one type. Orders that apply to a type are sent only to that type: `GOLD/WOOD/STONE/BUILD` to the workers (AI-077 `IssueGroup Gather` is all-workers-or-none, so the Runtime must pass the worker ids only), `ATTACK`, `ATTACK MOVE` to combat (AI-070 already lets a Peasant reject and the Footmen go), `EXPLORE` to Scouts. `MOVE`, `STOP`, `RETREAT` go to everyone.
+
+### 5.8 Enemy selected
+
+No card. The panel shows the enemy kind and HP, the card area shows one hint line: `Enemy. Tap your units to command them.` This is a new capability (today an enemy tap with no selection is a reject, `FirstMatchRuntime.cs:188`). P2: ship it last, behind the fixture `card_enemy_info_only`. With an own selection, tapping an enemy remains Attack.
+
+### 5.9 Terminal and paused
+
+- Outcome set: the card is one full-width `NEW` in the lower row (as AI-070 does). No other button is drawn.
+- Paused: the card is replaced by one full-width `RESUME` in the lower row. Selection panel and minimap stay.
+
+## 6. Armed commands (input rule)
+
+`MOVE`, `ATTACK`, `ATTACK MOVE` and `REPAIR` arm a one-shot command, `armed` in `FirstMatchRuntime`. Today they only print a notice.
+
+- Arming: the button turns brass (`(a)`, label gets `>`), the notice says what to tap (`Tap the ground to move.` / `Tap an enemy to attack.` / `Tap the ground to attack-move.` / `Tap a damaged building.`).
+- A tap in the land strip consumes the armed command: valid target issues the order and clears `armed`; an invalid target (ATTACK on ground, MOVE on a wall) shows the AI-023 reject toast and **keeps `armed`** so one wrong tap does not cost a re-arm.
+- `armed` clears on: the same button again, STOP, DESELECT, any selection change, the match ending, pause, or the next valid order.
+- MOVE armed overrides the tap-near-friendly selection rule (otherwise the player cannot move onto a spot beside a friendly unit). A tap near a friendly unit while MOVE is armed issues the Move.
+- A HUD tap never reaches the land (existing `IsHud` rule), so a card tap can never also be a world tap. A box drag started while a command is armed cancels `armed` only if SELECT is on.
+- Feedback: arming repaints in the same `OnGUI` frame. The feedback-to-game-action latency (tap on land to `Issue`) is already one frame. Not measured here.
+
+## 7. Button to Simulation call (exact)
+
+`ids` = `FirstMatchSelection.OrderIds(state, order, selectedGroup, selected)` filtered to the type the button targets. `x,y` = tapped cell. Single versus group: one id uses `Issue`, two or more uses `IssueGroup`. `notice = ""` means accepted, then `Save()`; otherwise `Reject(notice)`.
+
+| Button | Arms? | Call | Source |
+| --- | --- | --- | --- |
+| GOLD, WOOD, STONE | no | one worker: `FirstMatchSimulation.Issue(state, 0, id, "Gather", resource, 0, 0)`; two or more: `FirstMatchSimulation.IssueGroup(state, 0, workerIds, "Gather", resource, 0, out reason)`; resource 0 gold, 1 wood, 2 stone | AI-077 hook 1 |
+| BUILD | no (opens 5.3) | none | AI-075 |
+| BARRACKS, FARM, RANGE | no | begin the AI-075 ghost for kind `"Barracks"`, `"Farm"`, `"Archery Range"`; ghost validity from `PlacementError(state, kind, x, y)`; confirm with `TryBuild(state, 0, workerId, kind, x, y, out reason)` where `workerId` is the lowest id in the selected workers | AI-073, AI-081 hook 3 |
+| REPAIR | yes | tap a damaged own building `b`: one worker `Issue(state, 0, id, "Repair", 0, 0, b.id)`; group `IssueGroup(state, 0, workerIds, "Repair", 0, 0, out reason, b.id)`. Show only when `b.hp < FirstMatchSimulation.RepairMaxHp(b)` and `b.order != "Building"` | AI-079 hook |
+| MOVE | yes | tap ground: one unit `Issue(state, 0, id, "Move", x, y, 0)`; group `IssueGroup(state, 0, ids, "Move", x, y, out reason)` (existing `IssueGroupOrder("Move", x, y)`) | AI-029 |
+| ATTACK | yes | tap enemy `e`: per unit `Issue(state, 0, id, "Attack", e.x, e.y, e.id)` (existing loop in `Issue`, a Peasant in the group rejects, the rest go) | AI-023 |
+| ATTACK MOVE | yes | tap ground: one unit `Issue(state, 0, id, "Advance", x, y, 0)`; group `IssueGroup(state, 0, combatIds, "Advance", x, y, out reason)`. In `IssueGroupOrder` and `Issue` the `world` flag must also be true for `"Advance"` | AI-072 hook |
+| STOP | no | per unit `Issue(state, 0, id, "Stop", 0, 0, 0)` for every selected unit; clears `armed` | existing |
+| RETREAT | no | `IssueGroup(state, 0, ids, "Retreat", 0, 0, out reason)` (existing `IssueGroupOrder("Retreat")`); also used for a single unit | AI-029 |
+| EXPLORE | no | one Scout `Issue(state, 0, id, "Explore", 0, 0, 0)`; several `IssueGroup(state, 0, scoutIds, "Explore", 0, 0, out reason)`; pass Scouts only, a mixed list rejects whole with `GroupActor` | AI-074 hook |
+| TRAIN PEASANT | no | **no Simulation call exists.** `FirstMatchTroops.Trains` has no Town Hall row. Until a Simulation card adds it (Game Coder, Simulation, new backlog item), the button is not drawn and the Town Hall card is `TRAIN SCOUT`, `CANCEL` | gap |
+| TRAIN SCOUT | no | `string n = FirstMatchScout.Train(state, 0)`; `""` then `Save()`. Cost `FirstMatchScout.GoldCost` (85) | AI-074 hook |
+| CANCEL (Town Hall) | no | `FirstMatchScout.CancelNewest(state, 0)`; count `FirstMatchScout.Hall(state, 0).queued` | AI-074 hook |
+| TRAIN FOOTMAN, TRAIN PIKEMAN | no | `FirstMatchTroops.Train(state, 0, producer.id, "Footman" or "Pikeman", out reason)`; producer = the selected Barracks. Notice = `FirstMatchTroops.TrainNotice(reason, kind)` | AI-081 hook 1 |
+| TRAIN ARCHER | no | `FirstMatchTroops.Train(state, 0, producer.id, "Archer", out reason)`, producer = the selected Range | AI-081 hook 1 |
+| CANCEL (Barracks, Range) | no | `FirstMatchTroops.CancelNewest(state, 0, producer.id, out reason)`; **replaces `CancelLastHumanRecruit`** (flat 75 refund is wrong for a Pikeman, AI-081 review F-081-02); ship with the Pikeman button | AI-081 hook 2 |
+| RESUME (foundation) | no | `IssueGroup(state, 0, builderIds, "Build", site.x, site.y, out reason)` where `builderIds` = every own worker with no living `Build` order (Simulation picks the nearest). Show only when `!HasBuilder(state, site)` | AI-077 hook 2 |
+| CANCEL (foundation) | no | `FirstMatchSimulation.CancelFoundation(state, 0, site.id, out reason)` then `Save()`. Notice gives the refund | AI-077 hook 3 |
+| SELECT ARMY (n) | no | `SelectArmy()` (unchanged) | AI-029 |
+| WORKERS (n) | no | `SelectWorkers()` (unchanged) | AI-070 |
+| IDLE (n) | no | `SelectIdleWorker()` (unchanged) | AI-048, AI-070 |
+| SELECT | no | `ToggleSelectMode()` (unchanged) | AI-070 |
+| `X` (panel) | no | `Deselect()` (unchanged) | AI-070 |
+| MENU | no | opens the sheet: `PAUSE/RESUME` (existing pause code), `SAVE` (`Save()`), `NEW` (`NewMatch()` after a second tap) | existing |
+| tab (`ARMY>` ...) | no | sets `cardTab`, no Simulation call | UI |
+
+Rules for every button: respect `FirstMatchCombat.CanAcceptGameplay` and `paused` the way `Issue` does now; every Simulation reject goes to `Reject(...)` unchanged (notice, toast, marker).
+
+## 8. Order of slots and rationale
+
+| State | Upper row (slot 0..3) | Lower row, thumb (slot 4..7) |
+| --- | --- | --- |
+| Nothing | hint x3, SELECT | SELECT ARMY, WORKERS |
+| Workers | MOVE, STOP, REPAIR (if relevant), SELECT | GOLD, WOOD, STONE, BUILD |
+| Build sub-card | hint x4 | BARRACKS, FARM, RANGE, BACK |
+| Combat | RETREAT, -, -, SELECT | ATTACK, ATTACK MOVE, MOVE, STOP |
+| Scout | -, -, -, SELECT | EXPLORE, MOVE, STOP |
+| Mixed | MOVE, STOP, tab, SELECT (worker tab) or RETREAT, -, tab, SELECT (army tab) | the type's lower row |
+| Town Hall | hint | TRAIN PEASANT (when it exists), TRAIN SCOUT, CANCEL (n) |
+| Barracks | hint | TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL (n) |
+| Range | hint | TRAIN ARCHER, CANCEL (n) |
+| Foundation | hint | RESUME, CANCEL |
+
+Principles: the most frequent action of a type is slot 4 (bottom-left, under the right thumb's rest). STOP and RETREAT are never next to GOLD. CANCEL is always the last used slot of its row, so a double-tap on TRAIN cannot reach it. SELECT is always slot 3, MOVE and STOP keep their relative order across cards. Fixed positions mean a slot is either the same button or empty, never a different command in the same place for the same selection type.
+
+## 9. Fixture keys the Coder adds
+
+Appended to `AI004_OPENING_FIXTURES_SUCCEEDED`. Pure helpers go in a new `Runtime/FirstMatchCommandCard.cs` (`Slots(selectionKind, tab, flags) -> string[8]`, `Rects(layout, selectionKind)`), so the fixtures need no scene.
+
+| Key | Proves |
+| --- | --- |
+| `card_empty_no_attack` | Nothing selected: slots contain no ATTACK, MOVE, STOP, GOLD, WOOD or STONE; SELECT ARMY, WORKERS and SELECT present. |
+| `card_worker_shows_gather` | A worker (and a group of three workers): GOLD, WOOD, STONE, BUILD, MOVE, STOP in the exact slots of section 8; no ATTACK, no RETREAT, no TRAIN. |
+| `card_combat_hides_gather` | Footman, Pikeman, Archer: ATTACK, ATTACK MOVE, MOVE, STOP, RETREAT; no GOLD, WOOD, STONE, BUILD. |
+| `card_scout_explore_only` | Scout: EXPLORE, MOVE, STOP, SELECT; no ATTACK, no RETREAT, no gather. |
+| `card_mixed_tab` | 3 Peasants + 2 Footmen: default tab Workers, tab slot reads `ARMY>`, flipping gives the combat card, REPAIR absent, selection unchanged; ties Army, Workers, Scouts; the Gather call receives worker ids only. |
+| `card_build_subcard` | BUILD gives BARRACKS, FARM, RANGE, BACK; BACK returns; a selection change or deselect closes it; the unaffordable kind is muted and does not close the sub-card. |
+| `card_repair_only_when_relevant` | REPAIR absent with no damaged building, absent with `order == "Building"`, absent with no wood or stone, present with a worker and a damaged completed Barracks. |
+| `card_townhall_trains` | Town Hall: TRAIN SCOUT and CANCEL (n) (TRAIN PEASANT only once a Simulation call exists); CANCEL count = `Hall.queued`. |
+| `card_barracks_range_trains` | Barracks: TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL; Range: TRAIN ARCHER, CANCEL; the legacy flat-75 cancel is not reachable. |
+| `card_foundation_resume_cancel` | RESUME shown with no builder, replaced by `BUILDING` with one; CANCEL always; CANCEL refunds the AI-077 amounts. |
+| `card_enemy_info_only` | Enemy selected: no command slot, no SELECT; hint only. |
+| `card_terminal_new_only` | Outcome set: only `NEW`, full width; paused: only `RESUME`. |
+| `card_armed_move_attack` | MOVE then a tap issues Move and clears `armed`; ATTACK then a ground tap rejects and keeps `armed`, then an enemy tap issues Attack; STOP, DESELECT, selection change, pause and the same button clear `armed`; ATTACK MOVE issues `Advance` (single and group). |
+| `card_orders_match_simulation` | Each button of section 7 produces the same state JSON as the direct Simulation call named in the table (same call, same arguments). |
+| `card_bottom_share_le_30` | At 420x740, 412x915, 360x800 and 320x568 (insets 0), for every state in sections 5.1 to 5.9: `Bottom.height * Scale / screenHeight <= 0.30` and constant across states (no layout change with selection). Records the inset-inclusive figure for 412x915 with `InsetT 24, InsetB 34` and 320x568 with `InsetB 34` (must be <= 0.36). |
+| `card_targets_48dp_no_clip` | Every drawn slot, IDLE, `X`, MENU, minimap and sheet button is at least 48 dp by 48 dp (`rect * Scale`), inside the safe area, on the four viewports plus 412x915 with insets. Every label (including the two-line TRAIN, ATTACK MOVE, SELECT ARMY (n), WORKERS (n), CANCEL (n) and `SELECT ON`) measured with the production `GUIStyle` and `FontUnits(scale)` fits width and height with 2 units padding; the widest single word is `BARRACKS`. Slots do not overlap and keep at least 4 units between them. |
+| `card_panel_fits` | Panel lines fit for single units, `4 Footmen`, `2 Peasants` and the longest `PIKEMAN #99 HP 120 / 120`; `X` does not overlap the text; no overlap with IDLE or the minimap. |
+| `card_menu_sheet` | MENU opens PAUSE/RESUME, SAVE, NEW; NEW needs a second tap within 3 s (`NEW?`) and a first tap alone does not start a match; after the outcome only NEW. |
+| `card_hud_boundary_constant` | `IsHud` boundary equals `BottomPixels` in every state, so a tap on land just above the card never lands on the card and the reverse. |
+
+Updated (not new) fixtures: `hud_safe_area`, `retreat_layout`, `deselect`, `terminal_no_resume`, `selection_panel_counts` read the row constants (`SelectRow`, `GroupRow`, `BuildRow`, `SystemRow`, `RowCount`) and must move to the new constants (`CardRows = 2`, `CardCols = 4`, `StripH`). Remove `TRAIN FOOTMAN` clip allowance from any fixture.
+
+Diagnostics: on every card change the Runtime logs `AI087_CARD state=<empty|worker|build|combat|scout|mixed|hall|barracks|range|foundation|enemy|terminal|paused> tab=<n|workers|army|scouts> armed=<none|move|attack|advance|repair> slots=<comma list, empty slots as "-"> bottom_px=<n> screen=<WxH>` so the Playwright run can assert without OCR.
+
+## 10. Playwright list (Playtester, frozen Web build, normal entry point)
+
+Record build SHA, port, and the layer on every line: **browser touch emulation (CDP, Pixel 7 profile) or mouse; neither is a physical phone.** Viewports 420x740 (gameplay zoom) and 412x915, DPR 1 for geometry, DPR 2.625 emulated touch for one pass. Console errors expected 0. Read state with `readWebMatch` and the `AI087_CARD` log lines (Unity flushes logs in batches, so wait for the line, do not rely on timing).
+
+1. **Fresh match, nothing selected.** `AI087_CARD state=empty`. Slots show SELECT ARMY (n), WORKERS (n), SELECT only. Screenshot `card-empty`. Measure the bottom block height from the screenshot (rows of HUD frame colour): <= 30% of the viewport (<= 222 px at 740). Pass if no ATTACK, MOVE, STOP, GOLD, WOOD or STONE button is drawn.
+2. **Worker.** Tap a Peasant. `state=worker`, slots GOLD, WOOD, STONE, BUILD (lower) and MOVE, STOP (upper). Tap GOLD: orders log `AI023_ORDER order=Gather`; tap WOOD, STONE likewise. Pass if each order reaches the worker once and no ATTACK or TRAIN is shown.
+3. **Footman.** Tap a Footman. `state=combat`, ATTACK, ATTACK MOVE, MOVE, STOP, RETREAT. GOLD, WOOD, STONE, BUILD absent. Tap ATTACK, tap the ground: toast, still armed. Tap an enemy: `AI023_ORDER order=Attack`, armed cleared.
+4. **ATTACK MOVE.** Arm it, tap ground: Footman order `Advance`; hit the enemy in passing (state read).
+5. **MOVE armed beside a friendly unit.** Arm MOVE, tap the land adjacent to a friendly unit: Move issued, no selection change.
+6. **Scout.** Train a Scout, select it: `state=scout`, EXPLORE, MOVE, STOP; no ATTACK. Tap EXPLORE: order `Explore`.
+7. **Mixed.** Select a SELECT-mode box over 3 Peasants and 2 Footmen: `state=mixed tab=workers`, tab reads `ARMY>`; GOLD gives `Gather` to the workers only (Footmen unchanged); flip the tab, ATTACK shows; selection count unchanged.
+8. **Build sub-card.** Worker, BUILD: BARRACKS, FARM, RANGE, BACK. BACK returns to the worker card. BUILD then BARRACKS hands over to the AI-075 ghost (verify once AI-075 is in): the card is not clickable through the ghost.
+9. **Producers.** Select the Town Hall: TRAIN SCOUT, CANCEL (n). Select the Barracks: TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL; queue one of each, CANCEL (n): refund 75 then 105 (not a flat 75). Select a Range: TRAIN ARCHER, CANCEL.
+10. **Foundation.** Place a Barracks, send the builder away, tap the foundation: RESUME, CANCEL; RESUME gives the Build order; with a builder the slot reads `BUILDING`. CANCEL refunds as AI-077.
+11. **DESELECT `X`.** Visible only with a selection, 48 x 48, clears selection and card returns to empty.
+12. **Menu.** MENU opens PAUSE, SAVE, NEW. A single NEW tap does not start a match. After the outcome only NEW.
+13. **Reach and size.** For every state, bounding boxes from the screenshot: every drawn control >= 48 dp tall and wide, no two overlapping, gap >= 4, all inside the viewport and inside the safe area (412x915 with a 24 / 34 px inset profile, and a 360x800 and 320x568 spot check). No clipped label (crop all slots at 3x, compare to the `AI087_CARD` slot list). The `TRAIN FOOTMAN` clip from AI-084 finding 1 must be gone at 412x915.
+14. **No layout jump.** Select, deselect, select a building, pause, and end the match: the bottom edge pixel row (the top of the strip) is at the same y in all of them (+/- 1 px).
+15. **Gesture conflict.** SELECT off: a drag from the land into the card issues nothing, a pan across the strip edge does not move the HUD, a tap on the card never reaches the land (no order, no marker). Pinch with a finger down on the card cancels. SELECT on: box still works; the single-shot option is not enabled.
+16. **Accidental taps.** Double-tap TRAIN FOOTMAN twice: exactly two units queued, CANCEL not triggered. Tap STOP twice: one order.
+17. **Same scenario before and after (comparison).** Opening 5-minute economy (select worker, GOLD, build a Barracks, train one Footman): count taps to complete (new card <= old row count) and time from selection to GOLD order; record n=3 per viewport.
+18. **Safe area.** On the 24 / 34 inset profile, nothing drawn within the inset and the lower row at least 12 units plus 34 px above the physical bottom.
+19. **Not provable in this layer** (must stay `Unverified` until a phone): thumb reach on a real hand, physical missed-tap rate, system gesture bar conflict, real safe-area values on a notched device.
+
+Acceptance in one line: for each state the `AI087_CARD` slot list equals section 8, the bottom block is <= 30% and constant, every control is >= 48 dp, no label is clipped, and the fixtures `card_*` are green with the earlier 176+ keys.
+
+## 11. Dependencies, order and risks
+
+- Order: AI-075 (placement ghost, build menu) releases `FirstMatchRuntime.cs`; then AI-087. AI-078 (ATTACK MOVE, EXPLORE buttons, CARRY fix, 412 clipping) and AI-085 (TRAIN PIKEMAN/ARCHER, CancelNewest) become slot wiring on this card, so they should be folded into AI-087 or sequenced right after it. Doing them first rebuilds the five-row layout this card removes.
+- AI-075 hand-off: the BUILD sub-card is the entry to its ghost; the ghost owns the card region while active. AI-075 must not add a sixth row or a separate build bar.
+- Missing capabilities the card needs: (a) TRAIN PEASANT Simulation hook (none exists), (b) tap-to-select of an own building (not verified in `Runtime`, the card needs a `selectedBuilding`), (c) enemy info selection (P2), (d) the armed-command state. (b) and (d) are input-architecture changes several assignments will build on. Recommend an Opus Game Coder or an Opus review of the `armed` and `selectedBuilding` contract before AI-078 and AI-085 start.
+- Risk: `ControlH` grows below scale 1, and the bottom block grows with it (28.6% at 320x568). That is inside the target but near it. If a smaller phone matters, drop the strip to `ControlH` and shrink the minimap, do not drop to one row.
+- Risk: removing the system row hides SAVE and NEW behind MENU. The autosave on every order (`Save()`) is the real save path, so this costs nothing.
+- Unverified: the exact label widths (all computed, none measured), the idle button copy `IDLE (n)` on two lines, whether Stop strikes in reach for every combat kind, building selection by tap, TRAIN PEASANT.
+
+## Checkpoint, 2026-12-05
+
+- Assignment AI-087, role Mobile UI Expert. Status: design brief done. Evidence layer: document and code reading, no build, no emulation, no device.
+- Changed files: `docs/team/ai-087-contextual-command-card.md` only. Backlog, checkpoint and Unity files untouched, nothing committed.
+- Completed: geometry (186 units, 25.1% at 420x740), 12 card states with mockups, mixed-group tab decision, SELECT toggle kept with the touch tradeoff, button to Simulation table, slot order, 18 fixture keys, `AI087_CARD` log contract, 19-step Playwright list.
+- Test results: none run (design only).
+- Open issues: no TRAIN PEASANT Simulation call; HOLD has no Simulation order (dropped); building tap-selection and enemy info selection unverified; AI-075 doc absent; AI-005 and AI-024 not re-read.
+- Exact next action: Coordinator records AI-087 brief done and dispatches the Game Coder (Opus) for the Runtime card once AI-075 releases `FirstMatchRuntime.cs`, with AI-078 and AI-085 wiring folded in.
