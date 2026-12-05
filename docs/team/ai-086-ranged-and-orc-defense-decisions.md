@@ -258,3 +258,64 @@ Rejected alternatives:
 - Remaining work or blockers: AI-090 waits for the AI-081 fix to merge. Its merge waits for the AI-084 verdict. AI-091 waits for a trigger. D-090-01 waits for the AI-021 ruling on the bundled candidate.
 - Recommended effort for next assignment: medium (AI-090 is a bounded Simulation card with fixed rules).
 - Exact next action: the coordinator confirms or renumbers AI-090 and AI-091 in the backlog, records D-086-01 in the deviation register, and passes the AI-089 arrow-timing note to the AI-089 coder. Once the AI-081 F-081-01 fix has passed re-review, the coordinator dispatches the Game Coder on AI-090 in a staging worktree from that merge, with "do not merge before the AI-084 verdict" in the brief.
+
+## AI-090 rulings
+
+Game Architect, 2026-12-05. Source: [AI-090 review](ai-090-orc-call-defenders.md#ai-090-review). I read the review, `FirstMatchSimulation.cs` (`TeamSees` l.741, `DefenseTarget` l.745-751, `Walk` l.523-541, `ClearDefend` l.150), `FirstMatchVisibility.Sees`/`InRadius` (l.39-51), and Phaser `match.ts` (`callDefenders`/`defendedAgainst` 1630-1655, the fog update once per step at l.1612). I ran nothing.
+
+### 1. F-090-01, no Orc defenders after a lethal hit: accept as deviation D-090-02, with one pinning fixture
+
+- **Ruling.** Accept it. Do not add the victim as a viewer.
+- **Why.**
+  - In Phaser, `canSee` reads faction fog that is updated once per step, at l.1612, after the unit loop. On a lethal hit, `callDefenders` does set `defense` on bystanders. Then the next `defendedAgainst` check runs against fog that no longer has the dead victim's sight. It clears the response unless another unit of that faction sees the attacker.
+  - The Unity Human side behaves the same way. Its `DefenseTarget` reads `humanVisibility`, which `Recompute` refreshes at the end of the same step.
+  - So in both, a response to a kill that nobody else sees lasts at most one tick. That is about one step of walking for units later in the list, with pace 9, so usually none. It does not change a discrete outcome.
+  - The proposed fix would not work as written either. `InRadius` skips a viewer with `hp <= 0`, so `Sees(team, target, victim, ...)` returns false for a dead victim. Making it work would need a new hp-blind sight path. The only effect would be Defend orders that `DefenseTarget` cancels on the responder's next tick.
+- **Record.** D-090-02: "An Orc kill that only the victim saw calls no defenders. Phaser and the Unity Human side respond for at most one tick. There is no discrete-outcome difference."
+- **Fixture, required, folded into the F-090-02 follow-up below.** `orc_defenders_lethal_hit_unseen`:
+  - Setup: a Footman makes the killing hit on an Idle Grunt. An Idle bystander Grunt is 7 cells from the victim and outside every live Orc sight of the Footman.
+  - Assert: the bystander's `order`, `work`, `cargo` and `queued` are unchanged on the hit tick and on the next tick.
+  - Control case: the same setup with the bystander at 4 cells, so it sees the Footman. It takes `Defend` and pursues.
+  - This pins the deviation, so any change to it is deliberate.
+- **Retest owner.** RTS Gameplay Expert in the AI-021 re-run. If Line B Grunts-first shows lone Grunts dying unanswered, the lever is Orc sight or `HomeDefense`, through a new Architect decision. It is not this hook.
+
+### 2. F-090-02, stale `work`/`cargo`/`queued` after a blocked Defend: clear them, as an AI-090 follow-up (no new ID)
+
+- **Ruling.** In `Walk`'s blocked branch (l.533), when the order being ended is `Defend`, clear `work`, `cargo` and `queued` exactly as `DefendTick`'s end path does. That is `ClearDefend(u)` plus `u.work = 0`, called before `order = "Idle"`, because `ClearDefend` tests the current order.
+- **Why.**
+  - No rule reads these fields outside `Defend`, so gameplay does not change.
+  - The stale anchor still leaks. It shows in the Human HUD as `Idle · CARRY <anchor>`, the F-076-01 symptom, by a second path that AI-083 did not cover. It also goes into saves and makes the AI-090 card line "no leftover `cargo` or `queued`" false.
+  - Under my re-run rule this is not a behaviour change, so it does **not** trigger the 11-run plan. It should still land before the bundled candidate is frozen, so that the HUD defect does not appear in the played runs.
+- **Fixture effect, decided in advance.**
+  - Equality fixtures (replay, save/restore) compare two runs of the same build, so they are unaffected.
+  - Some fixture might pin field values after a blocked Defend, for a Human or an Orc unit. Updating it is allowed **only if** the difference is exactly these three fields becoming 0 on a unit that has just left `Defend` through the blocked path. Any other difference is a defect.
+  - `AI027_ORC_MILESTONES`, `AI083_PASSIVE` and `AI080_STATS` must be byte-identical.
+
+**Follow-up card (AI-090 follow-up, Game Coder, Sonnet; Simulation plus the `// AI-090` verifier block):**
+1. The clear in `Walk` described above.
+2. Fixture `defend_blocked_clears_fields`, for both a Footman and a Grunt:
+   - Setup: a Defend unit whose path to the attacker is blocked while it is not pursuing, so it ends Idle through `Walk`.
+   - Assert: `work`, `cargo` and `queued` are all 0, and the next think's HomeDefense `Attack` (for the Grunt) carries no `cargo` or `queued`.
+3. Fixture `orc_defenders_lethal_hit_unseen` from ruling 1.
+4. Mutation: remove the clear, and fixture 2 fails.
+5. Acceptance:
+   - all earlier keys green;
+   - the three marker lines byte-identical;
+   - the report lists any pinned value that changed, under the rule above.
+
+Review is a short delta read by the Game Reviewer.
+
+### 3. Guard reading: confirmed
+
+A struck Guard keeps its `Guard` order and never takes `Defend` itself. A hit on it still calls the eligible Idle or Defend Grunts nearby, the same as a hit on any other Orc victim. This is the scope of D-090-01 for AI-021.
+
+### Checkpoint
+
+#### AI-086 / Game Architect (AI-090 rulings)
+- Status: Done
+- Completed: F-090-01 accepted as deviation D-090-02, with a required pinning fixture. F-090-02 ruled as a clear in `Walk`, with a follow-up under AI-090. Guard reading confirmed.
+- Decisions and files changed: this section only, in `docs/team/ai-086-ranged-and-orc-defense-decisions.md`.
+- Validation and results: code and Phaser reading only. `InRadius` rejects a dead viewer (`FirstMatchVisibility.cs:49`). Phaser fog updates once per step (`match.ts:1612`). No Unity run.
+- Remaining work or blockers: the AI-090 follow-up (clear, two fixtures, one mutation) and its delta review. D-090-01 and D-090-02 go to the AI-021 re-run.
+- Recommended effort for next assignment: low (a bounded Simulation follow-up with the rules fixed).
+- Exact next action: the coordinator records D-090-02 and dispatches the Game Coder on the AI-090 follow-up (the `Walk` clear plus `defend_blocked_clears_fields` and `orc_defenders_lethal_hit_unseen`). It must land before the bundled AI-081/AI-085/AI-090 candidate is frozen for the 11-run AI-082 plan.

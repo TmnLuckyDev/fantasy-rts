@@ -21,6 +21,36 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-101 parity matrix Done; AI-102/105 decision dispatched
+
+- **Parity matrix ([parity-matrix.md](parity-matrix.md), Ash & Iron Expert, Sonnet).** 200 rows: 47 Verificeret, 36 Delvis, 108 Mangler, 9 Afventer test.
+  - Today's launch: `FirstMatch.unity` starts the match immediately, or loads a save paused. There is no menu. NEW overwrites the save without confirming. The result screen is one `GUI.Box`.
+- **Leverance 1 path.**
+  - Verificeret: gameplay through to Victory, the save engine, recovery, offline play and pause.
+  - In progress: the menu and result screens (AI-092).
+  - Gaps with no card until now:
+    - save-slot lifecycle and exit consequences, plus the Resume card fields
+    - the end-to-end journey test
+    - system-back
+    - match settings
+- **New cards:** AI-102 to AI-113, AI-125 and AI-126 are added to the backlog. AI-114 to AI-124, AI-127 and AI-128 are named in the matrix for Leverance 3 to 5.
+- **Decision dispatched.** The Game Architect (Opus) decides AI-102 (save slots and exit policy) and AI-105 (settings model) together, and writes the cards for AI-102 implementation, AI-104, AI-105 and AI-106.
+- **Note.** An unmerged branch `playtest/desktop-controls-20261205` exists. It is Codex's or the user's, not this session's. AI-110 must check it before starting.
+- **Next actions.**
+  - When AI-092 hands back, a playtester runs the AI-092 script, then AI-103.
+  - AI-111 starts when AI-100 reports.
+
+### 2026-12-05 · AI-090 rulings; follow-up dispatched
+
+- The Architect (Opus) ruled on the AI-090 findings; see [AI-090 rulings](ai-086-ranged-and-orc-defense-decisions.md#ai-090-rulings).
+- D-090-02 is accepted. After a lethal hit, only units that can still see the attacker respond.
+  - Phaser and the Unity Human side behave this way within one tick.
+  - This is pinned by the fixture `orc_defenders_lethal_hit_unseen`.
+- F-090-02: when a blocked Defend ends in `Walk`, the unit's Defend fields are cleared. This removes another way the "Idle · CARRY n" label could appear.
+  - The fixture `defend_blocked_clears_fields` covers it, plus one mutation.
+- Guard reading confirmed: a struck Guard keeps its Guard order, and nearby bystanders respond.
+- The AI-090 coder was resumed for the follow-up. It must land before the AI-096 freeze.
+
 ### 2026-12-05 · AI-090 review Done
 
 - AI-090 was reviewed by a Game Reviewer on Sonnet; see [the review](ai-090-orc-call-defenders.md#ai-090-review). No Blocker or High findings, and the coder's own interpretation of the card is accepted.
