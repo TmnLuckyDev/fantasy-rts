@@ -200,7 +200,12 @@ public static class FirstMatchFixtureVerifier
         VerifyAi089AttackTimedToStrike();
         VerifyAi089DeathThenCorpse();
         VerifyAi089SimUnchanged();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1");
+        // AI-093 step 1: race table and roles.
+        VerifyRacesTableMatchesLegacy();
+        VerifyRacesOrcRows();
+        VerifyRacesRoleLookupTotal();
+        VerifyRacesDefaultIdentity();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -4177,6 +4182,249 @@ public static class FirstMatchFixtureVerifier
             True(fx.StrikesObserved > 20, "the scripted match produced strikes (" + fx.StrikesObserved + ")");
         }
         finally { DropFx(fx); }
+    }
+
+    // ---- AI-093 step 1: race table and roles. The legacy table and the identity hashes were generated on the parent. ----
+    private static readonly string[] Ai093LegacyKinds = { "Peasant", "Peon", "Footman", "Grunt", "Pikeman", "Archer", "Scout", "Town Hall", "Great Hall", "Barracks", "War Barracks", "Farm", "Boar Farm", "Archery Range" };
+
+    // Every per-kind rule value, read through the entry points the rules call (private ones by reflection, so the table
+    // generated on the parent and the one read after the refactor come from the same functions).
+    private static string Ai093Row(string k)
+    {
+        var u = new AshAndIron.Game.MatchUnit { kind = k, team = 0, hp = 1 };
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        int sight = (int)typeof(FirstMatchVisibility).GetMethod("Radius", flags, null, new[] { typeof(AshAndIron.Game.MatchUnit) }, null).Invoke(null, new object[] { u });
+        int buildRadius = (int)typeof(FirstMatchSimulation).GetMethod("BuildRadius", flags).Invoke(null, new object[] { k });
+        int B(bool v) => v ? 1 : 0;
+        return k + "|MaxHp=" + FirstMatchTroops.MaxHp(k) + "|BuildMaxHp=" + FirstMatchTroops.BuildMaxHp(k) + "|FoundationHp=" + FirstMatchTroops.FoundationHp(k) +
+            "|BuildTicks=" + FirstMatchTroops.BuildTicks(k) + "|BuildWood=" + FirstMatchTroops.BuildWood(k) + "|BuildStone=" + FirstMatchTroops.BuildStone(k) +
+            "|GoldCost=" + FirstMatchTroops.GoldCost(k) + "|TrainTicks=" + FirstMatchTroops.TrainTicks(k) + "|BaseRange=" + FirstMatchCombat.BaseRange(k) +
+            "|Radius=" + FirstMatchCombat.Radius(k) + "|CooldownTicks=" + FirstMatchCombat.CooldownTicks(k) + "|ReachCells=" + FirstMatchCombat.ReachCells(k) +
+            "|UsesPopulation=" + B(FirstMatchCombat.UsesPopulation(k)) + "|IsRanged=" + B(FirstMatchTroops.IsRanged(k)) + "|IsWorker=" + B(FirstMatchSimulation.IsWorker(u)) +
+            "|IsCombat=" + B(FirstMatchSimulation.IsCombat(u)) + "|IsHeadquarters=" + B(FirstMatchSimulation.IsHeadquarters(u)) + "|Sight=" + sight +
+            "|BuildRadius=" + buildRadius + "|RepairMaxHp=" + FirstMatchSimulation.RepairMaxHp(u) + "|Pace=" + FirstMatchSimulation.Pace(u);
+    }
+
+    // ApplyHit damage of one attacker against every kind, in Ai093LegacyKinds order.
+    private static string Ai093Damage(string attacker, string[] targets)
+    {
+        var d = new List<string>(); foreach (var t in targets) { int hp = 1000; d.Add(FirstMatchCombat.ApplyHit(attacker, t, ref hp).ToString()); }
+        return "dmg:" + attacker + "|" + string.Join(",", d);
+    }
+
+    private static List<string> Ai093Table(string[] kinds)
+    {
+        var rows = new List<string>(); foreach (var k in kinds) rows.Add(Ai093Row(k));
+        foreach (var k in kinds) rows.Add(Ai093Damage(k, kinds));
+        return rows;
+    }
+
+    // Default-setup byte identity: SHA-256 over the JSON of every state of a full match (tick 0 to the end or 4500).
+    private static string Ai093Identity(string line)
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        var s = FirstMatchSimulation.NewMatch(); int rangeId = -1, barracksId = -1, n = 0;
+        void Mix() { var b = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(s)); sha.TransformBlock(b, 0, b.Length, null, 0); }
+        Mix();
+        while (s.tick < 4500 && s.outcome.Length == 0)
+        {
+            if (line == "opening")
+            {
+                if (s.tick == 0) for (int id = 2; id <= 4; id++) FirstMatchSimulation.Issue(s, 0, id, "Gather", id - 2, 0, 0);
+                if (!s.buildings.Exists(b => b.team == 0) && s.bank[1] >= 90 && s.bank[2] >= 45) FirstMatchSimulation.BuildAtCheckpoint(s, "Barracks", out _);
+                var bk = s.buildings.Find(b => b.team == 0 && b.kind == "Barracks" && b.order == "Ready");
+                if (bk != null && bk.queued == 0 && s.bank[0] >= 75 && s.units.FindAll(u => u.team == 0 && u.kind == "Footman").Count < 3) { s.bank[0] -= 75; s.reserved[0]++; bk.queued++; }
+            }
+            else if (line == "hall") { if (s.tick <= 260) Ai099Script(s); }
+            else if (line == "troops")
+            {
+                if (s.tick == 0)
+                {
+                    s.bank[0] = 1000; s.bank[1] = 600; s.bank[2] = 300;
+                    Equal("", FirstMatchSimulation.TryBuild(s, 0, 2, "Barracks", 9, 9, out _), "AI-093 identity Barracks"); barracksId = s.buildings[s.buildings.Count - 1].id;
+                    Equal("", FirstMatchSimulation.TryBuild(s, 0, 3, "Archery Range", 9, 16, out _), "AI-093 identity Range"); rangeId = s.buildings[s.buildings.Count - 1].id;
+                    FirstMatchSimulation.Issue(s, 0, 4, "Gather", 1, 0, 0);
+                }
+                var bk = s.buildings.Find(b => b.id == barracksId); var rg = s.buildings.Find(b => b.id == rangeId);
+                if (bk != null && bk.order == "Ready" && bk.queued == 0) FirstMatchTroops.Train(s, 0, bk.id, n++ % 2 == 0 ? "Pikeman" : "Footman", out _);
+                if (rg != null && rg.order == "Ready" && rg.queued == 0) FirstMatchTroops.Train(s, 0, rg.id, "Archer", out _);
+                if (s.tick == 1400) foreach (var u in s.units.ToArray()) if (u.team == 0 && FirstMatchSimulation.IsCombat(u)) FirstMatchSimulation.Issue(s, 0, u.id, "Advance", 24, 13, 0);
+            }
+            FirstMatchSimulation.Step(s); Mix();
+        }
+        sha.TransformFinalBlock(new byte[0], 0, 0);
+        return line + "=" + s.tick + ":" + (s.outcome.Length > 0 ? s.outcome : "none") + ":" + BitConverter.ToString(sha.Hash).Replace("-", "").Substring(0, 16).ToLowerInvariant();
+    }
+
+    // Printed by Ai093Table on the parent commit ead81bb (AI-099), pasted unchanged; 7a79c66 (AI-090), a09451d (AI-097) and eb44dca print the same table.
+    private static readonly string[] Ai093Legacy =
+    {
+        "Peasant|MaxHp=55|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=60|TrainTicks=95|BaseRange=0|Radius=8|CooldownTicks=12|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=1|IsCombat=0|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=550|Pace=8",
+        "Peon|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=8|CooldownTicks=12|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=1|IsCombat=0|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=550|Pace=8",
+        "Footman|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=75|TrainTicks=95|BaseRange=24|Radius=9|CooldownTicks=12|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=0|IsCombat=1|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=550|Pace=9",
+        "Grunt|MaxHp=94|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=75|TrainTicks=95|BaseRange=23|Radius=9|CooldownTicks=12|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=0|IsCombat=1|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=550|Pace=9",
+        "Pikeman|MaxHp=120|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=105|TrainTicks=120|BaseRange=34|Radius=10|CooldownTicks=15|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=0|IsCombat=1|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=550|Pace=9",
+        "Archer|MaxHp=66|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=90|TrainTicks=120|BaseRange=127|Radius=9|CooldownTicks=17|ReachCells=4|UsesPopulation=1|IsRanged=1|IsWorker=0|IsCombat=1|IsHeadquarters=0|Sight=6|BuildRadius=16|RepairMaxHp=550|Pace=9",
+        "Scout|MaxHp=48|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=85|TrainTicks=110|BaseRange=0|Radius=8|CooldownTicks=12|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=9|BuildRadius=16|RepairMaxHp=550|Pace=5",
+        "Town Hall|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=30|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=1|Sight=6|BuildRadius=30|RepairMaxHp=1500|Pace=9",
+        "Great Hall|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=30|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=1|Sight=6|BuildRadius=30|RepairMaxHp=1500|Pace=9",
+        "Barracks|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=25|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=20|RepairMaxHp=550|Pace=9",
+        "War Barracks|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=25|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=20|RepairMaxHp=550|Pace=9",
+        "Farm|MaxHp=96|BuildMaxHp=310|FoundationHp=110|BuildTicks=100|BuildWood=70|BuildStone=20|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=21|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=16|RepairMaxHp=310|Pace=9",
+        "Boar Farm|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=21|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=310|Pace=9",
+        "Archery Range|MaxHp=96|BuildMaxHp=490|FoundationHp=98|BuildTicks=155|BuildWood=100|BuildStone=40|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=24|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=19|RepairMaxHp=490|Pace=9",
+        "dmg:Peasant|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Peon|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Footman|15,15,12,12,11,14,15,10,10,12,12,14,14,13",
+        "dmg:Grunt|15,15,12,12,11,14,15,10,10,12,12,14,14,13",
+        "dmg:Pikeman|19,19,16,16,15,18,19,14,14,16,16,18,18,17",
+        "dmg:Archer|13,13,10,10,9,12,13,8,8,10,10,12,12,11",
+        "dmg:Scout|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Town Hall|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Great Hall|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Barracks|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:War Barracks|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Farm|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Boar Farm|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+        "dmg:Archery Range|1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+    };
+
+    // The intentional corrections (kind|field = legacy -> table). The five Boar Farm ones are D3. The two Peon ones follow
+    // D3's "Worker: same as Human" row: unreachable before AI-093 (no Peon was ever trained), reachable once a Great Hall trains.
+    private static readonly string[] Ai093Corrections =
+    {
+        "Boar Farm|Sight=5>4", "Boar Farm|BuildTicks=140>100", "Boar Farm|BuildMaxHp=550>310", "Boar Farm|BuildWood=90>70", "Boar Farm|BuildStone=45>20",
+        "Peon|MaxHp=96>55", "Peon|GoldCost=0>60",
+    };
+
+    private static Dictionary<string, string> Ai093Cells(IEnumerable<string> rows)
+    {
+        var cells = new Dictionary<string, string>();
+        foreach (var row in rows)
+        {
+            var parts = row.Split('|');
+            if (parts[0].StartsWith("dmg:")) { cells[parts[0]] = parts[1]; continue; }
+            for (int i = 1; i < parts.Length; i++) { var kv = parts[i].Split('='); cells[parts[0] + "|" + kv[0]] = kv[1]; }
+        }
+        return cells;
+    }
+
+    // races_table_matches_legacy: every value of the 14 existing kinds and the full ApplyHit matrix equal the parent,
+    // except exactly the listed corrections.
+    private static void VerifyRacesTableMatchesLegacy()
+    {
+        var legacy = Ai093Cells(Ai093Legacy); var now = Ai093Cells(Ai093Table(Ai093LegacyKinds));
+        Equal(legacy.Count, now.Count, "the table covers the same cells"); Equal(14 * 21 + 14, legacy.Count, "14 kinds x 21 values plus 14 damage rows");
+        var fixes = new Dictionary<string, string[]>();
+        foreach (var c in Ai093Corrections) { var at = c.Split('='); fixes[at[0]] = at[1].Split('>'); }
+        int changed = 0;
+        foreach (var cell in legacy)
+        {
+            True(now.ContainsKey(cell.Key), "cell " + cell.Key + " is still read");
+            if (fixes.TryGetValue(cell.Key, out var fix))
+            { Equal(fix[0], cell.Value, cell.Key + " legacy value"); Equal(fix[1], now[cell.Key], cell.Key + " corrected value"); changed++; }
+            else Equal(cell.Value, now[cell.Key], cell.Key + " equals the parent");
+        }
+        Equal(Ai093Corrections.Length, changed, "exactly the listed corrections differ");
+    }
+
+    // races_orc_rows: the new Orc rows (D3), reach and damage, and Orc producers naming their kinds by the seat's race.
+    private static void VerifyRacesOrcRows()
+    {
+        Equal(118, FirstMatchTroops.MaxHp("Cleaver"), "Cleaver 118 HP"); Equal(34, FirstMatchCombat.BaseRange("Cleaver"), "Cleaver range 34");
+        Equal(10, FirstMatchCombat.Radius("Cleaver"), "Cleaver radius 10"); Equal(15, FirstMatchCombat.CooldownTicks("Cleaver"), "Cleaver cooldown 15");
+        Equal(105, FirstMatchTroops.GoldCost("Cleaver"), "Cleaver 105 gold"); Equal(120, FirstMatchTroops.TrainTicks("Cleaver"), "Cleaver 120 ticks");
+        Equal(66, FirstMatchTroops.MaxHp("Spearman"), "Spearman 66 HP"); Equal(123, FirstMatchCombat.BaseRange("Spearman"), "Spearman range 123");
+        Equal(9, FirstMatchCombat.Radius("Spearman"), "Spearman radius 9"); Equal(17, FirstMatchCombat.CooldownTicks("Spearman"), "Spearman cooldown 17");
+        Equal(90, FirstMatchTroops.GoldCost("Spearman"), "Spearman 90 gold"); Equal(120, FirstMatchTroops.TrainTicks("Spearman"), "Spearman 120 ticks");
+        True(FirstMatchTroops.IsRanged("Spearman") && !FirstMatchTroops.IsRanged("Cleaver"), "Spearman is the Orc ranged role");
+        foreach (var k in new[] { "Cleaver", "Spearman" }) True(FirstMatchCombat.UsesPopulation(k) && FirstMatchRaces.IsCombat(k) && !FirstMatchRaces.IsWorker(k), k + " is a combat unit with population");
+        const string hg = "Hunting Grounds";
+        Equal(490, FirstMatchTroops.BuildMaxHp(hg), "Hunting Grounds 490 HP"); Equal(24, FirstMatchCombat.Radius(hg), "Hunting Grounds radius 24");
+        Equal(100, FirstMatchTroops.BuildWood(hg), "100 wood"); Equal(40, FirstMatchTroops.BuildStone(hg), "40 stone"); Equal(155, FirstMatchTroops.BuildTicks(hg), "155 ticks");
+        Equal(98, FirstMatchTroops.FoundationHp(hg), "foundation 98"); Equal(490, FirstMatchRaces.RepairMaxHp(hg), "repair limit 490");
+        var now = Ai093Cells(Ai093Table(new[] { "Cleaver", "Spearman", hg }));
+        Equal("5", now["Cleaver|Sight"], "Cleaver sight 5"); Equal("6", now["Spearman|Sight"], "Spearman sight 6"); Equal("4", now[hg + "|Sight"], "Hunting Grounds sight 4");
+        Equal("19", now[hg + "|BuildRadius"], "Hunting Grounds placement radius 19"); Equal("0", now[hg + "|UsesPopulation"], "a building uses no population");
+        // Reach against a radius-9 Footman: Spearman (123+9)^2 = 17424 reaches d2 = 17 (4,1), not 18 (3,3); Archer reaches 18.
+        True(FirstMatchCombat.InReach("Spearman", 0, 0, "Footman", 4, 1), "Spearman reaches a Footman at d2 = 17");
+        False(FirstMatchCombat.InReach("Spearman", 0, 0, "Footman", 3, 3), "Spearman does not reach a Footman at d2 = 18");
+        True(FirstMatchCombat.InReach("Archer", 0, 0, "Footman", 3, 3), "Archer reaches a Footman at d2 = 18");
+        int hp = 96; Equal(16, FirstMatchCombat.ApplyHit("Cleaver", "Footman", ref hp), "Cleaver to Footman 16");
+        hp = 118; Equal(12, FirstMatchCombat.ApplyHit("Footman", "Cleaver", ref hp), "Footman to Cleaver 12");
+        hp = 94; Equal(16, FirstMatchCombat.ApplyHit("Pikeman", "Grunt", ref hp), "Pikeman to Grunt 16");
+        hp = 120; Equal(11, FirstMatchCombat.ApplyHit("Footman", "Pikeman", ref hp), "Footman to Pikeman 11");
+        hp = 66; Equal(14, FirstMatchCombat.ApplyHit("Footman", "Spearman", ref hp), "Footman to Spearman 15 - 1");
+        // A Cleaver fights: Idle beside a Footman it strikes on the first tick for 16.
+        var duel = Arena(); var f = Unit(duel, 40, 0, "Footman", 13, 13, "Stop"); Troop(duel, 41, 1, "Cleaver", 14, 13);
+        FirstMatchSimulation.Step(duel, NoThink); Equal(96 - 16, f.hp, "an Idle Cleaver strikes an adjacent Footman for 16");
+        // Orc producers (computer seat, race orc) name their kinds by the seat's race.
+        var s = Arena(); s.bank[3] = 1000; s.used[1] = 0;
+        var wb = Producer(s, 41, 1, "War Barracks", 26, 9); var hgr = Producer(s, 42, 1, hg, 26, 17);
+        Equal("", FirstMatchTroops.Train(s, 1, 41, "Grunt", out _), "a War Barracks trains a Grunt");
+        Equal("", FirstMatchTroops.Train(s, 1, 41, "Cleaver", out _), "a War Barracks trains a Cleaver");
+        FirstMatchTroops.Train(s, 1, 41, "Footman", out var why); Equal(FirstMatchTroops.TrainWrongProducer, why, "a War Barracks rejects a Footman");
+        FirstMatchTroops.Train(s, 1, 41, "Pikeman", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "a War Barracks rejects a Pikeman");
+        Equal("", FirstMatchTroops.Train(s, 1, 42, "Spearman", out _), "Hunting Grounds trains a Spearman");
+        FirstMatchTroops.Train(s, 1, 42, "Archer", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "Hunting Grounds rejects an Archer");
+        Equal("", FirstMatchTroops.Train(s, 1, 7, "Peon", out _), "the Great Hall trains a Peon");
+        Equal("", FirstMatchTroops.Train(s, 1, 7, "Scout", out _), "the Great Hall trains a Scout");
+        FirstMatchTroops.Train(s, 1, 7, "Peasant", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "the Great Hall rejects a Peasant");
+        Equal(1000 - 75 - 105 - 90 - 60 - 85, s.bank[3], "Orc gold spent per kind");
+        Equal("Grunt", FirstMatchTroops.KindAt(s, wb, 0), "War Barracks slot 0"); Equal("Cleaver", FirstMatchTroops.KindAt(s, wb, 1), "War Barracks slot 1");
+        Equal("Peon", FirstMatchTroops.KindAt(s, FirstMatchSimulation.Find(s, 7), 0), "Great Hall slot 0");
+        var spawned = new List<string>();
+        for (int t = 0; t < 260; t++) { int n = s.units.Count; FirstMatchSimulation.Step(s, NoThink); for (int i = n; i < s.units.Count; i++) spawned.Add(s.units[i].kind + "@" + s.tick + ":" + s.units[i].hp); }
+        spawned.Sort(string.CompareOrdinal);
+        Equal("Cleaver@215:118,Grunt@95:94,Peon@95:55,Scout@205:48,Spearman@120:66", string.Join(",", spawned), "Orc kinds spawn with their rows' ticks and HP");
+        True(s.units.TrueForAll(u => u.team != 1 || u.kind != "Footman" && u.kind != "Pikeman" && u.kind != "Archer" && u.kind != "Peasant"), "no Human-named unit on the Orc seat");
+        // The Human seat still trains only Human names.
+        var h = Arena(); h.bank[0] = 1000; Producer(h, 41, 0, "Barracks", 12, 9);
+        FirstMatchTroops.Train(h, 0, 41, "Cleaver", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "a Barracks rejects a Cleaver");
+        FirstMatchTroops.Train(h, 0, 1, "Peon", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "the Town Hall rejects a Peon");
+        FirstMatchSimulation.TryBuild(BuildArena(500, 500), 0, 2, hg, 12, 16, out why); Equal(FirstMatchSimulation.BuildKind, why, "the Human seat cannot place Hunting Grounds");
+        FirstMatchSimulation.TryBuild(BuildArena(500, 500), 0, 2, "War Barracks", 12, 16, out why); Equal(FirstMatchSimulation.BuildKind, why, "nor a War Barracks");
+    }
+
+    // races_role_lookup_total: Kind and RoleOf invert each other for every registered race; Scout is one id for both.
+    private static void VerifyRacesRoleLookupTotal()
+    {
+        Equal("human,orc", string.Join(",", FirstMatchRaces.Races), "two races registered (dwarf, elf, undead come later as Define blocks)");
+        var roles = (Role[])Enum.GetValues(typeof(Role)); Equal(9, roles.Length, "nine roles");
+        foreach (var race in FirstMatchRaces.Races)
+        {
+            var seen = new HashSet<string>();
+            foreach (var role in roles)
+            {
+                var kind = FirstMatchRaces.Kind(race, role);
+                True(!string.IsNullOrEmpty(kind) && seen.Add(kind), race + " " + role + " has its own kind");
+                Equal((Role?)role, FirstMatchRaces.RoleOf(kind), race + " " + kind + " round-trips to " + role);
+                Equal(kind, FirstMatchRaces.Kind(race, FirstMatchRaces.RoleOf(kind).Value), race + " Kind(RoleOf(" + kind + "))");
+            }
+        }
+        Equal(17, FirstMatchRaces.Kinds.Count, "17 kind ids: 9 Human, 8 Orc-only (Scout is shared)");
+        foreach (var kind in FirstMatchRaces.Kinds)
+        {
+            int owners = 0; foreach (var race in FirstMatchRaces.Races) if (FirstMatchRaces.Kind(race, FirstMatchRaces.RoleOf(kind).Value) == kind) owners++;
+            Equal(kind == "Scout" ? 2 : 1, owners, kind + " belongs to " + (kind == "Scout" ? "both races" : "one race"));
+        }
+        Equal((Role?)Role.Scout, FirstMatchRaces.RoleOf("Scout"), "Scout is the Scout role"); Equal("Scout", FirstMatchRaces.Kind(FirstMatchRaces.Orc, Role.Scout), "the Orc Scout id");
+        Equal((Role?)null, FirstMatchRaces.RoleOf("Dragon"), "an unknown kind has no role"); Equal((Role?)null, FirstMatchRaces.RoleOf(null), "null has no role");
+        Equal("Barracks", FirstMatchRaces.Kind("elf", Role.Barracks), "an unregistered race id answers the Human kind and never throws");
+        Equal(FirstMatchRaces.Human, FirstMatchRaces.RaceOf(FirstMatchSimulation.NewMatch(), FirstMatchRaces.PlayerTeam), "step 1: the player seat is Human");
+        Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(FirstMatchSimulation.NewMatch(), FirstMatchRaces.ComputerTeam), "step 1: the computer seat is Orc");
+        Equal("Town Hall,Peasant,Peasant,Peasant,Footman,Footman,Great Hall,Peon,Peon,Peon,Grunt", string.Join(",", FirstMatchSimulation.NewMatch().units.ConvertAll(u => u.kind)), "NewMatch names by seat race");
+    }
+
+    // races_default_identity: SHA-256 over every state of four full default matches equals the same runs on the parent eb44dca,
+    // generated there with this helper code. Re-pin from the parent whenever a rule change lands under this card (AI-090, the
+    // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
+    private static void VerifyRacesDefaultIdentity()
+    {
+        Equal("passive=3742:Defeat:6ba8a18af568606e", Ai093Identity("passive"), "passive match is byte-identical to the parent");
+        Equal("opening=4500:none:cb89dc322d7335ef", Ai093Identity("opening"), "opening script is byte-identical to the parent");
+        Equal("hall=3742:Defeat:56781c203e58f46a", Ai093Identity("hall"), "AI-099 Hall script is byte-identical to the parent");
+        Equal("troops=4500:none:f268f28632ed7be8", Ai093Identity("troops"), "Pikeman, Footman and Archer script is byte-identical to the parent");
     }
 
     private static void True(bool value, string label)

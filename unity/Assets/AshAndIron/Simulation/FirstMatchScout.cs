@@ -10,11 +10,12 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchScout
     {
         public const int GoldCost = 85, TrainTicks = 110, Hp = 48, Pace = 5, Sight = 9, SpreadCells = 6;
-        public const string Kind = "Scout", ExploreOrder = "Explore";
+        public const string Kind = FirstMatchRaces.Scout, ExploreOrder = "Explore"; // AI-093: one id in both races
 
         public static bool IsScout(MatchUnit u) => u != null && u.kind == Kind;
 
-        public static MatchUnit Hall(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && u.kind == "Town Hall");
+        // AI-093: the team's headquarters (Headquarters role), so a Great Hall trains Scouts and Peons too.
+        public static MatchUnit Hall(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
 
         // Queues one Scout at the team's Town Hall. Returns "" or the notice text; a rejection changes nothing.
         public static string Train(MatchState s, int team)
@@ -32,7 +33,7 @@ namespace AshAndIron.Game.Rules
         {
             var hall = Hall(s, team);
             // AI-099: the newest slot may be a Peasant; refund by its own cost.
-            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], FirstMatchTroops.GoldCost(FirstMatchTroops.KindAt(hall, hall.queued - 1))))
+            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], FirstMatchTroops.GoldCost(FirstMatchTroops.KindAt(s, hall, hall.queued - 1))))
                 return "No queued Scout to cancel.";
             FirstMatchTroops.MaskQueue(hall); return "";
         }
@@ -43,10 +44,10 @@ namespace AshAndIron.Game.Rules
         {
             foreach (var hall in s.units.ToArray())
             {
-                if (hall.hp <= 0 || hall.kind != "Town Hall") continue;
+                if (hall.hp <= 0 || !FirstMatchSimulation.IsHeadquarters(hall)) continue;
                 FirstMatchTroops.MaskQueue(hall); if (hall.queued <= 0) continue;
                 // AI-099: the head's kind sets its work ticks and spawn (Peasant 95, Scout 110), FIFO.
-                string kind = FirstMatchTroops.HeadKind(hall); int ticks = FirstMatchTroops.TrainTicks(kind);
+                string kind = FirstMatchTroops.HeadKind(s, hall); int ticks = FirstMatchTroops.TrainTicks(kind);
                 if (hall.cooldown < ticks) hall.cooldown++;
                 if (hall.cooldown < ticks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
                 if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var cell)) continue;
@@ -61,7 +62,7 @@ namespace AshAndIron.Game.Rules
         // One step of Explore: pick the nearest unexplored reachable cell when needed, then walk toward it.
         public static void Tick(MatchState s, MatchUnit u)
         {
-            if (u.team != 0) { u.order = "Idle"; return; }
+            if (u.team != FirstMatchRaces.PlayerTeam) { u.order = "Idle"; return; } // AI-093: player seat (reads the seat-0 fog)
             bool arrived = u.x == u.targetX && u.y == u.targetY;
             if (arrived || FirstMatchVisibility.At(s.humanVisibility, u.targetX, u.targetY) != 0)
             {

@@ -14,16 +14,21 @@ namespace AshAndIron.Game.Rules
         public static MatchState NewMatch()
         {
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
-            Add(s, 1, 0, "Town Hall", 5, 13, 1500); Add(s, 2, 0, "Peasant", 4, 10, 55); Add(s, 3, 0, "Peasant", 4, 16, 55); Add(s, 4, 0, "Peasant", 7, 15, 55); Add(s, 5, 0, "Footman", 8, 12, 96); Add(s, 6, 0, "Footman", 8, 14, 96);
-            Add(s, 7, 1, "Great Hall", 30, 13, 1500); Add(s, 8, 1, "Peon", 31, 10, 55); Add(s, 9, 1, "Peon", 31, 16, 55); Add(s, 10, 1, "Peon", 28, 15, 55); Add(s, 11, 1, "Grunt", 27, 12, 94);
+            // AI-009 seat start (D6): ids, cells and roles by seat; names and HP from the seat's race (FirstMatchRaces).
+            const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
+            Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 4, 16); Spawn(s, 4, p, Role.Worker, 7, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
+            Spawn(s, 7, c, Role.Headquarters, 30, 13); Spawn(s, 8, c, Role.Worker, 31, 10); Spawn(s, 9, c, Role.Worker, 31, 16); Spawn(s, 10, c, Role.Worker, 28, 15); Spawn(s, 11, c, Role.Blade, 27, 12);
             s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
-            FirstMatchVisibility.Recompute(s.humanVisibility, 0, s.units, s.buildings);
+            FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
             FirstMatchStats.Ensure(s);
             return s;
         }
 
         public static MatchUnit Add(MatchState s, int id, int team, string kind, int x, int y, int hp)
         { var u = new MatchUnit { id = id, team = team, kind = kind, x = x, y = y, hp = hp, targetX = x, targetY = y, order = "Idle" }; s.units.Add(u); return u; }
+
+        static void Spawn(MatchState s, int id, int team, Role role, int x, int y)
+        { var kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role); Add(s, id, team, kind, x, y, FirstMatchRaces.SpawnHp(kind)); }
 
         // Validates and applies one player intent for `team`. Returns "" when accepted, otherwise the rejection text;
         // a rejection leaves the state unchanged.
@@ -73,25 +78,32 @@ namespace AshAndIron.Game.Rules
         {
             reason = "";
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = BuildEnded; return PlacementNotice(reason); }
-            if (team != 0) { reason = BuildTeam; return PlacementNotice(reason); }
-            if (kind != "Barracks" && kind != "Farm" && kind != FirstMatchTroops.Range) { reason = BuildKind; return PlacementNotice(reason); } // AI-081: Archery Range
+            if (team != FirstMatchRaces.PlayerTeam) { reason = BuildTeam; return PlacementNotice(reason); }
+            if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason); } // AI-081: Archery Range; AI-093: by role
             var w = Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason); }
             reason = PlacementError(s, kind, x, y);
             if (reason == "")
             {
                 int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
-                if (s.bank[1] < wood) reason = BuildWood;
-                else if (s.bank[2] < stone) reason = BuildStone;
+                if (s.bank[team * 3 + 1] < wood) reason = BuildWood;
+                else if (s.bank[team * 3 + 2] < stone) reason = BuildStone;
                 else if (FirstMatchPath.Distance(w.x, w.y, x, y) < 0) reason = BuildUnreachable;
                 else
                 {
-                    s.bank[1] -= wood; s.bank[2] -= stone;
+                    s.bank[team * 3 + 1] -= wood; s.bank[team * 3 + 2] -= stone;
                     var b = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = x, y = y, hp = FirstMatchTroops.FoundationHp(kind), order = "Building" };
                     s.buildings.Add(b); w.order = "Build"; w.work = b.id; return "";
                 }
             }
             return PlacementNotice(reason);
+        }
+
+        // AI-093: a team builds its own race's Barracks, Range and Farm kinds only.
+        static bool Buildable(MatchState s, int team, string kind)
+        {
+            var role = FirstMatchRaces.RoleOf(kind);
+            return (role == Role.Barracks || role == Role.Range || role == Role.Farm) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
         }
 
         // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
@@ -111,7 +123,7 @@ namespace AshAndIron.Game.Rules
                 int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
                 if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
                 int fog = FirstMatchVisibility.At(s.humanVisibility, e.x, e.y);
-                if (e.team != 0 && fog < (structure ? 1 : 2)) { hidden = true; continue; }
+                if (e.team != FirstMatchRaces.PlayerTeam && fog < (structure ? 1 : 2)) { hidden = true; continue; } // AI-093: player seat
                 if (seen == "") seen = structure ? BuildTooClose : BuildUnit;
                 else if (structure) seen = BuildTooClose;
             }
@@ -121,7 +133,7 @@ namespace AshAndIron.Game.Rules
         // Footprint radii in Phaser pixels (32 px per cell): round(radius * 0.78) for Barracks, Archery Range (24 -> 19)
         // and Farm, full for halls.
         const int UnitRadius = 9;
-        static int BuildRadius(string kind) => kind.Contains("Hall") ? 30 : kind.Contains("Barracks") ? 20 : kind == FirstMatchTroops.Range ? 19 : 16;
+        static int BuildRadius(string kind) => FirstMatchRaces.Of(kind).BuildRadius; // AI-093: the table's placement radius
 
         public static string PlacementNotice(string reason) => reason switch
         {
@@ -141,9 +153,9 @@ namespace AshAndIron.Game.Rules
             _ => ""
         };
 
-        // The fixed-cell path for the existing HUD buttons: Peasant 2 builds the Barracks at (9,9), Peasant 3 the Farm at (9,16).
+        // The fixed-cell path for the existing HUD buttons: worker 2 builds the Barracks at (9,9), worker 3 the Farm at (9,16).
         public static string BuildAtCheckpoint(MatchState s, string kind, out string reason) =>
-            kind == "Farm" ? TryBuild(s, 0, 3, "Farm", CheckpointFarmX, CheckpointFarmY, out reason) : TryBuild(s, 0, 2, kind, CheckpointBarracksX, CheckpointBarracksY, out reason);
+            FirstMatchRaces.IsFarm(kind) ? TryBuild(s, FirstMatchRaces.PlayerTeam, 3, kind, CheckpointFarmX, CheckpointFarmY, out reason) : TryBuild(s, FirstMatchRaces.PlayerTeam, 2, kind, CheckpointBarracksX, CheckpointBarracksY, out reason);
 
         // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
         // F-076-01: Defend borrows cargo (anchor cell) and queued (expiry tick); an explicit order must not leave them behind.
@@ -308,7 +320,7 @@ namespace AshAndIron.Game.Rules
 
         static bool SlotFree(MatchState s, int team, List<MatchUnit> group, int x, int y)
         {
-            bool seen = team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            bool seen = team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
             foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == team || seen)) return false;
             foreach (var v in s.units)
             {
@@ -349,7 +361,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchScout.ProductionTick(s);
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
-            FirstMatchVisibility.Recompute(s.humanVisibility, 0, s.units, s.buildings);
+            FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
             var human = Find(s, 1); var orc = Find(s, 7);
             s.outcome = FirstMatchCombat.ResolveOutcome(human != null && human.hp > 0, orc != null && orc.hp > 0);
             if (s.outcome.Length > 0) s.outcomeReason = "headquarters";
@@ -369,7 +381,7 @@ namespace AshAndIron.Game.Rules
                 u.work++; if (u.work < GatherWorkTicks[u.resource]) return; u.cargo = GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
             }
             var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
-            if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == 0) notice?.Invoke("Resource delivered."); }
+            if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Resource delivered."); }
             else if (hq != null)
             {
                 bool stand = HasStand(s, u, gx, gy); int sx = u.targetX, sy = u.targetY;
@@ -392,7 +404,7 @@ namespace AshAndIron.Game.Rules
             RepairFoundation = "foundation", RepairFull = "full_hp", RepairBusy = "already_repairing";
         public const int RepairHealth = 20, RepairTicks = 14, RepairWoodCost = 1, RepairStoneCost = 1;
 
-        public static int RepairMaxHp(MatchUnit site) => IsHeadquarters(site) ? 1500 : site.kind.Contains("Farm") ? 310 : site.kind == FirstMatchTroops.Range ? FirstMatchTroops.RangeHp : 550;
+        public static int RepairMaxHp(MatchUnit site) => FirstMatchRaces.RepairMaxHp(site.kind); // AI-093: Hall 1500, Farm 310, Range 490, else 550
         static int RepairReach(MatchUnit site) => IsHeadquarters(site) ? 4 : 2;
         static bool HasRepairStock(MatchState s, int team) => s.bank[team * 3 + 1] >= RepairWoodCost && s.bank[team * 3 + 2] >= RepairStoneCost;
 
@@ -461,12 +473,12 @@ namespace AshAndIron.Game.Rules
         {
             var site = RepairSite(s, u.team, u.work);
             if (site == null || site.hp >= RepairMaxHp(site)) { StopRepair(u); return; }
-            if (!HasRepairStock(s, u.team)) { StopRepair(u); if (u.team == 0) notice?.Invoke(s.bank[1] < RepairWoodCost ? RepairNotice(BuildWood) : RepairNotice(BuildStone)); return; }
+            if (!HasRepairStock(s, u.team)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(s.bank[u.team * 3 + 1] < RepairWoodCost ? RepairNotice(BuildWood) : RepairNotice(BuildStone)); return; }
             if (CellDistance2(u, site) > RepairReach(site)) { u.targetX = site.x; u.targetY = site.y; Walk(s, u); return; }
             if (++u.cooldown < RepairTicks) return;
             u.cooldown = 0; s.bank[u.team * 3 + 1] -= RepairWoodCost; s.bank[u.team * 3 + 2] -= RepairStoneCost;
             site.hp = Math.Min(RepairMaxHp(site), site.hp + RepairHealth);
-            if (site.hp >= RepairMaxHp(site)) { StopRepair(u); if (u.team == 0) notice?.Invoke(site.kind + " repaired."); }
+            if (site.hp >= RepairMaxHp(site)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(site.kind + " repaired."); }
         }
 
         static void StopRepair(MatchUnit u) { u.order = "Idle"; u.work = 0; u.cooldown = 0; u.walking = false; }
@@ -476,14 +488,14 @@ namespace AshAndIron.Game.Rules
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building");
             if (b == null) { u.order = "Idle"; return; }
             int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchTroops.BuildMaxHp(b.kind), start = FirstMatchTroops.FoundationHp(b.kind);
-            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == 0) notice?.Invoke(b.kind + " complete."); } }
+            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
             else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
         }
 
         static void ProductionTick(MatchState s, MatchUnit building)
         {
             // AI-081: the head's kind sets its work ticks (Footman and Grunt 95, Pikeman and Archer 120).
-            string kind = FirstMatchTroops.HeadKind(building); int ticks = FirstMatchTroops.TrainTicks(kind);
+            string kind = FirstMatchTroops.HeadKind(s, building); int ticks = FirstMatchTroops.TrainTicks(kind);
             if (building.cooldown < ticks) building.cooldown++;
             if (building.cooldown < ticks) return;
             int team = building.team;
@@ -516,7 +528,7 @@ namespace AshAndIron.Game.Rules
         public static int PopulationLimit(MatchState s, int team)
         {
             int cap = 10;
-            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && b.order == "Ready" && (b.kind == "Farm" || b.kind == "Boar Farm")) cap += 10;
+            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.IsFarm(b.kind)) cap += 10; // AI-093: Farm role
             return cap;
         }
 
@@ -595,7 +607,7 @@ namespace AshAndIron.Game.Rules
 
         static bool Taken(MatchState s, MatchUnit u, int x, int y)
         {
-            bool seen = u.team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            bool seen = u.team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
             foreach (var v in s.units) if (v != u && v.hp > 0 && v.x == x && v.y == y && (v.team == u.team || seen)) return true;
             foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == u.team || seen)) return true;
             return false;
@@ -606,7 +618,7 @@ namespace AshAndIron.Game.Rules
             s.buildings.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y);
 
         static bool HostileUnitAt(MatchState s, int team, int x, int y) =>
-            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && (team != 0 || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2));
+            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && (team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2));
 
         static MatchUnit VisibleAttackTarget(MatchState s, MatchUnit u)
         { var t = Find(s, u.work); return CanSee(s, u, t) ? t : null; }
@@ -625,7 +637,7 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y))
                 { if (u.cooldown == 0) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
             }
-            else if (target != null && target.hp <= 0 && (u.team != 0 || FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2)) { u.order = "Idle"; return; }
+            else if (target != null && target.hp <= 0 && (u.team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2)) { u.order = "Idle"; return; }
             else StrikeInReach(s, u, strike);
             Walk(s, u);
         }
@@ -730,7 +742,8 @@ namespace AshAndIron.Game.Rules
             foreach (var u in s.units)
             {
                 // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
-                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == 1 && u.kind != "Grunt") || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
+                // AI-093: the computer seat's Blade kind (Grunt for the Orc seat), named by the seat's race.
+                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
                 if (u.order == "Defend" && u.work != attacker.id)
                 {
                     var current = DefenseTarget(s, u);
@@ -743,7 +756,7 @@ namespace AshAndIron.Game.Rules
         // AI-090: the one per-team sight test of the defend rules. Team 0 reads the persisted Human fog; team 1 reads live Orc
         // sight (a pure function of the state, no viewer), so the Human fog never leaks into an Orc response.
         static bool TeamSees(MatchState s, int team, MatchUnit target) =>
-            team == 0 ? FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, null, s.units, s.buildings);
+            team == FirstMatchRaces.PlayerTeam ? FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, null, s.units, s.buildings);
 
         // The attacker a Defend unit still fights, or null when the response is over.
         static MatchUnit DefenseTarget(MatchState s, MatchUnit u)
@@ -771,33 +784,37 @@ namespace AshAndIron.Game.Rules
         public static bool CanSee(MatchState s, MatchUnit attacker, MatchUnit target)
         {
             if (attacker == null || target == null || attacker.team == target.team || target.hp <= 0) return false;
-            return attacker.team == 0 ? FirstMatchVisibility.CanTarget(attacker, target, s.humanVisibility) : FirstMatchVisibility.Sees(attacker.team, target, attacker, s.units, s.buildings);
+            return attacker.team == FirstMatchRaces.PlayerTeam ? FirstMatchVisibility.CanTarget(attacker, target, s.humanVisibility) : FirstMatchVisibility.Sees(attacker.team, target, attacker, s.units, s.buildings);
         }
 
         // AI-009 Orc brain (R17-A36-04: runs at state ticks 0, 20, ... before the tick advances). Roles live in the
         // persisted unit orders (Build, Gather, Guard, Raid), so no AI field is stored.
+        // AI-093: names and costs come from the computer seat's race (FirstMatchRaces); ids, site and route stay seat-based.
         public static void ThinkOrcs(MatchState s)
         {
+            const int team = FirstMatchRaces.ComputerTeam, gold = team * 3, wood = team * 3 + 1, stone = team * 3 + 2;
+            string race = FirstMatchRaces.RaceOf(s, team), barracks = FirstMatchRaces.Kind(race, Role.Barracks), blade = FirstMatchRaces.Kind(race, Role.Blade);
+            int barracksWood = FirstMatchTroops.BuildWood(barracks), barracksStone = FirstMatchTroops.BuildStone(barracks), bladeGold = FirstMatchTroops.GoldCost(blade);
             foreach (var id in new[] { 8, 9, 10 }) { var u = Find(s, id); if (u == null || u.order != "Idle") continue; u.order = "Gather"; u.resource = id == 8 ? 0 : id == 9 ? 1 : 2; u.targetY = 1; }
-            var barr = s.buildings.Find(b => b.team == 1);
+            var barr = s.buildings.Find(b => b.team == team);
             // AI-027: a blocked site is retried at the next think without paying.
-            if (barr == null && s.bank[4] >= 90 && s.bank[5] >= 45 && !Occupied(s, 26, 9)) { s.bank[4] -= 90; s.bank[5] -= 45; barr = new MatchUnit { id = s.nextId++, team = 1, kind = "War Barracks", x = 26, y = 9, hp = 110, order = "Building" }; s.buildings.Add(barr); }
-            if (barr != null && barr.order == "Building" && !s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Build" && u.work == barr.id))
+            if (barr == null && s.bank[wood] >= barracksWood && s.bank[stone] >= barracksStone && !Occupied(s, 26, 9)) { s.bank[wood] -= barracksWood; s.bank[stone] -= barracksStone; barr = new MatchUnit { id = s.nextId++, team = team, kind = barracks, x = 26, y = 9, hp = FirstMatchTroops.FoundationHp(barracks), order = "Building" }; s.buildings.Add(barr); }
+            if (barr != null && barr.order == "Building" && !s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Build" && u.work == barr.id))
             {
                 // #10 builds; if it is gone, the lowest-ID surviving worker takes over (also after a builder loss).
-                var builder = Find(s, 10); if (builder == null) foreach (var w in s.units) if (w.team == 1 && w.hp > 0 && IsWorker(w) && (builder == null || w.id < builder.id)) builder = w;
+                var builder = Find(s, 10); if (builder == null) foreach (var w in s.units) if (w.team == team && w.hp > 0 && IsWorker(w) && (builder == null || w.id < builder.id)) builder = w;
                 if (builder != null) { builder.order = "Build"; builder.work = barr.id; }
             }
-            int gruntCount = 0; foreach (var unit in s.units) if (unit.team == 1 && unit.kind == "Grunt") gruntCount++;
-            if (barr != null && barr.order == "Ready" && gruntCount + s.reserved[1] < 3 && s.bank[3] >= 75 && s.used[1] + s.reserved[1] + 1 <= PopulationLimit(s, 1)) { s.bank[3] -= 75; s.reserved[1]++; barr.queued++; }
+            int bladeCount = 0; foreach (var unit in s.units) if (unit.team == team && unit.kind == blade) bladeCount++;
+            if (barr != null && barr.order == "Ready" && bladeCount + s.reserved[team] < 3 && s.bank[gold] >= bladeGold && s.used[team] + s.reserved[team] + 1 <= PopulationLimit(s, team)) { s.bank[gold] -= bladeGold; s.reserved[team]++; barr.queued++; }
             if (barr == null || barr.order != "Ready") return;
-            // Home guard: keep exactly one; if it dies the lowest-ID Grunt outside the raid takes the post.
-            if (!s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Guard"))
-            { MatchUnit guard = null; foreach (var u in s.units) if (u.team == 1 && u.hp > 0 && u.kind == "Grunt" && u.order == "Idle" && (guard == null || u.id < guard.id)) guard = u; if (guard != null) guard.order = "Guard"; }
+            // Home guard: keep exactly one; if it dies the lowest-ID Blade outside the raid takes the post.
+            if (!s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Guard"))
+            { MatchUnit guard = null; foreach (var u in s.units) if (u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle" && (guard == null || u.id < guard.id)) guard = u; if (guard != null) guard.order = "Guard"; }
             HomeDefense(s);
             // Wave: at or after tick 1600, once no raider lives, send the two lowest-ID reserves together.
-            if (s.tick < RaidStartTick || s.units.Exists(u => u.team == 1 && u.hp > 0 && u.order == "Raid")) return;
-            var reserves = s.units.FindAll(u => u.team == 1 && u.hp > 0 && u.kind == "Grunt" && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
+            if (s.tick < RaidStartTick || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
+            var reserves = s.units.FindAll(u => u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
             if (reserves.Count >= 2) { reserves[0].order = "Raid"; reserves[1].order = "Raid"; }
         }
 
@@ -806,14 +823,16 @@ namespace AshAndIron.Game.Rules
         public const int HomeDefenseCells = 7, HomeLeashCells = 11, HomeSkipCells = 3;
         static void HomeDefense(MatchState s)
         {
-            var hall = s.units.Find(u => u.team == 1 && u.hp > 0 && u.kind == "Great Hall");
+            const int team = FirstMatchRaces.ComputerTeam;
+            string race = FirstMatchRaces.RaceOf(s, team), headquarters = FirstMatchRaces.Kind(race, Role.Headquarters), blade = FirstMatchRaces.Kind(race, Role.Blade);
+            var hall = s.units.Find(u => u.team == team && u.hp > 0 && u.kind == headquarters);
             if (hall == null) return;
             // A response ends when a seen target is farther than the leash from the Hall. A hidden target is never read here
             // (A68-01): the ordinary hidden path walks to the last seen cell, so the leash leaks nothing about fog.
             bool hasResponder = false;
             foreach (var u in s.units)
             {
-                if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Attack") continue;
+                if (u.team != team || u.hp <= 0 || u.kind != blade || u.order != "Attack") continue;
                 var t = Find(s, u.work);
                 if (CanSee(s, hall, t) && CellDist2(t, hall) > HomeLeashCells * HomeLeashCells)
                 {
@@ -827,7 +846,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit intruder = null; int best = int.MaxValue;
             foreach (var e in s.units)
             {
-                if (e.team != 0 || e.hp <= 0 || IsWorker(e) || IsHeadquarters(e) || !CanSee(s, hall, e)) continue;
+                if (e.team != FirstMatchRaces.PlayerTeam || e.hp <= 0 || IsWorker(e) || IsHeadquarters(e) || !CanSee(s, hall, e)) continue;
                 int d = CellDist2(e, hall);
                 if (d > HomeDefenseCells * HomeDefenseCells) continue;
                 if (d < best || (d == best && e.id < intruder.id)) { best = d; intruder = e; }
@@ -836,7 +855,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit reserve = null;
             foreach (var u in s.units)
             {
-                if (u.team != 1 || u.hp <= 0 || u.kind != "Grunt" || u.order != "Idle" || CellDist2(u, intruder) <= HomeSkipCells * HomeSkipCells) continue;
+                if (u.team != team || u.hp <= 0 || u.kind != blade || u.order != "Idle" || CellDist2(u, intruder) <= HomeSkipCells * HomeSkipCells) continue;
                 if (reserve == null || u.id < reserve.id) reserve = u;
             }
             if (reserve == null) return;
@@ -889,14 +908,15 @@ namespace AshAndIron.Game.Rules
 
         static void DepositFor(int team, int resource, out int gx, out int gy)
         {
-            gx = team == 0 ? (resource == 2 ? 9 : 2) : (resource == 2 ? 26 : 33);
+            gx = team == FirstMatchRaces.PlayerTeam ? (resource == 2 ? 9 : 2) : (resource == 2 ? 26 : 33);
             gy = resource == 0 ? 9 : resource == 1 ? 17 : 18;
         }
 
         public static MatchUnit Find(MatchState s, int id) => s.units.Find(u => u.id == id);
-        public static bool IsWorker(MatchUnit u) => u.kind == "Peasant" || u.kind == "Peon";
-        public static bool IsCombat(MatchUnit u) => u.kind == "Footman" || u.kind == "Grunt" || u.kind == FirstMatchTroops.Pikeman || u.kind == FirstMatchTroops.Archer;
-        public static bool IsHeadquarters(MatchUnit u) => u.kind == "Town Hall" || u.kind == "Great Hall";
+        // AI-093: by role (FirstMatchRaces): Worker; Blade, Polearm or Ranged; Headquarters.
+        public static bool IsWorker(MatchUnit u) => FirstMatchRaces.IsWorker(u.kind);
+        public static bool IsCombat(MatchUnit u) => FirstMatchRaces.IsCombat(u.kind);
+        public static bool IsHeadquarters(MatchUnit u) => FirstMatchRaces.IsHeadquarters(u.kind);
         static int CellDistance2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
     }
 }

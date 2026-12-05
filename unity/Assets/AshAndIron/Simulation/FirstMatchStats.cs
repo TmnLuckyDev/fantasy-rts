@@ -78,7 +78,7 @@ namespace AshAndIron.Game.Rules
         internal static void Trained(MatchState s, int team, string kind)
         {
             s.stats.unitsTrained[team]++;
-            if (kind != "Peasant" && kind != "Peon") s.stats.troopsTrained[team]++;
+            if (!FirstMatchRaces.IsWorker(kind)) s.stats.troopsTrained[team]++; // AI-093: by role
         }
 
         internal static void Built(MatchState s, int team) => s.stats.buildingsBuilt[team]++;

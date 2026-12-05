@@ -31,7 +31,7 @@ namespace AshAndIron.Game.Rules
         public static bool CanTarget(MatchUnit attacker, MatchUnit target, int[] visibility)
         {
             return attacker != null && target != null && attacker.team != target.team && target.hp > 0 &&
-                (attacker.team != 0 || At(visibility, target.x, target.y) == 2);
+                (attacker.team != FirstMatchRaces.PlayerTeam || At(visibility, target.x, target.y) == 2);
         }
 
         // AI-027: Orc-side sight without stored fog. True while `target` is inside the vision radius of any live
@@ -53,8 +53,8 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-081: Archer 6 (Phaser 8 against Footman 7, scaled to Unity's Footman 5), Pikeman 5, Archery Range 4 like a Barracks.
-        static int Radius(MatchUnit e) => e.kind == FirstMatchScout.Kind ? FirstMatchScout.Sight : e.kind == FirstMatchTroops.Archer ? FirstMatchTroops.ArcherSight :
-            e.kind.Contains("Hall") ? 6 : e.kind.Contains("Barracks") || e.kind == "Farm" || e.kind == FirstMatchTroops.Range ? FirstMatchTroops.RangeSight : 5;
+        // AI-093: the sight column of FirstMatchRaces (Scout 9, Ranged and Halls 6, Barracks, Range and Farm 4, others 5).
+        static int Radius(MatchUnit e) => FirstMatchRaces.Of(e.kind).Sight;
 
         static void RevealFrom(int[] cells, int team, IEnumerable<MatchUnit> entities)
         {
