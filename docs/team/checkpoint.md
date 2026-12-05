@@ -21,6 +21,43 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-088 Done; AI-092 and AI-093A dispatched
+
+- The AI-088 spec is in [ai-088-match-setup-race-animations.md](ai-088-match-setup-race-animations.md) (Ash & Iron Expert, Sonnet).
+- Phaser match setup:
+  - One lobby screen. You pick from 5 races, default Human.
+  - The computer's race defaults to the opposite one.
+  - Difficulty is easy, normal or hard.
+  - The result dialog has stats and Play again.
+- Playing as Orc:
+  - Orc has the same costs and start as Human, with an Orc name table.
+  - The computer opponent is not tied to a seat.
+- Combat feedback in Phaser:
+  - No swing, lunge or damage numbers.
+  - Hit sparks last 230 ms.
+  - A unit's sprite rotates and fades when it dies.
+  - Human and Orc units leave no corpse.
+  - Arrows fly `max(2,ceil(d/24))` ticks.
+- What Unity lacks today: setup, race choice, difficulty, result stats, sparks, HP bars and a death ghost.
+- Corrections from the spec were sent to AI-089. It keeps a subtle swing, labelled as an improvement over Phaser.
+- AI-092, the setup and result screen, was dispatched to a Sonnet coder on port 4191. It works in new files with at most 6 hook lines. All starts go through one adapter, `FirstMatchSetup.Start(MatchSetup)`, and Orc stays disabled until AI-093.
+- AI-093A was dispatched to the Game Architect (Opus). It decides:
+  - the seat/team/race model and the save shape;
+  - the kind ids and `TeamSees`;
+  - whether the AI trains Archers before AI-091;
+  - the starting material and the difficulty settings;
+  - how to bundle the work.
+  It also defines `NewMatch(MatchSetup)`.
+- AI-094 and AI-095 are queued.
+- Still running:
+  - AI-075 (Runtime writer)
+  - AI-084 playtester
+  - AI-089 (FX)
+  - AI-099 (Peasant)
+  - AI-081 delta re-review
+  - AI-092
+  - AI-093A
+
 ### 2026-12-05 · AI-081 fix round Done; delta re-review dispatched
 
 - AI-081 fix `264b214` (Game Coder, Opus):
