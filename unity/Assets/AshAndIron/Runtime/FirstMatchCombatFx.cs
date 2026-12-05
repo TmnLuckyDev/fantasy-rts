@@ -1,0 +1,457 @@
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public delegate bool FxPositionLookup(int id, out Vector2 position);
+
+    // Per-entity combat pose applied by AshAndIronPresentation to the painted sprite only (never to the ring or the sim).
+    public struct CombatPose
+    {
+        public float dx, dy, dz, sx, sy, flash, dark; // dark stays 0: Phaser draws no damaged building art
+        public static CombatPose Identity => new CombatPose { sx = 1, sy = 1 };
+    }
+
+    /// <summary>
+    /// AI-089: presentation-only combat feedback. It READS the match state once per sim tick (Observe) and never writes it.
+    /// Strikes are derived from the sim's own cooldown reset (a unit's cooldown equals its kind's full cooldown only on the
+    /// strike tick), victims from the HP drop, deaths from a tracked entity leaving the lists. Ranged strikes fly an arrow
+    /// for the AI-086 flight time and the hit lands when it arrives. Effects are pooled; nothing allocates per frame.
+    /// </summary>
+    public sealed class FirstMatchCombatFx
+    {
+        public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .24f, HitFlashSeconds = .14f, JiggleSeconds = .22f,
+            FallSeconds = .18f /* Phaser: rotation 1.4 rad at age/130 ms */, GhostSeconds = .95f /* Phaser 'fallen' 950 ms */, CorpseSeconds = 34f /* Phaser corpseLifetime 34 s */;
+        public static bool UndeadCorpses; // Phaser leaves corpses only for Undead; Human and Orc leave none (no Undead exists in Unity yet)
+        public static bool ReducedMotion; // no setting exists in the Unity build yet; set true to drop lunge, jiggle, shake, fall and smoke
+
+        const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8;
+
+        sealed class Track
+        {
+            public int id, team, hp, cooldown, x, y, seen, dhp, dmg;
+            public string kind;
+            public bool building, gone, claimed;
+            public MatchUnit entity;
+            public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff;
+        }
+
+        sealed class Item
+        {
+            public GameObject go; public Transform tr; public SpriteRenderer sr;
+            public bool active; public int kind, flag;
+            public float t0, dur, a, b, c, rot;
+            public Vector3 p0, p1;
+            public Color color;
+        }
+
+        readonly Camera cam;
+        readonly System.Func<MatchUnit, Sprite> spriteFor;
+        readonly FxPositionLookup lookup;
+        readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
+        readonly List<Track> buildingTracks = new List<Track>(), victims = new List<Track>(), strikers = new List<Track>(), gone = new List<Track>();
+        readonly Stack<Track> free = new Stack<Track>();
+        readonly Item[] items = new Item[128], corpses = new Item[48];
+        int cursor, corpseCursor, gen, lastTick, seed;
+        MatchState last;
+        int[] vis;
+        GameObject root;
+        Sprite blob, arrow, pixel;
+
+        public int StrikesObserved { get; private set; }
+        public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
+        public int ActiveGhosts => Count(Ghost);
+        public int ActiveCorpses => Count(CorpseBlob);
+        public int ActiveArrows => Count(Arrow);
+        public int ActiveFlashes => Count(Flash);
+
+        public FirstMatchCombatFx(Camera camera, System.Func<MatchUnit, Sprite> spriteFor, FxPositionLookup lookup)
+        {
+            cam = camera; this.spriteFor = spriteFor; this.lookup = lookup;
+            root = new GameObject("combat fx pool");
+            blob = MakeBlob(); arrow = MakeArrow();
+            var px = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            var fill = new Color32[16]; for (var i = 0; i < 16; i++) fill[i] = new Color32(255, 255, 255, 255);
+            px.SetPixels32(fill); px.Apply(false, true);
+            pixel = Sprite.Create(px, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 4f);
+        }
+
+        // ---- pure timing (fixture-verified) ----
+        // AI-086 D-086-01: Phaser max(2, ceil(dist_px / 24)) ticks, i.e. the smallest n >= 2 with 9 n^2 >= 16 d2 (d2 in cells squared).
+        public static int ArrowTicks(int d2) { var n = 2; while (9 * n * n < 16 * d2) n++; return n; }
+
+        // 0 at the strike tick, 1 at contact (one tick later), back to 0 by StrikeSeconds.
+        public static float Lunge(float age)
+        {
+            if (age <= 0 || age >= StrikeSeconds) return 0;
+            if (age <= ContactSeconds) return Mathf.Sin(age / ContactSeconds * Mathf.PI * .5f);
+            var k = (age - ContactSeconds) / (StrikeSeconds - ContactSeconds);
+            return 1 - k * k * (3 - 2 * k);
+        }
+
+        public Sprite PixelSprite => pixel;
+
+        public static float HitFlash(float age) => age < 0 || age >= HitFlashSeconds ? 0 : 1 - age / HitFlashSeconds;
+
+        public static Color Tint(Color baseColor, CombatPose p)
+        {
+            var k = 1 - p.dark;
+            var c = new Color(baseColor.r * k, baseColor.g * k, baseColor.b * k, baseColor.a);
+            return p.flash <= 0 ? c : Color.Lerp(c, new Color(1f, .5f, .4f, c.a), Mathf.Clamp01(p.flash));
+        }
+
+        public CombatPose Pose(int id, float now)
+        {
+            var p = CombatPose.Identity;
+            if (!tracks.TryGetValue(id, out var t)) return p;
+            var hit = now - t.hitAt;
+            if (t.building)
+            {
+                                if (hit >= 0 && hit < JiggleSeconds)
+                {
+                    if (!ReducedMotion) p.dx = Mathf.Sin(hit * 80f) * .07f * (1 - hit / JiggleSeconds);
+                    p.flash = .55f * HitFlash(hit);
+                }
+                return p;
+            }
+            var l = Lunge(now - t.strikeAt);
+            if (l > 0 && !ReducedMotion)
+            {
+                var reach = FirstMatchTroops.IsRanged(t.kind) ? -.12f : .38f;
+                p.dx = t.sdx * reach * l; p.dz = t.sdz * reach * l; p.sx = 1 + .14f * l; p.sy = 1 - .1f * l;
+            }
+            if (hit >= 0 && hit < JiggleSeconds)
+            {
+                p.flash = HitFlash(hit);
+                if (!ReducedMotion) { var push = .16f * (1 - hit / JiggleSeconds) * Mathf.Cos(hit * 38f); p.dx += t.hdx * push; p.dz += t.hdz * push; }
+            }
+            return p;
+        }
+
+        // ---- observation (once per sim tick) ----
+        public void Observe(MatchState s, float now)
+        {
+            if (s == null) return;
+            vis = s.humanVisibility;
+            if (last == null || !ReferenceEquals(s, last) || s.tick != lastTick + 1) { Rebaseline(s); return; }
+            lastTick = s.tick; gen++;
+            victims.Clear(); strikers.Clear(); gone.Clear();
+            Scan(s.units, false); Scan(s.buildings, true);
+            foreach (var kv in tracks) if (kv.Value.seen != gen) gone.Add(kv.Value);
+            for (var i = 0; i < gone.Count; i++) { var g = gone[i]; g.gone = true; g.claimed = false; g.dhp = g.hp; victims.Add(g); }
+            for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
+            for (var i = 0; i < gone.Count; i++)
+            {
+                var g = gone[i];
+                if (!g.building && !g.claimed && Visible(g)) SpawnDeath(g, now, ContactSeconds, 0, 1);
+                tracks.Remove(g.id); buildingTracks.Remove(g); g.entity = null; free.Push(g);
+            }
+        }
+
+        void Rebaseline(MatchState s)
+        {
+            Clear();
+            gen++; last = s; lastTick = s.tick;
+            foreach (var u in s.units) Add(u, false);
+            foreach (var b in s.buildings) Add(b, true);
+        }
+
+        void Add(MatchUnit e, bool building)
+        {
+            var t = free.Count > 0 ? free.Pop() : new Track();
+            t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.dmg = 0;
+            t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
+            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0;
+            tracks[e.id] = t;
+            if (building) { buildingTracks.Add(t); Damage(t, e); }
+        }
+
+        void Scan(List<MatchUnit> list, bool building)
+        {
+            for (var i = 0; i < list.Count; i++)
+            {
+                var e = list[i]; building = IsStructure(e.kind); // HQs live in the unit list
+                if (!tracks.TryGetValue(e.id, out var t)) { Add(e, building); continue; }
+                t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
+                t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
+                if (!building && e.hp > 0 && FirstMatchCombat.BaseRange(e.kind) > 0 && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown) strikers.Add(t);
+                t.cooldown = e.cooldown; t.hp = e.hp;
+                if (building) Damage(t, e);
+                if (t.dhp > 0) victims.Add(t);
+            }
+        }
+
+        static bool IsStructure(string kind) => kind.Contains("Hall") || kind.Contains("Barracks") || kind.Contains("Farm") || kind.Contains("Range");
+
+        static void Damage(Track t, MatchUnit e)
+        {
+            if (e.order == "Building") { t.dmg = 0; return; }
+            var f = e.hp / (float)MaxHp(e);
+            t.dmg = f <= .25f ? 2 : f <= .5f ? 1 : 0;
+        }
+
+        public static int MaxHp(MatchUnit e)
+        {
+            var k = e.kind;
+            if (k.Contains("Hall")) return 1500;
+            if (k.Contains("Farm")) return FirstMatchTroops.BuildMaxHp("Farm");
+            if (k.Contains("Barracks")) return FirstMatchTroops.BuildMaxHp("Barracks");
+            if (k.Contains("Range")) return FirstMatchTroops.BuildMaxHp(FirstMatchTroops.Range);
+            if (k == "Peasant" || k == "Peon") return 55;
+            return FirstMatchTroops.MaxHp(k);
+        }
+
+        bool Visible(Track t) => t.team == 0 || vis == null || FirstMatchVisibility.At(vis, t.x, t.y) == 2;
+
+        void Resolve(Track st, float now)
+        {
+            StrikesObserved++;
+            Track best = null; double bestSep = 0;
+            for (var i = 0; i < victims.Count; i++)
+            {
+                var v = victims[i];
+                if (v.team == st.team || !FirstMatchCombat.InReach(st.kind, st.x, st.y, v.kind, v.x, v.y)) continue;
+                var sep = FirstMatchCombat.Separation(st.x, st.y, v.kind, v.x, v.y);
+                if (best == null || sep < bestSep || (sep == bestSep && v.id < best.id)) { best = v; bestSep = sep; }
+            }
+            if (best == null || (!Visible(st) && !Visible(best))) return;
+            float dx = best.x - st.x, dz = best.y - st.y, len = Mathf.Sqrt(dx * dx + dz * dz);
+            if (len < .001f) { dx = 0; dz = 1; len = 1; }
+            dx /= len; dz /= len;
+            var ranged = FirstMatchTroops.IsRanged(st.kind);
+            var delay = ranged ? ArrowTicks((best.x - st.x) * (best.x - st.x) + (best.y - st.y) * (best.y - st.y)) * TickSeconds : ContactSeconds;
+            st.strikeAt = now; st.sdx = dx; st.sdz = dz;
+            best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
+            if (ranged) SpawnArrow(st, best, now, delay);
+            SpawnHit(best, now + delay);
+            if (best.gone && !best.claimed) { best.claimed = true; SpawnDeath(best, now, delay, dx, 1); }
+        }
+
+        // ---- per-frame ----
+        public void Update(float now)
+        {
+            var rot = cam != null ? cam.transform.rotation : Quaternion.identity;
+            for (var i = 0; i < items.Length; i++) UpdateItem(items[i], now, rot);
+            for (var i = 0; i < corpses.Length; i++) UpdateItem(corpses[i], now, rot);
+            if (ReducedMotion) return;
+            for (var i = 0; i < buildingTracks.Count; i++)
+            {
+                var t = buildingTracks[i];
+                if (t.dmg == 0 || now < t.nextPuff || !Visible(t)) continue;
+                t.nextPuff = now + (t.dmg == 2 ? .15f : .3f);
+                seed++;
+                SpawnPuff(new Vector3(t.x + ((seed * 7) % 5 - 2) * .12f, 1.3f, t.y + ((seed * 3) % 5 - 2) * .06f), now, t.dmg == 2 ? .6f : .45f);
+            }
+        }
+
+        void UpdateItem(Item it, float now, Quaternion camRot)
+        {
+            if (it == null || !it.active) return;
+            var age = now - it.t0;
+            if (age < 0) { it.sr.enabled = false; return; }
+            if (age >= it.dur) { it.active = false; it.sr.enabled = false; return; }
+            var k = age / it.dur; var tr = it.tr; var sr = it.sr; sr.enabled = true;
+            switch (it.kind)
+            {
+                case Arrow:
+                    tr.position = Vector3.Lerp(it.p0, it.p1, k) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * it.a, 0);
+                    tr.rotation = camRot * Quaternion.Euler(0, 0, it.rot);
+                    break;
+                case Flash:
+                    tr.position = it.p0; tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (.6f + .8f * k);
+                    sr.color = new Color(1, 1, .92f, .85f * (1 - k));
+                    break;
+                case Spark:
+                    tr.position = it.p0 + it.p1 * k + new Vector3(0, .3f * k - .7f * k * k, 0); tr.rotation = camRot;
+                    sr.color = new Color(it.color.r, it.color.g, it.color.b, 1 - k);
+                    break;
+                case Puff:
+                    tr.position = it.p0 + new Vector3(0, .5f * k, 0); tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (1f - .5f * k);
+                    sr.color = new Color(1f, .8f - .45f * k, .2f, .85f * (1 - k)); // fire, as Phaser paintFire under 50% HP
+                    break;
+                case Ghost:
+                    var f = age - it.a; var c = it.c; var bld = it.flag == 1;
+                    var fall = f <= 0 ? 0 : Mathf.Clamp01(f / FallSeconds);
+                    var alpha = f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds); // Phaser: fade linear over 950 ms
+                    var pos = it.p0; float rz = 0, sy = 1;
+                    if (!ReducedMotion)
+                    {
+                        if (bld) { sy = 1 - .75f * fall; pos.y -= .5f * c * .75f * fall; pos.x += Mathf.Sin(Mathf.Max(0, f) * 60f) * .05f * (1 - fall); }
+                        else { rz = it.b * 80.2f * fall; /* 1.4 rad */ pos.y -= .35f * fall; }
+                    }
+                    tr.position = pos; tr.rotation = camRot * Quaternion.Euler(0, 0, rz); tr.localScale = new Vector3(c, c * sy, 1);
+                    var g = 1 - .3f * fall; sr.color = new Color(g, g * .95f, g * .93f, alpha);
+                    break;
+                case Ash:
+                    sr.color = new Color(.21f, .15f, .13f, .62f * (1 - k));
+                    break;
+                case CorpseBlob:
+                case CorpseBar:
+                    var fade = Mathf.Min(1f, Mathf.Min(age / .3f, (it.dur - age) / 3f));
+                    sr.color = new Color(it.color.r, it.color.g, it.color.b, it.color.a * fade);
+                    break;
+            }
+        }
+
+        // ---- spawns (all from pools) ----
+        Item Take(Item[] arr, ref int cur)
+        {
+            for (var i = 0; i < arr.Length; i++)
+            {
+                var k = (cur + i) % arr.Length;
+                var it = arr[k];
+                if (it == null) { it = arr[k] = Create(); cur = k + 1; return it; }
+                if (!it.active) { cur = k + 1; return it; }
+            }
+            var o = arr[cur % arr.Length]; cur++; return o;
+        }
+
+        Item Create()
+        {
+            var it = new Item { go = new GameObject("combat fx") };
+            it.go.transform.SetParent(root.transform, false);
+            it.tr = it.go.transform; it.sr = it.go.AddComponent<SpriteRenderer>(); it.sr.enabled = false;
+            return it;
+        }
+
+        Item Begin(Item[] arr, ref int cur, int kind, float t0, float dur, Sprite sprite, int order)
+        {
+            var it = Take(arr, ref cur);
+            it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.a = it.b = it.c = it.rot = 0;
+            it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white;
+            it.tr.localScale = Vector3.one; it.color = Color.white;
+            return it;
+        }
+
+        Vector3 World(Track t, float height)
+        {
+            Vector2 p;
+            if (lookup == null || !lookup(t.id, out p)) p = new Vector2(t.x, t.y);
+            return new Vector3(p.x, .18f + height, p.y);
+        }
+
+        void SpawnArrow(Track st, Track v, float now, float delay)
+        {
+            var it = Begin(items, ref cursor, Arrow, now, delay, arrow, 22);
+            it.p0 = World(st, 1.0f); it.p1 = World(v, .8f);
+            var d = it.p1 - it.p0; d.y = 0;
+            it.a = Mathf.Min(1.4f, .25f + .1f * d.magnitude);
+            if (cam != null)
+            {
+                var sx = Vector3.Dot(d, cam.transform.right); var sy = Vector3.Dot(d, cam.transform.up);
+                it.rot = Mathf.Atan2(sy, sx) * Mathf.Rad2Deg;
+            }
+            it.tr.localScale = new Vector3(1.1f, 1.1f, 1);
+        }
+
+        void SpawnHit(Track v, float t0)
+        {
+            var c = World(v, v.building ? 1.0f : .9f);
+            var f = Begin(items, ref cursor, Flash, t0, .1f, blob, 21);
+            f.p0 = c; f.a = v.building ? 1.0f : .7f;
+            seed++;
+            for (var i = 0; i < (ReducedMotion ? 1 : 4); i++)
+            {
+                var s = Begin(items, ref cursor, Spark, t0, .23f, pixel, 22);
+                var ang = (seed * 1.3f + i * 1.5708f);
+                s.p0 = c; s.p1 = new Vector3(Mathf.Cos(ang) * .55f, 0, Mathf.Sin(ang) * .55f);
+                s.color = i % 2 == 0 ? new Color(1f, .87f, .59f) : new Color(.92f, .55f, .26f);
+                s.tr.localScale = Vector3.one * .12f;
+            }
+        }
+
+        void SpawnPuff(Vector3 at, float t0, float size)
+        {
+            var p = Begin(items, ref cursor, Puff, t0, .55f, blob, 23);
+            p.p0 = at; p.a = size;
+        }
+
+        void SpawnDeath(Track v, float now, float delay, float dx, float side)
+        {
+            if (!Visible(v)) return;
+            var bld = v.building;
+            var g = Begin(items, ref cursor, Ghost, now, delay + GhostSeconds, spriteFor?.Invoke(v.entity), 9);
+            g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
+            g.p0 = World(v, bld ? 1.35f : .8f);
+            g.tr.localScale = new Vector3(g.c, g.c, 1);
+            if (bld)
+            {
+                var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction
+                var ap = World(v, 0); ap.y = .1f; ash.tr.position = ap; ash.tr.rotation = Quaternion.Euler(90, 0, 0); ash.tr.localScale = new Vector3(2.2f, 1.1f, 1);
+                for (var i = 0; i < 3 && !ReducedMotion; i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
+                return;
+            }
+            if (!UndeadCorpses) return;
+            var pos = World(v, 0); pos.y = .1f;
+            var tint = v.team == 0 ? new Color(.58f, .72f, .82f) : new Color(.86f, .38f, .17f);
+            var b = Begin(corpses, ref corpseCursor, CorpseBlob, now + delay, CorpseSeconds, blob, -1);
+            b.tr.position = pos; b.tr.rotation = Quaternion.Euler(90, 0, 0); b.tr.localScale = new Vector3(.95f, .5f, 1); b.color = new Color(.2f, .15f, .13f, .55f);
+            var r = Begin(corpses, ref corpseCursor, CorpseBar, now + delay, CorpseSeconds, pixel, -1);
+            r.tr.position = pos + new Vector3(0, .01f, 0); r.tr.rotation = Quaternion.Euler(90, 0, 0); r.tr.localScale = new Vector3(.5f, .14f, 1); r.color = new Color(tint.r, tint.g, tint.b, .6f);
+        }
+
+        // ---- housekeeping ----
+        int Count(int kind)
+        {
+            var n = 0;
+            foreach (var i in items) if (i != null && i.active && i.kind == kind) n++;
+            foreach (var i in corpses) if (i != null && i.active && i.kind == kind) n++;
+            return n;
+        }
+
+        void ClearItems()
+        {
+            foreach (var i in items) if (i != null) { i.active = false; i.sr.enabled = false; }
+            foreach (var i in corpses) if (i != null) { i.active = false; i.sr.enabled = false; }
+        }
+
+        public void Clear()
+        {
+            ClearItems();
+            foreach (var t in tracks.Values) { t.entity = null; free.Push(t); }
+            tracks.Clear(); buildingTracks.Clear();
+        }
+
+        // New match or loaded save: forget the old state; the next Observe only baselines.
+        public void Reset() { Clear(); last = null; StrikesObserved = 0; }
+
+        public void Dispose()
+        {
+            if (root == null) return;
+            if (Application.isPlaying) Object.Destroy(root); else Object.DestroyImmediate(root);
+            root = null;
+        }
+
+        static Sprite MakeBlob()
+        {
+            const int n = 32;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+            {
+                var r = Mathf.Sqrt((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)) / 15.5f;
+                var a = Mathf.Clamp01(1 - r); a = a * a * (3 - 2 * a);
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
+        static Sprite MakeArrow()
+        {
+            const int w = 32, h = 4;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                var edge = y == 0 || y == h - 1 ? .5f : 1f;
+                var a = Mathf.Clamp01(x / 18f) * edge;
+                var head = x >= 26;
+                px[y * w + x] = head ? new Color32(255, 240, 205, (byte)(255 * edge)) : new Color32(92, 78, 70, (byte)(a * 255));
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), w);
+        }
+    }
+}

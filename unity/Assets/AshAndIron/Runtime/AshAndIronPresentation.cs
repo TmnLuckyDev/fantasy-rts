@@ -14,6 +14,7 @@ namespace AshAndIron.Game
         readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         readonly FirstMatchMotion motion = new FirstMatchMotion();
         readonly Camera camera;
+        readonly FirstMatchCombatFx fx;
         Texture2D fogTexture;
         GameObject fogPlane;
         GameObject orderMarker;
@@ -23,7 +24,12 @@ namespace AshAndIron.Game
         {
             this.camera = camera;
             this.materials = materials;
+            fx = new FirstMatchCombatFx(camera, SpriteFor, motion.TryGetRendered); // AI-089
         }
+
+        public FirstMatchCombatFx CombatFx => fx;
+        // AI-089: called once per sim tick; reads the state only.
+        public void ObserveCombat(MatchState state) => fx.Observe(state, Time.unscaledTime);
 
         public void BuildWorld()
         {
@@ -88,6 +94,15 @@ namespace AshAndIron.Game
             ring.transform.localScale = new Vector3(ring.transform.localScale.x, .025f, ring.transform.localScale.z);
             ring.GetComponent<Renderer>().sharedMaterial = Mat("selection idle", new Color(.14f, .22f, .17f));
             UnityEngine.Object.Destroy(ring.GetComponent<Collider>());
+            var bar = new GameObject("hp bar"); bar.transform.SetParent(root.transform, false);
+            bar.transform.localPosition = new Vector3(0, IsStructure(entity) ? 2.5f : 1.65f, 0);
+            foreach (var part in new[] { "back", "fill" })
+            {
+                var p = new GameObject(part); p.transform.SetParent(bar.transform, false);
+                var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = fx.PixelSprite; pr.sortingOrder = part == "back" ? 30 : 31;
+                pr.color = part == "back" ? new Color(.02f, .03f, .03f, .85f) : Color.green;
+            }
+            bar.SetActive(false);
             return root;
         }
 
@@ -96,6 +111,7 @@ namespace AshAndIron.Game
             view.SetActive(visible);
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
+            var pose = fx.Pose(entity.id, Time.unscaledTime);
             view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
             if (!visible) return;
             var art = view.transform.Find("painted sprite");
@@ -105,8 +121,13 @@ namespace AshAndIron.Game
                 var renderer = art.GetComponent<SpriteRenderer>();
                 var next = SpriteFor(entity);
                 if (next != null) renderer.sprite = next;
-                renderer.color = entity.order == "Building" ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f))) : Color.white;
+                var structure = IsStructure(entity);
+                var scale = structure ? (entity.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
+                art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
+                art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
+                renderer.color = FirstMatchCombatFx.Tint(entity.order == "Building" ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f))) : Color.white, pose);
             }
+            UpdateHpBar(view, entity);
             var ring = view.transform.Find("selection ring");
             if (ring != null)
             {
@@ -115,9 +136,28 @@ namespace AshAndIron.Game
             }
         }
 
+        // AI-089: Phaser draws HP bars; shown only on damaged, completed actors. Reads hp, never writes.
+        void UpdateHpBar(GameObject view, MatchUnit entity)
+        {
+            var bar = view.transform.Find("hp bar");
+            if (bar == null) return;
+            var max = FirstMatchCombatFx.MaxHp(entity);
+            var show = entity.hp > 0 && entity.hp < max && entity.order != "Building";
+            bar.gameObject.SetActive(show);
+            if (!show) return;
+            var f = Mathf.Clamp01(entity.hp / (float)max);
+            var w = IsStructure(entity) ? 1.5f : .8f;
+            bar.rotation = camera.transform.rotation;
+            var back = bar.GetChild(0); var fill = bar.GetChild(1);
+            back.localScale = new Vector3(w + .06f, .13f, 1);
+            fill.localScale = new Vector3(w * f, .08f, 1);
+            fill.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
+            fill.GetComponent<SpriteRenderer>().color = f > .5f ? new Color(.3f, .8f, .3f) : f > .25f ? new Color(.95f, .75f, .2f) : new Color(.85f, .2f, .15f);
+        }
+
         public void RemoveEntity(int entityId) => motion.Remove(entityId);
 
-        public void ResetEntityMotion() => motion.Reset();
+        public void ResetEntityMotion() { motion.Reset(); fx.Reset(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
@@ -190,6 +230,7 @@ namespace AshAndIron.Game
 
         public void UpdateTransient()
         {
+            fx.Update(Time.unscaledTime);
             if (orderMarker == null || !orderMarker.activeSelf) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.SetActive(false); return; }
             var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);

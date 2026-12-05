@@ -193,7 +193,12 @@ public static class FirstMatchFixtureVerifier
         VerifyGroupGatherRateEqualsSingle();
         VerifyGatherRateMatchesPhaser();
         VerifyGroupGatherRateSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1");
+        // AI-089: combat animations and hit feedback (presentation only).
+        VerifyAi089PoolNoAlloc();
+        VerifyAi089AttackTimedToStrike();
+        VerifyAi089DeathThenCorpse();
+        VerifyAi089SimUnchanged();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3986,6 +3991,146 @@ public static class FirstMatchFixtureVerifier
         for (int i = 0; i < 787; i++) { FirstMatchSimulation.Step(live, NoThink); FirstMatchSimulation.Step(copy, NoThink); }
         Equal(JsonUtility.ToJson(live), JsonUtility.ToJson(copy), "restored group gather continues identically");
         Equal(JsonUtility.ToJson(RateRun(2, true, 1200)), JsonUtility.ToJson(live), "restored run equals an uninterrupted run");
+    }
+
+    // ---- AI-089: combat feedback. The Fx object only reads the state; every case below checks the timing against the sim. ----
+    private static GameObject fxCamera;
+    private static AshAndIron.Game.FirstMatchCombatFx NewFx()
+    {
+        fxCamera = new GameObject("fx fixture camera"); var cam = fxCamera.AddComponent<Camera>(); fxCamera.transform.rotation = Quaternion.Euler(68, 0, 0);
+        return new AshAndIron.Game.FirstMatchCombatFx(cam, null, null);
+    }
+    private static void DropFx(AshAndIron.Game.FirstMatchCombatFx fx) { fx.Dispose(); UnityEngine.Object.DestroyImmediate(fxCamera); }
+    private static float FxNow(AshAndIron.Game.MatchState s) => s.tick * AshAndIron.Game.FirstMatchCombatFx.TickSeconds;
+    private static void FxStep(AshAndIron.Game.MatchState s, AshAndIron.Game.FirstMatchCombatFx fx, ref int strikes)
+    {
+        int c = strikes; FirstMatchSimulation.Step(s, NoThink, (id, t) => c++); strikes = c;
+        fx?.Observe(s, FxNow(s)); fx?.Update(FxNow(s));
+    }
+    private static AshAndIron.Game.MatchState FxDuel()
+    { var s = Arena(); Unit(s, 40, 0, "Footman", 10, 13); Unit(s, 41, 1, "Grunt", 11, 13, "Stop"); return s; } // the Grunt holds, so the Footman pose is a pure lunge
+
+    // Pooled and bounded: an Archer shoots a Hall to rubble (about 190 arrows with sparks, fire and ash); the pool never
+    // grows past its cap and, once it is full, Observe plus Update allocate no managed memory.
+    private static void VerifyAi089PoolNoAlloc()
+    {
+        var fx = NewFx();
+        try
+        {
+            var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 26, 13); var hall = s.units.Find(b => b.id == 7);
+            int strikes = 0; fx.Observe(s, 0); long bytes = 0; int measured = 0;
+            for (int i = 0; i < 4000 && s.outcome.Length == 0; i++)
+            {
+                int c = strikes; FirstMatchSimulation.Step(s, NoThink, (id, t) => c++); strikes = c;
+                bool window = s.tick > 700 && hall.hp > 60;
+                long before = window ? GC.GetAllocatedBytesForCurrentThread() : 0;
+                fx.Observe(s, FxNow(s)); fx.Update(FxNow(s));
+                if (window) { bytes += GC.GetAllocatedBytesForCurrentThread() - before; measured++; }
+            }
+            Equal("Victory", s.outcome, "the Archer razes the Hall");
+            True(measured > 1000, "a long steady window was measured (" + measured + ")");
+            Equal(strikes, fx.StrikesObserved, "every sim strike is derived");
+            True(fx.PoolSize <= 128 + 48, "the pool stays within its cap (" + fx.PoolSize + ")");
+            Equal(0L, bytes, "steady-state Observe and Update allocate nothing");
+        }
+        finally { DropFx(fx); }
+    }
+
+    private static void VerifyAi089AttackTimedToStrike()
+    {
+        Equal(2, AshAndIron.Game.FirstMatchCombatFx.ArrowTicks(1), "arrow flight floor 2 ticks");
+        Equal(3, AshAndIron.Game.FirstMatchCombatFx.ArrowTicks(4), "2 cells fly 3 ticks");
+        Equal(4, AshAndIron.Game.FirstMatchCombatFx.ArrowTicks(9), "3 cells fly 4 ticks");
+        Equal(6, AshAndIron.Game.FirstMatchCombatFx.ArrowTicks(16), "4 cells fly 6 ticks");
+        Equal(0f, AshAndIron.Game.FirstMatchCombatFx.Lunge(0f), "the lunge starts at the strike");
+        True(Math.Abs(1f - AshAndIron.Game.FirstMatchCombatFx.Lunge(AshAndIron.Game.FirstMatchCombatFx.ContactSeconds)) < .001f, "contact one tick after the strike");
+        Equal(0f, AshAndIron.Game.FirstMatchCombatFx.Lunge(AshAndIron.Game.FirstMatchCombatFx.StrikeSeconds), "the lunge ends");
+        var fx = NewFx();
+        try
+        {
+            var s = FxDuel(); int strikes = 0; fx.Observe(s, 0); float now = -1;
+            for (int i = 0; i < 40 && now < 0; i++)
+            {
+                FxStep(s, fx, ref strikes); Equal(strikes, fx.StrikesObserved, "derived strikes equal the sim strike callbacks");
+                if (strikes > 0) now = FxNow(s);
+            }
+            True(now > 0, "a strike happened"); Equal(1, s.tick, "Idle melee strikes on tick 1");
+            float contact = now + AshAndIron.Game.FirstMatchCombatFx.ContactSeconds;
+            Equal(0f, fx.Pose(40, now).dx, "no offset at the strike tick");
+            var peak = fx.Pose(40, contact);
+            True(Math.Abs(peak.dx - .38f) < .001f && peak.dz == 0 && peak.sx > 1 && peak.sy < 1, "the Footman lunges toward the Grunt at contact (dx " + peak.dx + ")");
+            True(Math.Abs(fx.Pose(40, now + AshAndIron.Game.FirstMatchCombatFx.StrikeSeconds).dx) < .001f, "the lunge has returned");
+            Equal(0f, fx.Pose(41, now).flash, "no flash before contact");
+            True(fx.Pose(41, contact).flash > .99f, "the victim flashes at contact");
+            True(fx.Pose(41, contact + AshAndIron.Game.FirstMatchCombatFx.HitFlashSeconds + .001f).flash == 0, "the flash ends");
+            True(fx.Pose(41, contact + .02f).dx > 0, "the victim is pushed away from the attacker");
+            AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = true;
+            try { var calm = fx.Pose(40, contact); True(calm.dx == 0 && calm.sx == 1 && fx.Pose(41, contact + .02f).dx == 0, "reduced motion drops lunge and jiggle"); }
+            finally { AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = false; }
+        }
+        finally { DropFx(fx); }
+        // Ranged: the arrow flies the AI-086 time and the hit lands on arrival.
+        var rf = NewFx();
+        try
+        {
+            var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
+            int strikes = 0; rf.Observe(s, 0); FxStep(s, rf, ref strikes);
+            Equal(1, strikes, "the Archer shoots on tick 1"); float now = FxNow(s), land = now + 6 * AshAndIron.Game.FirstMatchCombatFx.TickSeconds;
+            Equal(1, rf.ActiveArrows, "one arrow in flight");
+            Equal(0f, rf.Pose(41, land - .05f).flash, "no hit flash while the arrow flies");
+            True(rf.Pose(41, land).flash > .99f, "the hit flash plays on arrival");
+            True(rf.Pose(40, now + AshAndIron.Game.FirstMatchCombatFx.ContactSeconds).dx < 0, "the Archer recoils");
+            rf.Update(land - .02f); Equal(1, rf.ActiveArrows, "still flying before arrival");
+            rf.Update(land + .01f); Equal(0, rf.ActiveArrows, "the arrow is gone on arrival");
+        }
+        finally { DropFx(rf); }
+    }
+
+    private static void VerifyAi089DeathThenCorpse()
+    {
+        foreach (bool undead in new[] { false, true })
+        {
+            var fx = NewFx(); AshAndIron.Game.FirstMatchCombatFx.UndeadCorpses = undead;
+            try
+            {
+                var s = FxDuel(); int strikes = 0; fx.Observe(s, 0); float death = -1;
+                for (int i = 0; i < 400 && death < 0; i++) { FxStep(s, fx, ref strikes); if (!s.units.Exists(u => u.id == 41)) death = FxNow(s); }
+                True(death > 0, "the Grunt dies");
+                Equal(1, fx.ActiveGhosts, "a death ghost starts on the death tick");
+                float start = death + AshAndIron.Game.FirstMatchCombatFx.ContactSeconds;
+                fx.Update(start + .09f); Equal(1, fx.ActiveGhosts, "the ghost is falling");
+                fx.Update(start + .94f); Equal(1, fx.ActiveGhosts, "the ghost is still fading at 940 ms");
+                fx.Update(start + .96f); Equal(0, fx.ActiveGhosts, "the ghost is gone after 950 ms");
+                if (!undead) { Equal(0, fx.ActiveCorpses, "Human and Orc leave no corpse (Phaser)"); continue; }
+                Equal(1, fx.ActiveCorpses, "an Undead corpse remains");
+                fx.Update(start + 33.9f); Equal(1, fx.ActiveCorpses, "the corpse lasts 34 s like Phaser");
+                fx.Update(start + 34.01f); Equal(0, fx.ActiveCorpses, "the corpse is gone after 34 s");
+            }
+            finally { AshAndIron.Game.FirstMatchCombatFx.UndeadCorpses = false; DropFx(fx); }
+        }
+    }
+
+    // The same scripted match with and without FX ends in identical sim JSON, and Observe never changes the state.
+    private static void VerifyAi089SimUnchanged()
+    {
+        var fx = NewFx();
+        try
+        {
+            var with = Arena(); var without = Arena();
+            Unit(with, 40, 0, "Footman", 10, 13); Unit(with, 41, 1, "Grunt", 11, 13); Troop(with, 42, 0, FirstMatchTroops.Archer, 26, 13);
+            Unit(without, 40, 0, "Footman", 10, 13); Unit(without, 41, 1, "Grunt", 11, 13); Troop(without, 42, 0, FirstMatchTroops.Archer, 26, 13);
+            fx.Observe(with, 0);
+            for (int i = 0; i < 300; i++)
+            {
+                FirstMatchSimulation.Step(with, NoThink); FirstMatchSimulation.Step(without, NoThink);
+                var before = JsonUtility.ToJson(with);
+                fx.Observe(with, FxNow(with)); fx.Update(FxNow(with)); fx.Pose(40, FxNow(with)); fx.Pose(41, FxNow(with));
+                Equal(before, JsonUtility.ToJson(with), "Observe leaves the state untouched at tick " + with.tick);
+                Equal(JsonUtility.ToJson(without), before, "the run with FX matches the run without at tick " + with.tick);
+            }
+            True(fx.StrikesObserved > 20, "the scripted match produced strikes (" + fx.StrikesObserved + ")");
+        }
+        finally { DropFx(fx); }
     }
 
     private static void True(bool value, string label)
