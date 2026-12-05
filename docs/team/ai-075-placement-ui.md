@@ -32,22 +32,29 @@ No new row. The build row (index `BuildRow`) changes its contents: normal BARRAC
 - Driver `.tmp/ai075-drive.mjs` (Playwright, real mouse, DPR 1, headless Chromium) at 420x740 and 412x915, 0 console errors. Both: WORKERS then WOOD then STONE (group gather, `AI077_GROUP_GATHER reason=ok units=3`), BARRACKS enters placement, a pan drag out and back gives no build (no `AI075_PLACE` line), the ghost next to the Town Hall is red with "Too close to another building." and a click there is rejected (`reason=too_close`, no cost), Escape cancels (`AI075_PLACE_CANCEL`), BARRACKS again then a click on a free cell places it (`reason=ok`), FARM then the CONFIRM button places it, STOP drops the builder, a tap on the foundation selects it (`AI075_SELECT site=16`), RESUME (`AI077_RESUME reason=ok`), CANCEL (`AI077_CANCEL reason=ok`), FARM then CANCEL aborts. Screenshots and `drive.json` in `unity/Logs/ai075/` (both viewports; the 412x915 run was repeated alone in `unity/Logs/ai075-412/` after the Town Hall tap position was corrected in the driver).
 - Not covered: real touch on a device (the touch branch uses the same `TryWorldTap` path and gesture classifier; covered by fixtures and source checks only), the "second tap confirms" path with a finger (the mouse click confirms at the hovered cell), Pixel 3 insets.
 
-## Not done: ARCHERY RANGE (AI-081 scope addition)
+## ARCHERY RANGE and the contextual build row (user priority, checkpoint 2)
 
-Skipped. The build row has four slots and no free one: a fifth button narrows TRAIN FOOTMAN, which is already tight at 412x915, and a placed Range has no sprite, no unit view (`Contains("Barracks")` sizing) and no train button until the Runtime follow-up in `ai-081-pikeman-archer.md` ships. The rules side is ready: `FirstMatchPlacement.Check` and `TryBuild` take any kind the simulation accepts; adding the option is a button, a label and cost lookups (`WoodCost`/`StoneCost` currently know Barracks and Farm only), best done in that follow-up card together with the views.
+"Click a worker, then place the building yourself": the build buttons exist only while a worker is selected, each only begins placement, and nothing is ever placed on a fixed cell from the HUD. The build row is now chosen by `FirstMatchPlacement.Mode(placing, foundationSelected, workerCount)` (AI-087 can move this one switch into its contextual HUD): `Placing` CONFIRM / CANCEL; `Site` RESUME (span of slots 0-2, only when a worker is selected and `!HasBuilder`) / CANCEL; `Build` BARRACKS / FARM / RANGE (slots 0-2); otherwise `Train` TRAIN FOOTMAN (span of slots 0-2, wider than before) / CANCEL (n). The Range uses `TryBuild` and `PlacementError` with kind `"Archery Range"`, costs from `FirstMatchTroops.BuildWood/BuildStone` (100/40), foundation 98 HP, progress by `BuildTicks`, HP bar by `BuildMaxHp`. Minimal views so it is not drawn as a soldier: the Range reuses the Barracks sprite, size and minimap dot. No Pikeman or Archer views, no TRAIN PIKEMAN or TRAIN ARCHER buttons and no `CancelNewest` swap (those ship in the Runtime follow-up per `ai-081-pikeman-archer.md`).
 
 ## Observation for the Architect (not changed)
 
 In the browser, three workers on group WOOD for about 14 s of play then STONE for about 14 s reached WOOD 1035 and STONE 570 at tick 1341 in a first run (WOOD 475, STONE 445 at tick 645 in the final run). Single-worker `first_wood=54` is unchanged, but the group rate looks far above the single-worker rate. `AI077_GROUP_GATHER` is the AI-077 Simulation path; worth a rate check against the Phaser gather time before the 1601 raid balance is relied on.
 
+## Checkpoint 2, 2026-12-05, rebased onto `d19d638`, frozen on 4189
+
+- Commits (staging): contextual row and Range on top of the checkpoint-1 commits; docs-only upstream changes since `8395228`, so the fixture result carries over. Final source SHA is in the handoff.
+- `RunOpeningEconomy` exit 0: 183 `=1` keys (176 plus 7), no `Fixture failed`, no `error CS`, `AI027_ORC_MILESTONES ... war_barracks_ready=258 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` unchanged. New assertions in `placement_confirm_builds` (mode table, three kinds, Range 100/40 and 98 HP, 99 wood short, build buttons only in the Build row, `BeginPlacement` has two call sites) and in `foundation_resume_cancel_hud` (BARRACKS, FARM, RANGE and TRAIN FOOTMAN fit at four viewports).
+- `BuildWeb` exit 0, `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=6430802`. `Web.wasm.gz` SHA-256 `f6236560a93784d0fe5e0d32b7932929061ecfa4fd3808cf93c76cfd2325d584`, `Web.data.gz` `35ee0766f3e0f635c5dd5699201106caf8469e872930d6f8c4a318dc28e6eca3`. Port 4189, `check-web --mobile` Pixel 7 PASS (17668 ms).
+- Driver at both viewports (Logs `ai075` for 412x915, `ai075-420b` for 420x740; the first 420x740 pass lost two steps to a slow frame and was repeated): all of the earlier steps pass, plus RANGE placed through CONFIRM (`kind=Archery Range reason=ok`) and the row returns to TRAIN FOOTMAN / CANCEL (0) after Escape with no unit selected. 0 console errors.
+
 ## Playtester script (4189)
 
-1. Open `http://127.0.0.1:4189/`, tap NEW. Tap WORKERS, then WOOD; after about 15 s tap STONE and wait about 15 s (the opening bank cannot pay 90 wood and 45 stone).
-2. Tap BARRACKS (workers stay selected). The row becomes CONFIRM / CANCEL. A green ghost shows with "site is clear".
+1. Open `http://127.0.0.1:4189/`, tap NEW. With nothing selected the build row shows TRAIN FOOTMAN and CANCEL only. Tap WORKERS (BARRACKS, FARM and RANGE now show), then WOOD; after about 15 s tap STONE and wait about 15 s (the opening bank cannot pay 90 wood and 45 stone).
+2. Tap BARRACKS (or FARM or RANGE; workers stay selected). The row becomes CONFIRM / CANCEL. A green ghost shows with "site is clear".
 3. Drag the land (touch or mouse): the map pans, nothing is built, the ghost stays. Pinch: zoom, nothing built.
 4. Move the ghost beside the Town Hall: red ghost, "Too close to another building.", CONFIRM muted. Tap or click it: rejected, no wood spent.
 5. Move to open grass, tap once (ghost moves), tap again on it (or CONFIRM): foundation appears, one worker walks there, wood and stone drop by 90 and 45.
-6. Tap FARM, then CANCEL (or Escape): nothing spent. Place a Farm, then tap STOP: the builder leaves. Tap the Farm: RESUME and CANCEL appear in the build row. RESUME sends a worker, no second charge. CANCEL refunds the unbuilt share.
+6. Tap FARM, then CANCEL (or Escape): nothing spent. Place a Farm, then tap STOP: the builder leaves. Tap the Farm: RESUME (wide) and CANCEL appear in the build row. RESUME sends a worker, no second charge. CANCEL refunds the unbuilt share.
 7. With two finished Barracks: tap one, TRAIN FOOTMAN queues there; deselect and tap TRAIN FOOTMAN: the shorter queue gets it.
 8. Check at 420x740 and 412x915: every button 48 dp, no clipped text.
 
