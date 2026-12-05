@@ -18,6 +18,10 @@ Real deviation found: Unity used 30 work ticks for every resource (`GatherTick`)
 
 Milestone change (Orc scripted AI uses single orders, but shares GatherTick): first_gold 54 to 52, first_wood 54 to 48, first_stone 70 to 72. Other milestones (barracks_paid 81, war_barracks_ready 260, reinforcements_done 450, first_raid 1601, hq_attacked 1954) were printed identical after the change. The two AI-076 stat pins changed because gathered totals change: opening `360,560,300,480,560,250` to `390,630,300,480,630,250`, raid `1440,1680` to `1500,1855`. Not verified here: the five-worker cap on gold and stone is not implemented in Unity (three workers per side, so it never binds).
 
-Fixtures (`// AI-097` block): `group_gather_rate_equals_single`, `gather_rate_matches_phaser` (reads `src/shared/economy.ts` at test time), `group_gather_rate_save_restore`. Marker has 196 keys equal to 1, all previous keys green.
+Fixtures (`// AI-097` block): `group_gather_rate_equals_single`, `gather_rate_matches_phaser` (reads `src/shared/economy.ts` at test time), `group_gather_rate_save_restore`. Marker has 203 keys equal to 1 after rebase onto 39dd3de (AI-090 landed), all previous keys green.
 
 Validation: Unity 6000.6.5f1 batch `FirstMatchFixtureVerifier.RunOpeningEconomy`, exit 0, log `.tmp/ai097-unity-20261205/Logs/fix3.log`. No Web build.
+
+## Checkpoint 2
+
+Rebased and cherry-picked onto 39dd3de as a1c55e4 (one conflict with AI-090 in the verifier, resolved by keeping both blocks and one marker line). Re-run in the worktree at a1c55e4: exit 0, 203 keys, same milestones. Next action: game-playtester may confirm gather feel in the browser on the next Web build; coordinator to decide whether the faster Orc economy (first_wood 54 to 48) needs a balance pass.
