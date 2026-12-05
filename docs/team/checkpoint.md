@@ -21,6 +21,21 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-089 landed; Art review and AI-095 dispatched
+
+- AI-089 landed as `860d893` and `0e814ef`. All 207 keys pass. The replay build on 4190 is source `5c5b097`, built before AI-090 and AI-097 merged.
+- Art Director (Sonnet) is reviewing the FX on 4190. The review covers:
+  - team colour and selection rings staying readable under flashes,
+  - the lunge,
+  - HP bars in the 20v20 fight,
+  - building fire,
+  - the feedback pillar score.
+- AI-095, Human part (Sonnet), is dispatched on port 4193:
+  - original sprites for the Pikeman, Archer and Range,
+  - a kind lookup with a seam for AI-093,
+  - Range added to `IsStructure`.
+- AI-095 must not touch `art.ts`, `battle.ts` or `export-reference-art.mjs`. The user has still not approved that scope (AI-043).
+
 ### 2026-12-05 · AI-097 Done: gather rate correct, work ticks fixed
 
 - AI-097 (Game Coder, Sonnet) is Done at `a1c55e4` and `84c4ed0`; see the [report](ai-097-gather-rate.md).
