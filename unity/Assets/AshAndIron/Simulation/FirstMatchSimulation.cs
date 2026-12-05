@@ -533,6 +533,7 @@ namespace AshAndIron.Game.Rules
                 // A Move never enters a hostile structure, and an Attack walking to a last seen cell never enters a
                 // hostile: both stop at the last free cell and become Idle. A pursuer waits for a free in-reach cell.
                 u.movement = 0;
+                if (u.order == "Defend") { ClearDefend(u); u.work = 0; } // AI-090 follow-up (F-090-02): no stale response fields behind an Idle
                 if (u.order == "Move" || u.order == FirstMatchScout.ExploreOrder || ((u.order == "Attack" || u.order == "Advance" || u.order == "Defend") && !pursuing)) { u.order = "Idle"; u.walking = false; }
                 return;
             }

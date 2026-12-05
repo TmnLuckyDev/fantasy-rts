@@ -189,6 +189,8 @@ public static class FirstMatchFixtureVerifier
         VerifyOrcDefendersLeashTimer();
         VerifyOrcDefendersHomeDefenseCoexist();
         VerifyOrcDefendersSaveRestore();
+        VerifyDefendBlockedClearsFields();
+        VerifyOrcDefendersLethalHitUnseen();
         // AI-097: gather rate.
         VerifyGroupGatherRateEqualsSingle();
         VerifyGatherRateMatchesPhaser();
@@ -198,7 +200,7 @@ public static class FirstMatchFixtureVerifier
         VerifyAi089AttackTimedToStrike();
         VerifyAi089DeathThenCorpse();
         VerifyAi089SimUnchanged();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1");
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3886,6 +3888,50 @@ public static class FirstMatchFixtureVerifier
         int raiders = 0; foreach (var u in s.units) if (u.team == 1 && u.order == "Raid") { raiders++; True(u.id != 11, "the Guard is never in the raid"); Equal(0, u.cargo + u.queued, "a raider carries no defense state"); }
         True(raiders <= 2, "the wave never duplicates beyond a pair");
         Equal("Guard", s.units.Find(u => u.id == 11).order, "the Guard survives the wave pick");
+    }
+
+    // F-090-02: Walk's blocked branch is not reachable through Step for Defend (DefendTick and Next read the same DefenseTarget), so the
+    // fixture calls the internal Walk directly: a Defend unit with no live attacker (not pursuing) facing a hostile structure on its goal.
+    private static void WalkOnce(AshAndIron.Game.MatchState s, AshAndIron.Game.MatchUnit u)
+    {
+        u.movement = FirstMatchSimulation.Pace(u) - 1;
+        typeof(FirstMatchSimulation).GetMethod("Walk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { s, u });
+    }
+
+    private static void VerifyDefendBlockedClearsFields()
+    {
+        var s = OrcBase(); s.nextId = 100;
+        var f = Unit(s, 50, 0, "Footman", 29, 13, "Defend"); f.work = 99; f.cargo = 13 * 64 + 29; f.queued = 80; f.targetX = 30; f.targetY = 13; // Orc Great Hall at (30,13)
+        var g = Unit(s, 51, 1, "Grunt", 6, 13, "Defend"); g.work = 98; g.cargo = 13 * 64 + 6; g.queued = 80; g.targetX = 5; g.targetY = 13; // Human Town Hall at (5,13)
+        WalkOnce(s, f); WalkOnce(s, g);
+        foreach (var u in new[] { f, g }) { Equal("Idle", u.order, u.kind + " ends Idle when blocked"); Equal(0, u.work + u.cargo + u.queued, u.kind + " keeps no defense fields after the blocked path"); }
+        // The next think's home-defense Attack carries no stale cargo or queued.
+        s.units.Remove(f); g.x = 28; g.y = 11; Unit(s, 11, 1, "Grunt", 27, 12, "Guard"); Unit(s, 60, 0, "Footman", 25, 13, "Stop"); Refog(s);
+        FirstMatchSimulation.Step(s);
+        Equal("Attack", g.order, "the former defender answers as home defense"); Equal(0, g.cargo + g.queued, "the home-defense Attack carries no cargo or queued");
+    }
+
+    // D-090-02: an Orc kill that only the victim saw calls no defenders (the dead victim is not a viewer).
+    private static AshAndIron.Game.MatchState LethalArena(int bystanderY)
+    {
+        var s = Arena(); s.nextId = 100;
+        Unit(s, 61, 1, "Grunt", 22, 13).hp = 5; Unit(s, 60, 0, "Footman", 23, 13); Unit(s, 62, 1, "Grunt", 22, bystanderY);
+        return s;
+    }
+
+    private static void VerifyOrcDefendersLethalHitUnseen()
+    {
+        var s = LethalArena(6); var b = s.units.Find(u => u.id == 62);
+        FirstMatchSimulation.Step(s, NoThink);
+        False(s.units.Exists(u => u.id == 61), "the Footman killed the Grunt");
+        Equal("Idle", b.order, "an unseeing bystander 7 cells away stays Idle on the hit tick"); Equal(0, b.work + b.cargo + b.queued, "its fields are unchanged on the hit tick");
+        FirstMatchSimulation.Step(s, NoThink);
+        Equal("Idle", b.order, "and on the next tick"); Equal(0, b.work + b.cargo + b.queued, "its fields are unchanged on the next tick");
+        var c = LethalArena(9); var cb = c.units.Find(u => u.id == 62);
+        FirstMatchSimulation.Step(c, NoThink);
+        Equal("Defend", cb.order, "a control bystander 4 cells away sees the Footman and defends"); Equal(60, cb.work, "it targets the Footman");
+        for (int i = 0; i < 40 && cb.y < 11; i++) FirstMatchSimulation.Step(c, NoThink);
+        True(cb.y >= 11, "the control bystander pursues");
     }
 
     private static string OrcDefRun(int ticks) { var s = OrcDefArena(); for (int i = 0; i < ticks; i++) FirstMatchSimulation.Step(s, NoThink); return JsonUtility.ToJson(s); }
