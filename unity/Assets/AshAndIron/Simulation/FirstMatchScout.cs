@@ -24,16 +24,17 @@ namespace AshAndIron.Game.Rules
             if (hall == null) return "A Town Hall is required to train a Scout.";
             if (s.bank[team * 3] < GoldCost || s.used[team] + s.reserved[team] + 1 > FirstMatchSimulation.PopulationLimit(s, team))
                 return "Town Hall, 85 gold and free population required.";
-            s.bank[team * 3] -= GoldCost; s.reserved[team]++; hall.queued++;
+            s.bank[team * 3] -= GoldCost; s.reserved[team]++; FirstMatchTroops.Append(hall, Kind);
             return "";
         }
 
         public static string CancelNewest(MatchState s, int team)
         {
             var hall = Hall(s, team);
-            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], GoldCost))
+            // AI-099: the newest slot may be a Peasant; refund by its own cost.
+            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], FirstMatchTroops.GoldCost(FirstMatchTroops.KindAt(hall, hall.queued - 1))))
                 return "No queued Scout to cancel.";
-            return "";
+            FirstMatchTroops.MaskQueue(hall); return "";
         }
 
         // Called once per step after the Barracks queues. Mirrors AI-009 production: the head waits at full work
@@ -42,12 +43,15 @@ namespace AshAndIron.Game.Rules
         {
             foreach (var hall in s.units.ToArray())
             {
-                if (hall.hp <= 0 || hall.kind != "Town Hall" || hall.queued <= 0) continue;
-                if (hall.cooldown < TrainTicks) hall.cooldown++;
-                if (hall.cooldown < TrainTicks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
+                if (hall.hp <= 0 || hall.kind != "Town Hall") continue;
+                FirstMatchTroops.MaskQueue(hall); if (hall.queued <= 0) continue;
+                // AI-099: the head's kind sets its work ticks and spawn (Peasant 95, Scout 110), FIFO.
+                string kind = FirstMatchTroops.HeadKind(hall); int ticks = FirstMatchTroops.TrainTicks(kind);
+                if (hall.cooldown < ticks) hall.cooldown++;
+                if (hall.cooldown < ticks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
                 if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var cell)) continue;
-                FirstMatchSimulation.Add(s, s.nextId++, hall.team, Kind, cell.x, cell.y, Hp); FirstMatchStats.Trained(s, hall.team, Kind);
-                hall.cooldown = 0; hall.queued--; s.used[hall.team]++; s.reserved[hall.team] = Math.Max(0, s.reserved[hall.team] - 1);
+                FirstMatchSimulation.Add(s, s.nextId++, hall.team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind)); FirstMatchStats.Trained(s, hall.team, kind);
+                hall.cooldown = 0; hall.queued--; FirstMatchTroops.PopHead(hall); s.used[hall.team]++; s.reserved[hall.team] = Math.Max(0, s.reserved[hall.team] - 1);
             }
         }
 

@@ -174,7 +174,14 @@ public static class FirstMatchFixtureVerifier
         VerifyTwoBarracksTrainSelected();
         VerifyGroupGatherHud();
         VerifyFoundationResumeCancelHud();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1");
+        // AI-099: Town Hall Peasant.
+        VerifyPeasantTrainCostTime();
+        VerifyHallMixedQueue();
+        VerifyPeasantPopLimit();
+        VerifyPeasantCancelRefund();
+        VerifyPeasantOldSaveLoads();
+        VerifyPeasantSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3119,7 +3126,7 @@ public static class FirstMatchFixtureVerifier
         TrainRejected(s, 42, FirstMatchTroops.Archer, FirstMatchTroops.TrainProducer);        // enemy Range
         TrainRejected(s, 43, FirstMatchTroops.Pikeman, FirstMatchTroops.TrainProducer);       // enemy War Barracks
         TrainRejected(s, 99, FirstMatchTroops.Archer, FirstMatchTroops.TrainProducer);        // no such building
-        TrainRejected(s, 1, FirstMatchTroops.Archer, FirstMatchTroops.TrainProducer);         // the Town Hall is not a producer here
+        TrainRejected(s, 1, FirstMatchTroops.Archer, FirstMatchTroops.TrainWrongProducer);    // AI-099: the Town Hall is a producer, but trains only Peasants and Scouts
         TrainRejected(s, 41, "Scout", FirstMatchTroops.TrainWrongProducer);
         var e = Arena(); Producer(e, 40, 0, FirstMatchTroops.Range, 12, 9); e.bank[0] = 1000; e.outcome = "Defeat";
         TrainRejected(e, 40, FirstMatchTroops.Archer, FirstMatchTroops.TrainEnded);
@@ -3356,6 +3363,151 @@ public static class FirstMatchFixtureVerifier
                 AshAndIron.Game.MatchSaveStore.Save(path, run);
                 True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "AI-081 restore at tick " + at);
                 Equal(expected, JsonUtility.ToJson(Ai081Run(restored, end)), "AI-081 save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // AI-099 ----------------------------------------------------------------------------------------------------
+    // Town Hall Peasant (Phaser economy.ts:91 60 gold, 95 ticks, 1 population; units.ts:25 55 HP). One FIFO queue with the
+    // Scout; bit i of the Hall's `resource` marks slot i as a Peasant, a clear bit is a Scout.
+    private static void VerifyPeasantTrainCostTime()
+    {
+        var s = Arena(); s.bank[0] = 59; s.used[0] = 5;
+        string before = JsonUtility.ToJson(s);
+        Equal("need_gold", RejectCode(s, 1, FirstMatchTroops.Peasant), "59 gold rejects a Peasant"); Equal(before, JsonUtility.ToJson(s), "gold reject leaves the state identical");
+        Equal("wrong_producer", RejectCode(s, 1, "Footman"), "the Hall does not train a Footman");
+        s.bank[0] = 100; TrainAccepted(s, 1, FirstMatchTroops.Peasant);
+        Equal(40, s.bank[0], "Peasant costs 60 gold"); Equal(1, s.reserved[0], "Peasant reserves population"); Equal(1, s.units.Find(u => u.id == 1).queued, "one queued");
+        Equal(1, s.units.Find(u => u.id == 1).resource, "slot 0 is marked a Peasant");
+        for (int i = 0; i < FirstMatchTroops.PeasantTicks - 1; i++) FirstMatchSimulation.Step(s, NoThink);
+        False(s.units.Exists(u => u.kind == FirstMatchTroops.Peasant), "no Peasant before 95 ticks");
+        FirstMatchSimulation.Step(s, NoThink);
+        var peasant = s.units.Find(u => u.kind == FirstMatchTroops.Peasant); True(peasant != null, "Peasant spawns at tick 95");
+        Equal(55, peasant.hp, "Peasant HP"); Equal("Idle", peasant.order, "new Peasant is Idle"); Equal(0, peasant.team, "Peasant is Human");
+        int dx = peasant.x - 5, dy = peasant.y - 13; True(dx * dx + dy * dy > 0 && dx * dx + dy * dy <= 8, "Peasant spawns beside the Hall");
+        Equal(6, s.used[0], "Peasant uses population"); Equal(0, s.reserved[0], "reservation released"); Equal(0, s.units.Find(u => u.id == 1).queued, "queue empty");
+        Equal(0, s.units.Find(u => u.id == 1).resource, "no bits left");
+        Equal(1, s.stats.unitsTrained[0], "AI-080 unitsTrained counts the Peasant"); Equal(0, s.stats.troopsTrained[0], "a Peasant is not a troop");
+        Equal("", FirstMatchSimulation.Issue(s, 0, peasant.id, "Gather", 0, 0, 0), "the new Peasant can gather");
+        Equal("match_ended", EndedReject(), "an ended match rejects");
+    }
+
+    private static string RejectCode(AshAndIron.Game.MatchState s, int producer, string kind)
+    { FirstMatchTroops.Train(s, 0, producer, kind, out var reason); return reason; }
+
+    private static string EndedReject()
+    { var e = Arena(); e.bank[0] = 500; e.outcome = "Defeat"; return RejectCode(e, 1, FirstMatchTroops.Peasant); }
+
+    private static void VerifyHallMixedQueue()
+    {
+        var s = Arena(); s.bank[0] = 1000; s.used[0] = 3;
+        TrainAccepted(s, 1, FirstMatchTroops.Peasant); Equal("", FirstMatchScout.Train(s, 0), "Scout joins the Hall queue"); TrainAccepted(s, 1, FirstMatchTroops.Peasant);
+        var hall = s.units.Find(u => u.id == 1);
+        Equal(3, hall.queued, "three queued"); Equal(5, hall.resource, "bits P S P"); Equal(1000 - 60 - 85 - 60, s.bank[0], "gold spent per kind");
+        Equal(FirstMatchTroops.Peasant, FirstMatchTroops.KindAt(hall, 0), "slot 0"); Equal("Scout", FirstMatchTroops.KindAt(hall, 1), "slot 1"); Equal(FirstMatchTroops.Peasant, FirstMatchTroops.KindAt(hall, 2), "slot 2");
+        var spawned = new System.Collections.Generic.List<string>(); var ticks = new System.Collections.Generic.List<int>();
+        for (int t = 1; t <= 320; t++)
+        {
+            int n = s.units.Count; FirstMatchSimulation.Step(s, NoThink);
+            if (s.units.Count > n) { spawned.Add(s.units[s.units.Count - 1].kind); ticks.Add(t); }
+        }
+        Equal("Peasant,Scout,Peasant", string.Join(",", spawned), "FIFO order"); Equal("95,205,300", string.Join(",", ticks), "each head takes its own work ticks");
+        Equal(6, s.used[0], "three units of population"); Equal(0, s.reserved[0], "no reservation left"); Equal(0, hall.resource, "no bits left");
+        Equal(48, s.units.Find(u => u.kind == "Scout").hp, "Scout HP");
+        // A Scout-only queue keeps working with the Scout-only fixtures' numbers.
+        var t2 = Arena(); t2.bank[0] = 100; Equal("", FirstMatchScout.Train(t2, 0), "Scout only"); Equal(0, t2.units.Find(u => u.id == 1).resource, "Scout leaves no bit");
+        for (int i = 0; i < 110; i++) FirstMatchSimulation.Step(t2, NoThink);
+        True(t2.units.Exists(u => u.kind == "Scout"), "Scout at 110");
+    }
+
+    private static void VerifyPeasantPopLimit()
+    {
+        var s = Arena(); s.bank[0] = 1000; s.used[0] = 9;
+        TrainAccepted(s, 1, FirstMatchTroops.Peasant);
+        string before = JsonUtility.ToJson(s);
+        Equal("population", RejectCode(s, 1, FirstMatchTroops.Peasant), "the tenth population is taken, the eleventh is refused"); Equal(before, JsonUtility.ToJson(s), "population reject leaves the state identical");
+        Equal("population", RejectCode(s, 1, "Scout"), "a Scout is refused too");
+        // A paid queue waits at full work when the cap closes (AI-009 head waits), then spawns when a Farm opens room.
+        var w = Arena(); w.bank[0] = 1000; w.used[0] = 5; TrainAccepted(w, 1, FirstMatchTroops.Peasant); w.used[0] = 10;
+        for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(w, NoThink);
+        False(w.units.Exists(u => u.kind == FirstMatchTroops.Peasant), "capped Peasant waits"); Equal(95, w.units.Find(u => u.id == 1).cooldown, "head waits at full work");
+        w.used[0] = 9; FirstMatchSimulation.Step(w, NoThink);
+        True(w.units.Exists(u => u.kind == FirstMatchTroops.Peasant), "Peasant spawns once room opens"); Equal(10, w.used[0], "population 10");
+        // A completed Farm lifts the limit to 20 and the same Peasant is accepted.
+        var f = Arena(); f.bank[0] = 1000; f.used[0] = 10;
+        Equal("population", RejectCode(f, 1, FirstMatchTroops.Peasant), "10 of 10 refuses"); Producer(f, 41, 0, "Farm", 9, 16);
+        TrainAccepted(f, 1, FirstMatchTroops.Peasant);
+    }
+
+    private static void VerifyPeasantCancelRefund()
+    {
+        var s = Arena(); s.bank[0] = 1000; s.used[0] = 3; var hall = s.units.Find(u => u.id == 1);
+        TrainAccepted(s, 1, "Scout"); TrainAccepted(s, 1, FirstMatchTroops.Peasant); TrainAccepted(s, 1, FirstMatchTroops.Peasant);
+        Equal(1000 - 85 - 120, s.bank[0], "paid 85 + 60 + 60"); Equal(6, hall.resource, "bits S P P are 0b110");
+        Equal("", FirstMatchTroops.CancelNewest(s, 0, 1, out var reason), "cancel the newest Peasant"); Equal("", reason, "cancel reason is empty");
+        Equal(1000 - 85 - 60, s.bank[0], "refund 60"); Equal(2, hall.queued, "two left"); Equal(2, hall.resource, "its bit is cleared"); Equal(2, s.reserved[0], "population refunded");
+        // The Scout path cancels the newest slot by its own kind, so a Peasant is never refunded 85.
+        Equal("", FirstMatchScout.CancelNewest(s, 0), "legacy Scout cancel takes the newest Peasant"); Equal(1000 - 85, s.bank[0], "refund 60 again");
+        Equal(0, hall.resource, "bits clear"); Equal(1, hall.queued, "the Scout stays");
+        Equal("", FirstMatchTroops.CancelNewest(s, 0, 1, out reason), "cancel the Scout"); Equal(1000, s.bank[0], "refund 85"); Equal(0, s.reserved[0], "no reservation");
+        string empty = JsonUtility.ToJson(s);
+        Equal("empty_queue", FirstMatchTroops.CancelNewest(s, 0, 1, out reason).Length > 0 ? reason : "", "an empty queue rejects"); Equal(empty, JsonUtility.ToJson(s), "reject leaves the state identical");
+        // Cancel in progress: the head's work restarts only when the queue empties (AI-009 cancel last).
+        var w = Arena(); w.bank[0] = 1000; TrainAccepted(w, 1, FirstMatchTroops.Peasant); TrainAccepted(w, 1, FirstMatchTroops.Peasant);
+        for (int i = 0; i < 50; i++) FirstMatchSimulation.Step(w, NoThink);
+        FirstMatchTroops.CancelNewest(w, 0, 1, out _); Equal(50, w.units.Find(u => u.id == 1).cooldown, "the head keeps its work");
+        for (int i = 0; i < 45; i++) FirstMatchSimulation.Step(w, NoThink);
+        True(w.units.Exists(u => u.kind == FirstMatchTroops.Peasant), "the head Peasant still spawns at 95");
+    }
+
+    // A save from before AI-099 has a Scout-only Hall queue with no bits: the field is absent or 0 and every slot is a Scout.
+    private static void VerifyPeasantOldSaveLoads()
+    {
+        var s = Arena(); s.bank[0] = 1000; s.nextId = 50; var hall = s.units.Find(u => u.id == 1); hall.queued = 2; s.reserved[0] = 2;
+        string json = JsonUtility.ToJson(s); True(json.Contains("\"resource\":0,"), "fixture JSON carries the field");
+        var old = JsonUtility.FromJson<AshAndIron.Game.MatchState>(json.Replace("\"resource\":0,", ""));
+        True(AshAndIron.Game.MatchSaveStore.IsValid(old), "a save without the field is valid");
+        for (int i = 0; i < 225; i++) FirstMatchSimulation.Step(old, NoThink);
+        Equal(2, old.units.FindAll(u => u.kind == "Scout").Count, "both queued units are Scouts"); False(old.units.Exists(u => u.kind == FirstMatchTroops.Peasant), "no Peasant");
+        // A Peasant can then join an old queue behind the Scouts.
+        var o2 = Arena(); o2.bank[0] = 1000; o2.units.Find(u => u.id == 1).queued = 1; o2.reserved[0] = 1; TrainAccepted(o2, 1, FirstMatchTroops.Peasant);
+        Equal("Scout", FirstMatchTroops.KindAt(o2.units.Find(u => u.id == 1), 0), "the old slot stays a Scout"); Equal(2, o2.units.Find(u => u.id == 1).resource, "the new slot is a Peasant");
+        // Stray bits beyond `queued` (a damaged save) are dropped by the next step.
+        var w = Arena(); var wh = w.units.Find(u => u.id == 1); wh.resource = 0x7; wh.queued = 1; w.reserved[0] = 1; FirstMatchSimulation.Step(w, NoThink);
+        Equal(1, wh.resource, "bits beyond queued are dropped");
+    }
+
+    private static void Ai099Script(AshAndIron.Game.MatchState s)
+    {
+        if (s.tick == 0) { s.bank[0] = 1000; TrainAccepted(s, 1, FirstMatchTroops.Peasant); Equal("", FirstMatchScout.Train(s, 0), "script Scout"); TrainAccepted(s, 1, FirstMatchTroops.Peasant); }
+        if (s.tick == 150) FirstMatchTroops.CancelNewest(s, 0, 1, out _);
+        if (s.tick == 260) TrainAccepted(s, 1, FirstMatchTroops.Peasant);
+    }
+
+    private static AshAndIron.Game.MatchState Ai099Run(AshAndIron.Game.MatchState s, int end)
+    { while (s.tick < end) { Ai099Script(s); FirstMatchSimulation.Step(s); } return s; }
+
+    // Full match from NewMatch with the real Orc brain: Peasant, Scout, Peasant at tick 0, cancel the last at 150, queue another
+    // at 260. Replays to identical JSON; save and restore across every queue change equals the straight run.
+    private static void VerifyPeasantSaveRestore()
+    {
+        const int end = 700;
+        string expected = JsonUtility.ToJson(Ai099Run(FirstMatchSimulation.NewMatch(), end));
+        Equal(expected, JsonUtility.ToJson(Ai099Run(FirstMatchSimulation.NewMatch(), end)), "the AI-099 match replays to identical JSON");
+        var mid = Ai099Run(FirstMatchSimulation.NewMatch(), 400);
+        Equal(1, mid.units.FindAll(u => u.team == 0 && u.kind == "Scout").Count, "one Scout"); Equal(5, mid.units.FindAll(u => u.team == 0 && u.kind == FirstMatchTroops.Peasant).Count, "3 original Peasants plus 2 trained (one cancelled)");
+        string directory = Path.Combine(Path.GetTempPath(), "ai099-hall-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1, 94, 95, 96, 150, 151, 205, 261, 300, 400 })
+            {
+                var run = Ai099Run(FirstMatchSimulation.NewMatch(), at);
+                string path = Path.Combine(directory, "hall-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "AI-099 restore at tick " + at);
+                Equal(expected, JsonUtility.ToJson(Ai099Run(restored, end)), "AI-099 save and restore at tick " + at + " equals the uninterrupted run");
             }
         }
         finally { Directory.Delete(directory, true); }

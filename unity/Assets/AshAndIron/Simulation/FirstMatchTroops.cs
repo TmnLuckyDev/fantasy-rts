@@ -11,6 +11,9 @@ namespace AshAndIron.Game.Rules
     {
         public const string Pikeman = "Pikeman", Archer = "Archer", Range = "Archery Range";
         public const int PikemanGold = 105, PikemanTicks = 120, PikemanHp = 120, PikemanSight = 5;
+        // AI-099: Town Hall Peasant (economy.ts:91 worker 60 gold, 95 ticks, 1 population; units.ts:25 worker 55 HP).
+        public const string Peasant = "Peasant", Hall = "Town Hall";
+        public const int PeasantGold = 60, PeasantTicks = 95, PeasantHp = 55;
         public const int ArcherGold = 90, ArcherTicks = 120, ArcherHp = 66, ArcherSight = 6;
         public const int RangeWood = 100, RangeStone = 40, RangeBuildTicks = 155, RangeHp = 490, RangeFoundationHp = 98, RangeSight = 4;
         // Unity cap so the Pikeman bits fit one int (Phaser has no cap; population stops a queue long before this).
@@ -23,11 +26,11 @@ namespace AshAndIron.Game.Rules
         public static bool IsRanged(string kind) => kind == Archer;
 
         public static int GoldCost(string kind) => kind == Pikeman ? PikemanGold : kind == Archer ? ArcherGold :
-            kind == "Footman" || kind == "Grunt" ? FirstMatchEconomy.FootmanGoldCost : kind == FirstMatchScout.Kind ? FirstMatchScout.GoldCost : 0;
+            kind == Peasant ? PeasantGold : kind == "Footman" || kind == "Grunt" ? FirstMatchEconomy.FootmanGoldCost : kind == FirstMatchScout.Kind ? FirstMatchScout.GoldCost : 0;
 
-        public static int TrainTicks(string kind) => kind == Pikeman ? PikemanTicks : kind == Archer ? ArcherTicks : FirstMatchSimulation.ProductionTicks;
+        public static int TrainTicks(string kind) => kind == Pikeman ? PikemanTicks : kind == Archer ? ArcherTicks : kind == Peasant ? PeasantTicks : kind == FirstMatchScout.Kind ? FirstMatchScout.TrainTicks : FirstMatchSimulation.ProductionTicks;
 
-        public static int MaxHp(string kind) => kind == Pikeman ? PikemanHp : kind == Archer ? ArcherHp : kind == "Grunt" ? 94 : 96;
+        public static int MaxHp(string kind) => kind == Pikeman ? PikemanHp : kind == Archer ? ArcherHp : kind == Peasant ? PeasantHp : kind == FirstMatchScout.Kind ? FirstMatchScout.Hp : kind == "Grunt" ? 94 : 96;
 
         // Building rules by kind (AI-009 for Barracks and Farm, Phaser economy.ts:23 and units.ts for the Range). The Range
         // foundation starts at 20% HP rounded up (AI-009); Barracks and Farm keep the 110 the slice has always used.
@@ -39,13 +42,17 @@ namespace AshAndIron.Game.Rules
 
         // What a producer trains (Phaser economy.ts:101 production): Barracks Footman and Pikeman, Archery Range Archer,
         // War Barracks Grunt (the Orc Cleaver is not part of AI-081).
+        // AI-099: the Town Hall (a unit, not a building) trains Peasant and Scout (economy.ts:102).
         public static bool Trains(MatchUnit producer, string kind) =>
-            producer.kind == "Barracks" ? kind == "Footman" || kind == Pikeman : producer.kind == Range ? kind == Archer : producer.kind == "War Barracks" && kind == "Grunt";
+            producer.kind == Hall ? kind == Peasant || kind == FirstMatchScout.Kind : producer.kind == "Barracks" ? kind == "Footman" || kind == Pikeman : producer.kind == Range ? kind == Archer : producer.kind == "War Barracks" && kind == "Grunt";
 
         // The kind in queue slot `index` (0 = head) of a producer.
         public static string KindAt(MatchUnit producer, int index)
         {
             if (producer.kind == Range) return Archer;
+            // AI-099: on the Town Hall bit i of `resource` marks slot i as a Peasant; a clear bit is a Scout, which is exactly
+            // what every pre-AI-099 Hall queue holds.
+            if (producer.kind == Hall) return index >= 0 && index < QueueLimit && ((producer.resource >> index) & 1) == 1 ? Peasant : FirstMatchScout.Kind;
             if (index >= 0 && index < QueueLimit && ((producer.resource >> index) & 1) == 1) return Pikeman;
             return producer.team == 0 ? "Footman" : "Grunt";
         }
@@ -63,11 +70,21 @@ namespace AshAndIron.Game.Rules
             producer.resource &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1;
         }
 
-        static void SetSlot(MatchUnit producer, int index, bool pikeman)
+        static void SetSlot(MatchUnit producer, int index, bool marked)
         {
             if (index < 0 || index >= QueueLimit) return;
-            if (pikeman) producer.resource |= 1 << index; else producer.resource &= ~(1 << index);
+            if (marked) producer.resource |= 1 << index; else producer.resource &= ~(1 << index);
         }
+
+        // Appends `kind` to a producer's queue slot bits (mask first, then mark). Shared with FirstMatchScout.Train.
+        internal static void Append(MatchUnit producer, string kind)
+        {
+            MaskQueue(producer); SetSlot(producer, producer.queued, kind == (producer.kind == Hall ? Peasant : Pikeman)); producer.queued++;
+        }
+
+        // A Barracks, Range or War Barracks from `buildings`, or the Town Hall unit.
+        static MatchUnit Producer(MatchState s, int team, int id) =>
+            s.buildings.Find(b => b.id == id && b.team == team && b.hp > 0) ?? s.units.Find(u => u.id == id && u.team == team && u.hp > 0 && u.kind == Hall);
 
         // Queues one unit of `kind` at the owned producer `producerId`. Spends gold and reserves one population at once
         // (AI-009 recruit). Returns "" or the notice; `reason` is a stable code. A rejection leaves the state unchanged.
@@ -77,18 +94,18 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) reason = TrainEnded;
             else
             {
-                var p = s.buildings.Find(b => b.id == producerId && b.team == team && b.hp > 0);
+                var p = Producer(s, team, producerId);
                 int gold = GoldCost(kind);
                 if (p == null) reason = TrainProducer;
                 else if (!Trains(p, kind)) reason = TrainWrongProducer;
-                else if (p.order != "Ready") reason = TrainUnfinished;
+                else if (p.kind != Hall && p.order != "Ready") reason = TrainUnfinished;
                 else if (p.queued >= QueueLimit) reason = TrainQueueFull;
                 else if (s.bank[team * 3] < gold) reason = TrainGold;
                 else if (s.used[team] + s.reserved[team] + 1 > FirstMatchSimulation.PopulationLimit(s, team)) reason = TrainPopulation;
                 else
                 {
                     s.bank[team * 3] -= gold; s.reserved[team]++;
-                    MaskQueue(p); SetSlot(p, p.queued, kind == Pikeman); p.queued++;
+                    Append(p, kind);
                     return "";
                 }
             }
@@ -99,7 +116,7 @@ namespace AshAndIron.Game.Rules
         public static string CancelNewest(MatchState s, int team, int producerId, out string reason)
         {
             reason = "";
-            var p = s.buildings.Find(b => b.id == producerId && b.team == team && b.hp > 0);
+            var p = Producer(s, team, producerId);
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) reason = TrainEnded;
             else if (p == null) reason = TrainProducer;
             else
@@ -117,7 +134,7 @@ namespace AshAndIron.Game.Rules
             TrainEnded => "Match ended. Tap NEW to start another match.",
             TrainProducer => "Select one of your production buildings.",
             TrainUnfinished => "Finish building it first.",
-            TrainWrongProducer => kind == Archer ? "Archers train at an Archery Range." : kind == Pikeman || kind == "Footman" ? kind + "s train at a Barracks." : "That building cannot train it.",
+            TrainWrongProducer => kind == Archer ? "Archers train at an Archery Range." : kind == Pikeman || kind == "Footman" ? kind + "s train at a Barracks." : kind == Peasant ? "Peasants train at the Town Hall." : "That building cannot train it.",
             TrainGold => GoldCost(kind) + " gold required.",
             TrainPopulation => "Free population required. Build a Farm.",
             TrainQueueFull => "The queue is full.",
