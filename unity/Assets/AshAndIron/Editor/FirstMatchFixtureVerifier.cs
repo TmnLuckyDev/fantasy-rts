@@ -3434,9 +3434,20 @@ public static class FirstMatchFixtureVerifier
         var bad = BuildArena(180, 90); string snap = JsonUtility.ToJson(bad);
         True(FirstMatchSimulation.TryBuild(bad, 0, 2, "Barracks", 9, 18, out var br).Length > 0 && br == FirstMatchSimulation.BuildTerrain, "an invalid cell is rejected with its notice");
         Equal(snap, JsonUtility.ToJson(bad), "a rejected placement changes nothing");
+
+        Equal(AshAndIron.Game.FirstMatchPlacement.RowMode.Train, AshAndIron.Game.FirstMatchPlacement.Mode(false, false, 0), "no worker selected: the build buttons are hidden, the row trains");
+        Equal(AshAndIron.Game.FirstMatchPlacement.RowMode.Build, AshAndIron.Game.FirstMatchPlacement.Mode(false, false, 1), "a worker selected: BARRACKS, FARM and RANGE show");
+        Equal(AshAndIron.Game.FirstMatchPlacement.RowMode.Site, AshAndIron.Game.FirstMatchPlacement.Mode(false, true, 2), "a selected foundation shows RESUME and CANCEL");
+        Equal(AshAndIron.Game.FirstMatchPlacement.RowMode.Placing, AshAndIron.Game.FirstMatchPlacement.Mode(true, true, 2), "placement shows CONFIRM and CANCEL");
+        Equal("Barracks,Farm,Archery Range", string.Join(",", AshAndIron.Game.FirstMatchPlacement.BuildKinds), "the build menu offers three kinds");
+        var rg = BuildArena(100, 40); Equal("", AshAndIron.Game.FirstMatchPlacement.Check(rg, "Archery Range", 12, 16), "the Range is legal at 100 wood and 40 stone");
+        Equal("", FirstMatchSimulation.TryBuild(rg, 0, 2, "Archery Range", 12, 16, out _), "the Range is built through TryBuild");
+        True(rg.bank[1] == 0 && rg.bank[2] == 0 && rg.buildings.Exists(b => b.kind == "Archery Range" && b.hp == 98), "the Range costs 100/40 and starts at 98 HP");
+        Equal(FirstMatchSimulation.BuildWood, AshAndIron.Game.FirstMatchPlacement.Check(BuildArena(99, 40), "Archery Range", 12, 16), "99 wood is short for the Range");
         var src = RuntimeSource(); var body = Between(src, "void ConfirmPlacement()", "void CancelPlacement()");
         True(body.Contains("FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason)") && body.Contains("Save();") && body.Contains("if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}"), "CONFIRM calls TryBuild and Save; a reject keeps placement open and shows the notice");
         True(body.IndexOf("return;}", body.IndexOf("text.Length>0")) < body.IndexOf("placing.Cancel()"), "placement only ends after an accepted build");
+        True(src.Contains("case FirstMatchPlacement.RowMode.Build:") && src.Contains("BeginPlacement(FirstMatchPlacement.BuildKinds[k])") && CountOf(src, "BeginPlacement(") == 2, "the build buttons exist only in the worker-selected row and only begin placement");
         True(!src.Contains("BuildHuman") && !src.Contains("BuildFarm") && !src.Contains("state.bank[1]-=") && !src.Contains("A Farm already exists") && !src.Contains("no existing Barracks"), "the fixed-cell buttons, their duplicated costs and the one-of-each limit are gone");
     }
 
@@ -3544,17 +3555,19 @@ public static class FirstMatchFixtureVerifier
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
             var row = h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow]; var confirm = AshAndIron.Game.FirstMatchHud.Span(row, 0, 1); var cancel = AshAndIron.Game.FirstMatchHud.Span(row, 2, 3);
-            foreach (var r in new[] { confirm, cancel, row[2], row[3] })
+            var train = AshAndIron.Game.FirstMatchHud.Span(row, 0, 2);
+            foreach (var r in new[] { confirm, cancel, train, row[0], row[1], row[2], row[3] })
             {
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "build row control is 48 dp");
                 True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMax <= h.Height - h.InsetB, tag + "build row control inside the safe area");
             }
             True(confirm.xMax <= cancel.x && confirm.yMax <= h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].y, tag + "CONFIRM and CANCEL do not overlap and clear the system row");
             True(confirm.width >= AshAndIron.Game.FirstMatchPlacement.ConfirmLabel.Length * 10f && cancel.width >= AshAndIron.Game.FirstMatchPlacement.CancelLabel.Length * 10f, tag + "CONFIRM and CANCEL do not clip at 14 px");
-            True(row[2].width >= AshAndIron.Game.FirstMatchPlacement.ResumeLabel.Length * 10f && row[3].width >= AshAndIron.Game.FirstMatchPlacement.SiteCancelLabel.Length * 10f, tag + "RESUME and site CANCEL do not clip at 14 px");
+            True(train.width >= "TRAIN FOOTMAN".Length * 10f && row[0].width >= "BARRACKS".Length * 10f && row[1].width >= "FARM".Length * 10f && row[2].width >= "RANGE".Length * 10f, tag + "BARRACKS, FARM, RANGE and TRAIN FOOTMAN do not clip at 14 px");
+            True(train.width >= AshAndIron.Game.FirstMatchPlacement.ResumeLabel.Length * 10f && row[3].width >= AshAndIron.Game.FirstMatchPlacement.SiteCancelLabel.Length * 10f, tag + "RESUME and site CANCEL do not clip at 14 px");
         }
         var src = RuntimeSource();
-        True(src.Contains("FirstMatchPlacement.CanResume(state,site,SelectedWorkers().Length)&&Btn(r1[2],FirstMatchPlacement.ResumeLabel))ResumeSite(site)") && src.Contains("Btn(r1[3],FirstMatchPlacement.SiteCancelLabel,stopButtonStyle))CancelSite(site)"), "RESUME and CANCEL live in the build row");
+        True(src.Contains("FirstMatchPlacement.CanResume(state,site,workerCount)&&Btn(FirstMatchHud.Span(r1,0,2),FirstMatchPlacement.ResumeLabel))ResumeSite(site)") && src.Contains("Btn(r1[3],FirstMatchPlacement.SiteCancelLabel,stopButtonStyle))CancelSite(site)"), "RESUME and CANCEL live in the build row");
         True(Between(src, "void ResumeSite(", "void CancelSite(").Contains("FirstMatchPlacement.Resume(state,ids,site,out var reason)") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchSimulation.CancelFoundation(state,0,site.id,out var reason)"), "they call IssueGroup Build and CancelFoundation");
     }
 

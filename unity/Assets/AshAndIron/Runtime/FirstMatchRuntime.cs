@@ -540,21 +540,23 @@ namespace AshAndIron.Game
             var rg=h.Rows[FirstMatchHud.GroupRow];
             if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel+" ("+FirstMatchGroup.Army(state).Length+")"))SelectArmy();if(Btn(rg[1],FirstMatchSelection.WorkersLabel+" ("+FirstMatchSelection.Workers(state).Length+")"))SelectWorkers();if(Btn(rg[2],FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder("Retreat",0,0);}
             var r1=h.Rows[FirstMatchHud.BuildRow];
-            if(placing.Active)
+            var site=siteSel>0?state.buildings.Find(b=>b.id==siteSel):null;int workerCount=SelectedWorkers().Length;
+            switch(FirstMatchPlacement.Mode(placing.Active,FirstMatchPlacement.IsFoundation(site),workerCount))
             {
-                if(Btn(FirstMatchHud.Span(r1,0,1),FirstMatchPlacement.ConfirmLabel,ghostReason.Length==0?modeOnStyle:systemButtonStyle))ConfirmPlacement();
-                if(Btn(FirstMatchHud.Span(r1,2,3),FirstMatchPlacement.CancelLabel,stopButtonStyle))CancelPlacement();
-            }
-            else
-            {
-                if(Btn(r1[0],"BARRACKS"))BeginPlacement("Barracks");if(Btn(r1[1],"FARM"))BeginPlacement("Farm");
-                var site=siteSel>0?state.buildings.Find(b=>b.id==siteSel):null;
-                if(FirstMatchPlacement.IsFoundation(site))
-                {
-                    if(FirstMatchPlacement.CanResume(state,site,SelectedWorkers().Length)&&Btn(r1[2],FirstMatchPlacement.ResumeLabel))ResumeSite(site);
+                case FirstMatchPlacement.RowMode.Placing:
+                    if(Btn(FirstMatchHud.Span(r1,0,1),FirstMatchPlacement.ConfirmLabel,ghostReason.Length==0?modeOnStyle:systemButtonStyle))ConfirmPlacement();
+                    if(Btn(FirstMatchHud.Span(r1,2,3),FirstMatchPlacement.CancelLabel,stopButtonStyle))CancelPlacement();
+                    break;
+                case FirstMatchPlacement.RowMode.Site:
+                    if(FirstMatchPlacement.CanResume(state,site,workerCount)&&Btn(FirstMatchHud.Span(r1,0,2),FirstMatchPlacement.ResumeLabel))ResumeSite(site);
                     if(Btn(r1[3],FirstMatchPlacement.SiteCancelLabel,stopButtonStyle))CancelSite(site);
-                }
-                else{if(Btn(r1[2],"TRAIN FOOTMAN"))TrainHuman();if(Btn(r1[3],"CANCEL ("+HumanRecruitCount()+")"))CancelLastHumanRecruit();}
+                    break;
+                case FirstMatchPlacement.RowMode.Build:
+                    for(int k=0;k<FirstMatchPlacement.BuildKinds.Length;k++)if(Btn(r1[k],FirstMatchPlacement.ButtonLabel(FirstMatchPlacement.BuildKinds[k])))BeginPlacement(FirstMatchPlacement.BuildKinds[k]);
+                    break;
+                default:
+                    if(Btn(FirstMatchHud.Span(r1,0,2),"TRAIN FOOTMAN"))TrainHuman();if(Btn(r1[3],"CANCEL ("+HumanRecruitCount()+")"))CancelLastHumanRecruit();
+                    break;
             }
             var r2=h.Rows[FirstMatchHud.SystemRow];
             if(state.outcome.Length>0){if(GUI.Button(FirstMatchHud.SystemRowRect(r2,1),FirstMatchHud.SystemButtons(true,paused)[0],systemButtonStyle))NewMatch();}
@@ -648,12 +650,12 @@ namespace AshAndIron.Game
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
             if(unit.hp<=0||(unit.team==1&&FirstMatchVisibility.At(state.humanVisibility,unit.x,unit.y)!=2))return;
-            float size=unit.kind.Contains("Hall")?6:unit.kind.Contains("Barracks")||unit.kind=="Farm"?5:3;
+            float size=unit.kind.Contains("Hall")?6:unit.kind.Contains("Barracks")||unit.kind=="Farm"||unit.kind==FirstMatchTroops.Range?5:3;
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
             GUI.DrawTexture(dot,unit.team==0?humanDotTexture:orcDotTexture);
         }
         static int MaxHp(MatchUnit unit)
-        {if(unit.kind.Contains("Hall"))return 1500;if(unit.kind=="Footman")return 96;if(unit.kind=="Grunt")return 94;if(unit.kind=="Peasant"||unit.kind=="Peon")return 55;if(unit.kind=="Barracks"||unit.kind=="Farm")return FirstMatchTroops.BuildMaxHp(unit.kind);return 110;}
+        {if(unit.kind.Contains("Hall"))return 1500;if(unit.kind=="Footman")return 96;if(unit.kind=="Grunt")return 94;if(unit.kind=="Peasant"||unit.kind=="Peon")return 55;if(unit.kind=="Barracks"||unit.kind=="Farm"||unit.kind==FirstMatchTroops.Range)return FirstMatchTroops.BuildMaxHp(unit.kind);return 110;}
         static Texture2D Solid(Color color){var texture=new Texture2D(1,1);texture.SetPixel(0,0,color);texture.Apply();return texture;}
         int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);
         int HumanRecruitCount()=>FirstMatchPlacement.CancelBarracks(state,siteSel)?.queued??0;

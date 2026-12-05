@@ -11,6 +11,13 @@ namespace AshAndIron.Game
     // IssueGroup, CancelFoundation); a ghost never spends or changes anything.
     public sealed class FirstMatchPlacement
     {
+        // AI-087 hook: which contents the build row shows. Placement beats a selected foundation, which beats a selected
+        // worker; with none of them the row is the training row. Build buttons exist only while a worker is selected.
+        public enum RowMode { Train, Build, Site, Placing }
+        public static RowMode Mode(bool placing, bool foundationSelected, int workerCount) => placing ? RowMode.Placing : foundationSelected ? RowMode.Site : workerCount > 0 ? RowMode.Build : RowMode.Train;
+        public static readonly string[] BuildKinds = { "Barracks", "Farm", FirstMatchTroops.Range };
+        public static string ButtonLabel(string kind) => kind == FirstMatchTroops.Range ? "RANGE" : Label(kind);
+
         public const string ConfirmLabel = "CONFIRM", CancelLabel = "CANCEL", ResumeLabel = "RESUME", SiteCancelLabel = "CANCEL";
         public string Kind = "";
         public int X, Y;
@@ -41,8 +48,8 @@ namespace AshAndIron.Game
             return "";
         }
 
-        public static int WoodCost(string kind) => kind == "Farm" ? FirstMatchEconomy.FarmWoodCost : FirstMatchEconomy.BarracksWoodCost;
-        public static int StoneCost(string kind) => kind == "Farm" ? FirstMatchEconomy.FarmStoneCost : FirstMatchEconomy.BarracksStoneCost;
+        public static int WoodCost(string kind) => FirstMatchTroops.BuildWood(kind);
+        public static int StoneCost(string kind) => FirstMatchTroops.BuildStone(kind);
         public static string Label(string kind) => kind.ToUpperInvariant();
 
         public static string GhostNotice(string kind, string reason) =>
@@ -110,7 +117,7 @@ namespace AshAndIron.Game
         }
 
         public static bool IsFoundation(MatchUnit b) => b != null && b.team == 0 && b.hp > 0 && b.order == "Building";
-        public static int Progress(MatchUnit b) => b.work * 100 / (b.kind == "Farm" ? 100 : 140);
+        public static int Progress(MatchUnit b) => b.work * 100 / FirstMatchTroops.BuildTicks(b.kind);
 
         // RESUME needs a selected worker and a foundation with nobody building it.
         public static bool CanResume(MatchState s, MatchUnit site, int workerCount) => IsFoundation(site) && workerCount > 0 && !FirstMatchSimulation.HasBuilder(s, site);

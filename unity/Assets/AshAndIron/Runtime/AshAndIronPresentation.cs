@@ -75,7 +75,7 @@ namespace AshAndIron.Game
             art.transform.rotation = camera.transform.rotation;
             var renderer = art.AddComponent<SpriteRenderer>();
             renderer.sprite = SpriteFor(entity);
-            renderer.sortingOrder = entity.kind.Contains("Hall") ? 5 : entity.kind.Contains("Barracks") || entity.kind == "Farm" ? 6 : 10;
+            renderer.sortingOrder = entity.kind.Contains("Hall") ? 5 : entity.kind.Contains("Barracks") || entity.kind == "Farm" || entity.kind == FirstMatchTroops.Range ? 6 : 10;
             var scale = IsStructure(entity) ? (entity.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
             art.transform.localScale = Vector3.one * scale;
             art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
@@ -208,7 +208,7 @@ namespace AshAndIron.Game
             string key;
             if (entity.kind == "Town Hall") key = "human-headquarters-0";
             else if (entity.kind == "Great Hall") key = "orc-headquarters-0";
-            else if (entity.kind.Contains("Barracks")) key = (entity.team == 0 ? "human" : "orc") + "-barracks-0";
+            else if (entity.kind.Contains("Barracks") || entity.kind == FirstMatchTroops.Range) key = (entity.team == 0 ? "human" : "orc") + "-barracks-0";
             else if (entity.kind == "Farm") key = (entity.team == 0 ? "human" : "orc") + "-farm-0";
             else if (entity.kind == "Peasant") key = "human-worker-" + ((entity.movement / 4) % 2);
             else if (entity.kind == "Peon") key = "orc-worker-" + ((entity.movement / 4) % 2);
@@ -260,7 +260,7 @@ namespace AshAndIron.Game
 
         static bool IsStructure(MatchUnit entity)
         {
-            return entity.kind.Contains("Hall") || entity.kind.Contains("Barracks") || entity.kind == "Farm";
+            return entity.kind.Contains("Hall") || entity.kind.Contains("Barracks") || entity.kind == "Farm" || entity.kind == FirstMatchTroops.Range;
         }
 
     }
