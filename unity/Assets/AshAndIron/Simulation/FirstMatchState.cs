@@ -1,0 +1,31 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+
+namespace AshAndIron.Game
+{
+    // AI-093 step 0 (AI-086 step 0): the saved match state, moved unchanged from Runtime/FirstMatchRuntime.cs so Simulation cards
+    // can add fields without touching the Runtime file. Same namespace, fields, initializers and attributes: JsonUtility output is identical.
+    [Serializable]
+    public sealed class MatchUnit
+    {
+        public int id, team, hp, x, y, targetX, targetY, cargo, cargoType, work, cooldown, movement, queued, resource;
+        public string kind, order;
+        public bool selected;
+        [NonSerialized] public bool walking;
+    }
+
+    [Serializable]
+    public sealed class MatchState
+    {
+        public int revision = 1, tick, nextId = 12;
+        public int[] bank = {45,55,20,75,55,20};
+        public int[] used = {5,4};
+        public int[] reserved = {0,0};
+        public int[] humanVisibility = new int[FirstMatchVisibility.CellCount];
+        public string outcome = "", outcomeReason = "";
+        public List<MatchUnit> units = new List<MatchUnit>();
+        public List<MatchUnit> buildings = new List<MatchUnit>();
+        public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
+    }
+}
