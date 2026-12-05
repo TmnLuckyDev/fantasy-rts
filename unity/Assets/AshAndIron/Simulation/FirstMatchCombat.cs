@@ -49,7 +49,9 @@ namespace AshAndIron.Game.Rules
             if (kind == "Town Hall" || kind == "Great Hall") return 30;
             if (kind == "Barracks" || kind == "War Barracks") return 25;
             if (kind == "Farm" || kind == "Boar Farm") return 21;
-            if (kind == "Footman" || kind == "Grunt") return 9;
+            if (kind == FirstMatchTroops.Range) return 24; // AI-081 (F-081-01): Phaser units.ts and AI-009
+            if (kind == FirstMatchTroops.Pikeman) return 10;
+            if (kind == "Footman" || kind == "Grunt" || kind == FirstMatchTroops.Archer) return 9;
             return 8;
         }
 

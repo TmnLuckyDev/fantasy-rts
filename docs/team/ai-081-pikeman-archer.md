@@ -136,3 +136,28 @@ The F-081-05 harass scenario and kiting paces were not run. No Phaser side-by-si
 - Status: Review done. Changes requested.
 - Changed files: this section only.
 - Next action: the Game Coder fixes F-081-01 (`Radius` for Pikeman 10, Archer 9, Archery Range 24, plus the reach and duel fixtures), applies the F-081-02 (a) bit masking with a fixture, re-runs `RunOpeningEconomy` and the Orc milestones, and then requests a re-review of the delta. The Architect records F-081-03 as an accepted deviation, or schedules `missiles`.
+
+## Checkpoint 3, 2026-12-05 (fix round for the review)
+
+- Status: Done for the Coder. F-081-01 and F-081-02 are fixed. Ready for re-review of the delta.
+- **F-081-01 (Blocker), fixed.** `FirstMatchCombat.Radius` now returns Pikeman 10, Archer 9 and Archery Range 24 (Phaser `units.ts`, AI-009). `Separation` reads the same function, so the auto-target ranking is fixed too.
+  - Cause: my checkpoint 1 said this edit was in, but it was not. I made it with a multi-line PowerShell string replace that silently matched nothing (CRLF against LF). The diff-stat count did not reveal it, because the other three replacements in that call succeeded. The fixtures missed it because they checked new-unit stats only in the attacking direction. Since then every edit is made with the Edit tool, or the result is checked.
+  - Reach with the fix:
+    - A Grunt hits a Pikeman or an Archer at (1,0) but not diagonally.
+    - A Footman and a Grunt hit the Range at (1,1); a Pikeman reaches it at squared distance 3 or less.
+    - An Archer hits the Range up to squared distance 22.
+    - Archer to Pikeman stays at squared distance 18.
+- **F-081-02 (Medium), fixed in Simulation.** `FirstMatchTroops.MaskQueue` clears `resource` bits at or beyond `queued` (mask `(1 << queued) - 1`, clamped to 30 bits). It runs:
+  - for every building at the start of the production pass in each `Step`, including a building with an empty queue;
+  - in `Train` before a slot is written;
+  - in `CancelNewest` after a cancel is accepted (a rejected cancel still changes nothing).
+  - Effect: the legacy Runtime flat-75 cancel followed by the legacy `queued++` recruit can no longer produce a Pikeman. That holds with a step in between and also within one frame, because `Train` masks too.
+  - Remaining: the legacy cancel still refunds 75 for a Pikeman until hook 2 replaces it. That is Runtime, AI-085.
+- F-081-03 (arrow in flight) and F-081-05 (Orc defenders) are left unchanged for the Architect (AI-086).
+- New fixtures, 4 keys:
+  - `new_units_target_radius`: radii, the reach table above, and `Separation`.
+  - `grunt_kills_archer_and_pikeman`: Grunt strikes on ticks 1, 13, 25, 37 and 49 kill a stopped Archer; 11 hits kill a Pikeman; a Grunt hits the Range diagonally for 13.
+  - `raider_damages_archer`: the raider now has to deal 14-HP hits, not only pick the target.
+  - `legacy_cancel_no_stale_pikeman`: legacy cancel then legacy recruit gives two Footmen; an empty queue keeps no bits; `Train` masks without a step; stray save bits beyond `queued` are dropped.
+- Check: worktree rebased onto `ba54e5b`. `RunOpeningEconomy` exit 0 (`Logs/f1.log`), 180 keys (176 plus 4), no `Fixture failed`, no `error CS`. `AI027_ORC_MILESTONES ... war_barracks_ready=258 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000 outcome=` is unchanged. `AI083_PASSIVE end_tick=3742 outcome=Defeat` is unchanged. Neither the scripted Orc line nor the passive raid has a Pikeman, an Archer or a Range, so the radius fix cannot move them.
+- Next action: the Game Reviewer re-reviews the delta (`FirstMatchCombat.Radius`, `FirstMatchTroops.MaskQueue` and its three call sites, and the 4 fixtures). AI-085 then wires the Runtime hooks.

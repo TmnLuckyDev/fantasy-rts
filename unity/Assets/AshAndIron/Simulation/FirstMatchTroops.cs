@@ -55,6 +55,14 @@ namespace AshAndIron.Game.Rules
         // Called by ProductionTick after the head spawns: the next slot becomes the head.
         internal static void PopHead(MatchUnit producer) => producer.resource = (producer.resource >> 1) & ((1 << QueueLimit) - 1);
 
+        // F-081-02: clears every bit at or beyond `queued`, so a slot freed by a cancel that does not know the bits (the
+        // legacy Runtime flat-75 path) can never turn a later Footman into a Pikeman. Run each step and on every queue change.
+        public static void MaskQueue(MatchUnit producer)
+        {
+            int n = Math.Max(0, producer.queued);
+            producer.resource &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1;
+        }
+
         static void SetSlot(MatchUnit producer, int index, bool pikeman)
         {
             if (index < 0 || index >= QueueLimit) return;
@@ -80,7 +88,7 @@ namespace AshAndIron.Game.Rules
                 else
                 {
                     s.bank[team * 3] -= gold; s.reserved[team]++;
-                    SetSlot(p, p.queued, kind == Pikeman); p.queued++;
+                    MaskQueue(p); SetSlot(p, p.queued, kind == Pikeman); p.queued++;
                     return "";
                 }
             }
@@ -98,7 +106,7 @@ namespace AshAndIron.Game.Rules
             {
                 int last = p.queued - 1; string kind = KindAt(p, last);
                 if (FirstMatchRecruitment.TryCancelNewest(ref p.queued, ref p.cooldown, ref s.bank[team * 3], ref s.reserved[team], GoldCost(kind)))
-                { SetSlot(p, last, false); return ""; }
+                { MaskQueue(p); return ""; }
                 reason = TrainEmpty;
             }
             return TrainNotice(reason, "");

@@ -164,7 +164,9 @@ public static class FirstMatchFixtureVerifier
         VerifyNewUnitsRespond();
         VerifyAi081OldSaveLoads();
         VerifyAi081SaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1");
+        VerifyAi081TargetRadius();
+        VerifyAi081LegacyQueueMask();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3214,6 +3216,71 @@ public static class FirstMatchFixtureVerifier
         var o = Arena(); var raider = Unit(o, 41, 1, "Grunt", 20, 13, "Raid"); var ta = Troop(o, 40, 0, FirstMatchTroops.Archer, 22, 13);
         FirstMatchSimulation.Step(o, NoThink);
         Equal(22, raider.targetX, "the raider turns on the Archer instead of waypoint 24");
+        // F-081-06: the raider also deals damage, not only picks the target.
+        int raiderHits = 0;
+        for (int i = 0; i < 60 && ta.hp == 66; i++) FirstMatchSimulation.Step(o, NoThink, (id, t) => { if (id == 41) raiderHits++; });
+        True(raiderHits > 0 && ta.hp == 66 - 14 * raiderHits, "the raider strikes the Archer for 15 - 1 (hits " + raiderHits + ", hp " + ta.hp + ")");
+    }
+
+    // F-081-01: target radii Pikeman 10, Archer 9, Archery Range 24 (Phaser units.ts, AI-009), so Orcs can hit the new kinds.
+    private static void VerifyAi081TargetRadius()
+    {
+        Equal(10, FirstMatchCombat.Radius(FirstMatchTroops.Pikeman), "Pikeman radius 10");
+        Equal(9, FirstMatchCombat.Radius(FirstMatchTroops.Archer), "Archer radius 9");
+        Equal(24, FirstMatchCombat.Radius(FirstMatchTroops.Range), "Archery Range radius 24");
+        True(FirstMatchCombat.InReach("Grunt", 0, 0, FirstMatchTroops.Pikeman, 1, 0), "a Grunt reaches a Pikeman at (1,0)");
+        True(FirstMatchCombat.InReach("Grunt", 0, 0, FirstMatchTroops.Archer, 1, 0), "a Grunt reaches an Archer at (1,0)");
+        False(FirstMatchCombat.InReach("Grunt", 0, 0, FirstMatchTroops.Archer, 1, 1), "but not diagonally");
+        True(FirstMatchCombat.InReach("Footman", 0, 0, FirstMatchTroops.Range, 1, 1), "a Footman reaches the Range at (1,1)");
+        False(FirstMatchCombat.InReach("Footman", 0, 0, FirstMatchTroops.Range, 2, 0), "not at (2,0)");
+        True(FirstMatchCombat.InReach("Grunt", 0, 0, FirstMatchTroops.Range, 1, 1), "a Grunt reaches the Range at (1,1)");
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Pikeman, 0, 0, FirstMatchTroops.Range, 1, 1), "a Pikeman reaches the Range at (1,1) (d2 3)");
+        False(FirstMatchCombat.InReach(FirstMatchTroops.Pikeman, 0, 0, FirstMatchTroops.Range, 2, 0), "not at (2,0)");
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Range, 4, 2), "an Archer reaches the Range at d2 20 (limit 22)");
+        False(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Range, 4, 3), "not at d2 25");
+        True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Pikeman, 3, 3), "Archer to Pikeman stays d2 18");
+        False(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Pikeman, 4, 2), "and not 20");
+        Equal(32.0 - 10, FirstMatchCombat.Separation(0, 0, FirstMatchTroops.Pikeman, 1, 0), "separation uses the Pikeman radius");
+        // A Grunt kills a stopped Archer: strikes on 1, 13, 25, 37, 49 for 14 each (66 HP).
+        var s = Arena(); var a = Troop(s, 40, 0, FirstMatchTroops.Archer, 13, 13, "Stop"); Unit(s, 41, 1, "Grunt", 14, 13);
+        var ticks = new List<int>();
+        for (int i = 0; i < 80 && s.units.Exists(u => u.id == 40); i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 41) ticks.Add(t); });
+        Equal("1,13,25,37,49", string.Join(",", ticks), "Grunt strike ticks on an Archer");
+        False(s.units.Exists(u => u.id == 40), "the Archer dies on the fifth hit"); Equal(4, s.used[0], "its population is released");
+        // And a stopped Pikeman: 11 per hit, 120 HP, the 11th hit kills on tick 121.
+        var p = Arena(); Troop(p, 40, 0, FirstMatchTroops.Pikeman, 13, 13, "Stop"); Unit(p, 41, 1, "Grunt", 14, 13); int hits = 0;
+        for (int i = 0; i < 200 && p.units.Exists(u => u.id == 40); i++) FirstMatchSimulation.Step(p, NoThink, (id, t) => { if (id == 41) hits++; });
+        Equal(11, hits, "eleven Grunt hits kill a Pikeman");
+        // A Grunt beside an Archery Range hits it for 15 - 2.
+        var r = Arena(); var range = Producer(r, 40, 0, FirstMatchTroops.Range, 13, 13); Unit(r, 41, 1, "Grunt", 14, 14);
+        FirstMatchSimulation.Step(r, NoThink); Equal(490 - 13, range.hp, "a Grunt damages the Range diagonally");
+    }
+
+    // F-081-02: the legacy Runtime cancel (flat 75, no bit) followed by the legacy recruit (queued++) never yields a Pikeman.
+    private static void VerifyAi081LegacyQueueMask()
+    {
+        // Case 1: Footman then Pikeman; legacy cancel of the Pikeman; a step; legacy recruit -> slot 1 is a Footman.
+        var s = Arena(); var bk = Producer(s, 40, 0, "Barracks", 12, 9); s.bank[0] = 1000;
+        TrainAccepted(s, 40, "Footman"); TrainAccepted(s, 40, FirstMatchTroops.Pikeman);
+        True(FirstMatchRecruitment.TryCancelNewest(ref bk.queued, ref bk.cooldown, ref s.bank[0], ref s.reserved[0], FirstMatchEconomy.FootmanGoldCost), "legacy cancel");
+        FirstMatchSimulation.Step(s, NoThink); Equal(0, bk.resource, "the step clears the stale bit");
+        bk.queued++; s.reserved[0]++; s.bank[0] -= 75;
+        Equal("Footman", FirstMatchTroops.KindAt(bk, 1), "the legacy recruit is a Footman");
+        for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(2, s.units.FindAll(u => u.kind == "Footman").Count, "two Footmen spawn"); False(s.units.Exists(u => u.kind == FirstMatchTroops.Pikeman), "no Pikeman");
+        // Case 2: a lone Pikeman cancelled the legacy way empties the queue; the bit is cleared although no queue runs.
+        var t = Arena(); var tb = Producer(t, 40, 0, "Barracks", 12, 9); t.bank[0] = 1000;
+        TrainAccepted(t, 40, FirstMatchTroops.Pikeman);
+        FirstMatchRecruitment.TryCancelNewest(ref tb.queued, ref tb.cooldown, ref t.bank[0], ref t.reserved[0], FirstMatchEconomy.FootmanGoldCost);
+        FirstMatchSimulation.Step(t, NoThink); Equal(0, tb.resource, "an empty queue keeps no bits");
+        // Case 3: no step in between; Train itself masks before writing its slot.
+        var u3 = Arena(); var ub = Producer(u3, 40, 0, "Barracks", 12, 9); u3.bank[0] = 1000;
+        TrainAccepted(u3, 40, "Footman"); TrainAccepted(u3, 40, FirstMatchTroops.Pikeman);
+        FirstMatchRecruitment.TryCancelNewest(ref ub.queued, ref ub.cooldown, ref u3.bank[0], ref u3.reserved[0], FirstMatchEconomy.FootmanGoldCost);
+        TrainAccepted(u3, 40, "Footman"); Equal("Footman", FirstMatchTroops.KindAt(ub, 1), "Train masks the stale bit");
+        // A save with stray bits beyond queued loads and the next step clears them.
+        var w = Arena(); var wb = Producer(w, 40, 0, "Barracks", 12, 9); wb.resource = 0x7; wb.queued = 1; w.reserved[0] = 1;
+        FirstMatchSimulation.Step(w, NoThink); Equal(1, wb.resource, "bits beyond queued are dropped");
     }
 
     // An AI-080-era or older save has no Pikeman bits (the field is absent or 0): the queue loads as all Footmen.

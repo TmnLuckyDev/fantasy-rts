@@ -345,7 +345,7 @@ namespace AshAndIron.Game.Rules
             s.units.RemoveAll(u => u.hp <= 0);
             foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - b.queued);
             s.buildings.RemoveAll(b => b.hp <= 0);
-            foreach (var b in s.buildings) if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b);
+            foreach (var b in s.buildings) { FirstMatchTroops.MaskQueue(b); if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b); } // F-081-02
             FirstMatchScout.ProductionTick(s);
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
