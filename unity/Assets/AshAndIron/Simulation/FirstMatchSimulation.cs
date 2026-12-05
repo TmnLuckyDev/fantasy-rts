@@ -706,7 +706,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
             if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, a.team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
-            if (a.team == 1 && b.team == 0) CallDefenders(s, b, a);
+            if (a.team != b.team) CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
         }
 
         // AI-076 counterattack (Phaser server/match.ts callDefenders/defendedAgainst, lines 1630-1655). When a Human unit or
@@ -719,12 +719,14 @@ namespace AshAndIron.Game.Rules
         public const int DefenseCells = 8, DefenseLeashCells = 11, DefenseTicks = 80;
         static void CallDefenders(MatchState s, MatchUnit victim, MatchUnit attacker)
         {
-            if (attacker.hp <= 0 || FirstMatchVisibility.At(s.humanVisibility, attacker.x, attacker.y) != 2) return;
+            // AI-090: the victim's team answers. It reacts only to an attacker its own sight shows (TeamSees), so Human fog never drives an Orc.
+            if (attacker.hp <= 0 || !TeamSees(s, victim.team, attacker)) return;
             if (CellDist2(victim, attacker) > DefenseLeashCells * DefenseLeashCells) return;
             int radius = DefenseCells + (IsCombat(victim) || IsWorker(victim) ? 0 : 1), anchor = victim.y * 64 + victim.x;
             foreach (var u in s.units)
             {
-                if (u.team != 0 || u.hp <= 0 || !IsCombat(u) || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
+                // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
+                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == 1 && u.kind != "Grunt") || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
                 if (u.order == "Defend" && u.work != attacker.id)
                 {
                     var current = DefenseTarget(s, u);
@@ -734,11 +736,16 @@ namespace AshAndIron.Game.Rules
             }
         }
 
+        // AI-090: the one per-team sight test of the defend rules. Team 0 reads the persisted Human fog; team 1 reads live Orc
+        // sight (a pure function of the state, no viewer), so the Human fog never leaks into an Orc response.
+        static bool TeamSees(MatchState s, int team, MatchUnit target) =>
+            team == 0 ? FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, null, s.units, s.buildings);
+
         // The attacker a Defend unit still fights, or null when the response is over.
         static MatchUnit DefenseTarget(MatchState s, MatchUnit u)
         {
             var t = Find(s, u.work);
-            if (t == null || t.hp <= 0 || s.tick >= u.queued || FirstMatchVisibility.At(s.humanVisibility, t.x, t.y) != 2) return null;
+            if (t == null || t.hp <= 0 || s.tick >= u.queued || !TeamSees(s, u.team, t)) return null;
             int ax = u.cargo % 64, ay = u.cargo / 64, lim = DefenseLeashCells * DefenseLeashCells;
             if ((u.x - ax) * (u.x - ax) + (u.y - ay) * (u.y - ay) > lim || (t.x - ax) * (t.x - ax) + (t.y - ay) * (t.y - ay) > lim) return null;
             return t;
