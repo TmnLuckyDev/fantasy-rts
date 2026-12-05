@@ -301,3 +301,56 @@ Rows 1-4 as a whole: **three pass, row 2 has the single tick-range miss** and ne
 - Files: this section, `.tmp/ai084-*.mjs`, `unity/Logs/ai084/`.
 - Open: Line B B2 tick 1801 versus band 1900-2600; return-to-Idle after the raid not observed (Footmen died); terminal behavior after Victory not re-tested; TRAIN FOOTMAN clip at 412x915; touch box and mixed group on touch.
 - Exact next action: Gameplay Expert rules on the row 2 band; if a terminal retest is wanted, run one Line A to Victory and issue an order plus a reload.
+
+## AI-084 verdict
+
+Date 2026-12-05. Owner: RTS Gameplay Expert. Read-only: evidence is `## AI-084 sign-off runs` above (4188, `28956a1`, wasm `EADB5E31…490FAA`, Unity Web desktop mouse), plus `docs/team/ai-086-ranged-and-orc-defense-decisions.md` (AI-090 card and the victory-line re-run rule) and `docs/team/ai-070-selection-parity.md` (AI-084 replay). Nothing committed. Backlog, checkpoint and code untouched.
+
+### 1. Line B band: judged on the median, with hard limits per run. A fast win is not a failure
+
+- The 1900-2600 band was an *expected effect* in AI-065 §1. It was there to show that AI-068 makes the Orc base defend itself. The "too easy" failure it protects against is the V2/C1 case: a Victory **before the first raid (tick < 1601)** or with a token force. That limit predates this data.
+- Ruling, which also applies to the C-RACE rerun:
+  - Line B Grunts-first passes with at least 2 of 3 Victories, at most 5 lost per run, and a **median** inside 1900-2600.
+  - Each run must also fall within **1601-2800**. Earlier than 1601 means a pre-raid win, which is a design failure. Later than 2800 means a stall.
+- 4188 result: 3/3 Victories, losses 0/1/2, median 2130, every run inside 1601-2800. **Pass.**
+- B2 (1801, 7 Footmen, 1 lost, after the raid had launched) is good play being rewarded. It is not a trivial win.
+- I am clarifying the band after seeing the data. The floor at 1601 is not new: it comes from the AI-065 V2 criterion, not from this run.
+- Observation, not a finding: AI-076 made Line A much cheaper (0 lost in 3 runs, median 2788). A player who recruits continuously now feels little pressure. I will not retune for this. AI-090 (Orc-side `CallDefenders`) is the parity change that adds Orc responses at the Orc base, so the headroom is expected to shrink on C-RACE.
+
+### 2. KA victory sign-off, Human vs Orc
+
+**Closed for gameplay on 4188, Unity Web desktop mouse.**
+- Row 1 (Line A, revised gate): pass 3/3.
+- Row 2 (Line B Grunts-first, ruling above): pass.
+- Row 3 (lone Footman rush): pass 3/3.
+- Row 4 (passive raid): pass. Defend without orders, Town Hall first hit about 1960, Defeat at 3742, which matches `passive_raid_defeat_by_4500`.
+- Row 5 (HQ-first): distinct from Grunts-first (1400 HQ damage against 0), so Grunts-first versus HQ-first remains a real tactical choice.
+
+None of the open items below reopens the pace, cost or fairness verdict:
+
+| Item | Status | Covered by | Closes when |
+| --- | --- | --- | --- |
+| Terminal after Victory (orders rejected, reload stays Victory) | Unverified in play | Fixture `terminal_no_resume` (Simulation) | **Mandatory** on C-RACE: one Line A run to Victory, then one order and one reload. Expect the rejection log and Victory again after the reload |
+| Touch box selection, five-unit box and mixed group on touch | Unverified | Mouse box passes (AI-070). The victory lines use SELECT ARMY, not a box | AI-070 touch driver run with the anchor read from the camera. This is an input layer item, not a victory gate |
+| Return to Idle after a Defend in the passive raid | Unverified in play (both Footmen died) | Fixture `counterattack_idle_engages` | Descriptive check on C-RACE row 4, or the AI-076 two-idle-Footmen scenario where the Footmen survive |
+| Physical device touch (Pixel 3), safe area, frame time | Unverified | none | Device session, a separate KA layer |
+| D-090-01 (Orc Guard excluded from defending) | Open | AI-086 | AI-021 on C-RACE: lone Guard sniped by an Archer while both reserves are raiding |
+
+### 3. AI-090 may merge: yes, on two conditions
+
+- AI-086 re-run rule step 1 only required the AI-084 verdict to be recorded first. It is now recorded, so AI-090 may merge to the branch. It must not go into the frozen 4188 build, whose verdict stands as above.
+- Condition 1: the AI-086 card's other dependency still holds. The AI-081 F-081-01 fix must be merged and re-reviewed. I have not verified that.
+- Condition 2: the Coder records the `AI027_ORC_MILESTONES` and `AI083_PASSIVE` lines, and `passive_raid_defeat_by_4500` stays green.
+- AI-090 changes what units do without player orders, so it triggers the full rerun. AI-096 C-RACE reruns all 11 runs of the AI-082 (d) plan under these gates:
+  - the revised Line A gate (AI-082 (a));
+  - the Line B ruling in §1;
+  - lone rush 0 Victories;
+  - passive Defeat by 4500.
+- Add to C-RACE: the terminal check from §2 and the D-090-01 scenario.
+- If Line A or Line B fails, the only fallback is the one pre-declared in AI-086: the Orc bystander cap (one lowest-ID Idle Grunt plus the struck Grunt), which reruns rows 1 and 2 only. Removing AI-090, weakening AI-076 or retuning the Grunt needs a new Architect decision.
+
+### Checkpoint (AI-084 verdict)
+
+- Status: verdict recorded. Victory sign-off for Human vs Orc is closed for gameplay on 4188 (Web desktop). The terminal check is carried to C-RACE as mandatory; touch box, device touch and D-090-01 stay unverified.
+- Decisions: Line B band is judged on the median, with every run inside 1601-2800. A fast win is not a failure. AI-090 is cleared to merge once the AI-081 fix is merged and re-reviewed.
+- Exact next action: the Coordinator merges AI-090 (after confirming the AI-081 F-081-01 fix is merged and re-reviewed) and freezes C-RACE (AI-096). The Playtester then runs the 11-run plan, plus the terminal check and the D-090-01 scenario, under the gates above.

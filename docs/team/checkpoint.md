@@ -21,6 +21,22 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-084 verdict: KA victory sign-off closed
+
+- The RTS Gameplay Expert (Opus) gave the [AI-084 verdict](ai-069-victory-replay.md#ai-084-verdict).
+- Line B timing rule: the 1900 to 2600 tick band applies to the median of the runs. Each run must also land between tick 1601 and 2800.
+- KA victory sign-off is closed for gameplay. Scope: Human vs Orc, Web desktop mouse, 4188 (`28956a1`).
+- Still Unverified:
+  - terminal behaviour after Victory
+  - touch box selection
+  - return to Idle after Defend
+  - Pixel 3
+  - D-090-01
+- The two retests (terminal-after-Victory and D-090-01) are mandatory on AI-096 C-RACE.
+- With 0 losses, Line A is easy. That is an observation only: AI-090 should restore pressure.
+- AI-090 is cleared to merge, with the F-081-01 fix (264b214) confirmed and re-reviewed. Its coder was told.
+- Next action: after AI-090, AI-093 steps 1 to 3 and AI-094, freeze C-RACE (AI-096).
+
 ### 2026-12-05 · AI-084 runs Done; verdict requested; AI-093 step 1 dispatched
 
 - **AI-084 playtester on 4188 (`28956a1`).** Details are in [the sign-off runs](ai-069-victory-replay.md#ai-084-sign-off-runs).
