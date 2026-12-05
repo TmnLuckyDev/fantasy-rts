@@ -21,6 +21,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-099 Done
+
+- AI-099 (Game Coder, Sonnet) is done at `ead81bb`. See the [report](ai-099-train-peasant.md).
+  - The Town Hall now trains Peasants (60 gold, 95 ticks), as in Phaser. They share the Hall's FIFO queue with Scouts.
+  - Bit i of the Hall's `resource` marks a queued slot as a Peasant, and `MaskQueue` clears it.
+  - `CancelNewest` refunds what the cancelled unit actually cost.
+  - There is no save change.
+- Fixtures now total 193 keys. The milestones and the passive Defeat at 3742 are unchanged.
+- One assertion changed with the rule: an Archer ordered at the Hall now rejects with `wrong_producer`.
+- The TRAIN PEASANT hook goes to AI-087, which is the Runtime writer.
+
 ### 2026-12-05 · AI-084 verdict: KA victory sign-off closed
 
 - The RTS Gameplay Expert (Opus) gave the [AI-084 verdict](ai-069-victory-replay.md#ai-084-verdict).

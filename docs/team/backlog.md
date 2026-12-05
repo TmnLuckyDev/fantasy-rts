@@ -101,7 +101,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-095](ai-088-match-setup-race-animations.md) | P1 | Race- and kind-aware art lookup: Pikeman, Archer, Range, Orc Cleaver, Spearman, Hunting Grounds (presentation) | Game Coder | Backlog, after AI-089 | AI-089, AI-093 |
 | [AI-096](ai-093-race-seat-decisions.md) | P0 | C-RACE candidate: AI-090 plus AI-093/094; 17 runs (AI-082 11-run plan, Orc Line A ×3, Orc passive, Easy/Hard smoke) plus two Orc frames for the Art Director | Game Coder + Game Playtester + Art Director | Backlog, after the AI-084 verdict | AI-084, AI-090, AI-093, AI-094 |
 | [AI-097](ai-075-placement-ui.md) | P0 | Group gather rate far above single-worker rate (3 workers reached about 1035 wood by tick 1341); check against Phaser and fix (Simulation) | Game Coder | In Progress (staging) | AI-077 |
-| [AI-099](ai-099-train-peasant.md) | P0 | Town Hall TRAIN PEASANT in Simulation (no Hall row in `FirstMatchTroops.Trains`); found by the AI-087 brief | Game Coder | Landed (ead81bb); report pending | AI-081 |
+| [AI-099](ai-099-train-peasant.md) | P0 | Town Hall TRAIN PEASANT in Simulation (no Hall row in `FirstMatchTroops.Trains`); found by the AI-087 brief | Game Coder | Done (ead81bb; 193 keys; Hall queue bitmask; hook goes into AI-087) | AI-081 |
 
 ## Next assignments for Claude
 
