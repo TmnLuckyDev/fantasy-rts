@@ -189,7 +189,11 @@ public static class FirstMatchFixtureVerifier
         VerifyOrcDefendersLeashTimer();
         VerifyOrcDefendersHomeDefenseCoexist();
         VerifyOrcDefendersSaveRestore();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1");
+        // AI-097: gather rate.
+        VerifyGroupGatherRateEqualsSingle();
+        VerifyGatherRateMatchesPhaser();
+        VerifyGroupGatherRateSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -2757,7 +2761,7 @@ public static class FirstMatchFixtureVerifier
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,1440,1680,875,0,3,0,1,0,0,1,2,2,1,0,0", OpeningExpected = "360,560,300,480,560,250,1,2,1,1,0,0,0,0,0,0,0,0";
+    private const string RaidExpected = "0,0,0,1500,1855,875,0,3,0,1,0,0,1,2,2,1,0,0", OpeningExpected = "390,630,300,480,630,250,1,2,1,1,0,0,0,0,0,0,0,0";
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -3898,6 +3902,90 @@ public static class FirstMatchFixtureVerifier
             }
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    // ---- AI-097: group gather rate equals the single-worker rate and the Phaser GATHERING table. ----
+    private static readonly int[] RateWorkers = { 2, 3, 4 };
+
+    // Bank gain of three workers after `ticks`, ordered as a group (IssueGroup) or one by one (Issue).
+    private static AshAndIron.Game.MatchState RateRun(int resource, bool group, int ticks)
+    {
+        var s = FirstMatchSimulation.NewMatch();
+        if (group) Equal("", FirstMatchSimulation.IssueGroup(s, 0, RateWorkers, "Gather", resource, 0, out _), "group gather accepted");
+        else foreach (var id in RateWorkers) Equal("", FirstMatchSimulation.Issue(s, 0, id, "Gather", resource, 0, 0), "single gather accepted");
+        for (int i = 0; i < ticks; i++) FirstMatchSimulation.Step(s, NoThink);
+        return s;
+    }
+
+    private static void VerifyGroupGatherRateEqualsSingle()
+    {
+        var log = "AI097_RATES";
+        for (int r = 0; r < 3; r++)
+        {
+            var single = RateRun(r, false, 1200); var group = RateRun(r, true, 1200); var fresh = FirstMatchSimulation.NewMatch();
+            int gs = single.bank[r] - fresh.bank[r], gg = group.bank[r] - fresh.bank[r], load = FirstMatchSimulation.GatherAmount[r];
+            True(gs > 0 && gg > 0, "resource " + r + " is gathered both ways");
+            Equal(0, gs % load, "single delivers whole loads only (no double delivery), resource " + r); Equal(0, gg % load, "group delivers whole loads only, resource " + r);
+            // The standing cell may lengthen a trip, so the group never beats the single order; it stays within one load per worker per five of the single run.
+            True(gg <= gs, "group never out-gathers single, resource " + r + " (" + gg + " vs " + gs + ")");
+            True(gg * 100 >= gs * 85, "group rate within 15% of single, resource " + r + " (" + gg + " vs " + gs + ")");
+            // Upper bound: a worker with no walking at all fills a load every work-tick count.
+            True(gg <= 3 * (1200 / FirstMatchSimulation.GatherWorkTicks[r]) * load, "group rate under the zero-walk bound, resource " + r);
+            // Same-trip first delivery tick.
+            int fs = FirstDelivery(r, false), fg = FirstDelivery(r, true); Equal(fs, fg, "first delivery tick equal, resource " + r);
+            log += " res" + r + "_single=" + gs + " res" + r + "_group=" + gg + " res" + r + "_first=" + fs;
+        }
+        Debug.Log(log);
+    }
+
+    private static int FirstDelivery(int r, bool group)
+    {
+        var s = FirstMatchSimulation.NewMatch(); int b0 = s.bank[r];
+        if (group) FirstMatchSimulation.IssueGroup(s, 0, RateWorkers, "Gather", r, 0, out _); else foreach (var id in RateWorkers) FirstMatchSimulation.Issue(s, 0, id, "Gather", r, 0, 0);
+        for (int t = 1; t <= 600; t++) { FirstMatchSimulation.Step(s, NoThink); if (s.bank[r] > b0) return t; }
+        return -1;
+    }
+
+    private static void VerifyGatherRateMatchesPhaser()
+    {
+        var src = File.ReadAllText("../src/shared/economy.ts");
+        string[] names = { "gold", "wood", "stone" };
+        // Standing cell beside each deposit (gold 2,9; wood 2,17; stone 9,18) and a cell beside the Town Hall (5,13).
+        var beside = new[] { new Vector2Int(3, 9), new Vector2Int(3, 17), new Vector2Int(9, 17) };
+        for (int r = 0; r < 3; r++)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(src, names[r] + @": \{ amount: (\d+), ticks: (\d+) \}");
+            True(m.Success, "Phaser GATHERING has " + names[r]);
+            Equal(int.Parse(m.Groups[1].Value), FirstMatchSimulation.GatherAmount[r], names[r] + " load matches Phaser economy.ts GATHERING");
+            Equal(int.Parse(m.Groups[2].Value), FirstMatchSimulation.GatherWorkTicks[r], names[r] + " work ticks match Phaser economy.ts GATHERING");
+            foreach (var group in new[] { false, true })
+            {
+                var s = FirstMatchSimulation.NewMatch(); var u = FirstMatchSimulation.Find(s, 2); u.x = beside[r].x; u.y = beside[r].y; u.targetX = u.x; u.targetY = u.y;
+                True(FirstMatchPath.IsPassable(u.x, u.y), names[r] + " stand cell is passable");
+                if (group) Equal("", FirstMatchSimulation.IssueGroup(s, 0, new[] { 2 }, "Gather", r, 0, out _), "lone group gather");
+                else Equal("", FirstMatchSimulation.Issue(s, 0, 2, "Gather", r, 0, 0), "lone single gather");
+                if (group) { u.x = u.targetX; u.y = u.targetY; }
+                int ticks = 0; while (u.cargo == 0 && ticks < 100) { FirstMatchSimulation.Step(s, NoThink); ticks++; }
+                Equal(FirstMatchSimulation.GatherWorkTicks[r], ticks, names[r] + " ticks from the deposit to a full load (group=" + group + ")");
+                Equal(FirstMatchSimulation.GatherAmount[r], u.cargo, names[r] + " load size");
+            }
+            // Delivery credits the load once, then clears the cargo.
+            var d = FirstMatchSimulation.NewMatch(); var w = FirstMatchSimulation.Find(d, 2); w.x = 5; w.y = 12; w.targetX = 5; w.targetY = 12; w.order = "Gather"; w.resource = r; w.cargo = FirstMatchSimulation.GatherAmount[r]; w.cargoType = r;
+            int before = d.bank[r]; FirstMatchSimulation.Step(d, NoThink);
+            Equal(before + FirstMatchSimulation.GatherAmount[r], d.bank[r], names[r] + " delivery credits one load"); Equal(0, w.cargo, names[r] + " cargo cleared");
+            for (int i = 0; i < 5; i++) FirstMatchSimulation.Step(d, NoThink);
+            Equal(before + FirstMatchSimulation.GatherAmount[r], d.bank[r], names[r] + " no second credit for the same load");
+        }
+    }
+
+    private static void VerifyGroupGatherRateSaveRestore()
+    {
+        var live = FirstMatchSimulation.NewMatch(); FirstMatchSimulation.IssueGroup(live, 0, RateWorkers, "Gather", 2, 0, out _);
+        for (int i = 0; i < 413; i++) FirstMatchSimulation.Step(live, NoThink);
+        var copy = Clone(live);
+        for (int i = 0; i < 787; i++) { FirstMatchSimulation.Step(live, NoThink); FirstMatchSimulation.Step(copy, NoThink); }
+        Equal(JsonUtility.ToJson(live), JsonUtility.ToJson(copy), "restored group gather continues identically");
+        Equal(JsonUtility.ToJson(RateRun(2, true, 1200)), JsonUtility.ToJson(live), "restored run equals an uninterrupted run");
     }
 
     private static void True(bool value, string label)

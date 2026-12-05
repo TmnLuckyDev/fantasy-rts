@@ -355,6 +355,9 @@ namespace AshAndIron.Game.Rules
             if (s.outcome.Length > 0) s.outcomeReason = "headquarters";
         }
 
+        // AI-097 (AI-009 / Phaser src/shared/economy.ts:9-13 GATHERING): work ticks and one load per resource 0 gold, 1 wood, 2 stone.
+        public static readonly int[] GatherWorkTicks = { 28, 24, 32 }, GatherAmount = { 30, 35, 25 };
+
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {
             DepositCell(u, out int gx, out int gy);
@@ -363,7 +366,7 @@ namespace AshAndIron.Game.Rules
                 // AI-077: a group Gather keeps a standing cell beside the deposit in targetX/Y; work starts only on it.
                 if (HasStand(s, u, gx, gy)) { if (u.x != u.targetX || u.y != u.targetY) { Walk(s, u); return; } }
                 else if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1) { u.targetX = gx; u.targetY = gy; Walk(s, u); return; }
-                u.work++; if (u.work < 30) return; u.cargo = u.resource == 0 ? 30 : u.resource == 1 ? 35 : 25; u.cargoType = u.resource; u.work = 0;
+                u.work++; if (u.work < GatherWorkTicks[u.resource]) return; u.cargo = GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
             }
             var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
             if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == 0) notice?.Invoke("Resource delivered."); }
