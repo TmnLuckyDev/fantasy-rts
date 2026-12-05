@@ -70,3 +70,17 @@ Mutation B (`TeamSees` team 1 reading `humanVisibility`): confirmed by reading t
 - `AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000`, `AI083_PASSIVE end_tick=3742 outcome=Defeat hall_hp_at_3000=620` and both `AI080_STATS` lines are identical with and without the new code. They differ from checkpoint 1 only because of AI-097 (gather ticks) already in base a1c55e4.
 - Mutation C (remove the clear): caught by `Footman keeps no defense fields after the blocked path; expected=0; actual=1040`.
 - Base a1c55e4; commit cf40679 on `ai090-staging`.
+
+### AI-090 follow-up delta review
+
+Reviewer: Game Reviewer, 2026-12-05. Scope: b68d8de (code and fixtures) and b605442 (doc). Read-only; no Unity run. `git diff --check` is clean.
+
+- Code change: one line in the blocked `Walk` branch, `if (u.order == "Defend") { ClearDefend(u); u.work = 0; }`, placed before the Idle transition. It is correct and only touches Defend units.
+- Claim 1, "unreachable through `Step`": confirmed by reading. `DefendTick` returns to Idle without calling `Walk` when `DefenseTarget` is null. When it is non-null, `Walk` calls `Next`, which calls `DefenseTarget` again in the same tick with unchanged state, so `pursuing` is true and the blocked branch's Idle transition is skipped. The clear is therefore a defensive fix with no gameplay effect. A related line, the "at goal" Idle at Walk l.526, also does not clear Defend fields. It needs the unit to stand on its target's cell, which hostile avoidance prevents, so I treat it as unreachable too. Low note, no action.
+- Claim 2, "milestones byte-identical": not re-run. By reading, the change cannot alter any `Step` trace, so the claim is credible. The difference from checkpoint 1 (first_gold=52 and so on) is attributed to AI-097 in base a1c55e4. I did not verify that attribution.
+- Claim 3, "mutation caught": the reported message `expected=0; actual=1040` matches the fixture setup, since 861 (anchor 13*64+29) + 99 (work) + 80 (queued) = 1040. This confirms the assertion reads the right fields. The mutation run itself was not observed.
+- `defend_blocked_clears_fields`: uses reflection on the private `Walk`, which is fragile if renamed or its signature changes, but it fails loudly (null method) and the comment explains why. It covers both teams and the follow-on home-defense `Attack` with no stale `cargo` or `queued`, which closes F-090-02.
+- `orc_defenders_lethal_hit_unseen`: the arena is sound. The Grunt bystander at (22,6) is 7 cells from the victim and its sight is 5, so it cannot see the Footman at (23,13). The control at (22,9) is 4 cells away and defends. It pins the F-090-01 behaviour as D-090-02, a recorded deviation, which is the "accept" branch of my proposal. The fixture does not tell whether the Architect approved D-090-02, so the coordinator should confirm it is in the deviation register.
+- Remaining gaps: the 205-key marker and exit code 0 are the Coder's report only. The F-090-03 evidence gap stays.
+
+Verdict: Approve. F-090-02 is closed. F-090-01 is closed as a pinned deviation, pending the Architect's D-090-02 entry. No new findings above Low.

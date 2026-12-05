@@ -21,6 +21,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-090 delta review Approved; deviation register created
+
+- The AI-090 follow-up delta review is Approved, with nothing above Low. AI-090 is ready for the AI-096 candidate.
+- New [deviation-register.md](deviation-register.md) indexes every accepted deviation from Phaser: who accepted it and when it reopens. Each new deviation must be added there in the same commit.
+
 ### 2026-12-05 · AI-090 follow-up landed
 
 - AI-090 follow-up (Sonnet) landed as `b68d8de` and `b605442`.
