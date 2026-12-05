@@ -118,6 +118,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-113](parity-matrix.md) | P2 | Resource inspection and Gather here | Game Coder | Backlog | AI-087 |
 | [AI-125](parity-matrix.md) | P1 | Production sheet: Recruit, Upgrades and Queues with global Recruit 1/5/10 | Game Coder | Backlog | AI-087 |
 | [AI-126](parity-matrix.md) | P1 | Troop bar: All troops, per-type and hero shortcuts | Game Coder | Backlog | AI-087 |
+| [AI-127](checkpoint.md) | P0 | Integrate the unmerged Codex branch `playtest/desktop-controls-20261205` (7 commits: desktop RTS controls, melee swings, AI-089/090/092 variants). Keep our versions where cards already landed and port the new behaviour. Renumber the Codex doc `ai-100-desktop-mouse-controls.md`, because AI-100 is the stutter card | Game Coder (Opus) | Ready after AI-087 lands (Runtime writer) | AI-087 |
 
 ## Next assignments for Claude
 

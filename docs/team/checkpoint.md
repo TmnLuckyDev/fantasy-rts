@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: Codex work found, and agents resumed after the reset
+
+- Codex continued on the local branch `playtest/desktop-controls-20261205` (newest commit 1165029, from 12-05). Its 7 commits are not in `ai-004-first-unity-match`. They touch 24 files, including `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs` and `FirstMatchCombatFx.cs`.
+- AI-127 was created to integrate that branch. It is the next Runtime writer after AI-087.
+- Resumed after the usage reset:
+  - AI-087
+  - AI-092
+  - AI-093 step 1
+  - AI-095
+  - the AI-089 art review
+  - the playtester (AI-100 stutter, then the AI-075 replay)
+- Next action: when AI-087 lands, dispatch AI-127 (Opus) in a staging worktree.
+
 ### 2026-12-06 · User playtest build on 4195
 
 - Branch HEAD `2433c4b` is frozen in `.tmp/play-unity-20261206` and served on http://127.0.0.1:4195/. The server is node PID 8112. `check-web --mobile` passed on the Pixel 7 emulation.
