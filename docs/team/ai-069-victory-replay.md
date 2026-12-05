@@ -209,3 +209,95 @@ That is 11 runs. Sign-off is complete when rows 1-4 pass. Touch on device (Pixel
 ### Checkpoint 2026-12-04 (AI-084 / Game Coder)
 - Status: Done, candidate frozen on 4188.
 - Next action: game-playtester replay on http://127.0.0.1:4188/.
+
+## AI-084 sign-off runs
+
+Date 2026-12-05. Owner: Game Playtester. Layer: **Unity Web desktop**, Playwright Chromium (headless) on Windows 10.0.19045, viewport 420x740 DPR 1, Playwright mouse through the rendered Unity UI, `readWebMatch` for state, fresh browser context per run, sequential (concurrency 1). Build: source `28956a1`, `http://127.0.0.1:4188/`, `Web.wasm.gz` SHA-256 `EADB5E31778E37BBA22F55A87632565757CE78D6199F4664D649F97487490FAA` (hashed from the served port and from the staging file before the runs and again after the server restart). Driver: `.tmp/ai084-lib.mjs` (copy of `ai069b-lib.mjs`, HUD recalibrated to five rows: orders y 492, select 544, group 596, build 648, minimap 320-408 x 420-458, opening worker camera target (6,10) so worker 2 is above the HUD) and `.tmp/ai084-run.mjs`. Evidence: `unity/Logs/ai084/<scenario>-run<N>.json` (events, console log lines, tick trace), screenshots `*-staged/outcome/contact/end.png`, `summary.txt`, `chain.log`.
+
+Environment note (not a game failure): the 4188 server was not running when the chain first started (11 runs failed at connect within 90 s, `ERR_CONNECTION_REFUSED`, no match started). I restarted `node scripts/serve-web.mjs 4188` from the unchanged staging copy `.tmp/ai084-unity-20261205/unity` and re-verified the wasm hash. No rebuild. All 11 runs below ran after the restart, none was invalid, no re-run was needed.
+
+### Row 1: Line A continuous recruiting (3 runs)
+
+Second hop accepted at (24,13) in all three runs (inside rows 12-14, cols 22-25; log `AI029_GROUP_ORDER reason=ok units=15 at=24,13`).
+
+| Run | Defense over | 2nd hop accepted | HQ Attack order | Victory tick | Base-clear window (hop to HQ order) | Lost | Town Hall HP | Max Footmen in `Defend` at once (first at) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| A1 | 2300 | 2527 | 2880 | 3033 | 353 | 0 | 1500 | 15 (2060) |
+| A2 | 2300 | 2465 | 2652 | 2788 | 187 | 0 | 1500 | 11 (2060) |
+| A3 | 2300 | 2463 | 2640 | 2771 | 177 | 0 | 1500 | 11 (2060) |
+
+Defense-over ticks are DEFEND-END events (rounded to the 2250+ check); A1 first hop at 2340, A2/A3 at 2300.
+
+| Gate | Threshold | Observed | Verdict |
+| --- | --- | --- | --- |
+| Outcome | 3/3 Victory | 3/3 | PASS |
+| Median Victory tick | <= 3400 | 2788 | PASS |
+| Max Victory tick | <= 3600 | 3033 | PASS |
+| Losses | max <= 6, median <= 5 | 0, 0, 0 (15 Footmen fielded, 15 alive at Victory) | PASS |
+| Town Hall | >= 1200 every run | 1500 / 1500 / 1500 | PASS |
+| Terminal (orders rejected after result, reload stays Victory) | unchanged | **Not tested in this assignment** (driver ends at the result) | Unverified |
+| Base-clear window | diagnostic, note if > 500 | 353 / 187 / 177 | none over 500 |
+
+Remark: this is much faster and cheaper than the pre-AI-076 4184 runs (3143-3559 ticks, 4-6 lost). With AI-076 the idle staged Footmen join the fight without a tap (up to 15 in `Defend`), which matches the Gameplay ruling's expected direction. HQ minimum HP seen in the trace 150-360 (sampling every ~20 ticks).
+
+### Row 2: Line B Grunts-first (3 runs, 7 Footmen, no Farm)
+
+| Run | Victory tick | Lost | HQ Attack order | Base-clear window | Town Hall | Max in `Defend` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| B1 | 2130 | 0 | 1841 | 641 | 1500 | 7 |
+| B2 | 1801 | 1 | 1530 | 347 | 1500 | 2 |
+| B3 | 2426 | 2 | 2080 | 819 | 1500 | 6 |
+
+| Gate | Threshold | Observed | Verdict |
+| --- | --- | --- | --- |
+| Victories | >= 2 of 3 | 3/3 | PASS |
+| Lost | <= 5 | 0 / 1 / 2 | PASS |
+| Victory tick | 1900-2600 | 2130, 2426 inside; **1801 outside (99 ticks early)** | **FAIL for B2 as written (2 of 3 in range)**; the miss is on the fast side, not a pacing or reliability problem |
+
+The row 2 outcome therefore depends on whether the Gameplay Expert reads the range as every run or the median (median 2130, inside). The faster side of the band came from the same AI-076 effect (idle Footmen answering hits).
+
+### Row 3: lone opening Footman rush (3 runs)
+
+| Run | Result | Footman dead at | Orc HQ HP | Victory |
+| --- | --- | ---: | ---: | --- |
+| L1 | Footman died (second Footman auto-`Defend` at 440) | 660 | 1500 | none |
+| L2 | Footman died, Attack order at 276 | 440 | 1380 | none |
+| L3 | Footman died, Attack order at 327 | 440 | 1430 | none |
+
+PASS: 0 Victories, the Footman dies 3/3, HQ >= 1300 in all runs (descriptive). L1 shows no `ATTACK` event in the trace (the HQ attack was not logged, HQ untouched at 1500); the Footman still died to the Orc defenders, so the gate result is unchanged but L1 is weaker evidence of an HQ attack.
+
+### Row 4: AI-076 passive raid (1 run, no orders after the opening gather)
+
+Opening gather at tick 62; three `AI023_ORDER Gather` lines are the only orders in the run.
+
+| Check | Expected | Observed | Verdict |
+| --- | --- | --- | --- |
+| Footmen enter `Defend` without orders | yes | both Footmen `Defend` at 1780, no order log | PASS |
+| Return to Idle after the target dies or leaves | yes | **Unverified**: both Footmen died fighting (at 1820 and about 1900-1920) so a return to Idle could not be observed | Unverified |
+| `hq_attacked` near 1954 | ~1954 | Town Hall first damage in trace at 1960 (20-tick sampling) | PASS |
+| Defeat by 4500 | yes | **Defeat at tick 3742**, exactly the fixture value | PASS |
+
+Raid timeline from the trace: Raiders 13 and 14 arrive 1620-1780, Footman 5 dies about 1820, Footman 6 about 1920, Grunt 14 dies at 1920, Grunt 13 stays at 10 HP and the second pair (Grunt 15, from 1940) razes the Town Hall at about 10 HP per 20 ticks to Defeat at 3742. A passive player does lose, with AI-076 unweakened.
+
+### Row 5: Line B HQ-first (1 run, descriptive)
+
+HQ Attack order at 1380; all 7 Footmen lost by tick 1820; Orc HQ left at **100** HP (1400 damage); outcome none, 3 Grunts alive; Town Hall 1500. Distinct from Grunts-first (which leaves the HQ untouched until the Grunts are dead and won 3/3): HQ damage 1400 > 0. Note it came within 100 HP of a Victory with 7 Footmen, closer than the 4184 runs (HQ 600-670 left, 830-900 damage).
+
+### Per-gate summary (4188 `28956a1`)
+
+| Row | Gate | Verdict |
+| --- | --- | --- |
+| 1 | Line A revised gate (Victory, median, max, losses, Town Hall) | **PASS 3/3**, terminal part Unverified |
+| 2 | Line B Grunts-first: >= 2 Victories, <= 5 lost | PASS |
+| 2 | Line B Grunts-first: tick 1900-2600 | **FAIL on 1 of 3 (1801)**; 2130 and 2426 in range |
+| 3 | Lone Footman: no Victory, Footman dies | PASS 3/3 |
+| 4 | Passive raid: Defend without orders, `hq_attacked` ~1954, Defeat by 4500 | PASS (Defeat 3742); return-to-Idle Unverified |
+| 5 | HQ-first descriptive, distinct | HQ damage 1400 > 0, distinct (not a gate) |
+
+Rows 1-4 as a whole: **three pass, row 2 has the single tick-range miss** and needs the Gameplay Expert's ruling (range per run or per median). Touch on device (Pixel 3) remains Unverified. Part 1 results are in `docs/team/ai-070-selection-parity.md`, section AI-084 replay.
+
+### Checkpoint (AI-084 Part 2)
+- Status: 11 of 11 runs complete and valid on 4188 `28956a1`; nothing committed, backlog and checkpoint not edited, gameplay code untouched.
+- Files: this section, `.tmp/ai084-*.mjs`, `unity/Logs/ai084/`.
+- Open: Line B B2 tick 1801 versus band 1900-2600; return-to-Idle after the raid not observed (Footmen died); terminal behavior after Victory not re-tested; TRAIN FOOTMAN clip at 412x915; touch box and mixed group on touch.
+- Exact next action: Gameplay Expert rules on the row 2 band; if a terminal retest is wanted, run one Line A to Victory and issue an order plus a reload.

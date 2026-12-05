@@ -21,6 +21,56 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-084 runs Done; verdict requested; AI-093 step 1 dispatched
+
+- **AI-084 playtester on 4188 (`28956a1`).** Details are in [the sign-off runs](ai-069-victory-replay.md#ai-084-sign-off-runs).
+  - Line A: 3/3 Victory at ticks 3033, 2788 and 2771, with 0 losses and the Town Hall at 1500. Every revised gate passes.
+  - Line B Grunts-first: 3/3 Victory, with 0 to 2 losses. One run won at tick 1801, which is 99 ticks below the 1900 to 2600 band.
+  - Lone Footman: never wins, and the Footman dies in every run.
+  - Passive raid: Defend at tick 1780, Defeat at tick 3742.
+- **AI-070/048 replay.** Mouse passes at both sizes. Touch is partly Unverified because of a driver miss in box selection. TRAIN FOOTMAN is still clipped at 412 px; this is fixed in AI-087.
+- **Line B ruling.** The RTS expert has been resumed to rule on the Line B band and on whether AI-090 may now merge.
+- **AI-075 replay.** The playtester has been resumed to replay 4189 and to log group gather rates for AI-097.
+- **AI-099 commit.** AI-099 is on the branch as `ead81bb`; its report is still pending.
+- **AI-093 step 1.** An Opus coder (high effort) is dispatched on the race table and role refactor from `ead81bb`. This step makes no save change.
+
+### 2026-12-05 · AI-075 Done; AI-087 (Opus) and AI-097 dispatched
+
+- **AI-075** (Game Coder, Sonnet) is done: commits `d61ecaf` to `90aa56b`, with 187 keys and unchanged milestones. See the [report](ai-075-placement-ui.md). The frozen build is staging `a286d16` on http://127.0.0.1:4189/, wasm `f6236560…`.
+  - Building only with a worker selected: BARRACKS, FARM and RANGE enter placement mode.
+  - A ghost shows green for a valid site and red otherwise, with notice text.
+  - CONFIRM or a second tap places the building. CANCEL or Esc backs out.
+  - Pan and pinch never place.
+  - Several Barracks are allowed.
+  - Group gather.
+  - RESUME and CANCEL on a foundation.
+  - The row mode switch is `FirstMatchPlacement.Mode`.
+- **Coordinator cleanup:** the agent left a duplicate cherry-pick of `dec31e5` in progress with a conflict. Its patch is identical to `bdfd179`, which was already on the branch, so I aborted it. My own docs had been staged into it by mistake; I unstaged them first.
+- **New finding → AI-097:** the group gather rate looks far above the single-worker rate in the browser. A Sonnet coder is checking it against Phaser in staging.
+- **AI-087** (Opus, high effort) is dispatched as the Runtime writer. It also covers:
+  - AI-093 step 0 (move-only `MatchState` and `MatchUnit` into Simulation), done first;
+  - the AI-085 hooks;
+  - the AI-078 items.
+- **Still running:** AI-084 playtester, AI-089 (FX), AI-092 (setup), AI-099 (Peasant), AI-090 (staging), AI-097.
+- **Next action:** after AI-084, the playtester replays 4189.
+
+### 2026-12-05 · AI-093A race and seat decisions Done
+
+- The Game Architect (Opus) recorded the decisions in [ai-093-race-seat-decisions.md](ai-093-race-seat-decisions.md).
+- **Seat model, option (A):** the player always holds seat 0 (west), whatever their race. D-093-01: Phaser puts Orc in the east instead.
+- **Save:** a new optional `MatchState.seats` block holds `races[2]` and the difficulty, following the AI-080 pattern. Missing or damaged blocks fall back to an inferred value.
+- **Kind ids:** units keep their display-string ids. A new `FirstMatchRaces` role table adds the Orc Cleaver, Spearman and Hunting Grounds.
+- **Fog:** a team's fog view comes from its seat, never its race, read through `TeamSees` and `TeamSeesCell`. `ThinkComputer` and `HomeDefense` run only for the computer seat.
+- **Computer units:** the computer trains blade units only until AI-091 (D-093-02).
+- **Starting resources:** every seat gets the same small AI-009 start (D-093-03).
+- **Difficulty:** three knobs. Normal is byte-identical to today.
+- **Ordering:**
+  - Simulation chain: AI-099 → AI-093 steps 1–3 (they may merge before the AI-084 verdict, because the default setup is byte-identical) → AI-094 (difficulty only).
+  - Runtime chain: AI-075 → step 0 (`MatchState` move) → AI-087 with AI-085 → step 4.
+- **AI-096 (C-RACE):** one candidate with 17 runs and 2 Orc frames, after the AI-084 verdict.
+- **AI-092:** the coder was sent the fixed `MatchSetup.cs` interface. Until step 2 lands it calls `NewMatch()`, and the Orc card stays locked until step 3 and AI-095.
+- **Next action:** when AI-099 hands back, dispatch an Opus coder on AI-093 step 1 from the AI-099 commit.
+
 ### 2026-12-05 · AI-081 re-review passed; AI-090 dispatched in staging
 
 - AI-081 delta re-review (Opus): ready for the hooks. See [the re-review](ai-081-pikeman-archer.md).
