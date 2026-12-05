@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-090 merged; review dispatched
+
+- AI-090 (Game Coder, Sonnet) landed as `9190385` and `58c225f`. See [the report](ai-090-orc-call-defenders.md).
+  - CallDefenders now works for both teams through the per-team `TeamSees`.
+  - Idle and Defend Grunts answer hits, and an Archer harassing a War Barracks gets chased.
+- Checks:
+  - 200 keys pass.
+  - Milestones are unchanged: 258/1601/1954, passive Defeat at 3742.
+  - Both mutations were caught.
+- A Sonnet reviewer was dispatched. One interpretation is under review: a struck Guard keeps Guard, and bystanders still respond.
+- The victory lines must be re-run on AI-096 C-RACE.
+
 ### 2026-12-05 · Master parity prompt; agents resumed; AI-100 and AI-101 dispatched
 
 - The user supplied a master prompt for full Unity parity with the TypeScript game. It is saved as [unity-parity-prompt.md](unity-parity-prompt.md).
