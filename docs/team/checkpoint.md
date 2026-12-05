@@ -21,6 +21,32 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · Usage reset; user priorities; AI-087/088/089 dispatched
+
+- **User priorities (2026-12-05), in the user's order:**
+  1. A match start UI with a choice between the two races.
+  2. Combat animations.
+  3. Idle worker and mass selection. These were built in AI-070/048 and are on 4188, with the replay pending.
+  4. Select a worker, then place the building yourself (AI-075).
+  5. A less cluttered bottom HUD with contextual commands: Attack only for combat units, Gold/Wood/Stone only for workers.
+  6. Make it play more like the TypeScript game.
+  The user said to "run until usage is used up".
+- **Resumed after the 5-hour limit, via SendMessage:**
+  - AI-075 (Runtime writer). Told about the user's placement priority.
+  - The AI-081 fix round (Opus).
+  - AI-086 (Architect, Opus).
+  - The AI-084 playtester. Writes the AI-070 replay first.
+- **New this session:**
+  - AI-087: Mobile UI Expert brief for a contextual command card. The coder starts after AI-075.
+  - AI-088: Ash & Iron Expert Phaser spec for match setup, playing as Orc, and combat animations. It proposes cards. Playing as Orc likely needs an Architect decision on generalising the player team.
+  - AI-089: combat animations in presentation (Sonnet coder), on port 4190.
+    - It owns `AshAndIronPresentation.cs` and new FX files.
+    - It may add at most 3 hook lines in `FirstMatchRuntime.cs`.
+    - It does not touch the HUD, Gesture or Selection files.
+- **Next actions:**
+  - When AI-075 lands, start the AI-087 coder as the Runtime writer.
+  - When AI-088 lands, dispatch the Architect on the player-team generalisation, then the setup-screen and race cards.
+
 ### 2026-12-05 · AI-081 review: changes requested; fix round and AI-086 dispatched
 
 - AI-081 was reviewed by a Game Reviewer on Opus; see the [review](ai-081-pikeman-archer.md#ai-081-review). Three mutation runs were each caught by a fixture. Findings:

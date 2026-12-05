@@ -78,7 +78,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-072](ai-072-attack-move.md) | P0 | Attack-move (Simulation) | Game Coder | Done (1669d07) | AI-071 |
 | [AI-073](ai-073-free-placement.md) | P0 | Free building placement and multiple buildings (Simulation) | Game Coder | Done (5aef45b) | AI-071 |
 | [AI-074](ai-074-scout-explore.md) | P0 | Scout and auto-explore (Simulation) | Game Coder | Done (ec690ab) | AI-071 |
-| [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | In Progress (Runtime writer, port 4189) | AI-073, AI-077, AI-070 |
+| [AI-075](ai-071-phaser-parity-audit.md) | P0 | Placement UI: build menu, ghost, tap to place (Runtime) | Game Coder | In Progress (Runtime writer, port 4189; user priority: select a worker, then place the building yourself) | AI-073, AI-077, AI-070 |
 | [AI-076](ai-076-counterattack.md) | P1 | Human army counterattacks when an ally is hit (Simulation) | Game Coder | Done (6537bcc); reviewed: 0 High, 1 Medium (F-076-01, fixed in AI-083) | AI-071 |
 | [AI-077](ai-077-group-gather-foundations.md) | P1 | Group gather, builder assign, cancel and resume foundation (Simulation) | Game Coder | Done (de294cc) | AI-073 |
 | [AI-078](ai-071-phaser-parity-audit.md) | P1 | HUD pack: worker and income breakdown, attack alert with minimap ping, Attack-move and Explore buttons; show CARRY only for workers (F-076-01); fix 412 px label clipping and inert build row after the outcome (AI-067 acceptance) (Runtime) | Game Coder | Backlog, after AI-075 | AI-071 |
@@ -90,6 +90,9 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-084](ai-069-victory-replay.md) | P0 | Victory sign-off: freeze a candidate ≥6537bcc that includes AI-070, then run the 11-run AI-082 plan | Game Coder + Game Playtester | In Progress (frozen 28956a1 on 4188; 11 runs plus AI-070 replay underway) | AI-082, AI-070 |
 | [AI-085](ai-081-pikeman-archer.md) | P1 | Runtime hooks for AI-081: TRAIN PIKEMAN/ARCHER, CancelNewest in place of the flat-75 cancel, unit and building views, HP helpers (ship together) | Game Coder | Backlog, after AI-075 and the AI-081 review | AI-081, AI-075 |
 | [AI-086](ai-086-ranged-and-orc-defense-decisions.md) | P1 | Architect: arrow flight deviation (F-081-03) and symmetric Orc CallDefenders (F-081-05) | Game Architect (Opus) | In Progress | AI-081 review |
+| [AI-087](ai-087-contextual-command-card.md) | P0 | Contextual command card: commands depend on selection (Attack only for combat units, Gold/Wood/Stone only for workers, Build sub-card); bottom HUD at or under ~30% (Runtime, after AI-075) | Mobile UI Expert brief, then Game Coder | In Progress (brief) | AI-070, AI-075 |
+| [AI-088](ai-088-match-setup-race-animations.md) | P0 | Phaser reference spec: match setup screen, race choice (play as Orc), combat animations; proposes the setup, race and animation cards | Ash & Iron Expert | In Progress | — |
+| [AI-089](ai-089-combat-animations.md) | P0 | Combat animations: attack swing/lunge timed to strike, hit flash, death and corpse, building damage, arrow visual (presentation only; covers the combat part of AI-045) | Game Coder | In Progress (port 4190) | AI-042 |
 
 ## Next assignments for Claude
 
