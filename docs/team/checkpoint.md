@@ -21,6 +21,21 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-086 Done
+
+- The Game Architect (Opus) recorded both decisions in [the AI-086 decision log](ai-086-ranged-and-orc-defense-decisions.md).
+- **D-086-01:** Archer damage on the strike tick is accepted as a deviation from Phaser.
+  - No balance claim that involves Archers is allowed while this deviation stands.
+  - AI-091 (a `missiles` list, with `MatchState` moved into `Simulation/` first) becomes mandatory when any of the 5 triggers fires.
+  - One of those triggers is a Human AI that trains Archers when the player picks Orc.
+- **F-081-05:** Go. AI-090 makes CallDefenders symmetric: Idle and Defend Grunts respond.
+  - Guard, Raid and Attack are excluded. D-090-01 (Guard excluded) is left for the AI-021 ruling.
+  - HomeDefense is unchanged.
+  - Re-run rule: the AI-081 fix, AI-085 and AI-090 go into one candidate, followed by one run of the 11-run plan.
+  - Fallback if a line fails: cap responders at 1 bystander.
+- The arrow-timing note was sent to AI-089. AI-088 was told to number its cards from AI-092 and to use the race-choice notes.
+- Next action: once the F-081-01 fix passes re-review, dispatch AI-090 in staging, with no merge before the AI-084 verdict.
+
 ### 2026-12-05 · Usage reset; user priorities; AI-087/088/089 dispatched
 
 - **User priorities (2026-12-05), in the user's order:**

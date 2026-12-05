@@ -89,10 +89,12 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-083](ai-083-passive-raid.md) | P1 | Passive-raid fixture (Defeat by tick 4500 after AI-076) and F-076-01 Defend field reset | Game Coder | Done (28956a1): passive Defeat at tick 3742; F-076-01 fixed in Simulation | AI-076, AI-082 |
 | [AI-084](ai-069-victory-replay.md) | P0 | Victory sign-off: freeze a candidate ≥6537bcc that includes AI-070, then run the 11-run AI-082 plan | Game Coder + Game Playtester | In Progress (frozen 28956a1 on 4188; 11 runs plus AI-070 replay underway) | AI-082, AI-070 |
 | [AI-085](ai-081-pikeman-archer.md) | P1 | Runtime hooks for AI-081: TRAIN PIKEMAN/ARCHER, CancelNewest in place of the flat-75 cancel, unit and building views, HP helpers (ship together) | Game Coder | Backlog, after AI-075 and the AI-081 review | AI-081, AI-075 |
-| [AI-086](ai-086-ranged-and-orc-defense-decisions.md) | P1 | Architect: arrow flight deviation (F-081-03) and symmetric Orc CallDefenders (F-081-05) | Game Architect (Opus) | In Progress | AI-081 review |
+| [AI-086](ai-086-ranged-and-orc-defense-decisions.md) | P1 | Architect: arrow flight deviation (F-081-03) and symmetric Orc CallDefenders (F-081-05) | Game Architect (Opus) | Done: D-086-01 (arrow on strike tick accepted, with 5 triggers); F-081-05 Go as AI-090 | AI-081 review |
 | [AI-087](ai-087-contextual-command-card.md) | P0 | Contextual command card: commands depend on selection (Attack only for combat units, Gold/Wood/Stone only for workers, Build sub-card); bottom HUD at or under ~30% (Runtime, after AI-075) | Mobile UI Expert brief, then Game Coder | In Progress (brief) | AI-070, AI-075 |
 | [AI-088](ai-088-match-setup-race-animations.md) | P0 | Phaser reference spec: match setup screen, race choice (play as Orc), combat animations; proposes the setup, race and animation cards | Ash & Iron Expert | In Progress | — |
 | [AI-089](ai-089-combat-animations.md) | P0 | Combat animations: attack swing/lunge timed to strike, hit flash, death and corpse, building damage, arrow visual (presentation only; covers the combat part of AI-045) | Game Coder | In Progress (port 4190) | AI-042 |
+| [AI-090](ai-086-ranged-and-orc-defense-decisions.md) | P1 | Symmetric CallDefenders: Idle and Defend Grunts answer hits, via the per-team helper `TeamSees` (Simulation) | Game Coder | Backlog: after the F-081-01 fix re-review; merge only after the AI-084 verdict | AI-081, AI-084 |
+| [AI-091](ai-086-ranged-and-orc-defense-decisions.md) | P2 | Arrow flight: versioned `missiles` list; step 0 moves MatchState into Simulation/ (Simulation) | Game Coder (Opus) | Deferred until a D-086-01 trigger fires (e.g. a Human AI trains Archers) | AI-081 |
 
 ## Next assignments for Claude
 
