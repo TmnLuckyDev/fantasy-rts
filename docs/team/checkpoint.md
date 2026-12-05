@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · Master parity prompt; agents resumed; AI-100 and AI-101 dispatched
+
+- The user supplied a master prompt for full Unity parity with the TypeScript game. It is saved as [unity-parity-prompt.md](unity-parity-prompt.md).
+  - It defines a parity matrix (player action, reference, Unity entry, status, evidence, next card) and Leverance 1 to 5.
+  - Leverance 1: the main menu, then a solo match, save and resume, victory, and back to the menu. The stutter in the normal match is investigated in parallel.
+  - Definition of Done: observable player behaviour reached through the normal menu, including a rejection, cancel or recovery case.
+- All agents stopped by the 5-hour limit were resumed via SendMessage: AI-087 (Opus), AI-093 step 1 (Opus), AI-092, AI-089, AI-090, AI-097 and the playtester.
+  - AI-092 now carries the Leverance 1 menu requirements: Resume info, a confirm before NEW replaces the save, a double-tap guard, PLAY AGAIN and BACK TO MENU.
+  - The playtester runs AI-100 (stutter measurement) before the AI-075 replay. Measurements record CPU load, because parallel Unity batch jobs skew frame times.
+- AI-101 parity matrix dispatched (Ash & Iron Expert, Sonnet) to `docs/team/parity-matrix.md`. It also lists the Leverance 1 gaps and proposes cards from AI-102.
+- Next action: when AI-101 and AI-100 hand back, dispatch the first Leverance 1 gap that has no card, plus the stutter fix card.
+
 ### 2026-12-05 · AI-099 Done
 
 - AI-099 (Game Coder, Sonnet) is done at `ead81bb`. See the [report](ai-099-train-peasant.md).
