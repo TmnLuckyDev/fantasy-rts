@@ -61,3 +61,12 @@ Mutation B (`TeamSees` team 1 reading `humanVisibility`): confirmed by reading t
 - Findings: F-090-01 Medium, F-090-02 Low, F-090-03 Low (evidence). No Blocker or High.
 - Not run: Unity, `npm`.
 - Next action: the Architect decides F-090-01 (accept as a deviation or add the victim as viewer) and F-090-02, and confirms the Guard reading before the AI-021 re-run. The bundled candidate may proceed to the AI-082 11-run plan once these are recorded.
+
+## Checkpoint 2 (2026-12-05) / Game Coder: follow-up (F-090-02 clear, D-090-02 pin)
+- Status: Done (pending delta review).
+- `Walk` blocked branch: a Defend order now calls `ClearDefend(u)` and `u.work = 0` before becoming Idle.
+- Reading note: through `Step` this branch cannot be reached for Defend, because `DefendTick` and `Next` read the same `DefenseTarget` in the same tick, so `pursuing` is always true there. The clear is therefore a defensive fix with no gameplay change, and `defend_blocked_clears_fields` calls the internal `Walk` by reflection with a Defend unit that has no live attacker and a hostile structure on its goal (Footman at the Great Hall, Grunt at the Town Hall). It also checks that the next think's home-defense `Attack` carries no `cargo` or `queued`.
+- New keys: `defend_blocked_clears_fields`, `orc_defenders_lethal_hit_unseen` (bystander 7 cells away that cannot see the Footman stays unchanged on the hit tick and the next; a control bystander 4 cells away defends and pursues). 205 keys green, `passive_raid_defeat_by_4500=1`, exit code 0. No pinned value changed.
+- `AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954 end_tick=3000`, `AI083_PASSIVE end_tick=3742 outcome=Defeat hall_hp_at_3000=620` and both `AI080_STATS` lines are identical with and without the new code. They differ from checkpoint 1 only because of AI-097 (gather ticks) already in base a1c55e4.
+- Mutation C (remove the clear): caught by `Footman keeps no defense fields after the blocked path; expected=0; actual=1040`.
+- Base a1c55e4; commit cf40679 on `ai090-staging`.
