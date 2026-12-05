@@ -211,7 +211,28 @@ public static class FirstMatchFixtureVerifier
         VerifyAi095RangeIsStructure();
         // AI-093 step 0: MatchState and MatchUnit live in Simulation/FirstMatchState.cs.
         VerifyStateMoveByteIdentical();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1");
+        // AI-087: contextual command card, armed commands and the AI-085 train hooks.
+        VerifyCardEmptyNoAttack();
+        VerifyCardWorkerShowsGather();
+        VerifyCardCombatHidesGather();
+        VerifyCardScoutExploreOnly();
+        VerifyCardMixedTab();
+        VerifyCardBuildSubcard();
+        VerifyCardRepairOnlyWhenRelevant();
+        VerifyCardTownHallTrains();
+        VerifyCardBarracksRangeTrains();
+        VerifyCardFoundationResumeCancel();
+        VerifyCardEnemyInfoOnly();
+        VerifyCardTerminalNewOnly();
+        VerifyCardArmedMoveAttack();
+        VerifyCardOrdersMatchSimulation();
+        VerifyCardBottomShare();
+        VerifyCardTargetsNoClip();
+        VerifyCardPanelFits();
+        VerifyCardMenuSheet();
+        VerifyCardHudBoundaryConstant();
+        VerifyRuntimeNeverWritesQueued();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -552,21 +573,22 @@ public static class FirstMatchFixtureVerifier
             var tag = c.Item1 + "x" + c.Item2 + " ";
             float safeTop = h.InsetT, safeBottom = h.Height - h.InsetB;
             True(Mathf.Abs(h.InsetT * h.Scale - c.Item5) < .01f && Mathf.Abs(h.InsetB * h.Scale - c.Item6) < .01f, tag + "insets converted");
-            True(h.Title.y >= safeTop && h.Notice.y >= safeTop, tag + "top content inside safe area");
+            True(h.Menu.y >= safeTop && h.Notice.y >= safeTop, tag + "top content inside safe area");
             foreach (var r in h.Resources) True(r.y >= safeTop && r.xMax <= h.Width - h.InsetR, tag + "resource inside safe area");
-            True(h.Resources[0].x >= h.Title.xMax, tag + "title and resources do not overlap");
+            True(h.Resources[0].x >= h.Menu.xMax && h.Notice.x >= h.Menu.xMax, tag + "MENU, resources and notice do not overlap");
             True(h.Notice.yMax <= h.Top.yMax && h.Top.yMax <= h.Bottom.y, tag + "top bar above bottom panel");
             True(h.Selection.xMax <= h.Minimap.x, tag + "selection left of minimap");
-            for (int r = 0; r < h.Rows.Length; r++)
-                for (int i = 0; i < h.Rows[r].Length; i++)
-                {
-                    var b = h.Rows[r][i];
-                    True(b.yMax <= safeBottom && b.xMin >= h.InsetL && b.xMax <= h.Width - h.InsetR, tag + "button inside safe area " + r + "," + i);
-                    True(b.height * h.Scale >= 47.99f && b.width * h.Scale >= 47.99f, tag + "button 48 dp " + r + "," + i);
-                    if (i > 0) True(b.x >= h.Rows[r][i - 1].xMax, tag + "buttons do not overlap");
-                    if (r > 0) True(b.y >= h.Rows[r - 1][0].yMax, tag + "rows do not overlap");
-                }
-            True(h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
+            // AI-087: the strip and the two card rows replace the five fixed rows.
+            for (int i = 0; i < h.Card4.Length; i++)
+            {
+                var b = h.Card4[i];
+                True(b.yMax <= safeBottom && b.xMin >= h.InsetL && b.xMax <= h.Width - h.InsetR, tag + "card slot inside safe area " + i);
+                True(b.height * h.Scale >= 47.99f && b.width * h.Scale >= 47.99f, tag + "card slot 48 dp " + i);
+                if (i % 4 > 0) True(b.x >= h.Card4[i - 1].xMax, tag + "slots do not overlap");
+                if (i >= 4) True(b.y >= h.Card4[i - 4].yMax, tag + "rows do not overlap");
+                True(b.y >= h.Selection.yMax, tag + "card below the strip");
+            }
+            True(h.Card4[7].yMax <= h.Bottom.yMax - h.InsetB, tag + "bottom row clears the inset");
             True(h.IsHud(1f, c.Item2) && h.IsHud(c.Item2 - 1f, c.Item2) && !h.IsHud(c.Item2 * .5f, c.Item2), tag + "IsHud matches panels");
             True(h.IsHud(h.BottomPixels - .5f, c.Item2) && !h.IsHud(h.BottomPixels + .5f, c.Item2), tag + "IsHud bottom edge");
         }
@@ -579,7 +601,7 @@ public static class FirstMatchFixtureVerifier
             True(int.Parse(m.Groups[1].Value) >= 14 || m.Groups[1].Value == "22", "HUD font size >= 14: " + m.Value);
         True(!src.Contains("GUILayout.Button"), "HUD buttons use explicit rects");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
-        True(h.Rows[0].Length == 6, "STOP is in the orders row");
+        True(h.Card4.Length == 8 && h.Card3.Length == 3, "the card has 2 x 4 slots and a 3-wide lower row");
         True(h.Resources[0].height >= 2 * AshAndIron.Game.FirstMatchHud.MinFont, "resource cell fits two 14 px lines");
     }
 
@@ -621,7 +643,7 @@ public static class FirstMatchFixtureVerifier
         True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
         True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
-        var r = AshAndIron.Game.FirstMatchHud.SystemRowRect(h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow], 1);
+        var r = h.LowerRow;
         True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, "NEW alone is a 48 dp target");
     }
 
@@ -1793,7 +1815,9 @@ public static class FirstMatchFixtureVerifier
         True(AshAndIron.Game.FirstMatchHud.EndedNotice.StartsWith("Match ended. Tap NEW"), "the terminal notice names NEW");
         int ended = src.IndexOf("Reject(FirstMatchHud.EndedNotice,x,y,true)"), paused = src.IndexOf("Paused. Tap Resume to select or command.\",x,y,true)");
         True(ended > 0 && paused > ended, "a world tap after the outcome says Match ended before the paused notice, so it never selects");
-        True(src.Contains("bool live=state.outcome.Length==0;") && src.Contains("if(live){if(Btn(r0[0],\"GOLD\"))") && src.Contains("if(live){if(Btn(rg[0],FirstMatchGroup.ArmyLabel"), "the orders and group rows are not drawn after the outcome");
+        var done = FirstMatchSimulation.NewMatch(); done.outcome = "Defeat";
+        Equal("-,-,-,-,NEW,-,-,-", AshAndIron.Game.FirstMatchCommandCard.Compute(done, Ctx(5)).SlotList(), "the card holds only NEW after the outcome");
+        True(src.Contains("bool live=state.outcome.Length==0;") && src.Contains("if(live&&Btn(h.Idle,"), "IDLE is not drawn after the outcome");
         Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true, true).Length, "only NEW remains after the outcome");
     }
 
@@ -1842,20 +1866,20 @@ public static class FirstMatchFixtureVerifier
         {
             var safe = new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3);
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe); var tag = c.Item1 + "x" + c.Item2 + " ";
-            var row = h.Rows[AshAndIron.Game.FirstMatchHud.GroupRow];
-            Equal(3, row.Length, tag + "group row holds SELECT ARMY, WORKERS and RETREAT");
-            for (int i = 0; i < 3; i++)
+            // AI-087: RETREAT is slot 0 of the combat card; SELECT ARMY and WORKERS are the empty card's wide lower slots.
+            var s = FirstMatchSimulation.NewMatch(); var combat = AshAndIron.Game.FirstMatchCommandCard.Compute(s, Ctx(5, 6)); var empty = AshAndIron.Game.FirstMatchCommandCard.Compute(s, Ctx());
+            var cr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, combat); var er = AshAndIron.Game.FirstMatchCommandCard.Rects(h, empty);
+            Equal(0, combat.IndexOf(AshAndIron.Game.FirstMatchCommandCard.Retreat), tag + "RETREAT is slot 0 of the combat card");
+            foreach (var row in new[] { cr[0], er[4], er[5] })
             {
-                True(row[i].width * h.Scale >= 47.99f && row[i].height * h.Scale >= 47.99f, tag + "group control " + i + " is 48 dp");
-                True(row[i].xMin >= h.InsetL && row[i].xMax <= h.Width - h.InsetR && row[i].yMax <= h.Height - h.InsetB && row[i].y >= h.Rows[0][0].yMax, tag + "group control " + i + " inside the safe area, below the orders row");
+                True(row.width * h.Scale >= 47.99f && row.height * h.Scale >= 47.99f, tag + "group control is 48 dp");
+                True(row.xMin >= h.InsetL && row.xMax <= h.Width - h.InsetR && row.yMax <= h.Height - h.InsetB && row.y >= h.Selection.yMax, tag + "group control inside the safe area, below the strip");
             }
-            True(row[2].width >= AshAndIron.Game.FirstMatchGroup.RetreatLabel.Length * 10f, tag + "RETREAT text does not clip at 14 px");
-            True(row[1].width >= (AshAndIron.Game.FirstMatchSelection.WorkersLabel.Length + 5) * 10f, tag + "WORKERS (n) text does not clip at 14 px");
-            True(row[0].width >= (AshAndIron.Game.FirstMatchGroup.ArmyLabel.Length + 5) * 10f, tag + "SELECT ARMY (n) text does not clip at 14 px");
-            True(h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow][0].y >= row[0].yMax && h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].y >= h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow][0].yMax, tag + "build and system rows stay below");
+            int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            True(LabelFits("RETREAT", cr[0], font) && LabelFits("ARMY\n(12)", er[4], font) && LabelFits("WORKERS\n(12)", er[5], font), tag + "RETREAT, ARMY (n) and WORKERS (n) do not clip");
         }
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
-        True(src.Contains("FirstMatchGroup.RetreatLabel,stopButtonStyle))IssueGroupOrder(\"Retreat\",0,0)"), "RETREAT sends the Retreat order with a text label and a danger tone (not colour alone)");
+        True(src.Contains("case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder(\"Retreat\",0,0);") && src.Contains("case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;"), "RETREAT sends the Retreat order with a text label and a danger tone (not colour alone)");
     }
 
     // A pan, pinch, second finger, HUD start, cancel or long hold never yields a tap, so no group order is issued.
@@ -2876,19 +2900,17 @@ public static class FirstMatchFixtureVerifier
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))Deselect();") && src.Contains("FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)&&Btn(rs[2],FirstMatchSelection.DeselectLabel"), "Escape and the DESELECT button clear the selection; the button shows only with a selection");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && src.Contains("if(Btn(h.Deselect,\"X\",stopButtonStyle))Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the panel X clear the selection; the X shows only with a selection");
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
-            var row = h.Rows[AshAndIron.Game.FirstMatchHud.SelectRow];
-            Equal(3, row.Length, tag + "select row holds IDLE, SELECT and DESELECT");
-            for (int i = 0; i < 3; i++)
+            foreach (var row in new[] { h.Idle, h.Deselect })
             {
-                True(row[i].width * h.Scale >= 47.99f && row[i].height * h.Scale >= 47.99f, tag + "select control " + i + " is 48 dp");
-                True(row[i].xMin >= h.InsetL && row[i].xMax <= h.Width - h.InsetR && row[i].yMax <= h.Height - h.InsetB && row[i].y >= h.Rows[0][0].yMax, tag + "select control " + i + " inside the safe area below the orders row");
+                True(row.width * h.Scale >= 47.99f && row.height * h.Scale >= 47.99f, tag + "IDLE and X are 48 dp");
+                True(row.xMin >= h.InsetL && row.xMax <= h.Width - h.InsetR && row.yMax <= h.Height - h.InsetB && row.y >= h.Bottom.y, tag + "IDLE and X inside the safe area, in the strip");
             }
-            True(row[0].width >= "IDLE (12)".Length * 10f && row[1].width >= AshAndIron.Game.FirstMatchSelection.SelectOnLabel.Length * 10f && row[2].width >= AshAndIron.Game.FirstMatchSelection.DeselectLabel.Length * 10f, tag + "select row text does not clip at 14 px");
-            True(h.Rows[AshAndIron.Game.FirstMatchHud.GroupRow][0].y >= row[0].yMax, tag + "group row below the select row");
+            True(h.Deselect.xMin >= h.Selection.xMin && h.Deselect.xMax <= h.Selection.xMax && h.Deselect.yMin >= h.Selection.yMin - .01f && h.Deselect.yMax <= h.Selection.yMax + .01f, tag + "the X sits inside the selection panel");
+            True(LabelFits("IDLE\n(12)", h.Idle, AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale)), tag + "IDLE (n) does not clip");
         }
     }
 
@@ -2910,7 +2932,7 @@ public static class FirstMatchFixtureVerifier
         FirstMatchSimulation.Find(s, 2).hp = 0;
         Equal("4", string.Join(",", AshAndIron.Game.FirstMatchSelection.IdleWorkers(s)), "a dead worker leaves the cycle");
         var src = RuntimeSource();
-        True(src.Contains("gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);") && src.Contains("selected=id;selectedGroup.Clear();") && src.Contains("if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();") && src.Contains("FirstMatchSelection.IdleLabel+\" (\"+idleCount+\")\""), "the IDLE (n) button and the I key select the next idle worker and centre the camera");
+        True(src.Contains("gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);") && src.Contains("selected=id;selectedGroup.Clear();") && src.Contains("if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();") && src.Contains("FirstMatchCommandCard.IdleLabel(idleCount)"), "the IDLE (n) button and the I key select the next idle worker and centre the camera");
     }
 
     private static void VerifyIdleWorkerNone()
@@ -3020,13 +3042,15 @@ public static class FirstMatchFixtureVerifier
         Equal("2 Peasants", AshAndIron.Game.FirstMatchSelection.Counts(s, new[] { 41, 44 }), "workers only");
         Equal("3 Footmen", AshAndIron.Game.FirstMatchSelection.Counts(s, new[] { 40, 42, 43 }), "army only");
         Equal("", AshAndIron.Game.FirstMatchSelection.Counts(s, new int[0]), "empty selection has no counts");
-        foreach (var c in new[] { (420f, 740f), (412f, 915f), (320f, 568f) })
+        Equal("4 Footmen", AshAndIron.Game.FirstMatchSelection.Counts(s, GroupIds, FirstMatchSimulation.IsCombat), "AI-087: line 1 holds the combat kinds");
+        Equal("2 Peasants", AshAndIron.Game.FirstMatchSelection.Counts(s, GroupIds, u => !FirstMatchSimulation.IsCombat(u)), "AI-087: line 2 holds the rest");
+        foreach (var c in new[] { (420f, 740f), (412f, 915f), (360f, 800f), (320f, 568f) })
         {
-            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, 0, c.Item1, c.Item2));
-            True(h.SelLine1.width >= "12 Footmen · 12 Peasants".Length * 9f, c + " the counts line fits at 14 px");
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, 0, c.Item1, c.Item2)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            True(LabelFits("12 Footmen", h.SelWide1, font) && LabelFits("12 Peasants", h.SelWide2, font), c + " the counts lines fit at 14 CSS px");
         }
         var src = RuntimeSource();
-        True(src.Contains("GUI.Label(h.SelLine1,FirstMatchSelection.Counts(state,group),statusStyle)"), "the panel shows the counts for a group");
+        True(src.Contains("GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle)"), "the panel shows the counts for a group");
     }
 
     // AI-081 ----------------------------------------------------------------------------------------------------
@@ -3629,7 +3653,7 @@ public static class FirstMatchFixtureVerifier
         var src = RuntimeSource(); var body = Between(src, "void ConfirmPlacement()", "void CancelPlacement()");
         True(body.Contains("FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason)") && body.Contains("Save();") && body.Contains("if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}"), "CONFIRM calls TryBuild and Save; a reject keeps placement open and shows the notice");
         True(body.IndexOf("return;}", body.IndexOf("text.Length>0")) < body.IndexOf("placing.Cancel()"), "placement only ends after an accepted build");
-        True(src.Contains("case FirstMatchPlacement.RowMode.Build:") && src.Contains("BeginPlacement(FirstMatchPlacement.BuildKinds[k])") && CountOf(src, "BeginPlacement(") == 2, "the build buttons exist only in the worker-selected row and only begin placement");
+        True(src.Contains("case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;") && src.Contains("buildOpen=false;BeginPlacement(kind);") && CountOf(src, "BeginPlacement(") == 2, "AI-087: the build buttons exist only in the worker BUILD sub-card and only begin placement");
         True(!src.Contains("BuildHuman") && !src.Contains("BuildFarm") && !src.Contains("state.bank[1]-=") && !src.Contains("A Farm already exists") && !src.Contains("no existing Barracks"), "the fixed-cell buttons, their duplicated costs and the one-of-each limit are gone");
     }
 
@@ -3641,8 +3665,8 @@ public static class FirstMatchFixtureVerifier
         Equal(180, s.bank[1], "wood untouched");
         var src = RuntimeSource(); var body = Between(src, "void CancelPlacement()", "// AI-077: a tap on an own");
         True(!body.Contains("TryBuild") && !body.Contains("Save();") && !body.Contains("bank["), "CancelPlacement never builds, saves or spends");
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
-        True(src.Contains("FirstMatchPlacement.CancelLabel,stopButtonStyle))CancelPlacement()"), "the CANCEL button is wired with a text label");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && src.Contains("if(buildOpen&&!placing.Active){buildOpen=false;return;}\n            Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
+        True(src.Contains("case FirstMatchCommandCard.Cancel:if(st==\"placing\")CancelPlacement();"), "the placement CANCEL button is wired with a text label");
         True(src.Contains("if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)||SelectedWorkers().Length==0){CancelPlacement();return;}"), "losing the worker or the match cancels placement");
     }
 
@@ -3689,7 +3713,7 @@ public static class FirstMatchFixtureVerifier
         Equal("20,21,20,", picks, "unselected training balances the two queues");
         True(AshAndIron.Game.FirstMatchPlacement.CancelBarracks(BuildArena(0, 0), -1) == null && AshAndIron.Game.FirstMatchPlacement.TrainBarracks(BuildArena(0, 0), -1) == null, "no Barracks gives none");
         var src = RuntimeSource();
-        True(src.Contains("FirstMatchPlacement.TrainBarracks(state,siteSel)") && src.Contains("FirstMatchPlacement.CancelBarracks(state,siteSel)"), "TRAIN FOOTMAN and the queue CANCEL use the helpers");
+        True(src.Contains("var text=FirstMatchTroops.Train(state,0,id,kind,out var reason);") && src.Contains("var text=FirstMatchTroops.CancelNewest(state,0,id,out var reason);") && src.Contains("MatchUnit CardProducer()=>card!=null&&card.Producer>0"), "AI-087: TRAIN and the queue CANCEL act on the selected producer through FirstMatchTroops");
     }
     private static void Add2(AshAndIron.Game.MatchState s, int id, int queued) => s.buildings.Add(new AshAndIron.Game.MatchUnit { id = id, team = 0, kind = "Barracks", x = 10 + id, y = 9, hp = 550, order = "Ready", queued = queued });
 
@@ -3707,7 +3731,7 @@ public static class FirstMatchFixtureVerifier
         Equal(0, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(5, 6), 5).Length, "a group with no worker sends nothing");
         Equal(1, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(), 2).Length, "one worker keeps the single Gather route");
         var src = RuntimeSource();
-        True(src.Contains("if(order==\"Gather\"&&ids.Length>1)") && src.Contains("FirstMatchPlacement.GatherGroup(state,ids,x,out var greason)") && src.Contains("if(Btn(r0[1],\"WOOD\"))Issue(\"Gather\",1,1,0)"), "GOLD, WOOD and STONE reach IssueGroup(\"Gather\") for two or more workers");
+        True(src.Contains("if(order==\"Gather\"&&ids.Length>1)") && src.Contains("FirstMatchPlacement.GatherGroup(state,ids,x,out var greason)") && src.Contains("case FirstMatchCommandCard.Wood:Issue(\"Gather\",1,1,0);break;"), "GOLD, WOOD and STONE reach IssueGroup(\"Gather\") for two or more workers");
     }
 
     private static void VerifyFoundationResumeCancelHud()
@@ -3732,24 +3756,24 @@ public static class FirstMatchFixtureVerifier
         Equal("", FirstMatchSimulation.CancelFoundation(tail, 0, foundation.id, out _), "CANCEL on the foundation");
         Equal(64, tail.bank[1] - wood, "CANCEL refunds 64 wood"); Equal(32, tail.bank[2] - stone, "and 32 stone");
         True(AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(tail, 9f, 9f) == null, "the foundation is gone");
-        Equal(5, AshAndIron.Game.FirstMatchHud.RowCount, "no new permanent HUD row");
+        Equal(2, AshAndIron.Game.FirstMatchHud.CardRows, "AI-087: no new permanent HUD row; the card is two rows");
+        var fs = FoundationAt(40, out var fsite);
+        var fk = AshAndIron.Game.FirstMatchCommandCard.Compute(fs, new AshAndIron.Game.CardContext { Site = fsite.id });
+        var pk = AshAndIron.Game.FirstMatchCommandCard.Compute(fs, new AshAndIron.Game.CardContext { Selection = L(2), Placing = true });
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
-            var row = h.Rows[AshAndIron.Game.FirstMatchHud.BuildRow]; var confirm = AshAndIron.Game.FirstMatchHud.Span(row, 0, 1); var cancel = AshAndIron.Game.FirstMatchHud.Span(row, 2, 3);
-            var train = AshAndIron.Game.FirstMatchHud.Span(row, 0, 2);
-            foreach (var r in new[] { confirm, cancel, train, row[0], row[1], row[2], row[3] })
+            var fr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, fk); var pr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, pk); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            foreach (var r in new[] { fr[4], fr[6], pr[4], pr[6] })
             {
-                True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "build row control is 48 dp");
-                True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMax <= h.Height - h.InsetB, tag + "build row control inside the safe area");
+                True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "site and placement control is 48 dp");
+                True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMax <= h.Height - h.InsetB, tag + "site and placement control inside the safe area");
             }
-            True(confirm.xMax <= cancel.x && confirm.yMax <= h.Rows[AshAndIron.Game.FirstMatchHud.SystemRow][0].y, tag + "CONFIRM and CANCEL do not overlap and clear the system row");
-            True(confirm.width >= AshAndIron.Game.FirstMatchPlacement.ConfirmLabel.Length * 10f && cancel.width >= AshAndIron.Game.FirstMatchPlacement.CancelLabel.Length * 10f, tag + "CONFIRM and CANCEL do not clip at 14 px");
-            True(train.width >= "TRAIN FOOTMAN".Length * 10f && row[0].width >= "BARRACKS".Length * 10f && row[1].width >= "FARM".Length * 10f && row[2].width >= "RANGE".Length * 10f, tag + "BARRACKS, FARM, RANGE and TRAIN FOOTMAN do not clip at 14 px");
-            True(train.width >= AshAndIron.Game.FirstMatchPlacement.ResumeLabel.Length * 10f && row[3].width >= AshAndIron.Game.FirstMatchPlacement.SiteCancelLabel.Length * 10f, tag + "RESUME and site CANCEL do not clip at 14 px");
+            True(pr[4].xMax <= pr[6].x && fr[4].xMax <= fr[6].x, tag + "CONFIRM and CANCEL, RESUME and CANCEL do not overlap and keep a slot between them");
+            True(LabelFits("CONFIRM", pr[4], font) && LabelFits("CANCEL", pr[6], font) && LabelFits("BUILDING", fr[4], font) && LabelFits("RESUME", fr[4], font), tag + "CONFIRM, CANCEL, RESUME and BUILDING do not clip");
         }
         var src = RuntimeSource();
-        True(src.Contains("FirstMatchPlacement.CanResume(state,site,workerCount)&&Btn(FirstMatchHud.Span(r1,0,2),FirstMatchPlacement.ResumeLabel))ResumeSite(site)") && src.Contains("Btn(r1[3],FirstMatchPlacement.SiteCancelLabel,stopButtonStyle))CancelSite(site)"), "RESUME and CANCEL live in the build row");
+        True(src.Contains("case FirstMatchCommandCard.Resume:if(st==\"paused\")TogglePause();else ResumeSite(CardSite());") && src.Contains("else if(st==\"foundation\")CancelSite(CardSite());"), "RESUME and CANCEL live in the foundation card");
         True(Between(src, "void ResumeSite(", "void CancelSite(").Contains("FirstMatchPlacement.Resume(state,ids,site,out var reason)") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchSimulation.CancelFoundation(state,0,site.id,out var reason)"), "they call IssueGroup Build and CancelFoundation");
     }
 
@@ -4551,6 +4575,450 @@ public static class FirstMatchFixtureVerifier
                 True(art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = k, team = 0 }).name != "ai095-placeholder", k + " has art");
         }
         finally { DropArt(art, cam); }
+    }
+
+    // ---- AI-087: contextual command card ----
+    // Arial Bold advance widths in 1/1000 em (the IMGUI default font), each rounded to whole layout units at the font size as
+    // IMGUI does per glyph. Unknown glyphs count as the widest capital.
+    private static int GlyphW(char c)
+    {
+        if (c >= '0' && c <= '9') return 556;
+        switch (c)
+        {
+            case 'A': case 'B': case 'C': case 'D': case 'H': case 'K': case 'N': case 'R': case 'U': return 722;
+            case 'E': case 'P': case 'S': case 'V': case 'X': case 'Y': return 667;
+            case 'F': case 'L': case 'T': case 'Z': return 611;
+            case 'G': case 'O': case 'Q': return 778;
+            case 'I': return 278; case 'J': return 556; case 'M': return 833; case 'W': return 944;
+            case ' ': case '.': case ',': case '/': case '·': return 278;
+            case '(': case ')': case ':': case '-': return 333;
+            case '>': return 584; case '#': return 556; case '?': return 611; case '%': return 889;
+            case 'm': return 889; case 'w': return 778; case 'i': case 'l': case 'j': return 278; case 'f': case 't': return 333; case 'r': return 389;
+        }
+        if (c >= 'a' && c <= 'z') return 611;
+        return 944;
+    }
+
+    private static float TextW(string line, float font) { float w = 0; foreach (char ch in line) w += Mathf.Round(GlyphW(ch) * font / 1000f); return w; }
+
+    // A label fits a control when every line plus 2 units padding on each side fits the width and the lines fit the height.
+    private static bool LabelFits(string label, Rect r, float font)
+    {
+        var lines = label.Split('\n');
+        foreach (var line in lines) if (TextW(line, font) + 4f > r.width) return false;
+        return lines.Length * font * 1.15f + 2f <= r.height;
+    }
+
+    private static AshAndIron.Game.CardContext Ctx(params int[] ids) => new AshAndIron.Game.CardContext { Selection = L(ids) };
+    private static AshAndIron.Game.CommandCard CardOf(AshAndIron.Game.MatchState s, AshAndIron.Game.CardContext c) => AshAndIron.Game.FirstMatchCommandCard.Compute(s, c);
+
+    // NewMatch (Hall 1, Peasants 2-4, Footmen 5-6) plus a Scout 50, a Pikeman 51 and an Archer 52.
+    private static AshAndIron.Game.MatchState CardArena()
+    {
+        var s = FirstMatchSimulation.NewMatch();
+        FirstMatchSimulation.Add(s, 50, 0, FirstMatchScout.Kind, 6, 11, FirstMatchScout.Hp); FirstMatchSimulation.Add(s, 53, 0, FirstMatchScout.Kind, 6, 15, FirstMatchScout.Hp);
+        FirstMatchSimulation.Add(s, 51, 0, FirstMatchTroops.Pikeman, 9, 12, FirstMatchTroops.PikemanHp); FirstMatchSimulation.Add(s, 52, 0, FirstMatchTroops.Archer, 9, 14, FirstMatchTroops.ArcherHp);
+        s.nextId = 60; Refog(s); return s;
+    }
+
+    private static readonly (float w, float h, float t, float b)[] CardViews = { (420f, 740f, 0f, 0f), (412f, 915f, 0f, 0f), (360f, 800f, 0f, 0f), (320f, 568f, 0f, 0f), (412f, 915f, 24f, 34f), (320f, 568f, 0f, 34f) };
+
+    private static AshAndIron.Game.HudLayout ViewHud((float w, float h, float t, float b) v) => AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t));
+
+    // Every card state of sections 5.1 to 5.9.
+    private static List<(string tag, AshAndIron.Game.MatchState s, AshAndIron.Game.CardContext c)> CardStates()
+    {
+        var list = new List<(string, AshAndIron.Game.MatchState, AshAndIron.Game.CardContext)>();
+        var s = CardArena(); Producer(s, 40, 0, "Barracks", 12, 9); Producer(s, 41, 0, FirstMatchTroops.Range, 12, 16); Producer(s, 42, 0, "Farm", 14, 12); Producer(s, 43, 0, "Barracks", 14, 16, "Building");
+        s.units.Find(u => u.id == 1).hp = 1000;
+        FirstMatchSimulation.Add(s, 59, 1, "Grunt", 10, 13, 94); Refog(s);
+        list.Add(("empty", s, Ctx())); list.Add(("worker", s, Ctx(2))); list.Add(("workers", s, Ctx(2, 3, 4)));
+        list.Add(("build", s, new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true })); list.Add(("combat", s, Ctx(5, 6, 51, 52)));
+        list.Add(("scout", s, Ctx(50))); list.Add(("mixed", s, Ctx(2, 3, 4, 5, 6))); list.Add(("mixed-army", s, new AshAndIron.Game.CardContext { Selection = L(2, 5, 6), Tab = "army" }));
+        list.Add(("hall", s, Ctx(1))); list.Add(("barracks", s, new AshAndIron.Game.CardContext { Site = 40 })); list.Add(("range", s, new AshAndIron.Game.CardContext { Site = 41 }));
+        list.Add(("farm", s, new AshAndIron.Game.CardContext { Site = 42 })); list.Add(("foundation", s, new AshAndIron.Game.CardContext { Site = 43, Selection = L(2) }));
+        list.Add(("enemy", s, new AshAndIron.Game.CardContext { Enemy = 59 })); list.Add(("placing", s, new AshAndIron.Game.CardContext { Selection = L(2), Placing = true }));
+        list.Add(("paused", s, new AshAndIron.Game.CardContext { Selection = L(5), Paused = true })); list.Add(("select-on", s, new AshAndIron.Game.CardContext { SelectMode = true }));
+        var t = CardArena(); t.outcome = "Victory"; list.Add(("terminal", t, Ctx(5)));
+        return list;
+    }
+
+    private static void VerifyCardEmptyNoAttack()
+    {
+        var s = CardArena(); var c = Ctx(); var k = CardOf(s, c);
+        Equal("empty", k.State, "nothing selected: the empty card");
+        Equal("-,-,-,SELECT,SELECT_ARMY,WORKERS,-,-", k.SlotList(), "SELECT, SELECT ARMY and WORKERS only");
+        foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Attack, AshAndIron.Game.FirstMatchCommandCard.Move, AshAndIron.Game.FirstMatchCommandCard.Stop, AshAndIron.Game.FirstMatchCommandCard.Gold, AshAndIron.Game.FirstMatchCommandCard.Wood, AshAndIron.Game.FirstMatchCommandCard.Stone })
+            False(k.Has(id), "the empty card has no " + id);
+        True(k.HintSlots == 3 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.EmptyHint && k.LowerCols == 3, "a hint over slots 0-2, two wide group buttons below");
+        Equal("ARMY\n(4)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.Army), "live army count");
+        Equal("WORKERS\n(3)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.Workers), "live worker count");
+        Equal("SELECT\nON", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { SelectMode = true }, k, AshAndIron.Game.FirstMatchCommandCard.Select), "SELECT ON while latched");
+    }
+
+    private static void VerifyCardWorkerShowsGather()
+    {
+        var s = CardArena();
+        foreach (var sel in new[] { new[] { 2 }, new[] { 2, 3, 4 } })
+        {
+            var k = CardOf(s, Ctx(sel)); var tag = sel.Length + " worker(s) ";
+            Equal("worker", k.State, tag + "state"); Equal("n", k.Tab, tag + "no tab");
+            Equal("MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD", k.SlotList(), tag + "slots of section 8");
+            foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Attack, AshAndIron.Game.FirstMatchCommandCard.AttackMove, AshAndIron.Game.FirstMatchCommandCard.Retreat, AshAndIron.Game.FirstMatchCommandCard.TrainFootman, AshAndIron.Game.FirstMatchCommandCard.Explore })
+                False(k.Has(id), tag + "no " + id);
+        }
+    }
+
+    private static void VerifyCardCombatHidesGather()
+    {
+        var s = CardArena();
+        foreach (var sel in new[] { new[] { 5 }, new[] { 51 }, new[] { 52 }, new[] { 5, 6, 51, 52 } })
+        {
+            var k = CardOf(s, Ctx(sel)); var tag = string.Join("+", sel) + " ";
+            Equal("combat", k.State, tag + "state");
+            Equal("RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP", k.SlotList(), tag + "slots of section 8");
+            foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Gold, AshAndIron.Game.FirstMatchCommandCard.Wood, AshAndIron.Game.FirstMatchCommandCard.Stone, AshAndIron.Game.FirstMatchCommandCard.Build, AshAndIron.Game.FirstMatchCommandCard.Repair })
+                False(k.Has(id), tag + "no " + id);
+        }
+        False(CardOf(s, new AshAndIron.Game.CardContext { Selection = L(5), BuildOpen = true }).Has(AshAndIron.Game.FirstMatchCommandCard.Barracks), "a stale BUILD flag never shows the sub-card for combat units");
+    }
+
+    private static void VerifyCardScoutExploreOnly()
+    {
+        var s = CardArena();
+        foreach (var sel in new[] { new[] { 50 }, new[] { 50, 53 } })
+        {
+            var k = CardOf(s, Ctx(sel));
+            Equal("scout", k.State, "Scout card"); Equal("-,-,-,SELECT,EXPLORE,MOVE,STOP,-", k.SlotList(), "EXPLORE, MOVE, STOP and SELECT");
+            False(k.Has(AshAndIron.Game.FirstMatchCommandCard.Attack) || k.Has(AshAndIron.Game.FirstMatchCommandCard.Retreat) || k.Has(AshAndIron.Game.FirstMatchCommandCard.Gold), "no ATTACK, RETREAT or gather");
+        }
+        var t = CardArena(); string order = AshAndIron.Game.FirstMatchCommandCard.Execute(t, FirstMatchScout.ExploreOrder, AshAndIron.Game.FirstMatchCommandCard.Ids(t, L(2, 50, 53), AshAndIron.Game.FirstMatchCommandCard.TypeScouts), 0, 0, 0, out int n);
+        True(order == "" && n == 2 && FirstMatchSimulation.Find(t, 50).order == "Explore" && FirstMatchSimulation.Find(t, 2).order == "Idle", "EXPLORE goes to the Scouts of the selection only");
+    }
+
+    private static void VerifyCardMixedTab()
+    {
+        var s = CardArena(); s.units.Find(u => u.id == 1).hp = 1000; var sel = L(2, 3, 4, 5, 6);
+        var c = new AshAndIron.Game.CardContext { Selection = sel }; var k = CardOf(s, c);
+        True(k.State == "mixed" && k.Tab == "workers", "3 Peasants + 2 Footmen: the workers tab");
+        Equal("MOVE,STOP,ARMY>,SELECT,GOLD,WOOD,STONE,BUILD", k.SlotList(), "the tab slot reads ARMY> and REPAIR is absent in a mixed group");
+        Equal("ARMY\n> (2)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.TabArmy), "the tab names the type it switches to and its count");
+        True(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "the same damaged Hall shows REPAIR for workers alone");
+        c.Tab = AshAndIron.Game.FirstMatchCommandCard.TabType(k.Slots[2]); var a = CardOf(s, c);
+        True(a.State == "mixed" && a.Tab == "army", "flipping gives the combat tab");
+        Equal("RETREAT,-,WORKERS>,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP", a.SlotList(), "the combat card with the tab back to workers");
+        Equal("2,3,4,5,6", string.Join(",", c.Selection), "flipping never changes the selection");
+        Equal("army", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(2, 2, 2), "ties: Army first");
+        Equal("workers", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(2, 0, 2), "ties: Workers before Scouts");
+        Equal("scouts", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(1, 1, 3), "the larger count wins");
+        Equal("workers", AshAndIron.Game.FirstMatchCommandCard.NextTab("army", 1, 1, 1), "the tab flips Army, Workers, Scouts");
+        Equal("army", AshAndIron.Game.FirstMatchCommandCard.NextTab("scouts", 1, 1, 1), "and wraps");
+        Equal("2,3,4", string.Join(",", AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", sel, 2)), "GOLD passes the worker ids only");
+        var t = CardArena(); Equal("", AshAndIron.Game.FirstMatchPlacement.GatherGroup(t, AshAndIron.Game.FirstMatchSelection.OrderIds(t, "Gather", sel, 2), 0, out _), "the group Gather is accepted");
+        True(FirstMatchSimulation.Find(t, 5).order == "Idle" && FirstMatchSimulation.Find(t, 6).order == "Idle", "the Footmen keep their orders");
+        Equal("5,6", string.Join(",", AshAndIron.Game.FirstMatchCommandCard.Ids(t, sel, AshAndIron.Game.FirstMatchCommandCard.TypeArmy)), "ATTACK and ATTACK MOVE pass the combat ids only");
+        var three = CardOf(s, Ctx(2, 5, 50)); True(three.Tab == "army" && three.Slots[2] == AshAndIron.Game.FirstMatchCommandCard.TabWorkers, "three types: Army first, the tab offers Workers");
+    }
+
+    private static void VerifyCardBuildSubcard()
+    {
+        var s = CardArena(); var c = new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true }; var k = CardOf(s, c);
+        Equal("build", k.State, "BUILD opens the sub-card"); Equal("-,-,-,BACK,BARRACKS,FARM,RANGE,-", k.SlotList(), "BARRACKS, FARM, RANGE and BACK");
+        True(k.LowerCols == 3 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.BuildHint, "three wide kinds and the hint");
+        c.BuildOpen = false; Equal("worker", CardOf(s, c).State, "BACK returns to the worker card");
+        var src = RuntimeSource();
+        True(src.Contains("case FirstMatchCommandCard.Back:buildOpen=false;break;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab=\"\";}") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
+        True(AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(3, L(), -1, -1) && AshAndIron.Game.FirstMatchCommandCard.SelectionKey(-1, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1), "a selection change or deselect changes the key");
+        s.bank[1] = 89; s.bank[2] = 45;
+        False(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Barracks"), "89 wood cannot pay a Barracks: it is muted"); True(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Farm"), "the Farm is affordable");
+        Equal("Need 90 wood and 45 stone.", AshAndIron.Game.FirstMatchCommandCard.CostNotice("Barracks"), "the muted tap names the cost");
+        var body = Between(src, "void BuildKind(string kind)", "// AI-085 hooks");
+        True(body.IndexOf("return;}") < body.IndexOf("buildOpen=false;BeginPlacement(kind);") && !body.Substring(0, body.IndexOf("return;}")).Contains("buildOpen=false"), "an unaffordable kind rejects and keeps the sub-card open");
+        Equal("build", CardOf(s, new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true }).State, "the sub-card stays while the kind is muted");
+    }
+
+    private static void VerifyCardRepairOnlyWhenRelevant()
+    {
+        var s = CardArena();
+        False(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "no damaged building: no REPAIR");
+        var site = Producer(s, 40, 0, "Barracks", 12, 9, "Building"); site.hp = 200;
+        False(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "a foundation (order Building) gives no REPAIR");
+        site.order = "Ready";
+        Equal(2, CardOf(s, Ctx(2)).IndexOf(AshAndIron.Game.FirstMatchCommandCard.Repair), "a worker and a damaged completed Barracks: REPAIR in slot 2");
+        s.bank[1] = 0; False(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "no wood: no REPAIR");
+        s.bank[1] = 5; s.bank[2] = 0; False(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "no stone: no REPAIR");
+        s.bank[2] = 5; False(CardOf(s, Ctx(5)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "no worker: no REPAIR");
+        site.hp = FirstMatchSimulation.RepairMaxHp(site); s.units.Find(u => u.id == 1).hp = 1400;
+        True(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "a damaged Hall counts");
+    }
+
+    private static void VerifyCardTownHallTrains()
+    {
+        var s = CardArena(); s.bank[0] = 1000; var c = Ctx(1); var k = CardOf(s, c);
+        Equal("hall", k.State, "the Town Hall card"); Equal("-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,-", k.SlotList(), "TRAIN PEASANT, TRAIN SCOUT and CANCEL");
+        Equal(1, k.Producer, "the Hall is the producer");
+        TrainAccepted(s, 1, FirstMatchTroops.Peasant); TrainAccepted(s, 1, FirstMatchScout.Kind); k = CardOf(s, c);
+        Equal("CANCEL\n(2)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.Cancel), "CANCEL (n) reads Hall.queued");
+        Equal(FirstMatchScout.Hall(s, 0).queued, 2, "the queue holds both"); True(k.Hint.Contains("Queue 2"), "the hint shows the queue");
+        Equal("TRAIN\nPEASANT", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.TrainPeasant), "two-line TRAIN label");
+        int gold = s.bank[0]; Equal("", FirstMatchTroops.CancelNewest(s, 0, 1, out _), "CANCEL takes the newest"); Equal(FirstMatchScout.GoldCost, s.bank[0] - gold, "the Scout refunds 85");
+        gold = s.bank[0]; FirstMatchTroops.CancelNewest(s, 0, 1, out _); Equal(FirstMatchTroops.PeasantGold, s.bank[0] - gold, "the Peasant refunds 60");
+    }
+
+    private static void VerifyCardBarracksRangeTrains()
+    {
+        var s = CardArena(); s.bank[0] = 1000; Producer(s, 40, 0, "Barracks", 12, 9); Producer(s, 41, 0, FirstMatchTroops.Range, 12, 16);
+        var b = CardOf(s, new AshAndIron.Game.CardContext { Site = 40 });
+        Equal("barracks", b.State, "Barracks card"); Equal("-,-,-,-,TRAIN_FOOTMAN,TRAIN_PIKEMAN,CANCEL,-", b.SlotList(), "TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL");
+        var r = CardOf(s, new AshAndIron.Game.CardContext { Site = 41 });
+        Equal("range", r.State, "Range card"); Equal("-,-,-,-,TRAIN_ARCHER,-,CANCEL,-", r.SlotList(), "TRAIN ARCHER and CANCEL; CANCEL keeps the last slot");
+        Equal("Footman", AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainFootman), "button kinds");
+        Equal(FirstMatchTroops.Pikeman, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainPikeman), "button kinds");
+        TrainAccepted(s, 40, "Footman"); TrainAccepted(s, 40, FirstMatchTroops.Pikeman);
+        int gold = s.bank[0]; FirstMatchTroops.CancelNewest(s, 0, 40, out _); Equal(105, s.bank[0] - gold, "CANCEL refunds the Pikeman's 105");
+        gold = s.bank[0]; FirstMatchTroops.CancelNewest(s, 0, 40, out _); Equal(75, s.bank[0] - gold, "then the Footman's 75");
+        var src = RuntimeSource();
+        True(!src.Contains("CancelLastHumanRecruit") && !src.Contains("TrainHuman") && !src.Contains("FirstMatchRecruitment.") && !src.Contains("FootmanGoldCost"), "the legacy flat-75 cancel and the duplicated Footman cost are gone");
+    }
+
+    private static void VerifyCardFoundationResumeCancel()
+    {
+        var s = FoundationAt(40, out var site); var c = new AshAndIron.Game.CardContext { Site = site.id, Selection = L(2) };
+        var k = CardOf(s, c); Equal("foundation", k.State, "foundation card");
+        Equal("-,-,-,-,BUILDING,-,CANCEL,-", k.SlotList(), "a builder on it: BUILDING (not tappable) and CANCEL"); True(k.Hint.Contains("Worker #2 building"), "the hint names the builder");
+        Accept(s, 0, 2, "Move", 7, 13, 0); for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s, NoThink);
+        k = CardOf(s, c); Equal("-,-,-,-,RESUME,-,CANCEL,-", k.SlotList(), "no builder: RESUME and CANCEL"); True(k.Hint.Contains("No builder"), "the hint says so");
+        var free = AshAndIron.Game.FirstMatchCommandCard.FreeWorkers(s); Equal("2,3,4", string.Join(",", free), "with no worker selected RESUME offers every worker without a Build order");
+        var t = Clone(s);
+        Equal("", AshAndIron.Game.FirstMatchPlacement.Resume(s, free, site, out _), "RESUME sends the nearest worker"); True(FirstMatchSimulation.HasBuilder(s, site), "it has a builder");
+        var ts = t.buildings.Find(b => b.id == site.id); int wood = t.bank[1], stone = t.bank[2];
+        Equal("", FirstMatchSimulation.CancelFoundation(t, 0, ts.id, out _), "CANCEL"); Equal(64, t.bank[1] - wood, "CANCEL refunds 64 wood (AI-077)"); Equal(32, t.bank[2] - stone, "and 32 stone");
+        var src = RuntimeSource();
+        True(src.Contains("var ids=SelectedWorkers();if(ids.Length==0)ids=FirstMatchCommandCard.FreeWorkers(state);") && src.Contains("if(id==FirstMatchCommandCard.Building){GUI.Box(rects[i],label,systemButtonStyle);continue;}"), "RESUME falls back to free workers; BUILDING is a label, not a button");
+    }
+
+    private static void VerifyCardEnemyInfoOnly()
+    {
+        var s = CardArena(); FirstMatchSimulation.Add(s, 59, 1, "Grunt", 10, 13, 94); Refog(s);
+        var k = CardOf(s, new AshAndIron.Game.CardContext { Enemy = 59 });
+        Equal("enemy", k.State, "enemy card"); Equal("-,-,-,-,-,-,-,-", k.SlotList(), "no command slot and no SELECT"); Equal(AshAndIron.Game.FirstMatchCommandCard.EnemyHint, k.Hint, "hint only");
+        Equal("ENEMY  HP 94 / 94", AshAndIron.Game.FirstMatchCommandCard.PanelLine2(FirstMatchSimulation.Find(s, 59), 94), "the panel shows the enemy HP");
+        Equal("combat", CardOf(s, new AshAndIron.Game.CardContext { Enemy = 59, Selection = L(5) }).State, "an own selection wins over the enemy");
+        var src = RuntimeSource();
+        True(src.Contains("else if(selected>0){Issue(\"Attack\",nearest.x,nearest.y,nearest.id);}else SelectEnemy(nearest);}"), "with an own selection an enemy tap still attacks; without one it shows the enemy");
+        True(src.Contains("FirstMatchVisibility.At(state.humanVisibility,e.x,e.y)!=2") && src.Contains("if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;"), "only a visible enemy can be shown, and it clears when it leaves sight");
+    }
+
+    private static void VerifyCardTerminalNewOnly()
+    {
+        var s = CardArena(); s.outcome = "Defeat";
+        foreach (var c in new[] { Ctx(), Ctx(2), Ctx(5), new AshAndIron.Game.CardContext { Site = 40, Placing = true, Paused = true } })
+        { var k = CardOf(s, c); True(k.State == "terminal" && k.SlotList() == "-,-,-,-,NEW,-,-,-" && k.LowerCols == 1, "outcome: only NEW, full width"); }
+        var p = CardOf(CardArena(), new AshAndIron.Game.CardContext { Selection = L(5), Paused = true });
+        True(p.State == "paused" && p.SlotList() == "-,-,-,-,RESUME,-,-,-" && p.LowerCols == 1, "paused: only RESUME, full width");
+        var src = RuntimeSource();
+        True(src.Contains("if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();"), "the outcome and pause clear an armed command");
+    }
+
+    private static void VerifyCardArmedMoveAttack()
+    {
+        Equal("move", AshAndIron.Game.FirstMatchCommandCard.ArmOf(AshAndIron.Game.FirstMatchCommandCard.Move), "MOVE arms move");
+        Equal("advance", AshAndIron.Game.FirstMatchCommandCard.ArmOf(AshAndIron.Game.FirstMatchCommandCard.AttackMove), "ATTACK MOVE arms advance");
+        Equal("", AshAndIron.Game.FirstMatchCommandCard.ArmOf(AshAndIron.Game.FirstMatchCommandCard.Stop), "STOP never arms");
+        // MOVE then a tap next to a friendly unit: Move issued for the selected unit.
+        var s = CardArena(); var friend = FirstMatchSimulation.Find(s, 6);
+        var miss = AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(s, "move", L(5), friend.x + 1, friend.y, friend, out var order, out var ids, out var tx, out var ty, out var target);
+        True(miss == "" && order == "Move" && ids.Length == 1 && ids[0] == 5, "MOVE armed beside a friendly unit resolves to Move, not a selection");
+        Equal("", AshAndIron.Game.FirstMatchCommandCard.Execute(s, order, ids, tx, ty, target, out _), "the Move is accepted");
+        True(FirstMatchSimulation.Find(s, 5).order == "Move" && FirstMatchSimulation.Find(s, 5).targetX == friend.x + 1, "Footman 5 moves there");
+        // ATTACK then a ground tap: a miss that keeps the arm; then an enemy: Attack.
+        var a = CardArena(); FirstMatchSimulation.Add(a, 59, 1, "Grunt", 10, 13, 94); Refog(a); string before = JsonUtility.ToJson(a);
+        miss = AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(a, "attack", L(5, 6), 12, 12, null, out order, out ids, out tx, out ty, out target);
+        True(miss.Contains("stays armed") && order == "", "ATTACK on the ground is a miss and stays armed"); Equal(before, JsonUtility.ToJson(a), "a miss changes nothing");
+        miss = AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(a, "attack", L(5, 6), 12, 12, FirstMatchSimulation.Find(a, 6), out order, out _, out _, out _, out _);
+        True(miss.Length > 0, "ATTACK on a friendly unit is a miss");
+        miss = AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(a, "attack", L(2, 5, 6), 10, 13, FirstMatchSimulation.Find(a, 59), out order, out ids, out tx, out ty, out target);
+        True(miss == "" && order == "Attack" && target == 59 && string.Join(",", ids) == "5,6", "ATTACK on an enemy targets it with the combat units only");
+        Equal("", AshAndIron.Game.FirstMatchCommandCard.Execute(a, order, ids, tx, ty, target, out int n), "Attack accepted"); Equal(2, n, "both Footmen attack");
+        // ATTACK MOVE single and group.
+        foreach (var sel in new[] { L(5), L(5, 6, 51) })
+        {
+            var v = CardArena();
+            miss = AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(v, "advance", sel, 14, 12, null, out order, out ids, out tx, out ty, out target);
+            Equal("", AshAndIron.Game.FirstMatchCommandCard.Execute(v, order, ids, tx, ty, target, out _), "ATTACK MOVE accepted for " + sel.Count);
+            foreach (var id in sel) Equal("Advance", FirstMatchSimulation.Find(v, id).order, "unit " + id + " attack-moves");
+        }
+        // A blocked Move rejects in Simulation; the Runtime keeps the arm because Order returns false.
+        var b = CardArena(); AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(b, "move", L(5), 9, 18, null, out order, out ids, out tx, out ty, out target);
+        True(AshAndIron.Game.FirstMatchCommandCard.Execute(b, order, ids, tx, ty, target, out _).Length > 0, "MOVE onto rock is rejected by Simulation");
+        // REPAIR armed: a damaged own building.
+        var r = CardArena(); var bk = Producer(r, 40, 0, "Barracks", 12, 9); bk.hp = 300;
+        miss = AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(r, "repair", L(2, 3), 12, 9, null, out order, out ids, out tx, out ty, out target);
+        True(miss == "" && order == "Repair" && target == 40, "REPAIR armed on the Barracks"); Equal("", AshAndIron.Game.FirstMatchCommandCard.Execute(r, order, ids, tx, ty, target, out _), "the repair is accepted");
+        True(r.units.Exists(u => u.order == "Repair" && u.work == 40), "a worker repairs it");
+        True(AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(r, "repair", L(2), 20, 20, null, out _, out _, out _, out _, out _).Contains("stays armed"), "REPAIR on open ground is a miss");
+        // Clearing rules in the Runtime.
+        var src = RuntimeSource();
+        True(src.Contains("if(armed.Length>0){ArmedTap(x,y,nearest);return;}") && src.IndexOf("if(armed.Length>0){ArmedTap(") < src.IndexOf("if(!append&&TrySelectSite(") && src.IndexOf("if(placing.Active){PlacementTap(x,y);return;}") < src.IndexOf("if(armed.Length>0){ArmedTap("), "placement, then the armed command, then site selection and the default tap rules");
+        True(src.Contains("if(Order(order,ids,tx,ty,target))Disarm();") && src.Contains("if(miss.Length>0){Reject(miss,x,y,true);toast.Show(miss,Time.unscaledTime);return;}"), "a valid order disarms; a miss keeps the arm");
+        True(src.Contains("if(armed==arm){Disarm();notice=\"Command canceled.\";return;}") && src.Contains("case FirstMatchCommandCard.Stop:Disarm();Issue(\"Stop\",0,0,0);break;"), "the same button and STOP clear the arm");
+        True(src.Contains("if(sk!=selKey){selKey=sk;Disarm();") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();") && src.Contains("paused=!paused;accumulator=0;Disarm();"), "a selection change, DESELECT and pause clear the arm");
+        True(src.Contains("if(armed.Length>0){Disarm();notice=\"Command canceled.\";return;}") && src.Contains("if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove);") && src.Contains("if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);"), "Escape disarms first; A and S are the desktop shortcuts");
+    }
+
+    private static void VerifyCardOrdersMatchSimulation()
+    {
+        // Each card route produces the JSON of the direct Simulation call named in brief section 7.
+        void Same(string label, Action<AshAndIron.Game.MatchState> card, Action<AshAndIron.Game.MatchState> direct)
+        { var a = CardArena(); var b = CardArena(); a.bank[0] = b.bank[0] = 1000; Producer(a, 40, 0, "Barracks", 12, 9); Producer(b, 40, 0, "Barracks", 12, 9); Producer(a, 41, 0, FirstMatchTroops.Range, 12, 16); Producer(b, 41, 0, FirstMatchTroops.Range, 12, 16); card(a); direct(b); Equal(JsonUtility.ToJson(b), JsonUtility.ToJson(a), label + " matches the Simulation call"); }
+        Same("MOVE single", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Move", new[] { 5 }, 14, 12, 0, out _), b => FirstMatchSimulation.Issue(b, 0, 5, "Move", 14, 12, 0));
+        Same("MOVE group", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Move", new[] { 5, 6 }, 14, 12, 0, out _), b => FirstMatchSimulation.IssueGroup(b, 0, new[] { 5, 6 }, "Move", 14, 12, out _));
+        Same("ATTACK MOVE single", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Advance", new[] { 5 }, 14, 12, 0, out _), b => FirstMatchSimulation.Issue(b, 0, 5, "Advance", 14, 12, 0));
+        Same("ATTACK MOVE group", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Advance", new[] { 5, 6, 51 }, 14, 12, 0, out _), b => FirstMatchSimulation.IssueGroup(b, 0, new[] { 5, 6, 51 }, "Advance", 14, 12, out _));
+        Same("EXPLORE single", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Explore", new[] { 50 }, 0, 0, 0, out _), b => FirstMatchSimulation.Issue(b, 0, 50, "Explore", 0, 0, 0));
+        Same("EXPLORE group", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Explore", new[] { 50, 53 }, 0, 0, 0, out _), b => FirstMatchSimulation.IssueGroup(b, 0, new[] { 50, 53 }, "Explore", 0, 0, out _));
+        Same("STOP", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Stop", new[] { 5, 6 }, 0, 0, 0, out _), b => { FirstMatchSimulation.Issue(b, 0, 5, "Stop", 0, 0, 0); FirstMatchSimulation.Issue(b, 0, 6, "Stop", 0, 0, 0); });
+        Same("RETREAT", a => AshAndIron.Game.FirstMatchCommandCard.Execute(a, "Retreat", new[] { 5, 6 }, 0, 0, 0, out _), b => FirstMatchSimulation.IssueGroup(b, 0, new[] { 5, 6 }, "Retreat", 0, 0, out _));
+        Same("GOLD group", a => AshAndIron.Game.FirstMatchPlacement.GatherGroup(a, new[] { 2, 3, 4 }, 0, out _), b => FirstMatchSimulation.IssueGroup(b, 0, new[] { 2, 3, 4 }, "Gather", 0, 0, out _));
+        Same("TRAIN PEASANT", a => FirstMatchTroops.Train(a, 0, 1, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainPeasant), out _), b => FirstMatchTroops.Train(b, 0, 1, FirstMatchTroops.Peasant, out _));
+        Same("TRAIN SCOUT", a => FirstMatchTroops.Train(a, 0, 1, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainScout), out _), b => FirstMatchScout.Train(b, 0));
+        Same("TRAIN PIKEMAN", a => FirstMatchTroops.Train(a, 0, 40, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainPikeman), out _), b => FirstMatchTroops.Train(b, 0, 40, FirstMatchTroops.Pikeman, out _));
+        Same("TRAIN ARCHER", a => FirstMatchTroops.Train(a, 0, 41, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainArcher), out _), b => FirstMatchTroops.Train(b, 0, 41, FirstMatchTroops.Archer, out _));
+        Same("CANCEL Hall", a => { FirstMatchTroops.Train(a, 0, 1, FirstMatchScout.Kind, out _); FirstMatchTroops.CancelNewest(a, 0, 1, out _); }, b => { FirstMatchScout.Train(b, 0); FirstMatchScout.CancelNewest(b, 0); });
+        var src = RuntimeSource();
+        True(src.Contains("case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;") && src.Contains("var text=FirstMatchCommandCard.Execute(state,order,ids,x,y,target,out int accepted);"), "EXPLORE and the armed orders go through Execute");
+        True(src.Contains("case FirstMatchCommandCard.Gold:Issue(\"Gather\",0,1,0);break;") && src.Contains("case FirstMatchCommandCard.Stone:Issue(\"Gather\",2,1,0);break;"), "GOLD and STONE keep the AI-077 Gather route");
+    }
+
+    private static void VerifyCardBottomShare()
+    {
+        var states = CardStates();
+        foreach (var v in CardViews)
+        {
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + (v.b > 0 ? " inset" : "") + " ";
+            float layout = AshAndIron.Game.FirstMatchHud.BottomContent(h.ControlH) * h.Scale, withInset = h.BottomPixels;
+            if (v.b == 0) True(layout / v.h <= .30f, tag + "bottom block <= 30% (" + (layout / v.h).ToString("0.000") + ")");
+            else True(withInset / v.h <= .36f, tag + "bottom block with the inset <= 36% (" + (withInset / v.h).ToString("0.000") + ")");
+            Debug.Log("AI087_BOTTOM view=" + v.w + "x" + v.h + " inset_b=" + v.b + " bottom_px=" + Mathf.RoundToInt(withInset) + " layout_px=" + Mathf.RoundToInt(layout) + " share=" + (withInset / v.h).ToString("0.000"));
+            foreach (var st in states)
+            {
+                var k = CardOf(st.s, st.c);
+                foreach (var r in AshAndIron.Game.FirstMatchCommandCard.Rects(h, k)) if (r.width > 0) True(r.yMin >= h.Bottom.y && r.yMax <= h.Bottom.yMax - h.InsetB, tag + st.tag + " slot inside the constant bottom block");
+            }
+        }
+        var w = ViewHud(CardViews[0]); True(Mathf.Abs(w.Bottom.height - 186f) < .01f, "186 layout units at 420x740 (" + w.Bottom.height + ")");
+    }
+
+    private static void VerifyCardTargetsNoClip()
+    {
+        var states = CardStates();
+        foreach (var v in CardViews)
+        {
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + (v.b > 0 ? " inset" : "") + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            float safeL = h.InsetL, safeR = h.Width - h.InsetR, safeT = h.InsetT, safeB = h.Height - h.InsetB;
+            void Target(Rect r, string what)
+            {
+                True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + what + " is 48 dp (" + r.width * h.Scale + "x" + r.height * h.Scale + ")");
+                True(r.xMin >= safeL - .01f && r.xMax <= safeR + .01f && r.yMin >= safeT - .01f && r.yMax <= safeB + .01f, tag + what + " inside the safe area");
+            }
+            Target(h.Idle, "IDLE"); Target(h.Deselect, "X"); Target(h.Menu, "MENU"); Target(h.Minimap, "minimap");
+            foreach (var r in h.Sheet) Target(r, "sheet button");
+            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[2], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
+            True(h.Idle.xMax + 4 <= h.Selection.x + .01f && h.Selection.xMax + 4 <= h.Minimap.x + .01f, tag + "strip controls keep 4 units apart");
+            foreach (var st in states)
+            {
+                var k = CardOf(st.s, st.c); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, k);
+                for (int i = 0; i < 8; i++)
+                {
+                    if (k.Slots[i].Length == 0) continue;
+                    var r = rects[i]; Target(r, st.tag + " slot " + i);
+                    string label = AshAndIron.Game.FirstMatchCommandCard.Label(st.s, st.c, k, k.Slots[i]).Replace("(4)", "(99)").Replace("(3)", "(99)").Replace("(2)", "(99)").Replace("(0)", "(99)").Replace("(1)", "(99)");
+                    True(LabelFits(label, r, font), tag + st.tag + " label '" + label.Replace("\n", "/") + "' fits (" + TextW(label.Split('\n')[0], font) + " in " + r.width + ")");
+                    for (int j = 0; j < i; j++)
+                        if (k.Slots[j].Length > 0 && rects[j].Overlaps(rects[i])) True(false, tag + st.tag + " slots " + j + " and " + i + " overlap");
+                    if (i % 4 > 0 && k.Slots[i - 1].Length > 0 && Mathf.Abs(rects[i - 1].y - r.y) < .01f) True(r.x - rects[i - 1].xMax >= 3.99f, tag + st.tag + " 4 units between slots");
+                }
+                if (k.HintSlots > 0)
+                {
+                    var hr = AshAndIron.Game.FirstMatchCommandCard.HintRect(h, k); int lines = Mathf.CeilToInt((TextW(k.Hint, font) + 8f) / (hr.width - 4f));
+                    True(lines * font * 1.15f <= hr.height + .01f, tag + st.tag + " hint fits in " + lines + " line(s)");
+                }
+            }
+            foreach (var label in new[] { "TRAIN\nFOOTMAN", "TRAIN\nPIKEMAN", "TRAIN\nPEASANT", "ATTACK\nMOVE", "SELECT\nON", "WORKER\n> (99)", "BARRACKS" })
+                True(label == "BARRACKS" || label.StartsWith("TRAIN") ? LabelFits(label, h.Card3[0], font) : LabelFits(label, h.Card4[0], font), tag + "named label " + label.Replace("\n", "/") + " fits");
+        }
+    }
+
+    private static void VerifyCardPanelFits()
+    {
+        var s = CardArena(); FirstMatchSimulation.Add(s, 99, 0, FirstMatchTroops.Pikeman, 11, 11, 120);
+        foreach (var v in CardViews)
+        {
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var pk = FirstMatchSimulation.Find(s, 99);
+            True(LabelFits(AshAndIron.Game.FirstMatchCommandCard.PanelLine1(pk), h.SelLine1, font) && LabelFits(AshAndIron.Game.FirstMatchCommandCard.PanelLine2(pk, 120), h.SelLine2, font), tag + "PIKEMAN #99 / HP 120 / 120 fits");
+            Equal("PIKEMAN #99", AshAndIron.Game.FirstMatchCommandCard.PanelLine1(pk), "line 1"); Equal("HP 120 / 120", AshAndIron.Game.FirstMatchCommandCard.PanelLine2(pk, 120), "line 2");
+            foreach (var id in new[] { 2, 5, 50, 52 }) { var u = FirstMatchSimulation.Find(s, id); True(LabelFits(AshAndIron.Game.FirstMatchCommandCard.PanelLine1(u), h.SelLine1, font), tag + u.kind + " line 1 fits"); }
+            True(LabelFits("4 Footmen", h.SelWide1, font) && LabelFits("2 Peasants", h.SelWide2, font), tag + "group lines fit");
+            True(LabelFits("NO UNIT SELECTED\nTap a friendly actor", h.SelEmpty, font), tag + "the empty panel fits");
+            True(h.SelLine1.xMax <= h.Deselect.x && h.SelWide1.xMax <= h.Deselect.x && h.SelBar.xMax <= h.Deselect.x, tag + "the X does not overlap the text");
+            True(h.SelLine2.yMax <= h.SelBar.y + .01f && h.SelBar.yMax <= h.Selection.yMax, tag + "lines stack above the HP bar inside the panel");
+            True(h.Selection.x >= h.Idle.xMax && h.Selection.xMax <= h.Minimap.x, tag + "no overlap with IDLE or the minimap");
+        }
+        var w = FirstMatchSimulation.Find(s, 2); w.cargo = 5; var f = FirstMatchSimulation.Find(s, 5); f.cargo = 7;
+        True(AshAndIron.Game.FirstMatchCommandCard.PanelLine2(w, 55).Contains("CARRY 5") && !AshAndIron.Game.FirstMatchCommandCard.PanelLine2(f, 96).Contains("CARRY"), "CARRY shows for workers only (F-076-01)");
+        Equal(120, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 51)), "Pikeman max HP from FirstMatchTroops"); Equal(66, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 52)), "Archer max HP");
+        Equal(48, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 50)), "Scout max HP"); Equal(FirstMatchTroops.RangeHp, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = FirstMatchTroops.Range }), "Range max HP");
+        Equal(55, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = "Peon" }), "Peon max HP"); Equal(1500, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 1)), "Hall max HP");
+    }
+
+    private static void VerifyCardMenuSheet()
+    {
+        Equal("PAUSE,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false, false)), "MENU opens PAUSE, SAVE and NEW");
+        Equal("RESUME,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false, true)), "paused: RESUME");
+        Equal("NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(true, false)), "after the outcome only NEW");
+        float until = -1f;
+        False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 10f, ref until), "a first NEW tap alone does not start a match");
+        Equal("NEW?", AshAndIron.Game.FirstMatchCommandCard.NewLabel(10.5f, until), "it reads NEW?");
+        True(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 12.9f, ref until), "a second tap within 3 s starts it");
+        until = -1f; AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 10f, ref until);
+        False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 13.1f, ref until), "after 3 s the confirmation expired and the tap re-arms it");
+        until = -1f; True(AshAndIron.Game.FirstMatchCommandCard.NewTap(true, 10f, ref until), "after the outcome one tap starts a match");
+        var src = RuntimeSource();
+        True(src.Contains("if(FirstMatchCommandCard.NewTap(state.outcome.Length>0,Time.unscaledTime,ref newUntil))RequestNewMatch();") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 3, "NEW reaches NewMatch only through RequestNewMatch (the AI-092 hook) and the Start path");
+        True(src.Contains("||(menuOpen&&Hud().ToPixels(Hud().SheetRect).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
+        foreach (var v in CardViews) { var h = ViewHud(v); True(h.SheetRect.yMin >= h.Top.yMax && h.SheetRect.yMax <= h.Bottom.y, v.w + "x" + v.h + " the sheet sits between the bars"); }
+    }
+
+    private static void VerifyCardHudBoundaryConstant()
+    {
+        var states = CardStates();
+        foreach (var v in CardViews)
+        {
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + " ";
+            float boundary = h.BottomPixels;
+            True(h.IsHud(boundary - .5f, v.h) && !h.IsHud(boundary + .5f, v.h), tag + "IsHud flips at BottomPixels");
+            foreach (var st in states)
+            {
+                var k = CardOf(st.s, st.c); float top = float.MaxValue;
+                foreach (var r in AshAndIron.Game.FirstMatchCommandCard.Rects(h, k)) if (r.width > 0) top = Mathf.Min(top, (h.Height - r.yMin) * h.Scale);
+                if (top < float.MaxValue) True(top <= boundary + .01f, tag + st.tag + " every slot lies below the boundary, so a card tap never reaches the land");
+            }
+            Equal(AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)).BottomPixels, boundary, tag + "the boundary has no selection input");
+        }
+        var src = RuntimeSource();
+        True(src.Contains("bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)") && !src.Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only");
+    }
+
+    // R-1 (AI-081 review): no Runtime file writes a producer queue; every TRAIN and CANCEL goes through FirstMatchTroops.
+    private static void VerifyRuntimeNeverWritesQueued()
+    {
+        foreach (var path in Directory.GetFiles("Assets/AshAndIron/Runtime", "*.cs"))
+        {
+            var text = File.ReadAllText(path);
+            False(System.Text.RegularExpressions.Regex.IsMatch(text, @"\.queued\s*(\+\+|--|[-+*/]?=(?!=))|(\+\+|--)\s*[\w\.]*\.queued|ref\s+[\w\.]*\.queued"), Path.GetFileName(path) + " never writes queued");
+        }
+        True(System.Text.RegularExpressions.Regex.IsMatch("b.queued++;", @"\.queued\s*(\+\+|--|[-+*/]?=(?!=))") && System.Text.RegularExpressions.Regex.IsMatch("ref b.queued", @"ref\s+[\w\.]*\.queued") && !System.Text.RegularExpressions.Regex.IsMatch("p.queued==0", @"\.queued\s*(\+\+|--|[-+*/]?=(?!=))"), "the source check catches writes and ignores reads");
     }
 
     // ---- AI-093 step 0 ----

@@ -3,36 +3,41 @@ using UnityEngine;
 namespace AshAndIron.Game
 {
     // AI-033: pure HUD geometry in layout units (screen pixels / scale). Presentation only, never serialized.
+    // AI-087: the bottom block is a fixed strip (IDLE, selection panel with its X, minimap) over a constant 2 x 4 command card.
+    // Its height never depends on the selection, so IsHud and the camera keep one boundary for the whole match.
     public struct HudLayout
     {
-        public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH;
-        public Rect Top, Bottom, Title, Notice, Selection, SelLine1, SelLine2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast;
+        public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
+        public Rect Top, Bottom, Menu, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
         public Rect[] Resources;
-        public Rect[][] Rows;
+        // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
+        public Rect[] Card4, Card3, Sheet;
         public float TopPixels => Top.height * Scale;
         public float BottomPixels => Bottom.height * Scale;
         // Screen pixels, origin bottom-left (Unity input space).
         public bool IsHud(float pixelY, float screenHeight) => pixelY < BottomPixels || pixelY > screenHeight - TopPixels;
+        public Rect ToPixels(Rect r) => new Rect(r.x * Scale, (Height - r.yMax) * Scale, r.width * Scale, r.height * Scale);
     }
 
     public static class FirstMatchHud
     {
-        public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f;
+        public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 62f, BottomMargin = 12f,
+            IdleW = 76f, MinimapW = 96f, SheetW = 168f, PortraitSize = 48f;
+        public const int CardRows = 2, CardCols = 4, SheetItems = 3;
         public const string EndedNotice = "Match ended. Tap NEW to start another match.";
         // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.
         public static int FontUnits(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
         public const string MissNotice = "Outside the map. Tap the land.";
         public const float ToastSeconds = 1.2f;
-        static readonly float[][] RowWeights = { new[] { 1f, 1f, 1f, 1f, 1.2f, 1f }, new[] { 1f, 1f, 1f }, new[] { 1.7f, 1.4f, 1f }, new[] { 1.4f, 1f, 1.9f, 1.4f }, new[] { 1.2f, 1f, 1f } };
-        // Row indexes: 0 orders, 1 select (IDLE, SELECT, DESELECT), 2 group (SELECT ARMY, WORKERS, RETREAT), 3 build, 4 system (muted).
-        public const int OrdersRow = 0, SelectRow = 1, GroupRow = 2, BuildRow = 3, SystemRow = 4, RowCount = 5;
 
-        // A finished match shows its outcome and NEW only; a saved running match offers Resume.
+        // MENU sheet items. A finished match shows NEW only; a running match offers PAUSE or RESUME, SAVE and NEW.
         public static string[] SystemButtons(bool terminal, bool paused) => terminal ? new[] { "NEW" } : new[] { paused ? "RESUME" : "PAUSE", "SAVE", "NEW" };
         public static string LoadedNotice(string outcome) => outcome.Length > 0 ? outcome + ". Headquarters destroyed. Tap NEW to start another match." : "Saved match ready. Tap Resume.";
-        // AI-075: one wide control over row slots a..b (placement CONFIRM and CANCEL reuse the build row).
+        // One wide control over row slots a..b.
         public static Rect Span(Rect[] row, int a, int b) => new Rect(row[a].x, row[a].y, row[b].xMax - row[a].x, row[a].height);
-        public static Rect SystemRowRect(Rect[] row, int count) => count >= row.Length ? row[0] : new Rect(row[0].x, row[0].y, row[row.Length - 1].xMax - row[0].x, row[0].height);
+
+        // Bottom block height in layout units without the inset: margin, strip, gap, two card rows with their gap, bottom margin.
+        public static float BottomContent(float controlH) => Margin + Mathf.Max(StripMin, controlH) + Gap + CardRows * controlH + (CardRows - 1) * Gap + BottomMargin;
 
         public static HudLayout Compute(float screenW, float screenH, Rect safePx)
         {
@@ -41,34 +46,51 @@ namespace AshAndIron.Game
             l.Scale = scale; l.Width = screenW / scale; l.Height = screenH / scale;
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
-            l.ControlH = FirstMatchGesture.ControlHeight(scale);
-            float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
+            l.ControlH = FirstMatchGesture.ControlHeight(scale); l.StripH = Mathf.Max(StripMin, l.ControlH);
+            float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left, font = FontUnits(scale);
             l.Top = new Rect(0, 0, l.Width, TopBarH + l.InsetT);
             float ty = l.InsetT;
-            l.Title = new Rect(left + 12, ty + 8, 112, 26);
+            l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
             l.Resources = new Rect[4];
             float rx = right - Margin - 4 * 72 + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * 72, ty + 6, 70, 34);
-            l.Notice = new Rect(left + 12, ty + 42, inner - 24, 56);
-            float contentH = 76 + RowCount * l.ControlH + (RowCount - 1) * Gap + Margin + Margin;
+            float nx = l.Menu.xMax + Margin;
+            l.Notice = new Rect(nx, ty + 42, right - 12 - nx, 56);
+
+            float contentH = BottomContent(l.ControlH);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
-            float py = l.Bottom.y;
-            l.Minimap = new Rect(right - 104, py + 8, 96, 62);
+            float sy = l.Bottom.y + Margin;
+            l.Idle = new Rect(left + Margin, sy, IdleW, l.StripH);
+            l.Minimap = new Rect(right - Margin - MinimapW, sy, MinimapW, l.StripH);
             l.MinimapLabel = new Rect(l.Minimap.x, l.Minimap.y + 1, l.Minimap.width, 18);
-            l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.Minimap.height - 24);
-            l.Selection = new Rect(left + 8, py + 8, l.Minimap.x - 8 - (left + 8), 62);
-            float tx = l.Selection.x + 65, tw = l.Selection.width - 70;
-            l.SelLine1 = new Rect(tx, l.Selection.y + 4, tw, 20);
-            l.SelLine2 = new Rect(tx, l.Selection.y + 22, tw, 20);
-            l.SelBar = new Rect(tx, l.Selection.y + 47, Mathf.Max(20, l.Selection.width - 73), 8);
-            l.Rows = new Rect[RowCount][];
-            for (int r = 0; r < RowCount; r++)
-            {
-                var w = RowWeights[r]; float sum = 0; foreach (var v in w) sum += v;
-                float unit = (inner - 16 - Gap * (w.Length - 1)) / sum, x = left + 8, y = py + 76 + r * (l.ControlH + Gap);
-                l.Rows[r] = new Rect[w.Length];
-                for (int i = 0; i < w.Length; i++) { l.Rows[r][i] = new Rect(x, y, unit * w[i], l.ControlH); x += unit * w[i] + Gap; }
-            }
+            l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.StripH - 24);
+            l.Selection = Rect.MinMaxRect(l.Idle.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
+            l.Deselect = new Rect(l.Selection.xMax - l.ControlH, sy + (l.StripH - l.ControlH) * .5f, l.ControlH, l.ControlH);
+            l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
+            // The portrait is drawn only where the text beside it still fits "PIKEMAN #99" (about 6.6 em) at the policy font.
+            float textL = l.Selection.x + 6, textR = l.Deselect.x - 4, lineH = Mathf.Max(20f, Mathf.Ceil(font * 1.25f));
+            bool portrait = textR - textL - PortraitSize - 6 >= 7.6f * font;
+            l.Portrait = portrait ? new Rect(textL, sy + (l.StripH - PortraitSize) * .5f, PortraitSize, PortraitSize) : new Rect(textL, sy, 0, 0);
+            float tx = portrait ? l.Portrait.xMax + 6 : textL;
+            l.SelLine1 = new Rect(tx, sy + 3, textR - tx, lineH);
+            l.SelLine2 = new Rect(tx, sy + 3 + lineH, textR - tx, lineH);
+            l.SelBar = new Rect(tx, sy + l.StripH - 10, Mathf.Max(20, textR - tx), 6);
+            // A group drops the portrait and uses the full text width.
+            l.SelWide1 = new Rect(textL, l.SelLine1.y, textR - textL, lineH); l.SelWide2 = new Rect(textL, l.SelLine2.y, textR - textL, lineH);
+
+            float uy = sy + l.StripH + Gap, ly = uy + l.ControlH + Gap, cx = left + Margin, cw = inner - 2 * Margin;
+            float w4 = (cw - (CardCols - 1) * Gap) / CardCols, w3 = (cw - 2 * Gap) / 3;
+            l.Card4 = new Rect[CardRows * CardCols];
+            for (int i = 0; i < CardCols; i++) { l.Card4[i] = new Rect(cx + i * (w4 + Gap), uy, w4, l.ControlH); l.Card4[CardCols + i] = new Rect(cx + i * (w4 + Gap), ly, w4, l.ControlH); }
+            l.Card3 = new Rect[3];
+            for (int i = 0; i < 3; i++) l.Card3[i] = new Rect(cx + i * (w3 + Gap), ly, w3, l.ControlH);
+            l.UpperRow = new Rect(cx, uy, cw, l.ControlH); l.LowerRow = new Rect(cx, ly, cw, l.ControlH);
+
+            float shy = l.Top.yMax + Gap;
+            l.Sheet = new Rect[SheetItems];
+            for (int i = 0; i < SheetItems; i++) l.Sheet[i] = new Rect(left + Margin + 6, shy + 6 + i * (l.ControlH + Gap), SheetW - 12, l.ControlH);
+            l.SheetRect = new Rect(left + Margin, shy, SheetW, 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
+
             float tw2 = Mathf.Min(inner - 32, 320);
             l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - 44, tw2, 34);
             return l;

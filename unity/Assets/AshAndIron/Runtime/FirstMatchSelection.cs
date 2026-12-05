@@ -92,17 +92,20 @@ namespace AshAndIron.Game
         }
 
         // "3 Footmen · 2 Peasants": combat first, then workers.
-        public static string Counts(MatchState s, IEnumerable<int> ids)
+        public static string Counts(MatchState s, IEnumerable<int> ids) => Counts(s, ids, null);
+
+        // AI-087: the panel splits a group into combat kinds (line 1) and the rest (line 2) with a filter.
+        public static string Counts(MatchState s, IEnumerable<int> ids, Func<MatchUnit, bool> keep)
         {
             var kinds = new Dictionary<string, int>();
-            foreach (var id in ids) { var u = FirstMatchSimulation.Find(s, id); if (u != null) kinds[u.kind] = (kinds.TryGetValue(u.kind, out var n) ? n : 0) + 1; }
+            foreach (var id in ids) { var u = FirstMatchSimulation.Find(s, id); if (u != null && (keep == null || keep(u))) kinds[u.kind] = (kinds.TryGetValue(u.kind, out var n) ? n : 0) + 1; }
             var text = new StringBuilder();
-            foreach (var kind in new[] { "Footman", "Grunt", "Peasant", "Peon" })
+            foreach (var kind in new[] { "Footman", FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, "Grunt", "Peasant", "Peon", FirstMatchScout.Kind })
                 if (kinds.TryGetValue(kind, out var n)) { if (text.Length > 0) text.Append(" · "); text.Append(n).Append(' ').Append(n == 1 ? kind : Plural(kind)); }
             return text.ToString();
         }
 
-        static string Plural(string kind) => kind == "Footman" ? "Footmen" : kind + "s";
+        static string Plural(string kind) => kind == "Footman" ? "Footmen" : kind == FirstMatchTroops.Pikeman ? "Pikemen" : kind + "s";
 
         public static string BoxNotice(int count, string counts) => counts + " selected" + (count > 1 ? ". Tap the ground to move." : ".");
     }

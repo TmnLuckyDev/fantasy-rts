@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-087: what the Runtime knows about the selection when it asks for the card. Presentation-only, never serialized.
+    public sealed class CardContext
+    {
+        public List<int> Selection = new List<int>();
+        public int Site = -1, Enemy = -1;
+        public bool Paused, Placing, BuildOpen, SelectMode;
+        public string Tab = "";
+    }
+
+    // One card: a state name for the log, the mixed-group tab, 8 slot ids (upper 0-3, lower 4-7; "" = not drawn), the lower row
+    // grid (4 slots, 3 wide slots or 1 full-width slot) and an optional hint over the first HintSlots upper slots.
+    public sealed class CommandCard
+    {
+        public string State = "empty", Tab = "n", Hint = "";
+        public readonly string[] Slots = { "", "", "", "", "", "", "", "" };
+        public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts;
+        public bool Has(string id) => Array.IndexOf(Slots, id) >= 0;
+        public int IndexOf(string id) => Array.IndexOf(Slots, id);
+        public string SlotList() { var parts = new string[Slots.Length]; for (int i = 0; i < Slots.Length; i++) parts[i] = Slots[i].Length > 0 ? Slots[i].Replace(' ', '_') : "-"; return string.Join(",", parts); }
+    }
+
+    // AI-087 contextual command card (docs/team/ai-087-contextual-command-card.md). Pure: which commands the bottom card shows
+    // for a selection, their labels and rects, the armed one-shot command and the button-to-Simulation dispatch. Every rule
+    // decision stays in Simulation; this only routes. Nothing here is serialized.
+    //
+    // Armed-command contract: MOVE, ATTACK, ATTACK MOVE and REPAIR arm a one-shot command (FirstMatchRuntime.armed:
+    // "move" | "attack" | "advance" | "repair" | ""). The next clean world tap (FirstMatchGesture: no pan, pinch, cancel or
+    // HUD start) is resolved by ArmedOrder and sent through Execute. An accepted order clears it; a miss or a Simulation
+    // rejection keeps it (one wrong tap costs no re-arm). It also clears on the same button, STOP, RETREAT, EXPLORE, BUILD,
+    // a tab flip, DESELECT, Escape, any selection change (SelectionKey), pause and the outcome. Placement owns the tap
+    // before an armed command; an armed command owns it before site selection, SELECT-mode toggles and the default
+    // tap rules, so MOVE beside a friendly unit moves instead of selecting.
+    public static class FirstMatchCommandCard
+    {
+        public const int Rows = 2, Cols = 4, SlotCount = 8;
+        public const string Gold = "GOLD", Wood = "WOOD", Stone = "STONE", Build = "BUILD", Move = "MOVE", Stop = "STOP", Repair = "REPAIR",
+            Select = "SELECT", Attack = "ATTACK", AttackMove = "ATTACK MOVE", Retreat = "RETREAT", Explore = "EXPLORE",
+            TrainPeasant = "TRAIN PEASANT", TrainScout = "TRAIN SCOUT", TrainFootman = "TRAIN FOOTMAN", TrainPikeman = "TRAIN PIKEMAN",
+            TrainArcher = "TRAIN ARCHER", Cancel = "CANCEL", Resume = "RESUME", Building = "BUILDING", Barracks = "BARRACKS", Farm = "FARM",
+            Range = "RANGE", Back = "BACK", Army = "SELECT ARMY", Workers = "WORKERS", TabArmy = "ARMY>", TabWorkers = "WORKERS>",
+            TabScouts = "SCOUTS>", Confirm = "CONFIRM", New = "NEW";
+        public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
+        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair";
+        public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
+            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM.",
+            PausedHint = "Paused. Tap RESUME to continue.";
+        public const float NewConfirmSeconds = 3f;
+        // Default tab on a tie: Army, then Workers, then Scouts. The tab button flips through the present types in this order.
+        public static readonly string[] TypeOrder = { TypeArmy, TypeWorkers, TypeScouts };
+
+        public static string TypeOf(MatchUnit u) => FirstMatchSimulation.IsWorker(u) ? TypeWorkers : FirstMatchSimulation.IsCombat(u) ? TypeArmy : FirstMatchScout.IsScout(u) ? TypeScouts : "";
+
+        // Living own units of one type in the selection, sorted. The type filter is how a mixed group sends GOLD to its workers
+        // only, ATTACK and ATTACK MOVE to its combat units only and EXPLORE to its Scouts only.
+        public static int[] Ids(MatchState s, IEnumerable<int> selection, string type)
+        {
+            var ids = new List<int>();
+            foreach (var id in selection) { var u = FirstMatchSimulation.Find(s, id); if (u != null && u.team == 0 && u.hp > 0 && (type == "" ? TypeOf(u) != "" : TypeOf(u) == type) && !ids.Contains(id)) ids.Add(id); }
+            ids.Sort();
+            return ids.ToArray();
+        }
+
+        public static string DefaultTab(int workers, int combat, int scouts)
+        {
+            int best = -1; string tab = "";
+            foreach (var t in TypeOrder) { int n = CountOf(t, workers, combat, scouts); if (n > best) { best = n; tab = t; } }
+            return tab;
+        }
+
+        public static string NextTab(string tab, int workers, int combat, int scouts)
+        {
+            int at = Array.IndexOf(TypeOrder, tab);
+            for (int i = 1; i <= TypeOrder.Length; i++) { var t = TypeOrder[(at + i + TypeOrder.Length) % TypeOrder.Length]; if (CountOf(t, workers, combat, scouts) > 0 && t != tab) return t; }
+            return tab;
+        }
+
+        static int CountOf(string type, int workers, int combat, int scouts) => type == TypeWorkers ? workers : type == TypeArmy ? combat : scouts;
+        public static string TabId(string type) => type == TypeArmy ? TabArmy : type == TypeWorkers ? TabWorkers : TabScouts;
+        public static string TabType(string id) => id == TabArmy ? TypeArmy : id == TabWorkers ? TypeWorkers : id == TabScouts ? TypeScouts : "";
+
+        // REPAIR is offered only when it can do something now: wood and stone in the bank and an own completed building or Hall
+        // below its repair maximum.
+        public static bool RepairRelevant(MatchState s)
+        {
+            if (s.bank[1] < FirstMatchSimulation.RepairWoodCost || s.bank[2] < FirstMatchSimulation.RepairStoneCost) return false;
+            foreach (var b in s.buildings) if (b.team == 0 && b.hp > 0 && b.order != "Building" && b.hp < FirstMatchSimulation.RepairMaxHp(b)) return true;
+            foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u) && u.hp < FirstMatchSimulation.RepairMaxHp(u)) return true;
+            return false;
+        }
+
+        public static bool CanAfford(MatchState s, string kind) => s.bank[1] >= FirstMatchTroops.BuildWood(kind) && s.bank[2] >= FirstMatchTroops.BuildStone(kind);
+        public static string CostNotice(string kind) => "Need " + FirstMatchTroops.BuildWood(kind) + " wood and " + FirstMatchTroops.BuildStone(kind) + " stone.";
+        public static string KindOf(string id) => id == Barracks ? "Barracks" : id == Farm ? "Farm" : id == Range ? FirstMatchTroops.Range : "";
+
+        public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? "Footman" :
+            id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : "";
+
+        // Own workers with no living Build order: RESUME uses them when no worker is selected (Simulation picks the nearest).
+        public static int[] FreeWorkers(MatchState s)
+        {
+            var ids = new List<int>();
+            foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsWorker(u) && u.order != "Build") ids.Add(u.id);
+            ids.Sort();
+            return ids.ToArray();
+        }
+
+        public static CommandCard Compute(MatchState s, CardContext c)
+        {
+            var k = new CommandCard();
+            if (s.outcome.Length > 0) { k.State = "terminal"; k.LowerCols = 1; k.Slots[4] = New; k.Hint = s.outcome + ". Tap NEW for another match."; k.HintSlots = 4; return k; }
+            if (c.Paused) { k.State = "paused"; k.LowerCols = 1; k.Slots[4] = Resume; k.Hint = PausedHint; k.HintSlots = 4; return k; }
+            if (c.Placing) { k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.Hint = PlacingHint; k.HintSlots = 4; return k; }
+            var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
+            MatchUnit hall = null;
+            if (site == null && c.Selection.Count == 1) { var u = FirstMatchSimulation.Find(s, c.Selection[0]); if (u != null && u.team == 0 && u.hp > 0 && u.kind == FirstMatchTroops.Hall) hall = u; }
+            if (site != null && FirstMatchPlacement.IsFoundation(site))
+            {
+                var builder = s.units.Find(u => u.hp > 0 && u.team == 0 && u.order == "Build" && u.work == site.id);
+                k.State = "foundation"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4;
+                k.Slots[4] = builder != null ? Building : Resume; k.Slots[6] = Cancel;
+                k.Hint = site.kind + " " + FirstMatchPlacement.Progress(site) + "%. " + (builder != null ? "Worker #" + builder.id + " building." : "No builder.");
+                return k;
+            }
+            var producer = site ?? hall;
+            if (producer != null)
+            {
+                k.Producer = producer.id; k.LowerCols = 3; k.HintSlots = 4; string queue = " Queue " + Math.Max(0, producer.queued) + ".";
+                if (producer.kind == FirstMatchTroops.Hall) { k.State = "hall"; k.Slots[4] = TrainPeasant; k.Slots[5] = TrainScout; k.Slots[6] = Cancel; k.Hint = "Peasant " + FirstMatchTroops.PeasantGold + "g. Scout " + FirstMatchScout.GoldCost + "g." + queue; }
+                else if (producer.kind == "Barracks") { k.State = "barracks"; k.Slots[4] = TrainFootman; k.Slots[5] = TrainPikeman; k.Slots[6] = Cancel; k.Hint = "Footman " + FirstMatchEconomy.FootmanGoldCost + "g. Pikeman " + FirstMatchTroops.PikemanGold + "g." + queue; }
+                else if (producer.kind == FirstMatchTroops.Range) { k.State = "range"; k.Slots[4] = TrainArcher; k.Slots[6] = Cancel; k.Hint = "Archer " + FirstMatchTroops.ArcherGold + "g." + queue; }
+                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (producer.kind == "Farm" ? ". Raises the population limit." : "."); }
+                return k;
+            }
+            k.Workers = Ids(s, c.Selection, TypeWorkers).Length; k.Combat = Ids(s, c.Selection, TypeArmy).Length; k.Scouts = Ids(s, c.Selection, TypeScouts).Length;
+            if (k.Workers + k.Combat + k.Scouts == 0)
+            {
+                var enemy = c.Enemy > 0 ? FirstMatchSimulation.Find(s, c.Enemy) : null;
+                if (enemy != null && enemy.team != 0 && enemy.hp > 0) { k.State = "enemy"; k.Hint = EnemyHint; k.HintSlots = 4; return k; }
+                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 3; k.Slots[3] = Select; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers;
+                return k;
+            }
+            int types = (k.Workers > 0 ? 1 : 0) + (k.Combat > 0 ? 1 : 0) + (k.Scouts > 0 ? 1 : 0);
+            bool mixed = types > 1;
+            string tab = c.Tab.Length > 0 && CountOf(c.Tab, k.Workers, k.Combat, k.Scouts) > 0 ? c.Tab : DefaultTab(k.Workers, k.Combat, k.Scouts);
+            k.Tab = mixed ? tab : "n";
+            if (tab == TypeWorkers && c.BuildOpen)
+            {
+                k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
+                k.Slots[4] = Barracks; k.Slots[5] = Farm; k.Slots[6] = Range;
+                return k;
+            }
+            k.Slots[3] = Select;
+            if (mixed) k.Slots[2] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
+            if (tab == TypeWorkers)
+            {
+                k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed && RepairRelevant(s)) k.Slots[2] = Repair;
+                k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
+            }
+            else if (tab == TypeArmy) { k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop; }
+            else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; }
+            k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
+            return k;
+        }
+
+        // Button text. Two lines where a single line would clip at 14 CSS px in a 98-unit slot (AI-084 finding 1).
+        public static string Label(MatchState s, CardContext c, CommandCard k, string id)
+        {
+            if (id.StartsWith("TRAIN ")) return "TRAIN\n" + id.Substring(6);
+            switch (id)
+            {
+                case AttackMove: return "ATTACK\nMOVE";
+                case Army: return "ARMY\n(" + FirstMatchGroup.Army(s).Length + ")";
+                case Workers: return "WORKERS\n(" + FirstMatchSelection.Workers(s).Length + ")";
+                case Select: return c.SelectMode ? "SELECT\nON" : FirstMatchSelection.SelectLabel;
+                case TabArmy: return "ARMY\n> (" + k.Combat + ")";
+                case TabWorkers: return "WORKER\n> (" + k.Workers + ")";
+                case TabScouts: return "SCOUT\n> (" + k.Scouts + ")";
+                case Cancel:
+                    if (k.Producer > 0) { var p = s.buildings.Find(b => b.id == k.Producer) ?? FirstMatchSimulation.Find(s, k.Producer); return "CANCEL\n(" + (p != null ? Math.Max(0, p.queued) : 0) + ")"; }
+                    return Cancel;
+            }
+            return id;
+        }
+
+        public static string IdleLabel(int idle) => FirstMatchSelection.IdleLabel + "\n(" + idle + ")";
+
+        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : "";
+
+        public static string ArmNotice(string arm) => arm switch
+        {
+            ArmMove => "MOVE armed: tap the ground. Tap MOVE again to cancel.",
+            ArmAttack => "ATTACK armed: tap an enemy. Tap ATTACK again to cancel.",
+            ArmAdvance => "ATTACK MOVE armed: tap the ground. Tap it again to cancel.",
+            ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
+            _ => ""
+        };
+
+        // The one-line banner above the card while a command is armed.
+        public static string ArmBanner(string arm) => arm switch
+        {
+            ArmMove => "MOVE ARMED: tap the ground",
+            ArmAttack => "ATTACK ARMED: tap an enemy",
+            ArmAdvance => "ATTACK MOVE ARMED: tap ground",
+            ArmRepair => "REPAIR ARMED: tap a building",
+            _ => ""
+        };
+
+        public static string ArmMissNotice(string arm) => arm == ArmAttack ? "Tap an enemy to attack. ATTACK stays armed." : arm == ArmRepair ? "Tap one of your damaged buildings. REPAIR stays armed." : "Tap open land. The command stays armed.";
+
+        // An own building (finished or not) or the own Hall under a ground point.
+        public static MatchUnit RepairSiteAt(MatchState s, int x, int y)
+        {
+            var b = FirstMatchPlacement.OwnBuildingAt(s, x, y);
+            if (b != null) return b;
+            MatchUnit best = null; float bd = 1.6f;
+            foreach (var u in s.units)
+            {
+                if (u.team != 0 || u.hp <= 0 || !FirstMatchSimulation.IsHeadquarters(u)) continue;
+                float d = Vector2.Distance(new Vector2(u.x, u.y), new Vector2(x, y));
+                if (d < bd) { bd = d; best = u; }
+            }
+            return best;
+        }
+
+        // Resolves the tap for an armed command into one Simulation order. "" means: send `order` to `ids` at (tx,ty) with
+        // `target` through Execute. Otherwise the miss notice; the command stays armed. `nearest` is the visible unit the Runtime
+        // found under the tap (fog-filtered), or null.
+        public static string ArmedOrder(MatchState s, string arm, List<int> selection, int x, int y, MatchUnit nearest, out string order, out int[] ids, out int tx, out int ty, out int target)
+        {
+            order = ""; ids = new int[0]; tx = x; ty = y; target = 0;
+            switch (arm)
+            {
+                case ArmMove: order = "Move"; ids = Ids(s, selection, ""); break;
+                case ArmAdvance: order = "Advance"; ids = Ids(s, selection, TypeArmy); break;
+                case ArmAttack:
+                    if (nearest == null || nearest.team == 0 || nearest.hp <= 0) return ArmMissNotice(arm);
+                    order = "Attack"; ids = Ids(s, selection, TypeArmy); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
+                case ArmRepair:
+                    var site = RepairSiteAt(s, x, y);
+                    if (site == null) return ArmMissNotice(arm);
+                    order = FirstMatchSimulation.RepairOrder; ids = Ids(s, selection, TypeWorkers); tx = site.x; ty = site.y; target = site.id; break;
+                default: return "Nothing is armed.";
+            }
+            return ids.Length == 0 ? "Select a unit that can take that order." : "";
+        }
+
+        // Button to Simulation (brief section 7): one id uses Issue; two or more use IssueGroup, except Attack and Stop, which go
+        // to each unit (a unit that cannot attack rejects, the rest go). Returns "" when accepted, else the first rejection text.
+        public static string Execute(MatchState s, string order, int[] ids, int x, int y, int target, out int accepted)
+        {
+            accepted = 0;
+            if (ids == null || ids.Length == 0) return "Select a unit first.";
+            if (ids.Length > 1 && order != "Attack" && order != "Stop")
+            {
+                var text = FirstMatchSimulation.IssueGroup(s, 0, ids, order, x, y, out _, target);
+                if (text.Length == 0) accepted = ids.Length;
+                return text;
+            }
+            string rejection = "";
+            foreach (var id in ids) { var r = FirstMatchSimulation.Issue(s, 0, id, order, x, y, target); if (r.Length == 0) accepted++; else if (rejection.Length == 0) rejection = r; }
+            return accepted > 0 ? "" : rejection;
+        }
+
+        public static string OrderNotice(string order, int accepted)
+        {
+            bool group = accepted > 1;
+            switch (order)
+            {
+                case "Move": return group ? "Group move accepted (" + accepted + " units)." : "Move order accepted.";
+                case "Advance": return group ? "Group attack-move accepted (" + accepted + " units)." : "Attack-move accepted. It fights on the way.";
+                case "Attack": return group ? accepted + " units attacking." : "Attack order accepted.";
+                case "Repair": return "Repair order accepted. A worker is on the way.";
+                case "Explore": return group ? accepted + " Scouts exploring." : "Scout exploring.";
+            }
+            return order + " order accepted.";
+        }
+
+        // MENU NEW: in a live match the first tap shows NEW? for 3 s and a second tap inside that window starts a new match;
+        // after the outcome one tap does.
+        public static bool NewTap(bool terminal, float now, ref float until)
+        {
+            if (terminal || now < until) { until = -1f; return true; }
+            until = now + NewConfirmSeconds;
+            return false;
+        }
+
+        public static string NewLabel(float now, float until) => now < until ? "NEW?" : New;
+
+        // Any change of this key (unit, group, building or enemy selection) clears the armed command, the BUILD sub-card and the tab.
+        public static string SelectionKey(int selected, List<int> group, int site, int enemy) => selected + ":" + string.Join(",", group) + ":" + site + ":" + enemy;
+
+        // Slot rects for a card: the upper row is always 4 slots (minus the hint span), the lower row 4, 3 wide or 1 full-width.
+        public static Rect[] Rects(HudLayout h, CommandCard k)
+        {
+            var r = new Rect[SlotCount];
+            for (int i = 0; i < 4; i++) if (i >= k.HintSlots) r[i] = h.Card4[i];
+            if (k.LowerCols == 1) r[4] = h.LowerRow;
+            else if (k.LowerCols == 3) for (int i = 0; i < 3; i++) r[4 + i] = h.Card3[i];
+            else for (int i = 0; i < 4; i++) r[4 + i] = h.Card4[4 + i];
+            for (int i = 0; i < SlotCount; i++) if (k.Slots[i].Length == 0) r[i] = default;
+            return r;
+        }
+
+        public static Rect HintRect(HudLayout h, CommandCard k) =>
+            k.HintSlots <= 0 ? default : new Rect(h.Card4[0].x, h.Card4[0].y, h.Card4[k.HintSlots - 1].xMax - h.Card4[0].x, h.ControlH);
+
+        public static string LogLine(CommandCard k, string arm, float bottomPixels, int screenW, int screenH) =>
+            "AI087_CARD state=" + k.State + " tab=" + k.Tab + " armed=" + (arm.Length > 0 ? arm : "none") + " slots=" + k.SlotList() + " bottom_px=" + Mathf.RoundToInt(bottomPixels) + " screen=" + screenW + "x" + screenH;
+
+        // Selection panel text. CARRY is shown for workers only (F-076-01: Defend borrows `cargo` on combat units).
+        public static string PanelLine1(MatchUnit u) => u.kind.ToUpperInvariant() + " #" + u.id;
+        public static string PanelLine2(MatchUnit u, int maxHp) =>
+            (u.team != 0 ? "ENEMY  " : "") + "HP " + Math.Max(0, u.hp) + " / " + maxHp + (u.team == 0 && FirstMatchSimulation.IsWorker(u) && u.cargo > 0 ? "  CARRY " + u.cargo : "");
+
+        // HUD max HP by kind: Halls 1500, buildings by FirstMatchTroops.BuildMaxHp, units by FirstMatchTroops.MaxHp (Peon as Peasant).
+        public static int MaxHp(MatchUnit u)
+        {
+            if (u.kind.Contains("Hall")) return 1500;
+            if (u.kind == "Peon") return FirstMatchTroops.PeasantHp;
+            if (u.kind.Contains("Barracks") || u.kind.Contains("Farm") || u.kind == FirstMatchTroops.Range) return FirstMatchTroops.BuildMaxHp(u.kind);
+            return FirstMatchTroops.MaxHp(u.kind);
+        }
+    }
+}
