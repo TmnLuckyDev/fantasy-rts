@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06 · User playtest build on 4195
+
+- Branch HEAD `2433c4b` is frozen in `.tmp/play-unity-20261206` and served on http://127.0.0.1:4195/. The server is node PID 8112. `check-web --mobile` passed on the Pixel 7 emulation.
+- The build contains everything up to AI-089, AI-090 and AI-097.
+- It does not contain the staging work, which is not merged yet: AI-092 setup screen, AI-087 HUD, AI-093 step 1 and AI-095 art.
+- Agents stopped at the 5-hour limit, to be resumed:
+  - AI-087
+  - AI-092
+  - AI-093 step 1
+  - AI-095
+  - the AI-089 art review
+  - the playtester (AI-100 stutter measurement, then the AI-075 replay)
+
 ### 2026-12-05 · AI-090 delta review Approved; deviation register created
 
 - The AI-090 follow-up delta review is Approved, with nothing above Low. AI-090 is ready for the AI-096 candidate.
