@@ -21,6 +21,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-05 · AI-081 fix round Done; delta re-review dispatched
+
+- AI-081 fix `264b214` (Game Coder, Opus):
+  - F-081-01: `Radius` is now Pikeman 10, Archer 9 and Range 24, and `Separation` is fixed.
+  - F-081-02: `MaskQueue` runs each step, in `Train` and in `CancelNewest`, so the legacy cancel can no longer create a Pikeman.
+  - 180 keys. Milestones and the passive Defeat at 3742 are unchanged.
+- Root cause of the blocker: a multi-line PowerShell replace silently matched nothing because of CRLF line endings. Every coder should check edits with a diff or grep, not trust the replace.
+- The Opus reviewer is resumed for a delta re-review that includes two mutations.
+- Next action: if the re-review passes, AI-085 wiring joins the AI-087 Runtime card, and AI-090 can start in staging.
+
 ### 2026-12-05 · AI-087 brief Done; AI-099 dispatched
 
 - **AI-087** is done: the Mobile UI Expert (Sonnet) brief is in [ai-087-contextual-command-card.md](ai-087-contextual-command-card.md).
