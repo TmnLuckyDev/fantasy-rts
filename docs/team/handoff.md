@@ -39,6 +39,7 @@ These are listed newest first.
 
 - **AI-129:** HP bars sit above the head, buildings under 50% HP burn (including the Town Hall), the crowd ring and flash cap are in, `?fxhold=1` slows effects, and the AI-095 polish is done. Served on port 4199, and the Art Director is re-reviewing it.
 - **AI-138:** a balance guard that compares Unity values with a snapshot of Phaser `src/`. The only difference is the Scout radius (D-138-01, fixed by AI-138a).
+- **AI-110:** mobile controls. One finger drag box-selects. A one-finger tap selects, or orders the current selection through the same resolver as the PC right click. Two fingers pan and pinch. A double tap or double click selects every unit of that kind. The AI-087c fixes are included. Served on port 4197.
 - **AI-094:** difficulty knobs for Easy, Normal and Hard. Normal is byte-identical. The Runtime row that turns difficulty on in the menu is still pending. **Open issue:** a Grunt can never strike a Peasant (reach 31 against 32), and the Architect is ruling on it.
 - **AI-137:** an integer A* library in `Simulation/FirstMatchNav.cs`. Path costs match Phaser `findPath` on Classic. It is not wired into the match yet; AI-117b does that.
 - **AI-117a:** Ashford Crossing Classic map file (88x40) and a pure loader, not wired into `NewMatch` yet.
@@ -52,7 +53,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 303 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 317 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -69,7 +70,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 | Card | Where it stopped | Exact next action |
 |---|---|---|
-| AI-110 (holds the Runtime writer lock) | Mobile controls: one-finger box select and direct tap orders, two-finger pan and pinch, double-tap selects the same kind, plus AI-087c | Opus coder; build on 4197; report in `docs/team/ai-110-mobile-touch-controls.md` |
+| AI-093 step 4 (holds the Runtime writer lock) | Unlock Orc in the menu, wire the race through the Runtime (F-093-05 and -08), and enable the difficulty row | Opus coder; build on port 4200; report in `docs/team/ai-093-step4-runtime.md`, including the list for AI-095b |
 | AI-134 (playtest) | Pacing and match-length probe, Phaser against Unity, scenarios S1-S4 | Sonnet playtester; `docs/team/ai-134-pacing-probe.md` |
 | AI-094 (Simulation chain) | Difficulty: four knobs, no bank bonus, Normal byte-identical. AI-093 steps 1-3 are done and passed review | Sonnet coder; report in `docs/team/ai-094-difficulty.md`; next on this chain: AI-127a |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
@@ -83,8 +84,8 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 **Runtime writer lock.** Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs`, `FirstMatchSelection.cs`, `FirstMatchPlacement.cs`, `FirstMatchCommandCard.cs`, `FirstMatchSetup.cs` or `FirstMatchFlow.cs`. The order is:
 
 1. ~~AI-127~~ (done).
-2. **AI-110**, in progress: the mobile controls, plus AI-087c.
-3. **Lock-window commit**: the AI-093 step 4 Runtime part. It includes the switch to `NewMatch(setup)`, unlocking Orc, F-093-02, and every site in the step 3 report plus F-093-08: the Great Hall card at CommandCard :122, the Hunting Grounds card at :137, the text at Runtime :366, the Cleaver swing at CombatFx :104 and :242, and the corpse tint at :428. This also covers the F-093-05 sites from the step 2 review (the Human-only build and train paths in CommandCard, Placement and Selection, plus structure and minimap checks). AI-095b supplies the Orc art.
+2. ~~AI-110~~ (done).
+3. **Lock-window commit, now in progress**: the AI-093 step 4 Runtime part. It includes the switch to `NewMatch(setup)`, unlocking Orc, F-093-02, and every site in the step 3 report plus F-093-08: the Great Hall card at CommandCard :122, the Hunting Grounds card at :137, the text at Runtime :366, the Cleaver swing at CombatFx :104 and :242, and the corpse tint at :428. This also covers the F-093-05 sites from the step 2 review (the Human-only build and train paths in CommandCard, Placement and Selection, plus structure and minimap checks). AI-095b supplies the Orc art.
 4. **AI-102a/b**, then **AI-104**, then **AI-106**.
 5. **AI-130j**, then **AI-130k**.
 
