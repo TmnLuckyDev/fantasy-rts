@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-087 landed; AI-092 now holds the Runtime writer lock
+
+- AI-087 is on the branch as 4b63046, a5a4e35, 3c8cd9d and 7eac019. It includes AI-093 step 0: `MatchState` moved to `Simulation/FirstMatchState.cs`, and the save bytes are unchanged.
+- The fixture run has 238 keys. The milestones are unchanged.
+- The bottom block at 420x740 is 186 px. One miss: at 320x568 with a 34 px inset it is 35.1%, above the 30% target.
+- Not done in this card:
+  - HOLD needs a Simulation card first, because a stopped unit does not strike.
+  - Right-click orders and the Shift queue are left for the AI-127 desktop work.
+- The AI-127 clash list is in the AI-087 report.
+- The Runtime writer lock is now AI-092: it is rebasing `0769473` onto 7eac019.
+- A playtester is replaying the AI-087 13-step script on port 4192, including a check against the live reference.
+- Next action: when AI-092 lands, dispatch AI-127 (Opus) with the AI-087 clash list.
+
 ### 2026-12-06: AI-093 step 1 reviewed, Pass
 
 - Review commit: 345cc68.

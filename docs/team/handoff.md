@@ -33,6 +33,7 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-087:** contextual command card. The bottom HUD shows only the commands that fit the selection, and the MENU sheet holds PAUSE, SAVE and NEW. It also includes AI-093 step 0: `MatchState` is now in `Simulation/FirstMatchState.cs`.
 - **AI-095:** original art for Pikeman, Archer and Archery Range.
 - **AI-093 step 1:** race and role table. It changes nothing in a normal match, and its review passed.
 - **AI-089:** combat animations. The art review found two problems to fix: HP bars cover faces, and building fire is not readable.
@@ -40,7 +41,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 217 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 238 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -51,14 +52,14 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 | Card | Where | What is left |
 |---|---|---|
-| AI-092: setup and result screens | commit `0769473` in `.tmp/ai092-unity-20261205`, served on port 4191 | Rebase onto HEAD after AI-087 lands, keep every marker key, then cherry-pick. |
 | Codex branch `playtest/desktop-controls-20261205` | 7 commits, the newest 1165029: desktop RTS controls, melee swings, and earlier versions of AI-089, AI-090 and AI-092 | **AI-127** integrates it. Take AI-092 from `0769473`, not from 98f1a36. Codex's `ai-100-desktop-mouse-controls.md` needs a new number, because AI-100 is the stutter card. |
 
 ### In progress
 
 | Card | What | Owner |
 |---|---|---|
-| AI-087 | Contextual command card. This card holds the Runtime writer lock. | Claude coder (Opus) |
+| AI-092 | Setup and result screens: rebasing `0769473` onto 7eac019. This card holds the Runtime writer lock. | Claude coder |
+| AI-087 replay | Playtest of the 13-step script on port 4192 | Claude playtester |
 | AI-100 | Stutter measurement | Claude playtester |
 | AI-128 | Playtest of the live reference game on Render | Claude playtester |
 
@@ -66,8 +67,8 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs`, `FirstMatchSelection.cs` or `FirstMatchPlacement.cs`. The cards go in this order:
 
-1. **AI-087**
-2. **AI-092** (pick)
+1. ~~AI-087~~ (done)
+2. **AI-092**, now rebasing
 3. **AI-127**, which integrates the Codex branch
 4. **AI-093 step 2**:
    - Add the `seats` save block and `NewMatch(MatchSetup)` so Orc is playable.
@@ -116,8 +117,8 @@ Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `Fi
 
 ## 4. Next actions
 
-1. When AI-087 lands, cherry-pick it and push.
-2. Resume the AI-092 coder to rebase `0769473` onto HEAD and cherry-pick it.
-3. Dispatch AI-127 on Opus to integrate the Codex branch.
+1. When AI-092 lands, push it.
+2. Dispatch AI-127 on Opus to integrate the Codex branch. Use the clash list in the AI-087 report.
+3. Act on the findings of the AI-087 playtest replay.
 4. When AI-128 reports, re-rank the backlog from its top-10 gap list and fix the parity-matrix rows it disagrees with.
 5. Build a fresh localhost for the user from HEAD. The last one was port 4195, built from 2433c4b.
