@@ -107,3 +107,18 @@ Single-worker wood bank steps are in +35 deliveries (55 to 90 at tick 500, 90 to
 - Status: mouse replay complete at 420x740 and 412x915 for steps 1 to 6; step 7 partial (shorter queue, tie, selected-wins verified at 420x740; select-the-longer-queue Unverified). Touch emulation Pending. No game code touched.
 - Files: this section, `.tmp/ai075-play.mjs`, `.tmp/ai075-lib.mjs`, `.tmp/ai075-chain.sh`, `unity/Logs/ai075-play/`, `unity/Logs/ai097-group-gather/`.
 - Exact next action: run `SHORT=1 node .tmp/ai075-play.mjs touch 412 915` alone against 4189 (restart `node scripts/serve-web.mjs 4189` from `.tmp/ai075-unity-20261205/unity` if down), keep it on the hardware GL launch args from `.tmp/ai100-run.mjs` so the sim does not outrun the driver, then append the touch rows (tap-tap, pan, pinch) here and add a select-the-longer-queue step to the routing test (use four trains: select high id, none, none, select the lower id when its queue is longer).
+
+### Addendum: touch emulation run finished after the checkpoint (2026-12-06)
+
+Layer: Unity Web emulated mobile, Pixel 7 UA, touch via Playwright and CDP, 412x915, DPR 2.625, software GL, build 4189 `a286d16`. Evidence `unity/Logs/ai075-play/touch-412x915.json`, screenshots `touch-412x915-*`. 0 console errors, n=1.
+
+| Step | Result |
+| --- | --- |
+| Tap-tap placement | PASS: first tap logs `AI075_PLACE_MOVE x=4 y=17` and builds nothing, the second tap on the same cell logs `AI075_PLACE kind=Barracks x=4 y=17 reason=ok`; wood and stone dropped (90/45 to 0/0) |
+| Too close by tap-tap | PASS: `AI075_PLACE_MOVE x=5 y=13` then `reason=too_close`, bank unchanged `[75,90,45]` |
+| Pan during placement (drag out and back) | PASS: no `AI075_PLACE` line, bank unchanged |
+| Reject keeps placement open | PASS (`terrain`, `need_wood`, `too_close` each followed by a ghost move) |
+| Pinch | Run ended before the pinch landed in a useful state: **Unverified** |
+| Farm RESUME and CANCEL, Range, two-Barracks routing | **Unverified on touch**: the slow touch run left the economy short (wood 0) and the match ended in Defeat at tick 3742 (passive raid), so steps 6c to 7 did not run |
+
+Next action unchanged: rerun touch alone with a longer economy phase (unset `SHORT`) and hardware GL args so the sim does not outrun the driver.
