@@ -17,12 +17,19 @@ namespace AshAndIron.Game
         // Screen pixels, origin bottom-left (Unity input space).
         public bool IsHud(float pixelY, float screenHeight) => pixelY < BottomPixels || pixelY > screenHeight - TopPixels;
         public Rect ToPixels(Rect r) => new Rect(r.x * Scale, (Height - r.yMax) * Scale, r.width * Scale, r.height * Scale);
+        // AI-127 (from Codex 964ab23): a world selection box clipped to the land between the bars, in screen pixels.
+        public Rect ClipWorldBox(Rect box, float screenHeight) =>
+            Rect.MinMaxRect(box.xMin, Mathf.Max(box.yMin, BottomPixels), box.xMax, Mathf.Min(box.yMax, screenHeight - TopPixels));
     }
 
     public static class FirstMatchHud
     {
         public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 62f, BottomMargin = 12f,
             IdleW = 76f, MinimapW = 96f, SheetW = 168f, PortraitSize = 48f;
+        // AI-127: PC wording. Touch keeps the AI-087 text.
+        public const string DesktopMissNotice = "Outside the map. Click the land.";
+        public static string EmptySelection(bool desktop, bool selectMode) =>
+            selectMode ? "SELECT ON\nDrag a box or tap units" : desktop ? "NO UNIT SELECTED\nClick a unit or drag a box" : "NO UNIT SELECTED\nTap a friendly actor";
         public const int CardRows = 2, CardCols = 4, SheetItems = 3;
         public const string EndedNotice = "Match ended. Tap NEW to start another match.";
         // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.

@@ -254,7 +254,17 @@ public static class FirstMatchFixtureVerifier
         VerifySeatsDamagedInfers();
         VerifySeatsSaveRestoreOrc();
         VerifyRacesSharedRowGuard();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1");
+        // AI-127: PC mouse controls and the melee swing.
+        VerifyMouseLeftSelect();
+        VerifyMouseLeftBox();
+        VerifyMouseRightMove();
+        VerifyMouseRightAttack();
+        VerifyMouseRightGather();
+        VerifyMouseRightDragNoop();
+        VerifyMouseRightNoSelection();
+        VerifyMouseRightResumeRepair();
+        VerifyMeleeSwingTiming();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1846,7 +1856,7 @@ public static class FirstMatchFixtureVerifier
     private static void VerifyGroupTapNearFriendly()
     {
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
-        True(src.Contains("if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder(\"Move\",x,y);else if(nearest.team==0){selected=nearest.id;"), "a ground tap near a friendly unit with a group selected issues the group Move and keeps the group");
+        True(src.Contains("if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder(\"Move\",x,y);else if(nearest.team==0)SelectUnit(nearest);"), "a ground tap near a friendly unit with a group selected issues the group Move and keeps the group");
         var s = GroupArena(1);
         Equal("", FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", 23, 13, out _), "the group Move is accepted at a cell beside a friendly unit");
     }
@@ -1866,6 +1876,7 @@ public static class FirstMatchFixtureVerifier
         True(html.Contains("id=\"unity-canvas\"") && html.Contains("width: 100vw") && html.Contains("height: 100dvh") && html.Contains("position: fixed"), "the canvas fills the viewport");
         True(!html.Contains("unity-footer") && !html.Contains("unity-fullscreen-container") && !html.Contains("420px") && !html.Contains("740px"), "no footer, fixed-size container or fixed pixel size");
         True(html.Contains("viewport-fit=cover") && html.Contains("overflow: hidden"), "the page does not scroll or leave the safe area");
+        True(html.Contains("canvas.addEventListener(\"contextmenu\"") && html.Contains("if (event.button === 1) event.preventDefault();"), "AI-127: the canvas keeps right-click and middle-drag from the browser menu and autoscroll");
         True(File.ReadAllText("Assets/AshAndIron/Editor/FirstMatchWebBuild.cs").Contains("PlayerSettings.WebGL.template = \"PROJECT:AshIron\""), "the Web build selects the template");
     }
 
@@ -2991,7 +3002,7 @@ public static class FirstMatchFixtureVerifier
         g.Down(100, 100, 0f, true, true); g.Move(200, 300, out _, out _); False(g.UpBox(200, 300, out _), "a box cannot start on the HUD");
         g.Down(100, 300, 0f, false, true); g.Move(160, 360, out _, out _); g.Invalidate(); False(g.UpBox(160, 360, out _), "a second finger cancels the box");
         var src = RuntimeSource();
-        True(src.Contains("touchGesture.UpBox(touch.position.x,touch.position.y,out var tbox))CommitBox(tbox,false)") && src.Contains("mouseGesture.Down(mouse.x,mouse.y,Time.unscaledTime,IsHud(mouse),selectMode||mouseAppend)") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
+        True(src.Contains("touchGesture.UpBox(touch.position.x,touch.position.y,out var tbox))CommitBox(tbox,false)") && src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active)") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
     }
 
     private static void VerifyBoxSelectToggleOffPans()
@@ -4326,9 +4337,9 @@ public static class FirstMatchFixtureVerifier
             True(now > 0, "a strike happened"); Equal(1, s.tick, "Idle melee strikes on tick 1");
             float contact = now + AshAndIron.Game.FirstMatchCombatFx.ContactSeconds;
             Equal(0f, fx.Pose(40, now).dx, "no offset at the strike tick");
-            var peak = fx.Pose(40, contact);
-            True(Math.Abs(peak.dx - .38f) < .001f && peak.dz == 0 && peak.sx > 1 && peak.sy < 1, "the Footman lunges toward the Grunt at contact (dx " + peak.dx + ")");
-            True(Math.Abs(fx.Pose(40, now + AshAndIron.Game.FirstMatchCombatFx.StrikeSeconds).dx) < .001f, "the lunge has returned");
+            var peak = fx.Pose(40, contact); // AI-127: the Footman swings a sword (melee_swing_timing) and stays planted instead of lunging
+            True(peak.dx == 0 && peak.dz == 0 && peak.sx == 1 && peak.sy == 1, "the Footman stays planted at contact (dx " + peak.dx + ")");
+            True(Math.Abs(fx.Pose(40, now + AshAndIron.Game.FirstMatchCombatFx.StrikeSeconds).dx) < .001f, "no offset after the strike");
             Equal(0f, fx.Pose(41, now).flash, "no flash before contact");
             True(fx.Pose(41, contact).flash > .99f, "the victim flashes at contact");
             True(fx.Pose(41, contact + AshAndIron.Game.FirstMatchCombatFx.HitFlashSeconds + .001f).flash == 0, "the flash ends");
@@ -5614,5 +5625,213 @@ public static class FirstMatchFixtureVerifier
     {
         if (!Equals(expected, actual))
             throw new InvalidOperationException($"Fixture failed: {label}; expected={expected}; actual={actual}");
+    }
+
+    // ---- AI-127: PC mouse controls (FirstMatchPointer) and the Codex melee swing. ----
+    // A FirstMatchRuntime on an inactive object (Start never runs) driven through its private input entry points:
+    // WorldTapAt(x, y, append, mouse) is the clean left click after the ray hit, MouseOrderAt(x, y) the clean right release.
+    private sealed class InputProbe : IDisposable
+    {
+        const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        static readonly Type T = typeof(AshAndIron.Game.FirstMatchRuntime);
+        readonly GameObject root; readonly AshAndIron.Game.FirstMatchRuntime rt;
+        public InputProbe(AshAndIron.Game.MatchState s)
+        {
+            root = new GameObject("AI-127 input probe"); root.SetActive(false); rt = root.AddComponent<AshAndIron.Game.FirstMatchRuntime>();
+            Set("state", s); Set("density", true); Set("pausedState", false); // density: accepted orders never write the player save
+        }
+        public void Set(string field, object value) => T.GetField(field, F).SetValue(rt, value);
+        public TV Get<TV>(string field) => (TV)T.GetField(field, F).GetValue(rt);
+        public void Call(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
+        public void Left(int x, int y, bool append = false) => Call("WorldTapAt", x, y, append, true);
+        public void Right(int x, int y) => Call("MouseOrderAt", x, y);
+        public int Selected => Get<int>("selected");
+        public List<int> Group => Get<List<int>>("selectedGroup");
+        public void Select(params int[] ids) { int sel = Selected; AshAndIron.Game.FirstMatchSelection.Commit(L(ids), ref sel, Group); Set("selected", sel); }
+        public void Dispose() => UnityEngine.Object.DestroyImmediate(root);
+    }
+
+    private static string Sel(InputProbe p) => p.Group.Count > 1 ? string.Join(",", p.Group) : p.Selected.ToString();
+
+    private static void VerifyMouseLeftSelect()
+    {
+        var s = CardArena(); var grunt = Unit(s, 59, 1, "Grunt", 10, 10, "Stop"); var barracks = Producer(s, 40, 0, "Barracks", 12, 16);
+        using (var p = new InputProbe(s))
+        {
+            p.Left(8, 12); Equal(5, p.Selected, "a left click selects Footman 5");
+            var before = JsonUtility.ToJson(s);
+            p.Left(14, 11); Equal(-1, p.Selected, "a left click on open ground clears the selection (Phaser click)");
+            Equal(before, JsonUtility.ToJson(s), "a left click on the ground never orders");
+            p.Left(8, 12); p.Left(8, 14, true); Equal("5,6", Sel(p), "Shift+left click adds Footman 6");
+            p.Left(8, 14, true); Equal("5", Sel(p), "Shift+left click on a selected unit removes it");
+            p.Left(10, 10); Equal(59, p.Get<int>("enemySel"), "a left click on a visible enemy shows it for information");
+            Equal("Stop", grunt.order, "and does not order anything"); Equal(before, JsonUtility.ToJson(s), "the match is unchanged");
+            p.Left(12, 16); Equal(40, p.Get<int>("siteSel"), "a left click on an own building selects it");
+            // The armed card command keeps working with a left click (AI-087 contract): MOVE armed, then a ground click.
+            p.Left(8, 12); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmMove); p.Left(14, 11);
+            True(FirstMatchSimulation.Find(s, 5).order == "Move" && FirstMatchSimulation.Find(s, 5).targetX == 14, "an armed MOVE takes the left click"); Equal("", p.Get<string>("armed"), "the accepted order disarms");
+        }
+        var src = RuntimeSource();
+        True(src.Contains("if(mouse){LeftClick(x,y,nearest,append);return;}") && src.IndexOf("if(armed.Length>0){ArmedTap(") < src.IndexOf("if(mouse){LeftClick(") && src.IndexOf("if(placing.Active){PlacementTap(x,y);return;}") < src.IndexOf("if(mouse){LeftClick("), "placement and an armed command take the left click before selection");
+        True(src.Contains("TryWorldTap(point,mouseAppend||selectMode,true)"), "a clean left release is a mouse tap; Shift or the SELECT fallback toggles");
+    }
+
+    private static void VerifyMouseLeftBox()
+    {
+        var left = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
+        left.Down(75, 115, 0f, false, boxMode: true);
+        False(left.Move(105, 145, out _, out _), "a left drag never pans"); True(left.BoxDragging, "a left drag draws the box without SELECT");
+        True(left.UpBox(105, 145, out var box), "a left drag commits a box");
+        var s = CardArena(); var ids = AshAndIron.Game.FirstMatchSelection.InBox(s, box, u => new Vector2(u.x * 10, u.y * 10));
+        Equal("5,6,51,52", string.Join(",", ids), "the box holds both Footmen, the Pikeman and the Archer");
+        var before = JsonUtility.ToJson(s);
+        using (var p = new InputProbe(s)) { p.Select(ids); Equal("5,6,51,52", Sel(p), "the box becomes the selection"); }
+        Equal(before, JsonUtility.ToJson(s), "box selection never changes the match");
+        var place = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
+        place.Down(75, 115, 0f, false, boxMode: false); True(place.Move(105, 145, out _, out _), "during placement a left drag pans instead");
+        var src = RuntimeSource();
+        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active)") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox))CommitBox(mbox,mouseAppend)"), "the left button draws and commits the box with no SELECT mode");
+        True(src.Contains("box=Hud().ClipWorldBox(box,Screen.height);") && src.Contains("var px=h.ClipWorldBox(g.BoxRect,Screen.height);"), "the box is clipped to the land between the bars");
+        var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740)); var c = h.ClipWorldBox(new Rect(10, 0, 100, 740), 740);
+        True(c.yMin >= h.BottomPixels - .01f && c.yMax <= 740 - h.TopPixels + .01f, "ClipWorldBox keeps the box off both bars");
+    }
+
+    private static void VerifyMouseRightMove()
+    {
+        var s = CardArena();
+        using (var p = new InputProbe(s))
+        {
+            p.Left(8, 12); p.Right(14, 11);
+            True(FirstMatchSimulation.Find(s, 5).order == "Move" && FirstMatchSimulation.Find(s, 5).targetX == 14 && FirstMatchSimulation.Find(s, 5).targetY == 11, "a right click on the ground moves the selected Footman");
+            p.Select(5, 6, 2); p.Right(14, 13);
+            foreach (var id in new[] { 5, 6, 2 }) Equal("Move", FirstMatchSimulation.Find(s, id).order, "the mixed group moves: unit " + id);
+            var direct = CardArena(); FirstMatchSimulation.Issue(direct, 0, 5, "Move", 14, 11, 0); FirstMatchSimulation.IssueGroup(direct, 0, new[] { 2, 5, 6 }, "Move", 14, 13, out _);
+            Equal(JsonUtility.ToJson(direct), JsonUtility.ToJson(s), "the right-click route equals the direct Simulation calls");
+            p.Select(5, 6); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmAdvance); p.Right(14, 16);
+            Equal("Advance", FirstMatchSimulation.Find(s, 5).order, "with ATTACK MOVE armed a right click on the ground attack-moves (Phaser advanceMode)"); Equal("", p.Get<string>("armed"), "and disarms");
+        }
+    }
+
+    private static void VerifyMouseRightAttack()
+    {
+        var s = CardArena(); var grunt = Unit(s, 59, 1, "Grunt", 10, 10, "Stop");
+        using (var p = new InputProbe(s))
+        {
+            p.Select(5, 6, 2); p.Right(10, 10);
+            True(FirstMatchSimulation.Find(s, 5).order == "Attack" && FirstMatchSimulation.Find(s, 5).work == 59 && FirstMatchSimulation.Find(s, 6).work == 59, "a right click on a visible raider sends the Footmen to attack it");
+            Equal("Idle", FirstMatchSimulation.Find(s, 2).order, "the selected Peasant cannot attack and is left alone");
+            var hidden = CardArena(); Unit(hidden, 59, 1, "Grunt", 10, 10, "Stop"); hidden.humanVisibility[10 * FirstMatchVisibility.Width + 10] = 1;
+            using (var q = new InputProbe(hidden)) { q.Left(8, 12); q.Right(10, 10); Equal("Move", FirstMatchSimulation.Find(hidden, 5).order, "a right click on a raider in fog routes as ground (no fog leak)"); }
+        }
+        // Enemy Hall and enemy building resolve to Attack like Phaser orderAt; the Simulation still rejects a non-Hall building.
+        var e = CardArena(); var war = Producer(e, 45, 1, "War Barracks", 12, 10); FirstMatchVisibility.Recompute(e.humanVisibility, 0, e.units, e.buildings);
+        if (FirstMatchVisibility.At(e.humanVisibility, 12, 10) != 2) e.humanVisibility[10 * FirstMatchVisibility.Width + 12] = 2;
+        var o = AshAndIron.Game.FirstMatchPointer.Resolve(e, L(5), 12, 10, null, false);
+        True(o.Kind == AshAndIron.Game.PointerOrderKind.Attack && o.Target == 45, "a right click on a visible enemy building resolves to Attack");
+        var hall = FirstMatchSimulation.Find(e, 7); o = AshAndIron.Game.FirstMatchPointer.Resolve(e, L(5, 6), 30, 13, hall, false);
+        True(o.Kind == AshAndIron.Game.PointerOrderKind.Attack && o.Target == 7 && string.Join(",", o.Ids) == "5,6", "a right click on the enemy Hall resolves to Attack");
+    }
+
+    private static void VerifyMouseRightGather()
+    {
+        var s = CardArena();
+        using (var p = new InputProbe(s))
+        {
+            p.Left(4, 10); p.Right(2, 10);
+            True(FirstMatchSimulation.Find(s, 2).order == "Gather" && FirstMatchSimulation.Find(s, 2).resource == 0, "a right click on the gold mine sends the Peasant to gold");
+            p.Select(2, 3, 4); p.Right(2, 17);
+            foreach (var id in new[] { 2, 3, 4 }) True(FirstMatchSimulation.Find(s, id).order == "Gather" && FirstMatchSimulation.Find(s, id).resource == 1, "the worker group chops wood: " + id);
+            p.Select(2, 3, 5); p.Right(9, 18);
+            True(FirstMatchSimulation.Find(s, 2).resource == 2 && FirstMatchSimulation.Find(s, 3).resource == 2, "a mixed selection: the workers go to stone");
+            Equal("Idle", FirstMatchSimulation.Find(s, 5).order, "and the Footman is left alone");
+        }
+        for (int r = 0; r < 3; r++) { var d = AshAndIron.Game.FirstMatchPointer.OwnDeposit(r); True(FirstMatchPath.IsDeposit(d.x, d.y) && d.x < 17, "own deposit " + r + " is a Simulation deposit on the Human side"); Equal(r, AshAndIron.Game.FirstMatchPointer.OwnDepositAt(d.x, d.y), "deposit " + r + " maps back"); }
+        Equal(-1, AshAndIron.Game.FirstMatchPointer.OwnDepositAt(33, 9), "the Orc gold mine is not an own deposit");
+        var f = CardArena(); var o = AshAndIron.Game.FirstMatchPointer.Resolve(f, L(5, 6), 2, 10, null, false);
+        Equal(AshAndIron.Game.PointerOrderKind.Move, o.Kind, "without workers a right click by the mine is a Move");
+    }
+
+    private static void VerifyMouseRightDragNoop()
+    {
+        var right = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
+        right.Down(100, 300, 0f, false); right.Move(160, 300, out _, out _);
+        False(right.BoxDragging, "a right drag never draws a box"); False(right.Up(160, 300, .2f), "a right drag never ends as an order");
+        False(Tap(right, 80, 130, hud: true), "a right click that starts on the HUD sends no world order");
+        True(Tap(right, 80, 130), "a clean right click is a tap");
+        var src = RuntimeSource();
+        True(src.Contains("if(mouseOrderGesture.Up(point.x,point.y,Time.unscaledTime))TryMouseOrder(point);") && src.Contains("if(Input.GetMouseButton(FirstMatchPointer.Right))mouseOrderGesture.Move(point.x,point.y,out _,out _);"), "the right button orders only on a clean release and never pans");
+        True(src.Contains("mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);") && !Between(src, "void DrawSelectBox(", "void DrawFrame(").Contains("mouseOrderGesture") && !Between(src, "void CommitBox(", "int[] SelectedWorkers()").Contains("mouseOrderGesture"), "the right button never starts a box or a selection");
+        True(src.Contains("if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;}") && src.Contains("Event.current.button==FirstMatchPointer.Left&&map.Contains("), "only the left button presses HUD buttons and the minimap");
+        True(src.Contains("if(placing.Active){CancelPlacement();return;} // Phaser orderAt"), "a right click drops the placement ghost");
+    }
+
+    private static void VerifyMouseRightNoSelection()
+    {
+        var s = CardArena(); Unit(s, 59, 1, "Grunt", 10, 10, "Stop"); var before = JsonUtility.ToJson(s);
+        using (var p = new InputProbe(s))
+        {
+            p.Right(14, 11); p.Right(10, 10); p.Right(2, 10);
+            Equal(before, JsonUtility.ToJson(s), "with nothing selected a right click on ground, enemy or mine changes nothing");
+            p.Left(10, 10); p.Right(14, 11); Equal(before, JsonUtility.ToJson(s), "an enemy shown for information is not an army: right click is a no-op");
+            p.Left(8, 12); p.Set("pausedState", true); p.Right(14, 11); Equal(before, JsonUtility.ToJson(s), "a paused match rejects the right click");
+            p.Set("pausedState", false); s.outcome = "Defeat"; before = JsonUtility.ToJson(s); p.Right(14, 11); p.Left(8, 14);
+            Equal(before, JsonUtility.ToJson(s), "a finished match rejects right clicks"); Equal(5, p.Selected, "and left clicks");
+        }
+        var o = AshAndIron.Game.FirstMatchPointer.Resolve(CardArena(), L(), 14, 11, null, false);
+        True(o.Kind == AshAndIron.Game.PointerOrderKind.None && o.Reason == AshAndIron.Game.FirstMatchPointer.NoSelection, "Resolve: nothing selected is None with reason no_selection");
+    }
+
+    private static void VerifyMouseRightResumeRepair()
+    {
+        var s = CardArena(); var farm = Producer(s, 40, 0, "Farm", 12, 9, "Building");
+        using (var p = new InputProbe(s))
+        {
+            p.Select(2, 3, 5); p.Right(12, 9);
+            True(s.units.Exists(u => u.order == "Build" && u.work == 40), "a right click on an own foundation with workers resumes it");
+            Equal("Idle", FirstMatchSimulation.Find(s, 5).order, "the Footman in the selection is left alone");
+        }
+        var r = CardArena(); var bk = Producer(r, 41, 0, "Barracks", 12, 16); bk.hp = 300;
+        using (var p = new InputProbe(r)) { p.Left(4, 16); p.Right(12, 16); True(FirstMatchSimulation.Find(r, 3).order == "Repair" && FirstMatchSimulation.Find(r, 3).work == 41, "a right click on a damaged own building repairs it (Phaser workOnBuilding)"); }
+    }
+
+    // Codex 964ab23 melee swing on top of AI-089: Footman sword and Grunt axe. The swing starts on the strike tick and the blade
+    // crosses the target at contact (one tick later), the same instant as the victim's hit flash; the swinger stays planted.
+    private static void VerifyMeleeSwingTiming()
+    {
+        var fx = NewFx();
+        try
+        {
+            var s = FxDuel(); int strikes = 0; fx.Observe(s, 0); Equal(0, fx.ActiveMeleeSwings, "no swing before a strike");
+            FxStep(s, fx, ref strikes); Equal(1, strikes, "the Footman strikes on tick 1"); Equal(1, s.tick, "strike tick 1");
+            float now = FxNow(s), contact = now + AshAndIron.Game.FirstMatchCombatFx.ContactSeconds;
+            Equal(1, fx.ActiveMeleeSwings, "the strike tick starts one sword swing");
+            True(AshAndIron.Game.FirstMatchCombatFx.MeleeSwingAngleOffset(0) > 0 && AshAndIron.Game.FirstMatchCombatFx.MeleeSwingAngleOffset(AshAndIron.Game.FirstMatchCombatFx.ContactSeconds) == 0 && AshAndIron.Game.FirstMatchCombatFx.MeleeSwingAngleOffset(.12f) < 0, "the blade crosses the target angle at contact");
+            True(fx.Pose(41, contact).flash > .99f && fx.Pose(41, now).flash == 0, "the hit flash lands at contact, not before");
+            var pose = fx.Pose(40, contact); True(pose.dx == 0 && pose.dz == 0 && pose.sx == 1, "the Footman stays planted");
+            fx.Update(now + AshAndIron.Game.FirstMatchCombatFx.StrikeSeconds + .001f); Equal(0, fx.ActiveMeleeSwings, "the sword returns to the pool after the follow-through");
+        }
+        finally { DropFx(fx); }
+        var orc = NewFx();
+        try
+        {
+            var s = FxDuel(); s.units.Find(u => u.id == 40).order = "Stop"; s.units.Find(u => u.id == 41).order = "Idle";
+            int strikes = 0; orc.Observe(s, 0); FxStep(s, orc, ref strikes);
+            Equal(1, strikes, "the Grunt strikes once"); Equal(1, orc.ActiveMeleeSwings, "the Grunt strike starts one axe swing");
+            orc.Reset(); Equal(0, orc.ActiveMeleeSwings, "reset clears the swing");
+        }
+        finally { DropFx(orc); }
+        var calm = NewFx();
+        AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = true;
+        try { var s = FxDuel(); int strikes = 0; calm.Observe(s, 0); FxStep(s, calm, ref strikes); Equal(1, strikes, "reduced motion keeps the strike"); Equal(0, calm.ActiveMeleeSwings, "reduced motion drops the swing"); }
+        finally { AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = false; DropFx(calm); }
+        var rf = NewFx();
+        try
+        {
+            var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
+            var hp = s.units.Find(u => u.id == 41).hp; int strikes = 0; rf.Observe(s, 0); FxStep(s, rf, ref strikes);
+            Equal(1, strikes, "the Archer shoots on tick 1"); Equal(0, rf.ActiveMeleeSwings, "an Archer never swings");
+            True(s.units.Find(u => u.id == 41).hp < hp, "Archer damage is applied on the strike tick (D-086-01)");
+        }
+        finally { DropFx(rf); }
     }
 }

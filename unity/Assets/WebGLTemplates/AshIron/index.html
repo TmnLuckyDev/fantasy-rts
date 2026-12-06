@@ -41,6 +41,10 @@
         showBanner: unityShowBanner
       };
       var canvas = document.querySelector("#unity-canvas");
+      canvas.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+      canvas.addEventListener("mousedown", function (event) {
+        if (event.button === 1) event.preventDefault();
+      });
       var script = document.createElement("script");
       script.src = buildUrl + "/Web.loader.js";
       script.onload = function () {

@@ -278,6 +278,7 @@ namespace AshAndIron.Game
                 case "Attack": return group ? accepted + " units attacking." : "Attack order accepted.";
                 case "Repair": return "Repair order accepted. A worker is on the way.";
                 case "Explore": return group ? accepted + " Scouts exploring." : "Scout exploring.";
+                case "Gather": return group ? accepted + " workers assigned. They will gather and deliver." : "Worker assigned. It will gather and deliver.";
             }
             return order + " order accepted.";
         }

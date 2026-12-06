@@ -24,8 +24,10 @@ namespace AshAndIron.Game
         int selected = -1;
         readonly List<int> selectedGroup=new List<int>(); // AI-029: presentation-only, never saved
         readonly FirstMatchGesture touchGesture=new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels), mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
+        // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
+        readonly FirstMatchGesture mouseOrderGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels), mousePanGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
         int touchPrimary=-1, orderSeq, rejectSeq, lastIdle;
-        bool selectMode, mouseAppend; // AI-070: presentation-only, never saved
+        bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
         int siteSel=-1; string ghostReason="", ghostKey=""; Vector2 lastHover;
         // AI-087 command card. `armed`: the one-shot command the next world tap targets ("move", "attack", "advance", "repair"
@@ -50,6 +52,7 @@ namespace AshAndIron.Game
         {
             Application.targetFrameRate=30;
             Screen.orientation=ScreenOrientation.Portrait;
+            desktopInput=!Application.isMobilePlatform&&Input.mousePresent&&!Input.touchSupported;
             telemetry=MeasurementTelemetry.TryCreate(Application.persistentDataPath,out density);
             telemetry?.Marker("LAUNCH");
             telemetry?.Header(density?1:0);
@@ -105,16 +108,17 @@ namespace AshAndIron.Game
         {
             ResetPresentationViews();
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),out _); // AI-092 hook 5
-            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;
+            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;
         }
 
         void Update()
         {
             telemetry?.Frame(state?.tick??0);
-            if(flow!=null&&flow.Blocking){accumulator=0;return;} // AI-092 hook 3
+            if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
+                desktopInput=false;CancelMouseGestures();
                 bool extra=Input.touchCount>1;
                 for(int i=0;i<Input.touchCount;i++)
                 {
@@ -130,10 +134,7 @@ namespace AshAndIron.Game
             else
             {
                 if(touchGesture.Active)touchGesture.Cancel();
-                var mouse=(Vector2)Input.mousePosition;
-                if(Input.GetMouseButtonDown(0)){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(mouse.x,mouse.y,Time.unscaledTime,IsHud(mouse),selectMode||mouseAppend);}
-                if(Input.GetMouseButton(0)&&mouseGesture.Move(mouse.x,mouse.y,out var mx,out var my))Pan(new Vector2(mx,my));
-                if(Input.GetMouseButtonUp(0)){if(mouseGesture.UpBox(mouse.x,mouse.y,out var mbox))CommitBox(mbox,mouseAppend);else if(mouseGesture.Up(mouse.x,mouse.y,Time.unscaledTime))TryWorldTap(mouse,mouseGesture.Box);}
+                if(state!=null)UpdateMouse((Vector2)Input.mousePosition);
             }
             if(Input.touchCount==2)
             {
@@ -148,6 +149,7 @@ namespace AshAndIron.Game
             if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
+            if(Input.touchCount==0)DesktopCamera();
             FirstMatchGroup.Prune(state,selectedGroup);
             if(FirstMatchGroup.IsGroup(selectedGroup)&&Find(selected)==null)selected=selectedGroup[0];
             if(siteSel>0&&state.buildings.Find(b=>b.id==siteSel&&b.hp>0)==null)siteSel=-1;
@@ -166,33 +168,137 @@ namespace AshAndIron.Game
             RenderUnits();presentation?.UpdateTransient();
         }
 
+        // AI-127 PC mouse (contract in FirstMatchPointer). One button gesture at a time: left selects (click) or box-selects
+        // (drag; during placement a left drag pans), right orders on a clean release and a right drag does nothing, middle pans.
+        void UpdateMouse(Vector2 point)
+        {
+            if(!mouseGesture.Active&&!mouseOrderGesture.Active&&!mousePanGesture.Active)
+            {
+                int button=Input.GetMouseButtonDown(FirstMatchPointer.Left)?FirstMatchPointer.Left:Input.GetMouseButtonDown(FirstMatchPointer.Right)?FirstMatchPointer.Right:Input.GetMouseButtonDown(FirstMatchPointer.Middle)?FirstMatchPointer.Middle:-1;
+                if(button<0)return;
+                bool onHud=IsHud(point);desktopInput=true;
+                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active);}
+                else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
+                else mousePanGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
+            }
+            if(mouseGesture.Active)
+            {
+                if(Input.GetMouseButton(FirstMatchPointer.Left)&&mouseGesture.Move(point.x,point.y,out var mx,out var my))Pan(new Vector2(mx,my));
+                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox))CommitBox(mbox,mouseAppend);else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime))TryWorldTap(point,mouseAppend||selectMode,true);}
+                else if(!Input.GetMouseButton(FirstMatchPointer.Left))mouseGesture.Cancel();
+            }
+            else if(mouseOrderGesture.Active)
+            {
+                if(Input.GetMouseButton(FirstMatchPointer.Right))mouseOrderGesture.Move(point.x,point.y,out _,out _);
+                if(Input.GetMouseButtonUp(FirstMatchPointer.Right)){if(mouseOrderGesture.Up(point.x,point.y,Time.unscaledTime))TryMouseOrder(point);else Debug.Log("AI127_RIGHT kind=Drag units=0 reason=drag tick="+state.tick);}
+                else if(!Input.GetMouseButton(FirstMatchPointer.Right))mouseOrderGesture.Cancel();
+            }
+            else if(mousePanGesture.Active)
+            {
+                if(Input.GetMouseButton(FirstMatchPointer.Middle)&&mousePanGesture.Move(point.x,point.y,out var px,out var py))Pan(new Vector2(px,py));
+                if(!Input.GetMouseButton(FirstMatchPointer.Middle))mousePanGesture.Cancel();
+            }
+        }
+
+        void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
+        void OnApplicationFocus(bool focus){if(focus)return;touchGesture.Cancel();CancelMouseGestures();}
+
+        // AI-127: arrow keys pan and the wheel zooms (same 6..19 range as the pinch) while the pointer is over the land.
+        void DesktopCamera()
+        {
+            float kx=(Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0),ky=(Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0);
+            if(kx!=0||ky!=0)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
+            float wheel=Input.mouseScrollDelta.y;
+            if(wheel!=0&&!IsHud(Input.mousePosition))gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel),6f,19f);
+        }
+
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||((menuOpen||Time.unscaledTime-menuShut<MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p));
         const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
-        void TryWorldTap(Vector2 point,bool append=false)
+        // Screen point to ground cell; a miss outside the map shows the reject toast.
+        bool WorldCell(Vector2 point,bool mouse,out int x,out int y)
+        {
+            x=y=0;var ray=gameCamera.ScreenPointToRay(point);
+            if(!GroundHit(ray,out var hit)){var m=mouse?FirstMatchHud.DesktopMissNotice:FirstMatchHud.MissNotice;Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return false;}
+            x=Mathf.RoundToInt(hit.point.x);y=Mathf.RoundToInt(hit.point.z);return true;
+        }
+
+        // The visible unit nearest the cell within 1.6 cells, by its rendered feet; enemies in fog are skipped.
+        MatchUnit NearestAt(int x,int y,out float d)
+        {
+            MatchUnit nearest=null;d=1.6f;
+            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            return nearest;
+        }
+
+        // A clean tap (touch) or left click (mouse). Touch keeps the AI-087 rules; the PC left click only selects (AI-127).
+        void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
             if(IsHud(point))return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
-            var ray=gameCamera.ScreenPointToRay(point); if(!GroundHit(ray,out var hit)){Reject(FirstMatchHud.MissNotice,0,0,false);toast.Show(FirstMatchHud.MissNotice,Time.unscaledTime);return;}
-            int x=Mathf.RoundToInt(hit.point.x), y=Mathf.RoundToInt(hit.point.z);
+            if(!WorldCell(point,mouse,out int x,out int y))return;
+            WorldTapAt(x,y,append,mouse);
+        }
+
+        void WorldTapAt(int x,int y,bool append,bool mouse)
+        {
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,true);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             if(placing.Active){PlacementTap(x,y);return;}
-            MatchUnit nearest=null;float d=1.6f;
-            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            var nearest=NearestAt(x,y,out var d);
             if(armed.Length>0){ArmedTap(x,y,nearest);return;}
             if(!append&&TrySelectSite(x,y,nearest!=null?d:9f))return;
+            if(mouse){LeftClick(x,y,nearest,append);return;}
             if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
-            if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0){selected=nearest.id;siteSel=-1;selectedGroup.Clear();notice=nearest.kind+" #"+nearest.id+" selected.";presentation?.ShowMarker(nearest.x,nearest.y,MarkerKind.Select);Debug.Log("AI023_SELECT unit="+nearest.id+" kind="+nearest.kind);}else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else SelectEnemy(nearest);}
+            if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0)SelectUnit(nearest);else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else SelectEnemy(nearest);}
             else switch(FirstMatchGroup.Route(selectedGroup,selected))
             {
                 case GroundRoute.Group:IssueGroupOrder("Move",x,y);break;
                 case GroundRoute.Single:Issue("Move",x,y,0);break;
                 default:Reject("Select a unit first, then tap the ground.",x,y,true);break;
             }
+        }
+
+        // AI-127 left click: an own unit is selected (Shift or SELECT toggles it), a visible enemy is shown for information,
+        // empty ground clears the selection as Phaser battle.ts click does. It never orders.
+        void LeftClick(int x,int y,MatchUnit nearest,bool append)
+        {
+            if(nearest!=null&&nearest.team==0){if(append&&!FirstMatchSimulation.IsHeadquarters(nearest))ToggleUnit(nearest);else SelectUnit(nearest);return;}
+            if(append)return;
+            if(nearest!=null){SelectEnemy(nearest);return;}
+            if(FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0||enemySel>0)Deselect();
+        }
+
+        void SelectUnit(MatchUnit unit)
+        {
+            selected=unit.id;siteSel=-1;enemySel=-1;selectedGroup.Clear();notice=unit.kind+" #"+unit.id+" selected.";
+            presentation?.ShowMarker(unit.x,unit.y,MarkerKind.Select);
+            Debug.Log("AI023_SELECT unit="+unit.id+" kind="+unit.kind);
+        }
+
+        // AI-127 right click (release without a drag). The menu sheet and the placement ghost take it first, as a tap does.
+        void TryMouseOrder(Vector2 point)
+        {
+            if(IsHud(point))return;
+            if(menuOpen){menuOpen=false;newUntil=-1f;return;}
+            if(placing.Active){CancelPlacement();return;} // Phaser orderAt: a right click drops the ghost
+            if(WorldCell(point,true,out int x,out int y))MouseOrderAt(x,y);
+        }
+
+        void MouseOrderAt(int x,int y)
+        {
+            if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,true);return;}
+            if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
+            bool advance=armed==FirstMatchCommandCard.ArmAdvance;
+            var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,NearestAt(x,y,out _),advance);
+            Debug.Log("AI127_RIGHT kind="+o.Kind+" x="+x+" y="+y+" units="+o.Ids.Length+" target="+o.Target+" reason="+(o.Reason.Length>0?o.Reason:"ok")+" tick="+state.tick);
+            if(o.Kind==PointerOrderKind.None){notice="Select units first, then right-click to order.";return;}
+            Disarm();
+            if(o.Kind==PointerOrderKind.Resume){ResumeSite(state.buildings.Find(b=>b.id==o.Target));return;}
+            if(Order(o.Order,o.Ids,o.X,o.Y,o.Target)&&o.Kind==PointerOrderKind.Gather){var at=FirstMatchPointer.OwnDeposit(o.X);presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);}
         }
 
         void Reject(string message,int x,int y,bool world)
@@ -322,8 +428,7 @@ namespace AshAndIron.Game
         {
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",0,0,false);return;}
-            var h=Hud();float lo=h.BottomPixels,hi=Screen.height-h.TopPixels;
-            box=Rect.MinMaxRect(box.xMin,Mathf.Max(box.yMin,lo),box.xMax,Mathf.Min(box.yMax,hi));
+            box=Hud().ClipWorldBox(box,Screen.height);
             var ids=FirstMatchSelection.InBox(state,box,ScreenPoint);
             Debug.Log("AI070_SELECT mode=box units="+ids.Length+" append="+(append?1:0)+" tick="+state.tick);
             if(ids.Length==0){Reject("No units in the box. Selection kept.",0,0,false);return;}
@@ -356,7 +461,7 @@ namespace AshAndIron.Game
             if(Input.touchCount==0)
             {
                 var m=(Vector2)Input.mousePosition;
-                if(m!=lastHover){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
+                if(m!=lastHover){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
             }
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
             var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
@@ -514,6 +619,7 @@ namespace AshAndIron.Game
 
         void OnGUI()
         {
+            if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;} // AI-127: only the left button presses HUD and menu buttons
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
             if(state==null)return;
             EnsureHudStyles();
@@ -635,7 +741,7 @@ namespace AshAndIron.Game
         // AI-087 order path for ATTACK MOVE, armed ATTACK and MOVE, REPAIR and EXPLORE (FirstMatchCommandCard.Execute).
         bool Order(string order,int[] ids,int x,int y,int target)
         {
-            bool world=order!=FirstMatchScout.ExploreOrder;
+            bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"; // AI-127: a right-click Gather marks the deposit itself
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,world);return false;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return false;}
             var text=FirstMatchCommandCard.Execute(state,order,ids,x,y,target,out int accepted);
@@ -765,7 +871,7 @@ namespace AshAndIron.Game
         void DrawSelectBox(HudLayout h)
         {
             var g=touchGesture.BoxDragging?touchGesture:mouseGesture.BoxDragging?mouseGesture:null;if(g==null)return;
-            var px=g.BoxRect;var r=new Rect(px.x/h.Scale,(Screen.height-px.yMax)/h.Scale,px.width/h.Scale,px.height/h.Scale);
+            var px=h.ClipWorldBox(g.BoxRect,Screen.height);var r=new Rect(px.x/h.Scale,(Screen.height-px.yMax)/h.Scale,px.width/h.Scale,px.height/h.Scale);
             GUI.DrawTexture(r,boxFillTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),brassTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,2,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-2,r.y,2,r.height),brassTexture);
@@ -784,7 +890,7 @@ namespace AshAndIron.Game
         {
             var rect=h.Selection;DrawFrame(rect);var group=selectedGroup;
             var unit=enemySel>0?Find(enemySel):Find(selected)??(siteSel>0?state.buildings.Find(b=>b.id==siteSel):null);
-            if(unit==null){GUI.Label(h.SelEmpty,selectMode?"SELECT ON\nDrag a box or tap units":"NO UNIT SELECTED\nTap a friendly actor",statusStyle);return;}
+            if(unit==null){GUI.Label(h.SelEmpty,FirstMatchHud.EmptySelection(desktopInput,selectMode),statusStyle);return;}
             if(Btn(h.Deselect,"X",stopButtonStyle))Deselect();
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
@@ -805,7 +911,7 @@ namespace AshAndIron.Game
             var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
             var cameraDot=new Rect(map.x+cameraTarget.x/W*map.width-2,map.y+(1-cameraTarget.y/H)*map.height-2,4,4);GUI.DrawTexture(cameraDot,brassTexture);
             GUI.Label(h.MinimapLabel,"MAP",miniLabelStyle);
-            if(Event.current.type==EventType.MouseDown&&map.Contains(Event.current.mousePosition))
+            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&map.Contains(Event.current.mousePosition))
             {
                 float targetX=Mathf.Clamp((Event.current.mousePosition.x-map.x)/map.width*W,0,W-1);
                 float targetZ=Mathf.Clamp((1-(Event.current.mousePosition.y-map.y)/map.height)*H,0,H-1);

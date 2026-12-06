@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-127 PC mouse contract (docs/team/ai-127-desktop-mouse-controls.md). Pure and presentation-only; nothing here is saved.
+    //   Left   click selects (own unit, own building, visible enemy for info; empty ground clears, Shift toggles), drag
+    //          box-selects without the SELECT mode, and an open placement ghost or an armed card command takes the click first.
+    //   Right  a clean release (no drag past the mouse slop) orders the selection by what is under the cursor, as Phaser
+    //          battle.ts orderAt; a right drag does nothing. Nothing selected is a no-op.
+    //   Middle drag pans. Arrow keys pan, the wheel zooms.
+    // Touch keeps its own rules (FirstMatchRuntime.TryWorldTap); AI-110 maps one-finger drag onto the same Box intent.
+    public enum PointerOrderKind { None, Move, Advance, Attack, Gather, Resume, Repair }
+
+    public struct PointerOrder
+    {
+        public PointerOrderKind Kind;
+        public string Order;   // the Simulation order sent through FirstMatchCommandCard.Execute ("" for Resume and None)
+        public int[] Ids;
+        public int X, Y, Target;
+        public string Reason;  // why nothing is sent (None), for the AI127_RIGHT log
+    }
+
+    public static class FirstMatchPointer
+    {
+        public const int Left = 0, Right = 1, Middle = 2;
+        public const string NoSelection = "no_selection", NoActor = "no_actor";
+        // Own deposits (FirstMatchSimulation.DepositFor team 0): gold, wood, stone. The painted props stand about 1.6 cells
+        // tall, so a click on the art lands up to two cells north of the deposit cell.
+        static readonly Vector2Int[] OwnDeposits = { new Vector2Int(2, 9), new Vector2Int(2, 17), new Vector2Int(9, 18) };
+
+        public static Vector2Int OwnDeposit(int resource) => OwnDeposits[resource];
+
+        // 0 gold, 1 wood, 2 stone for a click on an own deposit, else -1.
+        public static int OwnDepositAt(int x, int y)
+        {
+            for (int r = 0; r < OwnDeposits.Length; r++)
+            {
+                int dx = x - OwnDeposits[r].x, dy = y - OwnDeposits[r].y;
+                if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2) return r;
+            }
+            return -1;
+        }
+
+        // A visible enemy building (not the Hall, which lives in the unit list) under the click.
+        public static MatchUnit EnemyBuildingAt(MatchState s, int x, int y)
+        {
+            MatchUnit best = null; float bd = 1.1f;
+            foreach (var b in s.buildings)
+            {
+                if (b.team == 0 || b.hp <= 0 || FirstMatchVisibility.At(s.humanVisibility, b.x, b.y) != 2) continue;
+                float d = Vector2.Distance(new Vector2(b.x, b.y), new Vector2(x, y));
+                if (d < bd) { bd = d; best = b; }
+            }
+            return best;
+        }
+
+        // Right click. `nearest` is the visible unit the Runtime found under the cursor (fog-filtered, rendered feet), or null.
+        // Order of checks follows Phaser orderAt: own deposit with workers (gather), own foundation or damaged own building
+        // with workers (resume or repair), a visible enemy unit or building (attack), else the ground (move, or attack-move
+        // while ATTACK MOVE is armed). Each unit type takes what fits it: gather, resume and repair go to the workers only,
+        // attack and attack-move to the combat units only, move to everyone selected.
+        public static PointerOrder Resolve(MatchState s, List<int> selection, int x, int y, MatchUnit nearest, bool advance)
+        {
+            var o = new PointerOrder { Kind = PointerOrderKind.None, Order = "", Ids = new int[0], X = x, Y = y, Reason = "" };
+            var all = FirstMatchCommandCard.Ids(s, selection, "");
+            if (all.Length == 0) { o.Reason = NoSelection; return o; }
+            var workers = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeWorkers);
+            var army = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy);
+            if (workers.Length > 0)
+            {
+                int r = OwnDepositAt(x, y);
+                if (r >= 0 && (nearest == null || nearest.team == 0))
+                { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; return o; }
+                var site = FirstMatchPlacement.OwnBuildingAt(s, x, y) ?? FirstMatchCommandCard.RepairSiteAt(s, x, y);
+                if (site != null && (nearest == null || nearest.team == 0))
+                {
+                    if (FirstMatchPlacement.IsFoundation(site))
+                    { o.Kind = PointerOrderKind.Resume; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
+                    if (site.hp < FirstMatchSimulation.RepairMaxHp(site))
+                    { o.Kind = PointerOrderKind.Repair; o.Order = FirstMatchSimulation.RepairOrder; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
+                }
+            }
+            var enemy = nearest != null && nearest.team != 0 && nearest.hp > 0 ? nearest : EnemyBuildingAt(s, x, y);
+            if (enemy != null)
+            {
+                o.Kind = PointerOrderKind.Attack; o.Order = "Attack"; o.X = enemy.x; o.Y = enemy.y; o.Target = enemy.id;
+                o.Ids = army.Length > 0 ? army : all; // no combat unit: the Simulation rejects with its own reason
+                return o;
+            }
+            if (advance && army.Length > 0) { o.Kind = PointerOrderKind.Advance; o.Order = "Advance"; o.Ids = army; return o; }
+            o.Kind = PointerOrderKind.Move; o.Order = "Move"; o.Ids = all;
+            return o;
+        }
+    }
+}

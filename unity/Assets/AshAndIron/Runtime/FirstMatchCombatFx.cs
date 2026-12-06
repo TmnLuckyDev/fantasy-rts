@@ -24,9 +24,12 @@ namespace AshAndIron.Game
         public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .24f, HitFlashSeconds = .14f, JiggleSeconds = .22f,
             FallSeconds = .18f /* Phaser: rotation 1.4 rad at age/130 ms */, GhostSeconds = .95f /* Phaser 'fallen' 950 ms */, CorpseSeconds = 34f /* Phaser corpseLifetime 34 s */;
         public static bool UndeadCorpses; // Phaser leaves corpses only for Undead; Human and Orc leave none (no Undead exists in Unity yet)
-        public static bool ReducedMotion; // no setting exists in the Unity build yet; set true to drop lunge, jiggle, shake, fall and smoke
+        public static bool ReducedMotion; // no setting exists in the Unity build yet; set true to drop swings, lunge, jiggle, shake, fall and smoke
 
-        const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8;
+        const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9;
+        const string Footman = "Footman";
+        const string Grunt = "Grunt";
+        const float FollowThroughSeconds = .15f;
 
         sealed class Track
         {
@@ -57,7 +60,7 @@ namespace AshAndIron.Game
         MatchState last;
         int[] vis;
         GameObject root;
-        Sprite blob, arrow, pixel;
+        Sprite blob, arrow, pixel, sword, axe;
 
         public int StrikesObserved { get; private set; }
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
@@ -65,12 +68,13 @@ namespace AshAndIron.Game
         public int ActiveCorpses => Count(CorpseBlob);
         public int ActiveArrows => Count(Arrow);
         public int ActiveFlashes => Count(Flash);
+        public int ActiveMeleeSwings => Count(MeleeSwing);
 
         public FirstMatchCombatFx(Camera camera, System.Func<MatchUnit, Sprite> spriteFor, FxPositionLookup lookup)
         {
             cam = camera; this.spriteFor = spriteFor; this.lookup = lookup;
             root = new GameObject("combat fx pool");
-            blob = MakeBlob(); arrow = MakeArrow();
+            blob = MakeBlob(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe();
             var px = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             var fill = new Color32[16]; for (var i = 0; i < 16; i++) fill[i] = new Color32(255, 255, 255, 255);
             px.SetPixels32(fill); px.Apply(false, true);
@@ -89,6 +93,15 @@ namespace AshAndIron.Game
             var k = (age - ContactSeconds) / (StrikeSeconds - ContactSeconds);
             return 1 - k * k * (3 - 2 * k);
         }
+
+        // The weapon crosses the target direction at the same instant as the hit flash.
+        public static float MeleeSwingAngleOffset(float age)
+        {
+            if (age <= ContactSeconds) return Mathf.Lerp(96f, 0f, age / ContactSeconds);
+            return Mathf.SmoothStep(0f, -72f, (age - ContactSeconds) / (FollowThroughSeconds - ContactSeconds));
+        }
+
+        static bool UsesMeleeSwing(string kind) => kind == Footman || kind == Grunt;
 
         public Sprite PixelSprite => pixel;
 
@@ -116,7 +129,7 @@ namespace AshAndIron.Game
                 return p;
             }
             var l = Lunge(now - t.strikeAt);
-            if (l > 0 && !ReducedMotion)
+            if (l > 0 && !ReducedMotion && !UsesMeleeSwing(t.kind))
             {
                 var reach = FirstMatchTroops.IsRanged(t.kind) ? -.12f : .38f;
                 p.dx = t.sdx * reach * l; p.dz = t.sdz * reach * l; p.sx = 1 + .14f * l; p.sy = 1 - .1f * l;
@@ -224,6 +237,12 @@ namespace AshAndIron.Game
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
             best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
             if (ranged) SpawnArrow(st, best, now, delay);
+            if (UsesMeleeSwing(st.kind) && !ReducedMotion && Visible(st))
+            {
+                var swing = Begin(items, ref cursor, MeleeSwing, now, StrikeSeconds, st.kind == Footman ? sword : axe, 22);
+                swing.flag = st.id;
+                swing.p1 = new Vector3(dx, 0, dz);
+            }
             SpawnHit(best, now + delay);
             if (best.gone && !best.claimed) { best.claimed = true; SpawnDeath(best, now, delay, dx, 1); }
         }
@@ -257,6 +276,9 @@ namespace AshAndIron.Game
                 case Arrow:
                     tr.position = Vector3.Lerp(it.p0, it.p1, k) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * it.a, 0);
                     tr.rotation = camRot * Quaternion.Euler(0, 0, it.rot);
+                    break;
+                case MeleeSwing:
+                    UpdateMeleeSwing(it, age, camRot);
                     break;
                 case Flash:
                     tr.position = it.p0; tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (.6f + .8f * k);
@@ -294,6 +316,25 @@ namespace AshAndIron.Game
             }
         }
 
+        void UpdateMeleeSwing(Item it, float age, Quaternion camRot)
+        {
+            if (ReducedMotion || !tracks.TryGetValue(it.flag, out var wielder) || !Visible(wielder))
+            {
+                it.active = false;
+                it.sr.enabled = false;
+                return;
+            }
+
+            var direction = Quaternion.Inverse(camRot) * it.p1;
+            var side = direction.x < 0f ? -1f : 1f;
+            var targetAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            var angle = targetAngle + side * MeleeSwingAngleOffset(age);
+            it.tr.position = World(wielder, .8f) + camRot * new Vector3(side * .24f, .10f, 0);
+            it.tr.rotation = camRot * Quaternion.Euler(0, 0, angle);
+            it.sr.flipY = side < 0f;
+            it.sr.color = new Color(1f, 1f, 1f, 1f - Mathf.InverseLerp(FollowThroughSeconds, StrikeSeconds, age));
+        }
+
         // ---- spawns (all from pools) ----
         Item Take(Item[] arr, ref int cur)
         {
@@ -319,7 +360,7 @@ namespace AshAndIron.Game
         {
             var it = Take(arr, ref cur);
             it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.a = it.b = it.c = it.rot = 0;
-            it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white;
+            it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white; it.sr.flipY = false;
             it.tr.localScale = Vector3.one; it.color = Color.white;
             return it;
         }
@@ -419,8 +460,18 @@ namespace AshAndIron.Game
         public void Dispose()
         {
             if (root == null) return;
-            if (Application.isPlaying) Object.Destroy(root); else Object.DestroyImmediate(root);
+            DestroyGenerated(root);
+            DestroyGenerated(sword.texture);
+            DestroyGenerated(sword);
+            DestroyGenerated(axe.texture);
+            DestroyGenerated(axe);
             root = null;
+        }
+
+        static void DestroyGenerated(Object resource)
+        {
+            if (Application.isPlaying) Object.Destroy(resource);
+            else Object.DestroyImmediate(resource);
         }
 
         static Sprite MakeBlob()
@@ -452,6 +503,70 @@ namespace AshAndIron.Game
             }
             tex.SetPixels32(px); tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), w);
+        }
+
+        static Sprite MakeSword()
+        {
+            const int width = 56, height = 16;
+            const float gripCenter = 8f;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[width * height];
+            var outline = new Color32(27, 38, 48, 255);
+            var grip = new Color32(94, 58, 38, 255);
+            var brass = new Color32(224, 172, 81, 255);
+            var edge = new Color32(245, 251, 255, 255);
+            var steel = new Color32(131, 175, 198, 255);
+            for (var y = 0; y < height; y++)
+            for (var x = 1; x < width - 1; x++)
+            {
+                var distance = Mathf.Abs(y - 7.5f);
+                var halfWidth = x < 5 ? 2.5f : x < 11 ? 1.5f : x < 16 ? 6.5f : Mathf.Min(4.5f, (55 - x) * .52f);
+                if (distance > halfWidth) continue;
+
+                var color = outline;
+                if (distance < halfWidth)
+                {
+                    if (x < 11) color = x < 5 || x == 8 ? brass : grip;
+                    else if (x < 16) color = x == 11 ? outline : brass;
+                    else color = y >= 8 ? edge : steel;
+                }
+                pixels[y * width + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(gripCenter / width, .5f), 46f);
+        }
+
+        static Sprite MakeAxe()
+        {
+            const int width = 56, height = 22;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[width * height];
+            var outline = new Color32(42, 33, 31, 255);
+            var oak = new Color32(145, 88, 52, 255);
+            var iron = new Color32(141, 135, 125, 255);
+            var edge = new Color32(248, 220, 178, 255);
+            for (var y = 8; y <= 13; y++)
+            for (var x = 1; x <= 51; x++)
+            {
+                pixels[y * width + x] = y == 8 || y == 13 || x == 1 || x == 51 ? outline : oak;
+            }
+            for (var x = 34; x <= 53; x++)
+            {
+                var top = 20 - Mathf.Abs(x - 44) / 2;
+                var bottom = 9 + Mathf.Abs(x - 47) / 3;
+                for (var y = bottom; y <= top; y++)
+                {
+                    var color = iron;
+                    if (y == top || y == bottom || x == 34 || x == 53) color = outline;
+                    else if (y >= top - 2) color = edge;
+                    pixels[y * width + x] = color;
+                }
+            }
+            texture.SetPixels32(pixels); texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(8f / width, .5f), 46f);
         }
     }
 }
