@@ -1,0 +1,123 @@
+# Ash & Iron handoff: current state
+
+This file is the single entry point for resuming the Unity rewrite, whether the next session is Claude or Codex. Read it before doing anything else. The coordinator updates it at every handoff. A date older than today means the state may have moved on, so check `git log` and [the checkpoint](checkpoint.md).
+
+**Updated:** 2026-12-06, by Claude (coordinator)
+**Branch:** `ai-004-first-unity-match`. Push after every landed change.
+**Unity:** 6000.6.5f1, project in `unity/`.
+
+## 1. What the user wants
+
+These goals are in priority order.
+
+1. **Play like the old game.** The deployed Phaser/TypeScript game at **https://ash-and-iron.onrender.com/** is the gameplay reference. It is well tested, and the user wants the Unity version to play about the same way, with much better graphics and some QOL improvements. For any gameplay question, look at what that game does first. [AI-128](ai-128-live-reference-playtest.md) maps it feature by feature. The source of the same game is in `src/`, which is read-only for Unity work.
+2. **Follow the master prompt.** [unity-parity-prompt.md](unity-parity-prompt.md) sets the delivery order:
+   - L1: main menu, then solo match, then save and resume, then victory, then back to the menu, plus the stutter fix.
+   - L2: HUD, touch, minimap, alerts, production and the first practice lesson.
+   - L3: groups, heroes, tiers and five races.
+   - L4: maps, Control Points, naval play, stats and load testing.
+   - L5: online play.
+
+   A feature is done only when a player can reach it through the normal menu and its reject, cancel or recovery case has been tested.
+3. **Track parity.** [parity-matrix.md](parity-matrix.md) records the status of each feature. Every accepted difference from the reference goes in [deviation-register.md](deviation-register.md).
+4. **The user's 12-05 requests:**
+   - pick a race before the match
+   - readable combat animation
+   - an idle-worker button and box selection
+   - placing a building by selecting a worker first
+   - a less cluttered bottom HUD that shows only the commands that fit the current selection
+
+## 2. Where things stand
+
+### Landed and pushed
+
+These are listed newest first.
+
+- **AI-095:** original art for Pikeman, Archer and Archery Range.
+- **AI-093 step 1:** race and role table. It changes nothing in a normal match, and its review passed.
+- **AI-089:** combat animations. The art review found two problems to fix: HP bars cover faces, and building fire is not readable.
+- **AI-097:** Phaser gather timings.
+- **AI-090:** symmetric CallDefenders.
+- **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
+
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 217 keys, all set to 1. It must also print these baseline lines unchanged:
+
+```
+AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
+AI083_PASSIVE end_tick=3742 outcome=Defeat
+```
+
+### Done but not yet on the branch
+
+| Card | Where | What is left |
+|---|---|---|
+| AI-092: setup and result screens | commit `0769473` in `.tmp/ai092-unity-20261205`, served on port 4191 | Rebase onto HEAD after AI-087 lands, keep every marker key, then cherry-pick. |
+| Codex branch `playtest/desktop-controls-20261205` | 7 commits, the newest 1165029: desktop RTS controls, melee swings, and earlier versions of AI-089, AI-090 and AI-092 | **AI-127** integrates it. Take AI-092 from `0769473`, not from 98f1a36. Codex's `ai-100-desktop-mouse-controls.md` needs a new number, because AI-100 is the stutter card. |
+
+### In progress
+
+| Card | What | Owner |
+|---|---|---|
+| AI-087 | Contextual command card. This card holds the Runtime writer lock. | Claude coder (Opus) |
+| AI-100 | Stutter measurement | Claude playtester |
+| AI-128 | Playtest of the live reference game on Render | Claude playtester |
+
+### Order for the files under the Runtime writer lock
+
+Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs`, `FirstMatchSelection.cs` or `FirstMatchPlacement.cs`. The cards go in this order:
+
+1. **AI-087**
+2. **AI-092** (pick)
+3. **AI-127**, which integrates the Codex branch
+4. **AI-093 step 2**:
+   - Add the `seats` save block and `NewMatch(MatchSetup)` so Orc is playable.
+   - Close F-093-01: add a fixture for the cross-race `Buildable` check.
+   - Close F-093-02: make Runtime `MaxHp` and `IsStructure` read `FirstMatchRaces`.
+   - Close F-093-03: give the wrong-building message Orc wording.
+   - Close F-093-04: assert that the shared Scout stats are the same in both races.
+5. **AI-102a/b**: save slots and exits.
+6. **AI-104**, then **AI-105**: match settings.
+
+### Ready when their blocker clears
+
+- **AI-129**, after AI-127: art fixes. It moves HP bars off faces, makes building fire readable, enlarges the selection ring in crowds, and polishes the AI-095 art.
+- **AI-111**, after AI-100: the stutter fix.
+- **AI-103**: an end-to-end journey test.
+- **AI-094**: difficulty.
+- **AI-096**: race parity runs.
+- Also waiting: AI-107 to AI-113, AI-125 and AI-126. See [the backlog](backlog.md).
+
+### Waiting on the user
+
+- **AI-043:** approval to edit `src/client/art.ts`, `battle.ts` and `unity/scripts/export-reference-art.mjs`. No agent may touch these files until the user approves.
+- **AI-050 and AI-055:** these need real players.
+- **AI-011 and AI-063:** these need a Pixel 3 device.
+- **Mobile:** whether a match should pause when the app comes back from the background.
+
+## 3. Working rules
+
+- **Communication.** Talk to the user in Danish. Write the docs in English.
+- **Staging work.** Work in a staging worktree at `.tmp/<id>-unity-<date>`. Rebase onto HEAD, keep every fixture marker key, then cherry-pick clean commits into the main checkout. Never commit `.tmp/`.
+- **Before committing in the main checkout,** check that `.git/CHERRY_PICK_HEAD` does not exist, because another agent may be mid-pick. `git add` only your own paths.
+- **Pushing.** On Windows, push from PowerShell: `$env:GIT_TERMINAL_PROMPT='0'; git push -q`. Pushing from Bash fails on credentials.
+- **Unity batch runs.**
+  - Executable: `C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe`.
+  - Use `Start-Process -PassThru` followed by `.WaitForExit()`. `-Wait` can return early.
+  - Quote the `-projectPath` and `-logFile` values.
+  - To save import time, copy `Library` from an earlier worktree.
+- **Checking edits.** Check every edit with `git diff`. A multi-line replace that ignores CRLF line endings once failed silently.
+- **Web build and serving.**
+  - Build: `FirstMatchWebBuild.BuildWeb`. It prints `AI018_WEBGL_BUILD_SUCCEEDED`.
+  - Serve: `node scripts/serve-web.mjs <port>`, run from the worktree's `unity/`.
+  - Smoke test: `node scripts/check-web.mjs <url> --mobile`.
+- **Simulation and saves.** The Simulation is deterministic: an integer tick at 20 Hz. Save changes use optional versioned blocks and keep `revision=1`. Use Opus for work on determinism, the save format and gate verdicts, and Sonnet otherwise.
+- **Art.** All art is original. Warcraft III is a style reference only. No pay-to-win and no ad breaks.
+- **Usage.** At 95% Claude usage, stop starting new work, checkpoint every agent and hand over through this file.
+
+## 4. Next actions
+
+1. When AI-087 lands, cherry-pick it and push.
+2. Resume the AI-092 coder to rebase `0769473` onto HEAD and cherry-pick it.
+3. Dispatch AI-127 on Opus to integrate the Codex branch.
+4. When AI-128 reports, re-rank the backlog from its top-10 gap list and fix the parity-matrix rows it disagrees with.
+5. Build a fresh localhost for the user from HEAD. The last one was port 4195, built from 2433c4b.
