@@ -146,3 +146,65 @@ Practice lessons 2-7, the Resume and New solo match buttons and replace confirma
 
 ## Exact next action
 Run a desktop session with a fast attack-move at 2-3 Footman against a Normal Classic enemy and capture 1.5 s frames of the first contact for projectile, hit and death animations; then open Customize solo on the lobby after a reload where the Resume/New buttons appear (possibly after a tab-hidden event) and test Easy.
+
+---
+
+# Addendum 3, 2026-12-06 (third session): combat close-up, Resume/New, Easy timing, desktop mouse
+
+Layer: **Phaser reference, live deploy, Unity-irrelevant**. Desktop 1280x800 DPR 1, mouse and keyboard, Chromium headless, one session at a time. Captures `c1-00`..`c1-12` (burst, ~0.2 s apart; each shot took 130-300 ms), `c2-montage-0-5.jpg` (crops of frames 0-5 at 2x), `r01`-`r03`, `k01`-`k10`, `c02`, `c04`.
+
+## 1. Combat close-up (for AI-129 combat-FX reference)
+Setup: Hard difficulty, Ashford Crossing Classic, no army built. The enemy never came to me, so I sent my 6 starting troops (3 Footman, 1 Pikeman, 2 Archer) by Attack move to the Orc base in the north-east. The alert "Army under attack" fired at 899 s wall (about 15 min). The burst started 184 ms after the alert. Frame times from ms stamps in the run log: 184, 398, 553, 807, 1070, 1254, 1488, 1649 ms. **Limit:** sample rate about 5 fps, so effect lengths below are +/- 0.2 s. Only the first fight of one run; n=1.
+
+What each effect looks like (all from `c1-00`..`c1-05`, see `c2-montage-0-5.jpg`):
+- **Camera:** it does not shake or zoom on combat. The view stays where the player left it. Fog: once the army died, the enemy base disappeared at once (the area shows dimmed, remembered terrain, no enemy units/buildings): `k07`.
+- **HP bars:** player units have a blue bar above the head, about 30 px wide at this zoom, drawn above the selection ring, shrinking from the right. Enemy buildings have a wide red/salmon bar (full red when undamaged). Enemy **units** show as dark charcoal rectangles about the size of a bar with no readable fill (probably empty/dark-backed bars at this zoom; the fill is not distinguishable). They overlap and read as black blocks over a dense group. **This is a readability problem.**
+- **Selection:** yellow ellipse ring under each selected unit (2 px outline), plus the HP bar. A thin pale circle (about 300 px radius) on the ground marks the attack-move destination and stays after arrival.
+- **Ranged projectile:** a small straight arrow, white shaft with a brighter head, about 12-15 px long, flying in a straight line (no arc). Visible in 1-2 consecutive frames, so about 0.2-0.4 s. No trail and no impact flash seen.
+- **Melee swing / hit:** the Footman plays a short slash: a pale white-yellow arc beside the sword, and at the moment of a hit a small orange-yellow spark burst (about 20 px) over the target, in one frame (about 0.2 s). Units do not visibly recoil.
+- **Death:** a killed unit becomes a pale translucent cyan/blue ghost silhouette that fades for about 2 frames (about 0.4 s), with a few white flecks; then it vanishes. No blood, no corpse, no sound check. (Undead use corpses by rule; not seen.)
+- **Population/units:** troop bar and pop counter drop at the instant of death (7/10, 6/10, 5/10 across the first 1.1 s).
+- **Alert UI:** a red-brown button "Army under attack" top right, appears with first damage and stays after the army dies.
+- **Time to kill (observed):** 6 starting troops lost 3 units in about 3 s against about 10-12 Orc units and were all dead within about 10 s. No enemy unit was seen to die in the frames.
+
+## 2. Resume solo match and New solo match (found)
+The buttons appear in a **new browser session** (new profile launch, saved slot kept) because auto-resume only applies to the same session (`sessionStorage` flag, source `solo.restoreOnReload`). Played with a persistent Chromium profile: start solo, close the whole browser, relaunch.
+| Step | Result |
+|---|---|
+| Lobby after relaunch | Order: New solo match, **Resume solo match** (primary), Find opponent, Practice, Play with a friend, Join. Summary line "Valorian Crown · Ashford Crossing · 0:04 · Saved 12/6/2026, 10:02:20 AM". `r01`, `r02` |
+| New solo match | Native `confirm()` "Replace the saved solo match with a new one?". **Cancel keeps** the save, buttons unchanged. (Accept was not clicked.) |
+| Practice then Finish | Practice does **not** touch the save: summary still 0:04, Resume still offered. |
+| Resume | Restores into the running match (not paused, label "Pause"). `r03` |
+Autosave granularity: save was at 0:04 although I waited about 10 s (autosave every few seconds; exact interval Unverified). Matrix rows 2.14, 2.15, 2.16, 5.10 are now **confirmed** with this wording; the summary shows race, map, clock and saved-at, as the matrix expects.
+
+## 3. Easy and Normal first-attack timing (Classic map, passive economy, base undefended)
+| Difficulty | Result |
+|---|---|
+| Easy | **No attack in 9.5 min** (572 s), alerts polled every 0.5 s. Source plan says first wave at 105 s. |
+| Normal (earlier) | No attack in 26 min (Classic), 36:42 (Expanded). |
+| Hard (earlier run) | Attack at about 90 s, base dead at 1:41. |
+| Hard (this run) | **No attack in 7.4 min** (444 s). |
+So Hard attacked in 1 of 2 runs; Easy 0 of 1; Normal 0 of 2. The strategy is seed-picked (`computerStrategyFor`: balanced, rush, defensive, counter, expansion) so only the rush seed attacks early. This is a **sampling statement, not a proven rule**, but it means AI first-attack time cannot be a single parity number: Unity needs the five strategies and a seed.
+
+## 4. Desktop mouse
+| Action | Result |
+|---|---|
+| Left-drag box over workers + archer | Selects 4 "troops" (workers dropped; mixed box prefers military). Box over footmen/pikeman also 4 troops. A drag over empty land clears the selection. |
+| Click a worker, **right-click a gold mine / stone quarry** | Starts gathering (idle count drops 3 to 2 to 1). `k08` |
+| **Right-click ground** with troops or a worker | Move order. The marker is a tiny pale dash at the target (about 14 px, easy to miss) plus the unit walking; no cursor change. `k03`, `k09` |
+| Right-click an **enemy unit** or **enemy building** | **Unverified**: my army died before I could order it, and a right-click with nothing selected does nothing and shows no message. UI text on selection says "Right-click ground to move or an enemy to attack." |
+| Left-click a deposit | Inspect: "Stone quarry / Unlimited stone" (when nothing selected). |
+| Mixed hint | Gather menu opens on a left-click select of a worker but not via the Idle button (seen earlier). |
+
+## Matrix updates from this session
+- 2.14-2.16, 5.10, 5.03: confirmed behaviour above (Resume + New buttons only in a new session; confirm text "Replace the saved solo match with a new one?").
+- 3.07 order markers: reference marker is a tiny dash; Unity's marker can be larger without changing parity.
+- 3.10/4.45 fog: enemies and buildings vanish immediately outside sight (played).
+- 4.43/4.44/6.06: reference effects are modest: 1-frame spark, 1-2 frame arrow, 2-frame ghost death, no camera shake. Unity's AI-129 fixes can exceed them; keep enemy unit HP bars readable.
+- 4.57/2.13: five seeded strategies; first-attack time varies from about 90 s to never (n=5 runs).
+
+## Still unverified
+Right-click on an enemy unit and on an enemy building; building-damage and destruction effect; hero cast effect under combat; Easy/Normal first attack beyond 10 min; alert tap-to-focus; other races/maps; sound; physical device.
+
+## Exact next action
+Desktop, Normal Classic: build 6 Footmen at a Barracks, attack-move them to the enemy base, and capture a 0.2 s burst of (a) right-clicking an enemy unit, (b) right-clicking an enemy building and (c) the building destruction effect. If the coordinator wants a fixed seed, ask whether the reference exposes the seed (none seen in the UI).
