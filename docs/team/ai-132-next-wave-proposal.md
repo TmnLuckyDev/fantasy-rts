@@ -241,3 +241,481 @@ The biggest feel problem is that **the Unity match has no mid-game**. The econom
   3. No attack alert while the Hall is razed. Legacy regression. Medium-High. Retest: AI-109 with S3.
 - **Files:** `docs/team/ai-132-next-wave-proposal.md` only.
 - **Exact next action:** the coordinator adds AI-133 to AI-143 (plus the AI-117a/b split) to the backlog. Then dispatch AI-133 (Architect, Opus), AI-134 (Playtester, Sonnet), AI-129, AI-137, AI-117a and AI-138 in parallel now, and insert AI-127a into the Simulation chain right after AI-093 step 3.
+
+---
+
+## AI-133 decisions
+
+Owner: Game Architect (Opus). Date 2026-12-06. Branch `ai-004-first-unity-match` at `9e42831`. Decisions only: no code, backlog or checkpoint edits. AI-134 has not reported yet, so D-133-12 pins the targets it must verify.
+
+### Recommendation
+
+1. **Skirmish v1 is Phaser's fixed-start match on Ashford Crossing Classic.**
+   - Each seat starts with 300/180/120, the Hall, 3 workers, 3 blades, 2 ranged and 1 polearm.
+   - The banks are equal. The population cap is 500, with 10 per Hall plus 10 per Farm.
+   - Progression is **off**, and the computer uses Phaser's own plan values (AI-135).
+   - The ruleset follows from `settings.map`, so the save gets **no new field**.
+   - First-land stays the fixture and tutorial lane, and its `NewMatch()` default never changes.
+2. **AI-091 (`missiles`) is un-deferred** and lands before the skirmish start.
+   - The start gives the computer 2 ranged units by design, so D-086-01 trigger 2 fires.
+   - A blades-only computer start would be a deviation in the first second of every match.
+3. **The Simulation chain from now:**
+   - AI-094 (running) → AI-127a → AI-105 → AI-091 → AI-117b → AI-143 → AI-135 → AI-136 → AI-140 → AI-039 (Simulation part) → AI-130b, c, e, d, f1, f2, i → AI-141.
+   - One trigger, declared now, can move AI-140 ahead of AI-135 (D-133-08).
+4. **Two new IDs:**
+   - **AI-144**, map presentation on the Runtime lock. The 36x26 grid is hard-coded in Runtime and Presentation today, and no card covers that.
+   - **AI-145**, the C-SKIRM candidate, with a gameplay gate and a separate visual gate.
+5. **PLAY** (a recommendation; the user decides it, see open question 1):
+   - first-land until AI-145 passes;
+   - then skirmish v1 with tiers off;
+   - after AI-131 passes, tiers on.
+
+### Evidence
+
+- **Read:**
+  - this proposal (all sections) and the [handoff](handoff.md);
+  - the [AI-130 spec and AI-130a decisions](ai-130-progression-difficulty-spec.md#ai-130a-decisions);
+  - [AI-102/AI-105](ai-102-save-slots-settings-decisions.md) (D-105-04..07);
+  - [AI-093A](ai-093-race-seat-decisions.md) (D5-D8);
+  - [AI-086](ai-086-ranged-and-orc-defense-decisions.md) (the D-086-01 triggers and the AI-091 card);
+  - the [deviation register](deviation-register.md);
+  - [AI-128](ai-128-live-reference-playtest.md) (all three sessions);
+  - the backlog rows AI-091, AI-094, AI-105, AI-117a/b, AI-127a and AI-133..143.
+- **Phaser source at HEAD (read-only):**
+
+  | Source | Fact |
+  | --- | --- |
+  | `src/server/match.ts:152` | Both factions get `{ ...settings.starting }`, so the banks are equal |
+  | `match.ts:158-172` | Each faction gets 3 blade, 2 ranged and 1 polearm, then 3 workers, at fixed pixel offsets from its base |
+  | `match.ts:176-178` | `Match.start` forces `progression ?? true`, and draws a seed only when `randomStarts !== false` |
+  | `src/shared/match-settings.ts:46-58` | The defaults are `ashford-expanded`, `randomStarts: true`, 5 workers per gold and stone site, wood uncapped, and `populationCap` 500 |
+  | `src/shared/economy.ts:9, 16-17` | 300/180/120, `BASE_POPULATION` 10, `FARM_POPULATION` 10 |
+  | `src/shared/map.ts:16, 20-23, 85-86` | `ashford-original` is 88x40 with fixed, mirrored bases at cell (6.5, 11.5) |
+  | `src/server/computer.ts:12-16` | The plans |
+  | `computer.ts:19` and `src/client/solo-runtime.ts:50` | The strategy is `seed % 5`, where the seed is `match.map.seed`. **Fixed starts therefore always give `balanced`** |
+  | `computer.ts:21-28` | The build sites are relative to the Hall |
+  | `computer.ts:131-133` | `advancedEconomy` adds +1 worker after 200 s at hall tier 3, which includes progression off |
+  | `computer.ts:203-227` | The recruit mix, with the `choices[0]` fallback at `:226-227` |
+  | `computer.ts:247-258` | The build list |
+  | `computer.ts:330-359` | Home defense and waves. A wave departs when `reserve ≥ guard + 4`, and its size is `min(wave, reserve − guard)` |
+- **Unity at HEAD:**
+  - **The grid is 36x26 everywhere.** It is a constant in `Simulation/FirstMatchPath.cs:12`, `Simulation/FirstMatchVisibility.cs:8-9`, `Runtime/FirstMatchRuntime.cs:11` and `Runtime/AshAndIronPresentation.cs:40, 279`. A river shape is hard-coded in `Runtime/FirstMatchCombatFx.cs:524`. So a map in the match needs a Runtime and Presentation card as well as AI-117b. No card exists, so I allocate AI-144.
+  - **Population.** `FirstMatchSimulation.cs:538-542`: `PopulationLimit` is 10 plus 10 per Farm, with no cap yet (AI-105 adds the cap).
+  - **Pace.** `FirstMatchSimulation.cs:544`: `Pace` is 8 ticks per cell for workers and 9 for soldiers. That is 80 and 71 px/s, against Phaser's 86 for workers and 77/73 for blade/ranged (`units.ts:25, 37-38`).
+  - **Orc kinds.** `FirstMatchRaces.cs:122-123`: the Orc Polearm is the **Cleaver** and the Orc Ranged is the **Spearman**. The proposal's "2 Axe Throwers" means these 2 Spearmen.
+- **Not run:** no Unity batch run, no fixtures, no Phaser tests and no headless probe. Every statement about a future trace is a target or a prediction.
+
+### D-133-01. The ruleset is derived from the map: no new field
+
+- **Decision.**
+  - `MatchSettings` (AI-105, v1) gains **no** `ruleset` field. AI-105 adds one pure reader instead:
+
+    ```csharp
+    public enum Ruleset { FirstLand, Skirmish }
+    public static Ruleset RulesetOf(MatchState s) => SettingsOf(s).map == FirstLand ? Ruleset.FirstLand : Ruleset.Skirmish;
+    ```
+
+  - `FirstMatchSettings.Defaults()` stays the first-land default forever. It is the fixture lane, and `NewMatch()` == `NewMatch(new MatchSetup(), null)` keeps meaning first-land.
+  - AI-143 adds `FirstMatchSettings.SkirmishDefaults()`:
+    - `map = "ashford-original"`;
+    - `starting = {300, 180, 120}`;
+    - `populationCap = 500`;
+    - `progression = false`;
+    - `randomStarts = false`;
+    - every other field at its AI-105 default.
+- **Rationale.**
+  - Phaser has no ruleset. The map sets the layout, and every Phaser map uses the same start roster.
+  - A separate field could disagree with the map, for example skirmish on first-land, or first-land rules on Classic. It would then need its own Validate row and repair path, and it would add a member to the default JSON.
+  - Deriving the ruleset from `map` allows no invalid combination and changes nothing in the save.
+  - The `progression` flag stays a separate field, because it is an independent Phaser setting (D-130-03).
+- **Reopen when** two rulesets are needed on the same map.
+  - Examples: Practice lessons on Classic (Phaser `Match.practice` uses `ashford-original` with pop cap 30), or Control Points with a different start.
+  - Then add `ruleset` at settings v2 with a Validate row, and keep `RulesetOf` as the only reader.
+
+### D-133-02. Skirmish v1 content
+
+| Item | Skirmish v1 | Phaser live default | Status |
+| --- | --- | --- | --- |
+| Map | Ashford Crossing Classic (`ashford-original`), 88x40, two bridges | Ashford Crossing Expanded, 176x80 | **Deviation D-133-02** |
+| Starts | Fixed at Phaser `map.bases`. Seat 0 is west for either race (D-093-01) | Random | **D-133-02.** Random starts stay off (D-105-02, D-130-02) |
+| Bank, both seats | 300 / 180 / 120 | Same | Parity (D-133-04) |
+| Roster, each seat | Hall, 3 workers, 3 Blade, 2 Ranged and 1 Polearm, from `Kind(race, role)`. Human: Footman, Archer, Pikeman. Orc: Grunt, Spearman, Cleaver | Same (`match.ts:158-172`) | Parity. Cells per the cell rule below; AI-143 pins them |
+| Population | 9 used of a limit of 10 at tick 0. 10 per Hall + 10 per Farm, cap 500 | Same | Parity |
+| Progression | **Off**: the hall counts as level 3, and research time is flat | On (`Match.start`) | **Deviation D-133-03** |
+| Resource sites | Map deposits, unlimited stock, **no per-site worker cap** | 5 workers per gold or stone site, wood uncapped | **Deviation D-133-02b** (extends the AI-097 cap row) |
+| Mode, time limit | Classic, none | Same | Parity |
+| Computer | Phaser plan values per difficulty (AI-135). Strategy from a stored seed (AI-136) | Plan values. Strategy from the random-start seed | D-133-06a, D-133-06b |
+| Movement | One Unity pace (8 or 9 ticks per cell) until AI-140 | Per kind | **Deviation D-133-02c** |
+
+**Cell rule for the roster.**
+- Each unit's cell is `floor((base + offset) / 32)`, using Phaser's pixel offsets.
+- The offsets are mirrored for seat 1.
+- A collision is resolved by the AI-009 nearest-free-cell rule.
+
+**Rationale.**
+- **Classic, not Expanded.**
+  - Phaser itself uses Classic for Practice, and so did the AI-128 B/C runs and the AI-130 headless runs. That gives us reference data.
+  - It is 4x smaller. That matters for the fog and minimap textures, and for the Pixel 3 budget we cannot measure yet (AI-011 is Blocked).
+  - A portrait camera pans across 88 columns, not 176.
+  - Expanded becomes a data row for AI-117a once the loader exists.
+- **Fixed starts.**
+  - Random starts need Phaser's start-site picker ported, plus the AI-130h guard.
+  - With random starts off, the first match has one pinned geometry.
+- **Progression off.** See D-133-03.
+- **No worker cap.**
+  - The cap is AI-118 scope, including the "No nearby resource source has a free worker slot." flow.
+  - The computer never exceeds 5 workers (AI-135), so the gap only helps a player who stacks one site.
+
+**Reopen when:**
+- AI-117a ports Expanded and the AI-145 performance row shows headroom. Then offer Expanded as a second map. It becomes the default only if the user decides so.
+- The AI-130h guard (inside AI-117b) and a ported start-site picker exist. Then allow random starts.
+- For the worker cap, see the D-133-02b row in the register.
+
+### D-133-03. Progression in skirmish v1: off, on in v2
+
+- **Decision.**
+  - Skirmish v1 runs with `settings.progression = false`. `Resolve` already forces it to false until AI-130j (D-130-03), so nothing new is needed.
+  - Skirmish v2 is the same ruleset with `progression = true`. The AI-130 chain builds it, and AI-131 (C-PROG) gates it.
+  - D-130-03 said "tiers come with the skirmish start". That now means "tiers come on top of skirmish v1".
+- **Rationale.**
+  - Tiers are seven Simulation cards and two Runtime cards away (AI-130b..k).
+  - Tiers change nothing in a match that ends at 187 s.
+  - Phaser's own `progression: false` is a supported mode (`new Match()`, Practice). So v1 is a real reference mode, not an invention.
+- **What AI-135 must port, with progression-off semantics:**
+  - `HallLevel = 3`, so `advancedEconomy` gives +1 worker after tick 4000 on Normal and Hard.
+  - `savingForTier` never fires.
+  - The build list holds only kinds that Unity has: Barracks, Farm and Range. Tower, Blacksmith and Stables join when AI-130d, AI-130c and AI-141 land.
+- **Reopen when** AI-131 passes both gates. Then the user decides whether skirmish defaults to tiers on (open question 1).
+
+### D-133-04. Equal banks: the +30 gold applies to first-land only (amends D-105-01)
+
+- **Decision.**
+  - `ComputerGoldHeadStart` (+30 gold for seat 1) applies **only when `RulesetOf(s) == FirstLand`**, whatever the `starting` value.
+  - Under the skirmish ruleset, both seats get exactly `starting`. That is Phaser parity (`match.ts:152`).
+  - AI-105 implements the gate now. It does nothing while only first-land is supported, so AI-143 does not touch the bank rule.
+- **Rationale.**
+  - The +30 made up for the AI-009 computer having one fewer soldier (D-105-04). The skirmish roster is symmetric, so there is nothing to make up for.
+  - D-130-06 forbids any economy bonus for the computer without a new decision.
+  - This closes AI-130a open question 2 for skirmish.
+- **Reopen when** a skirmish start becomes asymmetric between the seats, or when the first-land start becomes symmetric.
+
+### D-133-05. Starting ranged units: AI-091 moves forward
+
+- **Decision.**
+  - AI-091 (`missiles`, the AI-086 card as written) runs on the Simulation chain after AI-105, and **before AI-117b and AI-143**.
+  - Its step 0 is already done (`FirstMatchState.cs`, AI-093 step 0).
+  - The rejected alternative was a computer start of 5 blades and 1 polearm.
+- **Rationale.** Several D-086-01 triggers fire as soon as skirmish exists:
+  - Trigger 2 fires on tick 0 of every skirmish. It covers a ranged kind on the computer seat, as amended by D-093-02.
+  - Trigger 3 fires once AI-135 trains from a Range.
+  - Trigger 1 fires as soon as AI-134 or AI-021 judges a skirmish, because both seats field Archers.
+  - Trigger 4 fires on the road to large battles.
+  - A computer start with blades only would trade one deviation for a bigger, visible one: the opponent's army would differ from the player's in the first second.
+- **Scope.**
+  - Missiles apply in **every** ruleset. One combat model avoids two `Strike` paths, and it closes D-086-01 completely.
+  - AI-089 already times the arrow with the Phaser flight formula, so no Runtime change is required.
+  - If the hit flash must move to the landing tick, that one line goes into the next Runtime lock window.
+- **Named first-land fixture change (the AI-133 reject rule).**
+  - `archer_strikes_at_range`: the kill tick moves from **154 to 160** (the last launch + 6), as computed in AI-086. This is the only first-land expected value approved here in advance.
+  - AI-091 might change any other expected value, for example in `orc_defenders_archer_harass`, `archer_blocked_by_hidden_target` or an Orc-player Spearman key. If so, it stops and returns the list to the Architect. Each value needs a one-line approval before merge.
+  - `AI027_ORC_MILESTONES`, `AI083_PASSIVE` and `AI080_STATS` must stay byte-identical, because the scripted lines have no ranged unit.
+  - The AI-082 11-run sign-off is not invalidated, because its lines train Footmen only (the AI-086 re-run rule).
+- **Model:** Opus / high.
+- **Reopen when** AI-091 cannot keep the three milestone lines byte-identical. Then return with traces. Do not narrow the scope to skirmish without a decision.
+
+### D-133-06. The computer under skirmish: Phaser plan values and a seeded strategy
+
+**Plan values (AI-135).** Under the skirmish ruleset, the computer uses `computer.ts:12-16` exactly:
+
+| | Easy | Normal | Hard |
+| --- | --- | --- | --- |
+| Think cadence | 2 s | 1 s | 1 s |
+| Worker target | 4 | 4, then 5 after 200 s | 5, then 6 after 200 s |
+| First wave | 105 s (tick 2100) | 75 s (tick 1500) | 58 s (tick 1160) |
+| Wave interval | 38 s | 28 s | 24 s |
+| Guard | 3 | 3 | 4 |
+| Wave size | 5 | 7 | 10 |
+
+- **Strategy offsets:** rush moves the first wave by −15 s. Defensive and expansion move it by +20 s.
+- **Wave rule:** a wave departs when `reserve ≥ guard + 4`. Its size is `min(wave, reserve − guard)`.
+- **Home defense:** idle reserves are pulled onto an intruder within 7 cells, which matches the existing `HomeDefenseCells = 7`.
+- **Hard:** it targets a visible worker first, through the AI-094 `WorkerPreference` knob.
+- **D-130-06 stays the first-land mapping only.** Its scaling is 2/2/3 waves, an 80 s first raid, no interval and no workers. Under skirmish, the parity values above replace it. The D-130-06 row in the register is scoped accordingly.
+
+**Recruit mix.**
+- **Barracks:** blade, blade, polearm.
+- **Range:** ranged, ranged, marksman. Unity has no marksman kind (Crossbowman or Axe Thrower), so the third slot trains Ranged. That is Phaser's own `choices[0]` fallback (`computer.ts:226-227`). It is recorded as deviation D-133-06a.
+- **Heavy:** Phaser adds one heavy at army ≥ 8. That waits for AI-141.
+
+**Strategy (AI-136). Deviation D-133-06b.**
+- **Decision.**
+  - Unity stores a seed per match and uses `strategy = seed % 5`, **even on fixed starts**. Phaser gives fixed starts `balanced` only.
+  - The Runtime draws the seed when a new match is created, never the Simulation, and passes it into `NewMatch`.
+  - The seed lives in the AI-135 computer block, **not** in `settings`. If it lived in `settings`, `SettingsOf` would copy it and PLAY AGAIN would replay the same strategy. Phaser draws a new seed for each match.
+  - Fixtures pass explicit seeds.
+  - A resumed save keeps its seed and strategy. An old save without one reads as `balanced`.
+- **Rationale.**
+  - The live default (random starts) gives strategy variety: AI-128 saw first attacks from about 90 s to never.
+  - Fixed starts are already a deviation (D-133-02). Seeding the strategy brings Unity closer to the live default than `balanced` alone would.
+- **Reopen when** random starts land (then follow Phaser's seed rule exactly), or AI-021 rules that rush on Classic is unfair.
+
+**First-land computer:** the AI-009 script, D-130-06 and every milestone stay unchanged.
+
+### D-133-07. First-land's role
+
+- **What first-land is:** Unity's own short map, with the AI-009 start, the scripted computer and the D-130-06 scaled difficulty.
+- **What it stays:**
+  - the fixture lane, where every byte-identity rule is pinned;
+  - the candidate for the first Practice lane (AI-107 decides);
+  - a choice in Match settings, labelled "First Land (short match)".
+- **What may not change its default trace:** any skirmish-only feature. That means seeded strategies, per-kind speed, computer economy, heroes and tiers-on.
+- **What reaches first-land too:** features that are rules in both modes. These are building attacks (AI-127a), missiles (AI-091) and the Blacksmith, Tower and research with the flag off (D-130-03). Each one brings its own byte-identity proof.
+- **Reopen when** the user retires first-land from the menu. It stays the fixture lane either way.
+
+### D-133-08. Simulation chain order and models
+
+There is one writer at a time on `Simulation/*` and the verifier (AI-093 D8). Each card works in a staging worktree and merges after review.
+
+| # | Card | Model / effort | Depends on | Notes and added acceptance |
+| --- | --- | --- | --- | --- |
+| 1 | AI-094 | Sonnet / medium (running) | AI-093 s3 | No change. Its knobs are the first-land mapping. AI-135 reuses `WorkerPreference` |
+| 2 | **AI-127a** | Opus / medium | AI-094 merged | Placed here as the coordinator asked. It is a visible regression and needs no settings. Full scope below the table |
+| 3 | AI-105 (Simulation) | Sonnet / medium | AI-127a | As D-105-04..07 and D-130-03, plus `RulesetOf` (D-133-01) and the first-land-only head start (D-133-04). `Validate` still accepts only `first-land` |
+| 4 | **AI-091** | Opus / high | AI-105 | D-133-05. The named fixture change is 154 → 160 |
+| 5 | **AI-117b** | Opus / high | AI-117a and AI-137 merged, AI-091 | Puts the map grid into the match. Full scope below the table |
+| 6 | **AI-143** | Sonnet / medium | AI-117b | The D-133-02 start, `SkirmishDefaults()`, and `Validate` accepts `ashford-original`. Prints `AI143_SKIRMISH_START` |
+| 7 | **AI-135** | Opus / high | AI-143, AI-094 | D-133-03 semantics and D-133-06 values. Fixtures as in section 2, plus the gates in D-133-11. Prints `AI135_SKIRMISH_PASSIVE` |
+| 8 | AI-136 | Opus / medium | AI-135 | The D-133-06 seed rule. Prints `AI136_STRATEGY` |
+| 9 | AI-140 | Opus / high | AI-143 | A speed table for skirmish only; first-land pace stays 8/9. Re-pins the AI-135 and AI-136 lines once, with a stated delta. See the reorder trigger below |
+| 10 | AI-039 (Simulation part) | Opus / high | AI-136 | Heroes exist **only under the skirmish ruleset** (product direction). With progression off, a hero is available at once, because the hall counts as level 3. Needs a fresh Architect brief first, because AI-035 predates the skirmish ruleset |
+| 11-17 | AI-130b, c, e, d, f1, f2, i | per D-130-08 | AI-105; AI-039 for k | Unchanged inside. Moved behind cards 1-10, because tiers only matter in a match that lasts. AI-130h is folded into AI-117b. f3 stays deferred until AI-140 has landed |
+| 18 | AI-141 | Sonnet, with an Opus review | AI-140, AI-135, and AI-130e if tiers are on | As in section 2 |
+
+**AI-127a scope:**
+- The player can attack any visible enemy structure, including a foundation.
+- A lost producer drops its queue with no refund, and its reserved population is released.
+- A lost Farm lowers the population limit.
+- The AI-080 `Destroyed` and razed counts are kept.
+- CallDefenders uses the existing F-076-04 radius.
+- **Computer raider targeting does not change.** AI-135 owns it.
+- The default trace stays byte-identical.
+- **Reject case:** attacking an own or allied structure shows "That target cannot be attacked."
+
+**AI-117b scope:**
+- The map grid exists per match. Path and Visibility are sized from the map.
+- `Walk` uses AI-137 everywhere except first-land.
+- Deposits and bases come from the map data.
+- Off first-land, the computer's build and rally sites are **relative to its Hall** (Phaser `sites`, `computer.ts:21-28`).
+- It folds in AI-130h: the D-130-02 target is pinned by the fixture `computer_reaches_base_every_site` on Classic.
+- **The save stores `settings.map` only.** The grid is rebuilt from the map data on load.
+- The test start is the AI-009 seat roster placed at the Phaser bases. It cannot be reached from the menu.
+- First-land stays byte-identical.
+
+**Parallel work off the lock (now):**
+- AI-137, AI-117a and AI-138 are running.
+- Add the skirmish start values (`STARTING_RESOURCES` and the roster) to AI-138's export list.
+
+**Pre-declared reorder of AI-140.**
+- AI-134 row 2 compares income at the same walk distance.
+- Suppose it shows Unity income at least 10% below Phaser, and attributes the gap to walk pace. Then AI-140 moves to position 7, before AI-135.
+
+**Gap rule.**
+- If AI-117b is blocked because AI-117a or AI-137 has not merged, the chain does **not** start AI-143 on first-land. A start on the wrong map would only produce throwaway fixtures.
+- Instead the chain holds, or the coordinator pulls a self-contained AI-130 card (AI-130b) into the gap.
+
+**Reopen the order when:**
+- AI-134 triggers the AI-140 reorder above;
+- AI-134 triggers the cancel case in D-133-12;
+- or the user decides PLAY should have tiers on from the first skirmish (open question 1, second half). Then AI-130b..i move ahead of AI-136 and AI-140.
+
+### D-133-09. New IDs and the Runtime side
+
+**AI-144 Map presentation for skirmish (new).**
+- **Lock:** the Runtime lock, plus the Presentation files.
+- **Scope:**
+  - The ground, the fog plane, the minimap and the camera bounds are sized from the match's map, not from `36x26`.
+  - Classic gets terrain tiles for grass, forest, rock, water, bridge, mine and quarry. The art is original (AI-013 scope), and placeholders are allowed until AI-145.
+  - The river shape at `FirstMatchCombatFx.cs:524` is read from the map data.
+  - Match settings gets a map row with First Land and Ashford Crossing Classic. Classic is tagged PREVIEW until AI-145 passes. That makes skirmish reachable through the normal menu, as the master prompt requires.
+- **Work allowed before the lock frees:** a mesh and texture builder that reads the AI-117a JSON, written in a new file.
+- **Depends on:** AI-117a, AI-117b (API) and AI-106.
+- **Model:** Sonnet / high, with an Opus review of the lock-window commit.
+- **Acceptance:**
+  - First-land renders pixel-identically at the AI-100 capture points.
+  - Classic shows every tile kind.
+  - A minimap click lands on the right cell at both map sizes.
+  - **Reject case:** if a save names an unknown map id, the game shows "This map is not available in this version." and returns to the menu. The save is not deleted.
+
+**AI-145 C-SKIRM candidate (new).**
+- The freeze happens once AI-135, AI-106, AI-144 and the alert part of AI-109 have merged.
+- AI-136 goes in if it is ready. That is the same rule as AI-094 in C-RACE.
+- The gates are declared in advance in D-133-11.
+
+**Runtime lock order (proposed).**
+- AI-110 → AI-093 s4 window → AI-102a/b → AI-104 → AI-106 → **AI-144** → **AI-109** → AI-125/126 → AI-122 → AI-142 → AI-130j/k.
+- AI-106 carries the `Start(setup, settings)` signature that PLAY needs.
+- AI-109 carries "Base under attack" (section 4). It is the cheapest fix for the worst moment in a skirmish.
+
+### D-133-10. What PLAY starts (recommendation; the user decides)
+
+**Now, and until AI-145 passes:**
+- PLAY starts first-land, unchanged.
+- From AI-144 on, skirmish can be chosen in Match settings, tagged PREVIEW.
+
+**After AI-145 passes both gates:**
+- PLAY starts **skirmish v1**: Classic, fixed starts, the Phaser start, tiers off.
+- Technically, this changes the **Runtime preference default** to `SkirmishDefaults()`. That default is what PLAY uses when no settings preference is stored.
+- `FirstMatchSettings.Defaults()` and `NewMatch()` stay first-land (D-133-11).
+- A stored preference is respected as it is. No migration is needed, because no external player has a stored preference yet (AI-050 and AI-055 have not run).
+- A save keeps its own ruleset (D-105-04).
+
+**After AI-131 passes:** the preference default also sets `progression = true`, which is Phaser's live default.
+
+**Rationale.**
+- The user's goal is a game that plays like the live one, and the live PLAY starts a 10-40 minute match that escalates. First-land ends at 187 s and cannot carry that.
+- Gating the switch on AI-145 keeps PLAY on a build that has passed both a gameplay gate and a visual gate.
+- Doing it in two steps means tiers do not block the switch.
+
+**Reopen when:**
+- the user answers open question 1 differently; or
+- AI-145 fails a gate twice. Then return to the Architect with the run logs.
+
+### D-133-11. Byte identity and the new baselines
+
+**Stays byte-identical for every card in D-133-08.** This holds under `NewMatch()`, `NewMatch(setup)`, `NewMatch(setup, null)` and `NewMatch(setup, Defaults())`. It covers:
+- The `AI004_OPENING_FIXTURES_SUCCEEDED` marker, with every existing key at 1. Cards only add keys.
+- `AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954`.
+- `AI083_PASSIVE end_tick=3742 outcome=Defeat`.
+- The `AI080_STATS` lines.
+- The AI-094 Easy and Hard first-land lines, once AI-094 pins them.
+- The AI-084 victory band.
+- **The default golden JSON**, with each new block member removed:
+  - Each removed member must equal one pinned literal. This is the AI-080, AI-093, AI-105 and D-130-04 pattern.
+  - The expected new members are `settings` (AI-105), `missiles` (AI-091), the computer block (AI-135) and `progression` (AI-130b).
+  - **The map grid is never serialised** (see the AI-117b scope in D-133-08).
+
+**The one named exception** is AI-091: `archer_strikes_at_range` moves from 154 to 160. Any other change to a first-land value needs a written Architect line before merge. Without that line, the reviewer fails the card.
+
+**New pinned baselines for skirmish.**
+- The verifier prints each line, and the card that introduces it pins it once.
+- A later change needs the delta stated in the card's report and a one-line Architect approval.
+- Silent regeneration is a review failure.
+
+| Line | Card | Content |
+| --- | --- | --- |
+| `AI117_MAP` | AI-117b | `map=ashford-original w=88 h=40`, tile counts per type, the base cells, the bridge count, and a checksum over 20 pinned routes |
+| `AI143_SKIRMISH_START` | AI-143 | Per seat: the bank, `used/limit` (9/10) and the roster as `id:kind@x,y` in id order. Also the sha256 prefix of `ToJson(NewMatch(setup, SkirmishDefaults()))` at tick 0, for Human vs Orc and for Orc vs Human |
+| `AI135_SKIRMISH_PASSIVE` | AI-135 | One line each for Easy, Normal and Hard: `wave1=<tick>/<size> wave2= wave3= farm1= workers_max= gold_peak_after_barracks= end_tick= outcome=` |
+| `AI136_STRATEGY` | AI-136 | The first-wave tick for 5 strategies × 3 difficulties |
+| `AI140_SPEED` | AI-140 | Ticks to cross 10 open cells, per kind |
+| `AI130_PROGRESSION_BASELINE` | AI-130i | As in D-130-07, run on `SkirmishDefaults()` with `progression = true` |
+
+**Fixture gates for `AI135_SKIRMISH_PASSIVE`.**
+- Setup: the Human seat is passive, difficulty Normal, strategy balanced, seed fixed.
+- These gates are set now, before any run:
+  - `wave1` departs at tick 1500, plus at most one think cycle.
+  - Wave sizes never decrease.
+  - Departures are at least 560 ticks apart.
+  - `end_tick` lies in **[4800, 12000]** (240-600 s). If AI-134 delivers a Phaser headless median P with n ≥ 3, the band becomes [0.75 P, 1.25 P].
+  - Hard's `end_tick` is lower than Normal's.
+  - Easy's `end_tick` is higher than Normal's, or Easy has no Defeat by tick 12000.
+  - `computer_skirmish_spends` holds: after the first Barracks is Ready, the computer's gold never stays above 600 for more than 600 ticks in a row.
+- **If any gate fails,** return it to the Architect with traces. Do not retune unit stats.
+
+**AI-145 C-SKIRM gates.** Two separate specialists judge one frozen candidate.
+
+**Gameplay gate (AI-021, RTS Gameplay Expert).**
+- **Runs:**
+  - Human, Normal, passive ×3.
+  - Human, Normal, played ×2. The Playtester builds a Farm, a Barracks and a Range, defends waves 1-3, then pushes.
+  - Human, Hard, played ×1.
+  - Orc, Normal, passive ×1.
+- **Gate:** the passive runs meet the `AI135_SKIRMISH_PASSIVE` gates on the Web build, not just in the editor.
+- **Verdict:** pass or revise. Each blocker names its scenario and its retest.
+- **Blocker owner:** RTS Gameplay Expert.
+- **Evidence:** logs sampled every 1.5 s, with the build hash and the wasm sha256.
+- **Retest:** the same scripts and seeds.
+
+**Visual gate (AI-020, Art Director).**
+- **Captures:** 5 captures each at 412x915 and 360x640 portrait:
+  - the start view;
+  - the river and a bridge;
+  - a mine with a quarry and forest;
+  - a fight of 10 or more units at a bridge;
+  - the minimap.
+- **Pass:** every tile kind can be told apart, the bridge reads as passable, and the unit roles can be told apart at the default zoom.
+- **Blocker owner:** Art Director.
+- **Retest:** the same captures.
+
+**Performance (descriptive only).**
+- On a quiet desktop Web build (the AI-100 method), no frame takes over 33 ms during a 60 s fight.
+- The Pixel 3 result is recorded as **unverified**, because AI-011 is Blocked. It is not a pass.
+
+### D-133-12. Targets for AI-134 and the cancel case
+
+AI-134 should report these numbers from the Phaser headless run on fixed-start Classic, with strategy balanced and n ≥ 3:
+1. The first-wave departure tick and size on Normal. The prediction is tick 1500 and size `min(7, reserve − 3)`.
+2. The passive Defeat tick for each difficulty.
+3. Each side's bank float at 180 s and at 600 s.
+4. Row 2: income at a pinned walk distance. This feeds the AI-140 reorder rule.
+
+**Cancel case (adopted from the brief).**
+- Suppose the Phaser headless Normal passive Defeat lies outside 240-600 s. Then this decision is reopened **before AI-135 starts**.
+- AI-091, AI-117b and AI-143 do not depend on that number, so they continue.
+
+### Business and content
+
+- Skirmish, tiers and the computer are base gameplay. Nothing here is sold, sped up for money or skipped for money, and no ad breaks are added. So no game-marketing pass is needed.
+- **Content cost:**
+  - Classic terrain tiles (7 kinds) and a minimap palette (AI-144, AI-013 scope).
+  - The Orc Spearman and Cleaver art (AI-095b) must be ready before AI-145, because the computer starts with those units.
+
+### Open questions
+
+1. **For the user (product):**
+   - Once the skirmish candidate AI-145 passes, should **PLAY** start the Ashford Crossing Classic skirmish? That is the Phaser start: 300/180/120 and 9 units, with tiers off. First Land would stay as a "short match" choice in Match settings.
+   - Once tiers pass AI-131, should PLAY default to tiers on, as the live game does?
+   - **Recommendation: yes to both** (D-133-10).
+   - If the user wants tiers on from the first skirmish, the tier chain moves ahead of AI-136 and AI-140, and the switch waits for AI-131.
+2. **For AI-134 (evidence):** the D-133-12 numbers. They can trigger the AI-140 reorder or the cancel case.
+3. **For AI-107 (later):** should Practice run on first-land, or on Classic with Phaser's pop cap of 30? If it runs on Classic, D-133-01 reopens (a `ruleset` field).
+
+### Prioritized IDs
+
+| Priority | ID | Owner | Dependencies | Acceptance check |
+| --- | --- | --- | --- | --- |
+| 1 | AI-127a | Game Coder (Opus / medium) | AI-094 merged | AI-127a scope in D-133-08. Default byte-identical. Playtester S4 |
+| 2 | AI-105 (Simulation) | Game Coder (Sonnet / medium) | AI-127a | D-105-04..07, D-130-03, `RulesetOf`, the first-land-only head start |
+| 3 | AI-091 | Game Coder (Opus / high) | AI-105 | The AI-086 card, the single named fixture change, D-086-01 closed |
+| 4 | AI-117b | Game Coder (Opus / high) | AI-117a, AI-137, AI-091 | `AI117_MAP`, `computer_reaches_base_every_site`, first-land identical |
+| 5 | AI-143 | Game Coder (Sonnet / medium) | AI-117b | `AI143_SKIRMISH_START`, `skirmish_start_identical_sides` |
+| 6 | AI-135 | Game Coder (Opus / high) | AI-143 | The D-133-11 gates |
+| 7 | AI-144 | Game Coder (Sonnet / high) | AI-106, AI-117a/b | D-133-09 |
+| 8 | AI-145 | Coder (freeze), Playtester, AI-021, AI-020 | AI-135, AI-144, AI-106, AI-109 alerts | The D-133-11 gates |
+
+### Checkpoint
+
+### AI-133 / Game Architect
+- **Status:** Done.
+- **Completed:** D-133-01..12, covering:
+  - the ruleset, derived from the map;
+  - the skirmish v1 content, with progression off in v1;
+  - equal banks;
+  - AI-091 moved forward;
+  - the computer's plan values and seeded strategy;
+  - first-land's role;
+  - the Simulation chain order, with models;
+  - the new IDs AI-144 (map presentation) and AI-145 (C-SKIRM);
+  - the PLAY recommendation;
+  - byte identity and the new baselines;
+  - the AI-134 targets.
+- **Decisions and files changed:**
+  - This section in `docs/team/ai-132-next-wave-proposal.md`.
+  - Rows D-133-02, -02b, -02c, -03, -06a and -06b, plus the D-105-01 (amended by D-133-04) and D-130-06 (scoped by D-133-06) rows, in `docs/team/deviation-register.md`.
+- **Validation and results:** doc and source reading only, as listed under Evidence. No Unity run, no fixtures and no Phaser tests.
+- **Remaining work or blockers:**
+  - The user answers open question 1.
+  - AI-134 delivers the D-133-12 numbers.
+  - The coordinator updates the backlog: the chain order, AI-091 un-deferred, the AI-105 additions, AI-144 and AI-145 added, and AI-130h folded into AI-117b.
+- **Recommended effort for next assignment:** AI-127a, Opus / medium.
+- **Exact next action:** when AI-094 merges, the coordinator dispatches AI-127a (Game Coder, Opus, medium) on the Simulation chain. It works in a new staging worktree from HEAD, with the AI-127a scope from D-133-08. In the same round, the coordinator puts open question 1 to the user in Danish.
