@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: user decision on controls
+
+- **Mobile:** one finger drag box-selects, and one finger tap selects. Two fingers pan the map, and pinch zooms.
+- **PC:** left click selects, and left drag box-selects. Right click orders the selected units.
+- The PC part goes into AI-127, building on the Codex `mouseOrder` work. AI-110 was raised to P0 for the mobile part and follows AI-127 under the Runtime writer lock.
+- This replaces the AI-087 card-slot SELECT mode as the main way to box-select. The SELECT slot can stay as a fallback.
+
 ### 2026-12-06 (day 2): agents resumed, AI-128 gaps mapped
 
 - Resumed:

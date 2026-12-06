@@ -20,7 +20,11 @@ These goals are in priority order.
 
    A feature is done only when a player can reach it through the normal menu and its reject, cancel or recovery case has been tested.
 3. **Track parity.** [parity-matrix.md](parity-matrix.md) records the status of each feature. Every accepted difference from the reference goes in [deviation-register.md](deviation-register.md).
-4. **The user's 12-05 requests:**
+4. **Control scheme (user decision, 2026-12-06):**
+   - **Mobile:** one finger drag draws a selection box, and one finger tap selects. Two fingers pan the map, and pinch zooms.
+   - **PC:** the left mouse button selects with a click and box-selects with a drag. The right mouse button orders the selected units: move, attack or gather.
+   - Cards: AI-127 (PC, together with the Codex merge), then AI-110 (mobile).
+5. **The user's 12-05 requests:**
    - pick a race before the match
    - readable combat animation
    - an idle-worker button and box selection
@@ -71,7 +75,8 @@ Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `Fi
 
 1. ~~AI-087~~ (done)
 2. **AI-092**, now rebasing
-3. **AI-127**, which integrates the Codex branch
+3. **AI-127**, which integrates the Codex branch and adds the PC controls: left click selects, right click orders
+3b. **AI-110**: mobile controls, where one finger drag box-selects and two fingers pan
 4. **AI-093 step 2**:
    - Add the `seats` save block and `NewMatch(MatchSetup)` so Orc is playable.
    - Close F-093-01: add a fixture for the cross-race `Buildable` check.
