@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-134 pacing probe (f6756fc); AI-133 reopened
+
+- **Income per worker is at parity:** within +5% at the same walk distance. It is not too fast.
+- **Passive player defeat time:** Phaser defeats a passive player on Normal at 188 s. Unity does it at 187 s. This fires the D-133-12 cancel case, so the Architect is re-ruling the AI-135 gates before AI-135 starts.
+- **The computer does not spend:** Unity banks 1650/2205/1025 with 3 Grunts. Phaser spends down to 240 with 11 units.
+- **F-134-03:** Barracks plus 5 Footmen takes about 1.9 times as long in Unity. The cause has not been found.
+- **AI-134a deferred:** this playtest of Easy and Hard in Unity needs the difficulty row in the menu to be enabled first, which is a Runtime card.
+
 ### 2026-12-06 19:44: usage limit hit; six agents resumed after the reset
 
 - Six agents stopped at the 5-hour limit and were resumed after the 19:30 reset. Each stopped at this point:
