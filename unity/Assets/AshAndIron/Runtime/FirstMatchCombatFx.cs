@@ -21,10 +21,28 @@ namespace AshAndIron.Game
     /// </summary>
     public sealed class FirstMatchCombatFx
     {
-        public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .24f, HitFlashSeconds = .14f, JiggleSeconds = .22f,
+        public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .24f, HitFlashSeconds = .1f, JiggleSeconds = .22f,
             FallSeconds = .18f /* Phaser: rotation 1.4 rad at age/130 ms */, GhostSeconds = .95f /* Phaser 'fallen' 950 ms */, CorpseSeconds = 34f /* Phaser corpseLifetime 34 s */;
         public static bool UndeadCorpses; // Phaser leaves corpses only for Undead; Human and Orc leave none (no Undead exists in Unity yet)
         public static bool ReducedMotion; // no setting exists in the Unity build yet; set true to drop swings, lunge, jiggle, shake, fall and smoke
+
+        // AI-129: ?fxhold=1 runs every FX clock at 0.1x (Time.unscaledTime scaled), so a 0.5 s capture spans a whole lunge, swing,
+        // spark and death ghost. Read once from the page URL here, so no runtime hook is needed. The simulation is untouched.
+        public const float HoldScale = .1f;
+        static float timeScale = -1f;
+        public static float TimeScale
+        {
+            get { if (timeScale < 0f) timeScale = (Application.absoluteURL ?? "").Contains("fxhold=1") ? HoldScale : 1f; return timeScale; }
+            set { timeScale = value; }
+        }
+        public static float Clock(float unscaledTime) => unscaledTime * TimeScale;
+
+        // AI-129 building fire: flames of 10x14 texels at .05 u (about 14x20 px at the opening zoom), orange with a yellow core,
+        // bobbing 2 px peak to peak at 4 Hz, each with a smoke pip. Two flames under 50% HP, three at 25% or less.
+        public const int FlameW = 10, FlameH = 14, FlameSlots = 6;
+        public const float FlameTexel = .05f, FlameHz = 4f, FlameBobPx = 2f;
+        public static float FlameBob(float now, float phase) => ReducedMotion ? 0f : Mathf.Sin(now * FlameHz * 2f * Mathf.PI + phase) * FlameBobPx * .5f;
+        public static int FlameCount(int dmg) => dmg >= 2 ? 3 : dmg == 1 ? 2 : 0;
 
         const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9;
         const string Footman = "Footman";
@@ -38,6 +56,7 @@ namespace AshAndIron.Game
             public bool building, gone, claimed;
             public MatchUnit entity;
             public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff;
+            public Item[] flame = new Item[3], smoke = new Item[3]; // AI-129: pooled fire for a burning building
         }
 
         sealed class Item
@@ -60,8 +79,11 @@ namespace AshAndIron.Game
         MatchState last;
         int[] vis;
         GameObject root;
-        Sprite blob, arrow, pixel, sword, axe;
+        Sprite blob, arrow, pixel, sword, axe, flameArt;
+        readonly Item[] flames = new Item[FlameSlots * 3], smokes = new Item[FlameSlots * 3]; // built up front so a fire starting mid-match allocates nothing
 
+        public int ActiveFlames { get { var n = 0; foreach (var i in flames) if (i != null && i.active) n++; return n; } }
+        public Sprite FlameSprite => flameArt;
         public int StrikesObserved { get; private set; }
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
         public int ActiveGhosts => Count(Ghost);
@@ -74,7 +96,12 @@ namespace AshAndIron.Game
         {
             cam = camera; this.spriteFor = spriteFor; this.lookup = lookup;
             root = new GameObject("combat fx pool");
-            blob = MakeBlob(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe();
+            blob = MakeBlob(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
+            for (var i = 0; i < flames.Length; i++)
+            {
+                flames[i] = Create(); flames[i].sr.sprite = flameArt; flames[i].sr.sortingOrder = 12;
+                smokes[i] = Create(); smokes[i].sr.sprite = blob; smokes[i].sr.sortingOrder = 13;
+            }
             var px = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             var fill = new Color32[16]; for (var i = 0; i < 16; i++) fill[i] = new Color32(255, 255, 255, 255);
             px.SetPixels32(fill); px.Apply(false, true);
@@ -105,13 +132,17 @@ namespace AshAndIron.Game
 
         public Sprite PixelSprite => pixel;
 
+        public const float MaxFlashMix = .6f;
+        // Screen-up height of the hit flash above the unit's ground point: the sprite spans about -.38 to .98, so .1 is the lower third.
+        public const float UnitHitUp = .1f;
         public static float HitFlash(float age) => age < 0 || age >= HitFlashSeconds ? 0 : 1 - age / HitFlashSeconds;
 
         public static Color Tint(Color baseColor, CombatPose p)
         {
             var k = 1 - p.dark;
             var c = new Color(baseColor.r * k, baseColor.g * k, baseColor.b * k, baseColor.a);
-            return p.flash <= 0 ? c : Color.Lerp(c, new Color(1f, .5f, .4f, c.a), Mathf.Clamp01(p.flash));
+            // AI-129: at most 60% towards the hit tint, so the faction colour always shows through (at least 40% of it remains)
+            return p.flash <= 0 ? c : Color.Lerp(c, new Color(1f, .5f, .4f, c.a), Mathf.Min(MaxFlashMix, Mathf.Clamp01(p.flash)));
         }
 
         public CombatPose Pose(int id, float now)
@@ -158,7 +189,7 @@ namespace AshAndIron.Game
             {
                 var g = gone[i];
                 if (!g.building && !g.claimed && Visible(g)) SpawnDeath(g, now, ContactSeconds, 0, 1);
-                tracks.Remove(g.id); buildingTracks.Remove(g); g.entity = null; free.Push(g);
+                ReleaseFire(g); tracks.Remove(g.id); buildingTracks.Remove(g); g.entity = null; free.Push(g);
             }
         }
 
@@ -166,7 +197,7 @@ namespace AshAndIron.Game
         {
             Clear();
             gen++; last = s; lastTick = s.tick;
-            foreach (var u in s.units) Add(u, false);
+            foreach (var u in s.units) Add(u, IsStructure(u.kind)); // AI-129: HQs live in the unit list; they were baselined as units, so they never burned
             foreach (var b in s.buildings) Add(b, true);
         }
 
@@ -253,6 +284,7 @@ namespace AshAndIron.Game
             var rot = cam != null ? cam.transform.rotation : Quaternion.identity;
             for (var i = 0; i < items.Length; i++) UpdateItem(items[i], now, rot);
             for (var i = 0; i < corpses.Length; i++) UpdateItem(corpses[i], now, rot);
+            for (var i = 0; i < buildingTracks.Count; i++) UpdateFire(buildingTracks[i], now, rot);
             if (ReducedMotion) return;
             for (var i = 0; i < buildingTracks.Count; i++)
             {
@@ -261,6 +293,52 @@ namespace AshAndIron.Game
                 t.nextPuff = now + (t.dmg == 2 ? .15f : .3f);
                 seed++;
                 SpawnPuff(new Vector3(t.x + ((seed * 7) % 5 - 2) * .12f, 1.3f, t.y + ((seed * 3) % 5 - 2) * .06f), now, t.dmg == 2 ? .6f : .45f);
+            }
+        }
+
+        // ---- AI-129 building fire: flames stay on while the building is under half HP and visible; no allocation ----
+        void ReleaseFire(Track t)
+        {
+            for (var i = 0; i < t.flame.Length; i++)
+            {
+                if (t.flame[i] != null) { t.flame[i].active = false; t.flame[i].sr.enabled = false; t.flame[i] = null; }
+                if (t.smoke[i] != null) { t.smoke[i].active = false; t.smoke[i].sr.enabled = false; t.smoke[i] = null; }
+            }
+        }
+
+        Item TakeFire(Item[] pool)
+        {
+            for (var i = 0; i < pool.Length; i++) if (!pool[i].active) { pool[i].active = true; return pool[i]; }
+            return null;
+        }
+
+        // (dx in half-widths, dy in half-heights above the sprite centre): roof, door side, roof peak.
+        static readonly float[] FlameX = { -.30f, .38f, .05f }, FlameY = { .50f, -.10f, .72f };
+
+        void UpdateFire(Track t, float now, Quaternion camRot)
+        {
+            var want = Visible(t) ? FlameCount(t.dmg) : 0;
+            for (var i = 0; i < t.flame.Length; i++)
+            {
+                if (i >= want) { if (t.flame[i] != null) { t.flame[i].active = false; t.flame[i].sr.enabled = false; t.flame[i] = null; t.smoke[i].active = false; t.smoke[i].sr.enabled = false; t.smoke[i] = null; } continue; }
+                if (t.flame[i] == null) { t.flame[i] = TakeFire(flames); t.smoke[i] = TakeFire(smokes); if (t.flame[i] == null) { if (t.smoke[i] != null) { t.smoke[i].active = false; t.smoke[i] = null; } continue; } }
+                if (t.smoke[i] == null) continue;
+                float hw = 1.9f, hh = 1.6f, s = t.kind.Contains("Hall") ? 1.8f : 1.55f;
+                var sp = spriteFor != null && t.entity != null ? spriteFor(t.entity) : null;
+                if (sp != null) { hw = sp.bounds.extents.x * s; hh = sp.bounds.extents.y * s; }
+                var up = camRot * Vector3.up; var right = camRot * Vector3.right;
+                var cy = 1.35f * up.y; // the art centre's screen height above the building's ground point
+                var phase = i * 2.1f;
+                var bob = FlameBob(now, phase) * FlameTexel;
+                var at = World(t, 0) + right * (FlameX[i] * hw) + up * (cy + FlameY[i] * hh + bob);
+                var f = t.flame[i]; f.sr.enabled = true; f.tr.position = at; f.tr.rotation = camRot;
+                var big = t.kind.Contains("Hall") ? 1.25f : 1f;
+                f.tr.localScale = new Vector3(big, big * (ReducedMotion ? 1f : 1f + .06f * Mathf.Sin(now * 29f + phase)), 1);
+                var k = ReducedMotion ? .4f : Mathf.Repeat(now * 1.1f + i * .37f, 1f);
+                var m = t.smoke[i]; m.sr.enabled = true;
+                m.tr.position = at + up * (FlameH * FlameTexel * big + .1f + .55f * k) + right * (.08f * Mathf.Sin(k * 6f + phase)); m.tr.rotation = camRot;
+                m.tr.localScale = Vector3.one * (.26f + .16f * k);
+                m.sr.color = new Color(.2f, .18f, .18f, .75f * (1f - k));
             }
         }
 
@@ -282,7 +360,7 @@ namespace AshAndIron.Game
                     break;
                 case Flash:
                     tr.position = it.p0; tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (.6f + .8f * k);
-                    sr.color = new Color(1, 1, .92f, .85f * (1 - k));
+                    sr.color = new Color(1, 1, .92f, MaxFlashMix * (1 - k)); // at most 60% white
                     break;
                 case Spark:
                     tr.position = it.p0 + it.p1 * k + new Vector3(0, .3f * k - .7f * k * k, 0); tr.rotation = camRot;
@@ -388,15 +466,17 @@ namespace AshAndIron.Game
 
         void SpawnHit(Track v, float t0)
         {
-            var c = World(v, v.building ? 1.0f : .9f);
-            var f = Begin(items, ref cursor, Flash, t0, .1f, blob, 21);
-            f.p0 = c; f.a = v.building ? 1.0f : .7f;
+            // AI-129: on an actor the flash and sparks stay in the chest and legs (lower two thirds of the sprite), clear of the cap or brow
+            var c = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * UnitHitUp;
+            var f = Begin(items, ref cursor, Flash, t0, HitFlashSeconds, blob, 21);
+            f.p0 = c; f.a = v.building ? 1.0f : .55f;
             seed++;
+            var reach = v.building ? .55f : .3f;
             for (var i = 0; i < (ReducedMotion ? 1 : 4); i++)
             {
                 var s = Begin(items, ref cursor, Spark, t0, .23f, pixel, 22);
                 var ang = (seed * 1.3f + i * 1.5708f);
-                s.p0 = c; s.p1 = new Vector3(Mathf.Cos(ang) * .55f, 0, Mathf.Sin(ang) * .55f);
+                s.p0 = c; s.p1 = new Vector3(Mathf.Cos(ang) * reach, 0, Mathf.Sin(ang) * reach);
                 s.color = i % 2 == 0 ? new Color(1f, .87f, .59f) : new Color(.92f, .55f, .26f);
                 s.tr.localScale = Vector3.one * .12f;
             }
@@ -450,7 +530,9 @@ namespace AshAndIron.Game
         public void Clear()
         {
             ClearItems();
-            foreach (var t in tracks.Values) { t.entity = null; free.Push(t); }
+            foreach (var t in tracks.Values) { ReleaseFire(t); t.entity = null; free.Push(t); }
+            foreach (var i in flames) if (i != null) { i.active = false; i.sr.enabled = false; }
+            foreach (var i in smokes) if (i != null) { i.active = false; i.sr.enabled = false; }
             tracks.Clear(); buildingTracks.Clear();
         }
 
@@ -465,6 +547,8 @@ namespace AshAndIron.Game
             DestroyGenerated(sword);
             DestroyGenerated(axe.texture);
             DestroyGenerated(axe);
+            DestroyGenerated(flameArt.texture);
+            DestroyGenerated(flameArt);
             root = null;
         }
 
@@ -503,6 +587,25 @@ namespace AshAndIron.Game
             }
             tex.SetPixels32(px); tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), w);
+        }
+
+        // 10x14 teardrop: orange #FF8A1F body, yellow core in the lower two thirds. Point filtered so the pixels stay crisp.
+        static Sprite MakeFlame()
+        {
+            var tex = new Texture2D(FlameW, FlameH, TextureFormat.RGBA32, false) { name = "ai129-flame", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[FlameW * FlameH];
+            for (var y = 0; y < FlameH; y++)
+            {
+                var hw = y <= 4 ? 2f + .65f * y : 4.6f * (1f - (y - 4) / 10f);
+                for (var x = 0; x < FlameW; x++)
+                {
+                    var dx = Mathf.Abs(x - 4.5f);
+                    if (dx > hw) continue;
+                    px[y * FlameW + x] = dx <= hw * .45f && y >= 1 && y <= 8 ? new Color32(255, 220, 70, 255) : new Color32(255, 138, 31, 255);
+                }
+            }
+            tex.SetPixels32(px); tex.Apply(false, false); // stays readable for the fixture
+            return Sprite.Create(tex, new Rect(0, 0, FlameW, FlameH), new Vector2(.5f, 0f), 1f / FlameTexel);
         }
 
         static Sprite MakeSword()

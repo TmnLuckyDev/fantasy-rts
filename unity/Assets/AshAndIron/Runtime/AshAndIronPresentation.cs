@@ -29,7 +29,7 @@ namespace AshAndIron.Game
 
         public FirstMatchCombatFx CombatFx => fx;
         // AI-089: called once per sim tick; reads the state only.
-        public void ObserveCombat(MatchState state) => fx.Observe(state, Time.unscaledTime);
+        public void ObserveCombat(MatchState state) => fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime));
 
         public void BuildWorld()
         {
@@ -86,21 +86,15 @@ namespace AshAndIron.Game
             art.transform.localScale = Vector3.one * scale;
             art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
 
-            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "selection ring";
-            ring.transform.SetParent(root.transform, false);
-            ring.transform.localPosition = new Vector3(0, .02f, 0);
-            ring.transform.localScale = Vector3.one * (IsStructure(entity) ? 1.45f : .95f);
-            ring.transform.localScale = new Vector3(ring.transform.localScale.x, .025f, ring.transform.localScale.z);
-            ring.GetComponent<Renderer>().sharedMaterial = Mat("selection idle", new Color(.14f, .22f, .17f));
-            UnityEngine.Object.Destroy(ring.GetComponent<Collider>());
+            MakeRing(root.transform, entity, scale);
             var bar = new GameObject("hp bar"); bar.transform.SetParent(root.transform, false);
-            bar.transform.localPosition = new Vector3(0, IsStructure(entity) ? 2.5f : entity.kind == FirstMatchTroops.Pikeman ? 2f : 1.65f, 0); // AI-095: clear of the pike
-            foreach (var part in new[] { "back", "fill" })
+            bar.transform.localPosition = new Vector3(0, 2.5f, 0); // structures keep the roof-band bar; units are placed per frame at the sprite top
+            var order = 0;
+            foreach (var part in new[] { "back", "track", "fill" })
             {
                 var p = new GameObject(part); p.transform.SetParent(bar.transform, false);
-                var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = fx.PixelSprite; pr.sortingOrder = part == "back" ? 30 : 31;
-                pr.color = part == "back" ? new Color(.02f, .03f, .03f, .85f) : Color.green;
+                var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = fx.PixelSprite; pr.sortingOrder = 30 + order++;
+                pr.color = part == "back" ? new Color(.02f, .03f, .03f, .95f) : part == "track" ? new Color(.26f, .08f, .08f, 1f) : Color.green;
             }
             bar.SetActive(false);
             return root;
@@ -111,7 +105,7 @@ namespace AshAndIron.Game
             view.SetActive(visible);
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, Time.unscaledTime);
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime));
             view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
             if (!visible) return;
             var art = view.transform.Find("painted sprite");
@@ -132,11 +126,14 @@ namespace AshAndIron.Game
             if (ring != null)
             {
                 ring.gameObject.SetActive(selected);
-                if (selected) ring.GetComponent<Renderer>().material.color = new Color(.96f, .72f, .22f);
             }
         }
 
         // AI-089: Phaser draws HP bars; shown only on damaged, completed actors. Reads hp, never writes.
+        // AI-129: unit bars sit 2 art px above the sprite top (never on the face): 1 px frame, at most 80% of the body width.
+        // Heights are world units chosen so the whole bar is 3 px at the 412x915 CSS size (35.7 px per unit): frame .026, fill .032.
+        public const float BarFrame = .026f, BarFill = .032f, BarWidth = .62f, BodyWidth = .78f, BarGapPx = 2f;
+
         void UpdateHpBar(GameObject view, MatchUnit entity)
         {
             var bar = view.transform.Find("hp bar");
@@ -146,13 +143,68 @@ namespace AshAndIron.Game
             bar.gameObject.SetActive(show);
             if (!show) return;
             var f = Mathf.Clamp01(entity.hp / (float)max);
-            var w = IsStructure(entity) ? 1.5f : .8f;
+            var structure = IsStructure(entity);
+            float w = structure ? 1.5f : BarWidth, frame = structure ? .025f : BarFrame, fill = structure ? .08f : BarFill;
             bar.rotation = camera.transform.rotation;
-            var back = bar.GetChild(0); var fill = bar.GetChild(1);
-            back.localScale = new Vector3(w + .06f, .13f, 1);
-            fill.localScale = new Vector3(w * f, .08f, 1);
-            fill.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
-            fill.GetComponent<SpriteRenderer>().color = f > .5f ? new Color(.3f, .8f, .3f) : f > .25f ? new Color(.95f, .75f, .2f) : new Color(.85f, .2f, .15f);
+            if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
+            var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
+            back.localScale = new Vector3(w + 2 * frame, fill + 2 * frame, 1);
+            track.localScale = new Vector3(w, fill, 1);
+            bright.localScale = new Vector3(w * f, fill, 1);
+            bright.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
+            bright.GetComponent<SpriteRenderer>().color = f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .8f, .2f) : new Color(.95f, .2f, .15f);
+        }
+
+        // The unit bar centre in world space: the sprite centre plus (sprite top + 2 art px + half the bar) along the camera's up.
+        // Public so the fixture can check the placement against the sprite rect.
+        public Vector3 UnitBarPosition(Vector3 root, MatchUnit entity, float frame, float fill)
+        {
+            const float scale = 1.25f;
+            var sprite = SpriteFor(entity);
+            var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
+            var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);
+            return root + new Vector3(0, .8f, 0) + camera.transform.up * (top + BarGapPx * px + (fill + 2 * frame) * .5f);
+        }
+
+        // ---- AI-129 selection ring: a ground sprite with a 2 art px gold stroke and a dark outer stroke, centred on the feet ----
+        static Sprite ringSprite;
+        const int RingTexels = 64;
+        public const float UnitRingDiameter = .86f; // foot width (16 art px) plus 3 art px each side
+
+        static Sprite RingSprite()
+        {
+            if (ringSprite != null) return ringSprite;
+            var tex = new Texture2D(RingTexels, RingTexels, TextureFormat.RGBA32, false) { name = "ai129-ring", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[RingTexels * RingTexels];
+            for (var y = 0; y < RingTexels; y++) for (var x = 0; x < RingTexels; x++)
+            {
+                var r = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f));
+                Color c;
+                if (r >= 29f && r <= 31.5f) c = new Color(.07f, .05f, .04f);       // outer dark stroke, 3 texels
+                else if (r >= 23f && r < 29f) c = new Color(1f, .82f, .2f);        // gold stroke, 6 texels (2 art px)
+                else if (r >= 21.5f && r < 23f) c = new Color(.07f, .05f, .04f);   // thin inner dark edge
+                else continue;
+                var a = y >= 32 ? .78f : 1f; // the far arc crosses the unit's own legs, so it is a little dimmer
+                px[y * RingTexels + x] = new Color32((byte)(c.r * 255), (byte)(c.g * 255), (byte)(c.b * 255), (byte)(a * 255));
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return ringSprite = Sprite.Create(tex, new Rect(0, 0, RingTexels, RingTexels), new Vector2(.5f, .5f), RingTexels);
+        }
+
+        void MakeRing(Transform root, MatchUnit entity, float scale)
+        {
+            var ring = new GameObject("selection ring"); ring.transform.SetParent(root, false);
+            var sprite = SpriteFor(entity); var structure = IsStructure(entity);
+            var up = camera.transform.up;
+            var feet = (structure ? 1.35f : .8f) * up.y + (sprite != null ? sprite.bounds.min.y * scale : -.68f); // screen-up offset of the feet from the root
+            float d = UnitRingDiameter, squash = 1f;
+            if (structure) { d = (sprite != null ? sprite.bounds.extents.x * scale * 2f : 3f) * .8f; squash = .5f; feet += .12f; }
+            ring.transform.localPosition = new Vector3(0, .02f, (feet - .02f * up.y) / Mathf.Max(.1f, up.z));
+            ring.transform.rotation = Quaternion.Euler(90, 0, 0);
+            ring.transform.localScale = new Vector3(d, d * squash, 1);
+            var sr = ring.AddComponent<SpriteRenderer>(); sr.sprite = RingSprite();
+            sr.sortingOrder = structure ? 4 : 11; // units: above neighbours, so a crowd never hides it; structures: in front of the base
+            ring.SetActive(false);
         }
 
         public void RemoveEntity(int entityId) => motion.Remove(entityId);
@@ -230,7 +282,7 @@ namespace AshAndIron.Game
 
         public void UpdateTransient()
         {
-            fx.Update(Time.unscaledTime);
+            fx.Update(FirstMatchCombatFx.Clock(Time.unscaledTime));
             if (orderMarker == null || !orderMarker.activeSelf) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.SetActive(false); return; }
             var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);

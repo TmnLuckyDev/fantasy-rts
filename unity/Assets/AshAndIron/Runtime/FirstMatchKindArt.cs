@@ -106,7 +106,7 @@ namespace AshAndIron.Game
             var p = new Px(36, 44);
             int swing = frame == 1 ? 1 : 0;
             // shaft and head
-            p.Shade(26, 8, 27, 42, Wood);
+            p.Shade(25, 8, 27, 42, Wood); // AI-129: 3 px shaft, lit left column (Wood.L), shaded right column
             p.Rect(25, 2, 28, 4, Steel.M); p.Rect(26, 0, 27, 6, Steel.M); p.Rect(25, 2, 25, 4, Steel.L); p.Rect(26, 0, 26, 1, Steel.L); p.Rect(28, 3, 28, 4, Steel.D); p.Rect(27, 5, 27, 6, Steel.D);
             p.Rect(26, 7, 27, 7, Brass.M);
             p.Pennant(28, 9, 6, 5, t);
@@ -120,8 +120,9 @@ namespace AshAndIron.Game
             p.Shade(6, 21, 8, 27, Steel); p.Rect(6, 28, 8, 29, Skin.M);
             p.Shade(19, 21, 25, 23, Steel); p.Rect(25, 21, 28, 24, Skin.M); p.Rect(25, 21, 28, 21, Skin.L);
             // head: steel helm, face slit, team plume
-            p.Rect(12, 9, 16, 9, Steel.M); p.Shade(10, 10, 18, 15, Steel); p.Rect(12, 13, 16, 14, Skin.D); p.Rect(12, 13, 16, 13, Skin.M);
-            p.Rect(13, 6, 16, 9, t.M); p.Rect(13, 6, 13, 9, t.L); p.Rect(16, 8, 16, 9, t.D); p.Rect(14, 5, 15, 5, t.L);
+            // AI-129: the helm is 11 px wide (was 9) so the head matches the Footman's head-to-body ratio
+            p.Rect(11, 8, 17, 8, Steel.M); p.Shade(9, 9, 19, 15, Steel); p.Rect(11, 13, 17, 14, Skin.D); p.Rect(11, 13, 17, 13, Skin.M);
+            p.Rect(13, 5, 16, 8, t.M); p.Rect(13, 5, 13, 8, t.L); p.Rect(16, 7, 16, 8, t.D); p.Rect(14, 4, 15, 4, t.L);
             p.Finish();
             return p.ToSprite(FootPivot(44), "ai095-pike-" + RaceName(race) + "-" + frame);
         }
@@ -146,7 +147,8 @@ namespace AshAndIron.Game
             // arms: draw arm out to the bow
             p.Rect(8, 14, 12, 16, Skin.M); p.Rect(8, 14, 12, 14, Skin.L); p.Rect(7, 14, 8, 17, Leather.M);
             // hood and face
-            p.Shade(13, 4, 21, 12, t); p.Rect(16, 3, 18, 3, t.L); p.Rect(15, 8, 19, 11, Skin.M); p.Rect(15, 8, 19, 8, Skin.L); p.Rect(15, 8, 15, 9, t.D);
+            // AI-129: the hood is 11 px wide (was 9)
+            p.Shade(12, 3, 22, 12, t); p.Rect(16, 2, 18, 2, t.L); p.Rect(14, 7, 20, 11, Skin.M); p.Rect(14, 7, 20, 7, Skin.L); p.Rect(14, 7, 14, 8, t.D);
             p.Finish();
             return p.ToSprite(FootPivot(35), "ai095-archer-" + RaceName(race) + "-" + frame);
         }
@@ -155,7 +157,9 @@ namespace AshAndIron.Game
         // straw target on a stand that breaks the outline on the right. Reads as shooting, not as the Barracks keep.
         static Sprite Range(Ramp t, int race)
         {
-            var p = new Px(46, 40);
+            var p = new Px(46, 44);
+            // AI-129: a dark ground shadow (plinth) under the walls and the target stand, as the Barracks has; the canvas gained 4 rows below
+            for (var y = 33; y <= 43; y++) { var dy = (y - 38f) / 5.5f; var hw = 22.5f * Mathf.Sqrt(Mathf.Max(0f, 1f - dy * dy)); for (var x = 0; x < 46; x++) if (Mathf.Abs(x - 22.5f) <= hw) p.Set(x, y, new Color32(24, 20, 26, 255)); }
             // wall with plank lines
             p.Shade(5, 20, 29, 38, Wood);
             for (var x = 8; x < 29; x += 4) p.Rect(x, 20, x, 38, Wood.D);
@@ -179,7 +183,7 @@ namespace AshAndIron.Game
             p.Disc(38.5f, 21.5f, 8f, Wood.D); p.Disc(38.5f, 21.5f, 7f, new Color32(214, 184, 106, 255)); p.Disc(38.5f, 21.5f, 5.5f, new Color32(238, 232, 214, 255));
             p.Disc(38.5f, 21.5f, 3.8f, new Color32(52, 44, 48, 255)); p.Disc(38.5f, 21.5f, 2.2f, new Color32(238, 232, 214, 255)); p.Disc(38.5f, 21.5f, 1f, Brass.M);
             p.Finish();
-            return p.ToSprite(new Vector2(.5f, .5f), "ai095-range-" + RaceName(race));
+            return p.ToSprite(new Vector2(.5f, 24f / 44f), "ai095-range-" + RaceName(race)); // pivot keeps the art where the 40-row canvas had it
         }
 
         // ---- tiny pixel painter (y measured from the top) ----

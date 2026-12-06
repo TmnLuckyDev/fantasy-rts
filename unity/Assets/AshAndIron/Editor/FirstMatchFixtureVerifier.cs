@@ -278,7 +278,10 @@ public static class FirstMatchFixtureVerifier
         VerifyMapStartSymmetry();
         VerifyMapMalformedRejected();
         FirstMatchBalanceGuard.Verify(); // AI-138
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1");
+        VerifyAi129HpBarAboveHead();
+        VerifyAi129FireUnderHalfHp();
+        VerifyAi129FxHoldScale();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -6068,6 +6071,102 @@ public static class FirstMatchFixtureVerifier
         }
         var r = CardArena(); var bk = Producer(r, 41, 0, "Barracks", 12, 16); bk.hp = 300;
         using (var p = new InputProbe(r)) { p.Left(4, 16); p.Right(12, 16); True(FirstMatchSimulation.Find(r, 3).order == "Repair" && FirstMatchSimulation.Find(r, 3).work == 41, "a right click on a damaged own building repairs it (Phaser workOnBuilding)"); }
+    }
+
+    // AI-129: the unit HP bar sits 2 art px above the sprite top (no overlap with the head), is a 1 px frame no wider than 80% of the
+    // body and at most 3 px tall at 412x915 CSS (35.7 px per world unit); an enemy bar has a visible fill on a distinct track.
+    private static void VerifyAi129HpBarAboveHead()
+    {
+        var art = NewArt(out var cam);
+        try
+        {
+            var up = cam.transform.up; var s = Arena();
+            var units = new[] { Unit(s, 60, 0, "Footman", 10, 10), Unit(s, 61, 1, "Grunt", 11, 10), Troop(s, 62, 0, FirstMatchTroops.Pikeman, 12, 10), Troop(s, 63, 1, FirstMatchTroops.Archer, 13, 10) };
+            foreach (var u in units)
+            {
+                u.hp = Math.Max(1, AshAndIron.Game.FirstMatchCombatFx.MaxHp(u) * 6 / 10);
+                var view = art.MakeEntity(u); art.UpdateEntity(view, u, true, true, new Vector2(u.x, u.y), 0, false);
+                var bar = view.transform.Find("hp bar"); True(bar.gameObject.activeSelf, u.kind + " shows its bar when damaged");
+                var sprite = art.SpriteFor(u); var px = 1.25f / sprite.pixelsPerUnit;
+                var spriteTop = sprite.bounds.max.y * 1.25f; var rel = bar.position - (view.transform.position + new Vector3(0, .8f, 0));
+                var back = bar.GetChild(0); var track = bar.GetChild(1); var fill = bar.GetChild(2);
+                var bottom = Vector3.Dot(rel, up) - back.localScale.y * .5f;
+                True(bottom >= spriteTop + 1.9f * px, u.kind + " bar bottom " + bottom + " is at least 2 art px above the sprite top " + spriteTop);
+                True(Math.Abs(Vector3.Dot(rel, cam.transform.right)) < .001f, u.kind + " bar is centred on the body");
+                True(back.localScale.x - track.localScale.x > 0 && back.localScale.x - track.localScale.x <= 2.01f * AshAndIron.Game.AshAndIronPresentation.BarFrame, u.kind + " has a 1 px frame");
+                True(track.localScale.x <= .8f * AshAndIron.Game.AshAndIronPresentation.BodyWidth + .001f, u.kind + " bar is at most 80% of the body width");
+                True(back.localScale.y * 35.7f <= 3.01f, u.kind + " bar is at most 3 px tall at 1x (" + back.localScale.y * 35.7f + ")");
+                True(back.localScale.y - track.localScale.y > 0 && Math.Abs(track.localScale.y - fill.localScale.y) < .0001f, u.kind + " frame then fill");
+                True(fill.localScale.x > 0 && Math.Abs(fill.localScale.x / track.localScale.x - .6f) < .01f, u.kind + " fill is 60% of the track");
+                var fc = fill.GetComponent<SpriteRenderer>().color; var tc = track.GetComponent<SpriteRenderer>().color;
+                True(fc.a >= .99f && Math.Abs(fc.r + fc.g + fc.b - tc.r - tc.g - tc.b) > 1f, u.kind + " fill reads against its track");
+                var ring = view.transform.Find("selection ring"); True(ring.gameObject.activeSelf, "a selected " + u.kind + " shows its ring");
+                var ringSr = ring.GetComponent<SpriteRenderer>(); Equal(11, ringSr.sortingOrder, u.kind + " ring draws above neighbouring units");
+                True(Math.Abs(ring.localScale.x - AshAndIron.Game.AshAndIronPresentation.UnitRingDiameter) < .001f, u.kind + " ring is foot width plus 3 px");
+                UnityEngine.Object.DestroyImmediate(view);
+            }
+        }
+        finally { DropArt(art, cam); }
+    }
+
+    // AI-129: a building under half HP burns: at least two 8x10 flames, orange with a yellow core, a 2 px bob at 4 Hz, a smoke pip each.
+    private static void VerifyAi129FireUnderHalfHp()
+    {
+        var fx = NewFx();
+        try
+        {
+            var s = Arena(); var hall = s.units.Find(u => u.id == 1);
+            hall.hp = 1500; fx.Observe(s, 0); fx.Update(0); Equal(0, fx.ActiveFlames, "a healthy hall does not burn");
+            foreach (var c in new[] { new[] { 760, 0 }, new[] { 740, 2 }, new[] { 376, 2 }, new[] { 375, 3 }, new[] { 100, 3 } })
+            {
+                hall.hp = c[0]; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(c[1], fx.ActiveFlames, "flames at hp " + c[0]);
+            }
+            True(fx.FlameSprite.rect.width >= 8 && fx.FlameSprite.rect.height >= 10, "each flame is at least 8x10 px");
+            int orange = 0, yellow = 0;
+            foreach (var p in fx.FlameSprite.texture.GetPixels32()) { if (p.r > 230 && p.g > 100 && p.g < 170 && p.b < 60) orange++; else if (p.r > 230 && p.g > 200 && p.b < 120) yellow++; }
+            True(orange >= 30 && yellow >= 6, "orange body " + orange + " px with a yellow core " + yellow + " px");
+            float lo = 99, hi = -99; int rises = 0; float prev = AshAndIron.Game.FirstMatchCombatFx.FlameBob(0, 0);
+            for (int i = 1; i <= 1000; i++)
+            {
+                var b = AshAndIron.Game.FirstMatchCombatFx.FlameBob(i * .001f, 0); lo = Math.Min(lo, b); hi = Math.Max(hi, b); if (prev < 0 && b >= 0) rises++; prev = b;
+            }
+            True(Math.Abs((hi - lo) - 2f) < .05f, "the flame bobs 2 px peak to peak (" + (hi - lo) + ")"); Equal(4, rises, "the bob runs at 4 Hz");
+            hall.hp = 1500; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(0, fx.ActiveFlames, "repair puts the fire out");
+            hall.hp = 300; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(3, fx.ActiveFlames, "a hall at 20% burns");
+            fx.Reset(); Equal(0, fx.ActiveFlames, "reset clears the fire");
+            hall.hp = 300; AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = true;
+            try { fx.Observe(s, 0); fx.Update(.01f); Equal(3, fx.ActiveFlames, "reduced motion keeps the flames"); Equal(0f, AshAndIron.Game.FirstMatchCombatFx.FlameBob(.06f, 0), "reduced motion stops the bob"); }
+            finally { AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = false; }
+        }
+        finally { DropFx(fx); }
+    }
+
+    // AI-129: ?fxhold=1 scales every FX clock to 0.1x; the flash is at most 0.1 s and at most 60% towards the hit tint.
+    private static void VerifyAi129FxHoldScale()
+    {
+        var saved = AshAndIron.Game.FirstMatchCombatFx.TimeScale;
+        var fx = NewFx();
+        try
+        {
+            AshAndIron.Game.FirstMatchCombatFx.TimeScale = 1f;
+            Equal(7f, AshAndIron.Game.FirstMatchCombatFx.Clock(7f), "normal speed leaves the clock alone");
+            AshAndIron.Game.FirstMatchCombatFx.TimeScale = AshAndIron.Game.FirstMatchCombatFx.HoldScale;
+            True(Math.Abs(AshAndIron.Game.FirstMatchCombatFx.Clock(10f) - 1f) < .0001f && Math.Abs(AshAndIron.Game.FirstMatchCombatFx.Clock(11f) - AshAndIron.Game.FirstMatchCombatFx.Clock(10f) - .1f) < .0001f, "hold runs FX at 0.1x");
+            var s = FxDuel(); fx.Observe(s, AshAndIron.Game.FirstMatchCombatFx.Clock(4f));
+            FirstMatchSimulation.Step(s, NoThink); fx.Observe(s, AshAndIron.Game.FirstMatchCombatFx.Clock(5f));
+            var hit = AshAndIron.Game.FirstMatchCombatFx.Clock(5f) + AshAndIron.Game.FirstMatchCombatFx.ContactSeconds;
+            True(fx.Pose(41, AshAndIron.Game.FirstMatchCombatFx.Clock(5.51f)).flash > .9f, "the flash lands at contact");
+            True(fx.Pose(41, AshAndIron.Game.FirstMatchCombatFx.Clock(6.4f)).flash > 0f, "the flash still shows 0.9 s later in hold");
+            Equal(0f, fx.Pose(41, AshAndIron.Game.FirstMatchCombatFx.Clock(6.6f)).flash, "the flash ends 1.1 s later in hold (0.1 s of FX time)");
+            AshAndIron.Game.FirstMatchCombatFx.TimeScale = 1f;
+            True(AshAndIron.Game.FirstMatchCombatFx.HitFlashSeconds <= .1f, "the hit flash lasts at most 0.1 s");
+            var full = new AshAndIron.Game.CombatPose { sx = 1, sy = 1, flash = 1f };
+            var team = new Color(.18f, .36f, .73f); var tinted = AshAndIron.Game.FirstMatchCombatFx.Tint(team, full);
+            True(tinted.b >= .4f * team.b - .001f && tinted.b > .15f, "team blue keeps at least 40% of itself in the flash (" + tinted.b + ")");
+            True(AshAndIron.Game.FirstMatchCombatFx.MaxFlashMix <= .6f, "the flash mix is capped at 60%");
+            fx.Update(hit); True(fx.ActiveFlashes >= 0, "flash pool is readable");
+        }
+        finally { AshAndIron.Game.FirstMatchCombatFx.TimeScale = saved; DropFx(fx); }
     }
 
     // Codex 964ab23 melee swing on top of AI-089: Footman sword and Grunt axe. The swing starts on the strike tick and the blade
