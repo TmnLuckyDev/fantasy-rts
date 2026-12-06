@@ -64,7 +64,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 | Card | Where it stopped | Exact next action |
 |---|---|---|
 | AI-127 (holds the Runtime writer lock) | Codex merge plus PC controls (left click selects, right click orders), build on port 4196 | Opus coder; when done, the exact next action is in `docs/team/ai-127-codex-integration.md` |
-| AI-093 step 2 (Simulation chain) | Landed as d792ee0 with 258 keys; the Game Reviewer is reviewing it. Lines to change in the Runtime lock window: `docs/team/ai-093-step2-seats.md` | When the review passes, dispatch step 3 |
+| AI-093 step 3 (Simulation chain) | Race-generic computer script and the visibility seam, plus F-093-06 and F-093-07. Step 2 passed review (052f1b3) | Opus coder; the report goes to `docs/team/ai-093-step3-computer.md` |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
 | AI-075 touch replay | The mouse pass is complete and passes. Touch tap-tap, pan and pinch are not verified. | Run `SHORT=1 node .tmp/ai075-play.mjs touch 412 915` against 4189. |
@@ -77,7 +77,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 1. **AI-127**, in progress: the Codex merge plus the PC controls.
 2. **AI-110**: the mobile controls, plus AI-087c.
-3. **Lock-window commit**: the AI-093 step 4 Runtime part. It includes the switch to `NewMatch(setup)`, unlocking Orc, and F-093-02.
+3. **Lock-window commit**: the AI-093 step 4 Runtime part. It includes the switch to `NewMatch(setup)`, unlocking Orc, F-093-02, and every F-093-05 site from the step 2 review (the Human-only build and train paths in CommandCard, Placement and Selection, plus structure and minimap checks). AI-095b supplies the Orc art.
 4. **AI-102a/b**, then **AI-104**, then **AI-106**.
 5. **AI-130j**, then **AI-130k**.
 
