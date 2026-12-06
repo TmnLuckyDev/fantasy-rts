@@ -284,3 +284,148 @@ Acceptance in one line: for each state the `AI087_CARD` slot list equals section
 - Test results: none run (design only).
 - Open issues: no TRAIN PEASANT Simulation call; HOLD has no Simulation order (dropped); building tap-selection and enemy info selection unverified; AI-075 doc absent; AI-005 and AI-024 not re-read.
 - Exact next action: Coordinator records AI-087 brief done and dispatches the Game Coder (Opus) for the Runtime card once AI-075 releases `FirstMatchRuntime.cs`, with AI-078 and AI-085 wiring folded in.
+
+## Implementation
+
+Game Coder (Opus), 2026-12-05 to 2026-12-06. Staging worktree `.tmp/ai087-unity-20261205`, rebased onto `ce4d039` (it includes AI-089, AI-090, AI-095, AI-097 and AI-093 step 1).
+
+### Commits
+
+1. `refactor(ai-093)`: AI-093 step 0. `MatchState` and `MatchUnit` move unchanged from `Runtime/FirstMatchRuntime.cs` to `Simulation/FirstMatchState.cs`, still in namespace `AshAndIron.Game`. Fixture `state_move_byte_identical`: the opening script is saved at tick 400, loaded and continued to tick 1000. Its SHA-256 equals the hash recorded from the pre-move tree at `a7e4cb4`, `7a5a44cb...ab05a3`, 5441 bytes. Before AI-097 changed the gather ticks, the hash at `42f6708` was `70e2c1df...`, 5442 bytes, and it also matched. AI-093 step 1 (byte-identical default match) leaves the hash unchanged at `ce4d039`.
+2. `feat(ai-087)`: the contextual command card. It adds `Runtime/FirstMatchCommandCard.cs` (pure: card state, slots, labels, rects, armed order, dispatch) and rewrites `FirstMatchHud.cs` (strip and card geometry). `FirstMatchRuntime.cs` gets the OnGUI card, the MENU sheet, armed taps and the train and cancel hooks. `FirstMatchSelection.cs` adds a filtered `Counts` and the Pikeman, Archer and Scout kinds. The commit adds 20 fixtures in the `// ---- AI-087 ----` block and updates 13 existing HUD fixtures to the new geometry.
+3. `fix(ai-087)`: a fast tap on a MENU sheet item no longer reaches the land (see Playwright).
+
+### What the player gets
+
+- The bottom block is a constant 186 units at 420x740 (25.1%). It has a strip (IDLE (n), selection panel with an X of at least 48 dp, minimap) and a 2x4 card. MENU at the top left opens PAUSE (RESUME when paused), SAVE and NEW; NEW asks `NEW?` and needs a second tap within 3 s. After the outcome the sheet and the card show only NEW. Shares: 412x915 20.1%, 360x800 21.6%, 320x568 29.1%. With a 34 px bottom inset: 412x915 23.9% and 320x568 35.1%. The inset case is over 30% only at 320x568, as section 11 forecast.
+- The card shows only what applies to the selection:
+  - workers: MOVE, STOP, (REPAIR when relevant), GOLD, WOOD, STONE, BUILD;
+  - BUILD sub-card: BARRACKS, FARM, RANGE, BACK; unaffordable items are muted and say what is missing;
+  - combat units: RETREAT, ATTACK, ATTACK MOVE, MOVE, STOP;
+  - Scout: EXPLORE, MOVE, STOP;
+  - Town Hall: TRAIN PEASANT, TRAIN SCOUT, CANCEL (n);
+  - Barracks: TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL (n);
+  - Range: TRAIN ARCHER, CANCEL (n);
+  - foundation: RESUME or BUILDING, CANCEL;
+  - placement: CONFIRM, CANCEL;
+  - enemy: info only;
+  - nothing selected: SELECT, SELECT ARMY (n), WORKERS (n);
+  - mixed group: a tab slot (`ARMY > (n)`, `WORKER > (n)`, `SCOUT > (n)`); the default is Army, then Workers, then Scouts.
+- Training goes through `FirstMatchTroops.Train` and cancelling through `FirstMatchTroops.CancelNewest`. No Runtime file writes `queued` (fixture `runtime_never_writes_queued`, a regex over `Runtime/*.cs`).
+- The panel uses `MaxHp` and `BuildMaxHp` for HP. CARRY shows for workers only. The portrait is drawn only where the text still fits.
+- Desktop: A arms ATTACK MOVE, S is STOP and Escape disarms or closes. These keys go through the same `CardKey` path as the buttons.
+
+### Armed-command contract
+
+- `FirstMatchRuntime.armed` is `"move" | "attack" | "advance" | "repair" | ""`. MOVE, ATTACK, ATTACK MOVE and REPAIR set it. The armed button is filled brass and outlined, and a banner over the land says what to tap.
+- The next clean world tap is resolved by `FirstMatchCommandCard.ArmedOrder` and sent through `Execute`. A clean tap is a `FirstMatchGesture.Up` tap: no pan, pinch or cancel, and not started on the HUD. `Execute` uses `Issue` for one unit and `IssueGroup` for a group, except Attack and Stop, which go per unit as before.
+- An accepted order clears `armed`. A miss or a Simulation reject keeps it and shows the reject toast, so one wrong tap costs no re-arm.
+- It also clears on: the same button again, STOP, RETREAT, EXPLORE, BUILD, a tab flip, X or DESELECT, Escape, any selection change (`SelectionKey` covers unit, group, selected building and enemy), pause and the outcome.
+- Tap priority: open MENU sheet (the tap closes it), then placement ghost, then armed command, then site selection, SELECT-mode toggles and the default tap rules. So MOVE beside a friendly unit moves the selection instead of selecting the friend.
+- `selectedBuilding` is the selected site (`siteSel`) or the single selected Town Hall unit. Building cards come from that.
+- A box drag with SELECT on changes the selection and so disarms. A drag that starts on the card never issues an order (Playwright step 15).
+
+### Desktop shortcuts (master prompt section 3)
+
+- Added: A (ATTACK MOVE, armed) and S (STOP).
+- Open:
+  - Right-click to order. This is the Codex branch's `mouseOrder`, for AI-127.
+  - Shift-queue. Shift is box-append today; queued orders need a Simulation order queue.
+  - Q (no defined meaning yet).
+  - H (hold). See the HOLD finding below.
+
+### Deviations from the brief
+
+- The lower row is a 4-slot grid, or a 3-wide grid (`Card3`) for the build sub-card, producers, foundation, placement and the empty card. This lets the longest two-line labels (`BARRACKS`, `TRAIN PIKEMAN`) fit at 320x568 at 14 CSS px.
+- Tab labels are singular and two-line (`WORKER\n> (3)`) so they fit at 320x568.
+- An armed button gets no `>` suffix. It is filled brass and outlined, with a banner over the land, because the suffix clipped at 320x568.
+- RESUME on a foundation uses the selected workers if there are any; otherwise the nearest free workers (`FreeWorkers`), so RESUME works from a site tap with nothing else selected.
+- TRAIN SCOUT uses `FirstMatchTroops.Train` with the Scout kind, the same path as the other units.
+- HOLD finding: the brief's premise that "a stopped unit strikes in reach" is false. The existing key `stop_no_strike` proves a stopped Footman does not strike. I did not add `card_stop_holds_and_strikes`. A real hold-position needs a Simulation card first.
+- Presentation views for Pikeman and Archer were not touched; AI-089 owns `AshAndIronPresentation.cs`.
+
+### AI-092 hook
+
+`RequestNewMatch()` (MENU NEW? confirmed, or the terminal card NEW) is the single entry point. Today it calls `NewMatch()`. The setup screen replaces that call. `card_menu_sheet` pins the hook line. No AI-092 file existed at HEAD.
+
+### Clash points with `playtest/desktop-controls-20261205` (Codex, 964ab23) for AI-127
+
+1. `FirstMatchRuntime.Update` mouse block: its `mousePan` and `mouseOrder` gestures and `UpdateMouse` replace the block where AI-087 added A, S and Escape and the `SelectionKey` disarm.
+2. `FirstMatchHud.Compute(..., bool desktop)` and its notice constants: `FirstMatchHud.cs` was rewritten here (strip plus card; `Rows`, `Title`, `RowWeights` and `SystemRowRect` were removed). Port its desktop flag onto the new `Compute`.
+3. `TryWorldTap(point, append, mouse)`, with the `SelectUnit` refactor of the enemy-tap branch: AI-087 inserted the menu-close, armed-tap and `SelectEnemy` branches in the same function.
+4. Its OnGUI edits to the old rows (`r0` to `rs`) no longer apply. Those rows are now the card.
+5. `touchControls` hides SELECT: SELECT is now card slot 3.
+6. Its `flow` references (AI-092 hook) should call `RequestNewMatch()`.
+Right-click order and an armed command should share `ArmedOrder` and `Execute`.
+
+### Validation
+
+- Fixtures at `cbe7fc9` (`RunOpeningEconomy`, Unity 6000.6.5f1 batch): exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with 238 keys. These are the 217 keys at `ce4d039`, plus `state_move_byte_identical`, plus 20 AI-087 keys; none were dropped. Milestones `war_barracks_ready=260 first_raid=1601 hq_attacked=1954` and `AI083_PASSIVE end_tick=3742 outcome=Defeat` are unchanged from the base.
+- Playwright (`.tmp/ai087-drive.mjs`, mouse, DPR 1, served on 4192, screenshots in `unity/Logs/ai087/`): see the checkpoint.
+- Leak repro (`.tmp/ai087-menu-leak.mjs`, 420x740, mouse): before the fix, a fast click on SAVE and on RESUME each gave the selected Footman a Move (`AI023_ORDER order=Move unit=5 x=1 y=20`), and PAUSE logged a paused reject. On `cbe7fc9`, SAVE, PAUSE and RESUME log only `AI087_MENU` and the card line.
+
+## Checkpoint, 2026-12-06 (Game Coder)
+
+- Assignment AI-087 (and AI-093 step 0), role Game Coder (Opus). Status: Done in staging. Landing on `ai-004-first-unity-match` by cherry-pick follows this commit.
+- Commits on `ce4d039`:
+  - `8bb74ed` refactor(ai-093);
+  - `b99fd32` feat(ai-087);
+  - `cbe7fc9` fix(ai-087) menu leak;
+  - this docs commit.
+- Changed files:
+  - `unity/Assets/AshAndIron/Simulation/FirstMatchState.cs` (new);
+  - `Runtime/FirstMatchCommandCard.cs` (new);
+  - `Runtime/FirstMatchHud.cs`;
+  - `Runtime/FirstMatchRuntime.cs`;
+  - `Runtime/FirstMatchSelection.cs`;
+  - `Editor/FirstMatchFixtureVerifier.cs`;
+  - this report.
+- Not touched: `AshAndIronPresentation.cs` and the AI-092 files.
+- Fixtures: exit 0, 238 keys, milestones 260/1601/1954, passive Defeat 3742, `AI093_STATE_MOVE sha=7a5a44cb... bytes=5441`, `AI087_BOTTOM` shares as in the Implementation section.
+- Candidate:
+  - Web build `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=6512484` from `cbe7fc9`, exit 0.
+  - `Web.wasm.gz` SHA-256 `a51cfd4f533a09afd71f1112c2824325747ee0b13f5cbaf41e4c787a0fdf87b8`.
+  - `Web.data.gz` SHA-256 `341c6b48a56d22350031941a44b7c9a6515c9e308e663d29e929297c5a31c614`.
+  - Served on 4192 from the staging worktree.
+  - check-web: Pixel 7 emulation PASS, desktop Chromium 1440x900 PASS.
+- Playwright on that build (`.tmp/ai087-drive.mjs`, mouse, DPR 1) at 420x740 and 412x915, errors=0 at both:
+  - Passed:
+    - empty card;
+    - worker GOLD, STONE and WOOD give Gather;
+    - ATTACK armed: a ground tap keeps it with the reject toast, and the same button disarms;
+    - ATTACK MOVE gives Advance;
+    - armed MOVE beside a friendly unit gives Move;
+    - mixed box: the workers tab, WOOD (`AI077_GROUP_GATHER units=3`, Footmen stay Idle), then the flip to the army tab;
+    - BUILD sub-card and BACK;
+    - FARM placement and CONFIRM (after a `unit_in_way` reject, a second spot was tried);
+    - foundation CANCEL (`AI077_CANCEL reason=ok`);
+    - foundation RESUME (`AI077_RESUME reason=ok`), after which the card shows BUILDING;
+    - X gives the empty card;
+    - Town Hall TRAIN PEASANT and TRAIN SCOUT; CANCEL (2) refunds the newest (Scout, 85 gold);
+    - Scout EXPLORE;
+    - MENU: one NEW tap does not reset the match; PAUSE freezes the tick and shows the RESUME card;
+    - a drag into the card issues nothing;
+    - `bottom_px` is constant: 186 at 420x740 and 184 at 412x915.
+  - Not reached: ATTACK on a live enemy. No raider came close enough on screen before tick 3600. The fixture `card_armed_move_attack` covers it.
+  - Screenshots are in `unity/Logs/ai087/`.
+- Open:
+  - right-click, Shift-queue, Q, and H (hold needs a Simulation card);
+  - the AI-127 clash list above;
+  - 320x568 with a 34 px inset is 35.1%.
+- Exact next action: the game-playtester replays the script below on http://127.0.0.1:4192/ (phone or Pixel 7 emulation, touch), then the coordinator resumes the AI-092 rebase.
+
+### Playtester script (4192)
+
+1. Start the match. The bottom card shows only SELECT, SELECT ARMY (n) and WORKERS (n); there is no ATTACK.
+2. Tap a Peasant. Then tap GOLD: the Peasant goes to gold. ATTACK is not shown.
+3. Tap a Footman. GOLD, WOOD and STONE are gone. Tap ATTACK: the button turns brass and a banner appears. Tap the ground: the toast says it stays armed. Tap ATTACK again: it disarms.
+4. With the Footman selected, tap ATTACK MOVE, then the ground: it advances. Tap MOVE, then the ground right beside another Footman: it moves there and does not select the other Footman.
+5. Tap SELECT and drag a box over the base. The card shows the workers tab with ARMY > (2). Tap WOOD: only the workers go. Tap the tab: you see the combat card.
+6. Tap BUILD, then FARM. Move the ghost and tap CONFIRM.
+7. Select all workers with WORKERS, tap MOVE, and send them away. Tap the foundation: you see RESUME and CANCEL. Tap RESUME: it reads BUILDING.
+8. Tap X: the card returns to empty. Tap the Town Hall. Tap TRAIN PEASANT and TRAIN SCOUT. Tap CANCEL (2): the Scout gold comes back.
+9. Select the Scout and tap EXPLORE.
+10. Tap MENU, then NEW once: it reads NEW? and the match goes on. Tap MENU twice, then PAUSE: the card shows only RESUME.
+11. With a unit selected, tap MENU, then SAVE quickly: the unit must not move.
+12. When raiders come in sight, select a Footman, tap ATTACK, then tap a raider: it attacks.
+13. Check that no label is clipped, nothing hides the land, and the card's top edge never moves between states.
