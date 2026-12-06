@@ -130,7 +130,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-134](ai-132-next-wave-proposal.md) | P0 | Pacing and match-length probe, Phaser vs Unity (playtest only) | Game Playtester (Sonnet) | In Progress | AI-132 |
 | [AI-135](ai-132-next-wave-proposal.md) | P0 | Computer economy, production and growing waves (Simulation) | Game Coder (Opus) | Backlog: Simulation chain, after AI-094, AI-105 and AI-143 | AI-133 |
 | [AI-136](ai-132-next-wave-proposal.md) | P1 | Five seeded computer strategies (Simulation) | Game Coder (Opus) | Backlog: Simulation chain | AI-135 |
-| [AI-137](ai-132-next-wave-proposal.md) | P1 | Deterministic grid pathfinding library (new file) | Game Coder (Opus) | In Progress | AI-132 |
+| [AI-137](ai-132-next-wave-proposal.md) | P1 | Deterministic grid pathfinding library (new file) | Game Coder (Opus) | Done (5fbdb12; `FirstMatchNav.cs`, 8 keys, Phaser cost parity) | AI-132 |
 | [AI-138](ai-132-next-wave-proposal.md) | P1 | Balance values guard: export from `src/` and compare (new files) | Game Coder (Sonnet) | Done (a40cc15, de2b1ad): guard green; one difference, Scout radius (D-138-01) | AI-132 |
 | [AI-138a](ai-138-balance-guard.md) | P2 | Set the Scout radius to 7 (Phaser parity) and delete the two D-138-01 allow-list lines. Check whether any pinned trace changes | Game Coder (Sonnet) | Simulation chain, after AI-127a | AI-138 |
 | [AI-139](ai-132-next-wave-proposal.md) | P2 | Army Groups and Replenish | Game Coder | Backlog | AI-133 |

@@ -39,6 +39,7 @@ These are listed newest first.
 
 - **AI-129:** HP bars sit above the head, buildings under 50% HP burn (including the Town Hall), the crowd ring and flash cap are in, `?fxhold=1` slows effects, and the AI-095 polish is done. Served on port 4199, and the Art Director is re-reviewing it.
 - **AI-138:** a balance guard that compares Unity values with a snapshot of Phaser `src/`. The only difference is the Scout radius (D-138-01, fixed by AI-138a).
+- **AI-137:** an integer A* library in `Simulation/FirstMatchNav.cs`. Path costs match Phaser `findPath` on Classic. It is not wired into the match yet; AI-117b does that.
 - **AI-117a:** Ashford Crossing Classic map file (88x40) and a pure loader, not wired into `NewMatch` yet.
 - **AI-127:** the Codex branch is merged. PC controls: left click selects, left drag box-selects, right click orders by target (move, attack, gather, resume, repair). The wheel and arrow keys move the camera. Melee swings show on the strike tick. Served on port 4196.
 - **AI-092:** main menu with race cards (Orc still locked), RESUME, a replace-save confirm and a result screen with stats. Served on port 4191 together with AI-087.
@@ -50,7 +51,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 282 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 290 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -69,7 +70,6 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 |---|---|---|
 | AI-110 (holds the Runtime writer lock) | Mobile controls: one-finger box select and direct tap orders, two-finger pan and pinch, double-tap selects the same kind, plus AI-087c | Opus coder; build on 4197; report in `docs/team/ai-110-mobile-touch-controls.md` |
 | AI-134 (playtest) | Pacing and match-length probe, Phaser against Unity, scenarios S1-S4 | Sonnet playtester; `docs/team/ai-134-pacing-probe.md` |
-| AI-137 (new file) | Deterministic grid pathfinding library, not wired in yet | Opus coder; `docs/team/ai-137-pathfinding.md` |
 | AI-094 (Simulation chain) | Difficulty: four knobs, no bank bonus, Normal byte-identical. AI-093 steps 1-3 are done and passed review | Sonnet coder; report in `docs/team/ai-094-difficulty.md`; next on this chain: AI-127a |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
