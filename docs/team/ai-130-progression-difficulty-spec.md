@@ -405,3 +405,287 @@ Expected: `ashford-expanded normal 23770 10` prints hit `-0.05` (never), with th
   - The AI-128 gap 8 text should say L1-3.
   - The Phaser defects (corner probe, "Level N/5") are not for Unity to fix in `src/`; they are reported here only.
 - **Exact next action:** the coordinator sends section 3.3 to the Game Architect as AI-130a, and corrects AI-128 gap 8 to "Town Hall L1-3" in the backlog.
+
+---
+
+## AI-130a decisions
+
+Owner: Game Architect (Opus). Date 2026-12-06. Branch `ai-004-first-unity-match` at `5f92099`. Decisions only: no code, backlog or checkpoint edits.
+
+### Recommendation
+
+1. **Progression is a ruleset flag that follows Phaser's own semantics.** The flag is `settings.progression`, a field of the AI-105 `MatchSettings` block. It mirrors Phaser `MatchSettings.progression`.
+   - **Off** is the first-land default. Off is exactly Phaser `progression: false`: the hall counts as level 3, there is no hall upgrade, and research uses flat base time.
+   - The Blacksmith, the Guard Tower and research exist **in both modes**, as they do in Phaser.
+   - **On** turns on hall levels 1-3, tier gates and scaled research time. It is offered with the skirmish start of 300/180/120.
+2. **State goes in a new versioned `progression` block** after `settings`. A missing block means "no progress". A missing `settings` block means "flag off". So every old save loads as "off, nothing researched".
+3. **Tick order.** Jobs complete in a new progression phase. It runs after `tick++` and before the unit loop. Times and effects use integer tables. This is a recorded deviation from Phaser's per-entity order.
+4. **Difficulty.**
+   - "No economy bonus" is adopted as parity.
+   - "Hard prefers visible workers" becomes the **fourth AI-094 knob**. AI-094 also takes the no-bonus fixture. AI-130g is retired into AI-094.
+5. **The corner probe is not ported.** This is recorded as a bug fix, not parity (D-130-02). AI-130h is the guard and ships with AI-117.
+6. **Hall label: "Level N/3".** This is confirmed and is a bug fix (D-130-01).
+7. **Order.**
+   - One Simulation writer runs serially, in parallel with the Runtime lock chain: AI-093 s2, s3, AI-094, AI-105, then AI-130b, c, e, d, f1, f2 and i.
+   - AI-130j and k are Runtime cards. They queue after AI-104 and AI-106.
+   - I recommend moving AI-093 step 2 and the Simulation part of AI-105 **out of the Runtime lock queue**. Since step 0 (`4b63046`), both are Simulation-only by their own scope.
+
+### Evidence
+
+- Read: this spec (sections 1-3), [AI-035](ai-035-hero-rule-decisions.md) decision 2 and P-2, [AI-093A](ai-093-race-seat-decisions.md) D2, D7 and D8, [AI-088](ai-088-match-setup-race-animations.md) (AI-094), [AI-102/AI-105](ai-102-save-slots-settings-decisions.md) D-105-04..06, [AI-080](ai-080-match-stats.md), and the [deviation register](deviation-register.md).
+- Phaser code checked at HEAD:
+  - `match.ts:1056-1067`: the hall upgrade is refused when progression is off.
+  - `match.ts:1101-1118`: `startUpgrade`. Research runs with progression off: the tier is checked against `hallLevel()`, which is 3; the cost scales; the time is flat `rule.ticks`.
+  - `match.ts:178`: `Match.start` forces progression on.
+  - `match-settings.ts:25, 83-84`: optional boolean.
+  - No client file reads `progression`, so Phaser has no toggle in its UI.
+- Unity code checked at HEAD:
+  - `Simulation/FirstMatchSimulation.cs:335-368`: the `Step` order. Think, `tick++`, then the unit loop, which includes combat. Then removals and `ProductionTick`, then fog and outcome.
+  - `:11`: `RaidStartTick = 1600`.
+  - `:670-681`: `RaidTarget`.
+  - `FirstMatchRaces.cs:136`: `MaxHp(kind)` is per kind only.
+  - `Simulation/FirstMatchState.cs` exists (AI-093 step 0, `4b63046`). The AI-093 step 1 race table is in (`8691f63`).
+- Not run: no Unity batch run, no fixtures, no Phaser tests. Statements about future traces are predictions.
+
+### D-130-01. Hall label "Level N/3" (bug fix)
+
+- Unity shows the hall level as "Level N/3". Phaser's "N/5" comes from `MAX_UPGRADE_LEVEL` (`main.ts:717`) and is a display defect.
+- Other counters keep their caps: research shows "Lv N/5", and Dwarf Fortress shows "1/1".
+- When progression is off, Unity shows **no** hall level line. Phaser sends `hallLevel` only when progression is on (`match.ts:2098`).
+- **Reopen when** Phaser's hall gains levels 4-5.
+
+### D-130-02. The computer attacks the real base (bug fix, not parity)
+
+- Unity does **not** port Phaser's `enemyBase` corner probe (`computer.ts:59-74`).
+- Under random starts or new maps (AI-117), the computer's raid destination is the **start site of the player's headquarters**. This is a fact about the start, not live unit state.
+  - It is the same knowledge Phaser's computer has on fixed starts.
+  - It is the same "every cell known" pathing rule as AI-093 D4.
+  - Raiders still acquire targets only through their own sight, and the HQ strike still needs `CanSee` (AI-027).
+- **Rationale.** The user's goal (AI-128 gap 1) is that difficulty changes real pressure. Porting the probe would make Normal and Hard never attack on most random starts (6/10 Expanded seeds).
+- A scout-then-attack model was considered. It would add a computer scout, memory of the last seen HQ, and a timeout path. It gives nothing the player can feel at Unity's army size.
+- **Reopen when:**
+  - AI-021 judges the raid as "omniscient". If so, switch to scout-first and pin a maximum delay.
+  - Or Phaser fixes `computer.ts`. Then re-check that the two behaviours agree.
+
+### D-130-03. Ruleset flag (amends AI-035 decision 2 and DV-2)
+
+**Decision.**
+
+```csharp
+// MatchSettings (AI-105), added at version 1 before AI-105 lands, so no settings version bump:
+public bool progression;   // false = Phaser progression:false (hall counts as 3, flat research time). Default false.
+```
+
+| Ruleset | `settings.progression` | Start bank (seat 0) | Hall | Blacksmith, Tower, research | Range |
+| --- | --- | --- | --- | --- | --- |
+| First-land default (`Defaults()`) | false | 45/55/20 | Counts as 3, no upgrade button | Available; research time is flat base ticks; all 5 levels allowed | Ungated (AI-081 unchanged) |
+| Skirmish (tiers) | true | 300/180/120 | 1 → 3 by upgrade | Gated per section 1.3; research time scaled | Gated at hall 2 |
+
+**Why the flag follows Phaser's semantics** (Blacksmith, Tower and research available when off) instead of hiding them behind the flag:
+- This is what Phaser `progression: false`, `new Match()` and Practice do.
+- First-land gains research and towers as soon as AI-130c/d/f land, without waiting for the tier chain or the UI for it.
+- The default trace stays byte-identical: neither the computer nor any scripted line builds these.
+
+**Reconciling with AI-035.**
+- DV-2 ("skirmish hall constant 3") is amended. The hall is constant 3 **if and only if `settings.progression` is false**.
+- The AI-039 (HE-02) fixture 5 still holds, because it runs with progression off.
+- With progression on, the hero tier-3 gate applies (AI-130k).
+- AI-035 P-2 recommended "no tiers until HE-08". The user's parity direction ([render reference](ai-128-live-reference-playtest.md)) supersedes that recommendation.
+
+**Fit with AI-105.**
+- `Supported("progression")` is **false** until AI-130j lands. The settings row shows "TOWN HALL TIERS · LATER", and `Resolve` forces the value to false. Add one Validate row: `progression` = true → "Town Hall tiers arrive in a later update."
+- From AI-130j on, the row is a supported OFF/ON toggle. Switching it ON while `starting` equals the first-land default sets `starting` to 300/180/120. Switching it OFF while `starting` equals 300/180/120 restores 45/55/20. Custom values are never touched.
+- No validation couples the flag to the bank. AI-130i must keep raiding at low banks, so a poor start cannot stall the computer.
+- `SettingsOf(s)` carries the flag. PLAY AGAIN and the Resume card therefore keep it.
+- The Resume card adds "· Tiers" when the flag is on.
+
+**Rules that stay fixed.**
+- The first-land default stays off. Normal byte-identity and the AI-081 Archer fixtures apply to the off ruleset only.
+- Progression-on gets its own pinned baselines (D-130-07).
+- D-105-01 (the computer's +30 gold) also applies to the skirmish start for now. See open question 2.
+
+**Reopen when:**
+- The C-PROG candidate (AI-131) passes AI-021. The user then decides whether "Play" defaults to the skirmish ruleset, which is Phaser's live default.
+- Or AI-021 finds that first-land towers trivialise the 2-blade raid. Then gate the Tower behind the flag on first-land and record it as a deviation.
+
+### D-130-04. The `progression` save block
+
+```csharp
+[Serializable] public sealed class ResearchJob { public int building; public string kind; public int left, total; }
+[Serializable] public sealed class MatchProgression
+{
+    public int version;                        // FirstMatchProgression.Version = 1; 0 = missing (pre-AI-130b save)
+    public int[] hall = { 1, 1 };              // by team, 1..3. Stored even when off; HallLevel() returns 3 when settings.progression is false
+    public int[] hallLeft = { 0, 0 };          // by team; 0 = no hall job
+    public int[] hallTotal = { 0, 0 };         // by team; the job length, kept for the "Upgrading NN%" line
+    public int[] research = new int[12];       // [team * 6 + kind], 0..5; kind order weapons, armor, precision, vitality, range, speed (economy.ts:41-47)
+    public List<ResearchJob> jobs = new List<ResearchJob>(); // ordered by building id; kind is the lower-case Phaser id
+}
+// MatchState, after settings:  public MatchProgression progression = new MatchProgression(); // AI-130b
+```
+
+- **Flat arrays, no jagged arrays.** JsonUtility cannot serialise `int[][]`. Kind ids are strings, not enums, following AI-093 D2. Fortress gets no slot, because Unity has no Dwarf. It would come as version 2.
+- **No field is added to `MatchUnit`** (spec 3.2).
+
+**`FirstMatchProgression.Ensure(s)`** is pure and never throws. It runs in `NewMatch`, at the top of `Step` next to the other `Ensure` calls, and inside every reader.
+
+| Case | Result |
+| --- | --- |
+| `version` 0 (missing), flag off | Version 1, halls 1, no jobs, research 0. This is every old save: no `settings` gives `Defaults()`, so the flag is off and the hall counts as 3. |
+| `version` 0 (missing), flag on | Damaged, because a flag-on save is always written with the block. Same repair as the last row: reset, and `settings.progression` set to false. **A missing block always reads as off.** |
+| Version 1 with well-formed fields | Kept unchanged |
+| Array null or the wrong length | That field is reset to its default |
+| `hall` outside 1..3 | Clamped |
+| `research` outside 0..5 | Clamped |
+| `hallLeft` outside 0..`hallTotal`, or `hallTotal` ≤ 0 while `hallLeft` > 0 | That team's job is dropped. No refund. |
+| A job whose building is missing, not Ready or of the wrong role; an unknown `kind`; `left` outside 1..`total`; a duplicate building; or the same kind twice for one team | The job is dropped. No refund (Phaser loses a job with its building). |
+| `version` greater than 1 (from a newer build) | Treated as damaged: reset to the version-0 result, **and** `settings.progression` is set to false, so the match keeps playing without locking anything. The repair is logged in the notice. |
+
+- **The flag and the block are separate on purpose.** The flag is the ruleset (`settings`), and the block is progress. Research progress exists even when the flag is off. There is one reader for each: `Enabled(s) = SettingsOf(s).progression` and `HallLevel(s, team) = Enabled(s) ? progression.hall[team] : 3`.
+- **Default JSON changes, following the AI-080, AI-093 and AI-105 precedent.** `MatchSaveStore` and `revision = 1` do not change. JsonUtility writes the block even when it is empty. The rule for golden compares:
+  - `ToJson(NewMatch())` with the `"progression":{…}` member removed equals the golden JSON from the parent commit.
+  - The removed member equals one literal string pinned in `progression_default_identical`.
+  - No golden is regenerated without that literal.
+- An older build ignores the key. That is the same accepted forward compatibility as AI-080.
+- **Reopen when:** Fortress or Dwarf arrives (version 2), or online authority needs a Phaser-shaped checkpoint (per-entity `level`, `upgradeJob`).
+
+### D-130-05. Tick order and integer tables
+
+**New phase in `Step`.** `FirstMatchProgression.Tick(s)` goes immediately after `s.tick++` and before the unit loop.
+
+1. **Hall jobs, team 0 then team 1.**
+   - `hallLeft--`. At 0: `hall++`, `hallTotal = 0`, and a notice for the player seat.
+   - Skip the job if the team's headquarters is dead. The match is ending anyway.
+2. **Research jobs, in ascending building id.**
+   - Drop the job if its building is gone or not Ready.
+   - Otherwise `left--`. At 0: the level goes up by 1 and the job is removed.
+   - Vitality at completion adds +12 to `hp` of every living unit of that team except workers and scouts, in ascending unit id. Maximum HP is derived (below), so there is no clamp.
+
+**Timing.**
+- An order accepted between steps at state tick `t` completes in the step that produces tick `t + total`.
+- The new level applies to every strike in that same step, and to every order issued afterwards.
+- `hall_upgrade_costs_ticks` and `research_save_restore` pin the exact completion ticks.
+
+**Integers only.**
+- **Cost:** `((base + 1) / 2) * 3^(L-1)` for each resource.
+- **Time with the flag on:** `(baseTicks * (100 + 35 * (L - 1)) + 99) / 100`.
+- **Time with the flag off:** `baseTicks`. This is Phaser `rule.ticks` (`match.ts:1115`).
+- The fixture pins all 30 cost and tick pairs from section 1.4, plus the flat-time row.
+
+**Effects.** Each effect is read through one function per stat that takes the state and the unit:
+- `Damage`: +2 × Weapons for every attacker, +2 × Precision for ranged units.
+- `Armor`: +1 × Armor for non-workers.
+- `MaxHp(s, u)`: the table value + 12 × Vitality for units that are not workers or scouts.
+- `Range`: +12 × Range for ranged units and towers.
+- Damage still floors at 1.
+- The Runtime HP bar must call `MaxHp(s, u)`. That one Runtime line goes into AI-130j.
+
+**Rationale.** Phaser completes jobs inside its per-entity loop, so whether a unit gets the bonus in the completion tick depends on insertion order. A fixed phase is deterministic, easy to pin, and costs nothing when no job runs.
+
+**Recorded deviation D-130-05a in the register:** completion phase order.
+
+**Speed research (spec open question 4): deferred.**
+- f3 is not scheduled. The Speed button is drawn disabled with the reason "Arrives in a later update."
+- Unity has one combat pace and no per-unit speed (AI-093 D3), so +5% needs an integer sub-step movement accumulator first.
+- The `research` array keeps the speed slot, so adding f3 later does not change the save shape.
+- **Recorded deviation D-130-05b.**
+- **Reopen when** per-unit or per-race move speed lands.
+
+### D-130-06. Difficulty
+
+**No economy bonus at any difficulty: parity, adopted.**
+- The computer's bank changes only through gathering, spending and refunds.
+- AI-094 gets the fixture `difficulty_no_bank_bonus`: in passive runs on Easy, Normal and Hard, every change to `bank[3..5]` matches a gather delivery, a spend or a refund on the same tick.
+- Nobody may add a gold trickle or a cost discount for any difficulty without a new Architect decision.
+
+**"Hard prefers visible workers": yes, as the fourth AI-094 knob.**
+- `RaidTarget` with `WorkerPreference(s) = true` (Hard only) picks targets in this order:
+  1. A combat unit within 3 cells (unchanged).
+  2. Otherwise, the nearest **worker** the raider can see (`CanSee`, live sight), with ties going to the lower id. This applies at any route stage.
+  3. Otherwise, the HQ, under the existing rule.
+- Easy and Normal skip step 2, so Normal stays byte-identical.
+- AI-094 has not started, so folding the knob in costs one branch and no extra evidence run. The D8 Hard smoke run covers it. **AI-130g is retired into AI-094.**
+- Fixture `difficulty_hard_targets_workers` (from AI-130g): with a Peasant and no combat unit within 3 cells, a Hard raider strikes the Peasant, and a Normal raider walks on.
+- **Reopen when** AI-021 finds Hard worker-sniping unfair at Unity's army size.
+
+**Knob mapping onto Unity's scripted computer.** This adds the fourth knob to D7 and changes nothing else.
+
+| Phaser knob (`computer.ts:12-16`) | Easy / Normal / Hard (Phaser) | Unity | Status |
+| --- | --- | --- | --- |
+| `cadence` | 2 / 1 / 1 s | Think every 40 / 20 / 20 ticks. This also halves Easy's home-defence response, which is Phaser-faithful. | D7 |
+| `first` | 105 / 75 / 58 s (2100 / 1500 / 1160 ticks) | `RaidStartTick` 2240 / **1600** / 1240. Normal's first raid departs at milestone 1601 (80.05 s), which is 5 s after Phaser's 75 s departure. | D7. The 5 s gap is kept so that Normal stays byte-identical (D-130-06 in the register). |
+| `wave` | 5 / 7 / 10 | 2 / 2 / 3 raiders | D7, scaled to Unity's army of 3-4 blades |
+| `guard` | 3 / 3 / 4 | Blade target (guard + wave) 3 / 3 / 4 | D7 |
+| `interval` | 38 / 28 / 24 s | Not adopted. The next pair goes once both raiders are dead (AI-009). | D7 |
+| `workers` | 4 / 4 / 5 | Not adopted. The Unity computer trains no workers. | Deferred to a computer-economy card (AI-093 D7) |
+| Hard worker target (`:351-352`) | Hard only | `WorkerPreference` Hard only | **New, AI-094** |
+| Hard farms at ≤ 3 free pop, production depth 2, "counter" mix | Hard only | Not modelled. The computer builds no Farm and no Range (D-093-02). | Deferred with AI-091 and computer economy |
+| Economy bonus | none | none | Parity, fixture in AI-094 |
+
+- **Reopen the whole mapping when** AI-091 (computer ranged units) or a computer-economy card lands, or when AI-021 rules on difficulty feel on C-RACE.
+
+### D-130-07. Baselines and evidence
+
+- **Flag off: byte-identical.** Every existing key, `AI027_ORC_MILESTONES`, `AI083_PASSIVE`, `AI080_STATS` and the AI-081 Archer fixtures stay unchanged for every AI-130 card. Each card proves this in its own report.
+- **Flag on: a new pinned line.** AI-130i prints `AI130_PROGRESSION_BASELINE` for Easy, Normal and Hard passive runs on the skirmish start. It records the computer's hall L2 tick, hall L3 tick, Weapons L1 tick, Armor L1 tick, first raid tick and passive outcome tick.
+- **Pre-declared gates for that line, set before any run:**
+  - The first raid departs no later than the D7 first-wave tick + 400 on every difficulty. This is the no-freeze rule: tiers must not delay the raid by more than 20 s.
+  - The computer reaches hall L2 on every difficulty.
+  - The passive player loses on Normal and Hard before tick 6000.
+  - If any gate fails, it is returned to the Architect with traces. Do not retune stats.
+
+### D-130-08. Card order, owners and locks
+
+**Simulation chain.** One writer at a time on `FirstMatchSimulation.cs`, `FirstMatchTroops.cs`, `FirstMatchRaces.cs` and the verifier (AI-093 D8). Each card works in a staging worktree and merges after review, in parallel with the Runtime chain.
+
+| # | Card | Model / effort | Lock | Depends on | Acceptance additions to the spec |
+| --- | --- | --- | --- | --- | --- |
+| 1 | AI-093 s2 | Opus / high | **Simulation-only** since `4b63046`; recommend moving it out of the Runtime queue | s1 (done) | As in AI-093A |
+| 2 | AI-093 s3 | Opus / medium | Simulation-only | s2 | As in AI-093A |
+| 3 | AI-094 | Sonnet / medium | Simulation-only | s3 | D7, plus `WorkerPreference`, `difficulty_hard_targets_workers`, `difficulty_no_bank_bonus`, and the mutation "Normal gets worker preference", which `difficulty_normal_identical` must catch |
+| 4 | AI-105 (Simulation part) | Sonnet / medium | Simulation-only. The `Start(setup, settings)` signature in `Runtime/FirstMatchSetup.cs` moves to AI-106. | s2 | As in AI-102, plus the `progression` bool, its Validate row and `Resolve` forcing false |
+| 5 | AI-130b | Opus / high (save format) | Simulation-only | AI-105 | Spec fixtures plus D-130-04 Ensure rows. Mutation: a missing block with the flag on keeps the flag on (it must turn off). |
+| 6 | AI-130c | Sonnet / medium | Simulation-only | AI-130b | Blacksmith (Human) / War Forge (Orc) (`protocol.ts:48, :53`): one race-table row per race; buildable with the flag off. |
+| 7 | AI-130e | Opus / high | Simulation-only | AI-130c | Spec fixtures for L1→L2. The L2→L3 prerequisite check (Range and Tower complete) is by role; its completion fixture moves to AI-130d. |
+| 8 | AI-130d | Opus / medium (first static attacker) | Simulation-only | AI-130e | Spec fixtures plus the L2→L3 completion fixture and `tower_target_tiebreak` (nearest, then lower id). Buildable with the flag off. |
+| 9 | AI-130f1 | Opus / high | Simulation-only | AI-130c, e | Weapons, Armor, Vitality; D-130-05 phase; `research_flat_time_off`; Vitality in id order |
+| 10 | AI-130f2 | Sonnet / medium | Simulation-only | f1, d | Precision, Range (Archer, Spearman, Tower) |
+| 11 | AI-130i | Opus / high | Simulation-only | f1, AI-094 | D-130-07 baseline and gates. Runs only when the flag is on. |
+| — | AI-130f3 | — | — | — | Deferred (D-130-05b) |
+| — | AI-130g | — | — | — | Retired into AI-094 |
+| later | AI-130h | Opus / medium | Simulation-only | AI-117 | Spec fixture. The target is the start site of the player's HQ (D-130-02). |
+
+**Runtime chain** (the existing lock, unchanged at the head): AI-092, AI-127, AI-110, then the AI-093 s4 lock-window commit together with the AI-092 one-line flip to `NewMatch(setup)` once s2 and s3 have merged, then AI-102a/b, AI-104, then:
+
+| # | Card | Model / effort | Lock | Depends on |
+| --- | --- | --- | --- | --- |
+| R1 | AI-106 (settings screen, with the `Start(setup, settings)` signature) | Sonnet / medium | Runtime | AI-105, AI-104 |
+| R2 | AI-130j | Sonnet / high | Runtime | AI-130e, f1, AI-125 (production sheet), AI-106 (it turns the tiers row to supported) |
+| R3 | AI-130k | Sonnet / low | Runtime | AI-039 (heroes), AI-130e |
+
+- AI-130j may ship research buttons for first-land (flag off) before the tier UI, if AI-125 lands first.
+- **AI-131, C-PROG candidate (new ID).**
+  - Owners: Game Coder (freeze), Game Playtester, AI-021, AI-020.
+  - Depends on: AI-130i, j, f2.
+  - Contents: 3 Human skirmish matches with tiers on, on Normal, plus 1 on Hard.
+  - Record the player's and the computer's hall L2 and L3 ticks, the research done, the first raid tick and the outcome.
+  - **Gameplay gate (AI-021):** the tier chain is readable and Hard pressure is felt. Blocker owner: RTS Gameplay Expert. Evidence: the run logs. Retest: the same runs.
+  - **Visual gate (AI-020):** the hall sheet and the locked build, train and research buttons at 412x915 and 360x640, with all reason text readable without hover. Blocker owner: Art Director. Evidence: 4 captures. Retest: the same captures.
+
+### Open questions
+
+1. **Product (user):** should "Play" default to the skirmish ruleset (tiers on, 300/180/120) once AI-131 passes? That is Phaser's live default. My recommendation is yes, after AI-131.
+2. **Balance:** should the skirmish start keep D-105-01 (computer +30 gold)? Phaser gives both sides the same bank. Decide with the AI-130i baseline. If the computer reaches L2 later than the player's scripted line, drop the +30.
+3. **Scope:** Stables and Harbor (L3 unlocks), tower upgrades L2-5 and walls have no card. They are missing features tracked in the parity matrix, not deviations. Card them after AI-131.
+4. **Business:** tiers and research are gameplay. They must never be sold, sped up for money or skipped for money. No game-marketing pass is needed. Content cost: Blacksmith and Tower art for 2 races, plus 6 research icons and 1 hall-upgrade icon (AI-013 scope; placeholders are allowed until AI-131).
+
+### Checkpoint
+
+### AI-130a / Game Architect
+- Status: Done
+- Completed: D-130-01..08 decided: hall label, corner probe, the ruleset flag with the AI-035 and AI-105 fit, the save block, tick order and integer tables, difficulty (no bonus, a fourth knob, the knob map), baselines, and card order with models and locks. AI-131 (C-PROG) allocated.
+- Decisions and files changed: this section in `docs/team/ai-130-progression-difficulty-spec.md`. Rows D-130-01, -02, -03, -03b, -05a, -05b, -06 and the amended DV-2 row in `docs/team/deviation-register.md`.
+- Validation and results: doc and code reading only (listed under Evidence). No Unity run, no tests.
+- Remaining work or blockers: the coordinator updates the backlog. That means retiring AI-130g into AI-094, adding AI-131, adding the `progression` bool to the AI-105 brief, and deciding whether to move AI-093 s2 and the AI-105 Simulation part off the Runtime lock queue. Open questions 1-2 are for the user and AI-130i.
+- Recommended effort for next assignment: AI-093 s2 Opus / high.
+- Exact next action: the coordinator moves AI-093 step 2 to the Simulation chain and dispatches the Game Coder (Opus, high) on it in a new staging worktree from HEAD, using the AI-093A step 2 brief as written. In the same round, the coordinator appends the D-130-06 knob and fixtures to the AI-094 brief and the `progression` bool to the AI-105 brief.
