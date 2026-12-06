@@ -21,6 +21,27 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-132 next wave added and dispatched (user request)
+
+- **AI-132 (9e42831)** added these cards: AI-133 to AI-143, plus a split of AI-117 into AI-117a and AI-117b.
+- **Feel verdict: revise.**
+  - The match has no mid-game.
+  - The computer banks resources it never spends.
+  - Attacks on enemy buildings are rejected.
+  - No alert fires while the Hall is being razed.
+- **Economy:** income per worker is a pass at rule level. The problem is that nothing spends the income.
+- **Dispatched in parallel, with no Runtime lock and only new files where possible:**
+  - AI-133, Architect, Opus
+  - AI-134, playtest, Sonnet
+  - AI-137, pathfinding library, Opus
+  - AI-138, balance guard, Sonnet
+  - AI-117a, map data, Sonnet
+- **Still running:**
+  - AI-110, mobile touch (Runtime lock)
+  - AI-129, FX fixes
+  - AI-094, difficulty (Simulation chain)
+- **Next on the Simulation chain:** AI-127a. After that, the chain follows the AI-133 order.
+
 ### 2026-12-06: AI-127 landed; AI-110 and AI-129 dispatched; AI-132 running
 
 - **AI-127** landed as c523904 and c6bcb08.

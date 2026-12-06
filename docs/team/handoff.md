@@ -66,7 +66,11 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 |---|---|---|
 | AI-110 (holds the Runtime writer lock) | Mobile controls: one-finger box select and direct tap orders, two-finger pan and pinch, double-tap selects the same kind, plus AI-087c | Opus coder; build on 4197; report in `docs/team/ai-110-mobile-touch-controls.md` |
 | AI-129 (Presentation, CombatFx, KindArt) | HP bars off the face, readable fire, crowd selection ring, flash cap, `?fxhold=1`, AI-095 polish | Sonnet coder; build on 4198; report in `docs/team/ai-129-fx-fixes.md` |
-| AI-132 (planning) | RTS expert proposes the next wave of cards, AI-133 onward | Opus; output in `docs/team/ai-132-next-wave-proposal.md`; the coordinator then dispatches them (user request) |
+| AI-133 (decision) | Skirmish v1: ruleset, chain order, AI-091, equal banks, what PLAY starts | Opus Architect; output in `ai-132-next-wave-proposal.md` under `## AI-133 decisions` |
+| AI-134 (playtest) | Pacing and match-length probe, Phaser against Unity, scenarios S1-S4 | Sonnet playtester; `docs/team/ai-134-pacing-probe.md` |
+| AI-137 (new file) | Deterministic grid pathfinding library, not wired in yet | Opus coder; `docs/team/ai-137-pathfinding.md` |
+| AI-138 (new files) | Balance values guard: snapshot of `src/` compared with Unity, plus an allow-list | Sonnet coder; `docs/team/ai-138-balance-guard.md` |
+| AI-117a (new files) | Ashford Crossing Classic map export and loader, not wired in yet | Sonnet coder; `docs/team/ai-117a-map-data.md` |
 | AI-094 (Simulation chain) | Difficulty: four knobs, no bank bonus, Normal byte-identical. AI-093 steps 1-3 are done and passed review | Sonnet coder; report in `docs/team/ai-094-difficulty.md`; next on this chain: AI-127a |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
@@ -88,9 +92,10 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 1. **AI-093 step 2**, in progress on Opus. It closes F-093-01, -03 and -04.
 2. **AI-093 step 3**.
-3. **AI-094**: difficulty, with four knobs.
+3. **AI-094**: difficulty, with four knobs (in progress).
 4. **AI-105**: the Simulation part, including the `progression` bool.
-5. **AI-130**: b, c, e, d, f1, f2, then i.
+5. **AI-127a**: attacks on enemy buildings.
+6. The rest of the order follows **AI-133**, the skirmish v1 decision (AI-143, AI-135, AI-136, AI-140, AI-117b and the AI-130 tiers).
 
 ### Ready when their blocker clears
 
