@@ -346,7 +346,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return;
             FirstMatchStats.Ensure(s); // AI-080: normalises an old or damaged stats block; no gameplay effect
             FirstMatchRaces.Ensure(s); // AI-093: normalises an old or damaged seats block (infers the races); no gameplay effect on a well-formed save
-            if (s.tick % ThinkInterval == 0) (think ?? ThinkComputer)(s);
+            if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
             foreach (var u in s.units) u.walking = false;
             foreach (var u in s.units.ToArray())
@@ -686,8 +686,30 @@ namespace AshAndIron.Game.Rules
                 int d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
                 if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
             }
+            if (target == null && FirstMatchDifficulty.WorkerPreference(s)) // AI-094 (D-130-06): Hard takes the nearest worker the raider sees, any distance, ties by lower id
+            {
+                int bestW = int.MaxValue;
+                foreach (var e in s.units)
+                {
+                    if (e.team == u.team || e.hp <= 0 || !IsWorker(e) || !CanSee(s, u, e) || !CanEverStrike(u, e)) continue;
+                    int d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+                    if (d < bestW || (d == bestW && e.id < target.id)) { bestW = d; target = e; }
+                }
+            }
             if (target == null && u.work >= 4) { var hq = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e)); if (CanSee(s, u, hq)) target = hq; } // AI-027: attack the HQ only when the Orcs see it; otherwise hold
             return target;
+        }
+
+        // AI-094: a worker is a preferred target only when the raider can ever strike it. Melee reach is range + target radius against
+        // one cell (32 units), so a Grunt (23) cannot hit a Peasant (8) from any neighbouring cell, and ApproachCell never offers the
+        // target's own cell; chasing such a worker would stall the raid beside it. Static geometry, no occupancy.
+        static bool CanEverStrike(MatchUnit u, MatchUnit e)
+        {
+            int w = FirstMatchCombat.ReachCells(u.kind);
+            for (int y = e.y - w; y <= e.y + w; y++)
+            for (int x = e.x - w; x <= e.x + w; x++)
+                if ((x != e.x || y != e.y) && FirstMatchPath.IsPassable(x, y) && FirstMatchCombat.InReach(u.kind, x, y, e.kind, e.x, e.y)) return true;
+            return false;
         }
 
         static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
@@ -828,16 +850,16 @@ namespace AshAndIron.Game.Rules
                 if (builder != null) { builder.order = "Build"; builder.work = barr.id; }
             }
             int bladeCount = 0; foreach (var unit in s.units) if (unit.team == team && unit.kind == blade) bladeCount++;
-            if (barr != null && barr.order == "Ready" && bladeCount + s.reserved[team] < 3 && s.bank[gold] >= bladeGold && s.used[team] + s.reserved[team] + 1 <= PopulationLimit(s, team)) { s.bank[gold] -= bladeGold; s.reserved[team]++; barr.queued++; }
+            if (barr != null && barr.order == "Ready" && bladeCount + s.reserved[team] < FirstMatchDifficulty.BladeTarget(s) && s.bank[gold] >= bladeGold && s.used[team] + s.reserved[team] + 1 <= PopulationLimit(s, team)) { s.bank[gold] -= bladeGold; s.reserved[team]++; barr.queued++; }
             if (barr == null || barr.order != "Ready") return;
             // Home guard: keep exactly one; if it dies the lowest-ID Blade outside the raid takes the post.
             if (!s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Guard"))
             { MatchUnit guard = null; foreach (var u in s.units) if (u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle" && (guard == null || u.id < guard.id)) guard = u; if (guard != null) guard.order = "Guard"; }
             HomeDefense(s);
-            // Wave: at or after tick 1600, once no raider lives, send the two lowest-ID reserves together.
-            if (s.tick < RaidStartTick || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
+            // Wave: at or after the difficulty's first-wave tick (Normal 1600), once no raider lives, send the WaveSize lowest-ID reserves together.
+            if (s.tick < FirstMatchDifficulty.FirstWaveTick(s) || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
             var reserves = s.units.FindAll(u => u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
-            if (reserves.Count >= 2) { reserves[0].order = "Raid"; reserves[1].order = "Raid"; }
+            if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) reserves[i].order = "Raid";
         }
 
         // AI-068 (AI-065 C1): one Idle Grunt answers the visible Human non-Peasant nearest the Great Hall within
