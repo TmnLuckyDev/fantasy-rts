@@ -6724,6 +6724,8 @@ public static class FirstMatchFixtureVerifier
     {
         var t = new AshAndIron.Game.FirstMatchTouch(); var r = Script(t, TS((1, Began, 100, 300)), TS((1, Ended, 102, 301)));
         True(r.Taps == 1 && r.Boxes == 0 && t.TapPoint == new Vector2(102, 301), "a clean one-finger tap is one world tap at the lift point");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Ended, 100, 300), (2, Began, 102, 301)), TS((2, Ended, 102, 301)));
+        True(r.Taps == 2 && r.Boxes == 0, "a fast second tap that begins in the frame the first one lifts is a second tap, not a two-finger gesture (double-tap)");
         var s = CardArena(); Producer(s, 40, 0, "Barracks", 12, 16); var before = JsonUtility.ToJson(s);
         using (var p = new InputProbe(s))
         {

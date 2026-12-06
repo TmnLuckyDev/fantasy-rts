@@ -100,6 +100,19 @@ namespace AshAndIron.Game
         public void Frame(IList<TouchSample> touches, float time, Func<Vector2, bool> onHud)
         {
             Tapped = Boxed = false; PanPixels = Vector2.zero; ZoomRatio = 1f;
+            // 1. The lone primary finger moves or lifts first, so a fast second tap that begins in the frame the first one ends
+            // starts a new one-finger sequence instead of turning the first into a two-finger gesture (double-tap).
+            if (!multi && fingers.ContainsKey(primary))
+                foreach (var t in touches)
+                {
+                    if (t.Id != primary) continue;
+                    if (t.Phase == TouchPhase.Moved || t.Phase == TouchPhase.Stationary) one.Move(t.Pos.x, t.Pos.y, out _, out _);
+                    else if (t.Phase == TouchPhase.Ended) { if (one.UpBox(t.Pos.x, t.Pos.y, out var box)) { Boxed = true; BoxPixels = box; } else if (one.Up(t.Pos.x, t.Pos.y, time)) { Tapped = true; TapPoint = t.Pos; } }
+                    else if (t.Phase == TouchPhase.Canceled) one.Cancel();
+                }
+            foreach (var t in touches) if (!t.Live) fingers.Remove(t.Id);
+            if (fingers.Count == 0) Reset();
+            // 2. New fingers: the first of a sequence is the primary; any other makes the sequence a camera gesture.
             foreach (var t in touches)
             {
                 if (t.Phase != TouchPhase.Began) continue;
@@ -110,17 +123,8 @@ namespace AshAndIron.Game
             }
             foreach (var t in touches) if (!fingers.ContainsKey(t.Id) && t.Live) { fingers[t.Id] = t.Pos; if (fingers.Count > 1 || t.Id != primary) { multi = true; one.Invalidate(); } }
             if (fingers.Count > 1) { multi = true; one.Invalidate(); }
-            if (!multi)
-                foreach (var t in touches)
-                {
-                    if (t.Id != primary) continue;
-                    if (t.Phase == TouchPhase.Moved || t.Phase == TouchPhase.Stationary) one.Move(t.Pos.x, t.Pos.y, out _, out _);
-                    else if (t.Phase == TouchPhase.Ended) { if (one.UpBox(t.Pos.x, t.Pos.y, out var box)) { Boxed = true; BoxPixels = box; } else if (one.Up(t.Pos.x, t.Pos.y, time)) { Tapped = true; TapPoint = t.Pos; } }
-                    else if (t.Phase == TouchPhase.Canceled) one.Cancel();
-                }
             foreach (var t in touches) if (t.Live && fingers.ContainsKey(t.Id)) fingers[t.Id] = t.Pos;
             Camera(touches);
-            foreach (var t in touches) if (!t.Live) fingers.Remove(t.Id);
             stale.Clear();
             foreach (var id in fingers.Keys) { bool seen = false; foreach (var t in touches) if (t.Id == id) { seen = true; break; } if (!seen) stale.Add(id); }
             foreach (var id in stale) fingers.Remove(id); // a finger Unity no longer reports is gone
