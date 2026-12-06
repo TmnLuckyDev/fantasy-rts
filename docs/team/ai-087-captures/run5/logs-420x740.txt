@@ -1,0 +1,9 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_SELECT unit=5 kind=Footman
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_TAP id=ATTACK state=combat tick=1460
+AI087_ARM armed=attack tick=1460
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_CARD state=empty tab=n armed=attack slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_ARMED_TAP armed=attack x=9 y=12 order=Attack miss=1 tick=1840
+AI023_REJECT seq=1 reason=Select a unit that can take that order.

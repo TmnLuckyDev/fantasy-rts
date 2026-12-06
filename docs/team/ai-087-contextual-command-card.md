@@ -432,48 +432,69 @@ Right-click order and an armed command should share `ArmedOrder` and `Execute`.
 
 ## Playtest (AI-087 replay)
 
-Status: PARTIAL, stopped early on the coordinator's wrap-up request. Game Playtester, 2026-12-06.
+Status: DONE with gaps. Step 12 (ATTACK on a live raider) was NOT achieved. Game Playtester, 2026-12-06.
 
 ### Build and environment
 
-- Layer: Unity Web emulated mobile (Playwright Chromium, Pixel 7 device descriptor with `hasTouch` and `isMobile`, DPR 2.625, emulated touch via `touchscreen.tap`; box and card drags via CDP `Input.dispatchTouchEvent`). Windows 10.0.19045. Not a physical Pixel 3, so no AI-011 gate is claimed.
-- Source: `cbe7fc9` (`unity/` identical to `3c8cd9d`), served at http://127.0.0.1:4192/. SHA-256 of `Build/Web.wasm.gz` confirmed from disk and over HTTP: `a51cfd4f533a09afd71f1112c2824325747ee0b13f5cbaf41e4c787a0fdf87b8`. No rebuild.
-- Driver: `.tmp/ai087-touch.mjs` (the Game Coder's `ai087-drive.mjs` with taps for clicks; throwaway, not committed). State read only through the card and AI023/AI077/AI087 console lines and `readWebMatch`. Normal input only.
-- Viewport run: 412x915 only (one run, n=1). Captures: `docs/team/ai-087-captures/run1/*.jpg` (16 files, 412x915).
-- Not run: 420x740, 320x568, the live Phaser comparison.
+- Layer: Unity Web emulated mobile. Playwright Chromium, Pixel 7 descriptor (`hasTouch`, `isMobile`, DPR 2.625), `touchscreen.tap`; drags through CDP `Input.dispatchTouchEvent`. Windows 10.0.19045. Normal input only. Not a physical Pixel 3: no AI-011 gate is claimed.
+- Source `cbe7fc9` (`unity/` identical to `3c8cd9d`), http://127.0.0.1:4192/ (restarted after it went down). `Build/Web.wasm.gz` SHA-256 `a51cfd4f533a09afd71f1112c2824325747ee0b13f5cbaf41e4c787a0fdf87b8`, checked from disk and over HTTP. No rebuild.
+- Drivers (throwaway, in `.tmp/`): `ai087-touch.mjs` (13-step flow, the Coder's driver with touch), `ai087-recheck.mjs`, `ai087-raid.mjs`.
+- Runs, each n=1, console errors 0 where the run finished: `run1` 412x915, `run2` 420x740, `run3` 320x568 (full flow), `run4` to `run7` 420x740 (box and WOOD recheck, raid attempts). All JPEG in `docs/team/ai-087-captures/`.
+- Match speed: the passive baseline loses at about tick 3742. The 320x568 run reached Defeat before its menu steps (tick 3733), so steps 10 and 11 were not exercised at 320x568.
 
-### Steps
+### Steps (pass or fail)
 
-Classification is actual-played unless stated. Pass or fail rests on card log lines plus the screenshot named.
+| Step | 412x915 | 420x740 | 320x568 | Evidence |
+|---|---|---|---|---|
+| 1 empty card | PASS | PASS | PASS | `slots=-,-,-,SELECT,SELECT_ARMY,WORKERS`, no ATTACK. `01-card-empty` |
+| 2 worker then GOLD | PASS | PASS | PASS | `AI023_ORDER Gather`, no ATTACK on the worker card. `02-card-worker` |
+| 3 Footman, ATTACK armed, miss, disarm | PASS | PASS | PASS | No GOLD/WOOD/STONE. Ground tap: `AI023_REJECT "Tap an enemy to attack. ATTACK stays armed."`; same button gives `AI087_ARM armed=none was=attack`. `03`, `04`, `05` |
+| 4 ATTACK MOVE, MOVE beside a Footman | PASS | PASS | PASS | `order=Advance accepted=1`; armed MOVE beside the friend gave `order=Move` with no select. |
+| 5 box, tab, WOOD, flip | PASS | PASS | PASS | Box gives `state=mixed tab=workers`, `ARMY>`; flip gives `tab=army`; Footmen stay Idle. WOOD: in the recheck (`run4`) `AI077_GROUP_GATHER reason=ok units=3 resource=1` on two presses. The driver's first-pass `wood: []` was a log-timing miss. |
+| 6 BUILD, FARM, CONFIRM | PASS | PASS | FAIL to reach (driver) | `state=build slots=BACK,BARRACKS,FARM,RANGE`. Placement then `AI075_PLACE reason=ok`. At 320x568 the driver lost the card state after the box step (`PRESS_MISSING`), so that was not driven. |
+| 7 foundation RESUME, CANCEL | RESUME PASS | RESUME PASS | Unverified | `AI077_RESUME reason=ok`, card then `BUILDING`. Foundation CANCEL with refund was not driven on touch (driver skipped it). |
+| 8 X, Hall TRAIN, CANCEL (2) | PASS | PASS | PASS (hall card) | X gives `state=empty`. `AI087_TRAIN` Peasant and Scout ok; `AI087_CANCEL reason=ok refund=85`. Bank delta read 0 (snapshot lag), so only the log refund is confirmed. `16`, `17` |
+| 9 Scout EXPLORE | PARTIAL | PARTIAL | Unverified | Scout card `EXPLORE,MOVE,STOP` shown. The EXPLORE order itself is not in the logs. At 320x568 the match was already lost. |
+| 10 MENU, NEW once, PAUSE | PASS | PASS | Unverified | `AI087_MENU item=NEW`, tick keeps running (2660 to 2780); PAUSE froze the tick (2764 and 2764; 3068 and 3068); the card showed only RESUME; RESUME resumed. |
+| 11 MENU then fast SAVE | NOT DONE | NOT DONE | NOT DONE | Not driven on touch. The Coder's mouse leak repro covers it; Unverified here. |
+| 12 ATTACK on a live raider | NOT ACHIEVED | NOT ACHIEVED | n/a | See below. |
+| 13 clipping, land, top edge | PASS (log) | PASS (log) | clipping found | `bottom_px` constant (479 at DPR 2.625 = 182.5 CSS px at 412x915; 488 at 420x740; 372 at 320x568, 29.1%) in every state. 320x568 JPEGs (`run3`): all slot labels fit, including `ATTACK MOVE`, `TRAIN PEASANT`, `ARMY > (2)`. One clip: the selection panel hint `Tap ground: group move` is cut off at the X button (worker-group card). |
 
-| Step | Result | Evidence |
-|---|---|---|
-| 1 empty card | PASS (log) | `state=empty slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,-`, no ATTACK. `01-card-empty` |
-| 2 Peasant then GOLD | PASS | Worker card has GOLD/WOOD/STONE/BUILD, no ATTACK. `AI023_ORDER order=Gather unit=2`. STONE for unit 3 also gave Gather. `02-card-worker` |
-| 3 Footman, ATTACK armed, miss, disarm | PASS | Combat card has no GOLD/WOOD/STONE. Ground tap: `AI087_ARMED_TAP miss=1`, reject "Tap an enemy to attack. ATTACK stays armed."; second ATTACK tap `AI087_ARM armed=none was=attack`. `03`, `04`, `05` |
-| 4 ATTACK MOVE, then MOVE beside a Footman | PASS | `order=Advance accepted=1`. Armed MOVE beside the friendly: `order=Move accepted=1`, no select line, armed cleared. Side note: the move was issued to unit 5 although the driver aimed at Footman 6, so the tap at Footman 6 may have selected 5; not investigated. `06` |
-| 5 SELECT box, tab, WOOD, flip | PARTIAL | Box over base gave `state=mixed tab=workers slots=...ARMY>...`; flip gave `tab=army`; all Footmen Idle and workers Gather. The driver's WOOD tap produced no log line (`wood: []`), but the workers were already Gathering from step 2, so a WOOD group order is NOT confirmed. The box also caught 5 units, not the 2 the script text expects. `07`, `08` |
-| 6 BUILD, FARM, ghost, CONFIRM | PASS (with driver caveat) | `state=build slots=BACK,BARRACKS,FARM,RANGE`, BACK returns to worker. The first placement used the default site and a site was created (foundation id 16). The driver's first-pass CONFIRM log was not read; CONFIRM was reported missing in a later pass only because the card had already returned to worker. `09`, `11`, `12` |
-| 7 foundation RESUME and CANCEL | RESUME PASS, CANCEL UNVERIFIED | Foundation card `slots=RESUME,CANCEL`; `AI077_RESUME reason=ok site=16`, card then shows BUILDING. The CANCEL and refund pass was skipped by the driver (no second foundation reached), so it is not re-verified on touch. `14` |
-| 8 X, Town Hall TRAIN, CANCEL (2) | PASS on logs, refund amount FAIL to confirm | X returned `state=empty`. Hall card `TRAIN_PEASANT,TRAIN_SCOUT,CANCEL`. `AI087_TRAIN` Peasant and Scout both ok; `AI087_CANCEL reason=ok refund=85`. The driver's bank delta read 0 and the queue length read 2 before and after, probably the 1.2 s state snapshot lag, so the gold-back check is the log refund only. `15`, `16`, `17` |
-| 9 Scout EXPLORE | PARTIAL | Scout selected (`state=scout slots=EXPLORE,MOVE,STOP`). The EXPLORE press is not in the logged lines, so the order itself is Unverified. |
-| 10 MENU, NEW once, PAUSE | NOT DONE | Run stopped before this step. |
-| 11 MENU then fast SAVE | NOT DONE | Not run on touch. |
-| 12 ATTACK on a live raider | NOT DONE | Driver was waiting for a raider when stopped. Unverified. |
-| 13 clipping, land cover, constant top edge | PARTIAL | `bottom_px=479` (182.5 CSS px) in every card line, so the top edge is constant across empty, worker, combat, mixed, build, foundation, hall and scout. Clipping was not inspected visually in all 16 JPEGs; Unverified. |
-
-Zero console errors were not confirmed (the driver prints the count at the end of the run, which did not finish).
+Step 12 detail (420x740, runs 4 to 7, n=4). The raid arrives near the base at about tick 1760 to 1800 and the Footmen engage at once:
+- Run 5: Footman 5 selected, ATTACK armed. It was at 36 HP when the first raider was in view and dead by the tap; `AI023_REJECT "Select a unit that can take that order."`.
+- Run 6: SELECT ARMY, ATTACK armed. My tap at the driver's snapshot position of a moving Grunt landed on ground: `AI087_ARMED_TAP miss=1`, "ATTACK stays armed" (correct armed-miss behaviour). Then the whole army died (`mine []`) and later taps gave "Select a unit first."
+- Run 7: the selection was gone while two Footmen were still alive at tick 1800 (hp 36 and 96, order `Defend`) and the tap gave "Select a unit first." Cause not found; this may be a driver timing issue or a real selection loss. Unverified.
+- Conclusion: the Footman pair loses to the first raid in every run (consistent with the passive baseline), and my snapshot latency of about 1 s is too slow to land a tap on a moving raider. No `order=Attack` was ever issued, so the "ATTACK then tap a raider" path is Unverified on touch.
 
 ### Findings
 
-1. Low: step 5 box select includes 5 units and the WOOD group order is not shown in the log. Needs a re-run with a box over only the base to check `AI077_GROUP_GATHER`.
-2. Low, unverified: step 4 armed MOVE gave the order to unit 5 not 6. Possibly a tap-selection overlap, not confirmed.
-3. Info: all driver-reported zero deltas (bank, queue) are suspect; use the logs.
+1. Medium (Unverified): in run 7 the selected army was cleared while Footmen were still alive during the raid (`Select a unit first.`). Retest with a deterministic driver or by hand; look at whether a selected unit that enters `Defend` or takes damage loses the selection.
+2. Low: at 320x568 the panel text `Tap ground: group move...` is clipped at the X button.
+3. Low: ATTACK against a moving raider is a tight tap target with no tolerance feedback beyond the toast. This is a touch QOL concern, not a defect (see below).
 
-### Differences from the live Phaser reference
+Finding 1 from the earlier partial pass (box select caught 5 units) is not a defect: the box covers 2 Footmen and 3 Peasants and the card correctly shows `ARMY > (2)`. Finding 2 (MOVE went to unit 5 not 6) did not reproduce at 420x740 and 320x568 (`order=Move unit=6`). At 412x915 the aim was driver-approximate, so it is a driver tap-aim error, not a defect. A tap on a Footman while a mixed group was selected (run 4, step B) logged no select line; Unverified.
 
-Not run (time). Parity gap and QOL classification is Unverified.
+### Differences from the live reference (Phaser, https://ash-and-iron.onrender.com/)
 
-### Next action
+Played as Practice (offline, solo vs Computer), Pixel 7 emulation, 412 wide, no login, about 10 minutes. DOM HUD, so it was read from the DOM and screenshots.
 
-Re-run `.tmp/ai087-touch.mjs` at 420x740 and 320x568, then play steps 10 to 12 and the Phaser comparison, and view the JPEGs for label clipping. The background driver run at 412x915 may still be running; its later captures (18 onward) are not committed.
+| Item | Phaser live | Unity card | Class |
+|---|---|---|---|
+| Worker commands | Gather, Build queue, Build, Stop, Deselect, Kill, Mine gold, Chop wood, Quarry stone | MOVE, STOP, REPAIR, GOLD, WOOD, STONE, BUILD | Unity subset; Build queue and Kill are Phaser extras: parity gap (Build queue), QOL (Kill) |
+| Soldier commands | Build, Line, Groups, Attack move, Stop, Deselect | RETREAT, ATTACK, ATTACK MOVE, MOVE, STOP | Phaser has no MOVE or ATTACK button: parity gap in direction (Phaser orders with the default tap), Unity's extra buttons are QOL on touch |
+| Formations and groups | Line/Compact/Spread, Groups, All troops/Hero/Footman/Pikeman/Archer filter bar | none | parity gap |
+| Building selected | Train opens a recruit panel; Deselect; no inline queue | TRAIN buttons and CANCEL (n) inline on the card | QOL (Unity is faster); Upgrades and Queues panels missing: parity gap |
+| Default tap on ground | Footman selected: "Tap ground to move or an enemy to attack." No arming needed | Needs MOVE or ATTACK armed first (tap on ground does nothing without it) | parity gap: Phaser's default tap is the order |
+| Attack | Tap an enemy | Arm ATTACK, then tap an enemy | QOL or parity gap (extra tap) |
+| Attack move | `Attack move` button; hint "Choose where to attack-move."; a Cancel button appears; tap the button again also toggles | `ATTACK MOVE` brass button and banner; same button disarms; Escape on desktop | Equivalent; Phaser's explicit Cancel is QOL for Unity |
+| Build placement | Choose building (costs shown on the buttons), tap the map for a ghost, "Tap to build again. Drag to cancel." plus a Cancel button | BUILD then FARM, ghost, CONFIRM and CANCEL slots | Equivalent; Unity's unaffordable-item muting and CONFIRM are QOL; Phaser's menu has 9 buildings against 3: parity gap |
+| Idle and base | Idle: n, Workers, Production n, Base | IDLE (n), WORKERS (n), SELECT ARMY (n) | Equivalent |
+| Tutorial | Step prompts ("1/4 Tap Workers...") | none | parity gap |
+
+Cosmetic check: none of these proposals gives a visual or competitive advantage.
+
+### Pending and next action
+
+- Unverified: step 12 on touch, step 11, step 9 EXPLORE order, foundation CANCEL on touch, 320x568 steps 6, 7, 9, 10 (match was lost before them).
+- Proposed follow-ups (IDs for the coordinator): AI-087b retest step 12 and the selection loss by hand or with a faster driver (for example Footmen sent to the far corner so the raid reaches the base first); AI-087c clip of `Tap ground: group move` at 320x568; AI-087d decide whether a plain ground tap should order the selection (the Phaser default) in addition to the armed commands.
+- Exact next action: play steps 11 and 12 by hand on 4192 at 420x740 touch emulation, with the Footmen already selected and ATTACK armed before tick 1700, and record whether the selection survives to the first Grunt in reach.

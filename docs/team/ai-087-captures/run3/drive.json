@@ -1,0 +1,192 @@
+{
+ "320x568": {
+  "steps": {
+   "1_fresh": "AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=372 screen=840x1491",
+   "2_worker_2_GOLD": {
+    "card": "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+    "logs": [
+     "AI023_SELECT unit=2 kind=Peasant",
+     "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+     "AI087_TAP id=GOLD state=worker tick=172",
+     "AI023_ORDER seq=1 order=Gather unit=2 x=0 y=1 target=0 tick=172"
+    ]
+   },
+   "2_worker_3_STONE": {
+    "card": null,
+    "logs": [
+     "AI023_SELECT unit=3 kind=Peasant"
+    ]
+   },
+   "2_worker_4_WOOD": {
+    "card": null,
+    "logs": [
+     "AI087_TAP id=STONE state=worker tick=296",
+     "AI023_ORDER seq=2 order=Gather unit=3 x=2 y=1 target=0 tick=296",
+     "AI023_SELECT unit=4 kind=Peasant",
+     "AI087_TAP id=WOOD state=worker tick=432",
+     "AI023_ORDER seq=3 order=Gather unit=4 x=1 y=1 target=0 tick=432"
+    ]
+   },
+   "3_footman": {
+    "card": "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+    "miss": [
+     "AI087_ARMED_TAP armed=attack x=9 y=12 order=- miss=1 tick=564",
+     "AI023_REJECT seq=1 reason=Tap an enemy to attack. ATTACK stays armed."
+    ],
+    "disarm": [
+     "AI087_TAP id=ATTACK state=combat tick=644",
+     "AI087_ARM armed=none was=attack",
+     "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491"
+    ]
+   },
+   "4_attack_move": [
+    "AI087_TAP id=ATTACK_MOVE state=combat tick=668",
+    "AI087_ARM armed=advance tick=668",
+    "AI087_CARD state=combat tab=n armed=advance slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+    "AI087_ARMED_TAP armed=advance x=9 y=12 order=Advance miss=0 tick=680",
+    "AI087_ORDER order=Advance units=1 accepted=1 x=9 y=12 target=0 reason=ok tick=680",
+    "AI023_ORDER seq=4 order=Advance unit=5 x=9 y=12 target=0 tick=680",
+    "AI087_ARM armed=none was=advance",
+    "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491"
+   ],
+   "5_move_beside_friendly": [
+    "AI087_TAP id=MOVE state=combat tick=836",
+    "AI087_ARM armed=move tick=836",
+    "AI087_CARD state=combat tab=n armed=move slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+    "AI087_ARMED_TAP armed=move x=9 y=14 order=Move miss=0 tick=884",
+    "AI087_ORDER order=Move units=1 accepted=1 x=9 y=14 target=0 reason=ok tick=884",
+    "AI023_ORDER seq=5 order=Move unit=6 x=9 y=14 target=0 tick=884",
+    "AI087_ARM armed=none was=move",
+    "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491"
+   ],
+   "7_mixed": {
+    "box": 5,
+    "mixed": "AI087_CARD state=mixed tab=workers armed=none slots=MOVE,STOP,ARMY>,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+    "wood": [],
+    "flip": "AI087_CARD state=mixed tab=army armed=none slots=RETREAT,-,WORKERS>,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+    "footmen": [
+     "Idle",
+     "Idle"
+    ],
+    "workers": [
+     "Gather",
+     "Gather",
+     "Gather"
+    ]
+   },
+   "8_build": {
+    "build": null,
+    "back": null,
+    "bank": [
+     555,
+     1315,
+     295,
+     765,
+     1015,
+     425
+    ]
+   },
+   "8_farm": {
+    "placing": null,
+    "placed": [],
+    "site": null
+   },
+   "10a_foundation_cancel": {
+    "skipped": true
+   },
+   "10b_foundation_resume": {
+    "skipped": true,
+    "fb": {
+     "placing": "AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,CONFIRM,-,CANCEL,- bottom_px=372 screen=840x1491",
+     "placed": [
+      "AI075_PLACE kind=Farm x=5 y=15 reason=ok worker=2 tick=2396"
+     ],
+     "away": [
+      "AI087_ORDER order=Move units=3 accepted=3 x=3 y=11 target=0 reason=ok tick=2664"
+     ],
+     "fcard": null,
+     "site": 16
+    }
+   },
+   "11_x": {
+    "logs": [],
+    "card": null
+   },
+   "9_hall": {
+    "gold": 555,
+    "hcard": "AI087_CARD state=hall tab=n armed=none slots=-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,- bottom_px=372 screen=840x1491",
+    "logs": [
+     "AI023_SELECT unit=1 kind=Town Hall",
+     "AI087_CARD state=hall tab=n armed=none slots=-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,- bottom_px=372 screen=840x1491",
+     "AI087_TAP id=TRAIN_PEASANT state=hall tick=3376",
+     "AI087_TRAIN kind=Peasant producer=1 reason=ok tick=3376",
+     "AI087_TAP id=TRAIN_SCOUT state=hall tick=3392",
+     "AI087_TRAIN kind=Scout producer=1 reason=ok tick=3392",
+     "AI087_TAP id=CANCEL state=hall tick=3500",
+     "AI087_CANCEL producer=1 reason=ok refund=85 tick=3500"
+    ],
+    "cancelRefund": 85,
+    "queued": [
+     2,
+     0
+    ]
+   },
+   "6_scout": {
+    "sc": null,
+    "logs": [
+     "AI023_REJECT seq=2 reason=Match ended. Tap NEW to start another match."
+    ]
+   },
+   "3b_attack_enemy": {
+    "skipped": true,
+    "tick": 3733
+   },
+   "12_menu": {
+    "newOnce": [
+     "AI087_MENU open=1"
+    ],
+    "tBefore": 3733,
+    "pausedTicks": [
+     3733,
+     3733
+    ],
+    "tAfter": 3733,
+    "paused": null,
+    "resumed": null
+   },
+   "15_drag_into_card": [],
+   "14_bottom_px": {
+    "bottoms": [
+     "372"
+    ],
+    "expected": 165,
+    "share": 0.291
+   }
+  },
+  "cards": [
+   "AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=372 screen=840x1491",
+   "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=advance slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=move slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=mixed tab=workers armed=none slots=MOVE,STOP,ARMY>,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=mixed tab=army armed=none slots=RETREAT,-,WORKERS>,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=372 screen=840x1491",
+   "AI087_CARD state=mixed tab=workers armed=none slots=MOVE,STOP,ARMY>,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,REPAIR,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=build tab=n armed=none slots=-,-,-,BACK,BARRACKS,FARM,RANGE,- bottom_px=372 screen=840x1491",
+   "AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,CONFIRM,-,CANCEL,- bottom_px=372 screen=840x1491",
+   "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,REPAIR,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=worker tab=n armed=move slots=MOVE,STOP,REPAIR,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,REPAIR,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=372 screen=840x1491",
+   "AI087_CARD state=building tab=n armed=none slots=-,-,-,-,-,-,-,- bottom_px=372 screen=840x1491",
+   "AI087_CARD state=hall tab=n armed=none slots=-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,- bottom_px=372 screen=840x1491",
+   "AI087_CARD state=terminal tab=n armed=none slots=-,-,-,-,NEW,-,-,- bottom_px=372 screen=840x1491"
+  ],
+  "errors": []
+ }
+}

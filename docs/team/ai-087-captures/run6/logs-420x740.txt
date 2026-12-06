@@ -1,0 +1,88 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=1464
+AI029_GROUP_SELECT units=2 tick=1464
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_TAP id=ATTACK state=combat tick=1484
+AI087_ARM armed=attack tick=1484
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_ARMED_TAP armed=attack x=11 y=13 order=- miss=1 tick=1796
+AI023_REJECT seq=1 reason=Tap an enemy to attack. ATTACK stays armed.
+AI087_ARM armed=none was=attack
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=1880
+AI029_GROUP_SELECT units=1 tick=1880
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_REJECT seq=2 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2016
+AI029_GROUP_SELECT units=0 tick=2016
+AI023_REJECT seq=3 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=4 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2140
+AI029_GROUP_SELECT units=0 tick=2140
+AI023_REJECT seq=5 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=6 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2268
+AI029_GROUP_SELECT units=0 tick=2268
+AI023_REJECT seq=7 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=8 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2392
+AI029_GROUP_SELECT units=0 tick=2392
+AI023_REJECT seq=9 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=10 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2520
+AI029_GROUP_SELECT units=0 tick=2520
+AI023_REJECT seq=11 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=12 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2652
+AI029_GROUP_SELECT units=0 tick=2652
+AI023_REJECT seq=13 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=14 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2780
+AI029_GROUP_SELECT units=0 tick=2780
+AI023_REJECT seq=15 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=16 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=2908
+AI029_GROUP_SELECT units=0 tick=2908
+AI023_REJECT seq=17 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=18 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=3036
+AI029_GROUP_SELECT units=0 tick=3036
+AI023_REJECT seq=19 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=20 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=3168
+AI029_GROUP_SELECT units=0 tick=3168
+AI023_REJECT seq=21 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=22 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=3292
+AI029_GROUP_SELECT units=0 tick=3292
+AI023_REJECT seq=23 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=24 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=3416
+AI029_GROUP_SELECT units=0 tick=3416
+AI023_REJECT seq=25 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=26 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=3544
+AI029_GROUP_SELECT units=0 tick=3544
+AI023_REJECT seq=27 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=28 reason=Select a unit first.
+AI087_TAP id=SELECT_ARMY state=empty tick=3680
+AI029_GROUP_SELECT units=0 tick=3680
+AI023_REJECT seq=29 reason=No Footmen yet. Train some at the Barracks.
+AI023_REJECT seq=30 reason=Select a unit first.
+AI087_CARD state=terminal tab=n armed=none slots=-,-,-,-,NEW,-,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=NEW state=terminal tick=3742
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_SELECT unit=1 kind=Town Hall
+AI087_CARD state=hall tab=n armed=none slots=-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,- bottom_px=488 screen=1103x1943
+AI087_TAP id=TRAIN_PEASANT state=hall tick=128
+AI087_TRAIN kind=Peasant producer=1 reason=need_gold tick=128
+AI023_REJECT seq=31 reason=60 gold required.
+AI023_SELECT unit=6 kind=Footman
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_TAP id=ATTACK state=combat tick=1896
+AI087_ARM armed=attack tick=1896
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_CARD state=empty tab=n armed=attack slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_ARMED_TAP armed=attack x=9 y=12 order=Attack miss=1 tick=1940
+AI023_REJECT seq=32 reason=Select a unit that can take that order.
