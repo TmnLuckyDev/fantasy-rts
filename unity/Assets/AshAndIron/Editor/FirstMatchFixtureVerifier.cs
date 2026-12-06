@@ -271,7 +271,13 @@ public static class FirstMatchFixtureVerifier
         VerifyOrcPlayerFog();
         VerifySeatsReadBeforeRepair();
         VerifyNoticesRaceAware();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1");
+        // AI-117a: Ashford Crossing Classic map data and loader (not wired into the match).
+        VerifyMapParse();
+        VerifyMapChecksum();
+        VerifyMapDepositsMatchReference();
+        VerifyMapStartSymmetry();
+        VerifyMapMalformedRejected();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -5777,6 +5783,110 @@ public static class FirstMatchFixtureVerifier
             True(simulation.Contains("public sealed class MatchState") && simulation.Contains("public sealed class MatchUnit") && simulation.Contains("namespace AshAndIron.Game\n") | simulation.Contains("namespace AshAndIron.Game\r\n"), "the state types live in Simulation, namespace AshAndIron.Game");
             False(RuntimeSource().Contains("class MatchState") || RuntimeSource().Contains("class MatchUnit"), "the Runtime file no longer declares them");
         }
+    }
+
+    // ---- AI-117a: Ashford Crossing Classic map data (FirstMatchMapData). Pure parse; the match does not use it yet. ----
+    private const string MapPath = "Assets/AshAndIron/Maps/ashford-classic.map.txt";
+
+    private static FirstMatchMapData LoadClassicMap()
+    {
+        var result = FirstMatchMapData.Parse(File.ReadAllText(MapPath));
+        True(result.Ok, "map parses: " + result.Error);
+        return result.Map;
+    }
+
+    private static void VerifyMapParse()
+    {
+        var map = LoadClassicMap();
+        Equal("ashford-original", map.Id, "map id");
+        Equal("Ashford Crossing", map.Name, "map name");
+        Equal(88, map.Width, "map width");
+        Equal(40, map.Height, "map height");
+        // Tile counts by type from src/shared/map.ts ashfordClassic.
+        Equal(1746, map.Count(MapTile.Grass), "grass count");
+        Equal(516, map.Count(MapTile.Road), "road count");
+        Equal(824, map.Count(MapTile.Forest), "forest count");
+        Equal(64, map.Count(MapTile.Water), "water count");
+        Equal(342, map.Count(MapTile.Rock), "rock count");
+        Equal(16, map.Count(MapTile.Bridge), "bridge count");
+        Equal(6, map.Count(MapTile.Mine), "mine count");
+        Equal(6, map.Count(MapTile.Quarry), "quarry count");
+        Equal(88 * 40, 1746 + 516 + 824 + 64 + 342 + 16 + 6 + 6, "counts cover the grid");
+        True(map.Walkable(map.HumanX, map.HumanY) && map.Walkable(map.OrcX, map.OrcY), "start cells walkable");
+        False(map.Walkable(43, 0) && map.Walkable(-1, 0), "river and outside not walkable");
+        Equal(MapTile.Mine, map.TileAt(5, 18), "mine tile cell");
+    }
+
+    private static void VerifyMapChecksum()
+    {
+        var map = LoadClassicMap();
+        var lines = File.ReadAllText(MapPath).Replace("\r\n", "\n");
+        var cut = lines.LastIndexOf("checksum fnv1a32 ", StringComparison.Ordinal);
+        Equal(map.Checksum, FirstMatchMapData.Fnv1a32(lines.Substring(0, cut)), "declared checksum matches content");
+        // Pinned export of AI-117a; a changed export must be a deliberate edit here.
+        Equal("63f5d22d", map.Checksum, "pinned export checksum");
+    }
+
+    private static void VerifyMapDepositsMatchReference()
+    {
+        var map = LoadClassicMap();
+        Equal(12, map.DepositCount, "deposit count");
+        Equal(6, map.DepositsOf(ResourceKind.Gold), "gold deposits");
+        Equal(6, map.DepositsOf(ResourceKind.Stone), "stone deposits");
+        for (var i = 0; i < map.DepositCount; i++)
+        {
+            var d = map.DepositAt(i);
+            Equal(d.Resource == ResourceKind.Gold ? MapTile.Mine : MapTile.Quarry, map.TileAt(d.X, d.Y), "deposit on its tile");
+        }
+        Equal(3, map.SourceCount, "source rows");
+        for (var i = 0; i < map.SourceCount; i++)
+        {
+            var s = map.SourceAt(i);
+            // defaultMatchSettings('ashford-original'): 3 per half, stock unlimited, workers 5 (gold, stone) and unlimited (wood).
+            Equal(-1, s.Stock, "stock unlimited " + s.Resource);
+            if (s.Resource == ResourceKind.Wood) { Equal(412, s.PerHalf, "wood per half"); Equal(-1, s.Workers, "wood workers"); }
+            else { Equal(3, s.PerHalf, "per half " + s.Resource); Equal(5, s.Workers, "workers " + s.Resource); }
+        }
+    }
+
+    private static void VerifyMapStartSymmetry()
+    {
+        var map = LoadClassicMap();
+        Equal(map.Width - 1, map.HumanX + map.OrcX, "bases mirror in x");
+        Equal(map.Height - 1, map.HumanY + map.OrcY, "bases mirror in y");
+        Equal(6, map.HumanX, "human start x");
+        Equal(11, map.HumanY, "human start y");
+        for (var y = 0; y < map.Height; y++)
+            for (var x = 0; x < map.Width; x++)
+                if (map.TileAt(x, y) != map.TileAt(map.Width - 1 - x, map.Height - 1 - y)) throw new InvalidOperationException("Fixture failed: map is point symmetric at " + x + "," + y);
+    }
+
+    private static void VerifyMapMalformedRejected()
+    {
+        var good = File.ReadAllText(MapPath).Replace("\r\n", "\n");
+        var body = good.Substring(0, good.LastIndexOf("checksum fnv1a32 ", StringComparison.Ordinal));
+        // Rewrites the body and re-seals it with a correct checksum so the structural check, not the checksum, rejects it.
+        string Seal(string text) => text + "checksum fnv1a32 " + FirstMatchMapData.Fnv1a32(text) + "\n";
+        void Rejects(string text, string expect, string label)
+        {
+            var r = FirstMatchMapData.Parse(text);
+            False(r.Ok, label + " rejected");
+            True(r.Map == null && r.Error != null && r.Error.Contains(expect), label + " reason '" + r.Error + "' contains '" + expect + "'");
+        }
+        Rejects("", "empty", "empty file");
+        Rejects(good.Replace("ashiron-map 1", "ashiron-map 2"), "header", "wrong version");
+        Rejects(good.Replace("row 5 ", "row 5 g"), "checksum mismatch", "tampered content");
+        Rejects(good.Substring(0, good.Length - 12), "newline", "truncated file");
+        Rejects(good.Substring(0, good.Length - 12) + "\n", "checksum", "truncated checksum line");
+        var row = "row 3 ";
+        var at = body.IndexOf(row, StringComparison.Ordinal) + row.Length;
+        Rejects(Seal(body.Substring(0, at) + "x" + body.Substring(at + 1)), "unknown tile", "unknown tile type");
+        Rejects(Seal(body.Substring(0, at) + body.Substring(at + 1)), "expected 88", "short row");
+        Rejects(Seal(body.Replace("row 7 ", "row 6 ")), "repeated", "repeated row");
+        Rejects(Seal(body.Replace("base orc 81 28\n", "")), "both bases", "missing base");
+        Rejects(Seal(body.Replace("deposit gold 25 5", "deposit gold 26 5")), "not on a", "deposit off its tile");
+        Rejects(Seal(body + "mystery 1\n"), "unknown directive", "unknown directive");
+        True(FirstMatchMapData.Parse(Seal(body)).Ok, "resealed unmodified body still parses");
     }
 
     private static void True(bool value, string label)
