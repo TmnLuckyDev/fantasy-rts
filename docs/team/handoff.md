@@ -39,6 +39,7 @@ These are listed newest first.
 
 - **AI-129:** HP bars sit above the head, buildings under 50% HP burn (including the Town Hall), the crowd ring and flash cap are in, `?fxhold=1` slows effects, and the AI-095 polish is done. Served on port 4199, and the Art Director is re-reviewing it.
 - **AI-138:** a balance guard that compares Unity values with a snapshot of Phaser `src/`. The only difference is the Scout radius (D-138-01, fixed by AI-138a).
+- **AI-094:** difficulty knobs for Easy, Normal and Hard. Normal is byte-identical. The Runtime row that turns difficulty on in the menu is still pending. **Open issue:** a Grunt can never strike a Peasant (reach 31 against 32), and the Architect is ruling on it.
 - **AI-137:** an integer A* library in `Simulation/FirstMatchNav.cs`. Path costs match Phaser `findPath` on Classic. It is not wired into the match yet; AI-117b does that.
 - **AI-117a:** Ashford Crossing Classic map file (88x40) and a pure loader, not wired into `NewMatch` yet.
 - **AI-127:** the Codex branch is merged. PC controls: left click selects, left drag box-selects, right click orders by target (move, attack, gather, resume, repair). The wheel and arrow keys move the camera. Melee swings show on the strike tick. Served on port 4196.
@@ -51,7 +52,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 290 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 303 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -91,7 +92,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 1. **AI-093 step 2**, in progress on Opus. It closes F-093-01, -03 and -04.
 2. **AI-093 step 3**.
-3. **AI-094**: difficulty, with four knobs (in progress).
+3. ~~AI-094~~: done (311a6d1), review in progress.
 4. **AI-105**: the Simulation part, including the `progression` bool.
 5. **AI-127a**: attacks on enemy buildings.
 6. Then, per D-133-08: **AI-105**, **AI-091** (missiles), **AI-117b** (map, with AI-137 and AI-130h), **AI-143** (skirmish start), **AI-135** (computer economy and waves), **AI-136** (strategies), **AI-140** (speed), the Simulation part of **AI-039**, **AI-130** b-i and **AI-141**.
