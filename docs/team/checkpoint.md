@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-093 step 1 reviewed, Pass
+
+- Review commit: 345cc68.
+- The reviewer reproduced the byte-identical default match on the parent.
+- Ruling: keep all 7 data corrections. Phaser workers have 55 HP and cost 60 gold.
+- Added to the acceptance criteria for AI-093 step 2:
+  - F-093-01: rejection fixtures for cross-race `Buildable`, every role, both directions. Today a mutation of this check survives.
+  - F-093-03: Orc wording for the wrong-building training message.
+  - F-093-04: assert that a shared kind name (Scout) gets the same stats row in every race.
+- F-093-02 goes to the Runtime side of step 2, after AI-092 and AI-127. Runtime `MaxHp`/`IsStructure` must read `FirstMatchRaces` for Cleaver, Spearman and Hunting Grounds.
+- The step 2 queue on the Runtime writer: AI-087, then AI-092, then AI-127, then AI-093 step 2.
+
 ### 2026-12-06: AI-093 step 1 landed
 
 - Commits 8691f63 and 3f23f31 are pushed.
