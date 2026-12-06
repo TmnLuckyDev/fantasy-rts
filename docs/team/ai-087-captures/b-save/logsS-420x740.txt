@@ -1,0 +1,10 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_SELECT unit=5 kind=Footman
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI023_ORDER seq=1 order=Move unit=5 x=1 y=20 target=0 tick=156
+AI087_MENU open=1
+AI087_MENU item=PAUSE tick=268
+AI087_CARD state=paused tab=n armed=none slots=-,-,-,-,RESUME,-,-,- bottom_px=488 screen=1103x1943
+AI087_MENU open=1
+AI087_MENU item=RESUME tick=268
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943

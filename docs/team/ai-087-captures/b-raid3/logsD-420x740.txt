@@ -1,0 +1,14 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=96
+AI029_GROUP_SELECT units=2 tick=96
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_TAP id=ATTACK state=combat tick=116
+AI087_ARM armed=attack tick=116
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_ARMED_TAP armed=attack x=9 y=12 order=- miss=1 tick=1740
+AI023_REJECT seq=1 reason=Tap an enemy to attack. ATTACK stays armed.
+AI087_ARMED_TAP armed=attack x=10 y=13 order=- miss=1 tick=1788
+AI023_REJECT seq=2 reason=Tap an enemy to attack. ATTACK stays armed.
+AI087_ARM armed=none was=attack
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_REJECT seq=3 reason=Select a unit first.

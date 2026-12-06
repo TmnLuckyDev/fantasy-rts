@@ -498,3 +498,48 @@ Cosmetic check: none of these proposals gives a visual or competitive advantage.
 - Unverified: step 12 on touch, step 11, step 9 EXPLORE order, foundation CANCEL on touch, 320x568 steps 6, 7, 9, 10 (match was lost before them).
 - Proposed follow-ups (IDs for the coordinator): AI-087b retest step 12 and the selection loss by hand or with a faster driver (for example Footmen sent to the far corner so the raid reaches the base first); AI-087c clip of `Tap ground: group move` at 320x568; AI-087d decide whether a plain ground tap should order the selection (the Phaser default) in addition to the armed commands.
 - Exact next action: play steps 11 and 12 by hand on 4192 at 420x740 touch emulation, with the Footmen already selected and ATTACK armed before tick 1700, and record whether the selection survives to the first Grunt in reach.
+
+### AI-087b
+
+Game Playtester, 2026-12-06. Same build as above: `cbe7fc9`, wasm SHA-256 `a51cfd4f...87b8`, http://127.0.0.1:4192/. Layer: Unity Web emulated mobile (Pixel 7 descriptor, DPR 2.625, `touchscreen.tap`), 420x740. Drivers (throwaway, `.tmp/`): `ai087b.mjs` (save), `ai087b-probe.mjs`, `ai087b2.mjs`, `ai087b3.mjs` to `ai087b5.mjs` (raid). Captures: `docs/team/ai-087-captures/b-save*`, `b-probe`, `b-raid*`. All n are small; runs are listed.
+
+Method note: `readWebMatch` reads the IndexedDB snapshot, which lags the live game by several seconds and always reports `selected:false`. So the per-tick selection track the card asked for is not possible from it. The selection was tracked through the `AI087_CARD`, `AI087_ARM`, `AI023_SELECT` and `AI023_REJECT` console lines. Their ticks are only in the `AI087_TAP` and `AI087_ARMED_TAP` lines.
+
+#### 1. Step 12, ATTACK on a live raider: PASS (n=1 success after 8 attempts)
+
+- Run `b-raid5`: SELECT ARMY at tick 92, ATTACK armed at tick 108. The card stayed `state=combat armed=attack` until the raid.
+- I detected the Grunts by red pixels in a screenshot and tapped the sprite:
+  - `AI087_ARMED_TAP armed=attack x=9 y=12 order=Attack miss=0 tick=1804`
+  - `AI087_ORDER order=Attack units=2 accepted=2 x=9 y=12 target=13 reason=ok tick=1804`
+  - `AI087_ARM armed=none was=attack`.
+- Both Footmen were then given Attack on Grunt 13; Grunts 13 and 14 were left at 22 and 34 HP and both Footmen were dead by about tick 1880. That is the raid outcome (the same as the passive baseline), not a card defect.
+- The earlier failures were my driver aiming at stale snapshot cells (the snapshot lags), not the game: a tap at a cell with a moving Grunt gave `miss=1` and "ATTACK stays armed", which is correct. `b-raid4`: taps on a point where a Grunt had been gave `miss=1`, then `AI023_SELECT unit=6` and `armed=none` when the tap landed on the friendly Footman. So an armed ATTACK tap that lands on a friend selects it and disarms (known tap priority behaviour, worth a toast).
+- Caveat: the pixel is found by a driver; a real thumb must hit a moving 20-px sprite. In the screenshots the Grunts are about 20 CSS px wide, below the 48 dp target. Touch-to-enemy hit tolerance is not measured here.
+
+#### 2. Selection loss (run 7): NOT REPRODUCED as a defect; probable cause is unit death
+
+- Selection tracking, 5 runs (`b-raid` to `b-raid5`, two with a card log timeline): the army selection survived from tick 92 to the first raid contact every time. Probe `b-probe` (no raid, group selected, ATTACK armed): two ground misses kept `state=combat armed=attack` with only "ATTACK stays armed" rejects.
+- In every raid run the card went `state=empty armed=none` (`AI087_ARM armed=none was=attack`, then `AI023_REJECT "Select a unit first."`) only around tick 1800 to 1900, when the Footmen die. `b-raid2`: the sequence is `AI087_ARMED_TAP ... miss=1` (tick 1792), `ARM armed=none`, `CARD state=empty`; the next snapshot (tick 1900) shows Footman 5 dead and Footman 6 at 24 HP, and by 1940 both are dead. The earlier "two Footmen alive and selection empty" reading came from a snapshot that lags the live game, so it does not show a live selection loss.
+- Exact tick and last input: not obtainable. The last input before the empty card was a miss tap at tick 1792 (`b-raid2`) that left the card armed. No unit was trained at that moment (no `AI087_TRAIN` line). A unit death was not logged, so the death hypothesis rests on the snapshots only. I propose a log line when the selection empties and why (died, deselected, replaced). That would settle it.
+- Related low defect: the selection-panel hint `Tap ground: group mov...` is clipped at the X button at 420x740 too, not only at 320x568 (`b-raid3/D1-tap-0`).
+
+#### 3. Step 11, MENU then fast SAVE, on touch: PASS with one racy case
+
+- 420x740, a Footman or the army selected, MENU tap then SAVE tap:
+  - Gap 300, 150, 80, 40 and 10 ms (5 of 5): `AI087_MENU open=1`, `AI087_MENU item=SAVE`, no `AI023_ORDER`; the unit did not move (`before [8,12,Idle]`, `after [8,12,Idle]`).
+  - Gap 0 ms, two taps in the same frame (5 attempts): 1 of 5 leaked a Move to the selected Footman (`AI023_ORDER order=Move unit=5 x=1 y=20 tick=156`, no `AI087_MENU` line); 2 of 5 left the sheet open without saving; 2 of 5 saved normally. At 0 ms the second tap arrives before the sheet exists, so it lands on the land. This needs two touches in one frame, which a thumb cannot do, so I rate it Low. It is not the fast-tap bug the fix targeted (that one is covered by the 5 of 5 above).
+- PAUSE then RESUME with 800 ms between taps: tick froze and resumed, no orders.
+
+#### Findings
+
+1. Low: clipped hint `Tap ground: group move...` at the X button at 420x740 and 320x568.
+2. Low (needs a decision): an armed ATTACK tap that lands on a friendly unit selects it and disarms with no toast. Phaser has no armed state, so there is no direct reference.
+3. Low, QOL: Grunts are about 20 CSS px wide; a moving enemy is a hard touch target. Consider a larger tap radius for enemies while ATTACK is armed (design call for the Mobile UI Expert).
+
+#### Pending
+
+- A by-hand step 12 on a physical Pixel 3 (layer not available).
+- Log line for the selection emptying (proposed above).
+- Steps 9 (EXPLORE order) and foundation CANCEL on touch remain unverified from the main report.
+
+Exact next action: the Game Coder adds one log line when the selection empties (reason: died, deselected or replaced), and the Mobile UI Expert decides on items 1 to 3; then I replay step 12 once more to confirm the log.

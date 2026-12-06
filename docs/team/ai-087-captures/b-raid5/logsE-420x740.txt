@@ -1,0 +1,13 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=100
+AI029_GROUP_SELECT units=2 tick=100
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_TAP id=ATTACK state=combat tick=120
+AI087_ARM armed=attack tick=120
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_ARMED_TAP armed=attack x=9 y=12 order=Attack miss=0 tick=1804
+AI087_ORDER order=Attack units=2 accepted=2 x=9 y=12 target=13 reason=ok tick=1804
+AI023_ORDER seq=1 order=Attack unit=5 x=9 y=12 target=13 tick=1804
+AI087_ARM armed=none was=attack
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943

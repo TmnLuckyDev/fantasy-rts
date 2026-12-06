@@ -1,0 +1,33 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_SELECT unit=5 kind=Footman
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_MENU open=1
+AI087_MENU item=SAVE tick=204
+AI070_SELECT mode=deselect tick=332
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=348
+AI029_GROUP_SELECT units=2 tick=348
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_MENU open=1
+AI087_MENU item=SAVE tick=376
+AI070_SELECT mode=deselect tick=416
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=432
+AI029_GROUP_SELECT units=2 tick=432
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_MENU open=1
+AI087_MENU item=SAVE tick=464
+AI070_SELECT mode=deselect tick=484
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=500
+AI029_GROUP_SELECT units=2 tick=500
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_MENU open=1
+AI087_MENU item=SAVE tick=528
+AI070_SELECT mode=deselect tick=548
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=564
+AI029_GROUP_SELECT units=2 tick=564
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_MENU open=1
+AI087_MENU item=SAVE tick=596

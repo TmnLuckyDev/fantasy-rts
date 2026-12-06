@@ -1,0 +1,33 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI087_TAP id=SELECT_ARMY state=empty tick=76
+AI029_GROUP_SELECT units=2 tick=76
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_TAP id=ATTACK state=combat tick=108
+AI087_ARM armed=attack tick=108
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI087_ARM armed=none was=attack
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_SELECT unit=6 kind=Footman
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=488 screen=1103x1943
+AI023_ORDER seq=1 order=Attack unit=6 x=9 y=12 target=13 tick=1904
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=488 screen=1103x1943
+AI023_REJECT seq=1 reason=Select a unit first.
+AI023_REJECT seq=2 reason=Select a unit first.
+AI023_REJECT seq=3 reason=Select a unit first.
+AI023_REJECT seq=4 reason=Select a unit first.
+AI023_REJECT seq=5 reason=Select a unit first.
+AI023_REJECT seq=6 reason=Select a unit first.
+AI023_REJECT seq=7 reason=Select a unit first.
+AI023_REJECT seq=8 reason=Select a unit first.
+AI023_REJECT seq=9 reason=Select a unit first.
+AI023_REJECT seq=10 reason=Select a unit first.
+AI023_REJECT seq=11 reason=Select a unit first.
+AI023_REJECT seq=12 reason=Select a unit first.
+AI023_REJECT seq=13 reason=Select a unit first.
+AI023_REJECT seq=14 reason=Select a unit first.
+AI023_REJECT seq=15 reason=Select a unit first.
+AI023_REJECT seq=16 reason=Select a unit first.
+AI023_REJECT seq=17 reason=Select a unit first.
+AI023_REJECT seq=18 reason=Select a unit first.
+AI087_CARD state=terminal tab=n armed=none slots=-,-,-,-,NEW,-,-,- bottom_px=488 screen=1103x1943
+AI023_REJECT seq=19 reason=Match ended. Tap NEW to start another match.
