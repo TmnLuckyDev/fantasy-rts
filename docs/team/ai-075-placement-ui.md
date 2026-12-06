@@ -59,3 +59,51 @@ In the browser, three workers on group WOOD for about 14 s of play then STONE fo
 8. Check at 420x740 and 412x915: every button 48 dp, no clipped text.
 
 Next action: Playtester replay on 4189 with the script above.
+
+## AI-075 playtest
+
+Playtester, 2026-12-06. Layer: **Unity Web desktop (mouse)** at 420x740 DPR 1 and 412x915 DPR 1, Playwright headless Chromium 159.0.8154.6 (software GL for this driver), Windows 10.0.19045. Build 4189, source `a286d16`, `Web.wasm.gz` SHA-256 `f6236560a93784d0fe5e0d32b7932929061ecfa4fd3808cf93c76cfd2325d584` (hashed from the served port before the runs; the server was restarted once from the unchanged staging copy `.tmp/ai075-unity-20261205/unity`, hash re-verified). Normal rendered input only, state from `readWebMatch`, 0 console errors. Driver `.tmp/ai075-play.mjs` (lib `.tmp/ai075-lib.mjs`, chain `.tmp/ai075-chain.sh`); evidence `unity/Logs/ai075-play/` (`mouse-420x740.json`, `mouse-412x915.json`, `keep-*.json` earlier complete runs, screenshots `01..22`). n=1 per viewport for the final run, plus two earlier complete runs at 420x740 (same results).
+
+### Results (mouse, both viewports)
+
+| Step | Expected | Actual | Verdict |
+| --- | --- | --- | --- |
+| 1 Build buttons only with a worker selected | Nothing selected or Footmen selected: row TRAIN FOOTMAN / CANCEL; WORKERS: BARRACKS / FARM / RANGE | Screenshots `01-nosel-row`, `02-army-row`, `03-workers-row`; tapping the old BARRACKS slot with nothing selected starts no placement (no `AI075_PLACE_BEGIN`) | PASS (both) |
+| 2 Ghost green or red | Green on free land, red with a reason otherwise | `AI075_PLACE_BEGIN` at the strip centre; green ghost `04b`; red `Not enough wood` / `Not enough stone` / `Blocked by terrain` / `Explore that ground first` / `Too close` seen in rejects | PASS |
+| 3 Pan builds nothing | pan out and back: no `AI075_PLACE`, bank unchanged, ghost stays | no placement log, bank unchanged, 0 buildings added | PASS (mouse). Pinch: touch only, pending |
+| 4 Site too close is rejected at no cost | `reason=too_close`, notice, bank unchanged | `AI075_PLACE kind=Farm x=5 y=13 / 5,12 / 6,14 / 4,13 reason=too_close` each with `AI023_REJECT Too close to another building.`; bank `[345,475,270]` before and after (420x740), `[375,510,295]` before and after (412x915) | PASS |
+| 4b Escape ends placement | `AI075_PLACE_CANCEL`, no cost | yes | PASS |
+| 5 Placement and cost | one foundation, a worker walks, Barracks 90 wood and 45 stone | Barracks `reason=ok`, stone 270 to 225 and 295 to 250 (stone has no income, so exact 45); wood minus 90 | PASS |
+| 5b Farm with CONFIRM | CONFIRM places, Farm 70 wood 20 stone | `AI075_PLACE kind=Farm ... reason=ok`, stone minus 20, wood minus 70 (gold and wood show small income drift from workers) | PASS |
+| 6a/6b Cancelling a Farm costs nothing | CANCEL and Escape both `AI075_PLACE_CANCEL`, bank unchanged | yes, three repeats per viewport | PASS |
+| 6c to 6f Foundation RESUME and CANCEL | tap foundation selects it (`AI075_SELECT site=`), row RESUME / CANCEL; RESUME no second charge; CANCEL refunds the unbuilt share | `AI075_SELECT site=18 kind=Farm order=Building`, `AI077_RESUME reason=ok` with the bank unchanged, `AI077_CANCEL reason=ok` with refund wood plus 44 and stone plus 12 (420x740: 225/160 to 269/172), wood plus 37 and stone plus 10 at 412x915 | PASS |
+| 6g RANGE builds | `kind=Archery Range` 100 wood 40 stone | `AI075_PLACE kind=Archery Range ... reason=ok` after an `unexplored` reject (placement stayed open, candidate moved), wood minus 100 stone minus 40 | PASS |
+| 7 Two Barracks training routing | selected Barracks queues there; none selected: shorter queue, tie to lower id | 420x740 complete run: select lower id gives 15:1, none selected gives the empty one (16:1), tie gives lower id (15:2), select higher id with 16:1 gives 16:2. Latest 420x740 run: select the higher id with both empty gives 16:1 (selection beats the lower-id tie), none selected gives 15:1 (shorter). The tie and select-the-longer-queue steps of that last run were inconclusive (queue unchanged, probably the pop cap or a footman finishing). 412x915: select-high tap missed the Barracks so only the shorter-queue and tie steps are valid (15:1, 17:1, 15:2) | PASS for shorter queue and tie rule, selected-wins PASS (420x740 once); **select the longer queue Unverified** |
+
+Observations:
+- A rejected placement keeps placement open with the notice (`need_stone`, `unexplored`, `unit_in_way`, `too_close`, `terrain` all seen), as designed.
+- The log flush is late: a placement logged `ok` was missed by the driver twice, producing one stray extra Barracks foundation at 412x915; this is a driver timing issue, not a game fault.
+- 48 dp and clipping at 412x915 not re-measured here (AI-084 found TRAIN FOOTMAN clipped at that width); the new build row (BARRACKS / FARM / RANGE and CONFIRM / CANCEL, RESUME / CANCEL) shows no clipped text in screenshots `03-workers-row`, `12-farm-ghost`, `14-site-selected` at either viewport.
+
+### Touch on the Pixel 7 emulation (tap-tap placement and pan)
+
+**Pending / not completed.** The emulated-touch run (`node .tmp/ai075-play.mjs touch 412 915`, tap then tap on the same cell, pan, pinch) was started as the last item of `.tmp/ai075-chain.sh` and had not written `unity/Logs/ai075-play/touch-412x915.json` when the session was stopped. Tap-tap placement, touch pan and pinch are therefore **Unverified**. The physical Pixel 3 stays Unverified as well.
+
+### Group-gather resource log for AI-097 (3 workers, group gather)
+
+All numbers are from this build in the browser, ticks are simulation ticks (20 per second), bank is `[gold, wood, stone]`. The run that produced the dense series (420x740, software GL, machine under load) printed the following; the saved file for that exact run was overwritten by a later run, so the table below is transcribed from the console output and the saved sparse series of the next run is in `unity/Logs/ai097-group-gather/mouse-420x740-run3.json` (one sample per second, many gaps because state reads were slow).
+
+| Phase | Ticks | Bank before | Bank after | Gain | Rate per tick |
+| --- | --- | --- | --- | --- | ---: |
+| Single worker (id 2), WOOD | 401 to 580 (179) | wood 55 | wood 125 | +70 | 0.39 |
+| Group of 3, WOOD | 728 to 1000 (272) | wood 195 | wood 650 | +455 (gathered counter 140 to 595) | 1.67 |
+| Group of 3, STONE | 1160 to 1320 (160) | stone 20 | stone 170 | +150 | 0.94 |
+| Group of 3, GOLD | 1380 to 1620 (240) | gold 45 | gold 285 | +240 | 1.00 |
+
+Single-worker wood bank steps are in +35 deliveries (55 to 90 at tick 500, 90 to 125 at 580, cargo type 1), group wood also moves in +35 steps (195, 230, 335, 370, 440, 475, 545, 650 at ticks 728 to 1000). Per worker the group rate is 0.56 per tick against 0.39 for the single worker (the single figure includes the first walk). Whether 35 per delivery is the intended capacity, and how it compares with the Phaser gather time, is for AI-097. The Coder's earlier note (WOOD 1035 and STONE 570 at tick 1341 after about 14 s each) is consistent with these rates.
+
+### Checkpoint (AI-075 playtest, 2026-12-06)
+
+- Status: mouse replay complete at 420x740 and 412x915 for steps 1 to 6; step 7 partial (shorter queue, tie, selected-wins verified at 420x740; select-the-longer-queue Unverified). Touch emulation Pending. No game code touched.
+- Files: this section, `.tmp/ai075-play.mjs`, `.tmp/ai075-lib.mjs`, `.tmp/ai075-chain.sh`, `unity/Logs/ai075-play/`, `unity/Logs/ai097-group-gather/`.
+- Exact next action: run `SHORT=1 node .tmp/ai075-play.mjs touch 412 915` alone against 4189 (restart `node scripts/serve-web.mjs 4189` from `.tmp/ai075-unity-20261205/unity` if down), keep it on the hardware GL launch args from `.tmp/ai100-run.mjs` so the sim does not outrun the driver, then append the touch rows (tap-tap, pan, pinch) here and add a select-the-longer-queue step to the routing test (use four trains: select high id, none, none, select the lower id when its queue is longer).
