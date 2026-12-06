@@ -170,11 +170,12 @@ namespace AshAndIron.Game
         static Sprite ringFront, ringBack;
         public const int RingSplitTexel = 30; // texels below this row (nearest the camera) are the front arc
         const int RingTexels = 64;
-        public const int RingBackOrder = 9, RingFrontOrder = 11, BarOrder = 40;
-        public const float UnitRingDiameter = .86f; // foot width (16 art px) plus 3 art px each side
+        public const int RingBackOrder = 9, RingFrontOrder = 9, BarOrder = 40;
+        public const float UnitRingDiameter = .92f; // foot width (16 art px) plus 4 art px each side; wider than the body so the back arc shows at the sides
 
-        // AI-129b: two halves. The back arc is drawn under the units, the front arc above them; the front arc stops 2 texels below the
-        // ring's horizontal diameter so it never reaches the face line of the unit standing in front.
+        // AI-129b: two halves kept as separate sprites. Drawn above the units, the front arc crossed the head of the unit in the next rank
+        // (ranks are .93 u apart, the head sits right under the feet of the rank behind), so both halves now sit under every unit:
+        // zero ring pixels over any head, the front arc is never covered on the front rank, the back arc shows at the body's sides.
         static Sprite RingSprite(bool front)
         {
             if (front && ringFront != null) return ringFront;

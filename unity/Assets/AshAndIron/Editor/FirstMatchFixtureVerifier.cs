@@ -6137,8 +6137,8 @@ public static class FirstMatchFixtureVerifier
                 var fc = fill.GetComponent<SpriteRenderer>().color; var tc = track.GetComponent<SpriteRenderer>().color;
                 True(fc.a >= .99f && Math.Abs(fc.r + fc.g + fc.b - tc.r - tc.g - tc.b) > 1f, u.kind + " fill reads against its track");
                 var ring = view.transform.Find("selection ring"); True(ring.gameObject.activeSelf, "a selected " + u.kind + " shows its ring");
-                Equal(AshAndIron.Game.AshAndIronPresentation.RingFrontOrder, ring.Find("front").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " front arc draws above units"); Equal(AshAndIron.Game.AshAndIronPresentation.RingBackOrder, ring.Find("back").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " back arc draws under units");
-                True(AshAndIron.Game.AshAndIronPresentation.RingBackOrder < 10 && AshAndIron.Game.AshAndIronPresentation.RingFrontOrder > 10, "unit sprites sit between the ring halves");
+                Equal(AshAndIron.Game.AshAndIronPresentation.RingFrontOrder, ring.Find("front").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " front arc order"); Equal(AshAndIron.Game.AshAndIronPresentation.RingBackOrder, ring.Find("back").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " back arc draws under units");
+                True(AshAndIron.Game.AshAndIronPresentation.RingBackOrder < 10 && AshAndIron.Game.AshAndIronPresentation.RingFrontOrder < 10, "both ring halves sit under the unit sprites (never over a head)");
                 True(bar.GetChild(0).GetComponent<SpriteRenderer>().sortingOrder >= AshAndIron.Game.AshAndIronPresentation.BarOrder && AshAndIron.Game.AshAndIronPresentation.BarOrder > 23, u.kind + " bar is above every unit sprite and effect");
                 True(Math.Abs(ring.localScale.x - AshAndIron.Game.AshAndIronPresentation.UnitRingDiameter) < .001f, u.kind + " ring is foot width plus 3 px");
                 UnityEngine.Object.DestroyImmediate(view);
