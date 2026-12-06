@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AshAndIron.Game.Rules
@@ -12,11 +13,23 @@ namespace AshAndIron.Game.Rules
     // build cost, a building's train ticks) answers the AI-009 default the rules have always used for it.
     // The table is a registry keyed by race id: a later race (dwarf, elf, undead) is one more Define block with its nine
     // role kinds and rows; no rule changes. A kind id shared by races (Scout) must carry the same row in each of them.
+    // AI-093 step 2 (D2): the race of each seat and the computer difficulty. Optional, versioned save block (the AI-080
+    // pattern): a save without it loads with version 0 and FirstMatchRaces.Ensure infers it. Ids are lower-case strings
+    // equal to Phaser's Race and Difficulty ids (no enum: JsonUtility writes enums as ints).
+    [Serializable]
+    public sealed class MatchSeats
+    {
+        public int version;                                           // FirstMatchRaces.SeatsVersion = 1; 0 = missing (pre-AI-093 save)
+        public string[] races = { MatchSetup.Human, MatchSetup.Orc }; // by team: [0] player seat (west), [1] computer seat (east)
+        public string difficulty = MatchSetup.Normal;                 // computer seat: "easy" | "normal" | "hard" (used from AI-094)
+    }
+
     public static class FirstMatchRaces
     {
         public const string Human = "human", Orc = "orc";
         // D1 (A): the player always holds seat 0 (west), the computer seat 1 (east). Constants, not stored fields.
         public const int PlayerTeam = 0, ComputerTeam = 1;
+        public const int SeatsVersion = 1;
 
         public const string Peasant = "Peasant", Footman = "Footman", Pikeman = "Pikeman", Archer = "Archer", Scout = "Scout",
             TownHall = "Town Hall", Barracks = "Barracks", ArcheryRange = "Archery Range", Farm = "Farm";
@@ -37,6 +50,11 @@ namespace AshAndIron.Game.Rules
                 Role = role; Producer = producer; Hp = hp; Damage = damage; Armor = armor; BaseRange = baseRange; Radius = radius;
                 CooldownTicks = cooldown; Sight = sight; Gold = gold; Wood = wood; Stone = stone; Ticks = ticks; FoundationHp = foundationHp; BuildRadius = buildRadius;
             }
+
+            // Every value equal (F-093-04: a kind id shared by races must carry one row).
+            public bool SameAs(Stats o) => o != null && Role == o.Role && Producer == o.Producer && Hp == o.Hp && Damage == o.Damage && Armor == o.Armor &&
+                BaseRange == o.BaseRange && Radius == o.Radius && CooldownTicks == o.CooldownTicks && Sight == o.Sight && Gold == o.Gold && Wood == o.Wood &&
+                Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
             public bool IsUnit => Role != null && Role <= Rules.Role.Scout;
             public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm;
@@ -62,16 +80,24 @@ namespace AshAndIron.Game.Rules
         static readonly Dictionary<string, Stats> Rows = new Dictionary<string, Stats>();
         static readonly List<string> RaceIds = new List<string>(), AllKinds = new List<string>();
 
-        // Registers one race: its nine kinds and rows, in Role order.
+        // Registers one race: its nine kinds and rows, in Role order. Validates everything before it writes, so a rejected
+        // Define leaves the registry unchanged. F-093-04: a kind id another race already uses (Scout) must bring an
+        // identical row, otherwise Define throws instead of silently keeping the first row.
         static void Define(string race, params (string kind, Stats row)[] roles)
         {
+            if (string.IsNullOrEmpty(race) || KindsByRace.ContainsKey(race)) throw new InvalidOperationException("Race id '" + race + "' is empty or already defined.");
+            if (roles == null || roles.Length != Enum.GetValues(typeof(Role)).Length) throw new InvalidOperationException("Race '" + race + "' must define one kind per role.");
             var kinds = new string[roles.Length];
             for (int i = 0; i < roles.Length; i++)
             {
-                kinds[i] = roles[i].kind;
-                if (Rows.ContainsKey(roles[i].kind)) continue; // a shared id (Scout) keeps its first row
-                Rows[roles[i].kind] = roles[i].row; AllKinds.Add(roles[i].kind);
+                var (kind, row) = roles[i];
+                if (string.IsNullOrEmpty(kind) || row == null || row.Role != (Role)i) throw new InvalidOperationException("Race '" + race + "' role " + (Role)i + " has no matching kind row.");
+                if (Rows.TryGetValue(kind, out var shared) && !shared.SameAs(row)) throw new InvalidOperationException("Kind '" + kind + "' is shared with another race but race '" + race + "' gives it a different stats row.");
+                if (Array.IndexOf(kinds, kind) >= 0) throw new InvalidOperationException("Race '" + race + "' uses kind '" + kind + "' twice.");
+                kinds[i] = kind;
             }
+            for (int i = 0; i < roles.Length; i++)
+                if (!Rows.ContainsKey(kinds[i])) { Rows[kinds[i]] = roles[i].row; AllKinds.Add(kinds[i]); }
             KindsByRace[race] = kinds; RaceIds.Add(race);
         }
 
@@ -120,8 +146,101 @@ namespace AshAndIron.Game.Rules
         // Human kind, so a rule never throws (step 2's Ensure repairs the seat before any rule reads it).
         public static string Kind(string race, Role role) => (race != null && KindsByRace.TryGetValue(race, out var k) ? k : KindsByRace[Human])[(int)role];
 
-        // Step 1: the races are still implicitly {human, orc} by seat. Step 2 reads the saved seats block here.
-        public static string RaceOf(MatchState s, int team) => team == ComputerTeam ? Orc : Human;
+        // AI-093 step 2: the race of a seat, read from the seats block. An old or damaged block answers what Ensure would
+        // make of it, so a terminal or pre-AI-093 save reads correctly; the read never writes the state (a rejected intent
+        // must leave it unchanged), Ensure in NewMatch and Step stores it. A null state answers the seat default (the
+        // two-argument Trains / KindAt forms), as does a team outside the two seats.
+        public static string RaceOf(MatchState s, int team)
+        {
+            if (s == null || team < 0 || team > 1) return SeatDefault(team);
+            return Read(s).races[team];
+        }
+
+        static string SeatDefault(int team) => team == ComputerTeam ? Orc : Human;
+
+        // ---- AI-093 step 2: setup, seats and the save block (D2, section 3) ----
+
+        public static bool IsDifficulty(string d) => d == MatchSetup.Easy || d == MatchSetup.Normal || d == MatchSetup.Hard;
+
+        // The default opponent of a race: Human plays Orc and every other race plays Human (Phaser's default pairing).
+        public static string Opposite(string race) => race == Human ? Orc : Human;
+
+        // True when every field is a known id ("" opponent = the opposite race).
+        public static bool IsValid(MatchSetup setup) =>
+            setup != null && IsRace(setup.playerRace) && (setup.opponentRace == MatchSetup.DefaultOpponent || IsRace(setup.opponentRace)) && IsDifficulty(setup.difficulty);
+
+        // What NewMatch starts: a new setup with each null or unknown field replaced on its own (player Human, opponent the
+        // opposite race of the resolved player, difficulty Normal). Mirror pairs are kept. Never throws; never edits `setup`.
+        public static MatchSetup Resolve(MatchSetup setup)
+        {
+            string player = setup != null && IsRace(setup.playerRace) ? setup.playerRace : Human;
+            string opponent = setup != null && IsRace(setup.opponentRace) ? setup.opponentRace : Opposite(player);
+            string difficulty = setup != null && IsDifficulty(setup.difficulty) ? setup.difficulty : MatchSetup.Normal;
+            return new MatchSetup { playerRace = player, opponentRace = opponent, difficulty = difficulty };
+        }
+
+        // The seats block NewMatch writes for a setup.
+        public static MatchSeats SeatsFor(MatchSetup setup)
+        {
+            var r = Resolve(setup);
+            return new MatchSeats { version = SeatsVersion, races = new[] { r.playerRace, r.opponentRace }, difficulty = r.difficulty };
+        }
+
+        // The started setup of a match (resolved: the opponent is explicit), for "Play again" and the Resume label.
+        public static MatchSetup SetupOf(MatchState s)
+        {
+            if (s == null) return Resolve(null);
+            var seats = Read(s);
+            return new MatchSetup { playerRace = seats.races[PlayerTeam], opponentRace = seats.races[ComputerTeam], difficulty = seats.difficulty };
+        }
+
+        // Phaser protocol.ts:42 factionNames. An unknown id answers the Human name.
+        public static string FactionName(string race) => race == Orc ? "Bloodfang Horde" : "Valorian Crown";
+
+        // Normalises the seats block (D2). Pure and never throws; touches only `s.seats`. A well-formed block of version 1 or
+        // later is kept unchanged (mirror pairs included). A missing (version 0) or damaged block becomes version 1 with each
+        // race inferred from that team's own entities, and an unknown difficulty becomes Normal (a known one is kept).
+        public static MatchSeats Ensure(MatchState s) => WellFormed(s.seats) ? s.seats : s.seats = Repaired(s);
+
+        // The normalised block without storing it.
+        static MatchSeats Read(MatchState s) => WellFormed(s.seats) ? s.seats : Repaired(s);
+
+        static bool WellFormed(MatchSeats m) =>
+            m != null && m.version >= SeatsVersion && m.races != null && m.races.Length == 2 && IsRace(m.races[0]) && IsRace(m.races[1]) && IsDifficulty(m.difficulty);
+
+        static MatchSeats Repaired(MatchState s)
+        {
+            string difficulty = s.seats != null && IsDifficulty(s.seats.difficulty) ? s.seats.difficulty : MatchSetup.Normal;
+            return new MatchSeats { version = SeatsVersion, races = new[] { Infer(s, 0), Infer(s, 1) }, difficulty = difficulty };
+        }
+
+        // Team `team`'s race from its own entities: the headquarters kind first, then any kind owned by exactly one race
+        // (lowest id first, units and buildings together), else the seat default (human for 0, orc for 1).
+        static string Infer(MatchState s, int team)
+        {
+            MatchUnit hq = null, unique = null;
+            foreach (var list in new[] { s.units, s.buildings })
+            {
+                if (list == null) continue;
+                foreach (var e in list)
+                {
+                    if (e == null || e.team != team || OwnerRace(e.kind) == null) continue;
+                    if (IsHeadquarters(e.kind) && (hq == null || e.id < hq.id)) hq = e;
+                    if (unique == null || e.id < unique.id) unique = e;
+                }
+            }
+            return hq != null ? OwnerRace(hq.kind) : unique != null ? OwnerRace(unique.kind) : SeatDefault(team);
+        }
+
+        // The one race that fields `kind`, or null for an unknown kind or one several races share (Scout).
+        public static string OwnerRace(string kind)
+        {
+            var role = RoleOf(kind); if (role == null) return null;
+            string owner = null;
+            foreach (var race in RaceIds)
+                if (KindsByRace[race][(int)role.Value] == kind) { if (owner != null) return null; owner = race; }
+            return owner;
+        }
 
         public static Stats Of(string kind) => kind != null && Rows.TryGetValue(kind, out var row) ? row : Unknown;
         public static Role? RoleOf(string kind) => Of(kind).Role;

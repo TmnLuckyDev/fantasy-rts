@@ -121,7 +121,7 @@ namespace AshAndIron.Game.Rules
                     return "";
                 }
             }
-            return TrainNotice(reason, kind);
+            return TrainNotice(reason, kind, FirstMatchRaces.RaceOf(s, team));
         }
 
         // Cancels the newest queued unit at the producer and refunds its full gold and reservation (AI-009 cancel last).
@@ -141,17 +141,41 @@ namespace AshAndIron.Game.Rules
             return TrainNotice(reason, "");
         }
 
-        public static string TrainNotice(string reason, string kind) => reason switch
+        public static string TrainNotice(string reason, string kind) => TrainNotice(reason, kind, null);
+
+        // `race` is the acting team's race (null: the kind's own race, else Human). F-093-03: the wrong-producer sentence
+        // names the kind's producer in that race ("Grunts train at a War Barracks.", "Spearmen train at the Hunting Grounds.").
+        public static string TrainNotice(string reason, string kind, string race) => reason switch
         {
             TrainEnded => "Match ended. Tap NEW to start another match.",
             TrainProducer => "Select one of your production buildings.",
             TrainUnfinished => "Finish building it first.",
-            TrainWrongProducer => kind == Archer ? "Archers train at an Archery Range." : kind == Pikeman || kind == FirstMatchRaces.Footman ? kind + "s train at a Barracks." : kind == Peasant ? "Peasants train at the Town Hall." : "That building cannot train it.",
+            TrainWrongProducer => WrongProducerNotice(kind, race),
             TrainGold => GoldCost(kind) + " gold required.",
             TrainPopulation => "Free population required. Build a Farm.",
             TrainQueueFull => "The queue is full.",
             TrainEmpty => "Nothing queued to cancel.",
             _ => ""
         };
+
+        static string WrongProducerNotice(string kind, string race)
+        {
+            var row = FirstMatchRaces.Of(kind); string owner = FirstMatchRaces.OwnerRace(kind);
+            race = race ?? owner ?? FirstMatchRaces.Human;
+            // An unknown kind, or another race's kind (a Human seat asking for a Grunt), has no producer on this side.
+            if (row.Role == null || row.Producer == null || (owner != null && owner != race)) return "That building cannot train it.";
+            string producer = FirstMatchRaces.Kind(race, row.Producer.Value);
+            return Plural(kind) + " train at " + Article(producer) + producer + ".";
+        }
+
+        static string Plural(string kind) => kind.EndsWith("man") ? kind.Substring(0, kind.Length - 3) + "men" : kind + "s";
+
+        // Halls and the Hunting Grounds are unique sites ("the"); the rest take "a" / "an".
+        static string Article(string producer)
+        {
+            var role = FirstMatchRaces.RoleOf(producer);
+            if (role == Role.Headquarters || producer.EndsWith("s") && role != Role.Barracks) return "the ";
+            return "AEIOU".IndexOf(producer[0]) >= 0 ? "an " : "a ";
+        }
     }
 }

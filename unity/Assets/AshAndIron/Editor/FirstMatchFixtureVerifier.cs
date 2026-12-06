@@ -243,7 +243,18 @@ public static class FirstMatchFixtureVerifier
         VerifyResultStatsColumns();
         VerifyResultPlayAgainSameSetup();
         VerifySetupTargets48dp();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1");
+        // AI-093 step 2: seats block, NewMatch(MatchSetup), player-seat build and train.
+        VerifySetupDefaultEqualsLegacy();
+        VerifySetupOrcPlayerStart();
+        VerifySetupResolve();
+        VerifyBuildCrossRaceRejected();
+        VerifyOrcPlayerBuildsAndTrains();
+        VerifyHumanComputerSeatMirrors();
+        VerifySeatsOldSaveLoads();
+        VerifySeatsDamagedInfers();
+        VerifySeatsSaveRestoreOrc();
+        VerifyRacesSharedRowGuard();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -4431,7 +4442,8 @@ public static class FirstMatchFixtureVerifier
     {
         using var sha = System.Security.Cryptography.SHA256.Create();
         var s = FirstMatchSimulation.NewMatch(); int rangeId = -1, barracksId = -1, n = 0;
-        void Mix() { var b = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(s)); sha.TransformBlock(b, 0, b.Length, null, 0); }
+        // AI-093 step 2: the seats member is stripped, so the hashes pinned on the parent (no seats block) still apply.
+        void Mix() { var b = System.Text.Encoding.UTF8.GetBytes(StripSeats(JsonUtility.ToJson(s))); sha.TransformBlock(b, 0, b.Length, null, 0); }
         Mix();
         while (s.tick < 4500 && s.outcome.Length == 0)
         {
@@ -5199,6 +5211,359 @@ public static class FirstMatchFixtureVerifier
         True(System.Text.RegularExpressions.Regex.IsMatch("b.queued++;", @"\.queued\s*(\+\+|--|[-+*/]?=(?!=))") && System.Text.RegularExpressions.Regex.IsMatch("ref b.queued", @"ref\s+[\w\.]*\.queued") && !System.Text.RegularExpressions.Regex.IsMatch("p.queued==0", @"\.queued\s*(\+\+|--|[-+*/]?=(?!=))"), "the source check catches writes and ignores reads");
     }
 
+    // ---- AI-093 step 2: seats block, NewMatch(MatchSetup), player-seat build and train ----
+    // ToJson(NewMatch()) on the parent 912756d (before the seats block): SHA-256 and length. The default JSON with the
+    // "seats" member removed must still equal it (the AI-080 strip-and-pin pattern).
+    private const string Ai093S2NewMatchGolden = "8c1cf4db3509b9d1295f4fbaa34345278f2b07913ced3b497bdecdf673b1e123";
+    private const int Ai093S2NewMatchBytes = 4419;
+    private const string Ai093S2DefaultSeats = ",\"seats\":{\"version\":1,\"races\":[\"human\",\"orc\"],\"difficulty\":\"normal\"}";
+
+    private static string StripSeats(string json)
+    {
+        var r = System.Text.RegularExpressions.Regex.Replace(json, ",\"seats\":\\{[^{}]*\\}", "");
+        True(!r.Contains("\"seats\""), "JSON without the seats member"); return r;
+    }
+
+    private static MatchSetup OrcPlayer(string difficulty = MatchSetup.Normal) => new MatchSetup { playerRace = MatchSetup.Orc, difficulty = difficulty };
+
+    private static string Roster(AshAndIron.Game.MatchState s) =>
+        string.Join(",", s.units.ConvertAll(u => u.id + ":" + u.kind + ":" + u.team + ":" + u.hp + "@" + u.x + "," + u.y));
+
+    private static string SetupText(MatchSetup m) => m.playerRace + "/" + m.opponentRace + "/" + m.difficulty;
+    private static string SeatsText(MatchSeats m) => m.version + ":" + string.Join(",", m.races) + ":" + m.difficulty;
+
+    // Runs `s` with the default computer think and no player input to `to` or the outcome.
+    private static AshAndIron.Game.MatchState RunPassive(AshAndIron.Game.MatchState s, int to)
+    { while (s.tick < to && s.outcome.Length == 0) FirstMatchSimulation.Step(s); return s; }
+
+    // setup_default_equals_legacy
+    private static void VerifySetupDefaultEqualsLegacy()
+    {
+        string a = JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), b = JsonUtility.ToJson(FirstMatchSimulation.NewMatch());
+        Equal(b, a, "NewMatch(new MatchSetup()) == NewMatch()");
+        Equal(b, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null)), "NewMatch(null) is the default setup and does not throw");
+        True(a.EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}");
+        var legacy = StripSeats(a);
+        Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats has the parent's length");
+        Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats equals the parent's NewMatch() JSON");
+        True(AshAndIron.Game.MatchSaveStore.IsValid(FirstMatchSimulation.NewMatch()), "the default match is a valid save");
+    }
+
+    // setup_orc_player_start
+    private static void VerifySetupOrcPlayerStart()
+    {
+        var s = FirstMatchSimulation.NewMatch(OrcPlayer());
+        Equal("1:Great Hall:0:1500@5,13,2:Peon:0:55@4,10,3:Peon:0:55@4,16,4:Peon:0:55@7,15,5:Grunt:0:94@8,12,6:Grunt:0:94@8,14," +
+              "7:Town Hall:1:1500@30,13,8:Peasant:1:55@31,10,9:Peasant:1:55@31,16,10:Peasant:1:55@28,15,11:Footman:1:96@27,12",
+            Roster(s), "Orc player start: ids, cells, names and HP per seat race (D6)");
+        Equal("45,55,20,75,55,20", string.Join(",", s.bank), "AI-009 seat banks"); Equal("5,4", string.Join(",", s.used), "used 5/4");
+        Equal("0,0", string.Join(",", s.reserved), "nothing reserved"); Equal(12, s.nextId, "next id 12"); Equal(0, s.buildings.Count, "no buildings");
+        Equal("1:orc,human:normal", SeatsText(s.seats), "seats = {1, [orc, human], normal}");
+        Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(s, 0), "the player seat is Orc"); Equal(FirstMatchRaces.Human, FirstMatchRaces.RaceOf(s, 1), "the computer seat is Human");
+        Equal("orc/human/normal", SetupText(FirstMatchRaces.SetupOf(s)), "SetupOf gives the started setup");
+        Equal("Bloodfang Horde", FirstMatchRaces.FactionName(FirstMatchRaces.RaceOf(s, 0)), "player faction");
+        Equal("Valorian Crown", FirstMatchRaces.FactionName(FirstMatchRaces.RaceOf(s, 1)), "computer faction");
+        var fog = FirstMatchVisibility.Ensure(null); FirstMatchVisibility.Recompute(fog, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
+        Equal(string.Join(",", fog), string.Join(",", s.humanVisibility), "the seat-0 fog is seeded from the Orc units");
+        Equal(2, FirstMatchVisibility.At(s.humanVisibility, 5, 13), "the Great Hall cell is visible"); Equal(0, FirstMatchVisibility.At(s.humanVisibility, 30, 13), "the enemy hall is unexplored");
+        Equal(string.Join(",", FirstMatchSimulation.NewMatch().humanVisibility), string.Join(",", s.humanVisibility), "same sight rows, same fog as the Human start");
+        Equal(1, s.stats.version, "stats block started");
+        True(AshAndIron.Game.MatchSaveStore.IsValid(s), "the Orc-player start is a valid save");
+        // Mirror and Hard setups spawn by their own races and keep the difficulty.
+        var m = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = MatchSetup.Orc, opponentRace = MatchSetup.Orc, difficulty = MatchSetup.Hard });
+        Equal("1:orc,orc:hard", SeatsText(m.seats), "orc vs orc, hard"); Equal("Great Hall,Great Hall", m.units[0].kind + "," + m.units[6].kind, "both halls Orc");
+    }
+
+    // setup_resolve
+    private static void VerifySetupResolve()
+    {
+        Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup())), "empty opponent: Human plays Orc");
+        Equal("orc/human/normal", SetupText(FirstMatchRaces.Resolve(OrcPlayer())), "empty opponent: Orc plays Human");
+        Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(null)), "null setup: defaults");
+        Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = null, opponentRace = null, difficulty = null })), "null fields: defaults");
+        Equal("human/orc/hard", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "elf", opponentRace = "orc", difficulty = "hard" })), "unknown player only falls back");
+        Equal("orc/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "dwarf", difficulty = "nightmare" })), "unknown opponent and difficulty fall back");
+        Equal("orc/human/easy", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = null, difficulty = "easy" })), "null opponent: the opposite race");
+        Equal("orc/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "orc" })), "mirror orc vs orc is accepted");
+        Equal("human/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "human", opponentRace = "human" })), "mirror human vs human is accepted");
+        var input = new MatchSetup { playerRace = "elf", opponentRace = "", difficulty = "x" }; FirstMatchRaces.Resolve(input);
+        Equal("elf//x", SetupText(input), "Resolve never edits its argument");
+        True(FirstMatchRaces.IsValid(new MatchSetup()) && FirstMatchRaces.IsValid(OrcPlayer(MatchSetup.Hard)), "known ids are valid ('' opponent allowed)");
+        True(FirstMatchRaces.IsValid(new MatchSetup { opponentRace = "orc" }) && FirstMatchRaces.IsValid(new MatchSetup { playerRace = "orc", opponentRace = "orc" }), "explicit and mirror opponents are valid");
+        False(FirstMatchRaces.IsValid(null), "null setup is invalid"); False(FirstMatchRaces.IsValid(new MatchSetup { playerRace = "elf" }), "unknown race invalid");
+        False(FirstMatchRaces.IsValid(new MatchSetup { opponentRace = null }), "null opponent invalid"); False(FirstMatchRaces.IsValid(new MatchSetup { difficulty = "nightmare" }), "unknown difficulty invalid");
+        Equal("Valorian Crown", FirstMatchRaces.FactionName("human"), "Human faction"); Equal("Bloodfang Horde", FirstMatchRaces.FactionName("orc"), "Orc faction");
+        // Mirror smoke: 600 ticks of the default computer think and no exception.
+        foreach (var race in new[] { MatchSetup.Orc, MatchSetup.Human })
+        {
+            var s = RunPassive(FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = race, opponentRace = race }), 600);
+            Equal(600, s.tick, race + " mirror runs to 600"); Equal("1:" + race + "," + race + ":normal", SeatsText(s.seats), race + " mirror seats kept");
+            True(s.units.TrueForAll(u => FirstMatchRaces.OwnerRace(u.kind) == null || FirstMatchRaces.OwnerRace(u.kind) == race) &&
+                 s.buildings.TrueForAll(b => FirstMatchRaces.OwnerRace(b.kind) == race), race + " mirror fields only " + race + " kinds");
+        }
+    }
+
+    private static AshAndIron.Game.MatchState FundedOpen(MatchSetup setup)
+    {
+        var s = FirstMatchSimulation.NewMatch(setup);
+        for (int i = 0; i < s.humanVisibility.Length; i++) s.humanVisibility[i] = Math.Max(1, s.humanVisibility[i]);
+        for (int i = 0; i < 6; i++) s.bank[i] = 1000;
+        return s;
+    }
+
+    // build_cross_race_rejected (F-093-01): every kind of the other race and every non-building role of the own race is
+    // unknown_kind with the state unchanged; each own Barracks, Range and Farm kind is accepted.
+    private static void VerifyBuildCrossRaceRejected()
+    {
+        var roles = (Role[])Enum.GetValues(typeof(Role));
+        foreach (var setup in new[] { new MatchSetup(), OrcPlayer() })
+        {
+            string own = FirstMatchRaces.Resolve(setup).playerRace, other = FirstMatchRaces.Opposite(own);
+            foreach (var role in roles)
+            {
+                bool building = role == Role.Barracks || role == Role.Range || role == Role.Farm;
+                foreach (var race in new[] { own, other })
+                {
+                    var kind = FirstMatchRaces.Kind(race, role);
+                    var s = FundedOpen(setup); string before = JsonUtility.ToJson(s);
+                    string notice = FirstMatchSimulation.TryBuild(s, 0, 2, kind, 9, 9, out var why);
+                    if (building && race == own)
+                    {
+                        Equal("", notice, own + " seat places its own " + kind);
+                        Equal(kind, s.buildings[0].kind, own + " foundation kind " + kind); Equal(1000 - FirstMatchTroops.BuildWood(kind), s.bank[1], own + " pays the " + kind + " wood");
+                    }
+                    else
+                    {
+                        Equal(FirstMatchSimulation.BuildKind, why, own + " seat rejects " + kind + " (" + race + " " + role + ")");
+                        Equal(FirstMatchSimulation.PlacementNotice(FirstMatchSimulation.BuildKind), notice, own + " seat " + kind + " notice");
+                        Equal(before, JsonUtility.ToJson(s), own + " seat rejection of " + kind + " leaves the state unchanged");
+                    }
+                }
+            }
+        }
+        // The computer seat never builds through TryBuild, whatever its race (the team reject keeps its code and text).
+        var c = FundedOpen(OrcPlayer()); FirstMatchSimulation.TryBuild(c, 1, 8, "Barracks", 26, 9, out var team);
+        Equal(FirstMatchSimulation.BuildTeam, team, "the Human computer seat cannot use TryBuild"); Equal("Only the Human side can build here.", FirstMatchSimulation.PlacementNotice(team), "team reject text unchanged");
+        // BuildAtCheckpoint goes by role: the Orc player's Boar Farm goes to (9,16) with worker 3, a "Farm" is rejected.
+        var f = FundedOpen(OrcPlayer());
+        Equal("", FirstMatchSimulation.BuildAtCheckpoint(f, "Boar Farm", out _), "checkpoint Boar Farm"); Equal("9,16", f.buildings[0].x + "," + f.buildings[0].y, "Boar Farm at the farm checkpoint");
+        Equal(f.buildings[0].id, FirstMatchSimulation.Find(f, 3).work, "worker 3 builds it");
+        FirstMatchSimulation.BuildAtCheckpoint(f, "Farm", out var farm); Equal(FirstMatchSimulation.BuildKind, farm, "checkpoint Farm rejected for the Orc player");
+    }
+
+    // orc_player_builds_and_trains
+    private static void VerifyOrcPlayerBuildsAndTrains()
+    {
+        var s = FundedOpen(OrcPlayer());
+        Equal("", FirstMatchSimulation.TryBuild(s, 0, 2, "War Barracks", 9, 9, out _), "War Barracks accepted");
+        Equal("910,955", s.bank[1] + "," + s.bank[2], "War Barracks costs 90 wood / 45 stone");
+        Equal("", FirstMatchSimulation.TryBuild(s, 0, 3, "Boar Farm", 9, 16, out _), "Boar Farm accepted");
+        Equal("840,935", s.bank[1] + "," + s.bank[2], "Boar Farm costs 70 wood / 20 stone");
+        string before = JsonUtility.ToJson(s);
+        FirstMatchSimulation.TryBuild(s, 0, 4, "Barracks", 12, 12, out var why); Equal(FirstMatchSimulation.BuildKind, why, "\"Barracks\" from an Orc player is unknown_kind");
+        Equal(before, JsonUtility.ToJson(s), "the rejected Barracks changes nothing");
+        Equal("", FirstMatchSimulation.TryBuild(s, 0, 4, "Hunting Grounds", 12, 16, out _), "Hunting Grounds accepted");
+        Equal("740,895", s.bank[1] + "," + s.bank[2], "Hunting Grounds costs 100 wood / 40 stone");
+        int wb = s.buildings[0].id, hg = s.buildings[2].id;
+        Equal("War Barracks,Boar Farm,Hunting Grounds", string.Join(",", s.buildings.ConvertAll(b => b.kind)), "Orc foundations");
+        Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "limit 10 before the Boar Farm");
+        FirstMatchTroops.Train(s, 0, wb, "Grunt", out why); Equal(FirstMatchTroops.TrainUnfinished, why, "a War Barracks foundation trains nothing");
+        for (int t = 0; t < 600 && !s.buildings.TrueForAll(b => b.order == "Ready"); t++) FirstMatchSimulation.Step(s, NoThink);
+        True(s.buildings.TrueForAll(b => b.order == "Ready"), "the Peons complete all three buildings");
+        Equal(20, FirstMatchSimulation.PopulationLimit(s, 0), "a completed Boar Farm lifts the limit from 10 to 20");
+        int gold = s.bank[0];
+        Equal("", FirstMatchTroops.Train(s, 0, wb, "Grunt", out _), "War Barracks trains Grunt");
+        Equal("", FirstMatchTroops.Train(s, 0, wb, "Cleaver", out _), "War Barracks trains Cleaver");
+        Equal("That building cannot train it.", FirstMatchTroops.Train(s, 0, wb, "Footman", out why), "Footman notice for an Orc player"); Equal(FirstMatchTroops.TrainWrongProducer, why, "War Barracks rejects Footman");
+        Equal("", FirstMatchTroops.Train(s, 0, hg, "Spearman", out _), "Hunting Grounds trains Spearman");
+        Equal("", FirstMatchTroops.Train(s, 0, 1, "Scout", out _), "the Great Hall trains Scout");
+        Equal("", FirstMatchTroops.Train(s, 0, 1, "Peon", out _), "the Great Hall trains Peon");
+        FirstMatchTroops.Train(s, 0, 1, "Peasant", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "the Great Hall rejects Peasant");
+        Equal(gold - 75 - 105 - 90 - 85 - 60, s.bank[0], "gold spent per kind");
+        // F-093-03: Orc wording for the Orc player.
+        Equal("Grunts train at a War Barracks.", FirstMatchTroops.Train(s, 0, 1, "Grunt", out _), "Grunt at the Great Hall: Orc wording");
+        Equal("Cleavers train at a War Barracks.", FirstMatchTroops.Train(s, 0, hg, "Cleaver", out _), "Cleaver at the Hunting Grounds: Orc wording");
+        Equal("Spearmen train at the Hunting Grounds.", FirstMatchTroops.Train(s, 0, wb, "Spearman", out _), "Spearman at the War Barracks: Orc wording");
+        Equal("Peons train at the Great Hall.", FirstMatchTroops.Train(s, 0, wb, "Peon", out _), "Peon at the War Barracks: Orc wording");
+        Equal("Scouts train at the Great Hall.", FirstMatchTroops.Train(s, 0, hg, "Scout", out _), "Scout at the Hunting Grounds: the Orc hall");
+        var spawned = new List<string>();
+        for (int t = 0; t < 400; t++) { int n = s.units.Count; FirstMatchSimulation.Step(s, NoThink); for (int i = n; i < s.units.Count; i++) spawned.Add(s.units[i].kind + ":" + s.units[i].team + ":" + s.units[i].hp); }
+        spawned.Sort(string.CompareOrdinal);
+        Equal("Cleaver:0:118,Grunt:0:94,Peon:0:55,Scout:0:48,Spearman:0:66", string.Join(",", spawned), "the Orc player's trained units spawn on seat 0 with their rows");
+        True(s.units.TrueForAll(u => u.team != 0 || FirstMatchRaces.OwnerRace(u.kind) != FirstMatchRaces.Human), "no Human-named unit on the Orc player seat");
+        Equal(10, s.used[0], "used 10 of 20");
+        // The Orc player gathers exactly as the Human player does (the economy is seat-based).
+        var banks = new List<string>();
+        foreach (var setup in new[] { OrcPlayer(), new MatchSetup() })
+        {
+            var g = FirstMatchSimulation.NewMatch(setup);
+            for (int id = 2; id <= 4; id++) Equal("", FirstMatchSimulation.Issue(g, 0, id, "Gather", id - 2, 0, 0), setup.playerRace + " worker " + id + " gathers");
+            for (int t = 0; t < 400; t++) FirstMatchSimulation.Step(g, NoThink);
+            True(g.bank[0] > 45 && g.bank[1] > 55 && g.bank[2] > 20, setup.playerRace + " player gathers gold, wood and stone");
+            banks.Add(g.bank[0] + "," + g.bank[1] + "," + g.bank[2]);
+        }
+        Equal(banks[1], banks[0], "the Orc player's banks after 400 ticks of gathering equal the Human player's");
+    }
+
+    // human_computer_seat_mirrors: with an Orc player, the Human computer seat trains Human kinds at Human producers and gathers.
+    private static void VerifyHumanComputerSeatMirrors()
+    {
+        var s = FirstMatchSimulation.NewMatch(OrcPlayer()); s.bank[3] = 1000;
+        Producer(s, 41, 1, "Barracks", 26, 9); Producer(s, 42, 1, "Archery Range", 26, 17);
+        Equal("", FirstMatchTroops.Train(s, 1, 41, "Footman", out _), "computer Barracks trains Footman");
+        Equal("", FirstMatchTroops.Train(s, 1, 41, "Pikeman", out _), "computer Barracks trains Pikeman");
+        FirstMatchTroops.Train(s, 1, 41, "Grunt", out var why); Equal(FirstMatchTroops.TrainWrongProducer, why, "computer Barracks rejects Grunt");
+        Equal("", FirstMatchTroops.Train(s, 1, 42, "Archer", out _), "computer Range trains Archer");
+        FirstMatchTroops.Train(s, 1, 42, "Spearman", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "computer Range rejects Spearman");
+        Equal("", FirstMatchTroops.Train(s, 1, 7, "Peasant", out _), "the Town Hall trains Peasant");
+        Equal("", FirstMatchTroops.Train(s, 1, 7, "Scout", out _), "the Town Hall trains Scout");
+        FirstMatchTroops.Train(s, 1, 7, "Peon", out why); Equal(FirstMatchTroops.TrainWrongProducer, why, "the Town Hall rejects Peon");
+        Equal("Footmen train at a Barracks.", FirstMatchTroops.TrainNotice(FirstMatchTroops.TrainWrongProducer, "Footman", FirstMatchRaces.Human), "Human wording");
+        Equal("Archers train at an Archery Range.", FirstMatchTroops.TrainNotice(FirstMatchTroops.TrainWrongProducer, "Archer"), "Human Archer wording unchanged");
+        Equal("Peasants train at the Town Hall.", FirstMatchTroops.TrainNotice(FirstMatchTroops.TrainWrongProducer, "Peasant"), "Human Peasant wording unchanged");
+        Equal("That building cannot train it.", FirstMatchTroops.TrainNotice(FirstMatchTroops.TrainWrongProducer, "Dragon"), "unknown kind wording");
+        for (int id = 8; id <= 10; id++) Equal("", FirstMatchSimulation.Issue(s, 1, id, "Gather", id - 8, 0, 0), "computer Peasant " + id + " gathers");
+        int gold = s.bank[3];
+        var spawned = new List<string>();
+        for (int t = 0; t < 400; t++) { int n = s.units.Count; FirstMatchSimulation.Step(s, NoThink); for (int i = n; i < s.units.Count; i++) spawned.Add(s.units[i].kind + ":" + s.units[i].team + ":" + s.units[i].hp); }
+        spawned.Sort(string.CompareOrdinal);
+        Equal("Archer:1:66,Footman:1:96,Peasant:1:55,Pikeman:1:120,Scout:1:48", string.Join(",", spawned), "the Human computer's units spawn on seat 1");
+        True(s.bank[3] > gold && s.bank[4] > 55 && s.bank[5] > 20, "the Human computer seat gathers gold, wood and stone");
+    }
+
+    // seats_old_save_loads
+    private static void VerifySeatsOldSaveLoads()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai093-seats-old-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var at400 = StatsScript(true, 400); var whole = StatsScript(true, 1000);
+            string path = Path.Combine(directory, "old.json");
+            File.WriteAllText(path, StripSeats(JsonUtility.ToJson(at400)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var old, out var result), "a pre-AI-093 save loads");
+            Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "it is the current generation");
+            True(old.seats == null || old.seats.version == 0, "the missing block reads as version 0");
+            Equal(FirstMatchRaces.Human, FirstMatchRaces.RaceOf(old, 0), "RaceOf reads an old save"); True(old.seats == null || old.seats.version == 0, "RaceOf does not write the state");
+            Equal("1:human,orc:normal", SeatsText(FirstMatchRaces.Ensure(old)), "normalised to {1, [human, orc], normal}");
+            Equal(JsonUtility.ToJson(at400), JsonUtility.ToJson(old), "the normalised old save equals the save with the block");
+            StatsScript(true, 1000, old);
+            Equal(JsonUtility.ToJson(whole), JsonUtility.ToJson(old), "continued to 1000 it is byte-identical to the straight run");
+            // Step alone restores the block, and RaceOf reads a terminal old save.
+            File.WriteAllText(path, StripSeats(JsonUtility.ToJson(at400)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var stepped, out _), "reload");
+            FirstMatchSimulation.Step(stepped); var straight = Clone(at400); FirstMatchSimulation.Step(straight);
+            Equal(JsonUtility.ToJson(straight), JsonUtility.ToJson(stepped), "Step normalises the block");
+            var ended = FirstMatchSimulation.NewMatch(); ended.tick = 2222; ended.outcome = "Victory"; ended.outcomeReason = "headquarters";
+            File.WriteAllText(path, StripSeats(JsonUtility.ToJson(ended)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var done, out _), "terminal old save loads");
+            Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(done, 1), "a terminal old save reads its races"); Equal("human/orc/normal", SetupText(FirstMatchRaces.SetupOf(done)), "terminal SetupOf");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // seats_damaged_infers
+    private static void VerifySeatsDamagedInfers()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai093-seats-bad-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var orc400 = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 400); var orc1000 = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 1000);
+            string path = Path.Combine(directory, "bad.json");
+            var cases = new (string label, Action<AshAndIron.Game.MatchState> damage, string expected)[]
+            {
+                ("races [elf, orc]", m => m.seats.races = new[] { "elf", "orc" }, "1:orc,human:normal"),
+                ("races of length 1", m => m.seats.races = new[] { "orc" }, "1:orc,human:normal"),
+                ("races null", m => m.seats.races = null, "1:orc,human:normal"),
+                ("version 0", m => m.seats.version = 0, "1:orc,human:normal"),
+                ("races [human, orc] at version 0", m => { m.seats.version = 0; m.seats.races = new[] { "human", "orc" }; }, "1:orc,human:normal"),
+                ("difficulty nightmare", m => m.seats.difficulty = "nightmare", "1:orc,human:normal"),
+                ("races null, difficulty hard kept", m => { m.seats.races = null; m.seats.difficulty = "hard"; }, "1:orc,human:hard"),
+            };
+            foreach (var (label, damage, expected) in cases)
+            {
+                var bad = Clone(orc400); damage(bad);
+                Equal(expected, SeatsText(FirstMatchRaces.Ensure(Clone2(bad))), label + ": in memory, no throw");
+                True(AshAndIron.Game.MatchSaveStore.IsValid(bad), label + ": IsValid stays true");
+                File.WriteAllText(path, JsonUtility.ToJson(bad));
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var loaded, out var result), label + ": loads");
+                Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, label + ": current generation");
+                True(AshAndIron.Game.MatchSaveStore.IsValid(loaded), label + ": loaded save IsValid");
+                Equal(expected, SeatsText(FirstMatchRaces.Ensure(loaded)), label + ": inferred");
+                Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(loaded, 0), label + ": the player is Orc");
+                if (expected == "1:orc,human:normal")
+                { RunPassive(loaded, 1000); Equal(JsonUtility.ToJson(orc1000), JsonUtility.ToJson(loaded), label + ": continued to 1000 equals the straight Orc-player run"); }
+            }
+            // A null block in memory, and an Orc-player save with the block stripped from the JSON.
+            var nul = Clone(orc400); nul.seats = null; Equal("1:orc,human:normal", SeatsText(FirstMatchRaces.Ensure(nul)), "a null block infers [orc, human]");
+            File.WriteAllText(path, StripSeats(JsonUtility.ToJson(orc400)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var stripped, out _), "stripped Orc-player save loads");
+            Equal("1:orc,human:normal", SeatsText(FirstMatchRaces.Ensure(stripped)), "a stripped Orc-player save infers [orc, human]");
+            // Inference reads the entities, not the seat: without halls a unique kind decides; a Scout alone leaves the seat default.
+            var a = Arena(); a.units.Clear(); a.seats = null;
+            FirstMatchSimulation.Add(a, 50, 0, "Scout", 5, 5, 48); FirstMatchSimulation.Add(a, 51, 0, "Cleaver", 6, 5, 118); FirstMatchSimulation.Add(a, 52, 1, "Scout", 30, 5, 48);
+            Equal("1:orc,orc:normal", SeatsText(FirstMatchRaces.Ensure(a)), "no hall: the lowest-id unique kind (Cleaver) on 0, the seat default on 1");
+            var h = Arena(); h.seats = new MatchSeats { version = 0 }; FirstMatchSimulation.Add(h, 50, 0, "Grunt", 5, 5, 94);
+            Equal("1:human,orc:normal", SeatsText(FirstMatchRaces.Ensure(h)), "the headquarters kind decides before other kinds");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // A deep copy that keeps an in-memory null `races` (a JSON round trip would turn it into an empty array).
+    private static AshAndIron.Game.MatchState Clone2(AshAndIron.Game.MatchState s)
+    { var c = Clone(s); if (s.seats != null && s.seats.races == null) c.seats.races = null; return c; }
+
+    // seats_save_restore_orc: an Orc-player passive run saved and restored at 0, 400, 1000, 1601 and the terminal tick.
+    private static void VerifySeatsSaveRestoreOrc()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai093-seats-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            const int Cap = 6000;
+            var straight = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), Cap); string end = JsonUtility.ToJson(straight);
+            Debug.Log("AI093_ORC_PLAYER_PASSIVE end_tick=" + straight.tick + " outcome=" + (straight.outcome.Length > 0 ? straight.outcome : "none") + " seats=" + SeatsText(straight.seats));
+            True(straight.outcome.Length > 0, "the Orc-player passive run ends before " + Cap);
+            string path = Path.Combine(directory, "orc.json");
+            foreach (int at in new[] { 0, 400, 1000, 1601, straight.tick })
+            {
+                var s = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), at); string snap = JsonUtility.ToJson(s);
+                AshAndIron.Game.MatchSaveStore.Save(path, s);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out var result), "Orc-player save at " + at + " loads");
+                Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "current generation at " + at);
+                Equal(snap, JsonUtility.ToJson(restored), "the restored state at " + at + " equals the saved one");
+                RunPassive(restored, Cap);
+                Equal(end, JsonUtility.ToJson(restored), "saved and restored at " + at + ", the run equals the straight run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // races_shared_row_guard (F-093-04): Define throws when a race gives a shared kind id another stats row, and leaves the registry unchanged.
+    private static void VerifyRacesSharedRowGuard()
+    {
+        var define = typeof(FirstMatchRaces).GetMethod("Define", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        True(define != null, "Define found");
+        FirstMatchRaces.Stats Copy(string kind, int hpDelta)
+        {
+            var r = FirstMatchRaces.Of(kind);
+            return new FirstMatchRaces.Stats(r.Role, r.Producer, r.Hp + hpDelta, r.Damage, r.Armor, r.BaseRange, r.Radius, r.CooldownTicks, r.Sight, r.Gold, r.Wood, r.Stone, r.Ticks, r.FoundationHp, r.BuildRadius);
+        }
+        var roles = (Role[])Enum.GetValues(typeof(Role));
+        foreach (var (shared, label) in new[] { ("Scout", "a Scout with 1 more HP"), ("Footman", "a Footman with 1 more HP") })
+        {
+            var rows = new (string kind, FirstMatchRaces.Stats row)[roles.Length];
+            for (int i = 0; i < roles.Length; i++) { var k = FirstMatchRaces.Kind(FirstMatchRaces.Human, roles[i]); rows[i] = (k, Copy(k, k == shared ? 1 : 0)); }
+            bool threw = false;
+            try { define.Invoke(null, new object[] { "ai093-guard", rows }); }
+            catch (System.Reflection.TargetInvocationException e) { threw = e.InnerException is InvalidOperationException; }
+            True(threw, "Define throws for " + label);
+        }
+        Equal("human,orc", string.Join(",", FirstMatchRaces.Races), "a rejected Define registers no race"); Equal(17, FirstMatchRaces.Kinds.Count, "and no kind");
+        True(FirstMatchRaces.Of("Scout").SameAs(Copy("Scout", 0)), "SameAs holds for an equal row"); False(FirstMatchRaces.Of("Scout").SameAs(Copy("Scout", 1)), "SameAs fails for a different row");
+    }
+
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
@@ -5225,8 +5590,8 @@ public static class FirstMatchFixtureVerifier
             True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "the tick-400 save loads");
             string continued = JsonUtility.ToJson(StatsScript(true, 1000, restored));
             Equal(JsonUtility.ToJson(StatsScript(true, 1000)), continued, "the save continued to 1000 equals the straight run");
-            string sha = Sha256Hex(continued);
-            Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + continued.Length);
+            string sha = Sha256Hex(StripSeats(continued)); // AI-093 step 2: the seats member stripped, the rest is the pre-move bytes
+            Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripSeats(continued).Length);
             if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save is byte-identical to the pre-move build");
         }
         finally { Directory.Delete(directory, true); }

@@ -22,10 +22,11 @@ namespace AshAndIron.Game
         public int[] bank = {45,55,20,75,55,20};
         public int[] used = {5,4};
         public int[] reserved = {0,0};
-        public int[] humanVisibility = new int[FirstMatchVisibility.CellCount];
+        public int[] humanVisibility = new int[FirstMatchVisibility.CellCount]; // AI-093 (D2): the seat-0 (player) fog, whatever the player's race; the key name stays
         public string outcome = "", outcomeReason = "";
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
+        public MatchSeats seats = new MatchSeats(); // AI-093: optional, versioned (FirstMatchRaces.Ensure)
     }
 }

@@ -11,9 +11,14 @@ namespace AshAndIron.Game.Rules
         public const int ThinkInterval = 20, RaidStartTick = 1600, RaidAcquireCells = 3, ProductionTicks = 95;
         const int SpawnSearchCells = 4;
 
-        public static MatchState NewMatch()
+        // AI-093 step 2: the default setup (Human vs Orc, Normal); the same state as before the seats block existed.
+        public static MatchState NewMatch() => NewMatch(new MatchSetup());
+
+        // Starts the setup as resolved by FirstMatchRaces.Resolve (null or unknown fields fall back field by field); never throws.
+        public static MatchState NewMatch(MatchSetup setup)
         {
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
+            s.seats = FirstMatchRaces.SeatsFor(setup); // before Spawn: names and HP come from the seat races
             // AI-009 seat start (D6): ids, cells and roles by seat; names and HP from the seat's race (FirstMatchRaces).
             const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
             Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 4, 16); Spawn(s, 4, p, Role.Worker, 7, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
@@ -65,10 +70,10 @@ namespace AshAndIron.Game.Rules
             ClearDefend(u); u.order = order; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
 
-        // AI-073 free placement (Phaser economy.ts placementError). TryBuild validates one Human build intent as a whole
-        // and, on success, spends the cost, adds the foundation (state kind "Barracks" or "Farm", order "Building",
-        // hp 110, snapped to the cell) and orders the worker to build it. A rejection leaves the state unchanged and
-        // sets a stable `reason` code. The Orc AI keeps its own fixed site (ThinkOrcs) and does not use this path.
+        // AI-073 free placement (Phaser economy.ts placementError). TryBuild validates one player-seat build intent as a
+        // whole and, on success, spends the cost, adds the foundation (the player race's Barracks, Range or Farm kind,
+        // order "Building", its foundation hp, snapped to the cell) and orders the worker to build it. A rejection leaves the
+        // state unchanged and sets a stable `reason` code. The computer keeps its own fixed site (ThinkOrcs) and does not use this path.
         public const string BuildEnded = "match_ended", BuildTeam = "team", BuildKind = "unknown_kind", BuildWorker = "worker",
             BuildOutside = "outside_map", BuildUnexplored = "unexplored", BuildTerrain = "terrain", BuildBlocked = "blocked_site",
             BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable";
@@ -99,7 +104,7 @@ namespace AshAndIron.Game.Rules
             return PlacementNotice(reason);
         }
 
-        // AI-093: a team builds its own race's Barracks, Range and Farm kinds only.
+        // AI-093: a team builds its own race's Barracks, Range and Farm kinds only (Kind(RaceOf(s, team), role); F-093-01 fixtures).
         static bool Buildable(MatchState s, int team, string kind)
         {
             var role = FirstMatchRaces.RoleOf(kind);
@@ -336,6 +341,7 @@ namespace AshAndIron.Game.Rules
         {
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return;
             FirstMatchStats.Ensure(s); // AI-080: normalises an old or damaged stats block; no gameplay effect
+            FirstMatchRaces.Ensure(s); // AI-093: normalises an old or damaged seats block (infers the races); no gameplay effect on a well-formed save
             if (s.tick % ThinkInterval == 0) (think ?? ThinkOrcs)(s);
             s.tick++;
             foreach (var u in s.units) u.walking = false;
