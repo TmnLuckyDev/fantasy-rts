@@ -120,6 +120,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-126](parity-matrix.md) | P1 | Troop bar: All troops, per-type and hero shortcuts | Game Coder | Backlog | AI-087 |
 | [AI-127](checkpoint.md) | P0 | Integrate the unmerged Codex branch `playtest/desktop-controls-20261205` (7 commits: desktop RTS controls, melee swings, AI-089/090/092 variants). Keep our versions where cards already landed and port the new behaviour. Renumber the Codex doc `ai-100-desktop-mouse-controls.md`, because AI-100 is the stutter card | Game Coder (Opus) | Ready after AI-087 lands (Runtime writer) | AI-087 |
 | [AI-128](ai-128-live-reference-playtest.md) | P0 | Playtest the live reference game at ash-and-iron.onrender.com: a feature inventory mapped to the parity matrix, the top 10 gaps, and QOL ideas (user priority 12-06) | Game Playtester (Sonnet) | In Progress | — |
+| [AI-129](ai-089-combat-animations.md#ai-089-art-review) | P1 | AI-089 art fixes. Blockers: move HP bars off the face and make fire under 50% HP readable. Advised: crowd selection ring, flash cap, `?fxhold=1` debug flag. Then the Art Director reruns the captures and the 1v1 Footman vs Grunt | Game Coder (Sonnet) | Ready after AI-127 (CombatFx overlaps the Codex melee swings) and AI-095 (Presentation owner) | AI-127, AI-095 |
 
 ## Next assignments for Claude
 

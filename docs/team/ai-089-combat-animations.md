@@ -24,3 +24,46 @@ Owner: Game Coder. Scope: the combat part of AI-045. Simulation untouched; nothi
 - Captures: `unity/Logs/ai089/d20-00..59.png` in the staging worktree (D20 20v20 fight via `?d20=1`, 420x740 at 1x, clip x60 y290 200x110; headless Chromium, mouse not used). Headless screenshots take ~0.5 s each, so frames show sparks, flashes, HP bars and fallen Grunts but are not pinned to single ticks; exact timing is proven by the fixtures.
 - Open: no real-device check; no reduced-motion UI; Archer visual untested in a normal match (no Archer button yet).
 - Stutter note: views interpolate by `FirstMatchMotion` (position advances only while a unit walks; `advanceMotion` is false when paused). FX use `Time.unscaledTime`, so they animate smoothly between 50 ms ticks. Observed: a Footman lunge offset is added on the art child only, so it does not affect `TryGetRenderedPosition`.
+
+## AI-089 Art review
+
+Reviewer: Art Director, 2026-12-06. Frozen build source `5c5b097`, `Web.wasm.gz` sha256 `e03a4790...a58a` verified. Port 4190 (restarted once after it went down during the run). Playwright Chromium headless, 420x740 and 412x915, dsf 2 and 3. Captures in `unity/Logs/ai089-review/`: `d20-*-full-*.png`, `d20clip-*` and `montage-d20-412x915.png` (20v20, HP bars), `montage-d20-selected.png` (rings), `wave-412x915-00..25.png` and `montage-th-damage*.png` (normal match, Grunt vs Town Hall, tick 2140-3742). Drivers: `.tmp/ai089-review-*.mjs`, `.tmp/ai089-wave.mjs`.
+
+### Capture limits (unverified items)
+
+- Screenshots take 0.3-0.5 s, so 50 ms strike events and 100 ms flashes are caught only by chance. No lunge, spark burst, white flash or death ghost (rotate then fade) was seen in any frame. Those criteria are **unverified**; fixtures cover timing, not look.
+- The normal-match 1v1 Footman vs Grunt was not obtained: the starting Footman had died before my first state sample (tick 2140), and TRAIN FOOTMAN did not yield a unit (gold 45). I saw only a Grunt against the Town Hall.
+- On 420x740 the opening camera puts the 20v20 front and the HQ foot at or under the HUD edge; the wave capture was only usable at 412x915.
+
+### Verdict per criterion
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Team colour under tint/flash/sparks | Unverified for flashes; pass at rest | No flash frame caught. Resting blue and vermilion are clear in the 3x clips. |
+| Selection rings visible | Revise | `montage-d20-selected.png`: the yellow ellipse shows only as a sliver under the front Footman row; units in front and the neighbouring rows hide it. Thin, low contrast against the meadow. |
+| Lunge reads without jitter | Unverified | No lunge frame caught. |
+| Death ghost rotate then fade | Unverified | No death caught on camera (Footman died off-sample). |
+| HP bars placement, 20v20 clutter | Revise | Bars sit on the head/face line of every unit (`d20clip-412x915-*`): a 3-px black frame plus fill across the face and cap, wider than the body. In a 4x4 block the bars form a continuous black stripe across the faction cue (Footman cap, Grunt brow) on every unit, which breaks G6 for heads. Colours do read: green, amber, red. |
+| Building fire readable | Revise (blocker for the criterion) | Town Hall at about 25% to under 5% HP (red bar, frames 09-16): no fire visible at all, only a few 1-2 px orange specks on the door in one frame. At mobile zoom fire is not readable. The building HP bar (over the roof band) is readable and well placed, but it is also the only damage cue. |
+| Originality vs Warcraft III | Pass | Blue/white-sail castle, white-cap Footman, green-brow Grunt, thin 1-px-outline pixel style, no WC3 ring, bar or spark shapes. HP bar is generic. |
+
+### AI-040 feedback pillar
+
+Before: 1/5 (no selection, no hit flash, flat order disc). After: 3/5. Gained: HP bars on damaged actors, building bar, derived strikes and fixtures. Held back by: unconfirmed look of flash, lunge and death; ring weak in a crowd; fire unreadable; bars covering faces. A 4/5 needs the five fixes below and one footage pass.
+
+### Top fixes (max 5)
+
+1. **Move unit HP bars off the face (blocker).** `FirstMatchCombatFx.cs` / `AshAndIronPresentation.cs` bar draw: raise the bar to the top of the sprite plus 2 px, thin the frame to 1 px, width at most 80% of body width, with a 2-px gap so rows do not touch. Check: in the 412x915 `?d20=1` 3x clip, no bar pixel overlaps the cap or brow rows (zero overlap of bar rect with the head rect), bar height at most 3 px at 1x.
+2. **Make building fire visible (blocker).** Same files: below 50% draw at least two flame sprites of at least 8x10 px (1x) in orange `#FF8A1F` with a yellow core, bobbing 2 px at about 4 Hz, on the roof and the door side, plus a dark smoke pip. Check: wave capture of a Town Hall at 25% HP shows at least 60 saturated orange pixels (R>230, 100<G<170, B<60) within the building box in 8 of 10 consecutive frames at 420x740, and fire is distinct in the grayscale capture.
+3. **Strengthen the selection ring in a crowd.** Presentation selection ring: widen to the unit foot width plus 3 px, 2-px gold stroke with a dark outer stroke (AI-026 double stroke), sorted above neighbouring unit shadows (below sprite is fine, but not hidden by the unit in front). Check: `SELECT ARMY` in `?d20=1`, at least 70% of the ring perimeter visible on each front-row unit, ring luminance at least 40 above meadow in the grayscale capture (G5).
+4. **Cap overlay effects on faction cues.** Hit flash tint at most 60% white and the spark blob confined to the lower 2/3 of the sprite (chest/arms), so cap, brow and tunic mass stay readable. Check: freeze a flash frame (set time scale to 0.05 or a debug hold) and count that team-colour pixels remain at least 15% of the sprite; flash lasts at most 0.1 s.
+5. **Obtain verifying footage with a deterministic hook.** Add a debug URL flag (for example `?fxhold=1`) that slows presentation to 0.1x for FX only (`FirstMatchCombatFx.cs` `Time.unscaledTime` scale), so a 0.5 s screenshot spans a whole lunge, flash and death ghost. Check: three consecutive captures show lunge offset, spark and a rotated, partly transparent death ghost.
+
+Polish blockers: 1 and 2. Optional: 3, 4 (should be done before sign-off of G5/G6), 5 (tooling).
+
+### Checkpoint 2026-12-06 (Art Director)
+
+- Status: review done with partial evidence; lunge, flash and death ghost unverified.
+- Changed files: this section and `unity/Logs/ai089-review/` only. No code, backlog or checkpoint edits, no commit.
+- Open: fixes 1-5; retest 1v1 Footman vs Grunt after fix 5.
+- Next action: game-coder implements fixes 1 and 2 (and 5 if cheap), then Art Director reruns `.tmp/ai089-review-clip.mjs` and `.tmp/ai089-wave.mjs` on the new frozen build.
