@@ -86,3 +86,84 @@ Line numbers at `d23379f`:
 - Results: 258 keys all `=1` (248 + 10), the milestone lines, `AI083_PASSIVE`, both `AI080_STATS` lines, `AI093_STATE_MOVE` and the four `races_default_identity` hashes byte-identical to the parent; 5 mutations caught.
 - Open issues: the D2 "`Ensure` inside `RaceOf`" deviation (read without storing) for the Reviewer; the Runtime lines above for the lock-window commit; the Peasant wording in `PlacementNotice(BuildWorker)`.
 - Exact next action: Game Reviewer reviews AI-093 step 2 on the branch (determinism and save-format gate), then AI-093 step 3 starts in a new staging worktree from that commit.
+
+## Review
+
+Game Reviewer (Opus), 2026-12-06. Gate: determinism and save format. Scope: `d792ee0` against the parent `d23379f`, plus this report (`271003c`). The reviewed code was not edited. I ran both trees in fresh worktrees, `.tmp/ai093r2-unity-20261206` (`d792ee0`) and `.tmp/ai093r2-parent-20261206` (`d23379f`), with Unity 6000.6.5f1 in batch mode. `Library` was copied from `.tmp/ai093s2-unity-20261206`. Each tree got one reviewer-only log line at the top of `RunOpeningEconomy`, which is not committed.
+
+**Verdict: Pass for step 2 (Simulation).**
+- No Blocker. The default match is byte-identical to the parent once the seats block is stripped. The seats block, its versioning and the `Ensure` repair are sound, and old saves load.
+- I accept the D2 deviation. A fixture should still pin it (F-093-06).
+- The Runtime list for the lock-window commit is **incomplete** (F-093-05, Major). This does not block step 2, but it must be fixed before `OrcPlayable` turns on.
+
+### Findings
+
+- **F-093-05 (Major for the lock-window Runtime commit; not a defect in `d792ee0`).** The Runtime list ("Runtime lines for the later lock-window commit", item 3) names only the HP sites: `FirstMatchCombatFx.cs:185/194-202`, `FirstMatchCommandCard.cs:323-329` and `FirstMatchRuntime.cs:823`. A grep of `Runtime/` at `d792ee0` finds these other kind-name structure, race or colour lookups. Each one would misdraw or block an Orc player:
+  - **Structure lookups that miss `"Boar Farm"` and `"Hunting Grounds"`:**
+    - `AshAndIronPresentation.cs:84`: sorting order. It tests `entity.kind == "Farm"`, so both kinds get the unit order 10.
+    - `AshAndIronPresentation.cs:301`: `IsStructure`, with the same exclusion. It drives the scale at `:85` and `:125` and the HP bar width.
+    - `FirstMatchRuntime.cs:485`: cube scale.
+    - `FirstMatchRuntime.cs:819`: minimap marker size.
+  - **Race by seat instead of by `seats`:**
+    - `FirstMatchKindArt.cs:38`: `RaceOf(e) => e.team == 0 ? Human : Orc`. The source still carries the comment "replace with FirstMatchRaces.RaceOf … once step 1 lands". It is used for the art key at `AshAndIronPresentation.cs:252`, so an Orc player gets Human art and tint.
+    - `FirstMatchRuntime.cs:485`: `Mat(u.team==0?"human":"orc")`.
+    - `FirstMatchRuntime.cs:821`: minimap dot colour by team. D-093-04 says colour follows race. The Architect should confirm whether the minimap dot means ally/enemy, which is seat-based, or race.
+  - **Art table gaps:** `FirstMatchKindArt.cs:27-33` has no `Cleaver`, `Spearman`, `Hunting Grounds` or `Boar Farm` rows. Only `War Barracks` is covered, through the `Contains("Barracks")` fallback.
+  - **Human-only player command paths.** These are not HP or structure lookups, but an Orc player cannot build or train without them:
+    - `FirstMatchCommandCard.cs:100` (`KindOf`), `:102` (`TrainKind`), `:136` (`producer.kind == "Barracks"`) and `:138` (`== "Farm"` hint).
+    - `FirstMatchPlacement.cs:18` (`BuildKinds`) and `:104` (`IsReadyBarracks`).
+    - `FirstMatchSelection.cs:103` and `:108`: no Cleaver or Spearman count, and "Spearmans" as the plural.
+    - `MeasurementTelemetry.cs:139`: Footman and Grunt only. It is telemetry, so this one can wait.
+  - Follow-up: the coordinator adds these lines to the lock-window card. That commit reads `FirstMatchRaces.Of(kind).IsStructure`, `SpawnHp`/`BuildMaxHp` and `RaceOf(state, team)`, and gets its own review.
+- **F-093-06 (Minor, fixture gap, observed).** No fixture covers the D2 deviation path: `RaceOf` on an unrepaired Orc-player block, read *before* `Ensure` or `Step`.
+  - Mutation C: `RaceOf` reads the stored `s.seats.races[team]` when the array is present and known, and otherwise falls back to the seat default. It never repairs or infers. Result: exit 0, 258 keys `=1`. **The mutation survived.**
+  - Why it survives:
+    - `seats_old_save_loads` reads `RaceOf` before `Ensure` only on Human vs Orc saves, where the defaults happen to be right.
+    - `seats_damaged_infers` asserts "the player is Orc" only after `Ensure(loaded)` has already stored the repaired block.
+  - Real exposure is a damaged or stripped Orc-player save, read before its first `Step`. Examples: a terminal save, whose result screen would show the wrong faction; or an intent issued right after loading, which would reject `War Barracks` as `unknown_kind`.
+  - Follow-up (step 3 or a fixture-only commit): on a stripped Orc-player save and on a `version 0` Orc-player save, check two things *before* `Ensure` or `Step`: `RaceOf(s, 0) == orc`, `SetupOf(s)` gives `orc/human/normal`, and `TryBuild` accepts `War Barracks`; and the JSON is unchanged afterwards.
+- **F-093-07 (Minor, wording, step 3 or step 4).**
+  - `TrainNotice(TrainPopulation)` still says "Build a Farm." to an Orc player.
+  - The report already lists `PlacementNotice(BuildWorker)` ("Select a living Peasant") and `BuildTeam` ("Only the Human side").
+  - All three are Human-only texts, and the player sees them once Orc is playable. Fold them into the same decision as `BuildWorker`.
+
+### Checks against the brief
+
+1. **258 keys, all `=1`: verified.** `RunOpeningEconomy` on `d792ee0` exited 0 with no `Fixture failed`. The marker has 258 keys and none is `=0`. The 10 new keys are exactly `setup_default_equals_legacy`, `setup_orc_player_start`, `setup_resolve`, `build_cross_race_rejected`, `orc_player_builds_and_trains`, `human_computer_seat_mirrors`, `seats_old_save_loads`, `seats_damaged_infers`, `seats_save_restore_orc` and `races_shared_row_guard`. The parent run gave 248 keys, all `=1`.
+2. **Byte identity with seats stripped: verified against my own parent run.**
+   - `AI027_ORC_MILESTONES`, `AI083_PASSIVE`, both `AI080_STATS` lines and `AI093_STATE_MOVE sha=7a5a44cb…05a3 bytes=5441` are identical line for line in the two runs (`diff` is empty).
+   - `ToJson(NewMatch())`: on the parent, 4419 bytes, SHA-256 `8c1cf4db…b1e123`. On `d792ee0` with the seats block stripped, the bytes and hash are the same. The stripped tail is exactly `,"seats":{"version":1,"races":["human","orc"],"difficulty":"normal"}`.
+   - `Ai093Identity` printed the same 4 hashes in both trees, equal to the pins: `6ba8a18a…`, `cb89dc32…`, `56781c20…`, `f268f286…`.
+   - The strip regex (`,"seats":\{[^{}]*\}`) removes only a brace-free seats object, so it cannot hide changes in other members.
+   - The new line is `AI093_ORC_PLAYER_PASSIVE end_tick=3742 outcome=Defeat seats=1:orc,human:normal`.
+3. **The seats block, its versioning, `Ensure` and old saves: verified by reading the code and by the fixtures above.**
+   - `MatchSeats` is `[Serializable]` with string ids (no enums), and it is appended after `stats`. `revision` and `MatchSaveStore` are unchanged.
+   - `Ensure` is pure, never throws and writes only `s.seats`. `WellFormed` requires version 1 or later, two known races and a known difficulty.
+   - `Infer` is deterministic: the headquarters kind decides first; otherwise the lowest id wins among units and buildings with an `OwnerRace`. `Scout` has no single owner, so it is skipped. Dead entities count, so the answer does not drift over time.
+   - `Step` calls `Ensure` after the terminal check, and the `RaceOf` read path covers terminal saves.
+   - No presentation-only field is serialised.
+   - A save with the block stripped loads as `Current`, normalises to `1:human,orc:normal`, and when continued it is byte-identical to the straight run (`seats_old_save_loads`).
+4. **F-093-01, -03 and -04 closures: verified.**
+   - F-093-01: my step 1 mutation A is now caught by `build_cross_race_rejected`, per this report's table. The fixture loops over all 9 roles of both races for both player races.
+   - F-093-03: `WrongProducerNotice` builds "Grunts train at a War Barracks.", "Spearmen train at the Hunting Grounds." and "Peons train at the Great Hall.". The plural and article rules hold for all 17 kinds, and another race's kind gets the generic text.
+   - F-093-04: `Define` validates everything before it writes and throws when a shared row differs (`races_shared_row_guard`).
+   - My own mutation C is in F-093-06.
+5. **D2 deviation (`RaceOf` and `SetupOf` return the repaired block without storing it): accepted.**
+   - Rejected intents leaving the state byte-identical is an older and stronger contract than D2's placement note. A storing read would break it.
+   - The read is a pure function of the state, and gives the same answer `Ensure` would store.
+   - `NewMatch` and `Step` store the block, so a live match holds a normalised block from its first tick.
+   - The cost is that a block is re-derived on every read until the first `Step`. That is negligible.
+   - Conditions: F-093-06's fixture pins the behaviour, and the Architect amends the D2 text ("`Ensure` in `NewMatch` and `Step`; `RaceOf` and `SetupOf` read it without storing") instead of adding a register entry. This is not a Phaser deviation.
+
+### Not verified
+
+- I did not re-run the coder's 5 mutations.
+- I did not run `npm run check` or `npm test`; `src/` is unchanged.
+- No Web or device build. Nothing is player-visible until the Runtime switch.
+- I did not check the Architect's intent on the minimap colour (F-093-05).
+
+### Checkpoint 2026-12-06 / Game Reviewer
+
+- Status: Review done. Verdict: Pass for step 2. D2 deviation accepted, subject to the F-093-06 fixture and an amendment to the D2 text.
+- Changed files: this report only. The review worktrees `.tmp/ai093r2-unity-20261206` and `.tmp/ai093r2-parent-20261206` hold one reviewer-only log line each and the logs `ai093r2-run.log` and `ai093r2-mutC.log`. They can be deleted.
+- Exact next action: the coordinator adds the F-093-05 Runtime lines to the lock-window card, and F-093-06 and F-093-07 to the AI-093 step 3 acceptance. Step 3 then starts from `d792ee0`.
