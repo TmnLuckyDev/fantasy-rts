@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-093 step 1 landed
+
+- Commits 8691f63 and 3f23f31 are pushed.
+- The fixture run has 213 keys.
+- The default match is byte-identical to the parent. The milestones are unchanged at 260, 1601 and 1954, and the passive match is a Defeat at tick 3742.
+- The Game Reviewer (Opus) is reviewing it. The review includes the ruling on the 7 data corrections, of which two are the Peon 55 HP and 60 gold values.
+- Next action: after the review verdict, dispatch AI-093 step 2 (the `seats` block and `NewMatch(MatchSetup)`). It rebases on AI-087 if AI-087 has landed by then.
+
 ### 2026-12-06: AI-092 done in staging; Runtime merge order set
 
 - AI-092 is commit `0769473` in `.tmp/ai092-unity-20261205`, based on d026a42.
