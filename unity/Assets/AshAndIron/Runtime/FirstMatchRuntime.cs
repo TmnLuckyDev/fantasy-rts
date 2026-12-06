@@ -35,7 +35,7 @@ namespace AshAndIron.Game
         string notice = "Select a unit. Drag open land to pan.";
         readonly HudToast toast=new HudToast();
         Camera gameCamera;
-        AshAndIronPresentation presentation;
+        AshAndIronPresentation presentation;FirstMatchFlow flow; // AI-092 hook 1
         GUIStyle hintStyle, armedStyle, bannerStyle, ghostOkStyle, ghostBadStyle, modeOnStyle, systemButtonStyle, stopButtonStyle, toastStyle, panelStyle, buttonStyle, titleStyle, noticeStyle, resourceStyle, statusStyle, miniLabelStyle;
         Texture2D boxFillTexture, brassTexture, insetTexture, goldIconTexture, woodIconTexture, stoneIconTexture, foodIconTexture, greenTexture, blackTexture, humanDotTexture, orcDotTexture, armTexture;
 
@@ -56,6 +56,7 @@ namespace AshAndIron.Game
             telemetry?.Marker("LOAD_START");
             BuildWorld();
             if(density)StartDensityFixture();
+            else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state); // AI-092 hook 2
             else if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice=FirstMatchHud.LoadedNotice(state.outcome);}
@@ -103,7 +104,7 @@ namespace AshAndIron.Game
         void NewStateWithoutSaving()
         {
             ResetPresentationViews();
-            state=FirstMatchSimulation.NewMatch();
+            if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),out _); // AI-092 hook 5
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;
         }
@@ -111,6 +112,7 @@ namespace AshAndIron.Game
         void Update()
         {
             telemetry?.Frame(state?.tick??0);
+            if(flow!=null&&flow.Blocking){accumulator=0;return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
                 bool extra=Input.touchCount>1;
@@ -512,6 +514,7 @@ namespace AshAndIron.Game
 
         void OnGUI()
         {
+            if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
             if(state==null)return;
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
@@ -534,7 +537,6 @@ namespace AshAndIron.Game
             if(menuOpen)DrawMenu(h);
             if(placing.Active)DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(state.outcome.Length>0)GUI.Box(new Rect(20,h.Height*.42f,h.Width-40,100),state.outcome+"  ·  HQ destroyed");
             if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,toast.Text,toastStyle);
             else if(armed.Length>0)GUI.Box(h.Toast,FirstMatchCommandCard.ArmBanner(armed),bannerStyle);
             GUI.matrix=Matrix4x4.identity;

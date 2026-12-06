@@ -4,6 +4,7 @@ import { chromium, devices } from 'playwright';
 import fs from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { readWebMatch } from './read-web-match.mjs';
+import { geo } from './menu-geometry.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -36,6 +37,10 @@ try {
   await page.waitForFunction(() => typeof document.querySelector('#unity-fullscreen-button')?.onclick === 'function', undefined, {
     timeout: 45000,
   });
+  // AI-092: a match starts from the menu. Press PLAY (no saved match in a fresh profile) before waiting for the first tick.
+  const vp = page.viewportSize() ?? { width: 1440, height: 900 };
+  await page.waitForTimeout(4000);
+  await page.mouse.click(...geo(vp.width, vp.height).noSave.play);
   const deadline = Date.now() + 45000;
   while (matchTick === null && Date.now() < deadline) {
     matchTick = (await page.evaluate(readWebMatch))?.tick ?? null;

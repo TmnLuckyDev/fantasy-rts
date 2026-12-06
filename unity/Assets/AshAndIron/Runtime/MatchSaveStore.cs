@@ -11,6 +11,7 @@ namespace AshAndIron.Game
     {
         const string WebCurrentKey = "AshAndIron.FirstMatch.Save.Current";
         const string WebPreviousKey = "AshAndIron.FirstMatch.Save.Previous";
+        const string WebSavedAtKey = "AshAndIron.FirstMatch.Save.At"; // AI-092: UTC ticks of the last write, for the menu
 
         public static bool HasAny(string path)
         {
@@ -22,6 +23,16 @@ namespace AshAndIron.Game
 #endif
         }
 
+        // AI-092: UTC ticks of the last save, 0 when unknown.
+        public static long SavedAtTicks(string path)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { return long.TryParse(PlayerPrefs.GetString(WebSavedAtKey, ""), out var t) ? t : 0; } catch { return 0; }
+#else
+            try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0; } catch { return 0; }
+#endif
+        }
+
         public static void Save(string path, MatchState state)
         {
             if (!IsValid(state)) throw new InvalidDataException("Refusing to persist an invalid match state.");
@@ -29,6 +40,7 @@ namespace AshAndIron.Game
             var current = PlayerPrefs.GetString(WebCurrentKey, "");
             if (TryParse(current, out _)) PlayerPrefs.SetString(WebPreviousKey, current);
             PlayerPrefs.SetString(WebCurrentKey, JsonUtility.ToJson(state));
+            PlayerPrefs.SetString(WebSavedAtKey, DateTime.UtcNow.Ticks.ToString());
             PlayerPrefs.Save();
 #else
             var temp = path + ".tmp";

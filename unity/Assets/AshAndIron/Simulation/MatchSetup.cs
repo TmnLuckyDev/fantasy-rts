@@ -1,0 +1,16 @@
+using System;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-093A: the pre-match choice, from the player's point of view. Pure data, safe to store with JsonUtility
+    // (PlayerPrefs). The Simulation resolves it into seats: the player always holds seat 0 (west), the computer seat 1.
+    [Serializable]
+    public sealed class MatchSetup
+    {
+        public const string Human = "human", Orc = "orc", DefaultOpponent = "";
+        public const string Easy = "easy", Normal = "normal", Hard = "hard";
+        public string playerRace = Human;          // "human" | "orc"
+        public string opponentRace = DefaultOpponent; // "" = the opposite race; "human" | "orc"
+        public string difficulty = Normal;         // "easy" | "normal" | "hard"
+    }
+}

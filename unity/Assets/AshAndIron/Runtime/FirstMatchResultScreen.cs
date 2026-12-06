@@ -1,0 +1,60 @@
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public struct ResultRow { public string Label; public int Human, Orc; }
+
+    public struct ResultLayout
+    {
+        public Rect Title, Detail, Header, Note, PlayAgain, Menu;
+        public Rect[] Rows;
+        public float Bottom;
+    }
+
+    // AI-092: end-of-match screen. Rows come straight from FirstMatchStats.Read (AI-080); one column per side.
+    public static class FirstMatchResultScreen
+    {
+        public static ResultRow[] Rows(MatchState s)
+        {
+            var a = FirstMatchStats.Read(s, 0); var b = FirstMatchStats.Read(s, 1);
+            return new[]
+            {
+                new ResultRow { Label = "Gold gathered", Human = a.Gold, Orc = b.Gold },
+                new ResultRow { Label = "Wood gathered", Human = a.Wood, Orc = b.Wood },
+                new ResultRow { Label = "Stone gathered", Human = a.Stone, Orc = b.Stone },
+                new ResultRow { Label = "Units trained", Human = a.UnitsTrained, Orc = b.UnitsTrained },
+                new ResultRow { Label = "Kills", Human = a.EnemiesKilled, Orc = b.EnemiesKilled },
+                new ResultRow { Label = "Losses", Human = a.UnitsLost, Orc = b.UnitsLost },
+                new ResultRow { Label = "Buildings built", Human = a.BuildingsBuilt, Orc = b.BuildingsBuilt },
+                new ResultRow { Label = "Buildings razed", Human = a.BuildingsRazed, Orc = b.BuildingsRazed },
+            };
+        }
+
+        // Empty when counting started at tick 0; otherwise the stats cover only the part of the match after that tick.
+        public static string PartialNote(MatchState s)
+        {
+            int since = FirstMatchStats.Read(s, 0).SinceTick;
+            return since > 0 ? "Partial: counted from tick " + since + " (older save)." : "";
+        }
+
+        public static string Detail(string outcome) => outcome == "Victory" ? "The Orc Hall has fallen." : outcome == "Defeat" ? "Your Town Hall has fallen." : "Both headquarters fell.";
+
+        public static ResultLayout Compute(HudLayout h)
+        {
+            var l = new ResultLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
+            float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 460), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
+            l.Title = new Rect(x, y, w, fu * 2.6f); y = l.Title.yMax;
+            l.Detail = new Rect(x, y, w, fu * 1.8f); y = l.Detail.yMax + 8;
+            l.Header = new Rect(x, y, w, rowH); y = l.Header.yMax;
+            l.Rows = new Rect[8];
+            for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }
+            l.Note = new Rect(x, y + 4, w, fu * 2.6f); y = l.Note.yMax + 8;
+            float bw = (w - 8) / 2f;
+            l.PlayAgain = new Rect(x, y, bw, h.ControlH); l.Menu = new Rect(x + bw + 8, y, bw, h.ControlH);
+            l.Bottom = l.PlayAgain.yMax + 12;
+            return l;
+        }
+    }
+}

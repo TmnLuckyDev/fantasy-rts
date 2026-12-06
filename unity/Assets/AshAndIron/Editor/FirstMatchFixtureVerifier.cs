@@ -232,7 +232,18 @@ public static class FirstMatchFixtureVerifier
         VerifyCardMenuSheet();
         VerifyCardHudBoundaryConstant();
         VerifyRuntimeNeverWritesQueued();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1");
+        // AI-092: match setup and result screens.
+        VerifySetupDefaults();
+        VerifySetupPersistedChoice();
+        VerifySetupPlayStartsSameState();
+        VerifySetupResumeOnlyWithSave();
+        VerifySetupOrcToast();
+        VerifySetupNewConfirmKeepsSave();
+        VerifySetupDoubleTapOneStart();
+        VerifyResultStatsColumns();
+        VerifyResultPlayAgainSameSetup();
+        VerifySetupTargets48dp();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3565,6 +3576,172 @@ public static class FirstMatchFixtureVerifier
             }
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    // AI-092 ------------------------------------------------------------------------------------------------------
+    private sealed class FakeProbe : AshAndIron.Game.ISaveProbe
+    {
+        public AshAndIron.Game.SaveInfo Info; public int Preserved;
+        public AshAndIron.Game.SaveInfo Peek() => Info;
+        public bool Preserve() { Preserved++; return true; }
+    }
+
+    private static AshAndIron.Game.FirstMatchFlow MakeFlow(AshAndIron.Game.ISetupStore store, AshAndIron.Game.ISaveProbe probe, Action start = null, Action resume = null, Func<AshAndIron.Game.MatchState> state = null) =>
+        new AshAndIron.Game.FirstMatchFlow(store, probe, start ?? (() => { }), resume ?? (() => { }), state ?? (() => null));
+
+    private static AshAndIron.Game.FirstMatchFlow MakeFlow(AshAndIron.Game.ISetupStore store, bool save, Action start = null, Action resume = null, Func<AshAndIron.Game.MatchState> state = null) =>
+        MakeFlow(store, new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Valid = save, Tick = 4000, SavedAtTicks = 0 } }, start, resume, state);
+
+    private const string H = AshAndIron.Game.Rules.MatchSetup.Human, O = AshAndIron.Game.Rules.MatchSetup.Orc;
+
+    private static void VerifySetupDefaults()
+    {
+        var f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), false);
+        True(f.SetupVisible && f.Blocking, "setup shows first");
+        True(f.Choice.playerRace == H && f.Choice.opponentRace == "" && f.Choice.difficulty == AshAndIron.Game.Rules.MatchSetup.Normal, "defaults human, default opponent, normal");
+        Equal(O, AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice), "default opponent is the opposite race");
+        True(!f.SelectPlayer(O) && f.Choice.playerRace == H, "locked Orc card does not select");
+    }
+
+    private static void VerifySetupPersistedChoice()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore();
+        AshAndIron.Game.FirstMatchSetup.OrcPlayable = true;
+        try
+        {
+            var a = MakeFlow(store, false); True(a.SelectPlayer(O), "orc selectable once unlocked");
+            var b = MakeFlow(store, false);
+            True(b.Choice.playerRace == O && b.Choice.opponentRace == "" && AshAndIron.Game.FirstMatchSetup.Opponent(b.Choice) == H, "orc choice persists");
+            store.Set("AshAndIron.Setup.MatchSetup", "{\"playerRace\":\"elf\",\"difficulty\":\"x\"}");
+            True(MakeFlow(store, false).Choice.playerRace == H, "invalid stored value falls back");
+        }
+        finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = false; }
+        store.Set("AshAndIron.Setup.MatchSetup", "{\"playerRace\":\"orc\"}");
+        True(MakeFlow(store, false).Choice.playerRace == H, "stored orc loads as human while locked");
+    }
+
+    private static void VerifySetupPlayStartsSameState()
+    {
+        var expected = JsonUtility.ToJson(AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch());
+        var started = AshAndIron.Game.FirstMatchSetup.Start(new AshAndIron.Game.Rules.MatchSetup(), out var toast);
+        True(started != null && toast.Length == 0, "default setup starts");
+        Equal(expected, JsonUtility.ToJson(started), "adapter state equals NewMatch");
+        AshAndIron.Game.MatchState current = null; int launches = 0; bool launchingSeen = false;
+        AshAndIron.Game.FirstMatchFlow f = null;
+        f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), false, () => { launches++; launchingSeen = f.Launching; current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, out _); }, null, () => current);
+        True(f.Play(10f) && launches == 1 && launchingSeen && !f.SetupVisible, "PLAY starts once and hides setup");
+        Equal(expected, JsonUtility.ToJson(current), "PLAY state equals NewMatch");
+    }
+
+    private static void VerifySetupResumeOnlyWithSave()
+    {
+        var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740));
+        True(AshAndIron.Game.FirstMatchSetupScreen.Compute(h, false).Resume.height == 0, "no resume without save");
+        var withSave = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, true);
+        True(withSave.Resume.height >= 48 && withSave.Resume.y < withSave.Play.y, "resume is the primary action with a save");
+        True(AshAndIron.Game.FirstMatchSetupScreen.Compute(h, false).Play.height >= 56, "play is primary without a save");
+        var probe = new FakeProbe(); var f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), probe);
+        True(!f.HasSave && !f.Resume(1f), "no resume without save");
+        probe.Info = new AshAndIron.Game.SaveInfo { Valid = true, Tick = 4000, SavedAtTicks = new DateTime(2026, 12, 5, 10, 0, 0, DateTimeKind.Utc).Ticks }; f.Show(); True(f.HasSave, "flow sees save after Show");
+        var line = AshAndIron.Game.FirstMatchSetupScreen.InfoLine(probe.Info, "Human vs Orc");
+        True(line.Contains("Human vs Orc") && line.Contains("First Land") && line.Contains("3:20 played") && line.Contains("saved Dec 5"), "resume info line: " + line);
+        True(!AshAndIron.Game.FirstMatchSetupScreen.InfoLine(new AshAndIron.Game.SaveInfo { Tick = 20 }, "Human vs Orc").Contains("saved"), "no save time when unknown");
+        probe.Info = new AshAndIron.Game.SaveInfo { Valid = true, Terminal = true }; f.Show(); True(!f.HasSave, "a finished match is not resumable");
+    }
+
+    private static void VerifySetupOrcToast()
+    {
+        var orc = new AshAndIron.Game.Rules.MatchSetup { playerRace = O };
+        True(AshAndIron.Game.FirstMatchSetup.Start(orc, out var toast) == null, "orc does not start");
+        Equal("Playing as Orc arrives with AI-093", toast, "orc toast text");
+        int launches = 0; var f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), false, () => launches++);
+        True(!f.SelectPlayer(O) && f.ToastText == toast, "orc card tap toasts");
+        f.Choice.playerRace = O;
+        True(!f.Play(1f) && launches == 0 && f.SetupVisible, "orc play refused");
+        Equal("Playing as Orc arrives with AI-093", f.ToastText, "flow toast text");
+    }
+
+    private static void VerifySetupNewConfirmKeepsSave()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ai092-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "first-match.json"); var saved = AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch(); saved.tick = 120;
+            AshAndIron.Game.MatchSaveStore.Save(path, saved);
+            int launches = 0; AshAndIron.Game.MatchState cur = null; var f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), new AshAndIron.Game.FileSaveProbe(path), () => { launches++; cur = new AshAndIron.Game.MatchState(); }, null, () => cur);
+            True(f.HasSave && f.Info.Tick == 120 && f.Info.SavedAtTicks > 0, "real probe sees the unfinished save");
+            True(f.Play(1f) && f.ConfirmVisible && launches == 0, "PLAY over a save asks first");
+            True(f.Back(2f) && !f.ConfirmVisible && f.SetupVisible && launches == 0, "Esc closes the dialog first and keeps the menu");
+            True(f.Play(3f) && f.ConfirmVisible, "ask again");
+            f.CancelConfirm();
+            True(!f.ConfirmVisible && launches == 0 && AshAndIron.Game.MatchSaveStore.TryLoad(path, out var kept, out _) && kept.tick == 120, "cancel keeps the save untouched");
+            True(f.Play(4f) && f.Confirm(5f) && launches == 1 && !f.SetupVisible, "confirm replaces");
+        }
+        finally { Directory.Delete(dir, true); }
+        int started = 0; AshAndIron.Game.MatchState cur2 = null; var corrupt = new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Corrupt = true } };
+        var g = MakeFlow(new AshAndIron.Game.MemorySetupStore(), corrupt, () => { started++; cur2 = new AshAndIron.Game.MatchState(); }, null, () => cur2);
+        True(g.Play(1f) && started == 1 && corrupt.Preserved == 1, "corrupt save is archived, not asked about");
+    }
+
+    private static void VerifySetupDoubleTapOneStart()
+    {
+        AshAndIron.Game.MatchState current = null; int launches = 0, resumes = 0;
+        var f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), false, () => { launches++; current = AshAndIron.Game.FirstMatchSetup.Start(new AshAndIron.Game.Rules.MatchSetup(), out _); }, null, () => current);
+        True(f.Play(1f) && !f.Play(1.1f) && launches == 1, "double tap PLAY gives one start");
+        var probe = new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Valid = true } };
+        var g = MakeFlow(new AshAndIron.Game.MemorySetupStore(), probe, () => { launches++; current = new AshAndIron.Game.MatchState(); }, () => { resumes++; current = AshAndIron.Game.FirstMatchSetup.Start(new AshAndIron.Game.Rules.MatchSetup(), out _); }, () => current);
+        g.Show(); True(g.Resume(10f) && !g.Resume(10.1f) && resumes == 1, "double tap RESUME gives one resume");
+        int before = launches; g.Show(); True(g.Play(20f) && g.ConfirmVisible, "PLAY asks"); True(!g.Confirm(20.1f), "tap right after the dialog opens is ignored");
+        True(g.Confirm(21f) && !g.Confirm(21.1f) && launches == before + 1, "double tap confirm gives one start");
+    }
+
+    private static void VerifyResultStatsColumns()
+    {
+        var s = AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch();
+        s.stats = new AshAndIron.Game.Rules.MatchStats { version = AshAndIron.Game.Rules.FirstMatchStats.Version, sinceTick = 0, gathered = new[] { 11, 12, 13, 21, 22, 23 }, unitsTrained = new[] { 3, 4 }, troopsTrained = new[] { 2, 2 }, buildingsBuilt = new[] { 5, 6 }, buildingsRazed = new[] { 7, 8 }, enemiesKilled = new[] { 9, 10 }, unitsLost = new[] { 14, 15 }, buildingsLost = new[] { 1, 1 } };
+        var rows = AshAndIron.Game.FirstMatchResultScreen.Rows(s);
+        True(rows.Length == 8, "eight stat rows");
+        var expect = new[] { (11, 21), (12, 22), (13, 23), (3, 4), (9, 10), (14, 15), (5, 6), (7, 8) };
+        for (int i = 0; i < 8; i++) True(rows[i].Human == expect[i].Item1 && rows[i].Orc == expect[i].Item2, "stat row " + rows[i].Label);
+        Equal("", AshAndIron.Game.FirstMatchResultScreen.PartialNote(s), "full stats no partial note");
+        s.stats.sinceTick = 120;
+        True(AshAndIron.Game.FirstMatchResultScreen.PartialNote(s).Contains("120"), "partial note when sinceTick > 0");
+    }
+
+    private static void VerifyResultPlayAgainSameSetup()
+    {
+        AshAndIron.Game.MatchState current = AshAndIron.Game.Rules.FirstMatchSimulation.NewMatch(); current.outcome = "Victory"; int launches = 0;
+        AshAndIron.Game.FirstMatchFlow f = null;
+        f = MakeFlow(new AshAndIron.Game.MemorySetupStore(), new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Valid = true, Terminal = true } }, () => { launches++; current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, out _); }, null, () => current);
+        f.SetupVisible = false; var choice = JsonUtility.ToJson(f.Choice);
+        True(f.ResultVisible && f.Blocking, "result visible at outcome and blocks the battlefield");
+        True(f.Back(1f) && f.SetupVisible && !f.ResultVisible, "Esc on the result goes to the menu, not the battlefield");
+        f.SetupVisible = false;
+        True(f.Play(2f) && launches == 1 && JsonUtility.ToJson(f.Choice) == choice && current.outcome.Length == 0 && !f.ResultVisible, "PLAY AGAIN restarts with the same setup and no prompt");
+        current.outcome = "Defeat";
+        True(f.BackToMenu(5f) && f.SetupVisible && f.Blocking, "BACK TO MENU returns to the menu");
+    }
+
+    private static void VerifySetupTargets48dp()
+    {
+        foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 640f, 24f, 20f), (390f, 844f, 47f, 34f) })
+        {
+            var safe = new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3);
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe); var tag = c.Item1 + "x" + c.Item2 + " ";
+            True(AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale) * h.Scale >= 13.99f, tag + "font >= 14 px");
+            var s = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, true, true);
+            var targets = new List<Rect>(); targets.AddRange(s.Cards); targets.Add(s.Computer); targets.AddRange(s.Difficulty); targets.Add(s.Play); targets.Add(s.Resume); targets.Add(s.Back);
+            var r = AshAndIron.Game.FirstMatchResultScreen.Compute(h); targets.Add(r.PlayAgain); targets.Add(r.Menu);
+            var d = AshAndIron.Game.FirstMatchSetupScreen.ComputeConfirm(h); targets.Add(d.Keep); targets.Add(d.Replace);
+            foreach (var t in targets)
+            {
+                True(t.height * h.Scale >= 47.99f && t.width * h.Scale >= 47.99f, tag + "target >= 48 dp");
+                True(t.x >= h.InsetL - .01f && t.xMax <= h.Width - h.InsetR + .01f, tag + "target inside safe width");
+                True(t.y >= h.InsetT - .01f && t.yMax <= h.Height - h.InsetB + .01f, tag + "target inside safe height");
+            }
+            True(s.Bottom <= h.Height - h.InsetB && r.Bottom <= h.Height - h.InsetB && d.Bottom <= h.Height - h.InsetB, tag + "screens fit without clipping");
+            True(AshAndIron.Game.FirstMatchSetupScreen.Compute(h, false).Bottom <= h.Height - h.InsetB, tag + "menu without save fits");
+        }
     }
 
     private static FirstMatchEconomy GatheredMatch()
