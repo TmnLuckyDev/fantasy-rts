@@ -2,7 +2,7 @@
 
 This file is the single entry point for resuming the Unity rewrite, whether the next session is Claude or Codex. Read it before doing anything else. The coordinator updates it at every handoff. A date older than today means the state may have moved on, so check `git log` and [the checkpoint](checkpoint.md).
 
-**Updated:** 2026-12-06, by Claude (coordinator)
+**Updated:** 2026-12-06 (night stop), by Claude (coordinator). Every agent is stopped and checkpointed.
 **Branch:** `ai-004-first-unity-match`. Push after every landed change.
 **Unity:** 6000.6.5f1, project in `unity/`.
 
@@ -54,14 +54,16 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 |---|---|---|
 | Codex branch `playtest/desktop-controls-20261205` | 7 commits, the newest 1165029: desktop RTS controls, melee swings, and earlier versions of AI-089, AI-090 and AI-092 | **AI-127** integrates it. Take AI-092 from `0769473`, not from 98f1a36. Codex's `ai-100-desktop-mouse-controls.md` needs a new number, because AI-100 is the stutter card. |
 
-### In progress
+### In progress (all paused at the 2026-12-06 night stop; each has a checkpoint in its report)
 
-| Card | What | Owner |
+| Card | Where it stopped | Exact next action |
 |---|---|---|
-| AI-092 | Setup and result screens: rebasing `0769473` onto 7eac019. This card holds the Runtime writer lock. | Claude coder |
-| AI-087 replay | Playtest of the 13-step script on port 4192 | Claude playtester |
-| AI-100 | Stutter measurement | Claude playtester |
-| AI-128 | Playtest of the live reference game on Render | Claude playtester |
+| AI-092 (holds the Runtime writer lock) | Rebased onto 7eac019 as `15dbced` in `.tmp/ai092b-unity-20261206`, with the conflicts resolved. **Not validated**: the fixture run was killed at the stop. The earlier commit `0769473` was fully validated. | In `.tmp/ai092b-unity-20261206/unity`, whose `Library` is already copied: (1) run `RunOpeningEconomy` and expect 248 keys and unchanged milestones; (2) run `BuildWeb` and serve on 4191; (3) run `check-web` for mobile and desktop; (4) run `ai092-menu-playtest` at 420x740 and 412x915 with `--result`; (5) cherry-pick `15dbced`. |
+| AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
+| AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
+| AI-075 touch replay | The mouse pass is complete and passes. Touch tap-tap, pan and pinch are not verified. | Run `SHORT=1 node .tmp/ai075-play.mjs touch 412 915` against 4189. |
+
+**AI-100 stutter: measurement done** (`02836ad`). It is **not reproduced** on a quiet desktop with hardware graphics: no frames over 33 ms, and no snapping to the 20 Hz tick. Hitches appear only when the host CPU is at 90% or more. A cause on a phone has not been checked. A new card, **AI-100a**, should print `AI025 F` frame lines and a per-frame position line for the selected unit on the Web console, then repeat the test on a Pixel 3. AI-111 (the stutter fix) is on hold until a device capture exists.
 
 ### Order for the files under the Runtime writer lock
 
@@ -82,7 +84,8 @@ Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `Fi
 ### Ready when their blocker clears
 
 - **AI-129**, after AI-127: art fixes. It moves HP bars off faces, makes building fire readable, enlarges the selection ring in crowds, and polishes the AI-095 art.
-- **AI-111**, after AI-100: the stutter fix.
+- **AI-100a**: Web telemetry for frame times and unit positions. Sonnet can do it, but it touches Runtime and so must wait for the writer lock.
+- **AI-111**: the stutter fix, on hold until AI-100a and a device capture.
 - **AI-103**: an end-to-end journey test.
 - **AI-094**: difficulty.
 - **AI-096**: race parity runs.
@@ -117,8 +120,8 @@ Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `Fi
 
 ## 4. Next actions
 
-1. When AI-092 lands, push it.
-2. Dispatch AI-127 on Opus to integrate the Codex branch. Use the clash list in the AI-087 report.
-3. Act on the findings of the AI-087 playtest replay.
-4. When AI-128 reports, re-rank the backlog from its top-10 gap list and fix the parity-matrix rows it disagrees with.
+1. Resume AI-092 with its exact next action above: validate `15dbced`, then cherry-pick it and push.
+2. Then dispatch AI-127 on Opus to integrate the Codex branch, using the clash list in the AI-087 report.
+3. In parallel: finish the AI-087 replay and AI-128 (mobile, Practice, Resume, heroes, AI attack timing).
+4. Re-rank the backlog from the AI-128 top-10 gaps. Its first L1 items should come before the deeper simulation cards. Fix the parity-matrix rows that AI-128 disagrees with.
 5. Build a fresh localhost for the user from HEAD. The last one was port 4195, built from 2433c4b.

@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: night stop, all agents checkpointed
+
+- The user stopped for the night, and every agent finished its safe step and wrote a checkpoint.
+- [handoff.md](handoff.md) section 2 holds the exact next action for each card: AI-092, the AI-087 replay, AI-128 and the AI-075 touch run.
+- AI-100 is done: the stutter does not reproduce on desktop with hardware graphics. AI-100a was created.
+- No Unity process is running.
+- Servers that may have died: 4188, 4189 and 4192. Port 4191 was stopped.
+- Resume with [prompts/resume-claude.md](prompts/resume-claude.md).
+
 ### 2026-12-06: AI-087 landed; AI-092 now holds the Runtime writer lock
 
 - AI-087 is on the branch as 4b63046, a5a4e35, 3c8cd9d and 7eac019. It includes AI-093 step 0: `MatchState` moved to `Simulation/FirstMatchState.cs`, and the save bytes are unchanged.

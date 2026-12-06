@@ -1,0 +1,160 @@
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI023_SELECT unit=2 kind=Peasant
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=GOLD state=worker tick=136
+AI023_ORDER seq=1 order=Gather unit=2 x=0 y=1 target=0 tick=136
+AI023_SELECT unit=3 kind=Peasant
+AI087_TAP id=STONE state=worker tick=232
+AI023_ORDER seq=2 order=Gather unit=3 x=2 y=1 target=0 tick=232
+AI023_SELECT unit=4 kind=Peasant
+AI087_TAP id=WOOD state=worker tick=304
+AI023_ORDER seq=3 order=Gather unit=4 x=1 y=1 target=0 tick=304
+AI023_SELECT unit=5 kind=Footman
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_TAP id=ATTACK state=combat tick=364
+AI087_ARM armed=attack tick=364
+AI087_CARD state=combat tab=n armed=attack slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_ARMED_TAP armed=attack x=9 y=12 order=- miss=1 tick=412
+AI023_REJECT seq=1 reason=Tap an enemy to attack. ATTACK stays armed.
+AI087_TAP id=ATTACK state=combat tick=480
+AI087_ARM armed=none was=attack
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_TAP id=ATTACK_MOVE state=combat tick=496
+AI087_ARM armed=advance tick=496
+AI087_CARD state=combat tab=n armed=advance slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_ARMED_TAP armed=advance x=9 y=12 order=Advance miss=0 tick=504
+AI087_ORDER order=Advance units=1 accepted=1 x=9 y=12 target=0 reason=ok tick=504
+AI023_ORDER seq=4 order=Advance unit=5 x=9 y=12 target=0 tick=504
+AI087_ARM armed=none was=advance
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_TAP id=MOVE state=combat tick=584
+AI087_ARM armed=move tick=584
+AI087_CARD state=combat tab=n armed=move slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_ARMED_TAP armed=move x=9 y=14 order=Move miss=0 tick=620
+AI087_ORDER order=Move units=1 accepted=1 x=9 y=14 target=0 reason=ok tick=620
+AI023_ORDER seq=5 order=Move unit=5 x=9 y=14 target=0 tick=620
+AI087_ARM armed=none was=move
+AI087_CARD state=combat tab=n armed=none slots=RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI087_TAP id=SELECT state=combat tick=672
+AI070_SELECT mode=toggle on=1
+AI070_SELECT mode=box units=5 append=0 tick=804
+AI087_CARD state=mixed tab=workers armed=none slots=MOVE,STOP,ARMY>,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=SELECT state=mixed tick=828
+AI070_SELECT mode=toggle on=0
+AI087_TAP id=WOOD state=mixed tick=876
+AI077_GROUP_GATHER reason=ok units=3 resource=1 tick=876
+AI087_TAP id=ARMY> state=mixed tick=892
+AI087_TAB tab=army
+AI087_CARD state=mixed tab=army armed=none slots=RETREAT,-,WORKERS>,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=984
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI087_TAP id=WORKERS state=empty tick=1004
+AI070_SELECT mode=workers units=3 tick=1004
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=BUILD state=worker tick=1024
+AI087_CARD state=build tab=n armed=none slots=-,-,-,BACK,BARRACKS,FARM,RANGE,- bottom_px=479 screen=1082x2402
+AI087_TAP id=BACK state=build tick=1088
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1152
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI087_TAP id=WORKERS state=empty tick=1172
+AI070_SELECT mode=workers units=3 tick=1172
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=BUILD state=worker tick=1192
+AI087_CARD state=build tab=n armed=none slots=-,-,-,BACK,BARRACKS,FARM,RANGE,- bottom_px=479 screen=1082x2402
+AI087_TAP id=FARM state=build tick=1212
+AI075_PLACE_BEGIN kind=Farm x=5 y=15 tick=1212
+AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,CONFIRM,-,CANCEL,- bottom_px=479 screen=1082x2402
+AI087_TAP id=CONFIRM state=placing tick=1264
+AI075_PLACE kind=Farm x=5 y=15 reason=ok worker=4 tick=1264
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1348
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI087_TAP id=WORKERS state=empty tick=1368
+AI070_SELECT mode=workers units=3 tick=1368
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=MOVE state=worker tick=1396
+AI087_ARM armed=move tick=1396
+AI087_CARD state=worker tab=n armed=move slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_ARMED_TAP armed=move x=3 y=11 order=Move miss=0 tick=1404
+AI087_ORDER order=Move units=3 accepted=3 x=3 y=11 target=0 reason=ok tick=1404
+AI023_ORDER seq=8 order=Move unit=2 x=3 y=11 target=0 tick=1404
+AI087_ARM armed=none was=move
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1424
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI075_SELECT site=15 kind=Farm order=Ready
+AI087_CARD state=building tab=n armed=none slots=-,-,-,-,-,-,-,- bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1504
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI075_SELECT site=15 kind=Farm order=Ready
+AI087_CARD state=building tab=n armed=none slots=-,-,-,-,-,-,-,- bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1560
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI075_SELECT site=15 kind=Farm order=Ready
+AI087_CARD state=building tab=n armed=none slots=-,-,-,-,-,-,-,- bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1616
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI087_TAP id=WORKERS state=empty tick=1636
+AI070_SELECT mode=workers units=3 tick=1636
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=BUILD state=worker tick=1656
+AI087_CARD state=build tab=n armed=none slots=-,-,-,BACK,BARRACKS,FARM,RANGE,- bottom_px=479 screen=1082x2402
+AI087_TAP id=FARM state=build tick=1676
+AI075_PLACE_BEGIN kind=Farm x=5 y=15 tick=1676
+AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,CONFIRM,-,CANCEL,- bottom_px=479 screen=1082x2402
+AI087_TAP id=CONFIRM state=placing tick=1696
+AI075_PLACE kind=Farm x=5 y=15 reason=too_close worker=2 tick=1696
+AI023_REJECT seq=2 reason=Too close to another building.
+AI075_PLACE_MOVE x=3 y=16
+AI087_TAP id=CONFIRM state=placing tick=1728
+AI075_PLACE kind=Farm x=3 y=16 reason=ok worker=2 tick=1728
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI029_GROUP_ORDER reason=ok units=3 at=7,17 order=Move tick=1740
+AI070_SELECT mode=deselect tick=1804
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI087_TAP id=WORKERS state=empty tick=1824
+AI070_SELECT mode=workers units=3 tick=1824
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_TAP id=MOVE state=worker tick=1844
+AI087_ARM armed=move tick=1844
+AI087_CARD state=worker tab=n armed=move slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI087_ARMED_TAP armed=move x=3 y=11 order=Move miss=0 tick=1852
+AI087_ORDER order=Move units=3 accepted=3 x=3 y=11 target=0 reason=ok tick=1852
+AI023_ORDER seq=11 order=Move unit=2 x=3 y=11 target=0 tick=1852
+AI087_ARM armed=none was=move
+AI087_CARD state=worker tab=n armed=none slots=MOVE,STOP,-,SELECT,GOLD,WOOD,STONE,BUILD bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1876
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI075_SELECT site=16 kind=Farm order=Building
+AI087_CARD state=foundation tab=n armed=none slots=-,-,-,-,RESUME,-,CANCEL,- bottom_px=479 screen=1082x2402
+AI087_TAP id=RESUME state=foundation tick=1916
+AI077_RESUME reason=ok site=16 tick=1916
+AI087_CARD state=foundation tab=n armed=none slots=-,-,-,-,BUILDING,-,CANCEL,- bottom_px=479 screen=1082x2402
+AI070_SELECT mode=deselect tick=1968
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI023_SELECT unit=1 kind=Town Hall
+AI087_CARD state=hall tab=n armed=none slots=-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,- bottom_px=479 screen=1082x2402
+AI087_TAP id=TRAIN_PEASANT state=hall tick=2104
+AI087_TRAIN kind=Peasant producer=1 reason=ok tick=2104
+AI087_TAP id=TRAIN_SCOUT state=hall tick=2116
+AI087_TRAIN kind=Scout producer=1 reason=ok tick=2116
+AI087_TAP id=CANCEL state=hall tick=2196
+AI087_CANCEL producer=1 reason=ok refund=85 tick=2196
+AI087_TAP id=TRAIN_SCOUT state=hall tick=2252
+AI087_TRAIN kind=Scout producer=1 reason=ok tick=2252
+AI070_SELECT mode=deselect tick=2456
+AI087_CARD state=empty tab=n armed=none slots=-,-,-,SELECT,SELECT_ARMY,WORKERS,-,- bottom_px=479 screen=1082x2402
+AI023_SELECT unit=20 kind=Scout
+AI087_CARD state=scout tab=n armed=none slots=-,-,-,SELECT,EXPLORE,MOVE,STOP,- bottom_px=479 screen=1082x2402
+AI087_TAP id=EXPLORE state=scout tick=2520
+AI087_ORDER order=Explore units=1 accepted=1 x=0 y=0 target=0 reason=ok tick=2520
+AI023_ORDER seq=16 order=Explore unit=20 x=0 y=0 target=0 tick=2520
+AI087_MENU open=1
+AI087_MENU item=NEW tick=2656
+AI087_MENU open=0
+AI087_MENU open=1
+AI087_MENU item=PAUSE tick=2764
+AI087_CARD state=paused tab=n armed=none slots=-,-,-,-,RESUME,-,-,- bottom_px=479 screen=1082x2402
+AI087_TAP id=RESUME state=paused tick=2764
+AI087_CARD state=scout tab=n armed=none slots=-,-,-,SELECT,EXPLORE,MOVE,STOP,- bottom_px=479 screen=1082x2402
