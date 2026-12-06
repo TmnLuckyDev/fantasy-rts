@@ -21,6 +21,30 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06 (day 2): agents resumed, AI-128 gaps mapped
+
+- Resumed:
+  - AI-092: validate `15dbced`, then pick.
+  - The AI-087 replay.
+  - AI-128: mobile, Practice, Resume, heroes, AI timing.
+- The AI-075 touch addendum landed overnight (93c20a9).
+- Mapping of AI-128's top 10 gaps to cards:
+
+  | Gap | Cards |
+  |---|---|
+  | 1 Menu and difficulty | AI-092, AI-093 step 2, AI-094, AI-130 |
+  | 2 Result screen | AI-092 |
+  | 3 Save cleared after finish | AI-102a |
+  | 4 Contextual HUD, Gather and Build menus | AI-087 (landed), AI-113 |
+  | 5 Production sheet | AI-125 |
+  | 6 Tactical map, Idle, troop bar, keys | AI-109, AI-126, AI-110 and AI-127 |
+  | 7 Attack-move, Explore, Stop, formations | landed except formations; formations still need a card |
+  | 8 Tiers, research, heroes | AI-130 (new spec) |
+  | 9 Army Groups and five races | AI-093 steps 2–4 and a later Army Groups card |
+  | 10 Maps and Control Points | L4 |
+
+- AI-130 was dispatched as an Opus expert spec. It is parallel work and takes no file lock.
+
 ### 2026-12-06: night stop, all agents checkpointed
 
 - The user stopped for the night, and every agent finished its safe step and wrote a checkpoint.

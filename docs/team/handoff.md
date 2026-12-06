@@ -2,7 +2,7 @@
 
 This file is the single entry point for resuming the Unity rewrite, whether the next session is Claude or Codex. Read it before doing anything else. The coordinator updates it at every handoff. A date older than today means the state may have moved on, so check `git log` and [the checkpoint](checkpoint.md).
 
-**Updated:** 2026-12-06 (night stop), by Claude (coordinator). Every agent is stopped and checkpointed.
+**Updated:** 2026-12-06 (day 2), by Claude (coordinator). The agents resumed from the night-stop checkpoints below.
 **Branch:** `ai-004-first-unity-match`. Push after every landed change.
 **Unity:** 6000.6.5f1, project in `unity/`.
 
@@ -82,6 +82,8 @@ Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `Fi
 6. **AI-104**, then **AI-105**: match settings.
 
 ### Ready when their blocker clears
+
+- **AI-130** (in progress, spec only): tiers, research, hero gating and real difficulty behaviour, taken from `src/`. It will propose AI-130a and later cards.
 
 - **AI-129**, after AI-127: art fixes. It moves HP bars off faces, makes building fire readable, enlarges the selection ring in crowds, and polishes the AI-095 art.
 - **AI-100a**: Web telemetry for frame times and unit positions. Sonnet can do it, but it touches Runtime and so must wait for the writer lock.
