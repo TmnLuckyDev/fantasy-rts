@@ -719,3 +719,198 @@ AI-134 should report these numbers from the Phaser headless run on fixed-start C
   - The coordinator updates the backlog: the chain order, AI-091 un-deferred, the AI-105 additions, AI-144 and AI-145 added, and AI-130h folded into AI-117b.
 - **Recommended effort for next assignment:** AI-127a, Opus / medium.
 - **Exact next action:** when AI-094 merges, the coordinator dispatches AI-127a (Game Coder, Opus, medium) on the Simulation chain. It works in a new staging worktree from HEAD, with the AI-127a scope from D-133-08. In the same round, the coordinator puts open question 1 to the user in Danish.
+
+---
+
+## AI-133 re-ruling (D-133-12 cancel case)
+
+Owner: Game Architect (Opus). Date 2026-12-06. Branch `ai-004-first-unity-match` at `f6756fc`. Input: [AI-134](ai-134-pacing-probe.md) F-134-01..03. Decisions only: no code, backlog or checkpoint edits.
+
+### Recommendation
+
+1. **The cancel case fired because my target was wrong, not because Unity or the skirmish design is wrong.**
+   - The 240-600 s band assumed that an escalating computer lengthens a match against a passive player. Phaser shows the opposite: a passive player loses at 188.3 s (Normal), while Unity first-land loses at 187.1 s.
+   - From now on, every match-length and pressure gate is **relative to a Phaser headless run on the same settings**. No absolute band is used (D-133-13).
+2. **The "no mid-game" verdict holds, but its measure changes.** Match length against a passive player is equal in both runtimes, so it measures nothing. The gap is **escalation and spending against an active player**:
+   - At 180 s, Phaser's computer fields 11 units and holds 240 gold.
+   - Unity's computer fields 3 Grunts and holds 1650 gold.
+   - AI-135's target is escalation parity on an active defense line (D-133-14).
+3. **F-134-03 gets a measurement card, AI-134a, which must land before AI-135 starts.** It is not folded into AI-143 or AI-140 (D-133-15).
+4. **The AI-140 reorder does not fire.** Income at the same walk distance is +3% to +5%, below the 10% line, and the gap is not attributed to walk pace (D-133-16).
+5. **Everything else in D-133-01..11 stands.** That covers AI-091, AI-117b, AI-143, the chain order, byte identity and the PLAY recommendation. Only the D-133-11 gate lists and the AI-145 run list change (D-133-17).
+
+### Evidence
+
+- **Read:** [AI-134](ai-134-pacing-probe.md) sections 0-4.
+  - Phaser was run headless with the real `Match` and `ComputerOpponent` classes, on `ashford-original` with fixed starts, strategy balanced and **progression on**, n = 3 deterministic.
+  - Unity was the Web build `d8fda9f3…`, first-land Normal, n = 3.
+- **Phaser source checked:**
+  - `src/shared/economy.ts:22`: the Barracks costs 90 wood / 45 stone and takes 140 ticks.
+  - `unity/Assets/AshAndIron/Simulation/FirstMatchEconomy.cs:62`: `BarracksBuildTicks = 140`.
+  - So the F-134-03 gap is not the build time constant. Phaser readied at 211 after placing at 68 (143 ticks). Unity readied at 660-740 after placing at 465-500 (195-240 ticks). Both the placement tick and the time from placement to ready differ.
+  - `computer.ts:350`: the wave size is `min(wave, reserve − guard)`, so Phaser's wave sizes can fall. The "sizes never decrease" gate in D-133-11 was therefore not a Phaser property.
+- **Settings mismatch to close.** AI-134's Phaser runs used progression **on**, the live default, while skirmish v1 is progression **off** (D-133-03). With progression on, Phaser's computer builds a Blacksmith and saves for tiers (`computer.ts:137-140, 249`). The final references must come from progression-off runs.
+- **Not run:** no Unity or Phaser run by me, no fixtures.
+
+### D-133-13. Target band and the `AI135_SKIRMISH_PASSIVE` gates (supersedes the D-133-11 band)
+
+**Reference.** R(d) is the Phaser headless result on exactly the skirmish v1 settings:
+- `ashford-original`, fixed starts, strategy balanced, **`progression: false`**;
+- a passive human with 3 Peasants on the nearest gold and the army idle;
+- n = 3, run by AI-134a.
+
+Until AI-134a reports, the AI-134 progression-on numbers are the **provisional** R. If AI-134a's progression-off numbers differ, they replace the provisional values, and the bands below are recomputed from them with the same formula, without a new decision.
+
+| Difficulty | Provisional R end tick | Gate: Unity `end_tick` in [0.85 R, 1.15 R] | Provisional wave 1 (Phaser) | Provisional computer army at 180 s |
+| --- | --- | --- | --- | --- |
+| Easy | 3891 (194.6 s) | [3307, 4475] | 106 s, size 5 | 11 |
+| Normal | 3765 (188.3 s) | [3200, 4330] | tick 1501, size 7 | 11 |
+| Hard | 3220 (161.0 s) | [2737, 3703] | 58 s, size 6 | 18 at 161 s |
+
+**Gates for `AI135_SKIRMISH_PASSIVE`** (one line per difficulty, seed fixed, strategy balanced). They are declared before any run:
+1. **End tick.** `end_tick` lies in [0.85 R, 1.15 R] for its difficulty, and Hard's `end_tick` is lower than Normal's.
+   - The earlier "Easy later than Normal" ordering is dropped. In the reference the margin is only 126 ticks (3%), so it would test noise.
+2. **First wave.**
+   - `wave1` departs no earlier than Phaser's measured departure tick, and no later than one think cycle after it (20 ticks on Normal and Hard, 40 on Easy).
+   - Its size is Phaser's size ± 1.
+3. **Wave count.** The number of waves that depart before `end_tick` equals Phaser's ± 1.
+   - This replaces "sizes never decrease", which Phaser itself does not guarantee (`computer.ts:350`).
+4. **Spending.**
+   - At tick `min(3600, end_tick − 20)`, the computer's gold is ≤ 600 and its army is at least 80% of Phaser's army at the same tick.
+   - `computer_skirmish_spends` (from D-133-11) is kept: after the first Barracks is Ready, the computer's gold never stays above 600 for more than 600 ticks in a row.
+   - Wood and stone are **not** gated. Phaser's computer also floats about 1800 wood and 1000 stone.
+5. **Failure.** If any gate fails, return it to the Architect with both traces. Do not retune unit stats or gather rates.
+
+**Rationale.**
+- Skirmish v1 uses Phaser's map, start, plan values and costs. So the right target is "what Phaser does on the same settings", not a number I choose.
+- ±15% covers the known modelled differences: the single pace (D-133-02c), cell positions, no marksman (D-133-06a) and the D-130-02 target.
+- If the gap is any larger, a real behaviour difference is hiding inside it.
+
+**Reopen when:**
+- AI-134a cannot run Phaser with `progression: false` without changing `src/`. Then the progression-on numbers become final, and that is recorded.
+- Or the D-133-02c pace difference alone pushes the result out of ±15%. Then AI-140 moves ahead of AI-135.
+
+### D-133-14. The "no mid-game" verdict: re-scoped to escalation against an active player
+
+**Ruling.**
+- AI-132's statement "the match ends at 80-190 s" is true for a passive player in **both** runtimes, so it is not a Unity gap.
+- The part of the verdict that holds, and is confirmed by F-134-02, is this:
+  - Phaser's computer spends and grows: 11 units at 180 s, waves of 7 every 28 s or more.
+  - Unity's computer banks 1650/2205/1025 and raids with 2 Grunts.
+- A mid-game only exists against a player who defends. Against that player, Phaser keeps raising the pressure and Unity stops after the 2v2. In AI-134's pre-moved S3, a second raid of 2 came at about 102 s and then nothing grew.
+- **The target is escalation parity, not a longer match.**
+
+**New measure: the active defense line (ADL).** It is scripted in both runtimes with normal commands only:
+- 3 Peasants stay on the nearest gold, 1 on wood and 1 on stone. The Hall trains 2 more Peasants first.
+- Build one Farm whenever free population is 1 or less, and one Barracks.
+- Train Footmen continuously from the Barracks.
+- Keep every soldier within 4 cells of the Hall, with Move and then Defend. Never attack.
+- AI-134a writes and runs the Phaser version. AI-135 adds the Unity version as the fixture line `AI135_SKIRMISH_ACTIVE diff=N waves_by_12000= wave_sizes= computer_army_6000= computer_army_12000= end_tick= outcome=`.
+
+**ADL gates (Normal; Easy and Hard descriptive):**
+1. **Outcome.**
+   - If Phaser survives to tick 12000 (600 s), Unity must also survive.
+   - If Phaser is defeated, Unity's end tick must lie within ±15% of Phaser's.
+2. **Waves.** Waves departed by tick 12000 equal Phaser's ± 1.
+3. **Computer army.** At ticks 6000 and 12000, the computer's army is at least 80% of Phaser's.
+
+**Rationale.**
+- This measures exactly the gap the feel verdict describes: an opponent that keeps raising pressure while the player builds.
+- It uses a line both runtimes can play, so the comparison is like for like.
+
+**Reopen when** AI-021 (AI-145) passes the ADL numbers but still finds the match flat. The missing piece is then player sinks (tiers, heroes, Knight), not the computer. That would move the AI-130 chain or AI-039 ahead of AI-136 and AI-140.
+
+### D-133-15. F-134-03: a new measurement card, AI-134a, before AI-135
+
+**AI-134a. Opening-order trace, progression-off references and the ADL reference** (playtest and instrumentation).
+- **Owner:** Game Playtester (Sonnet / medium).
+- **Code:** no gameplay or test code change. A throwaway editor driver in a `.tmp` staging worktree is allowed.
+- **Runs off-lock.** It must report **before AI-135 starts**. Three chain cards (AI-091, AI-117b, AI-143) are ahead of AI-135, so this costs no chain time.
+- **Scope:**
+  1. **F-134-03 trace.**
+     - Replay the AI-134 row 3 policy (3 workers, Barracks + 5 Footmen, from a 45/55/20 start with 2 blades) in the Unity editor, so there is no UI latency, and in Phaser headless.
+     - Log every tick for the builder: order accepted, walk start, arrival, payment, foundation placed, and construction progress per tick. Log the bank every tick.
+     - Name the first step where the two traces diverge, and how many ticks that step adds.
+  2. **Progression-off references.**
+     - Phaser rows 5-6, with the army and bank at 180 s, per difficulty, with `progression: false` passed explicitly to `Match.configured`. Note: `Match.start` only defaults it when it is `undefined`.
+     - These finalise R in D-133-13.
+  3. **ADL reference.** The D-133-14 line in Phaser headless, Easy, Normal and Hard, n = 3.
+  4. **Unity difficulty rows.** Unity first-land Easy and Hard rows 5-6 through the AI-094 selector, which closes AI-134's unverified rows.
+- **Acceptance:**
+  - Each row has n, the build or commit, and its evidence class.
+  - The F-134-03 trace names the diverging step, or says "not isolated" and gives the evidence.
+- **Reject case:** if a step cannot be logged without changing `src/` or `Simulation/`, it is recorded as "unverified". Rules code is not edited.
+
+**Routing of the F-134-03 cause** (pre-declared):
+- **Runtime or input flow** (for example, the worker stopping to place, or the placement tap order): a Runtime QOL card on the Runtime lock. No rules change.
+- **Simulation rule that differs from Phaser** (for example, the builder walking before payment, or construction progressing only with the builder adjacent):
+  - It returns to the Architect.
+  - A parity fix that changes first-land values must name every re-pinned value. The likely ones are the `AI027_ORC_MILESTONES` keys `barracks_paid` and `war_barracks_ready`.
+  - It would be its own Simulation card, not hidden in another.
+- **Driver latency only:** close F-134-03 as "no defect".
+
+**Why not fold it into AI-143 or AI-140:**
+- The cause is unknown.
+- The gap appears on first-land, where AI-143 must not change anything.
+- AI-140 changes only speed, and AI-134a may show that pace is not the cause.
+- Folding an unknown fix into a card with its own pinned baseline would couple two risks in one review.
+
+**Reopen when** AI-134a attributes the gap to builder walk pace. AI-140 then takes it, and moves ahead of AI-135 under D-133-16.
+
+### D-133-16. AI-140 reorder: does not fire
+
+- **Ruling.** The pre-declared trigger needed income at least 10% below Phaser at the same walk distance, attributed to walk pace. AI-134 row 2 shows Unity at +3% to +5%, so the trigger does not fire. AI-140 stays at position 9 in D-133-08.
+- The D-133-02c row in the register is updated to record that the trigger was evaluated.
+- **Reopen when** either of these happens:
+  - AI-134a attributes F-134-03 to walk pace;
+  - the D-133-13 gates fail only because of the pace.
+
+### D-133-17. What else changes
+
+- **D-133-11:**
+  - The `AI135_SKIRMISH_PASSIVE` fixture gates are replaced by D-133-13.
+  - `AI135_SKIRMISH_ACTIVE` (D-133-14) joins the new baselines table under the same pin-once rule.
+  - Everything else in D-133-11 is unchanged, including first-land byte identity and the single named AI-091 exception.
+- **D-133-12** is closed by this re-ruling.
+- **AI-145 gameplay gate run list** (replaces the D-133-11 list):
+  - Human passive ×1 per difficulty, against the D-133-13 bands on the Web build.
+  - Human ADL, Normal ×2, against the D-133-14 gates.
+  - Human played, Normal ×2.
+  - Human played, Hard ×1.
+  - Orc passive, Normal ×1, against the D-133-13 Normal band.
+  - Blocker owner, evidence and retest are as in D-133-11.
+- **D-133-08 chain:** unchanged. AI-134a is off-lock and must report before AI-135 starts. AI-127a (running), AI-105, AI-091, AI-117b and AI-143 are unaffected.
+- **D-133-10, the PLAY recommendation:** unchanged. The rationale now rests on escalation and the full Phaser start, not on passive match length.
+- **First-land (D-133-07):** AI-134 confirms that first-land's passive pacing matches Phaser Classic to within 1.2 s. It stays a fair short match.
+
+### Open questions
+
+1. **For the user:** unchanged from D-133-10. Should PLAY start skirmish v1 once AI-145 passes, and should tiers be on by default after AI-131? My recommendation is still yes to both.
+2. **For AI-134a:** the progression-off R values, the ADL reference and the F-134-03 diverging step.
+
+### Prioritized IDs
+
+| Priority | ID | Owner | Dependencies | Acceptance check |
+| --- | --- | --- | --- | --- |
+| 1 | AI-134a | Game Playtester (Sonnet / medium) | AI-134, AI-094 merged | D-133-15 scope, with n, build and evidence class per row |
+| 2 | AI-135 | Game Coder (Opus / high) | AI-143, AI-134a | D-133-13 and D-133-14 gates |
+
+### Checkpoint
+
+### AI-133 re-ruling / Game Architect
+- **Status:** Done.
+- **Completed:** D-133-13..17.
+  - D-133-13: gates relative to Phaser, with provisional R values.
+  - D-133-14: the "no mid-game" verdict re-scoped to escalation, with the ADL measure.
+  - D-133-15: AI-134a for F-134-03, plus the progression-off references.
+  - D-133-16: the AI-140 trigger does not fire.
+  - D-133-17: the knock-on changes.
+- **Decisions and files changed:**
+  - This section in `docs/team/ai-132-next-wave-proposal.md`.
+  - The D-133-02c reopen cell in `docs/team/deviation-register.md`.
+- **Validation and results:** doc and source reading only. No runs by me.
+- **Remaining work or blockers:**
+  - AI-134a must report before AI-135 starts.
+  - The coordinator adds AI-134a to the backlog, and adds AI-134a as a dependency of AI-135.
+- **Recommended effort for next assignment:** AI-134a, Sonnet / medium.
+- **Exact next action:** the coordinator dispatches AI-134a (Game Playtester, Sonnet, medium) off-lock now, with the D-133-15 scope. AI-127a continues on the Simulation chain.
