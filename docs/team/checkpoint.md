@@ -21,6 +21,20 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-130a decided (70b3187); AI-093 step 2 dispatched on the Simulation chain
+
+Decisions:
+- **D-130-03 Progression flag:** `settings.progression` controls progression. Off is first-land and stays byte-identical. On is skirmish, 300/180/120, with tiers.
+- **D-130-02 Corner-target bug:** not ported.
+- **D-130-01 Level label:** shows "N/3".
+- **D-130-06 Difficulty:** no bank bonus at any difficulty, plus a fourth knob, "Hard prefers visible workers". Both are in AI-094.
+
+Sequencing changes:
+- AI-093 step 2 and the Simulation part of AI-105 moved off the Runtime lock queue onto a separate Simulation chain.
+- AI-093 step 2 is now running on Opus.
+
+Open user question, after AI-131: should PLAY default to the skirmish ruleset with tiers on? The Architect recommends yes.
+
 ### 2026-12-06: AI-128 second pass done (7c6768e); pass 3 running
 
 - **Mobile touch on live:** one-finger box select, double-tap to select the same type, two-finger pan and pinch. This confirms the user's control decision; AI-110 should match it.
