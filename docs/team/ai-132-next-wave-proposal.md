@@ -914,3 +914,68 @@ Until AI-134a reports, the AI-134 progression-on numbers are the **provisional**
   - The coordinator adds AI-134a to the backlog, and adds AI-134a as a dependency of AI-135.
 - **Recommended effort for next assignment:** AI-134a, Sonnet / medium.
 - **Exact next action:** the coordinator dispatches AI-134a (Game Playtester, Sonnet, medium) off-lock now, with the D-133-15 scope. AI-127a continues on the Simulation chain.
+
+---
+
+## AI-133 addendum: AI-134a numbers
+
+Owner: Game Architect (Opus). Date 2026-12-06. Input: [AI-134a](ai-134-pacing-probe.md#ai-134a-opening-order-trace-progression-off-references-adl-reference-unity-easy-and-hard), commit `d21a8eb`. This addendum updates D-133-13 and D-133-14. Nothing else changes.
+
+### 1. Final R values for D-133-13 (they replace the provisional values)
+
+The references are Phaser headless runs with `progression: false`, Classic, fixed starts, strategy balanced, n = 3 (all identical).
+
+| Difficulty | R (end tick) | Gate 1: `end_tick` band | Gate 2: wave 1 departure window / size | Gate 4: computer army at tick `min(3600, end_tick − 20)` |
+|---|---|---|---|---|
+| Easy | 4388 | [3730, 5046] | [2121, 2161] / 4-6 | ≥ 16 (80% of 20 at 180 s) |
+| Normal | 3003 | [2553, 3453] | [1501, 1521] / 6-8 | ≥ 12 (80% of 14 at 150 s) |
+| Hard | 2446 | [2079, 2813] | [1161, 1181] / 8-10 | ≥ 16 (80% of 20 at 122 s) |
+
+- The army minimums are fixed numbers taken from Phaser's last reported sample. They replace "Phaser's army at the same tick", because Phaser's match has already ended at Unity's sample tick.
+- The gold rule (≤ 600) and `computer_skirmish_spends` are unchanged.
+- The Hard-before-Normal ordering is unchanged.
+- **Gate 3 (passive wave count) is descriptive until it has a reference.** AI-134a did not report Phaser's passive wave count. AI-135 records it from the AI-134a harness before pinning, and it binds only once recorded.
+
+### 2. ADL targets for `AI135_SKIRMISH_ACTIVE` (from AI-134a section A4)
+
+| Gate | Normal (binding) | Easy and Hard (descriptive, same formulas) |
+|---|---|---|
+| Outcome | The player survives to tick 12000 | Phaser survives on both |
+| Waves departed by tick 12000 | 19 ± 1, so [18, 20] | Easy 13 ± 1, Hard 22 ± 1 |
+| First three departures | 1501, 2061, 2861, each + 0..20 ticks | Easy 2121/2881/3641 (+0..40), Hard 1161/1641/2121 (+0..20) |
+| Computer army at 6000 / 12000 | ≥ 10 / ≥ 24 (80% of 12 / 30) | Easy ≥ 20 / ≥ 31; Hard ≥ 19 / ≥ 40 |
+
+- AI-135 implements the ADL exactly as AI-134a section A4 describes the Phaser line, including the 20-tick recall beyond 4 cells and blades queued up to 3 deep.
+- Any difference from that line is a review failure.
+- If a gate fails, it comes back to the Architect with both traces.
+
+### 3. First-land Normal at +24.6%: confirmed, it does not matter
+
+- The coordinator's reading is correct. **D-133-13 and D-133-14 apply only when `RulesetOf(s) == Skirmish`.** First-land stays byte-identical, and `AI083_PASSIVE end_tick=3742 outcome=Defeat` stays pinned.
+- First-land is a different match: a 45/55/20 start with 5 units against 4, the AI-009 script, and D-130-06 scaled waves of 2/2/3.
+- So comparing it with the Phaser Classic R is not a parity test. Two earlier "matches" were coincidences:
+  - the 1.2 s match against the progression-on value in AI-134;
+  - Easy and Hard landing within 2% of R here.
+- The difference is already covered by the D-130-06 register row (first-land scaled difficulty). It needs no new deviation.
+- **Reopen when** AI-021 (in C-RACE/AI-096) rules that first-land Normal is too soft. Any change to the first-land script then needs a decision that names every re-pinned value.
+
+### 4. Other effects
+
+- **F-134-03 is closed as "no defect"**, under the pre-declared D-133-15 routing (driver latency only).
+- The residual difference is 5 ticks at first affordability. It comes from walk pace (D-133-02c) and is far below the AI-140 trigger, so **D-133-16 stands**.
+- **AI-135 is unblocked** as far as AI-133 is concerned. It still waits for AI-143 in the chain.
+
+### Checkpoint
+
+### AI-133 addendum / Game Architect
+- **Status:** Done.
+- **Completed:**
+  - Final R values and gate bands.
+  - Pinned values for wave 1 and the army minimums.
+  - ADL targets for `AI135_SKIRMISH_ACTIVE`.
+  - Confirmed the scope: the gates apply to skirmish only, and first-land is unchanged.
+- **Decisions and files changed:** this section in `docs/team/ai-132-next-wave-proposal.md`. No register change.
+- **Validation and results:** read AI-134a sections A0-A6. I ran nothing myself.
+- **Remaining work or blockers:** the Phaser passive wave-count reference (gate 3) is recorded by AI-135 from the AI-134a harness.
+- **Recommended effort for next assignment:** AI-135, Opus / high, when AI-143 has merged.
+- **Exact next action:** the coordinator copies sections 1-2 of this addendum into the AI-135 brief. AI-135 starts on the Simulation chain after AI-143.
