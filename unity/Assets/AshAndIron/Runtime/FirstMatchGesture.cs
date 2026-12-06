@@ -19,7 +19,8 @@ namespace AshAndIron.Game
         // Frequent HUD control height in layout units so it is at least 48 dp at the given layout scale.
         public static float ControlHeight(float scale) => System.Math.Max(MinTargetDp, MinTargetDp / System.Math.Max(scale, .1f));
 
-        // AI-070: with boxMode (SELECT toggle on, or Shift with the mouse) a drag draws a selection box and never pans.
+        // AI-070, AI-127: with boxMode (touch: SELECT toggle on; mouse: every left drag outside placement) a drag draws a
+        // selection box and never pans.
         public bool Box => box;
         public bool BoxDragging => active && !invalid && dragging && box;
         public Rect BoxRect => Normalize(startX, startY, curX, curY);

@@ -67,3 +67,19 @@ Polish blockers: 1 and 2. Optional: 3, 4 (should be done before sign-off of G5/G
 - Changed files: this section and `unity/Logs/ai089-review/` only. No code, backlog or checkpoint edits, no commit.
 - Open: fixes 1-5; retest 1v1 Footman vs Grunt after fix 5.
 - Next action: game-coder implements fixes 1 and 2 (and 5 if cheap), then Art Director reruns `.tmp/ai089-review-clip.mjs` and `.tmp/ai089-wave.mjs` on the new frozen build.
+
+## Footman and Grunt weapon swings (Codex 964ab23, integrated by AI-127, 2026-12-06)
+
+- **What landed.** Codex's sword and axe pass from `playtest/desktop-controls-20261205` (964ab23) is now on top of the landed AI-089 FX. The diff applied cleanly, because the Codex base and the landed `FirstMatchCombatFx.cs` were byte-identical. A Footman strike shows an original steel-and-brass sword and a Grunt strike an iron-headed axe. Both are drawn as pooled transient sprites at the wielder's rendered position. The weapon pivots at the grip, crosses the target direction at contact, follows through and fades. The swinger stays planted: the body lunge is dropped for Footman and Grunt only. Pikeman keeps the lunge and Archer keeps the recoil.
+- **Timing.** This is unchanged from AI-089. The swing starts on the sim strike tick. The blade angle offset is 0 at `ContactSeconds` (one tick later), the same instant as the victim flash. The swing retires at `StrikeSeconds` (240 ms). Archer damage still lands on the strike tick (D-086-01), and the arrow flight is presentation only.
+- **Lifecycle.** A swing retires early when the wielder is no longer tracked or visible, on `Reset`, or when `ReducedMotion` is set. The two weapon textures are made once per FX instance and destroyed in `Dispose`.
+- **Fixtures.** `attack_anim_timed_to_strike` now asserts the planted Footman instead of the 0.38 lunge. The new key `melee_swing_timing` checks:
+  - no swing before a strike, and one on the strike tick;
+  - the blade crossing at contact together with the flash;
+  - the sword back in the pool after the follow-through;
+  - the Grunt axe, and that reset clears it;
+  - no swing under reduced motion;
+  - no swing for an Archer, whose damage still lands on the strike tick.
+- **Still open.** These are carried by AI-129 and AI-046:
+  - the opposite-side approach has not been captured;
+  - no art review of the swing at gameplay zoom yet.
