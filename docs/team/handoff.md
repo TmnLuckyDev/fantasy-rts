@@ -37,6 +37,7 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-127:** the Codex branch is merged. PC controls: left click selects, left drag box-selects, right click orders by target (move, attack, gather, resume, repair). The wheel and arrow keys move the camera. Melee swings show on the strike tick. Served on port 4196.
 - **AI-092:** main menu with race cards (Orc still locked), RESUME, a replace-save confirm and a result screen with stats. Served on port 4191 together with AI-087.
 - **AI-087:** contextual command card. The bottom HUD shows only the commands that fit the selection, and the MENU sheet holds PAUSE, SAVE and NEW. It also includes AI-093 step 0: `MatchState` is now in `Simulation/FirstMatchState.cs`.
 - **AI-095:** original art for Pikeman, Archer and Archery Range.
@@ -46,7 +47,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 258 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 267 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -63,7 +64,9 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 | Card | Where it stopped | Exact next action |
 |---|---|---|
-| AI-127 (holds the Runtime writer lock) | Codex merge plus PC controls (left click selects, right click orders), build on port 4196 | Opus coder; when done, the exact next action is in `docs/team/ai-127-codex-integration.md` |
+| AI-110 (holds the Runtime writer lock) | Mobile controls: one-finger box select and direct tap orders, two-finger pan and pinch, double-tap selects the same kind, plus AI-087c | Opus coder; build on 4197; report in `docs/team/ai-110-mobile-touch-controls.md` |
+| AI-129 (Presentation, CombatFx, KindArt) | HP bars off the face, readable fire, crowd selection ring, flash cap, `?fxhold=1`, AI-095 polish | Sonnet coder; build on 4198; report in `docs/team/ai-129-fx-fixes.md` |
+| AI-132 (planning) | RTS expert proposes the next wave of cards, AI-133 onward | Opus; output in `docs/team/ai-132-next-wave-proposal.md`; the coordinator then dispatches them (user request) |
 | AI-093 step 3 (Simulation chain) | Race-generic computer script and the visibility seam, plus F-093-06 and F-093-07. Step 2 passed review (052f1b3) | Opus coder; the report goes to `docs/team/ai-093-step3-computer.md` |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
@@ -75,8 +78,8 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 **Runtime writer lock.** Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs`, `FirstMatchSelection.cs`, `FirstMatchPlacement.cs`, `FirstMatchCommandCard.cs`, `FirstMatchSetup.cs` or `FirstMatchFlow.cs`. The order is:
 
-1. **AI-127**, in progress: the Codex merge plus the PC controls.
-2. **AI-110**: the mobile controls, plus AI-087c.
+1. ~~AI-127~~ (done).
+2. **AI-110**, in progress: the mobile controls, plus AI-087c.
 3. **Lock-window commit**: the AI-093 step 4 Runtime part. It includes the switch to `NewMatch(setup)`, unlocking Orc, F-093-02, and every F-093-05 site from the step 2 review (the Human-only build and train paths in CommandCard, Placement and Selection, plus structure and minimap checks). AI-095b supplies the Orc art.
 4. **AI-102a/b**, then **AI-104**, then **AI-106**.
 5. **AI-130j**, then **AI-130k**.

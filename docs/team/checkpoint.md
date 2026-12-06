@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-127 landed; AI-110 and AI-129 dispatched; AI-132 running
+
+- **AI-127** landed as c523904 and c6bcb08.
+  - 267 keys. The milestones are unchanged.
+  - Served on port 4196.
+  - The desktop mouse pass is 12 of 12 PASS, the touch smoke passes, and the AI-092 menu replay passes.
+- **Codex branch:** integrated. Its doc was renamed to `ai-127-desktop-mouse-controls.md`.
+- **Gap found:** Unity's Simulation rejects an attack on any enemy building except the Hall. New card **AI-127a** on the Simulation chain.
+- **Observation:** wood income may be too fast. Three Peasants banked 2435 wood in about 1384 ticks. Sent to AI-132.
+- **Runtime writer lock:** now AI-110 (mobile touch, Opus).
+- **AI-129:** dispatched in parallel. It owns Presentation, CombatFx and KindArt, and does not touch Runtime.
+- **AI-132:** the RTS expert is proposing the next wave. At the user's request, the coordinator dispatches the proposed cards when they arrive.
+
 ### 2026-12-06: AI-128 pass 3 (b927b5f)
 
 - **Combat FX on live are modest:**
