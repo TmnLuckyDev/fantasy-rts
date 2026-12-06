@@ -37,6 +37,7 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-117a:** Ashford Crossing Classic map file (88x40) and a pure loader, not wired into `NewMatch` yet.
 - **AI-127:** the Codex branch is merged. PC controls: left click selects, left drag box-selects, right click orders by target (move, attack, gather, resume, repair). The wheel and arrow keys move the camera. Melee swings show on the strike tick. Served on port 4196.
 - **AI-092:** main menu with race cards (Orc still locked), RESUME, a replace-save confirm and a result screen with stats. Served on port 4191 together with AI-087.
 - **AI-087:** contextual command card. The bottom HUD shows only the commands that fit the selection, and the MENU sheet holds PAUSE, SAVE and NEW. It also includes AI-093 step 0: `MatchState` is now in `Simulation/FirstMatchState.cs`.
@@ -69,7 +70,6 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 | AI-134 (playtest) | Pacing and match-length probe, Phaser against Unity, scenarios S1-S4 | Sonnet playtester; `docs/team/ai-134-pacing-probe.md` |
 | AI-137 (new file) | Deterministic grid pathfinding library, not wired in yet | Opus coder; `docs/team/ai-137-pathfinding.md` |
 | AI-138 (new files) | Balance values guard: snapshot of `src/` compared with Unity, plus an allow-list | Sonnet coder; `docs/team/ai-138-balance-guard.md` |
-| AI-117a (new files) | Ashford Crossing Classic map export and loader, not wired in yet | Sonnet coder; `docs/team/ai-117a-map-data.md` |
 | AI-094 (Simulation chain) | Difficulty: four knobs, no bank bonus, Normal byte-identical. AI-093 steps 1-3 are done and passed review | Sonnet coder; report in `docs/team/ai-094-difficulty.md`; next on this chain: AI-127a |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
