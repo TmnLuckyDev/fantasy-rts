@@ -29,7 +29,22 @@ namespace AshAndIron.Game
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
         public static string EmptySelection(bool desktop, bool selectMode) =>
-            selectMode ? "SELECT ON\nDrag a box or tap units" : desktop ? "NO UNIT SELECTED\nClick a unit or drag a box" : "NO UNIT SELECTED\nTap a friendly actor";
+            selectMode ? (desktop ? "SELECT ON\nClick or drag to add" : "SELECT ON\nTap or drag to add") : desktop ? "NO UNIT SELECTED\nClick a unit or drag a box" : "NO UNIT SELECTED\nTap or drag a box";
+        // AI-110: the first notice names the touch scheme; Say turns it into the PC one.
+        public const string StartNotice = "Tap a unit or drag a box to select. Two fingers pan and pinch.";
+        // AI-110 (AI-127 finding 2): touch wording to PC wording at draw time. An unarmed order is a right click on PC; an armed
+        // command, a card button and a selection are a left click. Logs keep the touch text.
+        public static string Say(string text, bool desktop)
+        {
+            if (!desktop || string.IsNullOrEmpty(text)) return text;
+            return text.Replace("Two fingers pan and pinch.", "Arrows pan, the wheel zooms.").Replace("Drag cancels.", "Right-click cancels.")
+                .Replace("Tap the ground to move the ", "Click the ground to move the ").Replace("Tap selects or orders", "Click selects, right-click orders")
+                .Replace("Tap the ground to move", "Right-click the ground to move").Replace("then tap the ground", "then right-click the ground")
+                .Replace("Tap ", "Click ").Replace("tap ", "click ");
+        }
+        // The MENU sheet counts as HUD while open, for MenuGrace after an item closed it, and (AI-110) for MenuGrace after a
+        // press on MENU, so a second tap in the same frame cannot reach the land before the sheet is drawn.
+        public static bool SheetGuard(bool open, float now, float shut, float press, float grace) => open || now - shut < grace || now - press < grace;
         public const int CardRows = 2, CardCols = 4, SheetItems = 3;
         public const string EndedNotice = "Match ended. Tap NEW to start another match.";
         // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.

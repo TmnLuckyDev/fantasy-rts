@@ -49,7 +49,8 @@ namespace AshAndIron.Game
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
-            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM.",
+            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM. Drag cancels.",
+            FriendlyAttackNotice = "That is your unit. Tap an enemy. ATTACK stays armed.",
             PausedHint = "Paused. Tap RESUME to continue.";
         public const float NewConfirmSeconds = 3f;
         // Default tab on a tie: Army, then Workers, then Scouts. The tab button flips through the present types in this order.
@@ -240,7 +241,8 @@ namespace AshAndIron.Game
                 case ArmMove: order = "Move"; ids = Ids(s, selection, ""); break;
                 case ArmAdvance: order = "Advance"; ids = Ids(s, selection, TypeArmy); break;
                 case ArmAttack:
-                    if (nearest == null || nearest.team == 0 || nearest.hp <= 0) return ArmMissNotice(arm);
+                    if (nearest != null && nearest.team == 0) return FriendlyAttackNotice; // AI-110: never a silent select or disarm
+                    if (nearest == null || nearest.hp <= 0) return ArmMissNotice(arm);
                     order = "Attack"; ids = Ids(s, selection, TypeArmy); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
                 case ArmRepair:
                     var site = RepairSiteAt(s, x, y);

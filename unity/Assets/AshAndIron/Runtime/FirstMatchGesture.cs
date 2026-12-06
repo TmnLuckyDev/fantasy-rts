@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AshAndIron.Game.Rules;
 using UnityEngine;
@@ -65,6 +66,101 @@ namespace AshAndIron.Game
         float Dist(float x, float y) { float dx = x - startX, dy = y - startY; return (float)System.Math.Sqrt(dx * dx + dy * dy); }
     }
 
+    // One touch contact as Unity reports it in a frame (Input.GetTouch), so the arbiter below stays pure and testable.
+    public struct TouchSample
+    {
+        public int Id; public TouchPhase Phase; public Vector2 Pos;
+        public TouchSample(int id, TouchPhase phase, Vector2 pos) { Id = id; Phase = phase; Pos = pos; }
+        public bool Live => Phase != TouchPhase.Ended && Phase != TouchPhase.Canceled;
+    }
+
+    // AI-110 mobile touch contract (docs/team/ai-110-mobile-touch-controls.md), after Phaser src/client/input.ts. Pure and
+    // presentation-only. A contact sequence runs from the first finger down until every finger is up.
+    //   One finger only: a clean tap is a world tap (select or order); a drag past the 24 px slop is a selection box (the
+    //   Runtime turns it into a placement cancel while the ghost is up). It never pans.
+    //   A second finger at any time makes the sequence a camera gesture: two fingers pan by their midpoint and pinch-zoom by
+    //   their span (zoom starts only once the span changed by 9 px or 7%, so a pan does not jitter the zoom). Nothing in that
+    //   sequence ever taps, boxes, selects or orders, including when one finger lifts first; a finger left down does nothing.
+    //   A finger that starts on the HUD poisons the tap and box, and any finger on the HUD stops the camera gesture.
+    public sealed class FirstMatchTouch
+    {
+        public const float MinZoom = 6f, MaxZoom = 19f, PinchStartPixels = 9f, PinchStartShare = .07f;
+        readonly FirstMatchGesture one = new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels);
+        readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
+        int primary = -1; bool multi, hudFinger, zooming; float initialSpan, lastSpan; Vector2 lastMid; bool pair;
+        // Output of the last Frame.
+        public bool Tapped, Boxed; public Vector2 TapPoint; public Rect BoxPixels; public Vector2 PanPixels; public float ZoomRatio = 1f;
+        public FirstMatchGesture Gesture => one;
+        public bool Multi => multi;
+        public bool Active => fingers.Count > 0;
+        public bool BoxDragging => one.BoxDragging;
+
+        public static float Zoom(float size, float ratio) => Mathf.Clamp(size * ratio, MinZoom, MaxZoom);
+
+        public void Frame(IList<TouchSample> touches, float time, Func<Vector2, bool> onHud)
+        {
+            Tapped = Boxed = false; PanPixels = Vector2.zero; ZoomRatio = 1f;
+            foreach (var t in touches)
+            {
+                if (t.Phase != TouchPhase.Began) continue;
+                bool hud = onHud(t.Pos); if (hud) hudFinger = true;
+                if (fingers.Count == 0 && !multi) { primary = t.Id; hudFinger = hud; one.Down(t.Pos.x, t.Pos.y, time, hud, true); }
+                else { multi = true; one.Invalidate(); }
+                fingers[t.Id] = t.Pos;
+            }
+            foreach (var t in touches) if (!fingers.ContainsKey(t.Id) && t.Live) { fingers[t.Id] = t.Pos; if (fingers.Count > 1 || t.Id != primary) { multi = true; one.Invalidate(); } }
+            if (fingers.Count > 1) { multi = true; one.Invalidate(); }
+            if (!multi)
+                foreach (var t in touches)
+                {
+                    if (t.Id != primary) continue;
+                    if (t.Phase == TouchPhase.Moved || t.Phase == TouchPhase.Stationary) one.Move(t.Pos.x, t.Pos.y, out _, out _);
+                    else if (t.Phase == TouchPhase.Ended) { if (one.UpBox(t.Pos.x, t.Pos.y, out var box)) { Boxed = true; BoxPixels = box; } else if (one.Up(t.Pos.x, t.Pos.y, time)) { Tapped = true; TapPoint = t.Pos; } }
+                    else if (t.Phase == TouchPhase.Canceled) one.Cancel();
+                }
+            foreach (var t in touches) if (t.Live && fingers.ContainsKey(t.Id)) fingers[t.Id] = t.Pos;
+            Camera(touches);
+            foreach (var t in touches) if (!t.Live) fingers.Remove(t.Id);
+            stale.Clear();
+            foreach (var id in fingers.Keys) { bool seen = false; foreach (var t in touches) if (t.Id == id) { seen = true; break; } if (!seen) stale.Add(id); }
+            foreach (var id in stale) fingers.Remove(id); // a finger Unity no longer reports is gone
+            if (fingers.Count == 0) Reset();
+        }
+        readonly List<int> stale = new List<int>();
+
+        // Two live fingers: the midpoint moves the camera, the span zooms it. Returns to nothing when a finger lifts.
+        void Camera(IList<TouchSample> touches)
+        {
+            int live = 0; Vector2 a = default, b = default;
+            foreach (var t in touches) { if (!t.Live) continue; if (live == 0) a = t.Pos; else if (live == 1) b = t.Pos; live++; }
+            if (!multi || live != 2 || fingers.Count != 2 || hudFinger) { pair = false; return; }
+            var mid = (a + b) * .5f; float span = Mathf.Max(8f, Vector2.Distance(a, b));
+            if (!pair) { pair = true; zooming = false; initialSpan = lastSpan = span; lastMid = mid; return; }
+            PanPixels = lastMid - mid;
+            if (!zooming && Mathf.Abs(span - initialSpan) >= Mathf.Max(PinchStartPixels, initialSpan * PinchStartShare)) { zooming = true; lastSpan = initialSpan; }
+            if (zooming) ZoomRatio = lastSpan / span;
+            lastMid = mid; lastSpan = span;
+        }
+
+        public void Cancel() { fingers.Clear(); Reset(); }
+        void Reset() { one.Cancel(); multi = hudFinger = pair = zooming = false; primary = -1; }
+    }
+
+    // AI-110: a second tap (touch) or click (mouse) on the same own unit within 0.32 s and 24 px selects every own unit of
+    // that kind in view (Phaser battle.ts selectSameKind). Any other tap clears it.
+    public sealed class FirstMatchDoubleTap
+    {
+        public const float Seconds = .32f, Pixels = 24f;
+        int lastId = -1; float lastTime; Vector2 lastAt;
+        public bool Check(int unitId, Vector2 screen, float time)
+        {
+            bool hit = lastId == unitId && unitId > 0 && time - lastTime <= Seconds && Vector2.Distance(lastAt, screen) <= Pixels;
+            if (hit) lastId = -1; else { lastId = unitId; lastTime = time; lastAt = screen; }
+            return hit;
+        }
+        public void Clear() => lastId = -1;
+    }
+
     // AI-029 phase 2: presentation-only group selection and routing. SELECT ARMY is a 48 dp HUD button, so it works the
     // same with touch and mouse and never competes with the pan, pinch and tap arbitration above. Never serialized.
     public enum GroundRoute { None, Single, Group }
@@ -99,6 +195,8 @@ namespace AshAndIron.Game
         public static int[] OrderIds(List<int> group, int selected) => IsGroup(group) ? group.ToArray() : selected > 0 ? new[] { selected } : new int[0];
 
         public static string Panel1(int count) => "ARMY  " + count + " UNITS";
-        public const string Panel2 = "Tap ground: group move";
+        // AI-110 (AI-087c): the group hint beside the panel X, short enough for 320x568 at 14 CSS px.
+        public const string Panel2Touch = "Tap to move", Panel2Desktop = "Right-click: move";
+        public static string Panel2(bool desktop) => desktop ? Panel2Desktop : Panel2Touch;
     }
 }

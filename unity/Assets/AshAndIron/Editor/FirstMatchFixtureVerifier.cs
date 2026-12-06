@@ -289,7 +289,22 @@ public static class FirstMatchFixtureVerifier
         VerifyNavRandomPairsAndBudget();
         VerifyNavGridFromMap();
         VerifyDifficulty();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1");
+        // AI-110: mobile touch controls and AI-087c.
+        VerifyTouchOneFingerBox();
+        VerifyTouchTapSelects();
+        VerifyTouchTapOrders();
+        VerifyTouchTwoFingerPanNoOrder();
+        VerifyTouchTwoFingerLiftNoOrder();
+        VerifyTouchPinchZoomLimits();
+        VerifyTouchDoubleTapSameKind();
+        VerifyTouchPlacementDragCancels();
+        VerifyAi087cPanelHintFits();
+        VerifyDeviceWordingPc();
+        VerifyArmedAttackFriendlyToast();
+        VerifyArmedAttackTapReach();
+        VerifySelectionEmptiedReason();
+        VerifyMenuSameFrameGuard();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -1881,7 +1896,11 @@ public static class FirstMatchFixtureVerifier
     private static void VerifyGroupTapNearFriendly()
     {
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
-        True(src.Contains("if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder(\"Move\",x,y);else if(nearest.team==0)SelectUnit(nearest);"), "a ground tap near a friendly unit with a group selected issues the group Move and keeps the group");
+        // AI-110 (user decision 2026-12-06): a tap on a friendly unit selects it, also with a group selected; armed MOVE is the
+        // way to move onto a spot beside a friendly unit (AI-087 contract, card_armed_move_attack).
+        True(src.Contains("if(nearest!=null&&nearest.team==0){PickOwn(nearest);return;}"), "a tap on a friendly unit selects it, also with a group selected");
+        var c = CardArena(); var before = JsonUtility.ToJson(c);
+        using (var p = new InputProbe(c)) { p.Select(5, 6); p.Touch(9, 12); Equal("51", Sel(p), "a tap on the Pikeman replaces the Footman group"); Equal(before, JsonUtility.ToJson(c), "and orders nothing"); }
         var s = GroupArena(1);
         Equal("", FirstMatchSimulation.IssueGroup(s, 0, GroupIds, "Move", 23, 13, out _), "the group Move is accepted at a cell beside a friendly unit");
     }
@@ -1955,7 +1974,7 @@ public static class FirstMatchFixtureVerifier
         Run(g => { g.Down(100, 300, 0f, false); return g.Up(102, 301, .1f); });
         Equal(1, orders, "one clean tap is the only gesture that reaches a group order");
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
-        True(src.Contains("touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap") && !src.Contains("IssueGroupOrder(\"Move\",x,y);break;}if"), "group orders only come from TryWorldTap, which only a clean tap reaches");
+        True(src.Contains("else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);") && !src.Contains("IssueGroupOrder(\"Move\",x,y);break;}if"), "group orders only come from TryWorldTap, which only a clean tap reaches (AI-110 FirstMatchTouch)");
     }
 
 
@@ -3027,7 +3046,7 @@ public static class FirstMatchFixtureVerifier
         g.Down(100, 100, 0f, true, true); g.Move(200, 300, out _, out _); False(g.UpBox(200, 300, out _), "a box cannot start on the HUD");
         g.Down(100, 300, 0f, false, true); g.Move(160, 360, out _, out _); g.Invalidate(); False(g.UpBox(160, 360, out _), "a second finger cancels the box");
         var src = RuntimeSource();
-        True(src.Contains("touchGesture.UpBox(touch.position.x,touch.position.y,out var tbox))CommitBox(tbox,false)") && src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active)") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
+        True(src.Contains("if(touch.Boxed)TouchBox(touch.BoxPixels);") && src.Contains("CommitBox(box,selectMode);") && src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active)") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
     }
 
     private static void VerifyBoxSelectToggleOffPans()
@@ -3042,7 +3061,11 @@ public static class FirstMatchFixtureVerifier
         g.Down(100, 300, 0f, false); g.Invalidate(); g.Move(160, 300, out _, out _); False(g.UpBox(160, 300, out _), "pinch or a second finger never selects or orders");
         Equal(before, JsonUtility.ToJson(s), "no gesture changes the match");
         var src = RuntimeSource();
-        True(src.Contains("touchGesture.Down(touch.position.x,touch.position.y,Time.unscaledTime,IsHud(touch.position),selectMode)") && src.Contains("if(touchGesture.Move(touch.position.x,touch.position.y,out var px,out var py))Pan(new Vector2(px,py))"), "SELECT off: the drag still pans through the AI-023 gesture");
+        // AI-110 (user decision 2026-12-06): on touch a one-finger drag boxes whatever SELECT says, and two fingers pan. The
+        // non-box gesture above stays the mouse placement pan (AI-127).
+        var t = new AshAndIron.Game.FirstMatchTouch(); t.Frame(TS((1, TouchPhase.Began, 100, 300)), 0f, NoHud); t.Frame(TS((1, TouchPhase.Moved, 160, 300)), .1f, NoHud);
+        True(t.BoxDragging && t.PanPixels == Vector2.zero, "SELECT off: a one-finger touch drag draws a box and never pans");
+        True(src.Contains("if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);") && src.Contains("if(Input.GetMouseButton(FirstMatchPointer.Middle)&&mousePanGesture.Move(point.x,point.y,out var px,out var py))Pan(new Vector2(px,py));"), "two fingers and the middle button pan");
         True(src.Contains("selectMode=false;"), "a new match starts with SELECT off");
     }
 
@@ -3065,7 +3088,7 @@ public static class FirstMatchFixtureVerifier
         Equal("5,2,3", string.Join(",", AshAndIron.Game.FirstMatchSelection.Union(L(5, 2), new[] { 2, 3 })), "Shift-box appends without duplicates");
         var src = RuntimeSource();
         True(src.Contains("if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice"), "with SELECT on a tap toggles a friendly unit and never orders");
-        True(src.IndexOf("if(append){") < src.IndexOf("IssueGroupOrder(\"Move\",x,y);else if(nearest.team==0)"), "the toggle runs before the group-move rule");
+        True(src.IndexOf("if(append){") > 0 && src.IndexOf("if(append){") < src.IndexOf("TouchTap(x,y,nearest);"), "the toggle runs before the touch select-or-order rule");
     }
 
     private static void VerifyMixedGroupOrders()
@@ -3914,7 +3937,7 @@ public static class FirstMatchFixtureVerifier
         Equal(3, CountOf(src, "ConfirmPlacement()"), "ConfirmPlacement has one definition, one tap caller and the CONFIRM button");
         Equal(2, CountOf(src, "PlacementTap("), "PlacementTap is defined once and called only from TryWorldTap");
         Equal(1, CountOf(src, "FirstMatchSimulation.TryBuild("), "TryBuild has a single call site");
-        True(src.Contains("touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap") && src.Contains("if(placing.Active){PlacementTap(x,y);return;}"), "only a clean tap reaches PlacementTap");
+        True(src.Contains("else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);") && src.Contains("if(placing.Active){PlacementTap(x,y);return;}"), "only a clean tap reaches PlacementTap");
         True(src.Contains("!IsHud(m)&&!mouseGesture.Dragging"), "a mouse pan never moves the ghost");
         True(src.Contains("gameCamera.orthographicSize=Mathf.Clamp(") && src.Contains("Pan(new Vector2(px,py))"), "pan and pinch still run during placement");
     }
@@ -5030,7 +5053,7 @@ public static class FirstMatchFixtureVerifier
         Equal("ENEMY  HP 94 / 94", AshAndIron.Game.FirstMatchCommandCard.PanelLine2(FirstMatchSimulation.Find(s, 59), 94), "the panel shows the enemy HP");
         Equal("combat", CardOf(s, new AshAndIron.Game.CardContext { Enemy = 59, Selection = L(5) }).State, "an own selection wins over the enemy");
         var src = RuntimeSource();
-        True(src.Contains("else if(selected>0){Issue(\"Attack\",nearest.x,nearest.y,nearest.id);}else SelectEnemy(nearest);}"), "with an own selection an enemy tap still attacks; without one it shows the enemy");
+        True(src.Contains("if(nearest!=null){SelectEnemy(nearest);return;}") && src.Contains("if(o.Kind!=PointerOrderKind.Move){ExecutePointer(o);return;}"), "with an own selection an enemy tap attacks (FirstMatchPointer, AI-110); without one it shows the enemy");
         True(src.Contains("FirstMatchVisibility.At(state.humanVisibility,e.x,e.y)!=2") && src.Contains("if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;"), "only a visible enemy can be shown, and it clears when it leaves sight");
     }
 
@@ -5211,7 +5234,7 @@ public static class FirstMatchFixtureVerifier
         until = -1f; True(AshAndIron.Game.FirstMatchCommandCard.NewTap(true, 10f, ref until), "after the outcome one tap starts a match");
         var src = RuntimeSource();
         True(src.Contains("if(FirstMatchCommandCard.NewTap(state.outcome.Length>0,Time.unscaledTime,ref newUntil))RequestNewMatch();") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 2 && src.Contains("state=FirstMatchSetup.Start("), "NEW reaches NewMatch only through RequestNewMatch and the Start path; the simulation start is the AI-092 FirstMatchSetup.Start adapter (was 3 before AI-092 replaced the direct FirstMatchSimulation.NewMatch call)");
-        True(src.Contains("||((menuOpen||Time.unscaledTime-menuShut<MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
+        True(src.Contains("||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
         True(src.Contains("Debug.Log(\"AI087_MENU item=\"+it+\" tick=\"+state.tick);menuShut=Time.unscaledTime;") && src.Contains("const float MenuGrace=.3f;"), "a fast tap on SAVE, PAUSE or RESUME that closes the sheet does not reach the land (AI-087 playtest leak)");
         foreach (var v in CardViews) { var h = ViewHud(v); True(h.SheetRect.yMin >= h.Top.yMax && h.SheetRect.yMax <= h.Bottom.y, v.w + "x" + v.h + " the sheet sits between the bars"); }
     }
@@ -5930,7 +5953,12 @@ public static class FirstMatchFixtureVerifier
         public void Set(string field, object value) => T.GetField(field, F).SetValue(rt, value);
         public TV Get<TV>(string field) => (TV)T.GetField(field, F).GetValue(rt);
         public void Call(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
-        public void Left(int x, int y, bool append = false) => Call("WorldTapAt", x, y, append, true);
+        public float Clock;
+        // Each tap advances the tap clock by 1 s unless a test sets Clock, so two calls are never a double-tap by accident (AI-110).
+        public void Left(int x, int y, bool append = false) { Set("tapClock", Clock += 1f); Call("WorldTapAt", x, y, append, true); }
+        public void Touch(int x, int y, bool append = false) { Set("tapClock", Clock += 1f); Call("WorldTapAt", x, y, append, false); }
+        public void TouchAt(float clock, int x, int y) { Clock = clock; Set("tapClock", clock); Call("WorldTapAt", x, y, false, false); }
+        public void LeftAt(float clock, int x, int y) { Clock = clock; Set("tapClock", clock); Call("WorldTapAt", x, y, false, true); }
         public void Right(int x, int y) => Call("MouseOrderAt", x, y);
         public int Selected => Get<int>("selected");
         public List<int> Group => Get<List<int>>("selectedGroup");
@@ -6660,4 +6688,276 @@ public static class FirstMatchFixtureVerifier
         Ai094Hard = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1513 end_tick=2401 outcome=Defeat",
         Ai094EasyHuman = "barracks_ready=260 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
         Ai094HardHuman = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat";
+
+    // ---- AI-110: mobile touch controls (FirstMatchTouch, docs/team/ai-110-mobile-touch-controls.md) and AI-087c. ----
+    // Frames are scripted touch samples (Unity Input.GetTouch); a strip at y < 60 stands in for the HUD.
+    private static readonly Func<Vector2, bool> NoHud = p => p.y < 60f;
+    private static List<AshAndIron.Game.TouchSample> TS(params (int id, TouchPhase phase, float x, float y)[] t)
+    { var l = new List<AshAndIron.Game.TouchSample>(); foreach (var e in t) l.Add(new AshAndIron.Game.TouchSample(e.id, e.phase, new Vector2(e.x, e.y))); return l; }
+    private sealed class TouchRun { public int Taps, Boxes; public Vector2 Pan; public float Zoom = 1f; public bool Drew; }
+    private static TouchRun Script(AshAndIron.Game.FirstMatchTouch t, params List<AshAndIron.Game.TouchSample>[] frames)
+    {
+        var r = new TouchRun(); float time = 0f;
+        foreach (var f in frames) { t.Frame(f, time, NoHud); time += .05f; if (t.Tapped) r.Taps++; if (t.Boxed) r.Boxes++; r.Pan += t.PanPixels; r.Zoom *= t.ZoomRatio; r.Drew |= t.BoxDragging; }
+        return r;
+    }
+    private const TouchPhase Began = TouchPhase.Began, Moved = TouchPhase.Moved, Still = TouchPhase.Stationary, Ended = TouchPhase.Ended;
+
+    private static void VerifyTouchOneFingerBox()
+    {
+        var t = new AshAndIron.Game.FirstMatchTouch();
+        var r = Script(t, TS((1, Began, 75, 115)), TS((1, Moved, 90, 130)), TS((1, Moved, 105, 145)), TS((1, Ended, 105, 145)));
+        True(r.Drew && r.Boxes == 1 && r.Taps == 0, "a one-finger drag draws and commits one box and is no tap");
+        Equal(Vector2.zero, r.Pan, "a one-finger drag never pans"); Equal(1f, r.Zoom, "or zooms");
+        Equal(new Rect(75, 115, 30, 30), t.BoxPixels, "the box spans the drag"); False(t.Active, "the sequence ends with the finger");
+        var s = CardArena();
+        Equal("5,6,51,52", string.Join(",", AshAndIron.Game.FirstMatchSelection.InBox(s, t.BoxPixels, u => new Vector2(u.x * 10, u.y * 10))), "the box holds both Footmen, the Pikeman and the Archer");
+        r = Script(t, TS((1, Began, 100, 30)), TS((1, Moved, 200, 300)), TS((1, Ended, 200, 300)));
+        True(r.Boxes == 0 && r.Taps == 0 && !r.Drew, "a drag that starts on the HUD is no box");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Moved, 110, 305)), TS((1, Ended, 110, 305)));
+        True(r.Taps == 1 && r.Boxes == 0, "a touch that stays inside the 24 px slop is a tap, not a box");
+        var src = RuntimeSource();
+        True(src.Contains("if(touch.Boxed)TouchBox(touch.BoxPixels);") && src.Contains("CommitBox(box,selectMode);") && src.Contains("var g=touch.BoxDragging&&!placing.Active?touch.Gesture:"), "the Runtime draws the touch box and commits it through CommitBox; SELECT on adds");
+    }
+
+    private static void VerifyTouchTapSelects()
+    {
+        var t = new AshAndIron.Game.FirstMatchTouch(); var r = Script(t, TS((1, Began, 100, 300)), TS((1, Ended, 102, 301)));
+        True(r.Taps == 1 && r.Boxes == 0 && t.TapPoint == new Vector2(102, 301), "a clean one-finger tap is one world tap at the lift point");
+        var s = CardArena(); Producer(s, 40, 0, "Barracks", 12, 16); var before = JsonUtility.ToJson(s);
+        using (var p = new InputProbe(s))
+        {
+            p.Touch(8, 12); Equal("5", Sel(p), "a tap on Footman 5 selects it");
+            p.Select(5, 6, 2); p.Touch(9, 12); Equal("51", Sel(p), "a tap on the Pikeman with a mixed group selected selects the Pikeman");
+            p.Touch(12, 16); Equal(40, p.Get<int>("siteSel"), "a tap on an own building selects it"); Equal(-1, p.Selected, "and replaces the unit selection");
+            Equal(before, JsonUtility.ToJson(s), "selecting by tap never orders");
+            p.Touch(14, 11); Equal(-1, p.Get<int>("siteSel"), "a ground tap with only a building selected clears it (Phaser click)");
+            p.Touch(5, 13); Equal(1, p.Selected, "a tap on the Town Hall selects it");
+        }
+        Equal(before, JsonUtility.ToJson(s), "the match is unchanged");
+    }
+
+    private static AshAndIron.Game.MatchState OrderArena() { var a = CardArena(); Unit(a, 59, 1, "Grunt", 10, 10, "Stop"); Producer(a, 40, 0, "Farm", 12, 9, "Building"); return a; }
+
+    // Touch tap and PC right click go through the same FirstMatchPointer.Resolve, so every order leaves the same match JSON.
+    private static void VerifyTouchTapOrders()
+    {
+        var s = OrderArena(); var pc = OrderArena();
+        using (var p = new InputProbe(s))
+        using (var q = new InputProbe(pc))
+        {
+            p.Touch(8, 12); p.Touch(14, 11); q.Left(8, 12); q.Right(14, 11);
+            True(FirstMatchSimulation.Find(s, 5).order == "Move" && FirstMatchSimulation.Find(s, 5).targetX == 14 && FirstMatchSimulation.Find(s, 5).targetY == 11, "a ground tap moves the selected Footman");
+            Equal(JsonUtility.ToJson(pc), JsonUtility.ToJson(s), "exactly as the PC right click");
+            p.Select(5, 6); p.Touch(14, 13); q.Select(5, 6); q.Right(14, 13);
+            Equal(JsonUtility.ToJson(pc), JsonUtility.ToJson(s), "a group ground tap equals the group right click (IssueGroup)");
+            p.Select(5, 6, 2); p.Touch(10, 10); q.Select(5, 6, 2); q.Right(10, 10);
+            True(FirstMatchSimulation.Find(s, 5).order == "Attack" && FirstMatchSimulation.Find(s, 5).work == 59 && FirstMatchSimulation.Find(s, 6).work == 59, "a tap on a visible raider sends the Footmen to attack it");
+            Equal("Idle", FirstMatchSimulation.Find(s, 2).order, "the selected Peasant cannot attack and is left alone");
+            Equal(JsonUtility.ToJson(pc), JsonUtility.ToJson(s), "the attack equals the right click");
+            p.Select(2); p.Touch(2, 10); q.Select(2); q.Right(2, 10);
+            True(FirstMatchSimulation.Find(s, 2).order == "Gather" && FirstMatchSimulation.Find(s, 2).resource == 0, "a tap on the gold mine with a Peasant selected gathers gold");
+            p.Select(3, 4, 6); p.Touch(9, 18); q.Select(3, 4, 6); q.Right(9, 18);
+            True(FirstMatchSimulation.Find(s, 3).resource == 2 && FirstMatchSimulation.Find(s, 4).resource == 2 && FirstMatchSimulation.Find(s, 6).work == 59, "a mixed selection on the quarry: the workers gather stone, the Footman keeps its order");
+            p.Select(3, 4, 5); p.Touch(12, 9); q.Select(3, 4, 5); q.Right(12, 9);
+            True(s.units.Exists(u => u.order == "Build" && u.work == 40), "a tap on an own foundation with workers resumes it");
+            Equal(JsonUtility.ToJson(pc), JsonUtility.ToJson(s), "gather and resume equal the right click");
+            p.Call("Deselect"); var before = JsonUtility.ToJson(s); p.Touch(14, 11); p.Touch(13, 12);
+            Equal(before, JsonUtility.ToJson(s), "with nothing selected a ground tap orders nothing");
+            p.Touch(10, 10); Equal(59, p.Get<int>("enemySel"), "with nothing selected a tap on a raider shows it for information"); Equal(before, JsonUtility.ToJson(s), "and orders nothing");
+        }
+        var src = RuntimeSource();
+        True(src.Contains("var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);") && CountOf(src, "FirstMatchPointer.Resolve(") == 3 && src.Contains("void ExecutePointer(PointerOrder o)"), "touch and right click share Resolve and ExecutePointer");
+    }
+
+    private static void VerifyTouchTwoFingerPanNoOrder()
+    {
+        var t = new AshAndIron.Game.FirstMatchTouch();
+        var r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 100, 340), (2, Moved, 200, 340)), TS((1, Moved, 100, 380), (2, Moved, 200, 380)), TS((1, Ended, 100, 380), (2, Ended, 200, 380)));
+        True(r.Taps == 0 && r.Boxes == 0 && !r.Drew, "a two-finger pan never taps, boxes or draws a box");
+        Equal(new Vector2(0, -80), r.Pan, "the camera follows the midpoint of both fingers"); Equal(1f, r.Zoom, "a parallel two-finger drag does not zoom");
+        r = Script(t, TS((1, Began, 100, 300), (2, Began, 200, 300)), TS((1, Ended, 100, 300), (2, Ended, 200, 300)));
+        True(r.Taps == 0 && r.Boxes == 0, "a quick two-finger tap selects and orders nothing");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 100, 30)), TS((1, Moved, 100, 360), (2, Moved, 160, 30)), TS((1, Ended, 100, 360), (2, Ended, 160, 30)));
+        True(r.Pan == Vector2.zero && r.Zoom == 1f && r.Taps == 0 && r.Boxes == 0, "a finger on the HUD stops the camera gesture and nothing is selected");
+        var src = RuntimeSource();
+        True(CountOf(src, "TryWorldTap(touch.") == 1 && CountOf(src, "TouchBox(touch.") == 1 && !src.Contains("Input.touchCount==2"), "touch reaches the land only through a FirstMatchTouch tap or box");
+    }
+
+    private static void VerifyTouchTwoFingerLiftNoOrder()
+    {
+        var t = new AshAndIron.Game.FirstMatchTouch();
+        var r = Script(t, TS((1, Began, 100, 300)), TS((1, Moved, 101, 300), (2, Began, 200, 300)), TS((1, Moved, 102, 300), (2, Ended, 200, 300)), TS((1, Moved, 160, 380)), TS((1, Moved, 220, 420)), TS((1, Ended, 220, 420)));
+        True(r.Taps == 0 && r.Boxes == 0 && !r.Drew, "when the second finger lifts first the first never boxes, taps or orders");
+        Equal(Vector2.zero, r.Pan, "and one finger left down does not pan");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Ended, 100, 300), (2, Still, 200, 300)), TS((2, Ended, 201, 300)));
+        True(r.Taps == 0 && r.Boxes == 0, "when the first finger lifts first the second finger's short release is no tap");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Still, 100, 300), (2, Ended, 200, 300)), TS((1, Ended, 100, 300)));
+        True(r.Taps == 0, "a still finger left after a second touch is no tap either");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Ended, 101, 300)));
+        True(r.Taps == 1, "the next one-finger tap after the gesture is a tap again");
+    }
+
+    private static void VerifyTouchPinchZoomLimits()
+    {
+        Equal(19f, AshAndIron.Game.FirstMatchTouch.Zoom(19f, 1.4f), "a pinch never zooms out past 19"); Equal(6f, AshAndIron.Game.FirstMatchTouch.Zoom(6f, .5f), "or in past 6");
+        Equal(10f, AshAndIron.Game.FirstMatchTouch.Zoom(8f, 1.25f), "inside the range the size scales");
+        var t = new AshAndIron.Game.FirstMatchTouch();
+        var r = Script(t, TS((1, Began, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 97, 300), (2, Moved, 203, 300)), TS((1, Ended, 97, 300), (2, Ended, 203, 300)));
+        Equal(1f, r.Zoom, "a 6 px span change (under 9 px and 7%) does not zoom, so a pan does not jitter");
+        r = Script(t, TS((1, Began, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 90, 300), (2, Moved, 210, 300)), TS((1, Ended, 90, 300), (2, Ended, 210, 300)));
+        True(Mathf.Abs(r.Zoom - 100f / 120f) < .001f, "spreading the fingers from 100 to 120 px zooms in by 100/120");
+        float size = 12f; t.Frame(TS((1, Began, 100, 300), (2, Began, 300, 300)), 0f, NoHud);
+        for (int i = 1; i <= 20; i++) { t.Frame(TS((1, Moved, 100 + i * 4, 300), (2, Moved, 300 - i * 4, 300)), i * .05f, NoHud); size = AshAndIron.Game.FirstMatchTouch.Zoom(size, t.ZoomRatio); }
+        Equal(19f, size, "a long pinch together stops at the 19 limit"); t.Cancel();
+        size = 12f; t.Frame(TS((1, Began, 150, 300), (2, Began, 250, 300)), 0f, NoHud);
+        for (int i = 1; i <= 20; i++) { t.Frame(TS((1, Moved, 150 - i * 5, 300), (2, Moved, 250 + i * 5, 300)), i * .05f, NoHud); size = AshAndIron.Game.FirstMatchTouch.Zoom(size, t.ZoomRatio); }
+        Equal(6f, size, "a long spread stops at the 6 limit"); t.Cancel();
+        var src = RuntimeSource();
+        True(src.Contains("gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);") && src.Contains("Mathf.Clamp(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel),6f,19f)"), "pinch and wheel share the 6 to 19 range");
+    }
+
+    private static void VerifyTouchDoubleTapSameKind()
+    {
+        var d = new AshAndIron.Game.FirstMatchDoubleTap();
+        False(d.Check(5, new Vector2(100, 300), 1f), "the first tap is no double-tap"); True(d.Check(5, new Vector2(104, 302), 1.2f), "a second tap on the same unit within 0.32 s and 24 px is");
+        False(d.Check(5, new Vector2(100, 300), 1.3f), "a third tap starts over"); False(d.Check(5, new Vector2(100, 300), 1.7f), "0.4 s later is too slow");
+        d.Clear(); d.Check(5, new Vector2(100, 300), 2f); False(d.Check(5, new Vector2(140, 300), 2.1f), "40 px away is no double-tap");
+        d.Clear(); d.Check(5, new Vector2(100, 300), 3f); False(d.Check(6, new Vector2(100, 300), 3.1f), "another unit is no double-tap");
+        var s = CardArena(); Unit(s, 60, 0, "Footman", 20, 20);
+        Equal("5,6", string.Join(",", AshAndIron.Game.FirstMatchSelection.SameKind(s, FirstMatchSimulation.Find(s, 5), u => u.id != 60)), "same kind in view: both Footmen, not the one off screen, not the Pikeman");
+        Equal("5", string.Join(",", AshAndIron.Game.FirstMatchSelection.SameKind(s, FirstMatchSimulation.Find(s, 5), u => false)), "the tapped unit always counts");
+        var before = JsonUtility.ToJson(s);
+        using (var p = new InputProbe(s))
+        {
+            p.TouchAt(10f, 8, 12); p.TouchAt(10.2f, 8, 12); Equal("5,6,60", Sel(p), "a double-tap on a Footman selects every Footman in view (no camera in the probe: all)");
+            p.Call("Deselect"); p.TouchAt(20f, 8, 12); p.TouchAt(20.5f, 8, 12); Equal("5", Sel(p), "a slow second tap only selects the unit");
+            p.Call("Deselect"); p.LeftAt(30f, 8, 14); p.LeftAt(30.1f, 8, 14); Equal("5,6,60", Sel(p), "a PC double-click does the same");
+            p.Call("Deselect"); p.TouchAt(40f, 5, 13); p.TouchAt(40.1f, 5, 13); Equal(1, p.Selected, "the Town Hall never selects by kind"); Equal(0, p.Group.Count, "it stays a single selection");
+        }
+        Equal(before, JsonUtility.ToJson(s), "double-tap selection never changes the match");
+    }
+
+    private static void VerifyTouchPlacementDragCancels()
+    {
+        var s = CardArena(); var before = JsonUtility.ToJson(s);
+        using (var p = new InputProbe(s))
+        {
+            p.Select(2); var placing = p.Get<AshAndIron.Game.FirstMatchPlacement>("placing"); placing.Begin("Farm", 12, 9);
+            p.Call("TouchBox", new Rect(100, 300, 80, 80));
+            False(placing.Active, "a one-finger drag while the ghost is up cancels the placement (Phaser: Drag to cancel)");
+            Equal("2", Sel(p), "and keeps the worker selected"); Equal(before, JsonUtility.ToJson(s), "nothing is placed or spent");
+            placing.Begin("Farm", 12, 9); p.Touch(14, 11);
+            True(placing.Active && placing.X == 14 && placing.Y == 11, "a first tap only moves the ghost"); Equal(before, JsonUtility.ToJson(s), "and builds nothing");
+        }
+        var t = new AshAndIron.Game.FirstMatchTouch();
+        var r = Script(t, TS((1, Began, 100, 300)), TS((1, Moved, 140, 300)), TS((1, Ended, 140, 300)));
+        True(r.Boxes == 1 && r.Taps == 0, "the drag is a box, never the tap that moves or confirms the ghost");
+        r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 100, 340), (2, Moved, 200, 340)), TS((1, Ended, 100, 340), (2, Ended, 200, 340)));
+        True(r.Taps == 0 && r.Boxes == 0, "a two-finger pan over the ghost neither moves, confirms nor cancels it");
+        var src = RuntimeSource();
+        True(src.Contains("if(placing.Active){CancelPlacement();Debug.Log(\"AI110_PLACE_DRAG_CANCEL tick=\"+state.tick);return;}") && src.Contains("if(m!=lastHover&&desktopInput){"), "the Runtime cancels on a drag, and only a mouse hover moves the ghost (a lifted finger never does)");
+        True(AshAndIron.Game.FirstMatchCommandCard.PlacingHint.Contains("Drag cancels."), "the placing hint says so");
+    }
+
+    private static void VerifyAi087cPanelHintFits()
+    {
+        foreach (var v in CardViews)
+        {
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            True(LabelFits(AshAndIron.Game.FirstMatchGroup.Panel2(false), h.SelWide2, font), tag + "the touch group hint fits beside the X");
+            True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, true), h.SelEmpty, font), tag + "the touch empty-panel texts fit");
+        }
+        foreach (var (w, hh) in new[] { (420f, 740f), (1280f, 800f), (1440f, 900f) })
+        {
+            var h = AshAndIron.Game.FirstMatchHud.Compute(w, hh, new Rect(0, 0, w, hh)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            True(LabelFits(AshAndIron.Game.FirstMatchGroup.Panel2(true), h.SelWide2, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, true), h.SelEmpty, font), w + "x" + hh + " the PC panel texts fit");
+        }
+        False(LabelFits("Tap ground: group move", ViewHud(CardViews[0]).SelWide2, 14), "the old hint did clip at 420x740 (the AI-087c finding)");
+        True(RuntimeSource().Contains("FirstMatchGroup.Panel2(desktopInput)"), "the panel picks the device text");
+    }
+
+    private static void VerifyDeviceWordingPc()
+    {
+        var texts = new List<string> { AshAndIron.Game.FirstMatchHud.StartNotice, AshAndIron.Game.FirstMatchSelection.BoxNotice(3, "3 Footmen"), AshAndIron.Game.FirstMatchHud.EndedNotice,
+            AshAndIron.Game.FirstMatchCommandCard.EmptyHint, AshAndIron.Game.FirstMatchCommandCard.BuildHint, AshAndIron.Game.FirstMatchCommandCard.EnemyHint, AshAndIron.Game.FirstMatchCommandCard.PlacingHint,
+            AshAndIron.Game.FirstMatchCommandCard.PausedHint, AshAndIron.Game.FirstMatchCommandCard.FriendlyAttackNotice, AshAndIron.Game.FirstMatchSelection.SelectOnNotice, AshAndIron.Game.FirstMatchSelection.SelectOffNotice,
+            AshAndIron.Game.FirstMatchPlacement.GhostNotice("Farm", ""), AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), "Select a unit first, then tap the ground.", "Army selected: 2 units. Tap the ground to move.",
+            AshAndIron.Game.FirstMatchHud.LoadedNotice(""), AshAndIron.Game.FirstMatchHud.LoadedNotice("Defeat"), "Tap NEW? again within 3 s to abandon this match." };
+        foreach (var a in new[] { "move", "attack", "advance", "repair" }) { texts.Add(AshAndIron.Game.FirstMatchCommandCard.ArmBanner(a)); texts.Add(AshAndIron.Game.FirstMatchCommandCard.ArmNotice(a)); texts.Add(AshAndIron.Game.FirstMatchCommandCard.ArmMissNotice(a)); }
+        foreach (var text in texts)
+        {
+            Equal(text, AshAndIron.Game.FirstMatchHud.Say(text, false), "touch keeps its wording");
+            var pc = AshAndIron.Game.FirstMatchHud.Say(text, true);
+            False(pc.Contains("Tap") || pc.Contains("tap ") || pc.Contains("Two fingers") || pc.Contains("Drag cancels"), "the PC text has no touch verb: " + pc);
+        }
+        Equal("Click a unit or drag a box to select. Arrows pan, the wheel zooms.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchHud.StartNotice, true), "the PC start notice");
+        Equal("3 Footmen selected. Right-click the ground to move.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchSelection.BoxNotice(3, "3 Footmen"), true), "an unarmed order reads right-click on PC");
+        True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), true).StartsWith("Click the ground to move the FARM ghost"), "the PC ghost is moved by a left click, not a right click");
+        Equal("MOVE ARMED: click the ground", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
+        var src = RuntimeSource();
+        True(src.Contains("GUI.Label(h.Notice,Say(notice),noticeStyle);") && src.Contains("GUI.Box(h.Toast,Say(toast.Text),toastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(k.Hint),hintStyle);") && src.Contains("Say(FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device");
+    }
+
+    private static void VerifyArmedAttackFriendlyToast()
+    {
+        var s = CardArena(); var before = JsonUtility.ToJson(s);
+        using (var p = new InputProbe(s))
+        {
+            p.Select(5, 51); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmAttack); p.Touch(8, 14);
+            Equal("attack", p.Get<string>("armed"), "an armed ATTACK tap on a friendly unit keeps ATTACK armed"); Equal("5,51", Sel(p), "and does not select the friend");
+            Equal(AshAndIron.Game.FirstMatchCommandCard.FriendlyAttackNotice, p.Get<string>("notice"), "the notice and toast name the reason");
+            p.Left(8, 14); Equal("attack", p.Get<string>("armed"), "the PC left click behaves the same"); Equal("5,51", Sel(p), "selection kept");
+        }
+        Equal(before, JsonUtility.ToJson(s), "nothing is ordered");
+        Equal(AshAndIron.Game.FirstMatchCommandCard.FriendlyAttackNotice, AshAndIron.Game.FirstMatchCommandCard.ArmedOrder(s, "attack", L(5), 8, 14, FirstMatchSimulation.Find(s, 6), out _, out _, out _, out _, out _), "ArmedOrder returns the friendly notice");
+    }
+
+    private static void VerifyArmedAttackTapReach()
+    {
+        var s = CardArena(); Unit(s, 59, 1, "Grunt", 10, 10, "Stop");
+        using (var p = new InputProbe(s)) { p.Select(5, 6); p.Touch(12, 11); Equal("Move", FirstMatchSimulation.Find(s, 5).order, "unarmed, a tap 2.2 cells from the Grunt is ground: a Move (a retreat past an enemy stays possible)"); }
+        var a = CardArena(); Unit(a, 59, 1, "Grunt", 10, 10, "Stop");
+        using (var p = new InputProbe(a))
+        {
+            p.Select(5, 6); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmAttack); p.Touch(12, 11);
+            True(FirstMatchSimulation.Find(a, 5).order == "Attack" && FirstMatchSimulation.Find(a, 5).work == 59 && FirstMatchSimulation.Find(a, 6).work == 59, "with ATTACK armed a tap 2.2 cells from the Grunt attacks it");
+            Equal("", p.Get<string>("armed"), "and disarms");
+        }
+        var b = CardArena(); Unit(b, 59, 1, "Grunt", 10, 10, "Stop"); var bb = JsonUtility.ToJson(b);
+        using (var p = new InputProbe(b)) { p.Select(5, 6); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmAttack); p.Touch(13, 13); Equal("attack", p.Get<string>("armed"), "4.2 cells away is a miss and stays armed"); }
+        Equal(bb, JsonUtility.ToJson(b), "the miss orders nothing");
+        var h = CardArena(); Unit(h, 59, 1, "Grunt", 10, 10, "Stop"); h.humanVisibility[10 * FirstMatchVisibility.Width + 10] = 1; var hb = JsonUtility.ToJson(h);
+        using (var p = new InputProbe(h)) { p.Select(5, 6); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmAttack); p.Touch(11, 10); Equal(hb, JsonUtility.ToJson(h), "a Grunt in fog is never in reach (no fog leak)"); }
+        True(AshAndIron.Game.FirstMatchSelection.AttackTapCells >= 2.4f && AshAndIron.Game.FirstMatchSelection.AttackTapCells <= 3f, "the armed reach is 2.4 to 3 cells");
+    }
+
+    private static void VerifySelectionEmptiedReason()
+    {
+        var s = CardArena(); Producer(s, 40, 0, "Barracks", 12, 16);
+        using (var p = new InputProbe(s))
+        {
+            p.Select(5, 6); p.Call("SelectionUpkeep"); p.Set("armed", AshAndIron.Game.FirstMatchCommandCard.ArmAttack); p.Call("SelectionUpkeep");
+            Equal("attack", p.Get<string>("armed"), "a stable selection keeps the arm");
+            FirstMatchSimulation.Find(s, 6).hp = 0; p.Call("SelectionUpkeep");
+            Equal("5", Sel(p), "the survivor stays selected when the group shrinks to one"); Equal("attack", p.Get<string>("armed"), "a death in the group keeps ATTACK armed (AI-087b)");
+            Equal("", p.Get<string>("selEmptied"), "nothing emptied yet");
+            FirstMatchSimulation.Find(s, 5).hp = 0; p.Call("SelectionUpkeep");
+            Equal("died", p.Get<string>("selEmptied"), "the last death empties the selection with reason died"); Equal(-1, p.Selected, "nothing stays selected"); Equal("", p.Get<string>("armed"), "an emptied selection disarms");
+            p.Select(51, 52); p.Call("SelectionUpkeep"); FirstMatchSimulation.Find(s, 51).hp = 0; p.Call("SelectionUpkeep"); Equal("52", Sel(p), "when the lowest id dies the other one stays selected");
+            p.Call("Deselect"); p.Call("SelectionUpkeep"); Equal("deselected", p.Get<string>("selEmptied"), "X, Escape or a ground click: deselected");
+            p.Select(2); p.Call("SelectionUpkeep"); p.Touch(12, 16); p.Call("SelectionUpkeep"); Equal("replaced", p.Get<string>("selEmptied"), "a building tap that replaces the units: replaced");
+        }
+        True(RuntimeSource().Contains("Debug.Log(\"AI110_SELECTION_EMPTIED reason=\"+selEmptied+\" tick=\"+state.tick);"), "the Runtime logs AI110_SELECTION_EMPTIED");
+    }
+
+    private static void VerifyMenuSameFrameGuard()
+    {
+        True(AshAndIron.Game.FirstMatchHud.SheetGuard(false, 10f, -9f, 9.95f, .3f), "a tap right after a press on MENU counts as the sheet even before it is drawn");
+        False(AshAndIron.Game.FirstMatchHud.SheetGuard(false, 10f, -9f, 9.5f, .3f), "later the land is the land again");
+        True(AshAndIron.Game.FirstMatchHud.SheetGuard(true, 10f, -9f, -9f, .3f) && AshAndIron.Game.FirstMatchHud.SheetGuard(false, 10f, 9.9f, -9f, .3f), "the open sheet and the AI-087 close grace still count");
+        var src = RuntimeSource();
+        True(src.Contains("if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;") && src.Contains("if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;"), "a touch or click on MENU starts the guard before the world tap is read");
+        True(src.IndexOf("menuPress=Time.unscaledTime;}") < src.IndexOf("TouchFrame();"), "the guard is set in the same frame before the touch is resolved");
+    }
 }

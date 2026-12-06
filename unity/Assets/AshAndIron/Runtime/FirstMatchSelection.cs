@@ -12,7 +12,15 @@ namespace AshAndIron.Game
     {
         public const string IdleLabel = "IDLE", SelectLabel = "SELECT", SelectOnLabel = "SELECT ON", DeselectLabel = "DESELECT", WorkersLabel = "WORKERS";
         public const string NoIdleNotice = "No idle workers. Every worker has a job.", NoWorkersNotice = "No workers yet.", NoWorkersInGroupNotice = "No workers in the selection. Select Peasants to gather.";
-        public const string SelectOnNotice = "SELECT is on: drag a box or tap your units. Tap SELECT again to give orders.";
+        public const string SelectOnNotice = "SELECT is on: tap units to add or remove them, or drag a box to add. Tap SELECT again to give orders.";
+        public const string SelectOffNotice = "SELECT off. Tap selects or orders; drag selects a box.";
+        // AI-110 (AI-087c): with ATTACK armed a visible enemy this many cells from the tap is the target (about 70 CSS px at the
+        // default zoom against a 20 px Grunt); friendly units keep the 1.6-cell pick.
+        public const float AttackTapCells = 2.5f;
+
+        // AI-110 double-tap: every own living unit of the picked kind that is in view, plus the picked unit itself.
+        public static int[] SameKind(MatchState s, MatchUnit picked, Func<MatchUnit, bool> inView) =>
+            Sorted(s, u => u.team == 0 && picked.team == 0 && u.hp > 0 && u.kind == picked.kind && (u.id == picked.id || inView(u)));
 
         // Own living worker with no job. A stopped worker holds still, so it counts as idle (Phaser: entity.idle).
         public static bool IsIdleWorker(MatchUnit u) => u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsWorker(u) && (u.order == "Idle" || u.order == "Stop");

@@ -23,10 +23,15 @@ namespace AshAndIron.Game
         bool saveRecoveryRequired;
         int selected = -1;
         readonly List<int> selectedGroup=new List<int>(); // AI-029: presentation-only, never saved
-        readonly FirstMatchGesture touchGesture=new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels), mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
+        readonly FirstMatchGesture mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
+        // AI-110 touch (FirstMatchTouch): one finger taps or boxes, two fingers pan and pinch. Double-tap and the selection watch
+        // (AI110_SELECTION_EMPTIED) are presentation-only and never saved.
+        readonly FirstMatchTouch touch=new FirstMatchTouch();readonly List<TouchSample> touchFrame=new List<TouchSample>();readonly FirstMatchDoubleTap doubleTap=new FirstMatchDoubleTap();
+        Vector2 tapScreen;float tapClock,lastTouch=-9f,menuPress=-9f;bool selHad;string selWhy="",selEmptied="";
+        const float TouchMouseQuiet=.5f;
         // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
         readonly FirstMatchGesture mouseOrderGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels), mousePanGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
-        int touchPrimary=-1, orderSeq, rejectSeq, lastIdle;
+        int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
         int siteSel=-1; string ghostReason="", ghostKey=""; Vector2 lastHover;
@@ -34,7 +39,7 @@ namespace AshAndIron.Game
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
         // information only. `menuOpen`: the MENU sheet. All presentation-only, never saved. See FirstMatchCommandCard.
         string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
-        string notice = "Select a unit. Drag open land to pan.";
+        string notice = FirstMatchHud.StartNotice;
         readonly HudToast toast=new HudToast();
         Camera gameCamera;
         AshAndIronPresentation presentation;FirstMatchFlow flow; // AI-092 hook 1
@@ -109,7 +114,7 @@ namespace AshAndIron.Game
             ResetPresentationViews();
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),out _); // AI-092 hook 5
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
-            armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;
+            armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();
         }
 
         void Update()
@@ -118,31 +123,14 @@ namespace AshAndIron.Game
             if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
-                desktopInput=false;CancelMouseGestures();
-                bool extra=Input.touchCount>1;
-                for(int i=0;i<Input.touchCount;i++)
-                {
-                    var touch=Input.GetTouch(i);
-                    if(touch.phase==TouchPhase.Began&&!extra){touchPrimary=touch.fingerId;touchGesture.Down(touch.position.x,touch.position.y,Time.unscaledTime,IsHud(touch.position),selectMode);}
-                    else if(extra||touch.phase==TouchPhase.Canceled)touchGesture.Invalidate();
-                    if(touch.fingerId!=touchPrimary)continue;
-                    if(touch.phase==TouchPhase.Moved){if(touchGesture.Move(touch.position.x,touch.position.y,out var px,out var py))Pan(new Vector2(px,py));}
-                    else if(touch.phase==TouchPhase.Ended){if(touchGesture.UpBox(touch.position.x,touch.position.y,out var tbox))CommitBox(tbox,false);else if(touchGesture.Up(touch.position.x,touch.position.y,Time.unscaledTime))TryWorldTap(touch.position,touchGesture.Box);}
-                    else if(touch.phase==TouchPhase.Canceled)touchGesture.Cancel();
-                }
+                desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
+                for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);touchFrame.Add(new TouchSample(t.fingerId,t.phase,t.position));if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;}
+                TouchFrame();
             }
             else
             {
-                if(touchGesture.Active)touchGesture.Cancel();
-                if(state!=null)UpdateMouse((Vector2)Input.mousePosition);
-            }
-            if(Input.touchCount==2)
-            {
-                touchGesture.Invalidate();
-                var a=Input.GetTouch(0);var b=Input.GetTouch(1);
-                float current=Vector2.Distance(a.position,b.position);
-                float prior=Vector2.Distance(a.position-a.deltaPosition,b.position-b.deltaPosition);
-                if(prior>1)gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*prior/current,6f,19f);
+                if(touch.Active)touch.Cancel();
+                if(state!=null&&Time.unscaledTime-lastTouch>TouchMouseQuiet)UpdateMouse((Vector2)Input.mousePosition); // the browser's mouse copy of a touch is not a click
             }
             if(state==null)return;
             if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();
@@ -150,11 +138,7 @@ namespace AshAndIron.Game
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
             if(Input.touchCount==0)DesktopCamera();
-            FirstMatchGroup.Prune(state,selectedGroup);
-            if(FirstMatchGroup.IsGroup(selectedGroup)&&Find(selected)==null)selected=selectedGroup[0];
-            if(siteSel>0&&state.buildings.Find(b=>b.id==siteSel&&b.hp>0)==null)siteSel=-1;
-            if(enemySel>0){var e=Find(enemySel);if(e==null||e.hp<=0||e.team==0||FirstMatchVisibility.At(state.humanVisibility,e.x,e.y)!=2||FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)enemySel=-1;}
-            var sk=FirstMatchCommandCard.SelectionKey(selected,selectedGroup,siteSel,enemySel);if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab="";}
+            SelectionUpkeep();
             if(placing.Active)PlacementUpkeep();
             if(!paused&&state.outcome.Length==0)
             {
@@ -176,6 +160,7 @@ namespace AshAndIron.Game
             {
                 int button=Input.GetMouseButtonDown(FirstMatchPointer.Left)?FirstMatchPointer.Left:Input.GetMouseButtonDown(FirstMatchPointer.Right)?FirstMatchPointer.Right:Input.GetMouseButtonDown(FirstMatchPointer.Middle)?FirstMatchPointer.Middle:-1;
                 if(button<0)return;
+                if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;
                 bool onHud=IsHud(point);desktopInput=true;
                 if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active);}
                 else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
@@ -201,7 +186,46 @@ namespace AshAndIron.Game
         }
 
         void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
-        void OnApplicationFocus(bool focus){if(focus)return;touchGesture.Cancel();CancelMouseGestures();}
+        void OnApplicationFocus(bool focus){if(focus)return;touch.Cancel();CancelMouseGestures();}
+
+        // AI-110 touch (contract in FirstMatchTouch): one finger taps (select or order) or drags a box; two fingers pan and pinch
+        // and never select or order. SELECT on makes a tap toggle and a box add.
+        void TouchFrame()
+        {
+            touch.Frame(touchFrame,Time.unscaledTime,IsHud);
+            if(state==null)return;
+            if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
+            if(touch.ZoomRatio!=1f)gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);
+            if(touch.Boxed)TouchBox(touch.BoxPixels);
+            else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);
+        }
+
+        // A one-finger drag: a selection box, or while the placement ghost is up a cancel at no cost (Phaser "Drag to cancel").
+        void TouchBox(Rect box)
+        {
+            if(menuOpen){menuOpen=false;newUntil=-1f;return;}
+            if(placing.Active){CancelPlacement();Debug.Log("AI110_PLACE_DRAG_CANCEL tick="+state.tick);return;}
+            CommitBox(box,selectMode);
+        }
+
+        // Prunes the dead and hidden from the selection. A group losing a unit to death keeps its armed command, sub-card and tab;
+        // any other change clears them (AI-087). AI110_SELECTION_EMPTIED says why a unit selection became empty.
+        void SelectionUpkeep()
+        {
+            var before=FirstMatchCommandCard.SelectionKey(selected,selectedGroup,siteSel,enemySel);var was=FirstMatchSelection.Current(selectedGroup,selected);
+            FirstMatchGroup.Prune(state,selectedGroup);
+            if(FirstMatchGroup.IsGroup(selectedGroup)&&!Alive(selected))selected=selectedGroup[0];
+            else if(!FirstMatchGroup.IsGroup(selectedGroup)&&was.Count>0&&!Alive(selected)){int live=was.Find(Alive);selected=live>0?live:-1;}
+            if(siteSel>0&&state.buildings.Find(b=>b.id==siteSel&&b.hp>0)==null)siteSel=-1;
+            if(enemySel>0){var e=Find(enemySel);if(e==null||e.hp<=0||e.team==0||FirstMatchVisibility.At(state.humanVisibility,e.x,e.y)!=2||FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)enemySel=-1;}
+            var sk=FirstMatchCommandCard.SelectionKey(selected,selectedGroup,siteSel,enemySel);
+            bool has=selected>0&&Alive(selected);
+            if(sk!=before&&before==selKey&&has)selKey=sk; // only deaths changed it
+            if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab="";}
+            if(selHad&&!has){selEmptied=selWhy.Length>0?selWhy:"died";Debug.Log("AI110_SELECTION_EMPTIED reason="+selEmptied+" tick="+state.tick);}
+            selHad=has;selWhy="";
+        }
+        bool Alive(int id){var u=id>0?Find(id):null;return u!=null&&u.hp>0;}
 
         // AI-127: arrow keys pan and the wheel zooms (same 6..19 range as the pinch) while the pointer is over the land.
         void DesktopCamera()
@@ -215,7 +239,8 @@ namespace AshAndIron.Game
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
-        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||((menuOpen||Time.unscaledTime-menuShut<MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p));
+        // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
+        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p));
         const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
         // Screen point to ground cell; a miss outside the map shows the reject toast.
@@ -226,20 +251,23 @@ namespace AshAndIron.Game
             x=Mathf.RoundToInt(hit.point.x);y=Mathf.RoundToInt(hit.point.z);return true;
         }
 
-        // The visible unit nearest the cell within 1.6 cells, by its rendered feet; enemies in fog are skipped.
-        MatchUnit NearestAt(int x,int y,out float d)
+        // The visible unit nearest the cell within 1.6 cells, by its rendered feet; enemies in fog are skipped. With attackReach
+        // (ATTACK armed, AI-110) a visible enemy within FirstMatchSelection.AttackTapCells wins over anything else.
+        MatchUnit NearestAt(int x,int y,out float d,bool attackReach=false)
         {
-            MatchUnit nearest=null;d=1.6f;
-            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}}
+            MatchUnit nearest=null,foe=null;d=1.6f;float fd=FirstMatchSelection.AttackTapCells;
+            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}if(attackReach&&u.team!=0&&u.hp>0&&n<fd){foe=u;fd=n;}}
+            if(foe!=null){d=fd;return foe;}
             return nearest;
         }
 
-        // A clean tap (touch) or left click (mouse). Touch keeps the AI-087 rules; the PC left click only selects (AI-127).
+        // A clean tap (touch) or left click (mouse). The touch tap selects or orders (AI-110); the PC left click only selects (AI-127).
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
             if(IsHud(point))return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(!WorldCell(point,mouse,out int x,out int y))return;
+            tapScreen=point;tapClock=Time.unscaledTime;
             WorldTapAt(x,y,append,mouse);
         }
 
@@ -248,13 +276,33 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,true);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             if(placing.Active){PlacementTap(x,y);return;}
-            var nearest=NearestAt(x,y,out var d);
+            var nearest=NearestAt(x,y,out var d,armed==FirstMatchCommandCard.ArmAttack);
+            if(nearest==null||nearest.team!=0||append||armed.Length>0)doubleTap.Clear();
             if(armed.Length>0){ArmedTap(x,y,nearest);return;}
+            if(!mouse&&!append&&TouchWork(x,y,nearest,nearest!=null?d:9f))return;
             if(!append&&TrySelectSite(x,y,nearest!=null?d:9f))return;
             if(mouse){LeftClick(x,y,nearest,append);return;}
             if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
-            if(nearest!=null){if(nearest.team==0&&FirstMatchGroup.IsGroup(selectedGroup))IssueGroupOrder("Move",x,y);else if(nearest.team==0)SelectUnit(nearest);else if(selected>0){Issue("Attack",nearest.x,nearest.y,nearest.id);}else SelectEnemy(nearest);}
-            else switch(FirstMatchGroup.Route(selectedGroup,selected))
+            TouchTap(x,y,nearest);
+        }
+
+        // AI-110 one-finger tap (Phaser battle.ts click with touch): an own unit is selected (a double-tap selects its kind in
+        // view); with nothing selected a visible enemy is shown for information; otherwise the selection is ordered through the
+        // PC right-click resolver (FirstMatchPointer): enemy = Attack by the combat units, ground = Move.
+        void TouchTap(int x,int y,MatchUnit nearest)
+        {
+            if(nearest!=null&&nearest.team==0){PickOwn(nearest);return;}
+            if(!FirstMatchSelection.Has(state,selectedGroup,selected))
+            {
+                if(nearest!=null){SelectEnemy(nearest);return;}
+                if(siteSel>0||enemySel>0){Deselect();return;}
+                Reject("Select a unit first, then tap the ground.",x,y,true);return;
+            }
+            var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);
+            Debug.Log("AI110_TAP kind="+o.Kind+" x="+x+" y="+y+" units="+o.Ids.Length+" target="+o.Target+" tick="+state.tick);
+            if(o.Kind==PointerOrderKind.None){Deselect();return;}
+            if(o.Kind!=PointerOrderKind.Move){ExecutePointer(o);return;}
+            switch(FirstMatchGroup.Route(selectedGroup,selected))
             {
                 case GroundRoute.Group:IssueGroupOrder("Move",x,y);break;
                 case GroundRoute.Single:Issue("Move",x,y,0);break;
@@ -262,11 +310,41 @@ namespace AshAndIron.Game
             }
         }
 
-        // AI-127 left click: an own unit is selected (Shift or SELECT toggles it), a visible enemy is shown for information,
-        // empty ground clears the selection as Phaser battle.ts click does. It never orders.
+        // AI-110: with workers selected a tap on an own deposit gathers, on an own foundation resumes and on a damaged own
+        // building repairs, through the PC right-click resolver (Phaser click with touch: gatherPoint, workOnBuilding). An own
+        // unit nearer than the building is selected instead, as in TrySelectSite.
+        bool TouchWork(int x,int y,MatchUnit nearest,float unitDist)
+        {
+            if(SelectedWorkers().Length==0)return false;
+            var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);
+            if(o.Kind!=PointerOrderKind.Gather&&o.Kind!=PointerOrderKind.Resume&&o.Kind!=PointerOrderKind.Repair)return false;
+            if(o.Kind!=PointerOrderKind.Gather&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&unitDist<Vector2.Distance(new Vector2(o.X,o.Y),new Vector2(x,y)))return false;
+            Debug.Log("AI110_TAP kind="+o.Kind+" x="+x+" y="+y+" units="+o.Ids.Length+" target="+o.Target+" tick="+state.tick);
+            ExecutePointer(o);return true;
+        }
+
+        // An own unit under a tap or left click: a second one on the same unit within FirstMatchDoubleTap.Seconds selects every
+        // own unit of that kind in view (Phaser selectSameKind); the Hall never counts.
+        void PickOwn(MatchUnit u)
+        {
+            if(!FirstMatchSimulation.IsHeadquarters(u)&&doubleTap.Check(u.id,tapScreen,tapClock)){SelectSameKind(u);return;}
+            SelectUnit(u);
+        }
+
+        void SelectSameKind(MatchUnit u)
+        {
+            var ids=FirstMatchSelection.SameKind(state,u,v=>gameCamera==null||LandPixels().Contains(ScreenPoint(v)));
+            FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);siteSel=-1;enemySel=-1;
+            notice=FirstMatchSelection.Counts(state,ids)+" selected.";
+            Debug.Log("AI110_SELECT mode=same-kind kind="+u.kind+" units="+ids.Length+" tick="+state.tick);
+        }
+        Rect LandPixels(){var h=Hud();return new Rect(0,h.BottomPixels,Screen.width,Screen.height-h.BottomPixels-h.TopPixels);}
+
+        // AI-127 left click: an own unit is selected (Shift or SELECT toggles it; a double-click selects its kind in view, AI-110),
+        // a visible enemy is shown for information, empty ground clears the selection as Phaser battle.ts click does. It never orders.
         void LeftClick(int x,int y,MatchUnit nearest,bool append)
         {
-            if(nearest!=null&&nearest.team==0){if(append&&!FirstMatchSimulation.IsHeadquarters(nearest))ToggleUnit(nearest);else SelectUnit(nearest);return;}
+            if(nearest!=null&&nearest.team==0){if(append&&!FirstMatchSimulation.IsHeadquarters(nearest))ToggleUnit(nearest);else PickOwn(nearest);return;}
             if(append)return;
             if(nearest!=null){SelectEnemy(nearest);return;}
             if(FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0||enemySel>0)Deselect();
@@ -296,6 +374,12 @@ namespace AshAndIron.Game
             var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,NearestAt(x,y,out _),advance);
             Debug.Log("AI127_RIGHT kind="+o.Kind+" x="+x+" y="+y+" units="+o.Ids.Length+" target="+o.Target+" reason="+(o.Reason.Length>0?o.Reason:"ok")+" tick="+state.tick);
             if(o.Kind==PointerOrderKind.None){notice="Select units first, then right-click to order.";return;}
+            ExecutePointer(o);
+        }
+
+        // The resolved order of a PC right click or a touch tap (AI-110: one resolver for both devices).
+        void ExecutePointer(PointerOrder o)
+        {
             Disarm();
             if(o.Kind==PointerOrderKind.Resume){ResumeSite(state.buildings.Find(b=>b.id==o.Target));return;}
             if(Order(o.Order,o.Ids,o.X,o.Y,o.Target)&&o.Kind==PointerOrderKind.Gather){var at=FirstMatchPointer.OwnDeposit(o.X);presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);}
@@ -399,14 +483,14 @@ namespace AshAndIron.Game
             Debug.Log("AI070_SELECT mode=deselect tick="+state.tick);
             Disarm();buildOpen=false;
             if(!FirstMatchSelection.Has(state,selectedGroup,selected)&&siteSel<=0&&enemySel<=0)return;
-            selected=-1;selectedGroup.Clear();siteSel=-1;enemySel=-1;notice="Selection cleared.";
+            selected=-1;selectedGroup.Clear();siteSel=-1;enemySel=-1;notice="Selection cleared.";selWhy="deselected";
         }
 
         void ToggleSelectMode()
         {
             selectMode=!selectMode;
             Debug.Log("AI070_SELECT mode=toggle on="+(selectMode?1:0));
-            notice=selectMode?FirstMatchSelection.SelectOnNotice:"SELECT off. Drag pans. Tap to select or order.";
+            notice=selectMode?FirstMatchSelection.SelectOnNotice:FirstMatchSelection.SelectOffNotice;
         }
 
         void ToggleUnit(MatchUnit u)
@@ -415,7 +499,7 @@ namespace AshAndIron.Game
             FirstMatchSelection.Commit(next,ref selected,selectedGroup);
             Debug.Log("AI070_SELECT mode=toggle-unit unit="+u.id+" units="+next.Count);
             presentation?.ShowMarker(u.x,u.y,MarkerKind.Select);
-            notice=next.Count==0?"Selection cleared.":FirstMatchSelection.Counts(state,next)+" selected.";
+            notice=next.Count==0?"Selection cleared.":FirstMatchSelection.Counts(state,next)+" selected.";if(next.Count==0)selWhy="deselected";
         }
 
         Vector2 ScreenPoint(MatchUnit u)
@@ -461,7 +545,7 @@ namespace AshAndIron.Game
             if(Input.touchCount==0)
             {
                 var m=(Vector2)Input.mousePosition;
-                if(m!=lastHover){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
+                if(m!=lastHover&&desktopInput){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
             }
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
             var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
@@ -506,7 +590,7 @@ namespace AshAndIron.Game
             if(unitDist<Vector2.Distance(new Vector2(b.x,b.y),new Vector2(x,y)))return false;
             siteSel=b.id;
             if(FirstMatchPlacement.IsFoundation(b))notice=FirstMatchPlacement.SiteNotice(state,b,SelectedWorkers().Length);
-            else{selected=-1;selectedGroup.Clear();notice=FirstMatchPlacement.Label(b.kind)+" #"+b.id+" selected.";}
+            else{selected=-1;selectedGroup.Clear();selWhy="replaced";notice=FirstMatchPlacement.Label(b.kind)+" #"+b.id+" selected.";}
             presentation?.ShowMarker(b.x,b.y,MarkerKind.Select);
             Debug.Log("AI075_SELECT site="+b.id+" kind="+b.kind+" order="+b.order);
             return true;
@@ -555,7 +639,7 @@ namespace AshAndIron.Game
         bool LoadSave()
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
-            ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;
+            ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
             state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
             FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
@@ -632,7 +716,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",state.bank[1]);
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
             DrawResource(h.Resources[3],foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
-            GUI.Label(h.Notice,notice,noticeStyle);
+            GUI.Label(h.Notice,Say(notice),noticeStyle);
             DrawFrame(h.Bottom);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchSelection.IdleWorkers(state).Length;
@@ -643,8 +727,8 @@ namespace AshAndIron.Game
             if(menuOpen)DrawMenu(h);
             if(placing.Active)DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,toast.Text,toastStyle);
-            else if(armed.Length>0)GUI.Box(h.Toast,FirstMatchCommandCard.ArmBanner(armed),bannerStyle);
+            if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,Say(toast.Text),toastStyle);
+            else if(armed.Length>0)GUI.Box(h.Toast,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -660,7 +744,7 @@ namespace AshAndIron.Game
         void DrawCard(HudLayout h)
         {
             var k=card;var rects=FirstMatchCommandCard.Rects(h,k);
-            if(k.HintSlots>0)GUI.Label(FirstMatchCommandCard.HintRect(h,k),k.Hint,hintStyle);
+            if(k.HintSlots>0)GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(k.Hint),hintStyle);
             for(int i=0;i<FirstMatchCommandCard.SlotCount;i++)
             {
                 var id=k.Slots[i];if(id.Length==0)continue;
@@ -805,7 +889,7 @@ namespace AshAndIron.Game
 
         void SelectEnemy(MatchUnit e)
         {
-            selected=-1;selectedGroup.Clear();siteSel=-1;enemySel=e.id;
+            selected=-1;selectedGroup.Clear();siteSel=-1;enemySel=e.id;selWhy="replaced";
             notice=e.kind+" #"+e.id+". "+FirstMatchCommandCard.EnemyHint;
             presentation?.ShowMarker(e.x,e.y,MarkerKind.Select);
             Debug.Log("AI087_SELECT enemy="+e.id+" kind="+e.kind+" tick="+state.tick);
@@ -834,6 +918,7 @@ namespace AshAndIron.Game
         int fontUnits=14;
         void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{hintStyle,armedStyle,bannerStyle,ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
+        string Say(string text)=>FirstMatchHud.Say(text,desktopInput); // AI-110 (AI-127 finding 2): "Tap" reads "Click" on PC
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
@@ -865,12 +950,12 @@ namespace AshAndIron.Game
             float inner=h.Width-h.InsetL-h.InsetR,tw=Mathf.Min(inner-16,340),th=44;
             float x=Mathf.Clamp(sp.x/h.Scale-tw*.5f,h.InsetL+8,h.Width-h.InsetR-8-tw);
             float y=Mathf.Clamp((Screen.height-sp.y)/h.Scale-th-56,h.Top.yMax+4,h.Bottom.y-th-4);
-            GUI.Box(new Rect(x,y,tw,th),FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason),ghostReason.Length==0?ghostOkStyle:ghostBadStyle);
+            GUI.Box(new Rect(x,y,tw,th),Say(FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason)),ghostReason.Length==0?ghostOkStyle:ghostBadStyle);
         }
         // AI-070: the live selection box, in HUD layout units (screen pixels are bottom-left, GUI is top-left).
         void DrawSelectBox(HudLayout h)
         {
-            var g=touchGesture.BoxDragging?touchGesture:mouseGesture.BoxDragging?mouseGesture:null;if(g==null)return;
+            var g=touch.BoxDragging&&!placing.Active?touch.Gesture:mouseGesture.BoxDragging?mouseGesture:null;if(g==null)return; // AI-110: a drag over the ghost cancels, so it draws no box
             var px=h.ClipWorldBox(g.BoxRect,Screen.height);var r=new Rect(px.x/h.Scale,(Screen.height-px.yMax)/h.Scale,px.width/h.Scale,px.height/h.Scale);
             GUI.DrawTexture(r,boxFillTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),brassTexture);
@@ -895,7 +980,7 @@ namespace AshAndIron.Game
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
-                GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);GUI.Label(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2,statusStyle);return;
+                GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);GUI.Label(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
             }
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=MaxHp(unit);
