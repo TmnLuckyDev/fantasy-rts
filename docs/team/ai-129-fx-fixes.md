@@ -35,3 +35,43 @@ Presentation only. Files: `AshAndIronPresentation.cs`, `FirstMatchCombatFx.cs`, 
 
 - Status: done pending Art Director re-review. Cherry-picked onto `ai-004-first-unity-match` as `1405221`, not pushed.
 - Next action: Art Director re-review of the captures above and a replay on port 4199.
+
+## AI-129 re-review
+
+Reviewer: Art Director, 2026-12-06. Candidate `1405221` served on 4199 (wasm sha `a7f90ff6...463e` per the coder, not re-hashed). Chromium headless, 412x915 dsf 3. My captures: `unity/Logs/ai129-review/live-sel-*.png` (`?d20=1`, SELECT ARMY) and `hold-sel-*.png` (`?d20=1&fxhold=1`). Coder captures reviewed in `.tmp/ai129-unity-20261206/unity/Logs/ai129/` (`clip-d20-fight-3x`, `clip-d20-selected-3x`, `clip-hold-2`, `clip-burn-09`). Not re-run: `.tmp/ai089-wave.mjs` (about 2.5 min; the coder's 10-frame burn series was used instead), team-colour share during a flash, Range shadow luminance, Pikeman/Archer head ratio and a death-ghost frame. No flash, Range, Pikeman or ghost frame was captured by anyone, so those stay **unverified**.
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Unit HP bars off the face | Pass | Bars now sit about 2 px above the cap, 1 px frame, dark-red track plus fill; enemy fill reads as fill on a track (green full, red low). No head overlap in the 3x clips. The bar of a lower row is still crossed by the weapon art below. |
+| Building fire | Pass | `clip-burn-09`: three orange/yellow teardrop flames on roof, flag and door side, clearly readable at 3x; coder count 10 of 10 frames at 60+ orange pixels at 420x740 1x. Flames sit slightly big against the roof; acceptable. |
+| Selection ring in a crowd | Revise | Only the lower-left unit in `clip-d20-selected-3x` shows a ring, and it is a thick gold circle drawn around the face of that unit (a halo over the head), not a foot ring. My click-selected capture showed no ring on the front row. See decision below. |
+| Flash and spark cap | Unverified | Hold captures show slash art but no flash or spark frame. Cap is by construction only. |
+| `?fxhold=1` | Pass with caveat | It slows the pose, and the slash is capturable. It did not yet yield a spark, flash or death-ghost frame in three tries; add a deterministic hook (see fix 4). |
+| Range shadow, Pikeman/Archer head ratio | Unverified | Not in any capture; no Range or Pikeman on the d20 screen. |
+| New: oversized weapon overlay | **Revise (blocker)** | In both live and hold captures (`live-sel-2`, `hold-sel-1`), every Footman carries a blade about 3 character-heights tall, and every Grunt an axe/spear shaft of the same length, drawn from the head of one unit through the faces and HP bars of the rows below. In hold a second slash blade crosses the Grunt faces. This did not exist in my AI-089 captures. It destroys silhouette, G6 (head and weapon breaker visible) and bar readability in a packed block. I could not tell which commit added it (probably the AI-129 pose/lunge or the AI-138 chain); the coder must confirm. |
+| Originality against Warcraft III | Pass | Gold halo-style ring, white-blue slash and teardrop fire are not WC3 shapes. |
+
+### Decisions
+
+1. **Ring in packed ranks: not acceptable as is. Use the split-ring fallback** (back arc below the unit, front arc above only where it does not reach the face line, or the front arc clipped to the foot third of the sprite). A ring that wraps the face of the unit in front is read as a halo or a status effect and hides the cap, the brow and the HP bar. Measurable: in `?d20=1` after SELECT ARMY (use the Select Army button at css 90,773 on 412x915), ring pixels overlapping the head rect of any unit must be 0, and at least 55% of each front-row ring perimeter stays visible (the coder's stated cost, accepted).
+2. **Against the live reference (Addendum 3):** Phaser shows a flat yellow ellipse under the unit, a 0.2-0.4 s straight arrow, a one-frame 20 px orange spark and a 0.4 s cyan ghost, with no recoil. Unity already exceeds this in HP bar, fire, lunge, hold tooling and the ghost design, so the right target is clarity, not more effects. Do not add trails, screen shake or damage numbers. The Phaser enemy-bar fault (dark blocks with no readable fill) is fixed here by the track-plus-fill design; keep it.
+
+### AI-040 feedback pillar
+
+Before AI-089: 1/5. After AI-089 review: 3/5. Now: **3.5/5**. Gains: bars off the face, readable fire, flash cap, `fxhold`. Held at 3.5 by the oversized weapons, the face-wrapping ring and the lack of any flash, spark or ghost frame. Rises to 4/5 when fixes 1-3 pass; 4.5 needs the flash, ghost and Range checks verified.
+
+### Fixes (max 5)
+
+1. **Weapon overlay scale (blocker).** In `AshAndIronPresentation.cs` / `FirstMatchCombatFx.cs` find the weapon/slash overlay and cap its length to 14 art px (about 0.45 u at the sprite). Check: in `?d20=1` 412x915 3x clip no weapon pixel lies outside the owning sprite bounds plus 4 art px, and zero weapon pixels fall within another unit's head rect or bar rect.
+2. **Split ring.** Per decision 1. Check as stated there.
+3. **Bar over weapon.** After fix 1, bar rects are never overpainted by another unit's art (sorting order of bars above all unit sprites). Check: bar pixel colours at the bar rect centre equal the bar fill in 20 of 20 units in `live-sel` capture.
+4. **Deterministic FX capture.** Add a state hook (for example `?fxhold=1&fxtick=N` freezing at the strike tick plus 1 and plus 4) so one screenshot shows the lunge, the spark and the flash. Check: three captures show spark pixels (R>240, G>150, B<120) in the lower third of the target, team colour at least 15% of target pixels, and a death ghost at about 1.2 rad.
+5. **Retest set.** After 1-4: Range shadow rows at least 30 luminance below meadow, Pikeman/Archer head-to-body width within 15% of Footman, and `.tmp/ai089-wave.mjs` plus a normal-match Town Hall under 50%.
+
+Polish blockers: 1 and 2. Optional: 3-5.
+
+### Checkpoint 2026-12-06 (Art Director)
+
+- Status: re-review done with partial evidence; verdict Revise.
+- Changed files: this section and `unity/Logs/ai129-review/` captures only.
+- Next action: game-coder fixes the oversized weapon overlay and the ring (split ring), then Art Director reruns `.tmp/ai129-rev.mjs` and the wave/burn series on the new frozen build.
