@@ -689,3 +689,101 @@ public bool progression;   // false = Phaser progression:false (hall counts as 3
 - Remaining work or blockers: the coordinator updates the backlog. That means retiring AI-130g into AI-094, adding AI-131, adding the `progression` bool to the AI-105 brief, and deciding whether to move AI-093 s2 and the AI-105 Simulation part off the Runtime lock queue. Open questions 1-2 are for the user and AI-130i.
 - Recommended effort for next assignment: AI-093 s2 Opus / high.
 - Exact next action: the coordinator moves AI-093 step 2 to the Simulation chain and dispatches the Game Coder (Opus, high) on it in a new staging worktree from HEAD, using the AI-093A step 2 brief as written. In the same round, the coordinator appends the D-130-06 knob and fixtures to the AI-094 brief and the `progression` bool to the AI-105 brief.
+
+---
+
+## D-094 reach ruling
+
+Owner: Game Architect (Opus). Date 2026-12-06. HEAD `311a6d1`. Input: [AI-094 finding](ai-094-difficulty.md#finding-for-game-architect-worker-preference-vs-orc-grunts). Decision only, no code.
+
+### Recommendation
+
+- **It is a parity bug.** It comes from cell quantization: Unity places units on whole cells, while Phaser positions are continuous.
+- **The fix is one integer rule in `FirstMatchCombat.InReach`.** For an attacker with range > 0, an orthogonally adjacent cell is always in reach.
+- Grunt and Peasant stats stay as they are.
+- The fix lands as the **first, separate commit of AI-127a**. Only `AI094_HARD` and the AI-094 Grunt reject fixture may change. Every other pinned line must stay byte-identical.
+
+### Evidence (code read at HEAD; nothing run)
+
+**Phaser**
+- `match.ts:1903-1905` `fight` strikes when `squaredDistance ≤ (attackRange + target.radius)²`. That is center-to-center, in continuous px.
+- `match.ts:1579` A pursuer is steered to `attackRange + target.radius − 4` from the target.
+- For a Grunt against a worker, `units.ts:25, :47` give 23 + 8 = 31. The Grunt stands at 27 px, which is inside both 31 px and the collision sum of 9 + 8 = 17. **So Phaser Grunts can strike workers.**
+
+**Unity**
+- `FirstMatchCombat.InReach` compares `(dx² + dy²) × 32²` with `(range + radius)²`. With units on whole cells, the nearest legal position to a target is 32 units away.
+- Any pair whose range + radius < 32 therefore can never strike.
+- `AutoTarget` (`FirstMatchSimulation.cs:735`) does include workers. Only the reach check blocks the strike.
+
+**Pairs affected today.** Only blade range 23 (Grunt) against radius-8 units: Peasant, Peon and Scout, giving 31. The Footman (24 + 8 = 32) is exactly at the limit. AI-138a plans Scout radius 7, and with that, Footman against Scout (24 + 7 = 31) would break too. Diagonal neighbours (45.25 units) are unaffected by this rule.
+
+### D-094-01. Melee reach floor of one cell
+
+```csharp
+// FirstMatchCombat.InReach, after `if (range <= 0) return false;`
+long reach = Math.Max(range + Radius(targetKind), UnitsPerCell);   // D-094-01: an orthogonal neighbour is always in reach
+```
+
+| Option | Verdict |
+| --- | --- |
+| **Reach floor of `UnitsPerCell` (chosen)** | Restores what Phaser allows: it can always close to `reach − 4` px. It is one line, integer-only, and needs no stat change. It changes no pair whose reach is already ≥ 32. It also covers AI-138a (Scout radius 7). |
+| Grunt range 24 | Rejected. It breaks the Phaser Orc row (`units.ts:47`), `races_orc_rows` and `races_table_matches_legacy`, and erases the deliberate race difference. |
+| Peasant/Peon radius 9 | Rejected. It breaks the Phaser radius and moves `Separation` ranking and placement clearance for every worker. |
+
+**Consequences for AI-094 code**
+- `CanEverStrike` stays as a general guard. After the fix it is true for every melee attacker against a unit on open ground.
+- The pinned Grunt-against-Peasant **reject** fixture is flipped into `reach_floor_grunt_hits_peasant`.
+- The Hard worker preference becomes active for an Orc computer, as AI-130a D-130-06 intended.
+
+**Deviation.** This is recorded as D-094-01 in the register. It is a quantization rule that restores parity, not a balance change.
+
+**Reopen when** Unity moves to sub-cell or continuous positions (AI-137 successor or AI-031). The floor then goes, and the Phaser formula applies directly.
+
+### Pinned lines
+
+**May change, and must be explained by a Grunt striking a radius-8 unit:**
+- `AI094_HARD`, because the Orc-computer Hard worker preference becomes active. Re-pin it, and record the old and new values in the report.
+- The AI-094 Grunt-against-Peasant reject fixture, which flips (see above).
+
+**Must stay byte-identical:**
+- Every other key.
+- `AI027_ORC_MILESTONES`, with the 260/1601/1954 milestones.
+- `AI083_PASSIVE` (Defeat at 3742).
+- Both `AI080` lines.
+- `AI093_STATE_MOVE`, `races_default_identity`, `AI093_ORC_PLAYER_PASSIVE` and `AI093_HUMAN_COMPUTER`.
+- `AI094_EASY` and `AI094_HARD_HUMAN_COMPUTER`.
+
+Prediction: in these lines, Normal raiders target only through `RaidTarget`, which picks combat units or the HQ. Player workers never stand next to an idle or Guard Grunt.
+
+**If any of those lines changes:** stop. Return to the Architect with the first diverging tick and the strike that caused it. Do not tune stats.
+
+**AI-084 and AI-096:** if the default lines are identical, AI-093 D8 means the AI-082 11-run sign-off is not invalidated. The C-RACE Hard smoke run covers the new Hard behaviour.
+
+### Fixtures (in the AI-127a commit 1)
+
+- `reach_floor_grunt_hits_peasant`: a Grunt orthogonally adjacent to a Peasant strikes on its first ready tick. Damage is 15 − 0 = 15. Repeat for a Grunt against a Peon (mirror) and a Grunt against a Scout.
+- `reach_floor_diagonal_unchanged`: a Grunt diagonally adjacent to a Peasant does not strike.
+- `reach_floor_no_change_at_32`: a table of every existing attacker against every target kind. For every pair whose range + radius ≥ 32 and every distance from 0 to 6 cells, `InReach` is the same as the pre-fix formula. Generate the table on the parent commit and paste it in.
+- `difficulty_hard_orc_targets_peasant`: in a Hard Orc-computer passive run, a raider strikes a Peasant before the HQ.
+- **Mutations:**
+  - The floor is applied to range-0 kinds, so workers would strike. `InReach` must stay false, caught by a new row in the table fixture.
+  - The floor is 45, so diagonals would count. Caught by `reach_floor_diagonal_unchanged`.
+
+### Card and order
+
+- **Home: AI-127a.** It is next on the Simulation chain and already owns target and reach rules.
+- **Commit 1:** D-094-01 with the fixtures above and the `AI094_HARD` re-pin.
+- **Commit 2:** the building-attack work. Structures have radius ≥ 21, so the floor never binds for them, but the two commits keep the trace evidence separate.
+- **Model and effort:** as AI-127a.
+- AI-138a (Scout radius 7) follows and relies on the floor. Its "check whether any pinned trace changes" now has to show that Footman against Scout still strikes.
+
+### Checkpoint
+
+### AI-094 reach ruling / Game Architect
+- Status: Done
+- Completed: ruled D-094-01. It is a parity bug from quantization, fixed with a one-cell reach floor in `InReach`. Named the lines that may change and the lines that must not, the fixtures and mutations, and the home in AI-127a commit 1.
+- Decisions and files changed: this section, plus the D-094-01 row in `deviation-register.md`.
+- Validation and results: read Phaser `match.ts:1579, 1903-1905` and `units.ts:25, 37, 47`, and Unity `FirstMatchCombat.InReach`, `AutoTarget`, `CanEverStrike` and `RaidTarget`. Nothing run.
+- Remaining work or blockers: the coordinator appends this to the AI-127a brief before dispatch, or as a follow-up if AI-127a is already dispatched.
+- Recommended effort for next assignment: AI-127a at its planned effort. This adds about 1 line plus 4 fixtures.
+- Exact next action: the coordinator adds "commit 1 = D-094-01" (this section) to the AI-127a brief and dispatches AI-127a.
