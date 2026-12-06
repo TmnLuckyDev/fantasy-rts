@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-128 second pass done (7c6768e); pass 3 running
+
+- **Mobile touch on live:** one-finger box select, double-tap to select the same type, two-finger pan and pinch. This confirms the user's control decision; AI-110 should match it.
+- **Saves on live:**
+  - Reload auto-resumes straight into the match.
+  - Leave uses a native confirm, "End this solo match?", and deletes the save.
+  - The Unity AI-092 menu shows RESUME instead of auto-resuming. AI-102a should weigh auto-resume against the RESUME button, and parity-matrix rows 2.14 to 2.16 should be corrected.
+- **Hero on live:** Aldren, at Town Hall 3, costs 460 gold and 80 wood.
+- **Practice "First orders" on live:** 4 steps.
+- **Normal on live:** never attacked, 2 runs out of 2. This is consistent with the corner-target bug in AI-130.
+- **Pass 3 (running):** a combat FX close-up as the reference for AI-129, Resume and replace on live, Easy timing, and desktop right-click behaviour.
+
 ### 2026-12-06: AI-092 landed; AI-127 dispatched
 
 - AI-092 landed as e0e53c7 and 39f76b0.
