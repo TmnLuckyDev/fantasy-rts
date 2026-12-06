@@ -60,7 +60,7 @@ namespace AshAndIron.Game.Rules
                 if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team);
                 if (enemy == null || (!IsCombat(enemy) && !IsHeadquarters(enemy))) return "That target cannot be attacked.";
-                if (!FirstMatchVisibility.CanTarget(u, enemy, s.humanVisibility)) return "Target is hidden by fog. Scout it again.";
+                if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y)) return "Target is hidden by fog. Scout it again."; // AI-093 (D4)
                 ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
             }
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
@@ -83,10 +83,11 @@ namespace AshAndIron.Game.Rules
         {
             reason = "";
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = BuildEnded; return PlacementNotice(reason); }
-            if (team != FirstMatchRaces.PlayerTeam) { reason = BuildTeam; return PlacementNotice(reason); }
-            if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason); } // AI-081: Archery Range; AI-093: by role
+            string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam); // F-093-07: the player's race names the notices
+            if (team != FirstMatchRaces.PlayerTeam) { reason = BuildTeam; return PlacementNotice(reason, race); }
+            if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason, race); } // AI-081: Archery Range; AI-093: by role
             var w = Find(s, workerId);
-            if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason); }
+            if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason, race); }
             reason = PlacementError(s, kind, x, y);
             if (reason == "")
             {
@@ -101,7 +102,7 @@ namespace AshAndIron.Game.Rules
                     s.buildings.Add(b); w.order = "Build"; w.work = b.id; return "";
                 }
             }
-            return PlacementNotice(reason);
+            return PlacementNotice(reason, race);
         }
 
         // AI-093: a team builds its own race's Barracks, Range and Farm kinds only (Kind(RaceOf(s, team), role); F-093-01 fixtures).
@@ -117,7 +118,7 @@ namespace AshAndIron.Game.Rules
         public static string PlacementError(MatchState s, string kind, int x, int y)
         {
             if (x < 0 || y < 0 || x >= FirstMatchPath.Width || y >= FirstMatchPath.Height) return BuildOutside;
-            if (FirstMatchVisibility.At(s.humanVisibility, x, y) < 1) return BuildUnexplored;
+            if (FirstMatchVisibility.At(s.humanVisibility, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
             if (!FirstMatchPath.IsPassable(x, y)) return BuildTerrain;
             int radius = BuildRadius(kind); bool hidden = false; string seen = "";
             foreach (var list in new[] { s.units, s.buildings })
@@ -140,12 +141,15 @@ namespace AshAndIron.Game.Rules
         const int UnitRadius = 9;
         static int BuildRadius(string kind) => FirstMatchRaces.Of(kind).BuildRadius; // AI-093: the table's placement radius
 
-        public static string PlacementNotice(string reason) => reason switch
+        // The Human texts; PlacementNotice(reason, race) names the player's race (F-093-07).
+        public static string PlacementNotice(string reason) => PlacementNotice(reason, FirstMatchRaces.Human);
+
+        public static string PlacementNotice(string reason, string race) => reason switch
         {
             BuildEnded => "Match ended. Tap NEW to start another match.",
-            BuildTeam => "Only the Human side can build here.",
+            BuildTeam => "Only the " + (race == FirstMatchRaces.Orc ? "Orc" : "Human") + " side can build here.",
             BuildKind => "Unknown building.",
-            BuildWorker => "Select a living Peasant to build.",
+            BuildWorker => "Select a living " + FirstMatchRaces.Kind(race, Role.Worker) + " to build.",
             BuildOutside => "That site is outside the map.",
             BuildUnexplored => "Explore that ground first.",
             BuildTerrain => "Blocked by terrain.",
@@ -325,7 +329,7 @@ namespace AshAndIron.Game.Rules
 
         static bool SlotFree(MatchState s, int team, List<MatchUnit> group, int x, int y)
         {
-            bool seen = team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            bool seen = TeamSeesCell(s, team, x, y); // AI-093 (D4)
             foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == team || seen)) return false;
             foreach (var v in s.units)
             {
@@ -342,7 +346,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return;
             FirstMatchStats.Ensure(s); // AI-080: normalises an old or damaged stats block; no gameplay effect
             FirstMatchRaces.Ensure(s); // AI-093: normalises an old or damaged seats block (infers the races); no gameplay effect on a well-formed save
-            if (s.tick % ThinkInterval == 0) (think ?? ThinkOrcs)(s);
+            if (s.tick % ThinkInterval == 0) (think ?? ThinkComputer)(s);
             s.tick++;
             foreach (var u in s.units) u.walking = false;
             foreach (var u in s.units.ToArray())
@@ -613,7 +617,7 @@ namespace AshAndIron.Game.Rules
 
         static bool Taken(MatchState s, MatchUnit u, int x, int y)
         {
-            bool seen = u.team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            bool seen = TeamSeesCell(s, u.team, x, y); // AI-093 (D4)
             foreach (var v in s.units) if (v != u && v.hp > 0 && v.x == x && v.y == y && (v.team == u.team || seen)) return true;
             foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == u.team || seen)) return true;
             return false;
@@ -624,7 +628,7 @@ namespace AshAndIron.Game.Rules
             s.buildings.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y);
 
         static bool HostileUnitAt(MatchState s, int team, int x, int y) =>
-            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && (team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2));
+            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && TeamSeesCell(s, team, x, y)); // AI-093 (D4)
 
         static MatchUnit VisibleAttackTarget(MatchState s, MatchUnit u)
         { var t = Find(s, u.work); return CanSee(s, u, t) ? t : null; }
@@ -643,7 +647,7 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y))
                 { if (u.cooldown == 0) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
             }
-            else if (target != null && target.hp <= 0 && (u.team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2)) { u.order = "Idle"; return; }
+            else if (target != null && target.hp <= 0 && TeamSeesCell(s, u.team, target.x, target.y)) { u.order = "Idle"; return; } // AI-093 (D4)
             else StrikeInReach(s, u, strike);
             Walk(s, u);
         }
@@ -759,10 +763,17 @@ namespace AshAndIron.Game.Rules
             }
         }
 
-        // AI-090: the one per-team sight test of the defend rules. Team 0 reads the persisted Human fog; team 1 reads live Orc
-        // sight (a pure function of the state, no viewer), so the Human fog never leaks into an Orc response.
-        static bool TeamSees(MatchState s, int team, MatchUnit target) =>
-            team == FirstMatchRaces.PlayerTeam ? FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, null, s.units, s.buildings);
+        // AI-090 / AI-093 (D4): the only fog readers of the rules. They branch on the seat, never on the race. The player seat
+        // reads the persisted seat-0 fog (humanVisibility); the computer seat reads live sight (a pure function of the state),
+        // so the player's fog never leaks into a computer decision. `viewer` is tested first (the usual attacker); the
+        // answer does not depend on it.
+        public static bool TeamSees(MatchState s, int team, MatchUnit target, MatchUnit viewer = null) =>
+            target != null && (team == FirstMatchRaces.PlayerTeam ? FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings));
+
+        // Occupancy (SlotFree, Taken, HostileUnitAt, the dead-target check): the player seat knows a cell it sees now; the
+        // computer seat treats every cell as known (AI-009/AI-027 pathing, unchanged).
+        public static bool TeamSeesCell(MatchState s, int team, int x, int y) =>
+            team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
 
         // The attacker a Defend unit still fights, or null when the response is over.
         static MatchUnit DefenseTarget(MatchState s, MatchUnit u)
@@ -790,25 +801,30 @@ namespace AshAndIron.Game.Rules
         public static bool CanSee(MatchState s, MatchUnit attacker, MatchUnit target)
         {
             if (attacker == null || target == null || attacker.team == target.team || target.hp <= 0) return false;
-            return attacker.team == FirstMatchRaces.PlayerTeam ? FirstMatchVisibility.CanTarget(attacker, target, s.humanVisibility) : FirstMatchVisibility.Sees(attacker.team, target, attacker, s.units, s.buildings);
+            return TeamSees(s, attacker.team, target, attacker); // AI-093 (D4)
         }
 
-        // AI-009 Orc brain (R17-A36-04: runs at state ticks 0, 20, ... before the tick advances). Roles live in the
+        // AI-093 step 3: the forwarding alias the fixtures and older callers use.
+        public static void ThinkOrcs(MatchState s) => ThinkComputer(s);
+
+        // AI-009 computer brain (R17-A36-04: runs at state ticks 0, 20, ... before the tick advances). Roles live in the
         // persisted unit orders (Build, Gather, Guard, Raid), so no AI field is stored.
-        // AI-093: names and costs come from the computer seat's race (FirstMatchRaces); ids, site and route stay seat-based.
-        public static void ThinkOrcs(MatchState s)
+        // AI-093: race-generic. Names, costs and the headquarters come from the computer seat's race (FirstMatchRaces) and the
+        // bank is bank[ComputerTeam * 3 + r]; ids 8/9/10, the site (26,9) and the route stay seat-based. Every write is to a
+        // computer-seat entity (D4: the script never orders the player seat).
+        public static void ThinkComputer(MatchState s)
         {
             const int team = FirstMatchRaces.ComputerTeam, gold = team * 3, wood = team * 3 + 1, stone = team * 3 + 2;
             string race = FirstMatchRaces.RaceOf(s, team), barracks = FirstMatchRaces.Kind(race, Role.Barracks), blade = FirstMatchRaces.Kind(race, Role.Blade);
             int barracksWood = FirstMatchTroops.BuildWood(barracks), barracksStone = FirstMatchTroops.BuildStone(barracks), bladeGold = FirstMatchTroops.GoldCost(blade);
-            foreach (var id in new[] { 8, 9, 10 }) { var u = Find(s, id); if (u == null || u.order != "Idle") continue; u.order = "Gather"; u.resource = id == 8 ? 0 : id == 9 ? 1 : 2; u.targetY = 1; }
+            foreach (var id in new[] { 8, 9, 10 }) { var u = Find(s, id); if (u == null || u.team != team || u.order != "Idle") continue; u.order = "Gather"; u.resource = id == 8 ? 0 : id == 9 ? 1 : 2; u.targetY = 1; }
             var barr = s.buildings.Find(b => b.team == team);
             // AI-027: a blocked site is retried at the next think without paying.
             if (barr == null && s.bank[wood] >= barracksWood && s.bank[stone] >= barracksStone && !Occupied(s, 26, 9)) { s.bank[wood] -= barracksWood; s.bank[stone] -= barracksStone; barr = new MatchUnit { id = s.nextId++, team = team, kind = barracks, x = 26, y = 9, hp = FirstMatchTroops.FoundationHp(barracks), order = "Building" }; s.buildings.Add(barr); }
             if (barr != null && barr.order == "Building" && !s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Build" && u.work == barr.id))
             {
                 // #10 builds; if it is gone, the lowest-ID surviving worker takes over (also after a builder loss).
-                var builder = Find(s, 10); if (builder == null) foreach (var w in s.units) if (w.team == team && w.hp > 0 && IsWorker(w) && (builder == null || w.id < builder.id)) builder = w;
+                var builder = Find(s, 10); if (builder != null && builder.team != team) builder = null; if (builder == null) foreach (var w in s.units) if (w.team == team && w.hp > 0 && IsWorker(w) && (builder == null || w.id < builder.id)) builder = w;
                 if (builder != null) { builder.order = "Build"; builder.work = barr.id; }
             }
             int bladeCount = 0; foreach (var unit in s.units) if (unit.team == team && unit.kind == blade) bladeCount++;

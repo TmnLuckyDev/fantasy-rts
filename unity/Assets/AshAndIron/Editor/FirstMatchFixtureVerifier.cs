@@ -264,7 +264,14 @@ public static class FirstMatchFixtureVerifier
         VerifyMouseRightNoSelection();
         VerifyMouseRightResumeRepair();
         VerifyMeleeSwingTiming();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1");
+        // AI-093 step 3: race-generic computer script, seat-only visibility seam, F-093-06 and F-093-07.
+        VerifyComputerHumanMilestones();
+        VerifyOrcPlayerPassiveDefeat();
+        VerifyComputerNeverOrdersPlayer();
+        VerifyOrcPlayerFog();
+        VerifySeatsReadBeforeRepair();
+        VerifyNoticesRaceAware();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -5573,6 +5580,164 @@ public static class FirstMatchFixtureVerifier
         }
         Equal("human,orc", string.Join(",", FirstMatchRaces.Races), "a rejected Define registers no race"); Equal(17, FirstMatchRaces.Kinds.Count, "and no kind");
         True(FirstMatchRaces.Of("Scout").SameAs(Copy("Scout", 0)), "SameAs holds for an equal row"); False(FirstMatchRaces.Of("Scout").SameAs(Copy("Scout", 1)), "SameAs fails for a different row");
+    }
+
+    // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
+    private const string Ai027Economy = "first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601";
+
+    // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
+    // default think and no player input to the outcome or `cap`.
+    private static string ComputerMilestones(MatchSetup setup, int cap, out AshAndIron.Game.MatchState s)
+    {
+        s = FirstMatchSimulation.NewMatch(setup); int[] first = { -1, -1, -1 }; int paid = -1, ready = -1, blades3 = -1, raid = -1, hq = -1, guardAtRaid = 0;
+        string blade = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 1), Role.Blade), barracks = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 1), Role.Barracks);
+        int[] prev = (int[])s.bank.Clone();
+        while (s.tick < cap && s.outcome.Length == 0)
+        {
+            FirstMatchSimulation.Step(s);
+            for (int r = 0; r < 3; r++) if (first[r] < 0 && s.bank[3 + r] > prev[3 + r]) first[r] = s.tick;
+            if (paid < 0 && s.buildings.Exists(b => b.team == 1 && b.kind == barracks)) paid = s.tick;
+            if (ready < 0 && s.buildings.Exists(b => b.team == 1 && b.kind == barracks && b.order == "Ready")) ready = s.tick;
+            if (blades3 < 0 && s.units.FindAll(u => u.team == 1 && u.kind == blade).Count >= 3) blades3 = s.tick;
+            if (raid < 0 && s.units.Exists(u => u.order == "Raid")) { raid = s.tick; guardAtRaid = s.units.FindAll(u => u.team == 1 && u.order == "Guard").Count; }
+            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < 1500)) hq = s.tick;
+            prev = (int[])s.bank.Clone();
+        }
+        Equal(1, guardAtRaid, "one home guard remains when the wave leaves (" + setup.playerRace + " player)");
+        return "first_gold=" + first[0] + " first_wood=" + first[1] + " first_stone=" + first[2] + " barracks_paid=" + paid + " war_barracks_ready=" + ready +
+            " reinforcements_done=" + blades3 + " first_raid=" + raid + " hq_attacked=" + hq + " end_tick=" + s.tick + " outcome=" + (s.outcome.Length > 0 ? s.outcome : "none");
+    }
+
+    // Pinned from the first trace on this card (see the step 3 report): an Orc player against a Human computer, passive.
+    private const string Ai093HumanComputerTail = "hq_attacked=1954 end_tick=3742 outcome=Defeat";
+
+    // computer_human_milestones
+    private static void VerifyComputerHumanMilestones()
+    {
+        var human = ComputerMilestones(new MatchSetup(), 4500, out _);
+        Equal(Ai027Economy + " hq_attacked=1954 end_tick=3742 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup");
+        var orc = ComputerMilestones(OrcPlayer(), 4500, out var end);
+        Debug.Log("AI093_HUMAN_COMPUTER " + orc);
+        True(orc.StartsWith(Ai027Economy + " "), "a Human computer reaches the AI-027 economic milestones on the same ticks (seat-based economy, equal costs)");
+        Equal(Ai093HumanComputerTail, orc.Substring(Ai027Economy.Length + 1), "Human computer hq_attacked and passive end pinned");
+        True(end.units.TrueForAll(u => u.team != 1 || FirstMatchRaces.OwnerRace(u.kind) != FirstMatchRaces.Orc) && end.buildings.TrueForAll(b => b.team != 1 || b.kind == "Barracks"), "the Human computer fields only Human kinds");
+    }
+
+    // orc_player_passive_defeat_by_4500 (hard gate)
+    private static void VerifyOrcPlayerPassiveDefeat()
+    {
+        var s = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 4500);
+        Equal("Defeat", s.outcome, "a passive Orc player loses by tick 4500"); True(s.tick <= 4500, "the Orc-player passive Defeat is no later than 4500");
+        var hall = FirstMatchSimulation.Find(s, 1); True(hall == null || hall.hp <= 0, "the Great Hall falls"); Equal("headquarters", s.outcomeReason, "by the headquarters");
+    }
+
+    // Everything the player seat owns, as JSON: its entities, banks, population and fog.
+    private static string PlayerSeatJson(AshAndIron.Game.MatchState s)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var list in new[] { s.units, s.buildings }) foreach (var e in list) if (e.team == 0) sb.Append(JsonUtility.ToJson(e));
+        sb.Append(s.bank[0]).Append(',').Append(s.bank[1]).Append(',').Append(s.bank[2]).Append('|').Append(s.used[0]).Append('|').Append(s.reserved[0]).Append('|').Append(string.Join(",", s.humanVisibility));
+        return sb.ToString();
+    }
+
+    // computer_never_orders_player: in both setups, passive and with a push into the computer base, every think leaves the player seat unchanged.
+    private static void VerifyComputerNeverOrdersPlayer()
+    {
+        foreach (var setup in new[] { new MatchSetup(), OrcPlayer() })
+        foreach (var push in new[] { false, true })
+        {
+            var s = FirstMatchSimulation.NewMatch(setup); int thinks = 0;
+            if (push) for (int id = 2; id <= 4; id++) FirstMatchSimulation.Issue(s, 0, id, "Gather", id - 2, 0, 0);
+            void Think(AshAndIron.Game.MatchState st)
+            {
+                string before = PlayerSeatJson(st); FirstMatchSimulation.ThinkComputer(st); thinks++;
+                Equal(before, PlayerSeatJson(st), setup.playerRace + (push ? " push" : " passive") + ": think at tick " + st.tick + " leaves the player seat unchanged");
+            }
+            while (s.tick < 4500 && s.outcome.Length == 0)
+            {
+                if (push && s.tick == 1200) foreach (var u in s.units.ToArray()) if (u.team == 0 && FirstMatchSimulation.IsCombat(u)) FirstMatchSimulation.Issue(s, 0, u.id, "Advance", 27, 13, 0);
+                FirstMatchSimulation.Step(s, Think);
+            }
+            True(thinks >= 100, setup.playerRace + (push ? " push" : " passive") + ": the think ran " + thinks + " times");
+        }
+    }
+
+    // orc_player_fog: with an Orc player, the Human computer targets by its own live sight only.
+    private static void VerifyOrcPlayerFog()
+    {
+        var s = FirstMatchSimulation.NewMatch(OrcPlayer());
+        var footman = FirstMatchSimulation.Find(s, 11); // Human computer Footman at (27,12)
+        var near = FirstMatchSimulation.Add(s, 60, 0, "Peon", 26, 12, 55);   // beside the Footman
+        var far = FirstMatchSimulation.Add(s, 61, 0, "Peon", 20, 20, 55);    // outside every computer sight radius
+        for (int i = 0; i < s.humanVisibility.Length; i++) s.humanVisibility[i] = 0;
+        s.humanVisibility[20 * FirstMatchVisibility.Width + 20] = 2;           // the far Peon's cell is visible in the seat-0 fog
+        Equal(0, FirstMatchVisibility.At(s.humanVisibility, 26, 12), "the near Peon is hidden in the seat-0 fog");
+        True(FirstMatchSimulation.TeamSees(s, 1, near), "the computer seat sees the hidden Peon by live sight");
+        True(FirstMatchSimulation.CanSee(s, footman, near), "the hidden Peon is a valid computer target");
+        Equal(near, FirstMatchSimulation.AutoTarget(s, footman), "the Footman auto-targets the hidden Peon in reach");
+        False(FirstMatchSimulation.TeamSees(s, 1, far), "the computer seat does not see the far Peon");
+        False(FirstMatchSimulation.CanSee(s, footman, far), "a Peon visible in the seat-0 fog but outside computer sight is not a target");
+        True(FirstMatchSimulation.TeamSeesCell(s, 1, 20, 20) && FirstMatchSimulation.TeamSeesCell(s, 1, 0, 0), "computer occupancy treats every cell as known");
+        True(FirstMatchSimulation.TeamSeesCell(s, 0, 20, 20) && !FirstMatchSimulation.TeamSeesCell(s, 0, 26, 12), "player occupancy reads the seat-0 fog");
+        True(FirstMatchSimulation.TeamSees(s, 0, far) && !FirstMatchSimulation.TeamSees(s, 0, near), "the player seat reads the seat-0 fog");
+        // The Human computer's CallDefenders (AI-090) does not read humanVisibility: the same hit with the fog all 0 or all 2.
+        var call = typeof(FirstMatchSimulation).GetMethod("CallDefenders", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        string Respond(int fog, bool seen)
+        {
+            var d = FirstMatchSimulation.NewMatch(OrcPlayer()); d.tick = 500;
+            var victim = FirstMatchSimulation.Find(d, 11); var reserve = FirstMatchSimulation.Add(d, 62, 1, "Footman", 28, 10, 96);
+            var grunt = FirstMatchSimulation.Add(d, 63, 0, "Grunt", seen ? 26 : 19, 12, 94);
+            for (int i = 0; i < d.humanVisibility.Length; i++) d.humanVisibility[i] = fog;
+            call.Invoke(null, new object[] { d, victim, grunt });
+            return reserve.order + ":" + reserve.work + ":" + victim.order;
+        }
+        Equal("Defend:63:Defend", Respond(0, true), "the Human computer victim and reserve Footmen defend against a Grunt its seat sees (player fog 0)");
+        Equal(Respond(0, true), Respond(2, true), "the response is the same with the player fog all visible");
+        Equal("Idle:0:Idle", Respond(2, false), "no response to a Grunt outside computer sight, even with the player fog all visible");
+    }
+
+    // seats_read_before_repair (F-093-06): a stripped or version-0 Orc-player save is read before any Ensure or Step.
+    private static void VerifySeatsReadBeforeRepair()
+    {
+        var orc = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 400); orc.bank[1] = 500; orc.bank[2] = 500;
+        var ended = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 4500);
+        foreach (var (label, json) in new[] {
+            ("stripped", StripSeats(JsonUtility.ToJson(orc))),
+            ("version 0", JsonUtility.ToJson(orc).Replace("\"seats\":{\"version\":1,", "\"seats\":{\"version\":0,")),
+            ("version 0 with human,orc stored", JsonUtility.ToJson(orc).Replace("\"seats\":{\"version\":1,\"races\":[\"orc\",\"human\"]", "\"seats\":{\"version\":0,\"races\":[\"human\",\"orc\"]")),
+            ("terminal stripped", StripSeats(JsonUtility.ToJson(ended))) })
+        {
+            True(json != JsonUtility.ToJson(orc) || label.StartsWith("terminal"), label + ": the seats block is damaged in the fixture");
+            var s = JsonUtility.FromJson<AshAndIron.Game.MatchState>(json); string before = JsonUtility.ToJson(s);
+            True(s.seats == null || s.seats.version == 0, label + ": unrepaired on load");
+            Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(s, 0), label + ": RaceOf answers Orc before any repair");
+            Equal(FirstMatchRaces.Human, FirstMatchRaces.RaceOf(s, 1), label + ": the computer is Human");
+            Equal("orc/human/normal", SetupText(FirstMatchRaces.SetupOf(s)), label + ": SetupOf");
+            Equal("Bloodfang Horde", FirstMatchRaces.FactionName(FirstMatchRaces.RaceOf(s, 0)), label + ": faction name");
+            if (!label.StartsWith("terminal"))
+            {
+                FirstMatchSimulation.TryBuild(s, 0, 2, "Barracks", 9, 9, out var why); Equal(FirstMatchSimulation.BuildKind, why, label + ": a Human Barracks is rejected");
+                Equal(before, JsonUtility.ToJson(s), label + ": the reads and the rejection leave the JSON unchanged");
+                var c = JsonUtility.FromJson<AshAndIron.Game.MatchState>(json);
+                Equal("", FirstMatchSimulation.TryBuild(c, 0, 2, "War Barracks", 9, 9, out _), label + ": a War Barracks is accepted before any repair");
+                Equal("War Barracks", c.buildings[c.buildings.Count - 1].kind, label + ": the foundation is a War Barracks");
+            }
+            else Equal(before, JsonUtility.ToJson(s), label + ": the reads leave the JSON unchanged");
+        }
+    }
+
+    // notices_race_aware (F-093-07)
+    private static void VerifyNoticesRaceAware()
+    {
+        var o = FundedOpen(OrcPlayer()); var h = FundedOpen(new MatchSetup());
+        Equal("Select a living Peon to build.", FirstMatchSimulation.TryBuild(o, 0, 5, "War Barracks", 9, 9, out _), "Orc player: a Grunt cannot build");
+        Equal("Select a living Peasant to build.", FirstMatchSimulation.TryBuild(h, 0, 5, "Barracks", 9, 9, out _), "Human player text unchanged");
+        Equal("Only the Orc side can build here.", FirstMatchSimulation.TryBuild(o, 1, 8, "Barracks", 26, 9, out _), "Orc player: team reject names the Orc side");
+        Equal("Only the Human side can build here.", FirstMatchSimulation.TryBuild(h, 1, 8, "War Barracks", 26, 9, out _), "Human player team text unchanged");
+        Equal("Select a living Peasant to build.", FirstMatchSimulation.PlacementNotice(FirstMatchSimulation.BuildWorker), "the stateless form keeps the Human text");
+        o.used[0] = 10; h.used[0] = 10;
+        Equal("Free population required. Build a Boar Farm.", FirstMatchTroops.Train(o, 0, 1, "Peon", out var why), "Orc player: population names the Boar Farm"); Equal(FirstMatchTroops.TrainPopulation, why, "population code");
+        Equal("Free population required. Build a Farm.", FirstMatchTroops.Train(h, 0, 1, "Peasant", out _), "Human player text unchanged");
     }
 
     // ---- AI-093 step 0 ----

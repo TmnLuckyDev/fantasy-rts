@@ -152,7 +152,7 @@ namespace AshAndIron.Game.Rules
             TrainUnfinished => "Finish building it first.",
             TrainWrongProducer => WrongProducerNotice(kind, race),
             TrainGold => GoldCost(kind) + " gold required.",
-            TrainPopulation => "Free population required. Build a Farm.",
+            TrainPopulation => "Free population required. Build a " + FirstMatchRaces.Kind(race ?? FirstMatchRaces.OwnerRace(kind) ?? FirstMatchRaces.Human, Role.Farm) + ".", // F-093-07
             TrainQueueFull => "The queue is full.",
             TrainEmpty => "Nothing queued to cancel.",
             _ => ""
