@@ -94,7 +94,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 2. **AI-093 step 3**.
 3. ~~AI-094~~: done (311a6d1), review in progress.
 4. **AI-105**: the Simulation part, including the `progression` bool.
-5. **AI-127a**: attacks on enemy buildings.
+5. **AI-127a**, in progress: the reach floor (D-094-01), then attacks on enemy buildings.
 6. Then, per D-133-08: **AI-105**, **AI-091** (missiles), **AI-117b** (map, with AI-137 and AI-130h), **AI-143** (skirmish start), **AI-135** (computer economy and waves), **AI-136** (strategies), **AI-140** (speed), the Simulation part of **AI-039**, **AI-130** b-i and **AI-141**.
 
 ### Ready when their blocker clears
