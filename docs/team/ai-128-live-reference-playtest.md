@@ -80,3 +80,69 @@ Mobile touch run (412x915), Practice (7 lessons), Leave dialog and save/resume, 
 
 ## Exact next action
 Resume AI-128 with a fresh session: run mobile 412x915 touch (`.tmp/ai128-server.mjs mobile`), then Practice First orders, Leave then lobby resume check, a Level 3 hero recruit with a close-range combat capture, and a Normal-AI first-attack timing on Ashford Crossing Classic. Append to this file.
+
+---
+
+# Addendum 2026-12-06 (second session): mobile touch, Practice, Leave/Resume, hero, AI timing
+
+Layer: **Phaser reference, live deploy, emulated mobile portrait 412x915, DPR 1, Pixel 7 UA, `hasTouch`**. Input: Playwright `touchscreen.tap` plus CDP `Input.dispatchTouchEvent` for drag and two-finger gestures. Chromium headless. Captures `m01`-`m44` in `docs/team/ai-128-captures/`. Still emulation: not a physical device, so no touch-latency or performance claim.
+
+## New inventory rows (all actual-played unless marked)
+| Area | Action | Observed | Evidence | Matrix |
+|---|---|---|---|---|
+| Mobile layout | Lobby and match HUD at 412x915 | Lobby page scroll height 933 px (nearly fits). Match header wraps to 3 rows (resources, Options/Pause/Sound, Leave); troop bar clips at the right edge (Pikeman cut off, horizontal scroll); bottom HUD has minimap thumbnail, selection text, 2 rows of buttons with a "More" overflow. Build menu is a sheet covering the lower half of the battlefield. | m01, m02, m21 | 2.02, 3.01-3.05 |
+| Practice | "First orders" (4 steps) | Banner hint bar: 1/4 "Tap Workers to select your workers." then 2/4 "Tap the highlighted gold mine to inspect it." (mine gets a yellow box; camera recentres after step 1) then 3/4 "Open Production, then Recruit, and train one basic melee unit." then 4/4 "Select All troops, tap Attack move and choose a spot on the battlefield." then "Practice complete. Keep experimenting or return to the lobby." plus a Finish practice button. Pre-built Barracks and Farm, pop 9/20. Match runs real time with the same HUD. Gold mine inspect text: "Gold mine / Unlimited gold". A tap on the mine before the highlight was on screen (camera had moved) sent workers to the fog as a move order: step did not advance. | m02-m08 | 2.19, 3.27, 4.06 |
+| Practice | Other 6 lessons | Listed only (Build a farm, Attack move, Army groups, Replenish a group, Hero abilities, Naval transport). **Unverified.** | DOM | 2.20-2.25 |
+| Leave | Leave during practice or solo | Native browser `confirm()`: "End this solo match?". Dismiss keeps playing (cancel case verified); Accept returns to lobby. Same text in practice. | m09 | 3.05, 5.07, 5.10 |
+| Resume | Reload or revisit mid-solo | Page reload and `about:blank` then re-open both **put the player straight back in the running match** (no lobby, not paused, label "Pause"). Source: `solo.restoreOnReload` auto-resumes. Lobby summary line exists ("Valorian Crown · Ashford Crossing · 0:03 · Saved 12/6/2026, 9:23:27 AM") but was hidden when I returned to the lobby by Leave. After **Leave the save is deleted** (no Resume button, button reads Play now). The "Resume solo match" / "New solo match" buttons and the replace confirmation were **never visible**, so 2.14-2.16 and 5.10 remain Unverified live. | m11-m13 | 2.14-2.16, 5.01, 5.07 |
+| Touch select | Tap, one-finger box, double-tap | Tap selects one unit; one-finger drag draws a box (7 troops selected from 6 troops + 1 worker in box, box filter "All units"); double-tap on a Footman selected the 3 Footmen in view. Detail text on touch: "Drag to select · Two fingers to pan.", "Tap ground to move or an enemy to attack." | m15, m16 | 3.36, 3.37, 3.40 |
+| Touch camera | Two-finger pan and pinch | Two-finger pan did not change the selection and gave no order; pinch zoomed in cleanly. | m17, m18 | 3.38, 3.39, 3.43 |
+| Touch build | Placement by tap | Build then tap site places; each tap places another (two Barracks). Tip bar shows "Too close to another building." / "Not enough wood." and lags one action behind (stale text after a successful place). | m22, m23 | 3.08, 4.10 |
+| Hero | Recruit at Town Hall L3 | After L3 (needs Archery Range + Guard Tower built; upgrade 44 s) the Recruit sheet enabled "Aldren the Warden" (460 gold + 80 wood, +1). Hero spawned in about 20 s. Troop bar button "Hero 1". Selecting shows portrait, "Aldren the Warden / 451/451 HP · 43 damage · Level 1", and buttons Line, **War Cry**, Groups, Attack move, Stop, Deselect, More. War Cry has a green ready dot; after use button reads "War Cry · 12s", disabled, tooltip "Iron Will: 2 less damage taken". The visible effect on the field is a faint light-blue aura at the hero; no large cast animation. Hero XP bar not seen at level 1. | m26-m30 | 4.53, 4.54, 4.56, 3.26 |
+| Alerts | Army under attack | When my army met the enemy a red button "Army under attack" appeared top right of the battlefield. Tapping it was not tested. | m41-north-2 | 3.15 |
+| Tactical map | Army button | Tactical map "Army" centres the camera on the army and closes the dialog. | m34, m35 | 3.13, 3.14 |
+| Combat | Close-up | **Only one partial frame** (m41-north-2): my 16-unit army in line formation with selection rings vs a dense Orc force with red outlines at an Orc base; HP bars above units; a coarse pixel look. The army was wiped (pop 20 to 3) in the next 20-30 s, before I could capture the close-up sequence (my polling gap). Projectile/hit/death animation therefore **Unverified**. | m41 | 4.43, 4.44, 6.06 |
+
+## AI timing results
+| Run | Setup | Result |
+|---|---|---|
+| A (earlier) | Normal, Expanded map, passive 36:42 | No attack on my base. Enemy stats: 495 soldiers trained, 487 surviving. My 34 troops razed the enemy HQ in about 1 minute and lost 6. |
+| B | Normal, **Classic** map (88x40), passive economy + tower, no army moves | No "Base under attack" alert in **26 min** of play (polled every 12 s up to 10.6 min, then through the army push). Pop 20/20, my base untouched. |
+| C | Hard, Classic, no army | Alert at about 90 s, base destroyed by 1:41 (previous section). |
+| Source | `src/server/computer.ts` plans: easy first 105 s wave 5, normal first 75 s wave 7, hard first 58 s wave 10 | Live Normal does **not** match the source plan on either map. Strategy is seed-selected (balanced, rush, defensive, counter, expansion), so a defensive strategy may explain it, but 2 of 2 Normal runs (n=2) never attacked. |
+| B (army) | Pushed 17 troops (Aldren, 8 Footman, 8 other) with attack-move; took about 20 min wall time of walking and searching (the enemy base was found north-east, not where the minimap strip first suggested) | A large Orc army was sitting at its base; my force was destroyed. Contrasts with run A (nothing defended the HQ). Possible: the AI keeps an army at home and only attacks later, or army gets stuck depending on random start. |
+
+Reproducibility: "Normal AI never attacks on Expanded" 1/1 (36:42); "Normal AI no attack on Classic" 1/1 (26 min). Treat as **observed, not proven**.
+
+## Updates to the earlier tables
+- Matrix 2.14, 2.15, 2.16, 5.10: reference auto-restores on load and deletes the save on Leave; the Resume/New buttons exist in source but were not seen. The matrix should say "auto-resume on reload" for 5.03/5.05 and Leave as a native confirm "End this solo match?".
+- Matrix 3.26/4.54: hero panel = portrait, HP, damage, level, War Cry with cooldown (12 s shown) and passive text. No XP bar seen at level 1.
+- Matrix 2.19: First orders is 4 steps (workers, inspect mine, recruit footman, attack-move), not "four" implicit; the lesson ends with "Practice complete" and Finish practice.
+- Matrix 4.57/2.13: difficulty effect confirmed for Hard; Normal behaviour differs from source (see above).
+- Box select and double-click: Verified on touch (3.37 Afventer test -> played emu). Desktop mouse box select not done.
+
+## Still unverified
+Practice lessons 2-7, the Resume and New solo match buttons and replace confirmation, desktop box select, combat close-up (projectile, hit flash, death animation), fog (only screenshots), alert tap to focus, Control Points, non-Valorian races and other maps, Easy difficulty, sounds, online UI beyond the buttons, physical device.
+
+## Revised top 10 gaps (additions marked NEW)
+1. (L1) Main menu + Customize solo + Match settings, **with difficulty that visibly changes AI attack timing** (Hard attacks about 1:30).
+2. (L1) Solo result screen with 16-row two-sided stats, Back to map (read-only), Play again, Back to lobby.
+3. (L1, NEW) **Auto-resume on reload**; Leave = confirm "End this solo match?" and deletes the save; Resume/New buttons and the replace confirm only when a save exists in the lobby.
+4. (L2) Contextual HUD, build menu with locked reasons, placement tip with Cancel/reject text, drag-to-cancel.
+5. (L2) Global Production sheet (+1/+5/+10, Upgrades, Queues, locked recruits), rally point, Cancel last.
+6. (L2, NEW) **Mobile HUD**: wrapped 3-row header, scrolling troop bar, "More" overflow, Build sheet over the field, one-finger box, double-tap same type, two-finger pan, pinch.
+7. (L2) Practice "First orders" with hint bar and the 4 steps; the 6 other lessons.
+8. (L3) Town Hall tiers (5 levels), Blacksmith research, hero at L3 (460g+80w, War Cry with cooldown), Army Groups.
+9. (L3, NEW) Tactical map with Army/Base/Last attack and "Army under attack" alert button.
+10. (L4) Six maps, Classic/Control Points, naval.
+
+## QOL additions (suggestions only)
+- Native `confirm()` for Leave looks out of place on mobile; use an in-game dialog with Save and Quit.
+- Tip text lags one action; show state of the last tap.
+- Practice step 2: lock the camera or accept the tap anywhere so a step is not missed.
+- Hero cast needs a stronger visual for War Cry.
+- Army walking across 88x40 took minutes of repeated Attack move taps; offer a minimap tap-to-order or waypoint queue.
+- Alert button should show direction and stay on screen after the army dies.
+
+## Exact next action
+Run a desktop session with a fast attack-move at 2-3 Footman against a Normal Classic enemy and capture 1.5 s frames of the first contact for projectile, hit and death animations; then open Customize solo on the lobby after a reload where the Resume/New buttons appear (possibly after a tab-hidden event) and test Easy.
