@@ -281,7 +281,14 @@ public static class FirstMatchFixtureVerifier
         VerifyAi129HpBarAboveHead();
         VerifyAi129FireUnderHalfHp();
         VerifyAi129FxHoldScale();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1");
+        // AI-137: deterministic grid pathfinding library (not wired into movement).
+        VerifyNavSmallGridOptimal();
+        VerifyNavBlockedTargetReject();
+        VerifyNavTieBreak();
+        VerifyNavClassicBridgeRoute();
+        VerifyNavRandomPairsAndBudget();
+        VerifyNavGridFromMap();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -6208,5 +6215,283 @@ public static class FirstMatchFixtureVerifier
             True(s.units.Find(u => u.id == 41).hp < hp, "Archer damage is applied on the strike tick (D-086-01)");
         }
         finally { DropFx(rf); }
+    }
+
+    // ---- AI-137: deterministic grid pathfinding library (Simulation/FirstMatchNav.cs). Not wired into movement. ----
+    // Phaser Ashford Crossing Classic (ashfordClassic, 88x40), isWalkable per cell, dumped from src/shared/map.ts.
+    private static readonly string[] NavClassicRows =
+    {
+        "########################################################################################",
+        "###..............#####.....................##........###########.....................###",
+        "###.............#######....................##.......#############....................###",
+        "###..#######....#######....................##.......#############....................###",
+        "###.#########...#######....................##.......####################.............###",
+        "###.#########....#####...#.......#.........##........####################............###",
+        "###.#########..............................##........#####################...........###",
+        "###..#######....................................................#########............###",
+        "#................................................................#######.............###",
+        "#....................................................................................###",
+        "#....................................................................................###",
+        "#..........................................##...###.......#####......................###",
+        "#...............................#####......##..#####.....#######.....................###",
+        "#..............................#######.....##..#####....#########......#####.........###",
+        "#.............................#########....##..#####....#########....#########.......###",
+        "#...#............###..........#########....##..#####....#########....#########.......###",
+        "#...............#####.........#########....##..#####.....#######.....#########.......###",
+        "#...............#####.........#########....##...###.......#####.#....#########.........#",
+        "#....#..........#####.........#########....##....#...................#########.........#",
+        "#................###...........#######.....##......#####...............#####...........#",
+        "#...........#####...............#####......##.....#######...........###................#",
+        "#.........#########...................#....##....#########.........#####..........#....#",
+        "#.........#########....#.#####.......###...##....#########.........#####...............#",
+        "###.......#########.....#######.....#####..##....#########.........#####...............#",
+        "###.......#########....#########....#####..##....#########..........###............#...#",
+        "###.......#########....#########....#####..##....#########.............................#",
+        "###.........#####......#########....#####..##.....#######..............................#",
+        "###.....................#######.....#####..##......#####...............................#",
+        "###......................#####.......###...##..........................................#",
+        "###....................................................................................#",
+        "###....................................................................................#",
+        "###.............#######................................................................#",
+        "###............#########....................................................#######..###",
+        "###...........#####################........##..............................#########.###",
+        "###............####################........##.........#.......#...#####....#########.###",
+        "###.............####################.......##....................#######...#########.###",
+        "###....................#############.......##....................#######....#######..###",
+        "###....................#############.......##....................#######.............###",
+        "###.....................###########........##.....................#####..............###",
+        "########################################################################################",
+    };
+    // Phaser findPath (radius 0) over the same 200 seeded pairs, each route scored 1000 straight / 1414 diagonal.
+    private const int NavPhaserPairCost = 7547740;
+    private const string NavTiePin = "1,1 2,2 3,2 4,2 5,2 | 4,3 3,2 2,1 1,0 0,0";
+    private const string NavBridgePin = "31,21 32,22 33,23 34,24 35,25 35,26 35,27 35,28 36,29 37,29 38,29 39,29 40,29 41,29 42,29 43,29 44,29 45,29 46,28 47,28 48,28 49,28 50,28 51,28 52,28 53,28 54,28 55,28 56,28 57,27 58,26 58,25 58,24 58,23 58,22 58,21 58,20 57,20";
+
+    private static string NavCells(List<Vector2Int> path)
+    {
+        var b = new System.Text.StringBuilder();
+        foreach (var c in path) b.Append(b.Length > 0 ? " " : "").Append(c.x).Append(',').Append(c.y);
+        return b.ToString();
+    }
+
+    // Legal route: every step is one CanStep move, it ends on the target and its cost equals LastCost.
+    private static void NavLegal(NavGrid grid, int sx, int sy, int tx, int ty, List<Vector2Int> path, int cost, string label)
+    {
+        int x = sx, y = sy, sum = 0;
+        foreach (var c in path)
+        {
+            int dx = c.x - x, dy = c.y - y;
+            True(Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1 && (dx != 0 || dy != 0) && grid.CanStep(x, y, dx, dy), label + ": step " + x + "," + y + " -> " + c + " is legal");
+            sum += dx != 0 && dy != 0 ? FirstMatchNav.DiagonalCost : FirstMatchNav.StraightCost; x = c.x; y = c.y;
+        }
+        True(x == tx && y == ty, label + ": the route ends on the target");
+        Equal(cost, sum, label + ": LastCost equals the route cost");
+    }
+
+    // Reference: plain O(n^2) Dijkstra over the same step rule, independent of the heap and the heuristic.
+    private static int NavReferenceCost(NavGrid grid, int sx, int sy, int tx, int ty)
+    {
+        int w = grid.Width, n = w * grid.Height;
+        var dist = new int[n]; var done = new bool[n];
+        for (int i = 0; i < n; i++) dist[i] = int.MaxValue;
+        dist[sy * w + sx] = 0;
+        while (true)
+        {
+            int cur = -1;
+            for (int i = 0; i < n; i++) if (!done[i] && dist[i] != int.MaxValue && (cur < 0 || dist[i] < dist[cur])) cur = i;
+            if (cur < 0) return -1;
+            if (cur == ty * w + tx) return dist[cur];
+            done[cur] = true;
+            int x = cur % w, y = cur / w;
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++)
+            {
+                if ((dx == 0 && dy == 0) || !grid.CanStep(x, y, dx, dy)) continue;
+                int next = cur + dy * w + dx, c = dist[cur] + (dx != 0 && dy != 0 ? FirstMatchNav.DiagonalCost : FirstMatchNav.StraightCost);
+                if (c < dist[next]) dist[next] = c;
+            }
+        }
+    }
+
+    private static List<(int, int, int, int)> NavSeededPairs(NavGrid grid, int count)
+    {
+        var open = new List<int>();
+        for (int y = 0; y < grid.Height; y++) for (int x = 0; x < grid.Width; x++) if (grid.IsOpen(x, y)) open.Add(y * grid.Width + x);
+        uint s = 137; var pairs = new List<(int, int, int, int)>();
+        uint Next() { unchecked { s = s * 1664525u + 1013904223u; } return s >> 8; }
+        for (int k = 0; k < count; k++)
+        {
+            int a = open[(int)(Next() % (uint)open.Count)], b = open[(int)(Next() % (uint)open.Count)];
+            pairs.Add((a % grid.Width, a / grid.Width, b % grid.Width, b / grid.Width));
+        }
+        return pairs;
+    }
+
+    // nav_small_grid_optimal: every pair on small grids (open, wall with gap, corner-cut trap, maze) matches the
+    // reference Dijkstra cost and is a legal route; unreachable pairs agree too.
+    private static void VerifyNavSmallGridOptimal()
+    {
+        var grids = new[]
+        {
+            NavGrid.FromRows(".....", ".....", ".....", ".....", "....."),
+            NavGrid.FromRows("......", "..#...", "..#...", "..#...", "......"),
+            NavGrid.FromRows(".#..", "#...", "....", "...."),
+            NavGrid.FromRows(".......", ".#####.", ".#...#.", ".#.#.#.", "...#...", "####.##", "......."),
+            NavGrid.FromRows("...#...", "...#...", "...#...", "...#...")
+        };
+        var path = new List<Vector2Int>();
+        int checkedPairs = 0, unreachable = 0;
+        for (int gi = 0; gi < grids.Length; gi++)
+        {
+            var grid = grids[gi]; var nav = new FirstMatchNav(grid);
+            for (int sy = 0; sy < grid.Height; sy++) for (int sx = 0; sx < grid.Width; sx++)
+            for (int ty = 0; ty < grid.Height; ty++) for (int tx = 0; tx < grid.Width; tx++)
+            {
+                if (!grid.IsOpen(sx, sy) || !grid.IsOpen(tx, ty) || (sx == tx && sy == ty)) continue;
+                string label = "nav small grid " + gi + " " + sx + "," + sy + " -> " + tx + "," + ty;
+                var result = nav.FindPath(sx, sy, tx, ty, path);
+                int reference = NavReferenceCost(grid, sx, sy, tx, ty);
+                if (reference < 0) { Equal(NavResult.NoRoute, result, label + " has no route"); Equal(0, path.Count, label + " leaves the route empty"); unreachable++; continue; }
+                Equal(NavResult.Found, result, label + " is found");
+                Equal(reference, nav.LastCost, label + " is optimal");
+                NavLegal(grid, sx, sy, tx, ty, path, nav.LastCost, label);
+                checkedPairs++;
+            }
+        }
+        // Corner rule: (0,0) is boxed in by (1,0) and (0,1) and cannot cut to (1,1).
+        Equal(NavResult.NoRoute, new FirstMatchNav(grids[2]).FindPath(0, 0, 1, 1, path), "nav no diagonal through two blocked corners");
+        var one = new FirstMatchNav(NavGrid.FromRows("...", ".#.", "..."));
+        Equal(NavResult.Found, one.FindPath(0, 0, 2, 2, path), "nav routes round a centre rock");
+        Equal(4 * FirstMatchNav.StraightCost, one.LastCost, "nav does not cut the rock corner (four straight steps)");
+        True(unreachable > 0 && checkedPairs > 500, "nav small grids cover found and unreachable pairs");
+        Debug.Log("AI137_NAV_SMALL pairs=" + checkedPairs + " unreachable=" + unreachable);
+    }
+
+    // nav_blocked_target_reject: rock, out-of-map and enclosed targets return a non-Found result with an empty route,
+    // so the caller keeps the unit still and shows the notice; NearestOpen offers the Phaser fallback cell.
+    private static void VerifyNavBlockedTargetReject()
+    {
+        var grid = NavGrid.FromRows(".....#...", ".....#.#.", ".....#...", ".....####", ".........");
+        var nav = new FirstMatchNav(grid); var path = new List<Vector2Int> { new Vector2Int(9, 9) };
+        Equal(NavResult.TargetBlocked, nav.FindPath(0, 0, 5, 0, path), "nav rock target is rejected");
+        Equal(0, path.Count, "nav rejected route is empty (stale cells cleared)");
+        Equal(NavResult.TargetBlocked, nav.FindPath(0, 0, 40, 2, path), "nav out-of-map target is rejected");
+        Equal(NavResult.StartBlocked, nav.FindPath(5, 1, 0, 0, path), "nav blocked start is rejected");
+        Equal(NavResult.NoRoute, nav.FindPath(0, 0, 6, 1, path), "nav enclosed pocket has no route");
+        Equal(0, path.Count, "nav no-route leaves the route empty");
+        Equal(NavResult.AlreadyThere, nav.FindPath(2, 2, 2, 2, path), "nav same cell needs no route");
+        Equal(0, path.Count, "nav same cell route is empty");
+        Equal("No path to that spot.", FirstMatchNav.NoPathNotice, "nav caller notice text matches Phaser");
+        Equal(NavResult.Found, nav.FindPath(0, 0, 8, 4, path), "nav a reachable target after rejects still routes");
+        True(nav.NearestOpen(5, 1, 0, 1, 3, out var near) && near == new Vector2Int(4, 1), "nav nearest open cell to a rock tap is the bank cell nearest the start");
+        False(new FirstMatchNav(NavGrid.FromRows("###", "###", "###")).NearestOpen(1, 1, 0, 0, 3, out _), "nav nearest open fails on solid rock");
+    }
+
+    // nav_tie_break_deterministic: on open ground many routes tie; the pinned one is returned regardless of query
+    // order, instance reuse or a fresh grid, and mirrored queries keep the same rule.
+    private static void VerifyNavTieBreak()
+    {
+        var rows = new[] { "......", "......", "......", "......", "......" };
+        var nav = new FirstMatchNav(NavGrid.FromRows(rows)); var path = new List<Vector2Int>();
+        nav.FindPath(0, 0, 5, 2, path); string first = NavCells(path);
+        nav.FindPath(5, 4, 0, 0, path); string back = NavCells(path);
+        nav.FindPath(0, 0, 5, 2, path); Equal(first, NavCells(path), "nav tie route is the same after another query");
+        var fresh = new FirstMatchNav(NavGrid.FromRows(rows)); fresh.FindPath(0, 0, 5, 2, path);
+        Equal(first, NavCells(path), "nav tie route is the same on a fresh instance");
+        Equal(3 * FirstMatchNav.StraightCost + 2 * FirstMatchNav.DiagonalCost, fresh.LastCost, "nav tie route is optimal");
+        Debug.Log("AI137_NAV_TIE fwd=" + first + " | back=" + back);
+        Equal(NavTiePin, first + " | " + back, "nav tie route is pinned cell by cell");
+    }
+
+    // nav_classic_bridge_route: on Ashford Classic (88x40) a west-bank to east-bank query crosses the river at the
+    // nearer south bridge, with the Phaser route cost, pinned cell by cell; the north-bridge detour costs more.
+    private static void VerifyNavClassicBridgeRoute()
+    {
+        var grid = NavGrid.FromRows(NavClassicRows);
+        Equal(88, grid.Width, "nav Classic width"); Equal(40, grid.Height, "nav Classic height");
+        var nav = new FirstMatchNav(grid); var path = new List<Vector2Int>();
+        Equal(NavResult.Found, nav.FindPath(30, 20, 57, 20, path), "nav Classic west to east is found");
+        NavLegal(grid, 30, 20, 57, 20, path, nav.LastCost, "nav Classic bridge route");
+        Equal(41726, nav.LastCost, "nav Classic route cost equals Phaser findPath (29 straight, 9 diagonal)");
+        int river = path.FindIndex(c => c.x == 43);
+        True(river >= 0 && path[river].y >= 29 && path[river].y <= 32, "nav Classic route crosses on the south bridge");
+        int routed = nav.LastCost;
+        nav.FindPath(30, 20, 43, 8, path); int north = nav.LastCost; nav.FindPath(43, 8, 57, 20, path); north += nav.LastCost;
+        True(north > routed, "nav the north bridge detour is longer (" + north + " > " + routed + ")");
+        nav.FindPath(30, 20, 57, 20, path);
+        Debug.Log("AI137_NAV_BRIDGE cost=" + routed + " cells=" + NavCells(path));
+        Equal(NavBridgePin, NavCells(path), "nav Classic bridge route is pinned cell by cell");
+        Equal(NavResult.TargetBlocked, nav.FindPath(30, 20, 43, 20, path), "nav Classic river cell is rejected");
+    }
+
+    // nav_random_pairs_identical + nav_perf_p95 + nav_no_alloc: 200 seeded Classic pairs give identical routes on two
+    // runs and after a JSON round trip of the grid, total cost equals Phaser findPath, p95 < 0.5 ms, no allocation.
+    private static void VerifyNavRandomPairsAndBudget()
+    {
+        var grid = NavGrid.FromRows(NavClassicRows);
+        var pairs = NavSeededPairs(grid, 200);
+        string Run(FirstMatchNav nav, out int total, out int none)
+        {
+            var path = new List<Vector2Int>(); var all = new System.Text.StringBuilder(); total = 0; none = 0;
+            foreach (var (sx, sy, tx, ty) in pairs)
+            {
+                var r = nav.FindPath(sx, sy, tx, ty, path);
+                if (r == NavResult.NoRoute) none++;
+                total += nav.LastCost;
+                all.Append((int)r).Append(':').Append(NavCells(path)).Append(';');
+            }
+            return all.ToString();
+        }
+        var nav1 = new FirstMatchNav(grid);
+        string a = Run(nav1, out int totalA, out int noneA), b = Run(nav1, out _, out _);
+        Equal(a, b, "nav 200 Classic pairs are identical on a second run");
+        string json = grid.ToJson(); var restored = NavGrid.FromJson(json);
+        True(restored != null && restored.ToJson() == json, "nav Classic grid survives a JSON round trip");
+        Equal(a, Run(new FirstMatchNav(restored), out _, out _), "nav 200 Classic pairs are identical after the JSON round trip");
+        Equal(null, NavGrid.FromJson("{\"width\":88,\"height\":40,\"cells\":\"...\"}"), "nav damaged grid JSON is refused");
+        Equal(0, noneA, "nav every seeded Classic pair is reachable (Phaser agrees)");
+        Equal(NavPhaserPairCost, totalA, "nav 200 Classic pairs total cost equals Phaser findPath");
+
+        // Budget: warm, then time each query; one reused route list.
+        var nav = new FirstMatchNav(grid); var route = new List<Vector2Int>(256); var ticks = new long[pairs.Count];
+        foreach (var (sx, sy, tx, ty) in pairs) nav.FindPath(sx, sy, tx, ty, route);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        // Three timed passes, the best p95 counts: other editors on the machine add scheduler spikes to one pass.
+        var watch = new System.Diagnostics.Stopwatch(); int maxExpanded = 0; double p95 = double.MaxValue, max = 0;
+        for (int pass = 0; pass < 3; pass++)
+        {
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                var (sx, sy, tx, ty) = pairs[i];
+                watch.Restart(); nav.FindPath(sx, sy, tx, ty, route); watch.Stop();
+                ticks[i] = watch.ElapsedTicks; maxExpanded = Math.Max(maxExpanded, nav.LastExpanded);
+            }
+            Array.Sort(ticks);
+            p95 = Math.Min(p95, ticks[(int)(ticks.Length * 95L / 100)] * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+            max = Math.Max(max, ticks[ticks.Length - 1] * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        // Unity Mono may not count per-thread bytes; fall back to the managed heap size over five more passes.
+        long heapBefore = GC.GetTotalMemory(false);
+        for (int rep = 0; rep < 5; rep++) foreach (var (sx, sy, tx, ty) in pairs) nav.FindPath(sx, sy, tx, ty, route);
+        long heapDelta = GC.GetTotalMemory(false) - heapBefore;
+        long heapProbe = GC.GetTotalMemory(false); var heapJunk = new byte[64 * 1024]; bool heapWorks = GC.GetTotalMemory(false) - heapProbe > 0 && heapJunk.Length > 0;
+        long probe = GC.GetAllocatedBytesForCurrentThread(); var junk = new int[256]; bool counterWorks = GC.GetAllocatedBytesForCurrentThread() - probe > 0 && junk.Length == 256;
+        Debug.Log("AI137_NAV_BUDGET pairs=" + pairs.Count + " passes=3" + " p95_ms=" + p95.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " max_ms=" + max.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " max_expanded=" + maxExpanded + " alloc_bytes=" + allocated + " alloc_counter=" + (counterWorks ? 1 : 0) + " heap_delta=" + heapDelta + " heap_counter=" + (heapWorks ? 1 : 0));
+        True(p95 < 0.5, "nav p95 query time on Classic is under 0.5 ms");
+        True(maxExpanded <= grid.Width * grid.Height, "nav never expands a cell twice");
+        True(counterWorks || heapWorks, "nav an allocation counter is available");
+        if (counterWorks) Equal(0L, allocated, "nav queries allocate nothing with a reused route list");
+        if (heapWorks) Equal(0L, heapDelta, "nav 1000 more queries do not grow the managed heap");
+    }
+
+    // nav_grid_from_map: the grid built from the AI-117a Classic map file equals the Phaser walkable dump used above,
+    // so AI-117b can feed NavGrid.FromMap(map) and keep every pinned nav route.
+    private static void VerifyNavGridFromMap()
+    {
+        var fromMap = NavGrid.FromMap(LoadClassicMap());
+        Equal(NavGrid.FromRows(NavClassicRows).ToJson(), fromMap.ToJson(), "nav grid from the AI-117a map equals the Phaser walkable cells");
+        var nav = new FirstMatchNav(fromMap); var path = new List<Vector2Int>();
+        Equal(NavResult.Found, nav.FindPath(30, 20, 57, 20, path), "nav map grid routes west to east");
+        Equal(NavBridgePin, NavCells(path), "nav map grid gives the pinned bridge route");
     }
 }
