@@ -95,7 +95,7 @@ namespace AshAndIron.Game
             ring.GetComponent<Renderer>().sharedMaterial = Mat("selection idle", new Color(.14f, .22f, .17f));
             UnityEngine.Object.Destroy(ring.GetComponent<Collider>());
             var bar = new GameObject("hp bar"); bar.transform.SetParent(root.transform, false);
-            bar.transform.localPosition = new Vector3(0, IsStructure(entity) ? 2.5f : 1.65f, 0);
+            bar.transform.localPosition = new Vector3(0, IsStructure(entity) ? 2.5f : entity.kind == FirstMatchTroops.Pikeman ? 2f : 1.65f, 0); // AI-095: clear of the pike
             foreach (var part in new[] { "back", "fill" })
             {
                 var p = new GameObject(part); p.transform.SetParent(bar.transform, false);
@@ -244,17 +244,13 @@ namespace AshAndIron.Game
             return sprite == null ? null : sprite.texture;
         }
 
-        Sprite SpriteFor(MatchUnit entity)
+        // AI-095: a table lookup by kind and race (FirstMatchKindArt). Props keep the plain Resources cache below.
+        readonly Dictionary<(string, int, int), Sprite> kindSprites = new Dictionary<(string, int, int), Sprite>();
+
+        public Sprite SpriteFor(MatchUnit entity)
         {
-            string key;
-            if (entity.kind == "Town Hall") key = "human-headquarters-0";
-            else if (entity.kind == "Great Hall") key = "orc-headquarters-0";
-            else if (entity.kind.Contains("Barracks") || entity.kind == FirstMatchTroops.Range) key = (entity.team == 0 ? "human" : "orc") + "-barracks-0";
-            else if (entity.kind == "Farm") key = (entity.team == 0 ? "human" : "orc") + "-farm-0";
-            else if (entity.kind == "Peasant") key = "human-worker-" + ((entity.movement / 4) % 2);
-            else if (entity.kind == "Peon") key = "orc-worker-" + ((entity.movement / 4) % 2);
-            else key = (entity.team == 0 ? "human" : "orc") + "-blade-" + ((entity.cooldown > 7 || entity.movement > 4) ? 1 : 0);
-            if (!sprites.TryGetValue(key, out var sprite)) sprites[key] = sprite = Resources.Load<Sprite>(ArtRoot + key);
+            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity), FirstMatchKindArt.Frame(entity));
+            if (!kindSprites.TryGetValue(key, out var sprite) || sprite == null) kindSprites[key] = sprite = FirstMatchKindArt.Build(key.Item1, key.Item2, key.Item3);
             return sprite;
         }
 
@@ -299,7 +295,8 @@ namespace AshAndIron.Game
             return material;
         }
 
-        static bool IsStructure(MatchUnit entity)
+        // AI-095: the Archery Range is a structure (HP bar width, ring, scale, sorting); same set as the HUD and minimap.
+        public static bool IsStructure(MatchUnit entity)
         {
             return entity.kind.Contains("Hall") || entity.kind.Contains("Barracks") || entity.kind == "Farm" || entity.kind == FirstMatchTroops.Range;
         }

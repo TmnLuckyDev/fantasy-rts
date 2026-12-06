@@ -205,7 +205,11 @@ public static class FirstMatchFixtureVerifier
         VerifyRacesOrcRows();
         VerifyRacesRoleLookupTotal();
         VerifyRacesDefaultIdentity();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1");
+        // AI-095: art by kind and race (presentation only).
+        VerifyAi095DistinctSprites();
+        VerifyAi095TeamColourShare();
+        VerifyAi095RangeIsStructure();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -4425,6 +4429,126 @@ public static class FirstMatchFixtureVerifier
         Equal("opening=4500:none:cb89dc322d7335ef", Ai093Identity("opening"), "opening script is byte-identical to the parent");
         Equal("hall=3742:Defeat:56781c203e58f46a", Ai093Identity("hall"), "AI-099 Hall script is byte-identical to the parent");
         Equal("troops=4500:none:f268f28632ed7be8", Ai093Identity("troops"), "Pikeman, Footman and Archer script is byte-identical to the parent");
+    }
+
+    // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
+    private const string ArtDir = "Assets/AshAndIron/Resources/AshAndIron/ReferenceArt/";
+    private static Texture2D ReadPng(string name)
+    {
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), ArtDir + name + ".png")))) throw new InvalidOperationException("Fixture failed: cannot read " + name);
+        return tex;
+    }
+    // Opaque mask of a sprite texture dropped on a 64x64 canvas, feet (bottom row) on row 60, centred: the 36 px comparison.
+    private static bool[] ArtMask(Texture2D t)
+    {
+        var m = new bool[64 * 64]; var px = t.GetPixels32();
+        for (int y = 0; y < t.height; y++) for (int x = 0; x < t.width; x++)
+        {
+            if (px[y * t.width + x].a < 128) continue;
+            int cx = x + (64 - t.width) / 2, cy = y + 4; if (cx >= 0 && cx < 64 && cy >= 0 && cy < 64) m[cy * 64 + cx] = true;
+        }
+        return m;
+    }
+    private static float ArtDifference(Texture2D a, Texture2D b)
+    {
+        var ma = ArtMask(a); var mb = ArtMask(b); int xor = 0, or = 0;
+        for (int i = 0; i < ma.Length; i++) { if (ma[i] != mb[i]) xor++; if (ma[i] || mb[i]) or++; }
+        return xor / (float)or;
+    }
+    private static int ArtHeight(Texture2D t) { var px = t.GetPixels32(); int top = -1; for (int i = 0; i < px.Length; i++) if (px[i].a >= 128) top = Math.Max(top, i / t.width); return top + 1; }
+    private static float TeamShare(Texture2D t, int race)
+    {
+        var tones = AshAndIron.Game.FirstMatchKindArt.TeamTones(race); int opaque = 0, team = 0;
+        foreach (var p in t.GetPixels32())
+        {
+            if (p.a < 200) continue; opaque++;
+            foreach (var c in tones) if (Math.Abs(p.r - c.r) <= 24 && Math.Abs(p.g - c.g) <= 24 && Math.Abs(p.b - c.b) <= 24) { team++; break; }
+        }
+        return team / (float)opaque;
+    }
+    private static AshAndIron.Game.AshAndIronPresentation NewArt(out GameObject cam)
+    {
+        cam = new GameObject("art fixture camera"); var c = cam.AddComponent<Camera>(); cam.transform.rotation = Quaternion.Euler(68, 0, 0);
+        return new AshAndIron.Game.AshAndIronPresentation(c, new Dictionary<string, Material>());
+    }
+    private static void DropArt(AshAndIron.Game.AshAndIronPresentation art, GameObject cam) { art.CombatFx.Dispose(); UnityEngine.Object.DestroyImmediate(cam); }
+
+    private static void VerifyAi095DistinctSprites()
+    {
+        var art = NewArt(out var cam);
+        try
+        {
+            foreach (var team in new[] { 0, 1 })
+            {
+                string race = team == 0 ? "human" : "orc";
+                var blade = ReadPng(race + "-blade-0"); var barracks = ReadPng(race + "-barracks-0");
+                var pike = art.SpriteFor(Unit(Arena(), 60, team, FirstMatchTroops.Pikeman, 10, 10)).texture;
+                var archer = art.SpriteFor(Unit(Arena(), 61, team, FirstMatchTroops.Archer, 10, 10)).texture;
+                var range = art.SpriteFor(Unit(Arena(), 62, team, FirstMatchTroops.Range, 10, 10)).texture;
+                var foot = art.SpriteFor(Unit(Arena(), 63, team, "Footman", 10, 10)).texture;
+                True(pike != null && archer != null && range != null, "painted art resolves for " + race);
+                True(pike != foot && archer != foot && range != foot, "no kind reuses the footman texture");
+                True(ArtDifference(pike, blade) >= .30f, race + " Pikeman differs from the Footman at 36 px (" + ArtDifference(pike, blade) + ")");
+                True(ArtDifference(archer, blade) >= .30f, race + " Archer differs from the Footman at 36 px (" + ArtDifference(archer, blade) + ")");
+                True(ArtDifference(pike, archer) >= .30f, race + " Pikeman differs from the Archer (" + ArtDifference(pike, archer) + ")");
+                True(ArtDifference(range, barracks) >= .25f, race + " Range differs from the Barracks (" + ArtDifference(range, barracks) + ")");
+                True(ArtHeight(pike) >= ArtHeight(blade) + 8, race + " Pikeman is the taller silhouette (" + ArtHeight(pike) + " vs " + ArtHeight(blade) + ")");
+            }
+            // the walk frame differs from the idle frame, and the lookup returns the cached sprite
+            var m = Unit(Arena(), 64, 0, FirstMatchTroops.Pikeman, 10, 10); var idle = art.SpriteFor(m); m.movement = 5;
+            True(art.SpriteFor(m) != idle, "the Pikeman walk frame differs"); m.movement = 0;
+            True(art.SpriteFor(m) == idle, "the same state returns the cached sprite");
+        }
+        finally { DropArt(art, cam); }
+    }
+
+    private static void VerifyAi095TeamColourShare()
+    {
+        var art = NewArt(out var cam);
+        try
+        {
+            foreach (var team in new[] { 0, 1 }) foreach (var kind in new[] { FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, FirstMatchTroops.Range })
+                foreach (var walking in new[] { 0, 5 })
+                {
+                    var u = Unit(Arena(), 70, team, kind, 10, 10); u.movement = walking;
+                    var share = TeamShare(art.SpriteFor(u).texture, team);
+                    True(share >= .20f, (team == 0 ? "human " : "orc ") + kind + " team colour share " + share + " is at least 0.20");
+                }
+        }
+        finally { DropArt(art, cam); }
+    }
+
+    private static void VerifyAi095RangeIsStructure()
+    {
+        True(AshAndIron.Game.AshAndIronPresentation.IsStructure(new AshAndIron.Game.MatchUnit { kind = FirstMatchTroops.Range }), "the Archery Range is a structure");
+        foreach (var k in new[] { "Barracks", "Farm", "Town Hall", "Great Hall" }) True(AshAndIron.Game.AshAndIronPresentation.IsStructure(new AshAndIron.Game.MatchUnit { kind = k }), k + " is a structure");
+        foreach (var k in new[] { FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, "Footman", "Peasant" }) False(AshAndIron.Game.AshAndIronPresentation.IsStructure(new AshAndIron.Game.MatchUnit { kind = k }), k + " is not a structure");
+        // the HP bar maximum comes from the rules, not from a copy
+        Equal(FirstMatchTroops.BuildMaxHp(FirstMatchTroops.Range), AshAndIron.Game.FirstMatchCombatFx.MaxHp(new AshAndIron.Game.MatchUnit { kind = FirstMatchTroops.Range }), "Range bar max");
+        Equal(FirstMatchTroops.MaxHp(FirstMatchTroops.Pikeman), AshAndIron.Game.FirstMatchCombatFx.MaxHp(new AshAndIron.Game.MatchUnit { kind = FirstMatchTroops.Pikeman }), "Pikeman bar max");
+        Equal(FirstMatchTroops.MaxHp(FirstMatchTroops.Archer), AshAndIron.Game.FirstMatchCombatFx.MaxHp(new AshAndIron.Game.MatchUnit { kind = FirstMatchTroops.Archer }), "Archer bar max");
+    }
+
+    private static void VerifyAi095UnknownKindFallback()
+    {
+        var art = NewArt(out var cam);
+        try
+        {
+            var a = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Cleaver", team = 1 }); var b = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Cleaver", team = 1 });
+            True(a != null, "an unknown kind still resolves a sprite");
+            True(a == b, "the placeholder is cached");
+            foreach (var team in new[] { 0, 1 })
+            {
+                var blade = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Footman", team = team });
+                True(a != blade && a.texture != blade.texture, "the placeholder is not the blade");
+            }
+            True(a.name == "ai095-placeholder", "the placeholder is labelled (" + a.name + ")");
+            // known kinds are not placeholders
+            foreach (var k in new[] { "Footman", "Grunt", "Peasant", "Peon", "Scout", "Barracks", "War Barracks", "Farm", "Town Hall", "Great Hall", FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, FirstMatchTroops.Range })
+                True(art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = k, team = 0 }).name != "ai095-placeholder", k + " has art");
+        }
+        finally { DropArt(art, cam); }
     }
 
     private static void True(bool value, string label)
