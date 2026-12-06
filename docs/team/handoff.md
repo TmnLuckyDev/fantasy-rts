@@ -66,7 +66,6 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 |---|---|---|
 | AI-110 (holds the Runtime writer lock) | Mobile controls: one-finger box select and direct tap orders, two-finger pan and pinch, double-tap selects the same kind, plus AI-087c | Opus coder; build on 4197; report in `docs/team/ai-110-mobile-touch-controls.md` |
 | AI-129 (Presentation, CombatFx, KindArt) | HP bars off the face, readable fire, crowd selection ring, flash cap, `?fxhold=1`, AI-095 polish | Sonnet coder; build on 4198; report in `docs/team/ai-129-fx-fixes.md` |
-| AI-133 (decision) | Skirmish v1: ruleset, chain order, AI-091, equal banks, what PLAY starts | Opus Architect; output in `ai-132-next-wave-proposal.md` under `## AI-133 decisions` |
 | AI-134 (playtest) | Pacing and match-length probe, Phaser against Unity, scenarios S1-S4 | Sonnet playtester; `docs/team/ai-134-pacing-probe.md` |
 | AI-137 (new file) | Deterministic grid pathfinding library, not wired in yet | Opus coder; `docs/team/ai-137-pathfinding.md` |
 | AI-138 (new files) | Balance values guard: snapshot of `src/` compared with Unity, plus an allow-list | Sonnet coder; `docs/team/ai-138-balance-guard.md` |
@@ -95,7 +94,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 3. **AI-094**: difficulty, with four knobs (in progress).
 4. **AI-105**: the Simulation part, including the `progression` bool.
 5. **AI-127a**: attacks on enemy buildings.
-6. The rest of the order follows **AI-133**, the skirmish v1 decision (AI-143, AI-135, AI-136, AI-140, AI-117b and the AI-130 tiers).
+6. Then, per D-133-08: **AI-105**, **AI-091** (missiles), **AI-117b** (map, with AI-137 and AI-130h), **AI-143** (skirmish start), **AI-135** (computer economy and waves), **AI-136** (strategies), **AI-140** (speed), the Simulation part of **AI-039**, **AI-130** b-i and **AI-141**.
 
 ### Ready when their blocker clears
 
