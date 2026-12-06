@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-130 spec done (5f92099)
+
+- **Town Hall levels:** the hall goes up to level 3. The live game's "N/5" label is a Phaser display bug.
+- **Normal never attacking:** with random starts, the Phaser computer attacks a fixed empty corner. 6 of 10 Expanded seeds never attack.
+- **Live Hard result:** the 1:41 Hard defeat was luck of the start position.
+- **Difficulty knobs:** taken from `computer.ts`. No difficulty gives an economy bonus.
+- **Byte-identical Normal:** Normal cannot stay byte-identical once the computer uses tiers. The proposal is a progression ruleset flag: off for first-land, on for the skirmish ruleset.
+- **Next:** the Architect (Opus) is deciding AI-130a, D-130-xx. After that, cards AI-130b..k get dispatched.
+
 ### 2026-12-06: user decision on controls
 
 - **Mobile:** one finger drag box-selects, and one finger tap selects. Two fingers pan the map, and pinch zooms.
