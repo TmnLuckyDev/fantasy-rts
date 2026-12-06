@@ -21,6 +21,22 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06 19:44: usage limit hit; six agents resumed after the reset
+
+- Six agents stopped at the 5-hour limit and were resumed after the 19:30 reset. Each stopped at this point:
+
+  | Agent | Where it stopped |
+  |---|---|
+  | AI-110 | Build was running while it wrote its report |
+  | AI-129 | Captures |
+  | AI-094 | `Knobs(string)` compile error |
+  | AI-137 | Fixture run |
+  | AI-138 | Unity run |
+  | AI-134 | Phaser harness |
+
+- Each one reruns the Unity step that was killed, then rebases before it picks.
+- AI-117a landed as 52a4ee8 and was pushed.
+
 ### 2026-12-06: AI-132 next wave added and dispatched (user request)
 
 - **AI-132 (9e42831)** added these cards: AI-133 to AI-143, plus a split of AI-117 into AI-117a and AI-117b.
