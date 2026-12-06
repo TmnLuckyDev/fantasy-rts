@@ -304,7 +304,9 @@ public static class FirstMatchFixtureVerifier
         VerifyArmedAttackTapReach();
         VerifySelectionEmptiedReason();
         VerifyMenuSameFrameGuard();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1");
+        // AI-127a commit 1: D-094-01 one-cell melee reach floor.
+        VerifyReachFloor();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -6627,10 +6629,12 @@ public static class FirstMatchFixtureVerifier
             False(FirstMatchSimulation.CanSee(s, raider, far), "the far Peon is outside computer sight"); Equal(-1, RaidTargetOf(s, raider)?.id ?? -1, "Hard: a hidden worker is not targeted");
             for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(s); Equal(55, far.hp, "and it is not attacked");
         }
-        { // reject: a Grunt (reach 31) can never strike a Peasant (neighbour cells are 32 away), so Hard skips it and the raid goes on to the HQ
+        { // AI-127a (D-094-01): this was the pinned reject (Grunt reach 31 < 32). With the one-cell floor a Hard Grunt takes and strikes the Peasant.
             var s = RaiderScene(Hard, 0, false, out var raider); var peasant = Worker(s, 71, 18, 13);
-            True(FirstMatchSimulation.CanSee(s, raider, peasant), "the Peasant is visible"); Equal(-1, RaidTargetOf(s, raider)?.id ?? -1, "Hard Grunt: an unreachable Peasant is not the raid target");
-            True(FirstMatchSimulation.CanSee(s, raider, peasant) && !FirstMatchCombat.InReach("Grunt", 19, 13, "Peasant", 18, 13), "(a Grunt beside the Peasant is out of reach)");
+            True(FirstMatchSimulation.CanSee(s, raider, peasant), "the Peasant is visible"); Equal(71, RaidTargetOf(s, raider)?.id ?? -1, "Hard Grunt: the visible Peasant is the raid target (D-094-01)");
+            True(FirstMatchCombat.InReach("Grunt", 19, 13, "Peasant", 18, 13), "(a Grunt beside the Peasant is in reach)");
+            for (int i = 0; i < 80 && peasant.hp > 0 && raider.hp > 0; i++) FirstMatchSimulation.Step(s);
+            True(peasant.hp < 55, "Hard Grunt: the Peasant is struck (hp " + peasant.hp + ")");
         }
         { // order: combat within 3 beats a nearer worker; nearest worker, ties to the lower id; worker beats the HQ at the last route stage
             var s = RaiderScene(Hard, 0, true, out var raider); Worker(s, 72, 19, 13); var foot = FirstMatchSimulation.Add(s, 73, 0, FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 0), Role.Blade), 22, 13, 96);
@@ -6697,10 +6701,142 @@ public static class FirstMatchFixtureVerifier
         }
     }
 
+    // ---- AI-127a commit 1: D-094-01, the one-cell melee reach floor in FirstMatchCombat.InReach. ----
+    // InReach on the parent commit (5e2021d), generated there: per attacker, per target, the largest dx^2 + dy^2 (cells, 0..6 each)
+    // in reach, -1 for never. InReach is monotone in distance, so this pins every cell of the 13x13 window.
+    private static readonly string[] ReachTableParent =
+    {
+        "Peasant|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Footman|Peasant=1;Footman=1;Pikeman=1;Archer=1;Scout=1;Town Hall=2;Barracks=2;Archery Range=2;Farm=1;Peon=1;Grunt=1;Cleaver=1;Spearman=1;Great Hall=2;War Barracks=2;Hunting Grounds=2;Boar Farm=1;",
+        "Pikeman|Peasant=1;Footman=1;Pikeman=1;Archer=1;Scout=1;Town Hall=4;Barracks=2;Archery Range=2;Farm=2;Peon=1;Grunt=1;Cleaver=1;Spearman=1;Great Hall=4;War Barracks=2;Hunting Grounds=2;Boar Farm=2;",
+        "Archer|Peasant=17;Footman=18;Pikeman=18;Archer=18;Scout=17;Town Hall=20;Barracks=20;Archery Range=20;Farm=20;Peon=17;Grunt=18;Cleaver=18;Spearman=18;Great Hall=20;War Barracks=20;Hunting Grounds=20;Boar Farm=20;",
+        "Scout|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Town Hall|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Barracks|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Archery Range|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Farm|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Peon|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Grunt|Peasant=0;Footman=1;Pikeman=1;Archer=1;Scout=0;Town Hall=2;Barracks=2;Archery Range=2;Farm=1;Peon=0;Grunt=1;Cleaver=1;Spearman=1;Great Hall=2;War Barracks=2;Hunting Grounds=2;Boar Farm=1;",
+        "Cleaver|Peasant=1;Footman=1;Pikeman=1;Archer=1;Scout=1;Town Hall=4;Barracks=2;Archery Range=2;Farm=2;Peon=1;Grunt=1;Cleaver=1;Spearman=1;Great Hall=4;War Barracks=2;Hunting Grounds=2;Boar Farm=2;",
+        "Spearman|Peasant=16;Footman=17;Pikeman=17;Archer=17;Scout=16;Town Hall=20;Barracks=20;Archery Range=20;Farm=20;Peon=16;Grunt=17;Cleaver=17;Spearman=17;Great Hall=20;War Barracks=20;Hunting Grounds=20;Boar Farm=20;",
+        "Great Hall|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "War Barracks|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Hunting Grounds|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+        "Boar Farm|Peasant=-1;Footman=-1;Pikeman=-1;Archer=-1;Scout=-1;Town Hall=-1;Barracks=-1;Archery Range=-1;Farm=-1;Peon=-1;Grunt=-1;Cleaver=-1;Spearman=-1;Great Hall=-1;War Barracks=-1;Hunting Grounds=-1;Boar Farm=-1;",
+    };
+
+    private static readonly System.Reflection.MethodInfo HomeDefenseMethod = typeof(FirstMatchSimulation).GetMethod("HomeDefense", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+
+    // One hostile computer-seat Grunt (id 70, Idle) at (gx,gy) and a player-seat target (id 71) at (18,13); the player's combat units are parked far away.
+    private static AshAndIron.Game.MatchState ReachScene(MatchSetup setup, string targetKind, int gx, int gy, out AshAndIron.Game.MatchUnit grunt, out AshAndIron.Game.MatchUnit target)
+    {
+        var s = FirstMatchSimulation.NewMatch(setup);
+        foreach (var u in s.units) if (u.team == 0 && FirstMatchSimulation.IsCombat(u)) { u.x = 2; u.y = 2; }
+        grunt = FirstMatchSimulation.Add(s, 70, 1, "Grunt", gx, gy, 94);
+        target = FirstMatchSimulation.Add(s, 71, 0, targetKind, 18, 13, FirstMatchTroops.MaxHp(targetKind)); target.order = "Stop";
+        return s;
+    }
+
+    private static void VerifyReachFloor()
+    {
+        VerifyReachFloorAdjacent(); VerifyReachFloorDiagonal(); VerifyReachFloorTable(); VerifyHardOrcTargetsPeasant(); VerifyParkedScoutHomeDefense();
+    }
+
+    private static void VerifyReachFloorAdjacent()
+    {
+        // reach_floor_grunt_hits_peasant (+ Peon, mirror setup, and Scout): orthogonally adjacent, the Grunt strikes on its first ready tick for 15 - 0.
+        foreach (var (kind, setup) in new[] { ("Peasant", new MatchSetup()), ("Peon", Diff(MatchSetup.Normal, true)), ("Scout", new MatchSetup()) })
+        foreach (var (gx, gy) in new[] { (19, 13), (17, 13), (18, 12), (18, 14) })
+        {
+            var s = ReachScene(setup, kind, gx, gy, out var grunt, out var target); int hp = target.hp, strikes = 0, at = -1;
+            FirstMatchSimulation.Step(s, st => { }, (id, tick) => { if (id == 70) { strikes++; if (at < 0) at = tick; } });
+            Equal(1, strikes, "reach floor: Grunt at (" + gx + "," + gy + ") strikes the adjacent " + kind + " on the first tick");
+            Equal(1, at, "reach floor: the strike lands on tick 1 (" + kind + ")"); Equal(hp - 15, target.hp, "reach floor: Grunt damage 15 - armor 0 on the " + kind);
+        }
+    }
+
+    private static void VerifyReachFloorDiagonal()
+    {
+        // reach_floor_diagonal_unchanged: diagonal (45.25 units) stays out of reach for a Grunt, and for every attacker whose range + radius < 45.25.
+        {
+            var s = ReachScene(new MatchSetup(), "Peasant", 19, 14, out var grunt, out var target); int strikes = 0;
+            for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(s, st => { }, (id, tick) => { if (id == 70) strikes++; });
+            Equal(0, strikes, "reach floor: a diagonal Grunt never strikes the Peasant"); Equal(55, target.hp, "reach floor: the diagonal Peasant is untouched");
+            foreach (var a in new[] { "Footman", "Grunt", "Pikeman", "Cleaver" })
+            foreach (var t in new[] { "Peasant", "Peon", "Scout", "Footman", "Grunt", "Pikeman", "Cleaver", "Archer", "Spearman" })
+                False(FirstMatchCombat.InReach(a, 0, 0, t, 1, 1), "reach floor: " + a + " does not reach a diagonal " + t);
+        }
+    }
+
+    private static void VerifyReachFloorTable()
+    {
+        // reach_floor_no_change_at_32: against the parent table, every cell in -6..6 is unchanged except the orthogonal neighbours of the pairs whose
+        // range + radius < 32, which now reach. Range-0 kinds (workers, Scouts, structures) never reach anything, even an adjacent cell.
+        {
+            Equal(ReachTableParent.Length, FirstMatchRaces.Kinds.Count, "reach table covers every kind");
+            var changed = new List<string>();
+            foreach (var row in ReachTableParent)
+            {
+                var parts = row.Split('|'); string a = parts[0]; True(new List<string>(FirstMatchRaces.Kinds).Contains(a), "reach table attacker " + a);
+                foreach (var cell in parts[1].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var kv = cell.Split('='); string t = kv[0]; int parent = int.Parse(kv[1]);
+                    int range = FirstMatchCombat.BaseRange(a), want = range > 0 && range + FirstMatchCombat.Radius(t) < FirstMatchCombat.UnitsPerCell ? Math.Max(parent, 1) : parent;
+                    if (want != parent) changed.Add(a + ">" + t);
+                    for (int dy = -6; dy <= 6; dy++) for (int dx = -6; dx <= 6; dx++)
+                        Equal(dx * dx + dy * dy <= want, FirstMatchCombat.InReach(a, 3, 4, t, 3 + dx, 4 + dy), "reach " + a + " > " + t + " at (" + dx + "," + dy + ")");
+                }
+            }
+            Equal("Grunt>Peasant,Grunt>Scout,Grunt>Peon", string.Join(",", changed), "reach floor: only the range + radius < 32 pairs change");
+            foreach (var a in new[] { "Peasant", "Peon", "Scout", "Town Hall", "Great Hall", "Barracks", "Farm" })
+                False(FirstMatchCombat.InReach(a, 0, 0, "Grunt", 1, 0) || FirstMatchCombat.InReach(a, 0, 0, "Grunt", 0, 0), "reach floor: range-0 " + a + " never reaches");
+        }
+    }
+
+    private static void VerifyHardOrcTargetsPeasant()
+    {
+        // difficulty_hard_orc_targets_peasant: Hard, Orc computer, passive Human player: a raider strikes a Peasant before the HQ is hit.
+        {
+            var s = FirstMatchSimulation.NewMatch(Diff(MatchSetup.Hard)); int workerHit = -1, hqHit = -1, raiderAtWorker = 0;
+            while (s.tick < 4000 && s.outcome.Length == 0 && hqHit < 0)
+            {
+                FirstMatchSimulation.Step(s);
+                if (workerHit < 0) foreach (var w in s.units) if (w.team == 0 && FirstMatchSimulation.IsWorker(w) && w.hp < 55)
+                {
+                    workerHit = s.tick;
+                    foreach (var r in s.units) if (r.team == 1 && r.order == "Raid" && Math.Abs(r.x - w.x) + Math.Abs(r.y - w.y) == 1) raiderAtWorker++;
+                    break;
+                }
+                if (s.units.Exists(u => u.id == 1 && u.hp < 1500)) hqHit = s.tick;
+            }
+            Debug.Log("AI127A_HARD_ORC_WORKER worker_hit=" + workerHit + " hq_hit=" + hqHit + " raiders_adjacent=" + raiderAtWorker);
+            True(workerHit > 0 && (hqHit < 0 || workerHit < hqHit), "Hard Orc computer: a Peasant is struck (" + workerHit + ") before the HQ (" + hqHit + ")");
+            True(raiderAtWorker > 0, "Hard Orc computer: the Peasant's attacker is an adjacent raider");
+        }
+    }
+
+    private static void VerifyParkedScoutHomeDefense()
+    {
+        // reach_floor_parked_scout_home_defense (F-094-01): default Normal match, a player Scout on Stop at (30,8) beside the Great Hall.
+        // Only HomeDefense thinks. Grunt #11 answers, strikes and kills the Scout; home defense then answers the next intruder.
+        {
+            var s = FirstMatchSimulation.NewMatch(); var scout = FirstMatchSimulation.Add(s, 60, 0, "Scout", 30, 8, FirstMatchScout.Hp); scout.order = "Stop";
+            void Think(AshAndIron.Game.MatchState st) => HomeDefenseMethod.Invoke(null, new object[] { st });
+            int strikes = 0; FirstMatchSimulation.Step(s, Think, (id, tick) => { if (id == 11) strikes++; });
+            var grunt = FirstMatchSimulation.Find(s, 11); Equal("Attack", grunt.order, "F-094-01: Grunt #11 answers the parked Scout"); Equal(60, grunt.work, "F-094-01: it targets the Scout");
+            while (s.tick < 600 && s.units.Exists(u => u.id == 60)) FirstMatchSimulation.Step(s, Think, (id, tick) => { if (id == 11) strikes++; });
+            True(strikes > 0, "F-094-01: the home-defense Grunt strikes the Scout (" + strikes + " strikes)");
+            True(!s.units.Exists(u => u.id == 60), "F-094-01: the Scout is killed by tick " + s.tick);
+            var foot = FirstMatchSimulation.Add(s, 61, 0, "Footman", 32, 15, 96); foot.order = "Stop"; int until = s.tick + 60;
+            while (s.tick < until && !s.units.Exists(u => u.team == 1 && u.order == "Attack" && u.work == 61)) FirstMatchSimulation.Step(s, Think);
+            True(s.units.Exists(u => u.team == 1 && u.order == "Attack" && u.work == 61), "F-094-01: home defense answers the next intruder");
+        }
+    }
+
     private static string Knobs(string d) => Knobs(FirstMatchDifficulty.Of(d));
     private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference;
     private const string Ai094Easy = "barracks_ready=260 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
-        Ai094Hard = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1513 end_tick=2401 outcome=Defeat",
+        Ai094Hard = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat", // AI-127a D-094-01 re-pin; was hq_attacked=1513 end_tick=2401
         Ai094EasyHuman = "barracks_ready=260 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
         Ai094HardHuman = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat";
 

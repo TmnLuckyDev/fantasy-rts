@@ -52,7 +52,8 @@ namespace AshAndIron.Game.Rules
         {
             int range = BaseRange(attackerKind);
             if (range <= 0) return false;
-            long dx = tx - ax, dy = ty - ay, reach = range + Radius(targetKind);
+            // D-094-01: an orthogonal neighbour is always in reach (cell quantization; Phaser closes to reach - 4 px). Diagonals (45.25) are not.
+            long dx = tx - ax, dy = ty - ay, reach = Math.Max(range + Radius(targetKind), UnitsPerCell);
             return (dx * dx + dy * dy) * UnitsPerCell * UnitsPerCell <= reach * reach;
         }
 

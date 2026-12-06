@@ -700,9 +700,9 @@ namespace AshAndIron.Game.Rules
             return target;
         }
 
-        // AI-094: a worker is a preferred target only when the raider can ever strike it. Melee reach is range + target radius against
-        // one cell (32 units), so a Grunt (23) cannot hit a Peasant (8) from any neighbouring cell, and ApproachCell never offers the
-        // target's own cell; chasing such a worker would stall the raid beside it. Static geometry, no occupancy.
+        // AI-094: a worker is a preferred target only when the raider can ever strike it from a passable neighbouring cell (ApproachCell
+        // never offers the target's own cell). Since D-094-01 every melee attacker reaches an orthogonal neighbour, so this stays as a
+        // general guard (a worker walled in by terrain). Static geometry, no occupancy.
         static bool CanEverStrike(MatchUnit u, MatchUnit e)
         {
             int w = FirstMatchCombat.ReachCells(u.kind);
