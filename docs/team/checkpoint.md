@@ -21,6 +21,23 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-092 done in staging; Runtime merge order set
+
+- AI-092 is commit `0769473` in `.tmp/ai092-unity-20261205`, based on d026a42.
+  - Fixtures: 190 keys, all green.
+  - The Web build is served on 4191, and check-web passes on mobile and desktop.
+  - The menu playtest script passes at 420x740 and 412x915.
+- AI-092 is not picked yet, because it edits `FirstMatchRuntime.cs` and AI-087 holds the Runtime writer slot.
+- Its versions replace the Codex commit 98f1a36 (an earlier snapshot of the same files).
+- Runtime merge order:
+  1. AI-087 lands.
+  2. AI-092 is rebased onto HEAD, keeping all marker keys, then picked.
+  3. AI-127 integrates the Codex branch.
+  4. AI-093 step 2 makes Orc playable: one line in `FirstMatchSetup` plus `OrcPlayable`.
+- AI-093 step 1 is being rebased onto HEAD and picked. It is simulation only.
+- The AI-089 art review is in. AI-129 was created for the fixes.
+- Next action: when AI-087 lands, resume the AI-092 coder to rebase `0769473` onto HEAD and cherry-pick it.
+
 ### 2026-12-06: Codex work found, and agents resumed after the reset
 
 - Codex continued on the local branch `playtest/desktop-controls-20261205` (newest commit 1165029, from 12-05). Its 7 commits are not in `ai-004-first-unity-match`. They touch 24 files, including `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs` and `FirstMatchCombatFx.cs`.
