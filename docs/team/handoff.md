@@ -47,7 +47,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 267 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 273 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -67,7 +67,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 | AI-110 (holds the Runtime writer lock) | Mobile controls: one-finger box select and direct tap orders, two-finger pan and pinch, double-tap selects the same kind, plus AI-087c | Opus coder; build on 4197; report in `docs/team/ai-110-mobile-touch-controls.md` |
 | AI-129 (Presentation, CombatFx, KindArt) | HP bars off the face, readable fire, crowd selection ring, flash cap, `?fxhold=1`, AI-095 polish | Sonnet coder; build on 4198; report in `docs/team/ai-129-fx-fixes.md` |
 | AI-132 (planning) | RTS expert proposes the next wave of cards, AI-133 onward | Opus; output in `docs/team/ai-132-next-wave-proposal.md`; the coordinator then dispatches them (user request) |
-| AI-093 step 3 (Simulation chain) | Race-generic computer script and the visibility seam, plus F-093-06 and F-093-07. Step 2 passed review (052f1b3) | Opus coder; the report goes to `docs/team/ai-093-step3-computer.md` |
+| AI-093 step 3 (Simulation chain) | Landed as eafed5b with 273 keys; the review is in progress. The Runtime list for the lock window is in `docs/team/ai-093-step3-computer.md` | When the review passes, the next Simulation card is AI-094, then AI-127a |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
 | AI-075 touch replay | The mouse pass is complete and passes. Touch tap-tap, pan and pinch are not verified. | Run `SHORT=1 node .tmp/ai075-play.mjs touch 412 915` against 4189. |
