@@ -21,6 +21,25 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-128 pass 3 (b927b5f)
+
+- **Combat FX on live are modest:**
+  - a 1-frame spark;
+  - a straight white arrow, 0.2 to 0.4 s;
+  - a cyan ghost on death, 0.4 s;
+  - no camera shake;
+  - enemy HP bars are barely readable.
+
+  Unity may exceed these effects, but must keep its HP bars readable. This goes to AI-129.
+- **Resume on live:** Resume and New solo match appear only in a new browser session, because the current session auto-resumes. Replacing a save asks for a native confirm.
+- **Desktop mouse on live:**
+  - left drag box-selects, and a mixed box prefers military units;
+  - right click on a deposit gathers;
+  - right click on ground moves.
+
+  This matches AI-127.
+- **Computer attack timing** depends on the seed (5 strategies). Normal and Easy often never attack, consistent with AI-130.
+
 ### 2026-12-06: AI-130a decided (70b3187); AI-093 step 2 dispatched on the Simulation chain
 
 Decisions:
