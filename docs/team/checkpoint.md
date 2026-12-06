@@ -21,6 +21,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-06: AI-092 landed; AI-127 dispatched
+
+- AI-092 landed as e0e53c7 and 39f76b0.
+  - The fixture run has 248 keys, and the milestones are unchanged.
+  - It is served on port 4191 together with AI-087.
+  - The menu playtest passes at 420x740 and 412x915.
+- AI-127 now holds the Runtime writer lock (Opus): the Codex branch merge plus the PC mouse controls.
+- AI-087b (the step 11 and 12 retest) is running on port 4192.
+- AI-130a is in progress: the Architect is deciding the progression and difficulty questions.
+
 ### 2026-12-06: AI-130 spec done (5f92099)
 
 - **Town Hall levels:** the hall goes up to level 3. The live game's "N/5" label is a Phaser display bug.

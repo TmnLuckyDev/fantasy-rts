@@ -37,6 +37,7 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-092:** main menu with race cards (Orc still locked), RESUME, a replace-save confirm and a result screen with stats. Served on port 4191 together with AI-087.
 - **AI-087:** contextual command card. The bottom HUD shows only the commands that fit the selection, and the MENU sheet holds PAUSE, SAVE and NEW. It also includes AI-093 step 0: `MatchState` is now in `Simulation/FirstMatchState.cs`.
 - **AI-095:** original art for Pikeman, Archer and Archery Range.
 - **AI-093 step 1:** race and role table. It changes nothing in a normal match, and its review passed.
@@ -45,7 +46,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 238 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 248 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -62,7 +63,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 | Card | Where it stopped | Exact next action |
 |---|---|---|
-| AI-092 (holds the Runtime writer lock) | Rebased onto 7eac019 as `15dbced` in `.tmp/ai092b-unity-20261206`, with the conflicts resolved. **Not validated**: the fixture run was killed at the stop. The earlier commit `0769473` was fully validated. | In `.tmp/ai092b-unity-20261206/unity`, whose `Library` is already copied: (1) run `RunOpeningEconomy` and expect 248 keys and unchanged milestones; (2) run `BuildWeb` and serve on 4191; (3) run `check-web` for mobile and desktop; (4) run `ai092-menu-playtest` at 420x740 and 412x915 with `--result`; (5) cherry-pick `15dbced`. |
+| AI-127 (holds the Runtime writer lock) | Codex merge plus PC controls (left click selects, right click orders), build on port 4196 | Opus coder; when done, the exact next action is in `docs/team/ai-127-codex-integration.md` |
 | AI-087 replay | Partial: steps 1–9 played with touch at 412x915. The background run finished after the commit, so its output in `docs/team/ai-087-captures/run1/` (frames 18–21, `drive.json`, `logs-*.txt`) was committed at the night stop and probably holds steps 10–12. | Read those logs, then run steps 10–12 and the 420x740 and 320x568 passes. Do the 10-minute comparison with the Phaser game. Check findings 1 and 2: the box select caught 5 units, and MOVE aimed at Footman 6 went to unit 5. |
 | AI-128 live reference | Partial: desktop only. It played Normal to Victory (36:42) and Hard to Defeat (1:41), covering menus, maps, races, economy, tiers and heroes. The top 10 gaps are in the report. | Run `.tmp/ai128-server.mjs mobile` for a 412x915 touch pass, then Practice "First orders", Leave and Resume, hero recruitment at Town Hall level 3 with a combat close-up, and the Normal AI's first-attack time on Ashford Crossing Classic. Open finding: the Normal AI never attacked in 36 minutes. |
 | AI-075 touch replay | The mouse pass is complete and passes. Touch tap-tap, pan and pinch are not verified. | Run `SHORT=1 node .tmp/ai075-play.mjs touch 412 915` against 4189. |
@@ -74,7 +75,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 Only one card at a time may edit `FirstMatchRuntime.cs`, `FirstMatchHud.cs`, `FirstMatchGesture.cs`, `FirstMatchSelection.cs` or `FirstMatchPlacement.cs`. The cards go in this order:
 
 1. ~~AI-087~~ (done)
-2. **AI-092**, now rebasing
+2. ~~AI-092~~ (done)
 3. **AI-127**, which integrates the Codex branch and adds the PC controls: left click selects, right click orders
 3b. **AI-110**: mobile controls, where one finger drag box-selects and two fingers pan
 4. **AI-093 step 2**:
