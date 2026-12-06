@@ -33,3 +33,29 @@ Contact sheets in `unity/Logs/ai095/` of the build worktree (not committed): `ga
 - Race seam: `FirstMatchRaces.RaceOf(MatchState, team)` needs a `MatchState`, which `SpriteFor` does not have, and it is team-derived (`team == ComputerTeam`). `FirstMatchKindArt.RaceOf(MatchUnit)` therefore stays the team rule, with the `// AI-093` comment; swap it when AI-093 step 2 gives presentation the state or a seat.
 - Open: Range-vs-Barracks silhouette difference is 0.28 (gate 0.25); Pikeman walk frame differs only in the legs; no Orc Pikeman/Archer/Range rules exist, so the red variants are sheet-only; the card's Cleaver, Spearman and Hunting Grounds art and the selection-panel Orc portrait are not in this part. The runtime contact sheet uses an Editor tool, not a URL flag, because the flag would need `FirstMatchRuntime.cs` (AI-087).
 - Exact next action: game-playtester replay on port 4193 (build Pikeman and Archer from the Barracks and Range, check 36 px readability and HP bars), then Art Director review of `unity/Logs/ai095/*.png` in the staging copy.
+
+## Art review
+
+Reviewer: Art Director, 2026-12-06. Reviewed from the contact sheets in `.tmp/ai095-unity-20261205/unity/Logs/ai095/` (`sprites-4x.png`, `native36-420x740.png`, `zoom-structures.png`; also `gameplay-420x740` and `zoom-units` by reference). Commit `c13b514`. I did not run the live build on port 4193, so the contact sheets are editor renders through the real `MakeEntity/UpdateEntity`, not runtime footage; in-match crowding, walk cadence and HP bars over the pike stay **unverified**. The silhouette and team-colour numbers below are the coder's fixture values; I did not re-measure them.
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| 36 px silhouette, Pikeman and Archer vs Footman | Pass | The Footman is a wide round block with a short blade. The Pikeman is a tall narrow column with a pike and pennant that clears the head by 9 px, and the Archer is a slim blob with a big bow arc on the left. All three are told apart in the black rows and at 1:1 in `native36`. Pikeman vs Archer separate by pike versus bow, not by body. |
+| Range vs Barracks | Pass with note (0.28 vs gate 0.25) | By eye the difference is larger than 0.28 suggests: the Range has a peaked roof, a pennant and a target stand that breaks the right edge, while the Barracks is a wide low block. The metric is low only because both fill a similar box. Keep the gate; do not accept a smaller value. |
+| Team colour share | Pass (fixture at least 0.20) | Cobalt and vermilion read on the Pikeman tabard and plume, the Archer hood and cape, and the Range roof. The Pikeman tabard is thin at 36 px; the plume is 3-4 px. Ownership is also carried by shape. |
+| Fit with existing painted style | Revise (minor) | The Pikeman and Archer are front-facing, stiff, small-headed figures, while the Footman and Grunt are chunky, big-headed, three-quarter figures. Side by side in `native36` the new units look like a second art set. The Pikeman steel is grey-white and bright against the meadow, and the Range has no ground shadow or plinth, unlike the Barracks and the Town Hall, so it floats on the grass. The pike is about 2 px wide, so it loses contrast, as already noted for thin tools in AI-026. |
+| Originality against Warcraft III | Pass | Plumed steel helm, hooded bow archer and a wooden range with a straw target are generic fantasy and share no WC3 shape. The pennant, bow rack and blue roof are original. |
+
+### Findings (all optional polish; none block the part-1 gate)
+
+1. **Range ground shadow.** Add a 2 px dark ellipse or plinth under the Range (`FirstMatchKindArt.cs`, Range painter), matching the Barracks base. Check: in `zoom-structures`, the pixel rows under the Range walls are at least 30 luminance below the local meadow mean, as for the Barracks.
+2. **Pikeman and Archer proportions.** Enlarge the head by about 2 px (to roughly 12 px wide at 36 px height) and drop the shoulder width to a 3/4 stance, so they match the Footman's head-to-body ratio. Check: head-to-body width ratio within 15% of the Footman in `native36`.
+3. **Pike contrast.** Widen the shaft to 3 px with a 1 px highlight on the lit side. Check: the shaft stays continuous in the 36 px silhouette row (no gaps) and its luminance is at least 40 apart from the meadow.
+4. **Pikeman steel value.** Take the steel ramp down one step (brightest face about 15 percent darker) so the unit stays clearly below the highlight of the Town Hall and does not read as a white blob. Check: in the grayscale capture the Pikeman brightest face is at most 40 above the local ground mean (G4).
+5. **Range vs Barracks metric.** Optionally move the target stand 2 px further out and raise the pennant 2 px to bring the silhouette difference to at least 0.32. Check: `art_kind_distinct_sprites` reports at least 0.32.
+
+### Checkpoint (Art Director, 2026-12-06)
+
+- Status: review done from sheets; live-build footage unverified.
+- Changed file: this section only.
+- Next action: game-coder applies findings 1-3 when AI-043 touches the painter, then Art Director reviews a runtime capture of Pikeman and Archer in a crowded fight on a new frozen build.
