@@ -129,3 +129,116 @@ Subjective note (not a defect): the 2v2 at 90 s with idle Footmen decides the ma
 - **Status:** Done, with the cancel case of D-133-12 triggered and several rows Unverified (listed above).
 - **Files:** `docs/team/ai-134-pacing-probe.md`, `docs/team/ai-134-captures/*.jpg` (5). Throwaway: `.tmp/ai134*.mjs`, `.tmp/ai134/`, `unity/Logs/ai134-pacing/`.
 - **Exact next action:** the coordinator and the Game Architect reopen AI-133 on the D-133-12 cancel case (Phaser Normal passive Defeat 188.3 s, outside 240-600 s) before AI-135 starts. A Unity difficulty-selector run (Easy, Hard) and an instrumented trace of the Barracks-ready gap (F-134-03) are proposed as AI-134a.
+
+---
+
+# AI-134a Opening-order trace, progression-off references, ADL reference, Unity Easy and Hard
+
+Date 2026-12-06. Owner: Game Playtester (Sonnet, medium). Scope: D-133-15 (docs/team/ai-132-next-wave-proposal.md, commit 83c4458). Gameplay code read-only.
+
+## A0. Builds and method
+
+| Item | Value |
+|---|---|
+| Unity layer: **Editor/batch** (Simulation driven directly, no UI, no latency) | Staging worktree `.tmp/ai134a-unity-20261206` at `b906e79` (detached; includes AI-094). Unity 6000.6.5f1 `-batchmode -nographics -executeMethod Ai134aProbe.Run`. The probe is an **uncommitted** Editor script in that worktree only (`Assets/AshAndIron/Editor/Ai134aProbe.cs`), not in `unity/Assets` of the main tree. Log `Logs/ai134a-batch.log`, traces `Logs/ai134a-f134-*.csv`, `Logs/ai134a-diff.txt` (all uncommitted). It calls `FirstMatchSimulation.NewMatch / Issue / TryBuild / Step` and `FirstMatchTroops.Train` with the default computer think |
+| Cross-check to the Web build | The batch Normal run reproduces the AI-134 Web numbers exactly: Defeat tick 3742, bank 5565 at the end (Web 5055 at 3742 depended on the sample tick), raid departs 1601 with 2 Grunts, Hall first damage tick 1954 (Web samples: 1960-1980). So batch and Web agree on the Simulation |
+| Phaser layer: **headless** | Same harness as AI-134 (`.tmp/ai134/phaser.ts`), `src/` unchanged, HEAD `b906e79`. `progression: false` is passed explicitly in `Match.configured` for the new references (`PROG=off`). Classic, fixed starts, balanced (plus seed 15851 rush), passive human with 3 Peasants on the nearest gold, army idle |
+| n | Phaser: n = 3 per row, deterministic (3 identical runs). Unity batch: single run per row (the Simulation is deterministic and matches the 3 Web runs for Normal); n = 1 for Easy and Hard, so those are **indicative** per the AI-134 rule (n < 3), although determinism makes repeats identical |
+| Evidence class | Unity: Editor/batch, actual Simulation run (not Web play). Phaser: headless run of the real classes |
+
+## A1. F-134-03 trace: Barracks + 5 Footmen (Unity batch vs Phaser, 3 workers, 45/55/20 start, 2 blades)
+
+Policy: gather orders for Peasants 2/3/4 on gold/wood/stone at tick 0; the wood Peasant (3) builds the Barracks as soon as wood >= 90 and stone >= 45; the stone Peasant goes to gold after the foundation is placed; train Footmen as gold allows (queued, not serialized); done when 7 Footmen exist. Same policy in Phaser (`row3 3 unity`, wood Peasant builds). Per-tick logs: builder position and order, bank, foundation work and HP.
+
+| Step (tick from start; gather orders at tick 0) | Unity batch, site adjacent to the builder (3,16) | Phaser, site 3 tiles from the builder | Delta |
+|---|---|---|---|
+| Wood >= 90 and stone >= 45 (first affordable) | 72 (wood 90 at 70, stone 45 at 71) | 67 | +5 |
+| Foundation placed and paid (bank wood 0, stone 0 on the same tick) | 72 | 68 | +4 |
+| First construction progress | 73 (builder already adjacent) | 72 | +1 |
+| Ready (140 ticks of progress) | 212 | 211 | +1 |
+| 5th new Footman spawned | **687** | **686** | **+1** |
+
+Rules checked by trace, both runtimes: payment and foundation placement happen on the command tick; the builder then walks; construction progresses only while the builder is within reach (Unity adjacent cell, Phaser radius + 27 px); progress is exactly 1 tick per tick for 140 ticks. **The two Simulations diverge by at most 5 ticks, at the first affordability tick** (Unity's first wood and stone deliveries land 5 ticks later: different standing cells and Pace 8 against Phaser's 86 px/s). The 5 ticks are the AI-097 walk-pace difference (D-133-02c), not a rule.
+
+Site geometry, the same policy:
+- Unity site (9,13), the cell my Web driver used (the builder at (3,17) walks 5-6 cells): progress starts at 113 (+41 ticks walk, 8 ticks per cell), ready 252, 5th Footman 727.
+- Phaser site 6 tiles from the builder: progress starts at 102 (+34), ready 241, 5th blade 716.
+- So a far site costs about 35-40 ticks in both runtimes; it is a placement choice, not a rule.
+
+**Where the Web run's extra ticks come from (AI-134 Unity Web, 3 workers, n = 3: 1260, 1280, 1320 ticks from the gather order; the batch equivalent at the same site is 727):**
+
+| Segment | Web (3 runs) | Batch (site 9,13) | Gap | Cause |
+|---|---|---|---|---|
+| Gather order to Barracks placed | 185, 205-240, 220 | 72 | +113 to +168 | UI latency: select the Peasant (with retries), BUILD, BARRACKS, tap the site, CONFIRM, then my driver re-polled a stale snapshot |
+| Placed to Ready | 180, 195-260 | 180 | 0 to +80 | Web run 1 equals the batch exactly (180); the rest is driver polling |
+| Ready to 5th Footman | 860, 880, 860 | 475 (5 x 95 ticks, queued back to back) | **+385 to +405** | My AI-134 driver trained one Footman at a time (condition `reserved == 0`) with 300 ms polling, so each Footman waited about 70 ticks idle |
+
+**Classification: driver latency only.** No Runtime or input-flow defect and no Simulation rule difference is isolated: with zero latency the Unity Simulation reproduces Phaser within 1 tick at Ready and at the 5th Footman. **F-134-03 closes as "no defect".** The AI-134 sentence "about 1.9x Phaser on a like start" was a measurement artifact of the Web driver and is withdrawn. Not tested: the 6-worker variant in batch (not needed for the classification), and a human player's real latency (a player is also at 5-10 s per tap, which is real but is play speed, not a rule).
+
+## A2. Phaser passive references with `progression: false` (replace the provisional R of D-133-13)
+
+| Difficulty | Phaser fixed balanced, progression off (n = 3, identical) | Progression on (AI-134) | Wave 1 departure / size | First hit on player | Computer bank and army at 180 s |
+|---|---|---|---|---|---|
+| Easy | **Defeat 219.4 s (tick 4388)** | 194.6 s | 106 s / 5 | 140.3 s | 110 / 2355 / 1310, 20 units; human 3720 gold, army 2 |
+| Normal | **Defeat 150.2 s (tick 3003)** | 188.3 s | 75 s (tick 1501) / 7 | 106.5 s | not reached (Defeat first); at 150.2 s: 35 / 1772 / 965, 14 units |
+| Hard | **Defeat 122.3 s (tick 2446)** | 161.0 s | 58 s / **9** (on: 6) | 89.5 s | not reached; at 122.3 s: 110 / 1282 / 725, 20 units |
+| Normal, rush seed 15851 (n = 3 for balanced only; n = 1 here) | Defeat 134.7 s | 123.7 s | 60 s / 7 | 91.6 s | n/a |
+| Easy, seed 15851 (n = 1) | Defeat 204.3 s | 182.8 s | 90 s / 5 | 124.2 s | 140 / 2250 / 1465, 33 units |
+| Hard, seed 15851 (n = 1) | Defeat 120.7 s | 119.3 s | 43 s / 8 | 74.6 s | n/a |
+
+Progression off changes the result: Normal is 38 s faster, Hard 39 s faster, Easy 25 s slower than the progression-on provisional values. The computer fields more units when it does not save for tiers (Normal 14 at 150 s, Hard 20).
+
+**Recomputed D-133-13 bands (0.85 R to 1.15 R, R = progression-off end tick)** and the current Unity first-land value:
+
+| Difficulty | R (tick) | Gate band | Unity first-land (batch, current) | In band |
+|---|---|---|---|---|
+| Easy | 4388 | [3730, 5046] | 4382 (219.1 s) | **yes** (-0.1%) |
+| Normal | 3003 | [2553, 3453] | 3742 (187.1 s) | **no (+24.6%)** |
+| Hard | 2446 | [2079, 2813] | 2401 (120.1 s) | **yes** (-1.8%) |
+
+Normal is outside the band on the current first-land script, so it is the one difficulty where AI-135 has a gap to close (the progression-on provisional R of 3765 had hidden this). Hard and Easy already match R. The Hard-lower-than-Normal ordering holds in both (Unity 2401 < 3742; Phaser 2446 < 3003). Gate 2 (wave 1) currently fails on first-land for all three: Unity departs later and smaller (next table). That is expected before AI-135 and is recorded, not a defect of AI-134a.
+
+## A3. Unity first-land Easy, Normal and Hard rows 5-6 (Editor/batch, `seats.difficulty` set through `MatchSetup`)
+
+Passive human: 3 Peasants on gold, 2 Footmen idle. n = 1 per difficulty (deterministic; Normal equals the three Web runs).
+
+| Difficulty | Wave 1 departs (tick, s) / size | First hit on a player soldier | Hall first damaged | Defeat (tick, s) | Bank at tick 3600 (human / computer), computer army | Phaser R (prog off): departure / size / end |
+|---|---|---|---|---|---|---|
+| Easy | 2241 (112 s) / **2** | 2415 | 2594 | **4382 (219.1 s)** | 5385/55/20 ; 1650/2205/1025, 3 Grunts | 2121 (106 s) / 5 / 4388 |
+| Normal | 1601 (80 s) / **2** | 1775 | 1954 | **3742 (187.1 s)** | 5385/55/20 ; 1650/2205/1025, 3 Grunts | 1501 (75 s) / 7 / 3003 |
+| Hard | 1241 (62 s) / **3** | 1415 | 1513 | **2401 (120.1 s)** | Defeat before 3600 ; 975/1470/650 at the end, 4 units | 1161 (58 s) / 9 / 2446 |
+
+Findings from the table: no difficulty has a second wave before Defeat (waves = one list entry each); the computer economy is identical at every difficulty at tick 3600 (Easy and Normal show the same bank 1650/2205/1025, so difficulty changes only the wave tick, wave size and cadence knobs, consistent with AI-094's "no bank bonus"); all three departures are 80-120 ticks later than Phaser's and 2-6 units smaller. The match end tick agrees with Phaser for Easy and Hard because the wave arrives with Grunts that outlast two idle Footmen, not because the waves are equal.
+
+## A4. Phaser ADL reference (D-133-14, progression off, Classic, fixed start, balanced, n = 3 per difficulty, all 3 identical)
+
+The line as implemented: 3 starting Peasants on the nearest gold; the Hall trains 2 more (first to wood, second to stone); one Barracks as soon as wood >= 90 and stone >= 45; one Farm at a time when free population <= 1; Footmen (blades) queued continuously (up to 3 deep) as gold allows; every 20 ticks a soldier farther than 4 tiles from the Hall with no enemy within 6 tiles is sent back (Move); soldiers otherwise use Phaser's own idle auto-engage (Phaser has no separate Defend order); never attacks. A "wave" is a computer think cycle that moves `nextAssault`; its size is the count of new unit ids added to the attacking set.
+
+| Difficulty | Waves departed by tick 12000 | Wave sizes (in order) | First three departures (ticks) | Computer army at 6000 / 12000 | Human army at 6000 / 12000 | Outcome by 12000 |
+|---|---|---|---|---|---|---|
+| Easy | 13 | 5 x 13 | 2121, 2881, 3641 | 24 / 38 | 52 / 65 | **Survives** (no result) |
+| Normal | **19** | 7,7,4,4,4,4,6,6,5,7,7,4,7,7,4,6,6,5,6 | 1501, 2061, 2861 | **12 / 30** | 31 / 52 | **Survives** |
+| Hard | 22 | 9,5,6,4,5,6,4,7,7,6,8,7,6,8,7,5,6,7,8,8,7,8 | 1161, 1641, 2121 | 23 / 50 | 52 / 65 | **Survives** |
+
+Computer banks at tick 12000 (Normal): gold 60, wood 8562, stone 4695, so the computer spends its gold (60 left) while wood and stone float, as D-133-13 gate 4 expects. Evidence class: headless run of real classes, with a scripted player. The human army grows to 31 and 52 and never loses the Hall, so the line is stable and not a close call; whether a looser line would die is Unverified. Unity's ADL version belongs to AI-135.
+
+## A5. Unverified and pending (AI-134a)
+
+- Unity rows were run in the Editor batch, not as Web play; the Web build `d8fda9f3` (AI-127) predates AI-094, so Easy and Hard on the Web are not covered (the menu difficulty row is disabled).
+- Unity Easy and Hard: n = 1 (indicative); deterministic by construction but not repeated.
+- The batch F-134-03 trace used the 3-worker policy only. 6 workers and the Phaser native-start variant were not re-traced.
+- ADL is a Phaser-only result in this card; its scripted-player behavior is my reading of D-133-14, and gate numbers for AI-135 should be set from the table above.
+- Physical device, frame time and touch: out of scope and not tested.
+
+## A6. Findings (AI-134a)
+
+1. **F-134a-01 (closes F-134-03). No defect.** Driver latency only. Unity batch reproduces Phaser to within 1 tick at Barracks Ready and at the 5th Footman (687 against 686).
+2. **F-134a-02 (High for AI-135 gating, 1/1 batch, 3/3 Phaser). Normal first-land passive Defeat (3742) is 24.6% later than the progression-off Phaser reference (3003)**, outside the recomputed [2553, 3453] band. Easy (4382 against 4388) and Hard (2401 against 2446) are within 2%. The first wave is 100 ticks late and 5 units smaller on Normal.
+3. **F-134a-03 (Medium). The Phaser ADL reference exists and is stable**: Normal 19 waves, computer army 12 at 6000 and 30 at 12000, human survives to 12000 in all three difficulties. It is the target for AI-135's `AI135_SKIRMISH_ACTIVE`.
+
+## Checkpoint (AI-134a)
+
+### AI-134a / Game Playtester
+- **Status:** Done. F-134-03 closed as driver latency only. R values finalised (progression off). Unity Easy/Hard measured in batch.
+- **Files:** `docs/team/ai-134-pacing-probe.md` only (this section). Uncommitted: `.tmp/ai134a-unity-20261206/unity/Assets/AshAndIron/Editor/Ai134aProbe.cs`, `.tmp/ai134/phaser.ts`, traces in `.tmp/ai134/` and `.tmp/ai134a-unity-20261206/unity/Logs/`.
+- **Exact next action:** the Architect replaces the provisional R in D-133-13 with the A2 values and notes that Normal first-land is +24.6% against R; then AI-135 can start with the ADL numbers in A4 as `AI135_SKIRMISH_ACTIVE` targets.
