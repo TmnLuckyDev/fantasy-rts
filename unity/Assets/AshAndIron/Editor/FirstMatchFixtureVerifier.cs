@@ -6137,7 +6137,9 @@ public static class FirstMatchFixtureVerifier
                 var fc = fill.GetComponent<SpriteRenderer>().color; var tc = track.GetComponent<SpriteRenderer>().color;
                 True(fc.a >= .99f && Math.Abs(fc.r + fc.g + fc.b - tc.r - tc.g - tc.b) > 1f, u.kind + " fill reads against its track");
                 var ring = view.transform.Find("selection ring"); True(ring.gameObject.activeSelf, "a selected " + u.kind + " shows its ring");
-                var ringSr = ring.GetComponent<SpriteRenderer>(); Equal(11, ringSr.sortingOrder, u.kind + " ring draws above neighbouring units");
+                Equal(AshAndIron.Game.AshAndIronPresentation.RingFrontOrder, ring.Find("front").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " front arc draws above units"); Equal(AshAndIron.Game.AshAndIronPresentation.RingBackOrder, ring.Find("back").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " back arc draws under units");
+                True(AshAndIron.Game.AshAndIronPresentation.RingBackOrder < 10 && AshAndIron.Game.AshAndIronPresentation.RingFrontOrder > 10, "unit sprites sit between the ring halves");
+                True(bar.GetChild(0).GetComponent<SpriteRenderer>().sortingOrder >= AshAndIron.Game.AshAndIronPresentation.BarOrder && AshAndIron.Game.AshAndIronPresentation.BarOrder > 23, u.kind + " bar is above every unit sprite and effect");
                 True(Math.Abs(ring.localScale.x - AshAndIron.Game.AshAndIronPresentation.UnitRingDiameter) < .001f, u.kind + " ring is foot width plus 3 px");
                 UnityEngine.Object.DestroyImmediate(view);
             }
@@ -6201,6 +6203,19 @@ public static class FirstMatchFixtureVerifier
             True(tinted.b >= .4f * team.b - .001f && tinted.b > .15f, "team blue keeps at least 40% of itself in the flash (" + tinted.b + ")");
             True(AshAndIron.Game.FirstMatchCombatFx.MaxFlashMix <= .6f, "the flash mix is capped at 60%");
             fx.Update(hit); True(fx.ActiveFlashes >= 0, "flash pool is readable");
+            // AI-129b: weapon overlays are capped at 14 art px; ?fxtick=N holds the first strike at strike tick + N
+            True(fx.SwordSprite.bounds.size.x <= AshAndIron.Game.FirstMatchCombatFx.WeaponMaxArtPx * 1.25f / 32f && fx.AxeSprite.bounds.size.x <= AshAndIron.Game.FirstMatchCombatFx.WeaponMaxArtPx * 1.25f / 32f, "sword and axe are at most 14 art px (" + fx.SwordSprite.bounds.size.x + " u)");
+            var saveTick = AshAndIron.Game.FirstMatchCombatFx.FxTick;
+            try
+            {
+                AshAndIron.Game.FirstMatchCombatFx.FxTick = 1; var h1 = FxDuel(); fx.Reset();
+                fx.Observe(h1, 0); FirstMatchSimulation.Step(h1, NoThink); fx.Observe(h1, .5f);
+                True(fx.Pose(41, 30f).flash > .99f, "fxtick=1 holds the victim flash at contact"); True(fx.Pose(41, 30f).flash > 0f, "held");
+                fx.Update(30f); True(fx.ActiveMeleeSwings == 1, "fxtick=1 keeps the swing visible long after the strike");
+                AshAndIron.Game.FirstMatchCombatFx.FxTick = 4; True(fx.Pose(41, 30f).flash == 0f, "fxtick=4 is past the 0.1 s flash");
+                True(fx.Pose(40, 30f).sx == 1f, "the planted Footman has no lunge");
+            }
+            finally { AshAndIron.Game.FirstMatchCombatFx.FxTick = saveTick; }
         }
         finally { AshAndIron.Game.FirstMatchCombatFx.TimeScale = saved; DropFx(fx); }
     }

@@ -37,6 +37,28 @@ namespace AshAndIron.Game
         }
         public static float Clock(float unscaledTime) => unscaledTime * TimeScale;
 
+        // AI-129b: ?fxtick=N freezes the FIRST strike generation (and the first death) at strike tick + N, so one capture shows the
+        // lunge, swing, flash, spark or ghost. Read here only (no runtime hook). 0 = off. Later strikes spawn nothing, so the frame stays clean.
+        static int fxTick = -1;
+        public static int FxTick
+        {
+            get
+            {
+                if (fxTick >= 0) return fxTick;
+                fxTick = 0; var url = Application.absoluteURL ?? ""; var at = url.IndexOf("fxtick=");
+                if (at >= 0) { var n = 0; var i = at + 7; while (i < url.Length && url[i] >= '0' && url[i] <= '9' && n < 1000) n = n * 10 + (url[i++] - '0'); fxTick = n; }
+                return fxTick;
+            }
+            set { fxTick = value; }
+        }
+        // Age of an event that started `lead` ticks after the strike tick, held at strike tick + FxTick (no change when the freeze is off).
+        public static float FrozenAge(float age, float eventAt, int lead)
+        {
+            if (FxTick <= 0 || eventAt < -50f) return age;
+            return Mathf.Min(age, Mathf.Max(0f, (FxTick - lead) * TickSeconds));
+        }
+        float holdStrikeAt = float.NaN; bool holdDeath;
+
         // AI-129 building fire: flames of 10x14 texels at .05 u (about 14x20 px at the opening zoom), orange with a yellow core,
         // bobbing 2 px peak to peak at 4 Hz, each with a smoke pip. Two flames under 50% HP, three at 25% or less.
         public const int FlameW = 10, FlameH = 14, FlameSlots = 6;
@@ -84,6 +106,8 @@ namespace AshAndIron.Game
 
         public int ActiveFlames { get { var n = 0; foreach (var i in flames) if (i != null && i.active) n++; return n; } }
         public Sprite FlameSprite => flameArt;
+        public Sprite SwordSprite => sword;
+        public Sprite AxeSprite => axe;
         public int StrikesObserved { get; private set; }
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
         public int ActiveGhosts => Count(Ghost);
@@ -132,6 +156,8 @@ namespace AshAndIron.Game
 
         public Sprite PixelSprite => pixel;
 
+        // AI-129b: the Codex swing sprites were 56 texels at 46 ppu = 1.2 u (about 3 character heights). 100 ppu gives .56 u = 14 art px.
+        public const float WeaponPpu = 100f, WeaponMaxArtPx = 14.5f;
         public const float MaxFlashMix = .6f;
         // Screen-up height of the hit flash above the unit's ground point: the sprite spans about -.38 to .98, so .1 is the lower third.
         public const float UnitHitUp = .1f;
@@ -149,7 +175,7 @@ namespace AshAndIron.Game
         {
             var p = CombatPose.Identity;
             if (!tracks.TryGetValue(id, out var t)) return p;
-            var hit = now - t.hitAt;
+            var hit = FrozenAge(now - t.hitAt, t.hitAt, 1);
             if (t.building)
             {
                                 if (hit >= 0 && hit < JiggleSeconds)
@@ -159,7 +185,7 @@ namespace AshAndIron.Game
                 }
                 return p;
             }
-            var l = Lunge(now - t.strikeAt);
+            var l = Lunge(FrozenAge(now - t.strikeAt, t.strikeAt, 0));
             if (l > 0 && !ReducedMotion && !UsesMeleeSwing(t.kind))
             {
                 var reach = FirstMatchTroops.IsRanged(t.kind) ? -.12f : .38f;
@@ -251,6 +277,7 @@ namespace AshAndIron.Game
         void Resolve(Track st, float now)
         {
             StrikesObserved++;
+            if (FxTick > 0) { if (float.IsNaN(holdStrikeAt)) holdStrikeAt = now; else if (now != holdStrikeAt) return; } // AI-129b: only the first strike generation shows
             Track best = null; double bestSep = 0;
             for (var i = 0; i < victims.Count; i++)
             {
@@ -346,6 +373,7 @@ namespace AshAndIron.Game
         {
             if (it == null || !it.active) return;
             var age = now - it.t0;
+            if (FxTick > 0 && it.kind != Puff && it.kind != Ash && it.kind != CorpseBlob && it.kind != CorpseBar && age > 0) age = FrozenAge(age, it.t0, it.kind == Flash || it.kind == Spark ? 1 : 0);
             if (age < 0) { it.sr.enabled = false; return; }
             if (age >= it.dur) { it.active = false; it.sr.enabled = false; return; }
             var k = age / it.dur; var tr = it.tr; var sr = it.sr; sr.enabled = true;
@@ -491,6 +519,7 @@ namespace AshAndIron.Game
         void SpawnDeath(Track v, float now, float delay, float dx, float side)
         {
             if (!Visible(v)) return;
+            if (FxTick > 0) { if (holdDeath) return; holdDeath = true; } // AI-129b: one ghost is held for the capture
             var bld = v.building;
             var g = Begin(items, ref cursor, Ghost, now, delay + GhostSeconds, spriteFor?.Invoke(v.entity), 9);
             g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
@@ -537,7 +566,7 @@ namespace AshAndIron.Game
         }
 
         // New match or loaded save: forget the old state; the next Observe only baselines.
-        public void Reset() { Clear(); last = null; StrikesObserved = 0; }
+        public void Reset() { Clear(); last = null; StrikesObserved = 0; holdStrikeAt = float.NaN; holdDeath = false; }
 
         public void Dispose()
         {
@@ -638,7 +667,7 @@ namespace AshAndIron.Game
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(gripCenter / width, .5f), 46f);
+            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(gripCenter / width, .5f), WeaponPpu);
         }
 
         static Sprite MakeAxe()
@@ -669,7 +698,7 @@ namespace AshAndIron.Game
                 }
             }
             texture.SetPixels32(pixels); texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(8f / width, .5f), 46f);
+            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(8f / width, .5f), WeaponPpu);
         }
     }
 }

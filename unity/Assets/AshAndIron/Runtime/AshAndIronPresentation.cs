@@ -93,7 +93,7 @@ namespace AshAndIron.Game
             foreach (var part in new[] { "back", "track", "fill" })
             {
                 var p = new GameObject(part); p.transform.SetParent(bar.transform, false);
-                var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = fx.PixelSprite; pr.sortingOrder = 30 + order++;
+                var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = fx.PixelSprite; pr.sortingOrder = BarOrder + order++; // above every unit sprite, ring, swing and flame
                 pr.color = part == "back" ? new Color(.02f, .03f, .03f, .95f) : part == "track" ? new Color(.26f, .08f, .08f, 1f) : Color.green;
             }
             bar.SetActive(false);
@@ -167,13 +167,18 @@ namespace AshAndIron.Game
         }
 
         // ---- AI-129 selection ring: a ground sprite with a 2 art px gold stroke and a dark outer stroke, centred on the feet ----
-        static Sprite ringSprite;
+        static Sprite ringFront, ringBack;
+        public const int RingSplitTexel = 30; // texels below this row (nearest the camera) are the front arc
         const int RingTexels = 64;
+        public const int RingBackOrder = 9, RingFrontOrder = 11, BarOrder = 40;
         public const float UnitRingDiameter = .86f; // foot width (16 art px) plus 3 art px each side
 
-        static Sprite RingSprite()
+        // AI-129b: two halves. The back arc is drawn under the units, the front arc above them; the front arc stops 2 texels below the
+        // ring's horizontal diameter so it never reaches the face line of the unit standing in front.
+        static Sprite RingSprite(bool front)
         {
-            if (ringSprite != null) return ringSprite;
+            if (front && ringFront != null) return ringFront;
+            if (!front && ringBack != null) return ringBack;
             var tex = new Texture2D(RingTexels, RingTexels, TextureFormat.RGBA32, false) { name = "ai129-ring", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[RingTexels * RingTexels];
             for (var y = 0; y < RingTexels; y++) for (var x = 0; x < RingTexels; x++)
@@ -184,11 +189,14 @@ namespace AshAndIron.Game
                 else if (r >= 23f && r < 29f) c = new Color(1f, .82f, .2f);        // gold stroke, 6 texels (2 art px)
                 else if (r >= 21.5f && r < 23f) c = new Color(.07f, .05f, .04f);   // thin inner dark edge
                 else continue;
-                var a = y >= 32 ? .78f : 1f; // the far arc crosses the unit's own legs, so it is a little dimmer
+                if (front != (y < RingSplitTexel)) continue;
+                const float a = 1f;
                 px[y * RingTexels + x] = new Color32((byte)(c.r * 255), (byte)(c.g * 255), (byte)(c.b * 255), (byte)(a * 255));
             }
             tex.SetPixels32(px); tex.Apply(false, true);
-            return ringSprite = Sprite.Create(tex, new Rect(0, 0, RingTexels, RingTexels), new Vector2(.5f, .5f), RingTexels);
+            var made = Sprite.Create(tex, new Rect(0, 0, RingTexels, RingTexels), new Vector2(.5f, .5f), RingTexels);
+            if (front) ringFront = made; else ringBack = made;
+            return made;
         }
 
         void MakeRing(Transform root, MatchUnit entity, float scale)
@@ -202,8 +210,12 @@ namespace AshAndIron.Game
             ring.transform.localPosition = new Vector3(0, .02f, (feet - .02f * up.y) / Mathf.Max(.1f, up.z));
             ring.transform.rotation = Quaternion.Euler(90, 0, 0);
             ring.transform.localScale = new Vector3(d, d * squash, 1);
-            var sr = ring.AddComponent<SpriteRenderer>(); sr.sprite = RingSprite();
-            sr.sortingOrder = structure ? 4 : 11; // units: above neighbours, so a crowd never hides it; structures: in front of the base
+            foreach (var front in new[] { false, true })
+            {
+                var half = new GameObject(front ? "front" : "back"); half.transform.SetParent(ring.transform, false);
+                var sr = half.AddComponent<SpriteRenderer>(); sr.sprite = RingSprite(front);
+                sr.sortingOrder = structure ? 4 : front ? RingFrontOrder : RingBackOrder; // units: back arc under, front arc over; structures: in front of the base
+            }
             ring.SetActive(false);
         }
 
