@@ -109,3 +109,76 @@ Line numbers at `c6bcb08` (after AI-127, which moved the `FirstMatchRuntime.cs`,
 - Results: 273 keys all `=1` on `cf67e54` (on AI-127 `c6bcb08`); milestone, stats, state-move and identity lines byte-identical to the parent; `AI093_HUMAN_COMPUTER` pinned; mutations in the table above.
 - Open issues: the minimap dot colour question (Architect); the Runtime list above for the lock-window commit; the two both-race `Issue` texts.
 - Exact next action: Game Reviewer reviews AI-093 step 3 on the branch; then AI-094 (difficulty) starts in a new staging worktree from that commit.
+
+## Review
+
+Game Reviewer (Opus), 2026-12-06. Gate: determinism and save format. Scope: `eafed5b` against the parent `9376d82` (which includes AI-127), plus this report (`6e3820e`). I did not edit the reviewed code. Each run used a fresh worktree, `.tmp/ai093r3-{unity,parent,mutc,mutd}-20261206`, with Unity 6000.6.5f1 in batch mode and `Library` copied from `.tmp/ai093s3-unity-20261206`. The candidate and parent runs were unmodified.
+
+**Verdict: Pass for step 3 (Simulation).**
+- No Blocker. The default match and the Orc-player passive line are byte-identical to the parent.
+- The visibility seam branches on the seat only.
+- F-093-06 and F-093-07 are closed.
+- The lock-window Runtime list is still incomplete (F-093-08). This does not block step 3, but the missing lines must be added before `OrcPlayable` turns on.
+
+### Findings
+
+- **F-093-08 (Major for the lock-window Runtime commit; not a defect in `eafed5b`).** The coder's list covers most of F-093-05. A new `git grep` of `Runtime/` at `eafed5b` (AI-127 tree, including `FirstMatchPointer.cs`) found these sites that are not listed:
+  - `FirstMatchCommandCard.cs:122`: `u.kind == FirstMatchTroops.Hall`. The Town Hall is the only headquarters with a command card, so an Orc player selecting the Great Hall gets no Peon or Scout buttons. **An Orc player cannot train workers or Scouts.**
+  - `FirstMatchCommandCard.cs:137`: `producer.kind == FirstMatchTroops.Range`. Hunting Grounds gets no train card, so **no Spearman**.
+  - `FirstMatchRuntime.cs:366`: the reject text "No Footmen yet. Train some at the Barracks." is Human-only.
+  - `FirstMatchCombatFx.cs:104` and `:242`: `UsesMeleeSwing` lists Footman and Grunt only, so the Cleaver gets no swing. The Pikeman has the same gap and it predates this step. The weapon (`sword : axe`) is picked by kind.
+  - `FirstMatchCombatFx.cs:428`: the corpse tint is chosen by team. This is the same colour question as the minimap dot (D-093-04).
+  - `FirstMatchPointer.cs` (AI-127) has no kind names. Its `team == 0` and seat-0 fog reads are seat-based, which is correct. Nothing to add from it.
+  - Follow-up: the coordinator adds these lines to the lock-window card, and its review re-greps with the same pattern. Searching only for HP and structure lookups misses the role-specific command-card branches.
+- **F-093-09 (Minor, wording).** `PlacementError` reads the fog at `:131`, which is the second fog read. The report says "both reads" carry the `// AI-093: player seat` comment, but `:131` has it only as a trailing comment on the next line, `:132`. Behaviour is correct, because `TryBuild` rejects non-player seats before it calls `PlacementError` and the Runtime ghost is player-only. Optional tidy-up.
+
+### Checks against the brief
+
+1. **Keys: verified.**
+   - Candidate `eafed5b`: exit 0, 273 keys, all `=1`.
+   - Parent `9376d82`: exit 0, 267 keys, all `=1`.
+   - The 6 new keys are exactly `computer_human_milestones`, `orc_player_passive_defeat_by_4500`, `computer_never_orders_player`, `orc_player_fog`, `seats_read_before_repair` and `notices_race_aware`.
+2. **Lines unchanged: verified against my own parent run.**
+   - `diff` of the parent lines against the candidate lines is empty. The lines compared were `AI027_ORC_MILESTONES` (`…260…1601…1954`), `AI083_PASSIVE end_tick=3742 outcome=Defeat`, both `AI080_STATS` lines, `AI093_STATE_MOVE sha=7a5a44cb…05a3 bytes=5441` and `AI093_ORC_PLAYER_PASSIVE end_tick=3742 outcome=Defeat seats=1:orc,human:normal`.
+   - `races_default_identity` is green in both trees. Its pins (`6ba8a18a`, `cb89dc32`, `56781c20`, `f268f286`) are untouched by the diff.
+   - The new line is `AI093_HUMAN_COMPUTER … first_raid=1601 hq_attacked=1954 end_tick=3742 outcome=Defeat`.
+3. **Why the Human computer's milestones equal the Orc computer's: confirmed.**
+   - Seats, cells, ids, the site and the waypoints are unchanged. Only names and stats swap.
+   - The only stats that differ are Blade HP (96 vs 94) and base range (24 vs 23).
+   - Hits: both deal 15 against armor 3, so 12 per hit. ceil(96/12) = ceil(94/12) = 8 hits, with the same cooldown of 12.
+   - Reach in pixel units squared, cells × 1024 against (range + radius)²:
+     - Against a radius-9 target: 33² = 1089 and 32² = 1024 both reach d² = 1 (1024), and neither reaches d² = 2 (2048).
+     - Against a hall (radius 30): 54² = 2916 and 53² = 2809 both reach d² = 2, and neither reaches d² = 4. No integer cell gives d² = 3.
+   - Halls take 15 − 5 = 10 per hit either way. Peasant and Peon are both 55 HP, and sight and pace are equal.
+   - So no discrete event moves. The explanation holds, and the run shows it.
+4. **Fog readers: verified, seat-only.**
+   - A `git grep` of `Simulation/` at `eafed5b` for `humanVisibility`, `Visibility.At(`, `Visibility.Sees(` and `CanTarget(` returns only these:
+     - `TeamSees` and `TeamSeesCell` (`FirstMatchSimulation.cs:770-776`);
+     - fog upkeep in `NewMatch` and `Step` (`Ensure`/`Recompute` for `PlayerTeam`);
+     - the player-only paths: `PlacementError` `:121` and `:131`, and `FirstMatchScout` `:67` and `:87`, after its non-player early return;
+     - the unused `FirstMatchVisibility.CanTarget`.
+   - Both seam functions test `team == PlayerTeam` and never the race. `FirstMatchVisibility.Sees`, `InRadius` and `RevealFrom` filter by team.
+   - Each conversion is equivalent to the old code:
+     - `Issue` attack: the old `CanTarget` checks hp > 0, a different team and the fog when the attacker is the player. That is the same as `enemy.hp <= 0 || !TeamSeesCell`.
+     - `CanSee` gives the same answer for both seats, including the `viewer` pass-through.
+     - `SlotFree`, `Taken`, `HostileUnitAt` and the `AttackTick` dead-target check use the same expression as before.
+   - The `ThinkComputer` team guards cannot fire in a normal match, because ids 8-10 are always computer-seat. They make the never-orders-player rule explicit.
+5. **F-093-06 closed: verified.** I re-applied my mutation C in `.tmp/ai093r3-mutc-20261206`: `RaceOf` returns the stored races when they are present and known, otherwise the seat default, and never infers. It is **caught**: exit 1, no success marker, `Fixture failed: stripped: RaceOf answers Orc before any repair; expected=orc; actual=human`.
+6. **My own mutation D: caught.** In `.tmp/ai093r3-mutd-20261206` I made `TeamSeesCell` branch on race instead of seat: `RaceOf(s, team) != Human || fog == 2`. The default match is unchanged by this, so only the Orc-player fixtures can catch it. **Caught**: exit 1, `Fixture failed: computer occupancy treats every cell as known` (`orc_player_fog`).
+7. **F-093-07 closed.**
+   - "Build a Boar Farm.", "Select a living Peon to build." and "Only the Orc side can build here." are pinned by `notices_race_aware`.
+   - The Human texts are byte-identical. For Human, `Kind(human, Farm)` is "Farm" and `Kind(human, Worker)` is "Peasant".
+   - The `TryBuild` race lookup is read-only (step 2's `Read`), so a rejected build still leaves the state unchanged.
+8. **No save-format change: verified.** Only `FirstMatchSimulation.cs`, `FirstMatchTroops.cs` and the verifier changed. There is no `MatchState`, `MatchSeats` or `MatchSaveStore` diff, and `git diff --check` is clean.
+
+### Not verified
+
+- I did not re-run the coder's other mutations (the gatherer team guard, `TeamSees` reading the fog, the population notice).
+- I did not run `npm run check` or `npm test`. `src/` is unchanged.
+- No Web or device build. Nothing is player-visible until the lock-window commit.
+
+### Checkpoint 2026-12-06 / Game Reviewer
+
+- Status: review done. Verdict: Pass for step 3.
+- Changed files: this report only. The worktrees `.tmp/ai093r3-*-20261206` can be deleted. The `mutc` and `mutd` trees hold one reviewer mutation each.
+- Exact next action: the coordinator adds the F-093-08 lines (above all `FirstMatchCommandCard.cs:122` and `:137`) to the lock-window card, and AI-094 starts from `eafed5b`.
