@@ -4986,7 +4986,8 @@ public static class FirstMatchFixtureVerifier
         until = -1f; True(AshAndIron.Game.FirstMatchCommandCard.NewTap(true, 10f, ref until), "after the outcome one tap starts a match");
         var src = RuntimeSource();
         True(src.Contains("if(FirstMatchCommandCard.NewTap(state.outcome.Length>0,Time.unscaledTime,ref newUntil))RequestNewMatch();") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 3, "NEW reaches NewMatch only through RequestNewMatch (the AI-092 hook) and the Start path");
-        True(src.Contains("||(menuOpen&&Hud().ToPixels(Hud().SheetRect).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
+        True(src.Contains("||((menuOpen||Time.unscaledTime-menuShut<MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
+        True(src.Contains("Debug.Log(\"AI087_MENU item=\"+it+\" tick=\"+state.tick);menuShut=Time.unscaledTime;") && src.Contains("const float MenuGrace=.3f;"), "a fast tap on SAVE, PAUSE or RESUME that closes the sheet does not reach the land (AI-087 playtest leak)");
         foreach (var v in CardViews) { var h = ViewHud(v); True(h.SheetRect.yMin >= h.Top.yMax && h.SheetRect.yMax <= h.Bottom.y, v.w + "x" + v.h + " the sheet sits between the bars"); }
     }
 

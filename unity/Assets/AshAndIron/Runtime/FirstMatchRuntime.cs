@@ -166,7 +166,9 @@ namespace AshAndIron.Game
 
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
-        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(menuOpen&&Hud().ToPixels(Hud().SheetRect).Contains(p));
+        // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
+        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||((menuOpen||Time.unscaledTime-menuShut<MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p));
+        const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
         void TryWorldTap(Vector2 point,bool append=false)
         {
@@ -714,7 +716,7 @@ namespace AshAndIron.Game
 
         void MenuItem(string it)
         {
-            Debug.Log("AI087_MENU item="+it+" tick="+state.tick);
+            Debug.Log("AI087_MENU item="+it+" tick="+state.tick);menuShut=Time.unscaledTime;
             if(it=="NEW"){if(FirstMatchCommandCard.NewTap(state.outcome.Length>0,Time.unscaledTime,ref newUntil))RequestNewMatch();else notice="Tap NEW? again within 3 s to abandon this match.";return;}
             menuOpen=false;
             if(it=="SAVE"){notice="Match saved.";Save();}
