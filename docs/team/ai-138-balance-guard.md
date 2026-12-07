@@ -38,3 +38,11 @@ Decision needed from the Architect or coordinator: enter D-138-01 in the registe
 ## Validation
 
 See the standard report below, filled in at hand-off.
+
+## AI-138a
+
+- Status: Done. D-138-01 resolved: the Scout collision radius is 7 (Phaser parity). The two allow-list lines are deleted, so `AllowList` is empty and the guard passes with no accepted differences (`balance_guard=1`, no `AI138_ACCEPTED` lines).
+- Change: `FirstMatchScout.Radius = 7`, read by `ScoutRow()` in `FirstMatchRaces.cs`. The AI-093 legacy table stays pinned at `Radius=8`; `Scout|Radius=8>7` is added to `Ai093Corrections`, so `races_table_matches_legacy` still proves nothing else moved.
+- Pinned traces: no line changed. Compared byte for byte against a run of the parent 9637a35 in the same staging copy: `AI027_ORC_MILESTONES` 260/1601/1954, `AI083_PASSIVE` 3742, `AI080_STATS`, `AI093_*`, `AI094_EASY`, `AI094_HARD` (hq_attacked=1661 end_tick=2258) and the `*_HUMAN_COMPUTER` lines are identical. Only differences in the AI lines: the two removed `AI138_ACCEPTED` lines, and the `AI137_NAV_BUDGET` wall-clock max_ms (timing noise).
+- Marker: `AI004_OPENING_FIXTURES_SUCCEEDED` has 327 keys, all `=1`.
+- Environment: `RunOpeningEconomy` in `.tmp/ai138a-unity-20261207` (Unity 6000.6.5f1 batchmode). No Web build.
