@@ -4,7 +4,11 @@ Owner: Game Coder (Opus). Simulation chain. Staging worktree `.tmp/ai091-unity-2
 
 Spec: the AI-091 card in [AI-086 decisions](ai-086-ranged-and-orc-defense-decisions.md), D-133-05 in [AI-133 decisions](ai-132-next-wave-proposal.md). Step 0 was already done (AI-093 s0).
 
-## Status: Blocked, not landed
+## Status: Landed as the AI-091 + AI-091p batch on `287327f` (see the checkpoints at the end)
+
+The first section below records the original block. AI-091r resolved it, and the AI-091 + AI-091p batch is strict-green at 348 keys in staging. It waits for AI-129c to land.
+
+### Original block (before AI-091r)
 
 Rules, save block and the 7 new keys are done. All pinned lines are byte-identical. It is **not** cherry-picked onto `ai-004-first-unity-match`, for two reasons:
 
@@ -125,3 +129,93 @@ The only differing line is `AI137_NAV_BUDGET` p95/max milliseconds. That is wall
 - **Status:** Blocked: an Architect ruling is needed on the value table above, and the AI-091p presentation follow-up must land first or together with this card.
 - **Commits:** a staging-only candidate on branch `ai091-staging`. Nothing is cherry-picked onto `ai-004-first-unity-match`.
 - **Exact next action:** the Architect rules on the four non-approved values (`archer_blocked_by_hidden_target`, `orc_defenders_archer_harass`, `melee_swing_timing`, `races_default_identity` troops golden `135292aa83d66873`) and on the AI-091p sequencing. Then the Coder updates the `troops` golden, and AI-091p lands. The Coder reruns strict (expecting 347 keys) and cherry-picks.
+
+## Checkpoint 2026-12-07 (AI-091r rulings applied, AI-091p drafted)
+
+Rulings: commit `5fc598b`, section "AI-091r rulings" in [AI-086 decisions](ai-086-ranged-and-orc-defense-decisions.md).
+
+### Approved values applied (`7eae9de`)
+
+- **`archer_blocked_by_hidden_target`.**
+  - 94 HP on the launch step.
+  - `land = launch + FlightTicks(d2)`, asserted equal to launch + 6.
+  - 94 on every step before `land`.
+  - 84 on exactly `land`, with `s.tick == land` asserted.
+- **`orc_defenders_archer_harass`.**
+  - 550 and Idle after step 1.
+  - 540 and Defend (#40, anchor 602) on tick 7.
+  - 530 HP, 5 shots and Idle-after-kill are unchanged.
+- **`melee_swing_timing`, Archer sub-case (tightened).**
+  - No HP change at launch.
+  - Exactly one missile, with each field asserted exactly: `attacker` 40, `target` 41, `team` 0, `kind` Archer, `arrives == tick + FlightTicks(16)` (= 7).
+- **`races_default_identity`, `troops` golden: `f268f28632ed7be8` → `135292aa83d66873`.**
+  - The condition was a one-run diagnostic in `.tmp/ai091-parent-20261207`, soft mode, `Logs/muta-soft.log`.
+  - Mutant (a) for that run: the arrow is still launched into `s.missiles`, but damage and defenders apply at launch as before AI-091, and landing applies nothing.
+  - Its `troops` hash is **`f268f28632ed7be8`**: the golden check passed in that verifier, so no soft-fail line was logged for it.
+  - Its `passive`, `opening` and `hall` hashes are also unchanged.
+  - So arrow flight alone explains the change. The other 22 soft-fail lines in that log are the expected missile-timing assertions.
+
+### AI-091p drafted (`d7fd58c`, `Runtime/FirstMatchCombatFx.cs`)
+
+- **`Resolve`.** A ranged striker no longer looks for an HP-drop victim. `Launch` takes the shooter's `s.missiles` entry: one per shooter, `arrives > tick`.
+  - The arrow flies `(arrives - tick) * TickSeconds`.
+  - The target's `hitAt` is set to the predicted arrival, so the `Pose` flash and push land on arrival.
+  - The Archer recoils at launch.
+- **`Observe`** keeps a reusable `flights` snapshot of `s.missiles` (target, arrives) and runs `Land(now)` before `Resolve`.
+  - A flight due this tick whose target lost HP or died spawns the flash and spark now.
+  - An arrow kill claims the death and spawns its ghost now.
+  - Two arrows landing on one target in the same tick flash once: the second one is wasted in the simulation.
+  - A wasted arrow on a target that is already gone shows nothing.
+- **`FxTick` (AI-129b held capture).**
+  - The first generation's hit is spawned at launch, as before.
+  - `Land` is skipped while the capture is held.
+- **Unchanged and other details.**
+  - Melee keeps the HP-drop inference.
+  - `ArrowTicks` now returns `FirstMatchCombat.FlightTicks`.
+  - No per-frame allocation: `combat_fx_pool_no_alloc` is green.
+- **Fixtures.**
+  - The `attack_anim_timed_to_strike` Archer assertions are unchanged from HEAD and green.
+  - New key `missile_fx_hit_on_landing`:
+    - no flash at launch or in flight, one flash on tick 7, and the arrow gone just after;
+    - an arrow kill leaves one ghost on landing;
+    - two arrows on a 5-HP Grunt give exactly one flash.
+
+### Validation (staging tip `d7fd58c`)
+
+- **Strict run (`Start-Process -Wait`, `Logs/strict5.log`):** exit 0, **348 keys = 1** (340 + 7 AI-091 + 1 AI-091p), no "Fixture failed".
+- **Pinned lines against parent `47737fd`:** byte-identical. Only the `AI137_NAV_BUDGET` wall-clock ms differ.
+- **`strict2`** was killed externally (exit 0xC000013A, a 156-byte log). It was rerun as `strict3`, and the final run is `strict5`.
+- **Not yet run:** no Web build or browser visual check of AI-091p. Recommended for the playtester after landing: watch an Archer duel at 1x and with `?fxhold=1`.
+
+### Rebased onto `955cdff` (AI-093 step 4 landed)
+
+- **Conflicts.** The verifier conflicted in the call list, the marker and the end of the file. Resolution kept both sides: the AI-093 s4 keys come first, then the AI-091 keys.
+- **Parent `955cdff` (`parent2.log`):** exit 0, 347 keys.
+- **Staging tip (`strict6.log`):** exit 0, **355 keys = 1**: 347 + 7 AI-091 + 1 AI-091p.
+- **Pinned lines against `parent2`:** byte-identical. Only the `AI137_NAV_BUDGET` wall-clock ms differ.
+
+### Landing plan
+
+- Rebase onto the branch after AI-129c lands, which also holds `FirstMatchCombatFx.cs`. Resolve any AI-129c overlap in `Observe` and `Resolve` by keeping both.
+- Rerun strict, expecting 355 keys (plus any keys AI-129c adds).
+- Cherry-pick as one batch, in this order:
+  1. `bb8bce1`
+  2. `7eae9de`
+  3. `d7fd58c`
+  4. the docs commit, which also closes D-086-01 and records that the D-093-02 trigger has fired
+- The intermediate state after step 2 fails `attack_anim_timed_to_strike`, so the batch must be picked without a push or a hand-off in between. Squashing steps 1 and 2 is acceptable.
+
+- **Status:** Ready, waiting on AI-129c.
+- **Exact next action:** when the coordinator reports AI-129c landed, rebase `ai091-staging` onto the new HEAD, rerun strict, and cherry-pick the batch.
+
+## Checkpoint 2026-12-10 (batch landed)
+
+- **Rebase.** Rebased onto `287327f`, after AI-129c landed (`d30ba50`, `40f85c2`). In `FirstMatchCombatFx.cs`, only the `Track` reset line conflicted. It keeps both AI-129c `bigAt` and AI-091p `landTick`.
+  - The AI-129c contact flash (white core), the lead spark and the boot-dash cue are untouched.
+  - `Land` and `Launch` spawn hits through the same `SpawnHit`, so arrow landings get the AI-129c flash and lead spark.
+- **Parent `287327f` (`parent3.log`):** exit 0, 347 keys.
+- **Batch tip (`strict7.log`, `Start-Process -Wait`):** exit 0, **355 keys = 1**, no "Fixture failed".
+- **Pinned lines against `parent3`:** byte-identical. Only the `AI137_NAV_BUDGET` wall-clock ms differ.
+- **Landing.** The batch went onto `ai-004-first-unity-match` with a single fast-forward to the green tip, with the same commits as `ai091-staging`. The branch never pointed at an intermediate commit. Not pushed.
+- **Status:** Done.
+- **Exact next action:** Game Reviewer review of the batch, then a playtester pass on an Archer duel (1x and `?fxhold=1`) once a Web build includes it.
