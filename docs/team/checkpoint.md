@@ -21,6 +21,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-150a rulings (c80066b)
+
+- **Scan phase:** the rule `(tick + stableId) % 4` is accepted. The lab key is `bat_scan_phase_stable_after_swap_remove`.
+- **Large-battle mode:** it is a `largeBattle` flag fixed at match start, and the 100-soldier trigger is rejected.
+  - The lab always has the flag on.
+  - The skirmish setup proposes it when the population cap allows at least 100 soldiers per side.
+  - First-land never has it, which the AI-159 key `largebattle_off_in_first_land` checks.
+- **Deviation register:** D-151-01..03 and D-154-01..05 are added as Proposed (lab-only).
+- **Relayed** to AI-151.
+
 ### 2026-12-07: AI-154 battalion rules landed (4c2acf5)
 
 - **Rulings:** D-151-01..03 are all Modify:
