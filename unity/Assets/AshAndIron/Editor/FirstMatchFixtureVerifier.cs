@@ -308,7 +308,9 @@ public static class FirstMatchFixtureVerifier
         VerifyReachFloor();
         // AI-127a commit 2: attacks on enemy buildings.
         VerifyBuildingAttacks();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1");
+        // AI-105: match settings model.
+        VerifySettings();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -4506,7 +4508,7 @@ public static class FirstMatchFixtureVerifier
         using var sha = System.Security.Cryptography.SHA256.Create();
         var s = FirstMatchSimulation.NewMatch(); int rangeId = -1, barracksId = -1, n = 0;
         // AI-093 step 2: the seats member is stripped, so the hashes pinned on the parent (no seats block) still apply.
-        void Mix() { var b = System.Text.Encoding.UTF8.GetBytes(StripSeats(JsonUtility.ToJson(s))); sha.TransformBlock(b, 0, b.Length, null, 0); }
+        void Mix() { var j = JsonUtility.ToJson(s); True(j.Contains(Ai105DefaultSettings), "AI-105: the stripped settings member is the pinned default"); var b = System.Text.Encoding.UTF8.GetBytes(StripSeats(StripSettings(j))); sha.TransformBlock(b, 0, b.Length, null, 0); }
         Mix();
         while (s.tick < 4500 && s.outcome.Length == 0)
         {
@@ -5306,8 +5308,8 @@ public static class FirstMatchFixtureVerifier
         string a = JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), b = JsonUtility.ToJson(FirstMatchSimulation.NewMatch());
         Equal(b, a, "NewMatch(new MatchSetup()) == NewMatch()");
         Equal(b, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null)), "NewMatch(null) is the default setup and does not throw");
-        True(a.EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}");
-        var legacy = StripSeats(a);
+        True(StripSettings(a).EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}"); // AI-105: settings stripped first
+        var legacy = StripSeats(StripSettings(a));
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats has the parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats equals the parent's NewMatch() JSON");
         True(AshAndIron.Game.MatchSaveStore.IsValid(FirstMatchSimulation.NewMatch()), "the default match is a valid save");
@@ -5812,8 +5814,8 @@ public static class FirstMatchFixtureVerifier
             True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "the tick-400 save loads");
             string continued = JsonUtility.ToJson(StatsScript(true, 1000, restored));
             Equal(JsonUtility.ToJson(StatsScript(true, 1000)), continued, "the save continued to 1000 equals the straight run");
-            string sha = Sha256Hex(StripSeats(continued)); // AI-093 step 2: the seats member stripped, the rest is the pre-move bytes
-            Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripSeats(continued).Length);
+            string sha = Sha256Hex(StripSeats(StripSettings(continued))); // AI-093 step 2 / AI-105: seats and settings stripped, the rest is the pre-move bytes
+            Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripSeats(StripSettings(continued)).Length);
             if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save is byte-identical to the pre-move build");
         }
         finally { Directory.Delete(directory, true); }
@@ -7223,5 +7225,319 @@ public static class FirstMatchFixtureVerifier
         var src = RuntimeSource();
         True(src.Contains("if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;") && src.Contains("if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;"), "a touch or click on MENU starts the guard before the world tap is read");
         True(src.IndexOf("menuPress=Time.unscaledTime;}") < src.IndexOf("TouchFrame();"), "the guard is set in the same frame before the touch is resolved");
+    }
+
+    // ---- AI-105: match settings model (FirstMatchSettings, D-105-04..07, D-130-03, D-133-01/04) ----
+    // The default block NewMatch writes, pinned: the default JSON with this member removed equals the parent's JSON.
+    private const string Ai105DefaultSettings = ",\"settings\":{\"version\":1,\"mode\":\"classic\",\"map\":\"first-land\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[45,55,20],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}";
+
+    private static string StripSettings(string json)
+    {
+        var r = System.Text.RegularExpressions.Regex.Replace(json, ",\"settings\":\\{[^{}]*\\}", "");
+        True(!r.Contains("\"settings\""), "JSON without the settings member"); return r;
+    }
+
+    private static string SettingsJson(MatchSettings m) => JsonUtility.ToJson(m);
+    private static MatchSettings Custom(int cap, params int[] starting) { var m = FirstMatchSettings.Defaults(); m.populationCap = cap; if (starting.Length == 3) m.starting = starting; return m; }
+
+    private static void VerifySettings()
+    {
+        VerifySettingsDefaultStateIdentical(); VerifySettingsResetDefaults(); VerifySettingsCapEnforced(); VerifySettingsStartBank();
+        VerifySettingsInvalidRejectedText(); VerifySettingsUnsupportedForcedDefault(); VerifySettingsEnsureRepairs(); VerifySettingsSaveRestore();
+        VerifySettingsOldSaveLoads(); VerifySettingsRulesetOf(); VerifySettingsSkirmishDefaults(); VerifySettingsHeadStartFirstLandOnly();
+        VerifySettingsSupportedAndNames();
+    }
+
+    // settings_default_state_identical (D-105-06, D-133-11)
+    private static void VerifySettingsDefaultStateIdentical()
+    {
+        string a = JsonUtility.ToJson(FirstMatchSimulation.NewMatch());
+        Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), null)), "NewMatch(setup, null) == NewMatch()");
+        Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.Defaults())), "NewMatch(setup, Defaults()) == NewMatch()");
+        Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), "NewMatch(setup) == NewMatch()");
+        Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null, null)), "NewMatch(null, null) is the default and does not throw");
+        Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), FirstMatchSettings.Defaults())), "Orc player: the settings overload with Defaults() is the same state");
+        True(a.EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + "}"), "member order stats, seats, settings; the removed member equals the pinned default block");
+        var legacy = StripSeats(StripSettings(a));
+        Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats and settings has the AI-093 parent's length");
+        Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats and settings equals the AI-093 parent's NewMatch() JSON");
+        var s = FirstMatchSimulation.NewMatch();
+        Equal("45,55,20,75,55,20", string.Join(",", s.bank), "the AI-009 seat banks"); Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "limit 10 at the start");
+        True(AshAndIron.Game.MatchSaveStore.IsValid(s) && s.revision == 1, "the default match is a valid revision-1 save");
+    }
+
+    // settings_reset_defaults: Defaults() equals the first-land column (D-105-05), a fresh instance each call.
+    private static void VerifySettingsResetDefaults()
+    {
+        var d = FirstMatchSettings.Defaults();
+        Equal(Ai105DefaultSettings.Substring(",\"settings\":".Length), SettingsJson(d), "Defaults() JSON is the pinned first-land block");
+        Equal("1:classic:first-land:False:500:45,55,20:0:1,1,1:0,0,0:0,0,0:False",
+            d.version + ":" + d.mode + ":" + d.map + ":" + d.randomStarts + ":" + d.populationCap + ":" + string.Join(",", d.starting) + ":" + d.minutes + ":" +
+            string.Join(",", d.sites) + ":" + string.Join(",", d.stock) + ":" + string.Join(",", d.workers) + ":" + d.progression, "the first-land column");
+        d.starting[0] = 999; d.populationCap = 20;
+        Equal(45, FirstMatchSettings.Defaults().starting[0], "each call is a new instance with its own arrays"); Equal(500, FirstMatchSettings.Defaults().populationCap, "cap default 500");
+        Equal("", FirstMatchSettings.Validate(FirstMatchSettings.Defaults(), out var f), "Defaults() is startable"); Equal("", f, "no failing field");
+        Equal(0, new MatchSettings().version, "a bare block is version 0 (missing)");
+    }
+
+    private static AshAndIron.Game.MatchUnit ReadyFarm(AshAndIron.Game.MatchState s, int id, int team, int x, int y)
+    { var b = new AshAndIron.Game.MatchUnit { id = id, team = team, kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), Role.Farm), x = x, y = y, hp = 310, order = "Ready" }; s.buildings.Add(b); return b; }
+
+    // settings_cap_enforced
+    private static void VerifySettingsCapEnforced()
+    {
+        var s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20));
+        Equal(20, FirstMatchSettings.Cap(s), "cap 20 stored");
+        Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "no Farm: 10, below the cap");
+        ReadyFarm(s, 60, 0, 9, 9); ReadyFarm(s, 61, 0, 9, 11); ReadyFarm(s, 62, 0, 9, 17); ReadyFarm(s, 63, 1, 26, 17); ReadyFarm(s, 64, 1, 26, 19); ReadyFarm(s, 65, 1, 26, 21);
+        Equal(20, FirstMatchSimulation.PopulationLimit(s, 0), "cap 20 with three Ready Farms gives 20, not 40");
+        Equal(20, FirstMatchSimulation.PopulationLimit(s, 1), "the cap binds the computer seat too");
+        s.bank[0] = 1000; s.used[0] = 20; string before = JsonUtility.ToJson(s);
+        Equal("Free population required. Build a Farm.", FirstMatchTroops.Train(s, 0, 1, "Peasant", out var why), "TRAIN at 20 used is rejected");
+        Equal(FirstMatchTroops.TrainPopulation, why, "population code"); Equal(before, JsonUtility.ToJson(s), "the rejection leaves the state unchanged");
+        s.used[0] = 19; Equal("", FirstMatchTroops.Train(s, 0, 1, "Peasant", out _), "19 used: one more is accepted");
+        Equal("Free population required. Build a Farm.", FirstMatchTroops.Train(s, 0, 1, "Peasant", out _), "then 19 + 1 reserved = 20 is full");
+        // The spawn hold uses the same limit: a full head waits at the cap.
+        var h = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20)); ReadyFarm(h, 60, 0, 9, 9); ReadyFarm(h, 61, 0, 9, 11); ReadyFarm(h, 62, 0, 9, 17);
+        h.bank[0] = 1000; h.used[0] = 19; Equal("", FirstMatchTroops.Train(h, 0, 1, "Peasant", out _), "queue one at 19"); h.used[0] = 20;
+        for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(h, NoThink);
+        Equal(20, h.used[0], "the head does not spawn past the cap"); Equal(1, h.units.Find(u => u.id == 1).queued, "it stays queued");
+        var d = FirstMatchSimulation.NewMatch(); ReadyFarm(d, 60, 0, 9, 9);
+        Equal(20, FirstMatchSimulation.PopulationLimit(d, 0), "cap 500 with one Farm gives 20");
+        for (int i = 0; i < 60; i++) ReadyFarm(d, 100 + i, 0, 0, 0);
+        Equal(500, FirstMatchSimulation.PopulationLimit(d, 0), "61 Farms reach the default cap of 500");
+        var bad = FirstMatchSimulation.NewMatch(); bad.settings.populationCap = 5; string b5 = JsonUtility.ToJson(bad);
+        Equal(500, FirstMatchSettings.Cap(bad), "an out-of-range stored cap reads as 500"); Equal(b5, JsonUtility.ToJson(bad), "Cap never writes");
+    }
+
+    // settings_start_bank
+    private static void VerifySettingsStartBank()
+    {
+        var s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(500, 100, 0, 7));
+        Equal("100,0,7,130,0,7", string.Join(",", s.bank), "start 100/0/7: seat 0 {100,0,7}, seat 1 {130,0,7}");
+        Equal("100,0,7", string.Join(",", s.settings.starting), "the block keeps the chosen start");
+        var o = FirstMatchSimulation.NewMatch(OrcPlayer(), Custom(500, 100, 0, 7));
+        Equal("100,0,7,130,0,7", string.Join(",", o.bank), "the bank is by seat, not by race");
+        var input = Custom(500, 0, 0, 0); FirstMatchSimulation.NewMatch(new MatchSetup(), input).bank[0] = 5;
+        Equal("0,0,0", string.Join(",", input.starting), "NewMatch never aliases the caller's arrays");
+        Equal("0,0,0,30,0,0", string.Join(",", FirstMatchSimulation.NewMatch(new MatchSetup(), input).bank), "start 0/0/0: the computer keeps +30 gold");
+        Equal("100000,100000,100000,100030,100000,100000", string.Join(",", FirstMatchSimulation.NewMatch(null, Custom(500, 100000, 100000, 100000)).bank), "the 100000 bound");
+    }
+
+    // settings_invalid_rejected_text: every D-105-07 row (plus D-130-03) gives its field and exact message.
+    private static void VerifySettingsInvalidRejectedText()
+    {
+        var rows = new (Action<MatchSettings> edit, string field, string message)[]
+        {
+            (m => m.mode = "duel", "mode", "Choose Classic or Control Points."),
+            (m => m.mode = null, "mode", "Choose Classic or Control Points."),
+            (m => m.mode = "control", "mode", "Control Points arrives in a later update."),
+            (m => m.map = "ashford-expanded", "map", "Only First Land is available for now."),
+            (m => m.map = null, "map", "Only First Land is available for now."),
+            (m => m.randomStarts = true, "randomStarts", "Random starts arrive with more maps."),
+            (m => m.populationCap = 9, "populationCap", "Population cap must be at least 10."),
+            (m => m.populationCap = 2001, "populationCap", "Population cap can be at most 2000."),
+            (m => m.starting[0] = -1, "starting", "Starting gold must be 0 to 100000."),
+            (m => m.starting[1] = 100001, "starting", "Starting wood must be 0 to 100000."),
+            (m => m.starting[2] = -5, "starting", "Starting stone must be 0 to 100000."),
+            (m => m.minutes = 5, "minutes", "Time limit arrives in a later update."),
+            (m => m.sites = new[] { 2, 1, 1 }, "sites", "Site count is fixed on First Land."),
+            (m => m.stock = new[] { 0, 500, 0 }, "stock", "Finite stock arrives in a later update."),
+            (m => m.workers = new[] { 5, 0, 5 }, "workers", "Worker limits arrive in a later update."),
+            (m => m.progression = true, "progression", "Town Hall tiers arrive in a later update."),
+            (m => m.starting = null, "starting", "Settings were damaged and have been reset."),
+            (m => m.starting = new[] { 1, 2 }, "starting", "Settings were damaged and have been reset."),
+            (m => m.sites = null, "sites", "Settings were damaged and have been reset."),
+            (m => m.stock = new int[4], "stock", "Settings were damaged and have been reset."),
+            (m => m.workers = null, "workers", "Settings were damaged and have been reset."),
+            (m => { m.mode = "control"; m.populationCap = 1; }, "mode", "Control Points arrives in a later update."),
+            (m => { m.minutes = 5; m.populationCap = 3000; }, "populationCap", "Population cap can be at most 2000."),
+        };
+        foreach (var (edit, field, message) in rows)
+        {
+            var m = FirstMatchSettings.Defaults(); edit(m); string before = SettingsJson(m);
+            Equal(message, FirstMatchSettings.Validate(m, out var f), "message for " + field + " (" + before + ")"); Equal(field, f, "field for " + message);
+            Equal(before, SettingsJson(m), "Validate never edits the block");
+        }
+        Equal(FirstMatchSettings.Damaged, FirstMatchSettings.Validate(null, out var nf), "null settings are damaged"); Equal("settings", nf, "null field");
+        Equal("", FirstMatchSettings.Validate(Custom(10, 0, 0, 0), out _), "cap 10 and start 0/0/0 are valid");
+        Equal("", FirstMatchSettings.Validate(Custom(2000, 100000, 100000, 100000), out _), "cap 2000 and start 100000 are valid");
+    }
+
+    // settings_unsupported_forced_default: Resolve keeps the supported values and resets every unsupported or invalid field.
+    private static void VerifySettingsUnsupportedForcedDefault()
+    {
+        var m = Custom(20, 100, 55, 20);
+        m.mode = "control"; m.map = "ashford-expanded"; m.randomStarts = true; m.minutes = 5; m.sites = new[] { 2, 2, 2 };
+        m.stock = new[] { 10, 0, 0 }; m.workers = new[] { 5, 5, 5 }; m.progression = true; m.version = 7; string before = SettingsJson(m);
+        var r = FirstMatchSettings.Resolve(m);
+        Equal(SettingsJson(Custom(20, 100, 55, 20)), SettingsJson(r), "control, foreign map, random starts, minutes 5, sites, stock, workers and tiers are forced to their defaults; cap and start kept");
+        Equal(before, SettingsJson(m), "Resolve never edits its input"); False(ReferenceEquals(m.starting, r.starting), "Resolve copies the arrays");
+        Equal("", FirstMatchSettings.Validate(r, out _), "a resolved block always validates");
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(FirstMatchSettings.Resolve(null)), "Resolve(null) == Defaults()");
+        Equal(500, FirstMatchSettings.Resolve(Custom(5)).populationCap, "cap 5 -> 500"); Equal(500, FirstMatchSettings.Resolve(Custom(2001)).populationCap, "cap 2001 -> 500");
+        Equal("45,55,20", string.Join(",", FirstMatchSettings.Resolve(Custom(20, -1, 0, 0)).starting), "an out-of-range start -> 45/55/20");
+        var nul = Custom(20); nul.starting = null; nul.mode = null; nul.map = null;
+        Equal(SettingsJson(Custom(20)), SettingsJson(FirstMatchSettings.Resolve(nul)), "null start, mode and map -> defaults, cap kept");
+        var p = FirstMatchSettings.Defaults(); p.progression = true;
+        False(FirstMatchSettings.Resolve(p).progression, "progression is forced false until AI-130j (D-130-03)");
+        var started = FirstMatchSimulation.NewMatch(new MatchSetup(), m);
+        Equal(SettingsJson(r), SettingsJson(started.settings), "NewMatch stores Resolve(settings)"); Equal("100,55,20,130,55,20", string.Join(",", started.bank), "and starts its bank");
+        Equal(1, started.settings.version, "the stored block is version 1");
+    }
+
+    // settings_ensure_repairs: missing -> Defaults(); damaged fields reset one by one; well-formed kept by reference.
+    private static void VerifySettingsEnsureRepairs()
+    {
+        var s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 0, 7)); var kept = s.settings; string json = JsonUtility.ToJson(s);
+        True(ReferenceEquals(kept, FirstMatchSettings.Ensure(s)), "a well-formed block is kept"); Equal(json, JsonUtility.ToJson(s), "Ensure leaves it unchanged");
+        var future = Clone(s); future.settings.version = 3; future.settings.map = "ashford-original"; string fj = JsonUtility.ToJson(future);
+        FirstMatchSettings.Ensure(future); Equal(fj, JsonUtility.ToJson(future), "a newer well-formed block is kept as is");
+        string Repaired(Action<AshAndIron.Game.MatchState> damage) { var c = Clone(s); damage(c); return SettingsJson(FirstMatchSettings.Ensure(c)); }
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), Repaired(c => c.settings = null), "a null block -> Defaults()");
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), Repaired(c => c.settings.version = 0), "a version-0 block -> Defaults(), whatever it holds");
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), Repaired(c => c.settings.version = -2), "a negative version -> Defaults()");
+        Equal(SettingsJson(Custom(20)), Repaired(c => c.settings.starting = null), "a null start -> 45/55/20, cap 20 kept");
+        Equal(SettingsJson(Custom(20, 100, 0, 7)), Repaired(c => c.settings.sites = new[] { 1, 1 }), "short sites -> 1/1/1, the rest kept");
+        Equal(SettingsJson(Custom(20, 100, 0, 7)), Repaired(c => { c.settings.mode = null; c.settings.map = null; c.settings.stock = null; c.settings.workers = new int[4]; }), "null mode, map, stock and long workers -> defaults");
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(FirstMatchSettings.Ensure(null)), "Ensure(null) does not throw");
+        // A damaged block in a file: loads, IsValid stays true, Step repairs it and the run continues as the straight run.
+        string directory = Path.Combine(Path.GetTempPath(), "ai105-damaged-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            var at400 = StatsScript(true, 400); var whole = StatsScript(true, 1000); string path = Path.Combine(directory, "bad.json");
+            File.WriteAllText(path, JsonUtility.ToJson(at400).Replace("\"starting\":[45,55,20]", "\"starting\":[45,55]"));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var loaded, out var result), "a damaged settings block loads"); Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "current generation");
+            Equal(2, loaded.settings.starting.Length, "the short start is read as written");
+            StatsScript(true, 1000, loaded);
+            Equal(JsonUtility.ToJson(whole), JsonUtility.ToJson(loaded), "Step repairs the block and the run equals the straight run");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // A cap-20 / 100-gold opening: three gatherers, a Barracks and Footmen, the default computer.
+    private static AshAndIron.Game.MatchState Ai105Run(int to, AshAndIron.Game.MatchState s = null)
+    {
+        if (s == null)
+        {
+            s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 55, 20));
+            for (int id = 2; id <= 4; id++) Equal("", FirstMatchSimulation.Issue(s, 0, id, "Gather", id - 2, 0, 0), "ai105 gather " + id);
+        }
+        return StatsScript(true, to, s);
+    }
+
+    // settings_save_restore: saved and restored at 0, 400 and 1000, each continued to 1600, equals the straight run.
+    private static void VerifySettingsSaveRestore()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai105-save-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            var straight = Ai105Run(1600); string end = JsonUtility.ToJson(straight);
+            Equal("1:classic:first-land:20:100,55,20", straight.settings.version + ":" + straight.settings.mode + ":" + straight.settings.map + ":" + straight.settings.populationCap + ":" + string.Join(",", straight.settings.starting), "the straight run keeps its settings to 1600");
+            foreach (int at in new[] { 0, 400, 1000 })
+            {
+                string path = Path.Combine(directory, "s" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, Ai105Run(at));
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out var result), "settings save at " + at + " loads");
+                Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "current generation at " + at);
+                Equal(20, FirstMatchSettings.Cap(restored), "the restored cap is 20 at " + at);
+                Equal(end, JsonUtility.ToJson(Ai105Run(1600, restored)), "restored at " + at + " and continued to 1600 equals the straight run");
+                Equal(20, restored.settings.populationCap, "Step keeps the custom cap after restore at " + at);
+            }
+            var r = JsonUtility.FromJson<AshAndIron.Game.MatchState>(end); FirstMatchSimulation.Step(r, NoThink);
+            ReadyFarm(r, 90, 0, 0, 0); ReadyFarm(r, 91, 0, 0, 0); ReadyFarm(r, 92, 0, 0, 0);
+            Equal(20, FirstMatchSimulation.PopulationLimit(r, 0), "after a round trip and a step the cap still binds");
+            False(StripSettings(end) == StripSettings(JsonUtility.ToJson(StatsScript(true, 1600))), "the custom start changes the run (not the default match)");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // settings_old_save_loads: a save with no settings block (HEAD before AI-105) reads as Defaults() and continues byte-identical.
+    private static void VerifySettingsOldSaveLoads()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "ai105-old-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            var at400 = StatsScript(true, 400); var whole = StatsScript(true, 1000); string path = Path.Combine(directory, "old.json");
+            string oldJson = StripSettings(JsonUtility.ToJson(at400)); File.WriteAllText(path, oldJson);
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var old, out var result), "a pre-AI-105 save loads"); Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "current generation");
+            Equal(1, old.revision, "revision stays 1"); True(old.settings == null || old.settings.version == 0, "the missing block reads as version 0");
+            string before = JsonUtility.ToJson(old);
+            Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf(old), "RulesetOf reads an old save as first-land"); Equal(500, FirstMatchSettings.Cap(old), "Cap reads 500");
+            Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(FirstMatchSettings.SettingsOf(old)), "SettingsOf reads Defaults()");
+            Equal(before, JsonUtility.ToJson(old), "the reads do not write the state");
+            Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(FirstMatchSettings.Ensure(old)), "Ensure normalises to Defaults()");
+            Equal(JsonUtility.ToJson(at400), JsonUtility.ToJson(old), "the normalised old save equals the save with the block");
+            StatsScript(true, 1000, old); Equal(JsonUtility.ToJson(whole), JsonUtility.ToJson(old), "continued to 1000 it is byte-identical to the straight run");
+            // Step alone normalises; a pre-AI-093 save (no seats, no settings) and a terminal one load too.
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var stepped, out _), "reload");
+            FirstMatchSimulation.Step(stepped); var s1 = Clone(at400); FirstMatchSimulation.Step(s1);
+            Equal(JsonUtility.ToJson(s1), JsonUtility.ToJson(stepped), "Step normalises the block");
+            File.WriteAllText(path, StripSeats(oldJson));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var older, out _), "a pre-AI-093 save loads");
+            StatsScript(true, 1000, older); Equal(JsonUtility.ToJson(whole), JsonUtility.ToJson(older), "a pre-AI-093 save continues byte-identical");
+            var ended = FirstMatchSimulation.NewMatch(); ended.tick = 2222; ended.outcome = "Victory"; ended.outcomeReason = "headquarters";
+            File.WriteAllText(path, StripSettings(JsonUtility.ToJson(ended)));
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var done, out _), "a terminal old save loads");
+            Equal("First Land", FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(done).map), "the Resume card reads First Land");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // settings_ruleset_of (D-133-01)
+    private static void VerifySettingsRulesetOf()
+    {
+        Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf(FirstMatchSimulation.NewMatch()), "the default match is first-land");
+        Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf((AshAndIron.Game.MatchState)null), "a null state is first-land");
+        Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf(FirstMatchSettings.Defaults()), "Defaults() is first-land");
+        Equal(Ruleset.Skirmish, FirstMatchSettings.RulesetOf(FirstMatchSettings.SkirmishDefaults()), "SkirmishDefaults() is skirmish");
+        var s = FirstMatchSimulation.NewMatch(); s.settings.map = FirstMatchSettings.AshfordOriginal; string json = JsonUtility.ToJson(s);
+        Equal(Ruleset.Skirmish, FirstMatchSettings.RulesetOf(s), "a stored ashford-original map is skirmish"); Equal(json, JsonUtility.ToJson(s), "RulesetOf never writes");
+        s.settings.map = "ashford-expanded"; Equal(Ruleset.Skirmish, FirstMatchSettings.RulesetOf(s), "any map other than first-land is skirmish");
+        s.settings.version = 0; Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf(s), "a version-0 block is missing: first-land");
+        s.settings = null; Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf(s), "a null block is first-land");
+        var d = FirstMatchSimulation.NewMatch(); d.settings.map = null; Equal(Ruleset.FirstLand, FirstMatchSettings.RulesetOf(d), "a null map reads as first-land, as Ensure repairs it");
+        foreach (var st in new[] { FirstMatchSimulation.NewMatch(), d, s })
+            Equal(FirstMatchSettings.SettingsOf(st).map == FirstMatchSettings.FirstLand ? Ruleset.FirstLand : Ruleset.Skirmish, FirstMatchSettings.RulesetOf(st), "RulesetOf == SettingsOf(s).map rule");
+    }
+
+    // settings_skirmish_defaults (D-133-01/02)
+    private static void VerifySettingsSkirmishDefaults()
+    {
+        var k = FirstMatchSettings.SkirmishDefaults();
+        Equal("{\"version\":1,\"mode\":\"classic\",\"map\":\"ashford-original\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[300,180,120],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}",
+            SettingsJson(k), "Ashford Crossing Classic, fixed starts, 300/180/120, cap 500, tiers off, the rest at the AI-105 defaults");
+        k.starting[0] = 1; Equal(300, FirstMatchSettings.SkirmishDefaults().starting[0], "a new instance each call");
+        Equal("Ashford Crossing Classic", FirstMatchSettings.MapName(FirstMatchSettings.SkirmishDefaults().map), "map name");
+        Equal("Only First Land is available for now.", FirstMatchSettings.Validate(FirstMatchSettings.SkirmishDefaults(), out var f), "not startable until AI-143"); Equal("map", f, "the map field");
+        var r = FirstMatchSettings.Resolve(FirstMatchSettings.SkirmishDefaults());
+        Equal(FirstMatchSettings.FirstLand + ":300,180,120:500", r.map + ":" + string.Join(",", r.starting) + ":" + r.populationCap, "Resolve keeps the start and cap and forces first-land today");
+    }
+
+    // settings_head_start_first_land_only (D-133-04)
+    private static void VerifySettingsHeadStartFirstLandOnly()
+    {
+        Equal("45,55,20,75,55,20", string.Join(",", FirstMatchSettings.StartBank(FirstMatchSettings.Defaults())), "first-land default: the computer gets +30 gold");
+        Equal("300,180,120,300,180,120", string.Join(",", FirstMatchSettings.StartBank(FirstMatchSettings.SkirmishDefaults())), "skirmish: equal banks (match.ts:152)");
+        var custom = FirstMatchSettings.SkirmishDefaults(); custom.starting = new[] { 100, 0, 7 };
+        Equal("100,0,7,100,0,7", string.Join(",", FirstMatchSettings.StartBank(custom)), "skirmish with a custom start: still equal");
+        Equal("300,180,120,330,180,120", string.Join(",", FirstMatchSettings.StartBank(Custom(500, 300, 180, 120))), "first-land with 300/180/120: +30 whatever the start");
+        Equal("45,55,20,75,55,20", string.Join(",", FirstMatchSettings.StartBank(null)), "null reads as the defaults");
+        Equal("300,180,120,330,180,120", string.Join(",", FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.SkirmishDefaults()).bank), "NewMatch resolves the map to first-land today, so the gate gives +30");
+        Equal(FirstMatchSettings.ComputerGoldHeadStart, 30, "the head start is 30 gold");
+    }
+
+    // settings_supported_and_names: Supported (D-105-05), MapName, and SettingsOf as a deep copy that never writes.
+    private static void VerifySettingsSupportedAndNames()
+    {
+        foreach (var f in new[] { "mode", "populationCap", "starting" }) True(FirstMatchSettings.Supported(f), f + " is supported");
+        foreach (var f in new[] { "control", "map", "randomStarts", "minutes", "sites", "stock", "workers", "progression", "unknown", null }) False(FirstMatchSettings.Supported(f), (f ?? "null") + " is LATER");
+        Equal("First Land", FirstMatchSettings.MapName("first-land"), "first-land name"); Equal("First Land", FirstMatchSettings.MapName(null), "null name");
+        var s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 0, 7)); string json = JsonUtility.ToJson(s);
+        var c = FirstMatchSettings.SettingsOf(s); c.starting[0] = 1; c.populationCap = 99;
+        Equal(json, JsonUtility.ToJson(s), "SettingsOf is a deep copy"); Equal(SettingsJson(s.settings), SettingsJson(FirstMatchSettings.SettingsOf(s)), "SettingsOf equals the stored block");
+        Equal(JsonUtility.ToJson(s), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(FirstMatchRaces.SetupOf(s), FirstMatchSettings.SettingsOf(s))), "PLAY AGAIN: NewMatch(SetupOf, SettingsOf) restarts the same match");
+        s.settings.workers = null; string dj = JsonUtility.ToJson(s);
+        Equal("0,0,0", string.Join(",", FirstMatchSettings.SettingsOf(s).workers), "SettingsOf repairs a damaged field in the copy"); Equal(dj, JsonUtility.ToJson(s), "and does not write the state");
     }
 }

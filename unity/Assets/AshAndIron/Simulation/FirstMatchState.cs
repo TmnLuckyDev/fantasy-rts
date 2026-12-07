@@ -28,5 +28,6 @@ namespace AshAndIron.Game
         public List<MatchUnit> buildings = new List<MatchUnit>();
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
         public MatchSeats seats = new MatchSeats(); // AI-093: optional, versioned (FirstMatchRaces.Ensure)
+        public MatchSettings settings = new MatchSettings(); // AI-105: optional, versioned (FirstMatchSettings.Ensure)
     }
 }

@@ -1,0 +1,165 @@
+using System;
+using AshAndIron.Game;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-105 (D-105-04..07, D-130-03, D-133-01/04): the match settings. Optional, versioned save block (the AI-080 pattern):
+    // a save without it loads with version 0 and FirstMatchSettings.Ensure makes it Defaults(), the rules every pre-AI-105
+    // save played under. Resources are gold, wood, stone (the bank order). JsonUtility cannot store null, so 0 means
+    // unlimited or none for `minutes`, `stock` and `workers`. Only the first-land values start today; the rest are LATER.
+    [Serializable]
+    public sealed class MatchSettings
+    {
+        public int version;                      // FirstMatchSettings.Version = 1; 0 = missing (pre-AI-105 save)
+        public string mode = "classic";          // "classic" | "control" (control: AI-121)
+        public string map = "first-land";        // only "first-land" until AI-143; later Phaser MapId strings
+        public bool randomStarts;                // false: first-land seats are fixed (D-093-01); AI-117
+        public int populationCap = 500;          // 10..2000, ceiling on housing (match.ts:1154)
+        public int[] starting = { 45, 55, 20 };  // player seat gold, wood, stone; 0..100000
+        public int minutes;                      // 0 = no limit; 1..720 later (AI-121)
+        public int[] sites = { 1, 1, 1 };        // per side; fixed by first-land (AI-117); 0..24
+        public int[] stock = { 0, 0, 0 };        // 0 = unlimited; 1..1000000 later (AI-118)
+        public int[] workers = { 0, 0, 0 };      // active workers per site; 0 = unlimited; 1..100 later (AI-118)
+        public bool progression;                 // D-130-03: Town Hall tiers; forced false until AI-130j
+    }
+
+    // D-133-01: the ruleset follows from settings.map; no stored field.
+    public enum Ruleset { FirstLand, Skirmish }
+
+    public static class FirstMatchSettings
+    {
+        public const int Version = 1;
+        public const string Classic = "classic", Control = "control", FirstLand = "first-land", AshfordOriginal = "ashford-original";
+        public const int PopCapMin = 10, PopCapMax = 2000, PopCapDefault = 500, StartMax = 100000, MinutesMax = 720,
+            SitesMax = 24, StockMax = 1000000, WorkersMax = 100, ComputerGoldHeadStart = 30;
+        public const string Damaged = "Settings were damaged and have been reset.";
+        static readonly string[] ResourceNames = { "gold", "wood", "stone" };
+
+        // The first-land defaults (D-105-05 first-land column), a new instance each call.
+        public static MatchSettings Defaults() => new MatchSettings { version = Version };
+
+        // D-133-01/02: skirmish v1 on Ashford Crossing Classic, fixed starts, 300/180/120, cap 500, tiers off.
+        // Validate rejects its map until AI-143 makes it startable.
+        public static MatchSettings SkirmishDefaults() => new MatchSettings { version = Version, map = AshfordOriginal, starting = new[] { 300, 180, 120 } };
+
+        // Normalises s.settings. Pure, never throws; touches only `s.settings`. A missing (version 0 or null) block becomes
+        // Defaults(); in a version 1+ block each damaged field (null string, null or wrong-length array) is reset to its
+        // default and every well-formed field is kept. Range is not repaired here: Cap reads an invalid cap as the default.
+        public static MatchSettings Ensure(MatchState s)
+        {
+            if (s == null) return Defaults();
+            var m = s.settings;
+            if (m == null || m.version < Version) return s.settings = Defaults();
+            if (!WellFormed(m)) Repair(m);
+            return m;
+        }
+
+        // "" when the settings can start today; else the first failing field's message (D-105-07 order).
+        public static string Validate(MatchSettings m, out string field)
+        {
+            field = "settings";
+            if (m == null) return Damaged;
+            field = "mode";
+            if (m.mode != Classic && m.mode != Control) return "Choose Classic or Control Points.";
+            if (m.mode == Control) return "Control Points arrives in a later update.";
+            field = "map";
+            if (m.map != FirstLand) return "Only First Land is available for now.";
+            field = "randomStarts";
+            if (m.randomStarts) return "Random starts arrive with more maps.";
+            field = "populationCap";
+            if (m.populationCap < PopCapMin) return "Population cap must be at least " + PopCapMin + ".";
+            if (m.populationCap > PopCapMax) return "Population cap can be at most " + PopCapMax + ".";
+            field = "starting";
+            if (!Ok(m.starting)) return Damaged;
+            for (int i = 0; i < 3; i++) if (m.starting[i] < 0 || m.starting[i] > StartMax) return "Starting " + ResourceNames[i] + " must be 0 to " + StartMax + ".";
+            field = "minutes";
+            if (m.minutes != 0) return "Time limit arrives in a later update.";
+            field = "sites";
+            if (!Ok(m.sites)) return Damaged;
+            if (m.sites[0] != 1 || m.sites[1] != 1 || m.sites[2] != 1) return "Site count is fixed on First Land.";
+            field = "stock";
+            if (!Ok(m.stock)) return Damaged;
+            if (m.stock[0] != 0 || m.stock[1] != 0 || m.stock[2] != 0) return "Finite stock arrives in a later update.";
+            field = "workers";
+            if (!Ok(m.workers)) return Damaged;
+            if (m.workers[0] != 0 || m.workers[1] != 0 || m.workers[2] != 0) return "Worker limits arrive in a later update.";
+            field = "progression";
+            if (m.progression) return "Town Hall tiers arrive in a later update.";
+            field = "";
+            return "";
+        }
+
+        // What NewMatch starts: a new version-1 block; null -> Defaults(); each invalid or unsupported field -> its default.
+        // Today only populationCap and starting can differ from Defaults(). Never edits `m`.
+        public static MatchSettings Resolve(MatchSettings m)
+        {
+            var r = Defaults();
+            if (m == null) return r;
+            if (m.populationCap >= PopCapMin && m.populationCap <= PopCapMax) r.populationCap = m.populationCap;
+            if (Ok(m.starting) && InRange(m.starting, StartMax)) r.starting = (int[])m.starting.Clone();
+            return r; // mode classic, map first-land, fixed starts, no time limit, fixed sites, unlimited stock and workers, tiers off
+        }
+
+        // The match's settings as Ensure would make them, as a deep copy; never writes the state (F-093-06 read rule).
+        // For PLAY AGAIN and the Resume card.
+        public static MatchSettings SettingsOf(MatchState s)
+        {
+            var m = s?.settings;
+            if (m == null || m.version < Version) return Defaults();
+            var c = new MatchSettings
+            {
+                version = m.version, mode = m.mode, map = m.map, randomStarts = m.randomStarts, populationCap = m.populationCap,
+                starting = Copy(m.starting), minutes = m.minutes, sites = Copy(m.sites), stock = Copy(m.stock), workers = Copy(m.workers), progression = m.progression
+            };
+            Repair(c);
+            return c;
+        }
+
+        // Read-only: the population cap, or PopCapDefault when the block is missing or the value is out of range.
+        public static int Cap(MatchState s)
+        {
+            var m = s?.settings;
+            return m != null && m.version >= Version && m.populationCap >= PopCapMin && m.populationCap <= PopCapMax ? m.populationCap : PopCapDefault;
+        }
+
+        // D-133-01: read-only, equal to SettingsOf(s).map == FirstLand without the copy.
+        public static Ruleset RulesetOf(MatchState s)
+        {
+            var m = s?.settings;
+            return m == null || m.version < Version ? Ruleset.FirstLand : RulesetOf(m);
+        }
+
+        public static Ruleset RulesetOf(MatchSettings m) => m == null || m.map == null || m.map == FirstLand ? Ruleset.FirstLand : Ruleset.Skirmish;
+
+        // The tick-0 bank by team * 3 + resource. Seat 0 gets `starting`; seat 1 gets the same plus ComputerGoldHeadStart
+        // gold on first-land only (D-105-01 as amended by D-133-04). A damaged `starting` reads as the default.
+        public static int[] StartBank(MatchSettings m)
+        {
+            var start = m != null && Ok(m.starting) ? m.starting : Defaults().starting;
+            int head = RulesetOf(m) == Ruleset.FirstLand ? ComputerGoldHeadStart : 0;
+            return new[] { start[0], start[1], start[2], start[0] + head, start[1], start[2] };
+        }
+
+        // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes, sites, stock, workers and progression.
+        public static bool Supported(string field) => field == "mode" || field == Classic || field == "populationCap" || field == "starting";
+
+        public static string MapName(string map) => map == null || map == FirstLand ? "First Land" : map == AshfordOriginal ? "Ashford Crossing Classic" : map;
+
+        static bool WellFormed(MatchSettings m) => m.mode != null && m.map != null && Ok(m.starting) && Ok(m.sites) && Ok(m.stock) && Ok(m.workers);
+
+        static void Repair(MatchSettings m)
+        {
+            var d = Defaults();
+            if (m.mode == null) m.mode = d.mode;
+            if (m.map == null) m.map = d.map;
+            if (!Ok(m.starting)) m.starting = d.starting;
+            if (!Ok(m.sites)) m.sites = d.sites;
+            if (!Ok(m.stock)) m.stock = d.stock;
+            if (!Ok(m.workers)) m.workers = d.workers;
+        }
+
+        static bool Ok(int[] a) => a != null && a.Length == 3;
+        static bool InRange(int[] a, int max) { foreach (var v in a) if (v < 0 || v > max) return false; return true; }
+        static int[] Copy(int[] a) => a == null ? null : (int[])a.Clone();
+    }
+}

@@ -14,11 +14,16 @@ namespace AshAndIron.Game.Rules
         // AI-093 step 2: the default setup (Human vs Orc, Normal); the same state as before the seats block existed.
         public static MatchState NewMatch() => NewMatch(new MatchSetup());
 
-        // Starts the setup as resolved by FirstMatchRaces.Resolve (null or unknown fields fall back field by field); never throws.
-        public static MatchState NewMatch(MatchSetup setup)
+        // AI-105: the first-land default settings; NewMatch(setup) == NewMatch(setup, null).
+        public static MatchState NewMatch(MatchSetup setup) => NewMatch(setup, null);
+
+        // Starts the setup as resolved by FirstMatchRaces.Resolve and the settings as resolved by FirstMatchSettings.Resolve
+        // (null or unknown fields fall back field by field); never throws. Defaults give the AI-009 start byte for byte.
+        public static MatchState NewMatch(MatchSetup setup, MatchSettings settings)
         {
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
             s.seats = FirstMatchRaces.SeatsFor(setup); // before Spawn: names and HP come from the seat races
+            s.settings = FirstMatchSettings.Resolve(settings); s.bank = FirstMatchSettings.StartBank(s.settings); // AI-105 (D-105-01, D-133-04)
             // AI-009 seat start (D6): ids, cells and roles by seat; names and HP from the seat's race (FirstMatchRaces).
             const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
             Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 4, 16); Spawn(s, 4, p, Role.Worker, 7, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
@@ -347,6 +352,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return;
             FirstMatchStats.Ensure(s); // AI-080: normalises an old or damaged stats block; no gameplay effect
             FirstMatchRaces.Ensure(s); // AI-093: normalises an old or damaged seats block (infers the races); no gameplay effect on a well-formed save
+            FirstMatchSettings.Ensure(s); // AI-105: a missing block becomes Defaults(), the rules every older save played under
             if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
             foreach (var u in s.units) u.walking = false;
@@ -535,12 +541,12 @@ namespace AshAndIron.Game.Rules
         static bool Occupied(MatchState s, int x, int y) =>
             s.units.Exists(v => v.hp > 0 && v.x == x && v.y == y) || s.buildings.Exists(v => v.hp > 0 && v.x == x && v.y == y);
 
-        // Live population capacity: 10 plus 10 per completed Farm (AI-009). The runtime HUD keeps an equal copy.
+        // Live population capacity: 10 plus 10 per completed Farm (AI-009), at most the settings cap (AI-105, match.ts:1154).
         public static int PopulationLimit(MatchState s, int team)
         {
             int cap = 10;
             foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.IsFarm(b.kind)) cap += 10; // AI-093: Farm role
-            return cap;
+            return Math.Min(cap, FirstMatchSettings.Cap(s));
         }
 
         public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : FirstMatchScout.IsScout(u) ? FirstMatchScout.Pace : 9;
