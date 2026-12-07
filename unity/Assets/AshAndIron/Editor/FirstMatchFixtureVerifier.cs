@@ -318,7 +318,15 @@ public static class FirstMatchFixtureVerifier
         VerifyAi093s4DifficultyChoice();
         VerifyAi093s4ResultAndPlayAgain();
         VerifyAi093s4RuntimeRaceLookups();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1");
+        // AI-091: arrows in flight (missiles).
+        VerifyMissileFlightTable();
+        VerifyMissileLandsAfterFlight();
+        VerifyMissileOverkillWasted();
+        VerifyMissileHomes();
+        VerifyMissileLandsAfterArcherDies();
+        VerifyMissilesOldSaveLoads();
+        VerifyMissilesSaveRestore();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3306,12 +3314,13 @@ public static class FirstMatchFixtureVerifier
         int hp = 94; Equal(10, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Grunt", ref hp), "13 - 3 to a Grunt");
         hp = 66; Equal(14, FirstMatchCombat.ApplyHit("Grunt", FirstMatchTroops.Archer, ref hp), "a Grunt hits an Archer for 15 - 1");
         hp = 1500; Equal(8, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Great Hall", ref hp), "13 - 5 to a Hall");
-        // An Idle Archer shoots a stopped Grunt 4 cells away without moving: ticks 1, 18, ...; the 10th hit kills on tick 154.
+        // An Idle Archer shoots a stopped Grunt 4 cells away without moving: launches 1, 18, ...; the 10th arrow kills on tick 160 (AI-091: launch 154 + flight 6; was 154).
         var s = Arena(); var a = Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); var g = Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
         var ticks = new List<int>();
         for (int i = 0; i < 200 && s.units.Exists(u => u.id == 41); i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) ticks.Add(t); });
         Equal("1,18,35,52,69,86,103,120,137,154", string.Join(",", ticks), "Archer strike ticks");
         False(s.units.Exists(u => u.id == 41), "the Grunt dies on the tenth arrow"); True(a.x == 10 && a.y == 13, "the Archer never moved");
+        Equal(160, s.tick, "the Grunt dies on tick 160 (AI-091, D-133-05)");
         // Five cells: no strike when Idle.
         var far = Arena(); Troop(far, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(far, 41, 1, "Grunt", 15, 13, "Stop"); int hits = 0;
         for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(far, NoThink, (id, t) => hits++);
@@ -3329,10 +3338,12 @@ public static class FirstMatchFixtureVerifier
         Equal("Idle", ca.order, "Idle after the kill");
         // As in Phaser (fog, not terrain, gates a shot), an Archer shoots over the rock ridge.
         var ridge = Arena(); Troop(ridge, 40, 0, FirstMatchTroops.Archer, 15, 6); var rg = Unit(ridge, 41, 1, "Grunt", 19, 6, "Stop");
-        FirstMatchSimulation.Step(ridge, NoThink); Equal(84, rg.hp, "the arrow crosses the ridge");
+        FirstMatchSimulation.Step(ridge, NoThink); Equal(94, rg.hp, "AI-091: no damage on the launch tick");
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(ridge, NoThink); Equal(84, rg.hp, "the arrow crosses the ridge (lands on tick 7)");
         // Archers strike buildings too (Idle auto-target includes structures).
         var bld = Arena(); Troop(bld, 40, 0, FirstMatchTroops.Archer, 22, 9); var wb = Producer(bld, 41, 1, "War Barracks", 26, 9);
-        FirstMatchSimulation.Step(bld, NoThink); Equal(540, wb.hp, "13 - 3 to a War Barracks");
+        FirstMatchSimulation.Step(bld, NoThink); Equal(550, wb.hp, "AI-091: no damage on the launch tick");
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(bld, NoThink); Equal(540, wb.hp, "13 - 3 to a War Barracks (lands on tick 7)");
     }
 
     private static void VerifyArcherBlockedByHiddenTarget()
@@ -3345,7 +3356,8 @@ public static class FirstMatchFixtureVerifier
         int hits = 0; FirstMatchSimulation.Step(s, NoThink, (id, t) => hits++);
         Equal(0, hits, "no arrow at a hidden Grunt in reach"); Equal(94, g.hp, "the Grunt is untouched");
         FirstMatchSimulation.Step(s, NoThink, (id, t) => hits++);
-        Equal(1, hits, "the next step, with the Grunt seen, shoots"); Equal(84, g.hp, "one arrow");
+        Equal(1, hits, "the next step, with the Grunt seen, shoots"); Equal(94, g.hp, "AI-091: the arrow is in flight (was 84 on the launch tick)");
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(s, NoThink); Equal(84, g.hp, "one arrow, landed at launch + 6");
         // A hidden Grunt is also never picked by Advance; a visible one is.
         var v = Arena(); var va = Troop(v, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(v, 41, 1, "Grunt", 12, 13, "Stop");
         v.humanVisibility[13 * FirstMatchVisibility.Width + 12] = 1;
@@ -4119,7 +4131,11 @@ public static class FirstMatchFixtureVerifier
     {
         var s = ArcherHarassArena(9); int shots = 0, firstShot = 0;
         FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) { shots++; firstShot = t; } });
-        Equal(1, shots, "the Archer shot on the first step"); Equal(540, s.buildings.Find(b => b.id == 30).hp, "13 - 3 to the War Barracks");
+        Equal(1, shots, "the Archer shot on the first step"); Equal(550, s.buildings.Find(b => b.id == 30).hp, "AI-091: the arrow is in flight on the launch tick");
+        foreach (var id in new[] { 51, 52 }) Equal("Idle", s.units.Find(v => v.id == id).order, "AI-091: no defenders before the arrow lands (#" + id + ")");
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) shots++; });
+        Equal(7, s.tick, "landing tick 7 (d2 16, flight 6)"); Equal(1, shots, "no second launch in flight");
+        Equal(540, s.buildings.Find(b => b.id == 30).hp, "13 - 3 to the War Barracks on landing");
         foreach (var id in new[] { 51, 52 }) { var u = s.units.Find(v => v.id == id); Equal("Defend", u.order, "Grunt #" + id + " defends the Barracks"); Equal(40, u.work, "#" + id + " targets the Archer"); Equal(9 * 64 + 26, u.cargo, "#" + id + " anchor is the Barracks cell"); }
         shots = 1;
         for (int i = 0; i < 400 && s.units.Exists(u => u.id == 40); i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) shots++; });
@@ -4527,7 +4543,7 @@ public static class FirstMatchFixtureVerifier
         using var sha = System.Security.Cryptography.SHA256.Create();
         var s = FirstMatchSimulation.NewMatch(); int rangeId = -1, barracksId = -1, n = 0;
         // AI-093 step 2: the seats member is stripped, so the hashes pinned on the parent (no seats block) still apply.
-        void Mix() { var j = JsonUtility.ToJson(s); True(j.Contains(Ai105DefaultSettings), "AI-105: the stripped settings member is the pinned default"); var b = System.Text.Encoding.UTF8.GetBytes(StripSeats(StripSettings(j))); sha.TransformBlock(b, 0, b.Length, null, 0); }
+        void Mix() { var j = JsonUtility.ToJson(s); True(j.Contains(Ai105DefaultSettings), "AI-105: the stripped settings member is the pinned default"); var b = System.Text.Encoding.UTF8.GetBytes(StripMissiles(StripSeats(StripSettings(j)))); /* AI-091: missiles stripped too */ sha.TransformBlock(b, 0, b.Length, null, 0); }
         Mix();
         while (s.tick < 4500 && s.outcome.Length == 0)
         {
@@ -5327,8 +5343,8 @@ public static class FirstMatchFixtureVerifier
         string a = JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), b = JsonUtility.ToJson(FirstMatchSimulation.NewMatch());
         Equal(b, a, "NewMatch(new MatchSetup()) == NewMatch()");
         Equal(b, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null)), "NewMatch(null) is the default setup and does not throw");
-        True(StripSettings(a).EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}"); // AI-105: settings stripped first
-        var legacy = StripSeats(StripSettings(a));
+        True(StripSettings(StripMissiles(a)).EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}"); // AI-105 / AI-091: settings and missiles stripped first
+        var legacy = StripSeats(StripSettings(StripMissiles(a)));
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats has the parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats equals the parent's NewMatch() JSON");
         True(AshAndIron.Game.MatchSaveStore.IsValid(FirstMatchSimulation.NewMatch()), "the default match is a valid save");
@@ -5833,8 +5849,8 @@ public static class FirstMatchFixtureVerifier
             True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "the tick-400 save loads");
             string continued = JsonUtility.ToJson(StatsScript(true, 1000, restored));
             Equal(JsonUtility.ToJson(StatsScript(true, 1000)), continued, "the save continued to 1000 equals the straight run");
-            string sha = Sha256Hex(StripSeats(StripSettings(continued))); // AI-093 step 2 / AI-105: seats and settings stripped, the rest is the pre-move bytes
-            Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripSeats(StripSettings(continued)).Length);
+            string sha = Sha256Hex(StripMissiles(StripSeats(StripSettings(continued)))); // AI-093 step 2 / AI-105 / AI-091: seats, settings and missiles stripped, the rest is the pre-move bytes
+            Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripMissiles(StripSeats(StripSettings(continued))).Length);
             if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save is byte-identical to the pre-move build");
         }
         finally { Directory.Delete(directory, true); }
@@ -6297,7 +6313,7 @@ public static class FirstMatchFixtureVerifier
             var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
             var hp = s.units.Find(u => u.id == 41).hp; int strikes = 0; rf.Observe(s, 0); FxStep(s, rf, ref strikes);
             Equal(1, strikes, "the Archer shoots on tick 1"); Equal(0, rf.ActiveMeleeSwings, "an Archer never swings");
-            True(s.units.Find(u => u.id == 41).hp < hp, "Archer damage is applied on the strike tick (D-086-01)");
+            Equal(hp, s.units.Find(u => u.id == 41).hp, "AI-091 (closes D-086-01): no Archer damage on the strike tick; the arrow is in flight"); Equal(1, s.missiles.list.Count, "one missile in the state");
         }
         finally { DropFx(rf); }
     }
@@ -7263,6 +7279,7 @@ public static class FirstMatchFixtureVerifier
 
     // ---- AI-105: match settings model (FirstMatchSettings, D-105-04..07, D-130-03, D-133-01/04) ----
     // The default block NewMatch writes, pinned: the default JSON with this member removed equals the parent's JSON.
+    private const string Ai091DefaultMissiles = ",\"missiles\":{\"version\":1,\"list\":[]}"; // AI-091: NewMatch ends with an empty version-1 block
     private const string Ai105DefaultSettings = ",\"settings\":{\"version\":1,\"mode\":\"classic\",\"map\":\"first-land\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[45,55,20],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}";
 
     private static string StripSettings(string json)
@@ -7291,8 +7308,8 @@ public static class FirstMatchFixtureVerifier
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), "NewMatch(setup) == NewMatch()");
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null, null)), "NewMatch(null, null) is the default and does not throw");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), FirstMatchSettings.Defaults())), "Orc player: the settings overload with Defaults() is the same state");
-        True(a.EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + "}"), "member order stats, seats, settings; the removed member equals the pinned default block");
-        var legacy = StripSeats(StripSettings(a));
+        True(a.EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + "}"), "member order stats, seats, settings, missiles; the removed members equal the pinned default blocks"); // AI-091 appends missiles
+        var legacy = StripMissiles(StripSeats(StripSettings(a)));
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats and settings has the AI-093 parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats and settings equals the AI-093 parent's NewMatch() JSON");
         var s = FirstMatchSimulation.NewMatch();
@@ -7790,5 +7807,154 @@ public static class FirstMatchFixtureVerifier
         var src = RuntimeSource();
         True(!src.Contains("u.kind==\"Footman\"") && !src.Contains("u.kind==\"Grunt\"") && !src.Contains("No Footmen yet") && !src.Contains("unit.team==0?humanDotTexture") && !src.Contains("Contains(\"Hall\")") && !src.Contains("Contains(\"Barracks\")") && !src.Contains("The Peasant is on the way") && !src.Contains("Retreating to the Town Hall"), "the Runtime reads races and roles, not kind names");
         True(File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchCommandCard.cs").Contains("public static int MaxHp(MatchUnit u) => FirstMatchRaces.SpawnHp(u.kind);"), "CommandCard.MaxHp is the table");
+    }
+
+    // ---- AI-091: arrows in flight (FirstMatchMissiles; AI-086 card, D-133-05; Phaser match.ts:1467-1472, 1911-1914). ----
+    // Archer at (10,13), a stopped Grunt at (14,13): d2 16, flight 6, launch on tick 1, landing on tick 7.
+    private static AshAndIron.Game.MatchState MissileDuel(out AshAndIron.Game.MatchUnit archer, out AshAndIron.Game.MatchUnit grunt, int gruntHp = 94)
+    {
+        var s = Arena(); s.nextId = 100; archer = Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); grunt = Unit(s, 41, 1, "Grunt", 14, 13, "Stop"); grunt.hp = gruntHp; return s;
+    }
+
+    private static void VerifyMissileFlightTable()
+    {
+        for (int d2 = 0; d2 <= 25; d2++)
+        {
+            int oracle = Math.Max(2, (int)Math.Ceiling(32 * Math.Sqrt(d2) / 24));
+            Equal(oracle, FirstMatchCombat.FlightTicks(d2), "FlightTicks(" + d2 + ") equals max(2, ceil(32 sqrt(d2) / 24))");
+        }
+        Equal("2,2,3,3,3,4,4,4,5,5,6,7", string.Join(",", Array.ConvertAll(new[] { 1, 2, 3, 4, 5, 7, 8, 9, 10, 13, 16, 25 }, FirstMatchCombat.FlightTicks)), "the AI-086 table");
+        Equal(FirstMatchMissiles.MaxFlightTicks, FirstMatchCombat.FlightTicks(25), "the longest flight in reach is 7");
+        True(FirstMatchCombat.CooldownTicks(FirstMatchTroops.Archer) > FirstMatchMissiles.MaxFlightTicks && FirstMatchCombat.CooldownTicks(FirstMatchRaces.Spearman) > FirstMatchMissiles.MaxFlightTicks, "cooldown 17 > flight 7: one arrow per shooter");
+    }
+
+    private static void VerifyMissileLandsAfterFlight()
+    {
+        var s = MissileDuel(out var a, out var g); var launches = new List<int>();
+        FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) launches.Add(t); });
+        Equal("1", string.Join(",", launches), "the Archer launches on tick 1"); Equal(94, g.hp, "no damage on the launch tick");
+        Equal(1, s.missiles.list.Count, "one arrow in flight"); var m = s.missiles.list[0];
+        Equal("40,0,41,7," + FirstMatchTroops.Archer, m.attacker + "," + m.team + "," + m.target + "," + m.arrives + "," + m.kind, "attacker, team, target, arrives, kind");
+        for (int t = 2; t <= 6; t++) { FirstMatchSimulation.Step(s, NoThink); Equal(94, g.hp, "HP unchanged on tick " + t); }
+        FirstMatchSimulation.Step(s, NoThink); Equal(84, g.hp, "13 - 3 lands on tick 7 (launch + 6)"); Equal(0, s.missiles.list.Count, "the arrow is gone");
+        // The full duel: launches 1, 18, ..., 154; the tenth arrow kills on 154 + FlightTicks(16) = 160 (was 154, D-133-05).
+        var k = MissileDuel(out _, out _); int killTick = -1;
+        for (int i = 0; i < 200 && killTick < 0; i++) { FirstMatchSimulation.Step(k, NoThink); if (!k.units.Exists(u => u.id == 41)) killTick = k.tick; }
+        Equal(154 + FirstMatchCombat.FlightTicks(16), killTick, "kill tick = last launch + 6"); Equal(160, killTick, "kill on tick 160");
+        Equal(1, k.stats.enemiesKilled[0], "one kill credited to the Human team"); Equal(3, k.used[1], "Orc population drops by one");
+        // Melee is unchanged: a Footman's hit lands on its strike tick and leaves nothing in flight.
+        var f = Arena(); Unit(f, 40, 0, "Footman", 13, 13); var fg = Unit(f, 41, 1, "Grunt", 14, 13, "Stop");
+        FirstMatchSimulation.Step(f, NoThink); True(fg.hp < 94, "melee damage on the strike tick"); Equal(0, f.missiles.list.Count, "no missile for melee");
+    }
+
+    private static void VerifyMissileOverkillWasted()
+    {
+        // Two Archers (d2 16) and a Footman on a 5-HP Grunt: the Footman kills it on tick 1 while both arrows fly.
+        var s = Arena(); var a1 = Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); var a2 = Troop(s, 42, 0, FirstMatchTroops.Archer, 14, 9);
+        Unit(s, 43, 0, "Footman", 15, 13); var g = Unit(s, 41, 1, "Grunt", 14, 13, "Stop"); g.hp = 5; int launches = 0;
+        FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40 || id == 42) launches++; });
+        Equal(2, launches, "both Archers launch"); Equal(2, s.missiles.list.Count, "two arrows in flight"); False(s.units.Exists(u => u.id == 41), "the Footman kills the Grunt");
+        Equal(17, a1.cooldown, "first Archer full cooldown"); Equal(17, a2.cooldown, "second Archer full cooldown");
+        Equal(1, s.stats.enemiesKilled[0], "one Destroyed"); Equal(3, s.used[1], "Orc used drops by 1");
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(7, s.tick, "both arrows were due on tick 7"); Equal(0, s.missiles.list.Count, "both arrows are wasted");
+        Equal(1, s.stats.enemiesKilled[0], "still one Destroyed"); Equal(1, s.stats.unitsLost[1], "one unit lost"); Equal(3, s.used[1], "Orc used dropped by exactly 1");
+        Equal(11, a1.cooldown, "cooldowns run on unchanged"); Equal(11, a2.cooldown, "cooldowns run on unchanged (2)");
+        // Two arrows land on the same tick at a 5-HP Grunt: the first kills, the second is wasted on the corpse.
+        var d = Arena(); Troop(d, 40, 0, FirstMatchTroops.Archer, 10, 13); Troop(d, 42, 0, FirstMatchTroops.Archer, 14, 9);
+        var dg = Unit(d, 41, 1, "Grunt", 14, 13, "Stop"); dg.hp = 5;
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(d, NoThink);
+        Equal(5, dg.hp, "nothing landed before tick 7"); FirstMatchSimulation.Step(d, NoThink);
+        False(d.units.Exists(u => u.id == 41), "the first arrow kills"); Equal(0, d.missiles.list.Count, "both arrows resolved");
+        Equal(1, d.stats.enemiesKilled[0], "exactly one Destroyed"); Equal(1, d.stats.unitsLost[1], "exactly one unit lost"); Equal(3, d.used[1], "Orc used drops by exactly 1");
+    }
+
+    private static void VerifyMissileHomes()
+    {
+        var s = MissileDuel(out var a, out var g);
+        FirstMatchSimulation.Step(s, NoThink); Equal(1, s.missiles.list.Count, "launched");
+        g.x = 22; g.targetX = 22; Refog(s); // out of reach and out of the Archer's sight after launch
+        False(FirstMatchCombat.InReach(a.kind, a.x, a.y, g.kind, g.x, g.y), "the Grunt is out of reach");
+        int shots = 0; for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 40) shots++; });
+        Equal(84, g.hp, "the arrow homes and lands on tick 7"); Equal(0, shots, "no second shot out of reach");
+    }
+
+    private static void VerifyMissileLandsAfterArcherDies()
+    {
+        // Control: the Archer lives, so the landing calls the Orc defenders (not the launch).
+        var c = MissileDuel(out _, out var cg); var cd = Unit(c, 44, 1, "Grunt", 15, 15);
+        FirstMatchSimulation.Step(c, NoThink); Equal("Idle", cd.order, "no defenders at launch");
+        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(c, NoThink);
+        Equal(84, cg.hp, "landed"); Equal("Defend", cd.order, "the landing calls defenders while the Archer lives"); Equal(40, cd.work, "on the Archer");
+        // The Archer dies in flight: the arrow still kills, credited to the Human team; nobody is called.
+        var s = MissileDuel(out var a, out var g, 5); var d = Unit(s, 44, 1, "Grunt", 15, 15);
+        FirstMatchSimulation.Step(s, NoThink); Equal(1, s.missiles.list.Count, "launched");
+        a.hp = 0; FirstMatchSimulation.Step(s, NoThink); False(s.units.Exists(u => u.id == 40), "the Archer is gone");
+        for (int i = 0; i < 5; i++) FirstMatchSimulation.Step(s, NoThink);
+        Equal(7, s.tick, "landing tick"); False(s.units.Exists(u => u.id == 41), "the arrow of a dead Archer still kills");
+        Equal(1, s.stats.enemiesKilled[0], "the kill is credited to the Human team"); Equal(1, s.stats.unitsLost[1], "an Orc unit lost");
+        Equal("Idle", d.order, "no defenders are called from that landing");
+    }
+
+    private static string StripMissiles(string json)
+    {
+        var r = System.Text.RegularExpressions.Regex.Replace(json, ",\"missiles\":\\{\"version\":-?\\d+,\"list\":\\[(\\{[^{}]*\\},?)*\\]\\}", "");
+        True(!r.Contains("\"missiles\""), "JSON without the missiles member"); return r;
+    }
+
+    private static void VerifyMissilesOldSaveLoads()
+    {
+        // A pre-AI-091 save (key stripped) at tick 0 of the duel loads as version 1, empty, and continues as the straight run.
+        var straight = MissileDuel(out _, out _); string json = JsonUtility.ToJson(straight);
+        True(json.Contains("\"missiles\":{\"version\":0,\"list\":[]}"), "an Arena state carries an unset block");
+        var old = JsonUtility.FromJson<AshAndIron.Game.MatchState>(StripMissiles(json));
+        True(AshAndIron.Game.MatchSaveStore.IsValid(old), "a save without the block is valid");
+        var m = FirstMatchMissiles.Ensure(old); Equal(1, m.version, "version 1"); Equal(0, m.list.Count, "empty list");
+        for (int i = 0; i < 40; i++) { FirstMatchSimulation.Step(straight, NoThink); FirstMatchSimulation.Step(old, NoThink); }
+        Equal(JsonUtility.ToJson(straight), JsonUtility.ToJson(old), "continuing the old save equals the straight run");
+        // A NewMatch save stripped of the block continues byte-identically (no ranged unit: nothing ever flies).
+        var whole = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 400; i++) FirstMatchSimulation.Step(whole);
+        var half = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(half);
+        var loaded = JsonUtility.FromJson<AshAndIron.Game.MatchState>(StripMissiles(JsonUtility.ToJson(half)));
+        for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(loaded);
+        Equal(JsonUtility.ToJson(whole), JsonUtility.ToJson(loaded), "a stripped NewMatch save continues byte-identically");
+        // A damaged block drops entries in list order, deterministically; the save stays valid.
+        foreach (var pass in new[] { 1, 2 })
+        {
+            var s = MissileDuel(out _, out _); s.tick = 100; s.missiles.version = 1;
+            MatchMissile M(int at, int team, int arrives, string kind) => new MatchMissile { attacker = at, team = team, target = 41, arrives = arrives, kind = kind };
+            s.missiles.list = new List<MatchMissile> { M(40, 0, 103, FirstMatchTroops.Archer), null, M(50, 0, 103, "Footman"), M(51, 2, 103, FirstMatchTroops.Archer), M(52, 0, 0, FirstMatchTroops.Archer),
+                M(53, 0, 108, FirstMatchTroops.Archer), M(40, 0, 104, FirstMatchTroops.Archer), M(54, 1, 107, FirstMatchRaces.Spearman), M(55, 0, 105, null), M(56, 0, 105, "Mystery") };
+            FirstMatchMissiles.Ensure(s);
+            Equal("40@103,54@107", string.Join(",", s.missiles.list.ConvertAll(e => e.attacker + "@" + e.arrives)), "damaged entries dropped in order (pass " + pass + ")");
+            True(AshAndIron.Game.MatchSaveStore.IsValid(s), "the save stays valid");
+            var n = MissileDuel(out _, out _); n.missiles = null; FirstMatchMissiles.Ensure(n); Equal(1, n.missiles.version, "a null block becomes version 1");
+            n.missiles.list = null; FirstMatchMissiles.Ensure(n); True(n.missiles.list != null && n.missiles.list.Count == 0, "a null list becomes empty");
+        }
+    }
+
+    private static AshAndIron.Game.MatchState MissileRun(AshAndIron.Game.MatchState s, int end) { while (s.tick < end) FirstMatchSimulation.Step(s, NoThink); return s; }
+
+    private static void VerifyMissilesSaveRestore()
+    {
+        const int end = 60;
+        string expected = JsonUtility.ToJson(MissileRun(MissileDuel(out _, out _), end));
+        Equal(expected, JsonUtility.ToJson(MissileRun(MissileDuel(out _, out _), end)), "the duel replays to identical JSON");
+        True(JsonUtility.ToJson(MissileRun(MissileDuel(out _, out _), 1)).Contains("\"missiles\":{\"version\":1,\"list\":[{\"attacker\":40,"), "the tick-1 save carries the arrow");
+        string directory = Path.Combine(Path.GetTempPath(), "ai091-missiles-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1, 2, 6, 7, 18, 19, 24 }) // launch, launch + 1, landing - 1, landing; then the second arrow
+            {
+                var run = MissileRun(MissileDuel(out _, out _), at);
+                string path = Path.Combine(directory, "missiles-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "AI-091 restore at tick " + at);
+                Equal(at >= 1 && at < 7 || at >= 18 && at < 24 ? 1 : 0, restored.missiles.list.Count, "arrows in flight in the save at tick " + at);
+                Equal(expected, JsonUtility.ToJson(MissileRun(restored, end)), "AI-091 save and restore at tick " + at + " equals the uninterrupted run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
     }
 }

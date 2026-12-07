@@ -31,6 +31,7 @@ namespace AshAndIron.Game.Rules
             s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
             FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
             FirstMatchStats.Ensure(s);
+            FirstMatchMissiles.Ensure(s); // AI-091
             return s;
         }
 
@@ -353,8 +354,10 @@ namespace AshAndIron.Game.Rules
             FirstMatchStats.Ensure(s); // AI-080: normalises an old or damaged stats block; no gameplay effect
             FirstMatchRaces.Ensure(s); // AI-093: normalises an old or damaged seats block (infers the races); no gameplay effect on a well-formed save
             FirstMatchSettings.Ensure(s); // AI-105: a missing block becomes Defaults(), the rules every older save played under
+            FirstMatchMissiles.Ensure(s); // AI-091: a missing block means nothing in flight
             if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
+            FirstMatchMissiles.Land(s, Hit); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
             foreach (var u in s.units) u.walking = false;
             foreach (var u in s.units.ToArray())
             {
@@ -759,12 +762,28 @@ namespace AshAndIron.Game.Rules
         static void Strike(MatchState s, MatchUnit a, MatchUnit b, Action<int, int> strike)
         {
             strike?.Invoke(a.id, s.tick);
-            bool alive = b.hp > 0;
-            // AI-081: an Archer's shot lands on the strike tick (no projectile in flight; the arrow is presentation, AI-045).
-            FirstMatchCombat.ApplyHit(a.kind, b.kind, ref b.hp); a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
-            if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, a.team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
-            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
+            a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
+            // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
+            if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
+            Damage(s, a.team, a.kind, b);
             if (a.team != b.team) CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
+        }
+
+        static void Damage(MatchState s, int team, string kind, MatchUnit b)
+        {
+            bool alive = b.hp > 0;
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp);
+            if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
+            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
+        }
+
+        // AI-091: an arrow lands on a live target. Damage and stats go to the launch team and kind; defenders are called only
+        // while the shooter lives (Phaser callDefenders requires units.has(attacker)).
+        static void Hit(MatchState s, MatchMissile m, MatchUnit b)
+        {
+            Damage(s, m.team, m.kind, b);
+            var a = Find(s, m.attacker);
+            if (a != null && a.hp > 0 && m.team != b.team) CallDefenders(s, b, a);
         }
 
         // AI-076 counterattack (Phaser server/match.ts callDefenders/defendedAgainst, lines 1630-1655). When a Human unit or

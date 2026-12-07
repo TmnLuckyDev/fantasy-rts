@@ -64,6 +64,14 @@ namespace AshAndIron.Game.Rules
             return Math.Sqrt(dx * dx + dy * dy) * UnitsPerCell - Radius(targetKind);
         }
 
+        // AI-091: arrow flight in ticks, exact for Phaser max(2, ceil(distance_px / 24)) with 32-px cells: the smallest
+        // n >= 2 with 9 n^2 >= 16 d2, d2 the squared cell distance at launch. d2 0-2: 2, 3-5: 3, 6-9: 4, 10-14: 5, 15-20: 6, 21-27: 7.
+        public static int FlightTicks(int d2)
+        {
+            int n = 2; while (9L * n * n < 16L * d2) n++;
+            return n;
+        }
+
         // R17-U03: cooldown elapses every tick for every live combat unit (Phaser absolute `nextStrike`).
         public static void ElapseCooldown(ref int cooldown) { if (cooldown > 0) cooldown--; }
 

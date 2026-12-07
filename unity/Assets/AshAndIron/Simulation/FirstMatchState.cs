@@ -29,5 +29,6 @@ namespace AshAndIron.Game
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
         public MatchSeats seats = new MatchSeats(); // AI-093: optional, versioned (FirstMatchRaces.Ensure)
         public MatchSettings settings = new MatchSettings(); // AI-105: optional, versioned (FirstMatchSettings.Ensure)
+        public MatchMissiles missiles = new MatchMissiles(); // AI-091: optional, versioned (FirstMatchMissiles.Ensure)
     }
 }
