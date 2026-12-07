@@ -144,7 +144,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 3. **Resumed after the usage reset:**
    - AI-093 step 4 (Runtime lock, build on port 4200).
    - AI-129b (Presentation): **landed** as f863066..9832ff2. Re-review 2 was Revise, so AI-129c is in progress and will build on port 4201.
-4. **Simulation chain:** AI-127a landed (327 keys; `AI094_HARD` re-pinned to hq 1661 and end 2258). AI-138a is in progress. Then AI-105, AI-091, AI-117b, AI-143, AI-135.
+4. **Simulation chain:** AI-127a landed (327 keys; `AI094_HARD` re-pinned to hq 1661 and end 2258). AI-138a landed (Scout radius 7). AI-105 is in progress. Then AI-091, AI-117b, AI-143, AI-135.
 5. **After that, Runtime chain:** AI-102a/b, AI-104, AI-106, AI-142, AI-144.
 6. **Presentation:** AI-095b after AI-129b.
 7. **User decision (2026-12-07): no adb/APK phone testing.** The scale lab ships as a Web (WebGL2) build, served on the LAN. The user opens it in the phone browser and sends back the in-page measurement export. Label these results "browser on phone", not native. The design must work on WebGL: no compute shaders, and no dependence on Burst or threads.

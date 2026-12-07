@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-138a landed (1ddc0b4, fe49377)
+
+- **Change:** the Scout radius is now 7, as in Phaser. D-138-01 is resolved, and the balance-guard allow-list is empty.
+- **Checks:** 327 keys pass, and every pinned line is byte-identical.
+- **Next:** AI-105 is dispatched on the Simulation chain.
+
 ### 2026-12-07: AI-127a landed (2b50d5a, 0ca5c9f, 93f127c)
 
 - **Reach floor:** the D-094-01 reach floor fixes F-094-01, so a Grunt now hits a Peasant and a parked Scout no longer stalls home defense.
