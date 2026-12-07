@@ -16,8 +16,9 @@ namespace AshAndIron.Game
     /// <summary>
     /// AI-089: presentation-only combat feedback. It READS the match state once per sim tick (Observe) and never writes it.
     /// Strikes are derived from the sim's own cooldown reset (a unit's cooldown equals its kind's full cooldown only on the
-    /// strike tick), victims from the HP drop, deaths from a tracked entity leaving the lists. Ranged strikes fly an arrow
-    /// for the AI-086 flight time and the hit lands when it arrives. Effects are pooled; nothing allocates per frame.
+    /// strike tick), melee victims from the HP drop, deaths from a tracked entity leaving the lists. AI-091p: a ranged strike
+    /// reads its arrow from s.missiles (target and arrival tick) and flies it for arrives - tick ticks; the flash, spark and
+    /// push play when the entry leaves the list and its target lost HP. Effects are pooled; nothing allocates per frame.
     /// </summary>
     public sealed class FirstMatchCombatFx
     {
@@ -73,7 +74,7 @@ namespace AshAndIron.Game
 
         sealed class Track
         {
-            public int id, team, hp, cooldown, x, y, seen, dhp, dmg;
+            public int id, team, hp, cooldown, x, y, seen, dhp, dmg, landTick;
             public string kind;
             public bool building, gone, claimed;
             public MatchUnit entity;
@@ -96,6 +97,8 @@ namespace AshAndIron.Game
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
         readonly List<Track> buildingTracks = new List<Track>(), victims = new List<Track>(), strikers = new List<Track>(), gone = new List<Track>();
         readonly Stack<Track> free = new Stack<Track>();
+        struct Flight { public int target, arrives; }
+        readonly List<Flight> flights = new List<Flight>(64); // AI-091p: s.missiles as of the last Observe
         readonly Item[] items = new Item[128], corpses = new Item[48];
         int cursor, corpseCursor, gen, lastTick, seed;
         MatchState last;
@@ -134,7 +137,7 @@ namespace AshAndIron.Game
 
         // ---- pure timing (fixture-verified) ----
         // AI-086 D-086-01: Phaser max(2, ceil(dist_px / 24)) ticks, i.e. the smallest n >= 2 with 9 n^2 >= 16 d2 (d2 in cells squared).
-        public static int ArrowTicks(int d2) { var n = 2; while (9 * n * n < 16 * d2) n++; return n; }
+        public static int ArrowTicks(int d2) => FirstMatchCombat.FlightTicks(d2); // AI-091p: the simulation's own flight time
 
         // 0 at the strike tick, 1 at contact (one tick later), back to 0 by StrikeSeconds.
         public static float Lunge(float age)
@@ -217,7 +220,9 @@ namespace AshAndIron.Game
             Scan(s.units, false); Scan(s.buildings, true);
             foreach (var kv in tracks) if (kv.Value.seen != gen) gone.Add(kv.Value);
             for (var i = 0; i < gone.Count; i++) { var g = gone[i]; g.gone = true; g.claimed = false; g.dhp = g.hp; victims.Add(g); }
+            Land(now);
             for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
+            Snapshot(s);
             for (var i = 0; i < gone.Count; i++)
             {
                 var g = gone[i];
@@ -232,6 +237,30 @@ namespace AshAndIron.Game
             gen++; last = s; lastTick = s.tick;
             foreach (var u in s.units) Add(u, IsStructure(u.kind)); // AI-129: HQs live in the unit list; they were baselined as units, so they never burned
             foreach (var b in s.buildings) Add(b, true);
+            Snapshot(s);
+        }
+
+        // AI-091p: remember the arrows in flight; an entry gone from the list next tick has landed (or was wasted).
+        void Snapshot(MatchState s)
+        {
+            flights.Clear();
+            var list = s.missiles?.list; if (list == null) return;
+            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { target = m.target, arrives = m.arrives }); }
+        }
+
+        // AI-091p: an arrow due this tick whose target lost HP (or died) hits now: flash, spark and push, and the death if it killed.
+        // A wasted arrow (target already gone or untouched) shows nothing. Held captures (FxTick) pre-spawn the hit at launch instead.
+        void Land(float now)
+        {
+            if (FxTick > 0) return;
+            for (var i = 0; i < flights.Count; i++)
+            {
+                var f = flights[i];
+                if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.dhp <= 0 || t.landTick == lastTick) continue;
+                t.landTick = lastTick; t.hitAt = now;
+                if (Visible(t)) SpawnHit(t, now);
+                if (t.gone && !t.claimed) { t.claimed = true; SpawnDeath(t, now, 0, t.hdx, 1); }
+            }
         }
 
         void Add(MatchUnit e, bool building)
@@ -239,7 +268,7 @@ namespace AshAndIron.Game
             var t = free.Count > 0 ? free.Pop() : new Track();
             t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
-            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99;
+            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1;
             tracks[e.id] = t;
             if (building) { buildingTracks.Add(t); Damage(t, e); }
         }
@@ -285,6 +314,7 @@ namespace AshAndIron.Game
         {
             StrikesObserved++;
             if (FxTick > 0) { if (float.IsNaN(holdStrikeAt)) holdStrikeAt = now; else if (now != holdStrikeAt) return; } // AI-129b: only the first strike generation shows
+            if (FirstMatchTroops.IsRanged(st.kind)) { Launch(st, now); return; }
             Track best = null; double bestSep = 0;
             for (var i = 0; i < victims.Count; i++)
             {
@@ -310,6 +340,23 @@ namespace AshAndIron.Game
             }
             SpawnHit(best, now + delay);
             if (best.gone && !best.claimed) { best.claimed = true; SpawnDeath(best, now, delay, dx, 1); }
+        }
+
+        // AI-091p: the striker's arrow is its entry in s.missiles (one per shooter: cooldown 17 > flight 7). It flies for
+        // arrives - tick ticks; the target's predicted hit time drives Pose, and Land plays the flash and spark on arrival.
+        void Launch(Track st, float now)
+        {
+            var list = last?.missiles?.list; MatchMissile m = null;
+            if (list != null) for (var i = 0; i < list.Count; i++) if (list[i] != null && list[i].attacker == st.id && list[i].arrives > lastTick) m = list[i];
+            if (m == null || !tracks.TryGetValue(m.target, out var best) || (!Visible(st) && !Visible(best))) return;
+            float dx = best.x - st.x, dz = best.y - st.y, len = Mathf.Sqrt(dx * dx + dz * dz);
+            if (len < .001f) { dx = 0; dz = 1; len = 1; }
+            dx /= len; dz /= len;
+            var delay = (m.arrives - lastTick) * TickSeconds;
+            st.strikeAt = now; st.sdx = dx; st.sdz = dz;
+            best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
+            SpawnArrow(st, best, now, delay);
+            if (FxTick > 0) SpawnHit(best, now + delay); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
 
         // ---- per-frame ----
@@ -570,7 +617,7 @@ namespace AshAndIron.Game
             foreach (var t in tracks.Values) { ReleaseFire(t); t.entity = null; free.Push(t); }
             foreach (var i in flames) if (i != null) { i.active = false; i.sr.enabled = false; }
             foreach (var i in smokes) if (i != null) { i.active = false; i.sr.enabled = false; }
-            tracks.Clear(); buildingTracks.Clear();
+            tracks.Clear(); buildingTracks.Clear(); flights.Clear();
         }
 
         // New match or loaded save: forget the old state; the next Observe only baselines.
