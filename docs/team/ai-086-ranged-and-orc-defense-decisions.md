@@ -319,3 +319,56 @@ A struck Guard keeps its `Guard` order and never takes `Defend` itself. A hit on
 - Remaining work or blockers: the AI-090 follow-up (clear, two fixtures, one mutation) and its delta review. D-090-01 and D-090-02 go to the AI-021 re-run.
 - Recommended effort for next assignment: low (a bounded Simulation follow-up with the rules fixed).
 - Exact next action: the coordinator records D-090-02 and dispatches the Game Coder on the AI-090 follow-up (the `Walk` clear plus `defend_blocked_clears_fields` and `orc_defenders_lethal_hit_unseen`). It must land before the bundled AI-081/AI-085/AI-090 candidate is frozen for the 11-run AI-082 plan.
+
+## AI-091r rulings (AI-091 missiles: expected values and presentation)
+
+**Date** 2026-12-07 · **Input** AI-091 staging `.tmp/ai091-unity-20261207`, branch `ai091-staging`, commits `bb8bce1` and `af52e18`, report `docs/team/ai-091-missiles.md` in that worktree · **Basis** D-133-05 (one approval line for each changed expected value) and the AI-091 card above.
+
+### Expected values (D-133-05 approval lines)
+
+| Key | Verdict | Approval line |
+| --- | --- | --- |
+| `archer_blocked_by_hidden_target` | **Approved** | 94 HP on the launch step and 84 HP six steps later replaces 84 on the launch step. The six must equal `FlightTicks(d2)` at launch. The fixture asserts both the unchanged HP on the launch tick and the exact landing tick; neither assertion may be a range. |
+| `orc_defenders_archer_harass` | **Approved** | 550 and `Idle` after step 1, then 540 and `Defend` (#40, anchor 602) on tick 7. This replaces 540 and `Defend` after step 1. The defender call moves from launch to landing, which is Phaser parity: `hit` calls `callDefenders`, and only while the shooter is alive. The 530 HP, the 5 shots and the Idle-after-kill values must stay unchanged. D-090-02 (only viewers that see the attacker answer) is unaffected. |
+| `melee_swing_timing`, Archer sub-case | **Approved, with a tightened assertion** | The old "damage on the strike tick (D-086-01)" becomes: no HP change at launch, plus exactly one missile whose `attacker`, `target`, `team`, `kind` and `arrives = tick + FlightTicks(d2)` are each asserted exactly. "1 missile in state" alone would weaken the key, and that is not allowed. The landing itself stays covered by `missile_lands_after_flight`. |
+| `races_default_identity`, `troops` hash | **Approved, conditional** | The golden goes from `f268f28632ed7be8` to `135292aa83d66873`. The condition is a one-run diagnostic, recorded in the AI-091 report and not committed as code: mutant (a), damage at launch, run in soft mode. If its `troops` hash is `f268f28632ed7be8`, arrow flight alone explains the change, and the new golden stands. If it is not, the coder stops and returns the remaining difference to the Architect before landing. The existing `muta.log` stops at the first failure ("Archer strike ticks"), so it does not show the hash. The `passive`, `opening` and `hall` hashes must stay unchanged. |
+
+Expected values beyond these four and the pre-approved `archer_strikes_at_range` 154 → 160 are not approved. Any further change stops the landing again.
+
+### Presentation dependency (AI-091p)
+
+1. **One landing.** AI-091 and AI-091p land in **one** batch, with no branch HEAD in between, and the strict verifier (expecting 347 keys) is green at the tip of that batch.
+   - Without AI-091p, the normal game draws no arrow, no hit flash and no recoil for Archers. That is a visible player regression, because D-133-05 applies missiles in every ruleset, first-land included.
+   - The strict verifier also stops at its first failing key, so a red key at HEAD would hide every later key from every chain.
+   - AI-091p need not land first, because its `s.missiles` reads need the AI-091 schema. AI-091p is a separate commit inside the same batch.
+2. **AI-091p waits for AI-129c**, which holds `FirstMatchCombatFx.cs`. Presentation keeps one writer.
+   - AI-091p may be drafted now in the AI-091 staging worktree.
+   - It is rebased onto the branch after AI-129c lands, and only then does the combined batch land.
+   - The coordinator queues AI-091p **directly after AI-129c** on the presentation lock, ahead of any other presentation card.
+   - Simulation-chain cards that D-133-05 orders after AI-091 (AI-117b, AI-143) may start in staging on top of `ai091-staging`, but none lands before the AI-091 batch.
+3. **Relaxing `attack_anim_timed_to_strike`: rejected.** No red, skipped or weakened key goes on the branch, even temporarily. The AI-091p restore is the "as written" assertion set: arrow in flight, flash on arrival, recoil at launch.
+
+**Correction to D-133-05.** "No Runtime change is required" was wrong. The AI-089 arrow is timed with the Phaser formula, but `FirstMatchCombatFx.Scan` and `Resolve` find the victim from an HP drop on the strike tick. AI-091p is that required change. Melee keeps the HP-drop inference.
+
+**Deviation register: no new line.** The landing commit of the AI-091 batch marks D-086-01 **closed** and records that the D-093-02 reopen trigger ("AI-091 lands") has fired. That is a coordinator follow-up for the computer's ranged training under AI-135. Nothing changes in the register before the landing.
+
+### Checkpoint
+
+#### AI-091r / Game Architect
+- **Status:** Done.
+- **Completed:** four approval lines (two plain, one tightened, one conditional) and three sequencing rulings.
+- **Decisions and files changed:** this section only.
+- **Validation and results:**
+  - Read the AI-091 staging report and D-133-05.
+  - Checked the staging logs: `soft3.log` and `mutb-soft.log` show both `troops` hashes, and `muta.log` stops at "Archer strike ticks" before the identity key.
+  - No Unity run.
+- **Remaining work or blockers:**
+  - The mutant (a) `troops` diagnostic.
+  - AI-129c must release `FirstMatchCombatFx.cs`.
+  - AI-091p must be written.
+- **Recommended effort for next assignment:** AI-091 golden updates plus the diagnostic: Sonnet medium. AI-091p: Sonnet medium, or Opus if `Observe` ordering touches tick timing.
+- **Exact next action:**
+  - The coordinator sends these lines to the AI-091 Game Coder.
+  - The coder applies the three approved expected values and the tightened `melee_swing_timing` assertion in `ai091-staging`.
+  - The coder runs the mutant (a) soft diagnostic and sets the `troops` golden to `135292aa83d66873` only if the mutant reproduces `f268f28632ed7be8`.
+  - AI-091p is drafted in the same worktree and lands with AI-091 as one batch right after AI-129c.
