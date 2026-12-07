@@ -140,7 +140,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 ## 4. Next actions
 
 1. **New master plan (2026-12-07):** [unity-parity-prompt.md](unity-parity-prompt.md) now requires 1,000 live, active, simultaneously visible units on mid-range phones. A URP + VAT + GPU-instancing + Flow Field prototype must pass on a physical phone before full content production. The Pixel 3 100v100 target becomes a separate smaller-battle track.
-2. **AI-150 (Architect, in progress):** the scale architecture, updates to `docs/architecture.md`, `MAALEPLAN.md` and the SL cards, and cards AI-151 onward. Its first card is the scale-lab prototype in its own file area, outside the Runtime lock and the Simulation chain.
+2. **AI-150 (Architect, done ca5eb66; see [ai-150](ai-150-scale-architecture.md)):** AI-151 (scale lab in `unity/ScaleLab/`, URP Web, LAN port 4210) and AI-154 (battalion rules) are in progress. Then AI-152, AI-153, AI-155, AI-156, and the phone-browser gate AI-157. Original description: the scale architecture, updates to `docs/architecture.md`, `MAALEPLAN.md` and the SL cards, and cards AI-151 onward. Its first card is the scale-lab prototype in its own file area, outside the Runtime lock and the Simulation chain.
 3. **Resumed after the usage reset:**
    - AI-093 step 4 (Runtime lock, build on port 4200).
    - AI-129b (Presentation): **landed** as f863066..9832ff2. Re-review 2 was Revise, so AI-129c is in progress and will build on port 4201.

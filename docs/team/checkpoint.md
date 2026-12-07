@@ -21,6 +21,27 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-150 scale architecture landed (ca5eb66); AI-151 and AI-154 dispatched
+
+- **Separate lab project:** the scale lab is its own URP Unity project in `unity/ScaleLab/`, with its core in the embedded package `com.ashandiron.scale`.
+  - `FirstMatchRuntime` starts first-land in every scene, which rules out a lab scene inside the main project.
+  - Batch runs of the main project would also collide with it.
+- **Simulation core:** Web first, single-threaded, data-oriented and integer, with Jobs+Burst optional later.
+- **Rendering:** RenderMeshInstanced with VAT.
+- **Navigation:** flow fields cached by goal, movement class and terrain revision, plus a capped spatial hash.
+- **Phone-browser budgets:**
+  - MID: p95 ≤ 35 ms and p99 ≤ 50 ms.
+  - HIGH: p95 ≤ 18 ms.
+  - Touch p95 ≤ 100 ms.
+- **Scenario:** the `scale-ford` scenario runs phases W1-W5.
+- **Port change:** the architect proposed port 4200, but that is reserved for AI-093 s4, so the lab uses port 4210.
+- **URP in the main project:** deferred to AI-158. Its first-land code calls `Shader.Find("Standard")` in 4 places, and AI-024/AI-100 baselines depend on the current pipeline.
+- **Blender:** not installed, so the soldiers will be procedural.
+- **Cards:** AI-151..159 are added.
+- **Open questions for the user:**
+  - which phone and browser;
+  - whether iOS is in scope.
+
 ### 2026-12-07: AI-138a landed (1ddc0b4, fe49377)
 
 - **Change:** the Scout radius is now 7, as in Phaser. D-138-01 is resolved, and the balance-guard allow-list is empty.
