@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-129 re-review 2 is Revise (b16c695); AI-129c dispatched
+
+- **Passes:** weapon size, bars on top, and the Town Hall burn.
+- **Ring deviation:** both halves under the units is accepted. But in a crowd only the rear rank shows a ring, which is must-fix 1: a per-unit cue.
+- **Flash and spark** are about 3 px, too small. That is must-fix 2.
+- **Captures must be script-counted.** That is must-fix 3.
+- **Scale notes:** forwarded to AI-150.
+- **New card:** AI-146 for the clipped HUD text.
+
 ### 2026-12-07: AI-129b landed (f863066, f9aa996, 9832ff2, 307314e)
 
 - **Weapons:** the oversized melee swing came from AI-127. Weapons are now 14 px.
