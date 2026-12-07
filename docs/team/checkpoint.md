@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-129b landed (f863066, f9aa996, 9832ff2, 307314e)
+
+- **Weapons:** the oversized melee swing came from AI-127. Weapons are now 14 px.
+- **Selection ring:** both halves sit under the units, so no ring crosses a head.
+- **Bars and FX hold:** HP bars sit at order 40-42. `?fxhold=1&fxtick=N` holds the first strike.
+- **Fixtures:** 317 keys pass on the merged tree.
+- **Web build:** served on port 4199 from bf2d010, and check-web passes on mobile and desktop.
+- **Open:**
+  - The death-ghost angle was only computed, not captured.
+  - Some checks were made by eye.
+  - A frozen candidate needs a fresh BuildWeb from 9832ff2.
+- **Next:** Art Director re-review 2.
+
 ### 2026-12-07: new master plan (1,000 units); agents resumed
 
 - **New master plan:** the user's updated plan is committed as `docs/team/unity-parity-prompt.md` (8c28b34). It adds:

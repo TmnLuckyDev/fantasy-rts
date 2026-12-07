@@ -144,7 +144,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 3. **Resumed after the usage reset:**
    - AI-093 step 4 (Runtime lock, build on port 4200).
    - AI-127a (Simulation chain: reach floor, then building attacks).
-   - AI-129b (Presentation).
+   - AI-129b (Presentation): **landed** as f863066..9832ff2. The Art Director is re-reviewing it on port 4199.
 4. **After that, Simulation chain:** AI-138a, AI-105, AI-091, AI-117b, AI-143, AI-135.
 5. **After that, Runtime chain:** AI-102a/b, AI-104, AI-106, AI-142, AI-144.
 6. **Presentation:** AI-095b after AI-129b.
