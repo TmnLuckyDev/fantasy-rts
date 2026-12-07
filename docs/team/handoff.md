@@ -139,6 +139,8 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 ## 4. Next actions
 
+0. **Usage stop, 2026-12-07.** Resume four agents after 20:10: AI-093 s4, AI-091, AI-129c and AI-151. Where each stopped is in the newest checkpoint entry. Codex can take over any of them from its staging worktree under `.tmp/`; the same card IDs and rules apply.
+
 1. **New master plan (2026-12-07):** [unity-parity-prompt.md](unity-parity-prompt.md) now requires 1,000 live, active, simultaneously visible units on mid-range phones. A URP + VAT + GPU-instancing + Flow Field prototype must pass on a physical phone before full content production. The Pixel 3 100v100 target becomes a separate smaller-battle track.
 2. **AI-150 (Architect, done ca5eb66; see [ai-150](ai-150-scale-architecture.md)):** AI-151 (scale lab in `unity/ScaleLab/`, URP Web, LAN port 4210) and AI-154 (battalion rules) are in progress. Then AI-152, AI-153, AI-155, AI-156, and the phone-browser gate AI-157. Original description: the scale architecture, updates to `docs/architecture.md`, `MAALEPLAN.md` and the SL cards, and cards AI-151 onward. Its first card is the scale-lab prototype in its own file area, outside the Runtime lock and the Simulation chain.
 3. **Resumed after the usage reset:**

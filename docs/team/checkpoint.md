@@ -21,6 +21,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: usage limit hit (resets 20:10 Europe/Copenhagen); 4 agents stopped
+
+All four agents keep their work in their staging worktrees. Resume each one with SendMessage: rerun the killed Unity step, rebase onto the newest HEAD, keep every key.
+
+| Card | Staging worktree | Stopped at |
+|---|---|---|
+| AI-093 step 4 (Runtime lock) | `.tmp/ai093s4-unity-20261206` | Fixtures had run with exit 0 and 347 keys. It was about to compare the pinned lines with a parent run. |
+| AI-091 (Simulation) | `.tmp/ai091-unity-20261207` | About to write the missiles module. |
+| AI-129c (Presentation) | `.tmp/ai129c-unity-20261207` | Rewriting the capture and pixel-count scripts. |
+| AI-151 (scale lab) | `.tmp/ai151-scalelab-20261207` | About to write the instanced army renderer: chunk batching, culling, instance-data texture, self-test. S1 has not been reported landed yet. |
+
 ### 2026-12-07: AI-105 landed (42ea7d0, 0c3eaae)
 
 - **What it adds:** a `settings` block on the match. It holds:
