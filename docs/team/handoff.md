@@ -2,7 +2,7 @@
 
 This file is the single entry point for resuming the Unity rewrite, whether the next session is Claude or Codex. Read it before doing anything else. The coordinator updates it at every handoff. A date older than today means the state may have moved on, so check `git log` and [the checkpoint](checkpoint.md).
 
-**Updated:** 2026-12-06 (day 2), by Claude (coordinator). The agents resumed from the night-stop checkpoints below.
+**Updated:** 2026-12-07 (day 3), by Claude (coordinator). The user updated the master plan to a 1,000-unit scale target (VAT, GPU instancing, Flow Fields, battalions). AI-150 is writing the scale architecture.
 **Branch:** `ai-004-first-unity-match`. Push after every landed change.
 **Unity:** 6000.6.5f1, project in `unity/`.
 
@@ -139,8 +139,13 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 ## 4. Next actions
 
-1. Resume AI-092 with its exact next action above: validate `15dbced`, then cherry-pick it and push.
-2. Then dispatch AI-127 on Opus to integrate the Codex branch, using the clash list in the AI-087 report.
-3. In parallel: finish the AI-087 replay and AI-128 (mobile, Practice, Resume, heroes, AI attack timing).
-4. Re-rank the backlog from the AI-128 top-10 gaps. Its first L1 items should come before the deeper simulation cards. Fix the parity-matrix rows that AI-128 disagrees with.
-5. Build a fresh localhost for the user from HEAD. The last one was port 4195, built from 2433c4b.
+1. **New master plan (2026-12-07):** [unity-parity-prompt.md](unity-parity-prompt.md) now requires 1,000 live, active, simultaneously visible units on mid-range phones. A URP + VAT + GPU-instancing + Flow Field prototype must pass on a physical phone before full content production. The Pixel 3 100v100 target becomes a separate smaller-battle track.
+2. **AI-150 (Architect, in progress):** the scale architecture, updates to `docs/architecture.md`, `MAALEPLAN.md` and the SL cards, and cards AI-151 onward. Its first card is the scale-lab prototype in its own file area, outside the Runtime lock and the Simulation chain.
+3. **Resumed after the usage reset:**
+   - AI-093 step 4 (Runtime lock, build on port 4200).
+   - AI-127a (Simulation chain: reach floor, then building attacks).
+   - AI-129b (Presentation).
+4. **After that, Simulation chain:** AI-138a, AI-105, AI-091, AI-117b, AI-143, AI-135.
+5. **After that, Runtime chain:** AI-102a/b, AI-104, AI-106, AI-142, AI-144.
+6. **Presentation:** AI-095b after AI-129b.
+7. **No phone is connected:** `adb devices` is empty. Every phone gate stays "Afventer fysisk test" until the user attaches a device. Editor, desktop and Web results are diagnosis only.

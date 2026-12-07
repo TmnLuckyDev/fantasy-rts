@@ -21,6 +21,20 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: new master plan (1,000 units); agents resumed
+
+- **New master plan:** the user's updated plan is committed as `docs/team/unity-parity-prompt.md` (8c28b34). It adds:
+  - 1,000 live, visible units on mid-range phones;
+  - a URP + VAT + RenderMeshInstanced + Flow Field + spatial-hash prototype before content production;
+  - battalions as the default selection in big battles;
+  - a Blender VAT art pipeline;
+  - the mobile acceptance gate.
+- **Usage reset:** AI-093 step 4, AI-127a and AI-129b resumed after the reset.
+- **AI-150:** dispatched to the Architect, docs only.
+- **Constraints:**
+  - `unity/Packages/manifest.json` has no URP, Burst, Collections or Mathematics yet.
+  - No phone is attached (`adb devices` is empty), so phone results stay "Afventer fysisk test".
+
 ### 2026-12-06: AI-134 pacing probe (f6756fc); AI-133 reopened
 
 - **Income per worker is at parity:** within +5% at the same walk distance. It is not too fast.
