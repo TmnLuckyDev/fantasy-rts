@@ -92,3 +92,42 @@ Fixes for the Art Director's Revise verdict. Cherry-picked as `f863066`, `f9aa99
 Validation: `RunOpeningEconomy` exit 0 with 290 keys on the staged tree, and 317 keys on the merged tree (`9832ff2`, with AI-110 and later chain commits). BuildWeb `bytes=6569028`, `Web.wasm.gz` sha256 `fe6b996d47c5984d56b965bdf20042c10fdf62fe6ab0519a0617acb8d1e55c34`, `Web.data.gz` `bb252fa673742b3ba021ea0e87a5f2d80eb9a145171479a4d9c11acd96553fc0`, source `bf2d010`. Served on 4199 (replaced my old server), `check-web --mobile` and desktop PASS. Captures in `.tmp/ai129-unity-20261206/unity/Logs/ai129b/`.
 
 Open: live ghost-angle frame, pixel counts for ring perimeter, bar-centre colours and head-rect overlap, a live Pikeman/Archer/Range frame.
+
+## Art re-review 2
+
+Reviewer: Art Director, 2026-12-07. Candidate: live build on 4199 from `bf2d010` (presentation code equal to `9832ff2`), HEAD `ac3def2`. Evidence: coder captures in `.tmp/ai129-unity-20261206/unity/Logs/ai129b/` (`clip-selected-front`, `clip-fight`, `clip-tick1`, `clip-tick4`, `d20-412x915-x3-selected-1`, `tick1-t8`, `burn-420x740-05`). I viewed these frames; I did not re-drive the live URLs, and no image library was available in this shell, so nothing is pixel-counted. "Measured" below means read off pixel positions in the captures, not by script. Desktop and a normal-match live run were not repeated.
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Weapon size vs head and bars | Pass | Footman blade is now about head height (about 1 head tall, 14 art px), held beside the body. No blade crosses a face or bar in `clip-fight`, `clip-tick4`. Grunt axe head is about head-sized. Silhouette and role read in the 412x915 frame. |
+| HP bars on top | Pass | Order 40-42; every bar shows complete fill over neighbouring weapons and sprites. Bars sit on the feet of the rank above, not on a face. In `clip-fight` the bars of the second row cross the legs of the first row; acceptable. |
+| Ring under both halves (coder deviation) | **Accept the deviation, Revise the result** | Zero ring over any head: good, that fixes my blocker. But in `d20-412x915-x3-selected-1` all 16 are selected and only the rear-most unit of each column shows a full ring below its feet; the other 12-15 show a sliver of gold (2-4 px) at the left. A selected army reads as "one unit selected". See must-fix 1. |
+| Hit flash and team colour | Revise | `tick1-t8`: team colour intact on every unit (no whitening). But flash is an orange dot of about 3 px on the chest and the spark is similarly small; at 412 css px wide it is nearly invisible. `clip-tick4` shows only a faint translucent smear. Team colour share and spark pixel counts were not measured. |
+| Town Hall burn under 50% | Pass | `burn-420x740-05` at 1x: three orange flames on roof, flag and door, clear against blue roof; coder count 10 of 10 frames, 320-450 orange px. |
+| Range shadow | Unverified | Coder editor render only (32 vs 140 luminance, 108 below gate); no live Range frame exists. Not blocking. |
+| Pikeman/Archer heads | Unverified | Numbers from sprite rows (.76, .92); no live frame. Pikeman .76 is at the edge of the 15% tolerance versus Footman .85-.9 if measured the same way. Not blocking. |
+| Death ghost | Unverified | Arithmetic only. |
+| HUD (incidental) | Revise, out of AI-129 scope | Info panel text is clipped: "Tap ground: group mov" in the selected frame. Send to the HUD owner. |
+
+Pillar AI-040 feedback: 3.5 to **4.0/5**. Weapons and bars are fixed. Held back by selection legibility in ranks and flash scale.
+
+### Must-fix (Revise)
+
+1. **Selection cue in packed ranks.** Keep both ring halves under the sprites, but add a per-unit cue that survives overlap, for example a 2 art px gold underline pair at the left and right of the bar position, or a gold outline tint of the shadow/foot pad, shown only when selected. Check: in `?d20=1` SELECT ARMY at 412x915, at least 90% of selected units show at least 6 gold px outside every other unit's rect, and no gold lies on a head rect. Retest by pixel count on a fresh capture.
+2. **Flash and spark scale.** Raise the contact flash to at least 6 art px diameter (about 18 css px at 3x dsf; about 6 css px at 1x) with a white core, and spark at least 8 art px, for the first 2 frames of a strike only. Check: spark pixels (R>240, G>150, B<120) of at least 20 per strike in `fxtick=1` at 412x915, team colour at least 15% of target pixels still.
+3. **Pixel evidence.** Provide one script-counted capture set (ring pixels over head rects = 0, bar centre = fill colour for 20/20, ghost angle) so the numbers above stop being by-eye. Can ride on must-fix 1 retest.
+
+Polish blockers: 1 and 2. Optional: Range, Pikeman/Archer and ghost live frames, HUD text clip.
+
+### Scale notes for AI-150 (not blocking)
+
+- Per unit: one ring GameObject (two halves), one weapon swing sprite, one HP bar (three layers), flash, spark. At 1,000 units that is about 8,000 renderers. Ring, bar and swing must become instanced or GPU-driven quads in a single pass per sorting band (9, 10, 40-42), not per-unit GameObjects.
+- The ring split "under the unit" works at scale only if rank occlusion is mitigated by the must-fix 1 cue; at 1,000 units a ring per unit is unreadable, so selection should be LOD'd: rings at close zoom, a tint or pip at far zoom.
+- Bars at 1,000 units should show only damaged or selected units (the d20 frames already show full-health bars on everyone, which will not scale) and be hidden at far zoom.
+- FX caps (flash/spark) and the `fxhold` hooks are CombatFx-local, so they port as-is; keep caps in the instanced buffer.
+
+### Checkpoint 2026-12-07 (Art Director)
+
+- Status: re-review 2 done; verdict **Revise** (pillar 4.0/5).
+- Changed files: this section only.
+- Next action: game-coder implements must-fix 1 and 2 (selection cue, flash/spark scale), then Art Director re-captures `?d20=1` SELECT ARMY and `fxhold=1&fxtick=1` at 412x915 with a pixel-count script.
