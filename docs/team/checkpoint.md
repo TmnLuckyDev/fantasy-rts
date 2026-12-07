@@ -21,6 +21,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-091r rulings (5fc598b)
+
+- **Expected values:**
+  - Three of the four changed values are approved.
+  - The Archer sub-case in `melee_swing_timing` must be tightened: it must assert the exact missile fields.
+  - The `troops` hash change is approved only if mutant (a) reproduces the old hash.
+- **Landing:** AI-091 and AI-091p land as one batch, after AI-129c releases `FirstMatchCombatFx.cs`. No key may be relaxed.
+- **Staging:** AI-117b and AI-143 may be staged on top of `ai091-staging`, but neither lands before the batch.
+- **Correction:** the D-133-05 claim "no Runtime change" was wrong.
+
 ### 2026-12-07: AI-091 blocked in staging
 
 - **The simulation works.** Arrows fly for `max(2, ceil(dist/24))` ticks, home on their target, and are wasted if the target is already dead. A `missiles` save block is added. There are 347 keys, and the pinned lines are byte-identical.
