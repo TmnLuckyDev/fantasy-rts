@@ -21,6 +21,9 @@ namespace AshAndIron.ScaleLab
 
         public ScaleLabHud(ScaleLabApp app) { this.app = app; }
 
+        /// <summary>Fold to the one-line readout so the battlefield stays visible on a portrait phone; LAB + expands again.</summary>
+        public void Compact() => open = false;
+
         public void Tick(double now)
         {
             var mp = Input.mousePosition;
@@ -56,7 +59,14 @@ namespace AshAndIron.ScaleLab
               .Append("  heap ").Append((ScaleLabWeb.HeapBytes() >> 20)).Append(" MiB  gc/s ").Append(app.GcPerSecond).Append('\n');
             sb.Append(Screen.width).Append('x').Append(Screen.height).Append("  ").Append(app.LayerLabel).Append("  ").Append(ScaleLabApp.LabVersion);
             text = sb.ToString();
-            firstLine = FirstLine();
+            sb.Clear();
+            sb.Append("FPS ").Append(fps.ToString("0.0")).Append(" p95 ").Append(p95.ToString("0.0")).Append(" p99 ").Append(p99.ToString("0.0"))
+              .Append(" max ").Append(max.ToString("0.0")).Append("  ").Append(app.WindowName()).Append(' ').Append(app.Tick).Append('/').Append(app.RunTicks).Append('\n');
+            sb.Append("units ").Append(app.Alive).Append(" vis ").Append(app.Visible).Append(" eng ").Append(app.Engaged)
+              .Append("  inst ").Append(app.Instances).Append(" draws ").Append(app.Draws).Append(" B ").Append(app.BatchSize).Append('\n');
+            sb.Append("sim ").Append(m.LastSimWindowMs.ToString("0.00")).Append(" prep ").Append(app.LastPrepMs.ToString("0.00")).Append(" ms  L").Append(app.Size)
+              .Append("  ").Append(app.Status);
+            firstLine = sb.ToString();
         }
 
         int CurrentWindowStart()
@@ -90,11 +100,11 @@ namespace AshAndIron.ScaleLab
             const float bh = 34f, gap = 4f;
             if (!open)
             {
-                panelRect = new Rect(4, 4, 92, bh + 8);
+                panelRect = new Rect(4, 4, Mathf.Min(vw - 8f, 430f), 54);
                 GUI.Box(panelRect, GUIContent.none, panel);
-                if (Button(new Rect(8, 8, 84, bh), "LAB +")) open = true;
-                label.fontSize = 12;
-                GUI.Label(new Rect(100, 6, vw - 104, 40), firstLine, label);
+                if (Button(new Rect(8, 8, 64, bh), "LAB +")) open = true;
+                label.fontSize = 11;
+                GUI.Label(new Rect(76, 5, panelRect.width - 74, 50), firstLine, label);
                 return;
             }
             label.fontSize = 13;

@@ -10,9 +10,9 @@ using Debug = UnityEngine.Debug;
 namespace AshAndIron.ScaleLab
 {
     /// <summary>AI-151 scale lab entry point. Owns the 20 Hz tick clock, the camera, the run lifecycle and the HUD.</summary>
-    public sealed class ScaleLabApp : MonoBehaviour
+    public sealed partial class ScaleLabApp : MonoBehaviour
     {
-        public const string LabVersion = "ai151-s1";
+        public const string LabVersion = "ai151-s2";
         public const int TickHz = 20;
         public const double TickStep = 1.0 / TickHz;
         public static readonly int[] Sizes = { 64, 200, 500, 1000 };
@@ -81,6 +81,7 @@ namespace AshAndIron.ScaleLab
             ApplyRenderScale(RenderScale);
             hud = new ScaleLabHud(this);
             LayerLabel = ResolveLayer();
+            InitArmy();
             Debug.Log($"AI151_SCALELAB_BOOT version={LabVersion} sha={SourceSha} map={Map.Id} checksum={Map.Checksum:x8}");
         }
 
@@ -98,6 +99,7 @@ namespace AshAndIron.ScaleLab
         }
 
         bool autoStart;
+        double autoStartAt;
         void ReadUrl()
         {
             var url = Application.absoluteURL ?? "";
@@ -142,6 +144,7 @@ namespace AshAndIron.ScaleLab
             Tick = 0; accumulator = 0; Done = false; Running = true; Runs++; HashCount = 0;
             Metrics.BeginRun(Time.realtimeSinceStartupAsDouble);
             OnRunStarted();
+            hud.Compact();
             Status = $"Running L{Size} seed {Seed}";
             Debug.Log($"AI151_RUN_START size={Size} seed={Seed} ticks={RunTicks}");
         }
@@ -154,7 +157,6 @@ namespace AshAndIron.ScaleLab
             if (AutoSend) ScaleLabWeb.Send(ScaleLabExport.Build(this));
         }
 
-        void OnRunStarted() { }
 
         void Update()
         {
@@ -164,8 +166,9 @@ namespace AshAndIron.ScaleLab
             {
                 firstFrame = false;
                 LoadMs = ScaleLabWeb.NowMs();
-                if (autoStart) StartRun();
+                autoStartAt = now + 2.0; // W0 LOAD: let shader warm-up and the self-test finish before the measured run
             }
+            if (autoStart && !Running && !Done && autoStartAt > 0 && now >= autoStartAt) { autoStartAt = 0; StartRun(); }
             if (now >= nextStatusPoll)
             {
                 nextStatusPoll = now + 0.25;
@@ -203,25 +206,15 @@ namespace AshAndIron.ScaleLab
             hud.Tick(now);
         }
 
-        void StepSim() { }
-
-        void RenderFrame(float alpha)
-        {
-            Instances = 0; Draws = 1; // terrain
-        }
-
-        /// <summary>Milestone-specific export sections (fx counts, flow-field log). Must end with a comma when it writes anything.</summary>
-        public void AppendExtraExport(System.Text.StringBuilder sb) { }
-
         public string WindowName()
         {
             foreach (var w in Windows) if (Tick >= w.start && Tick < w.end) return w.name;
             return Tick >= RunTicks ? "END" : "-";
         }
 
-        // CAM-BATTLE (ai-150 2.16): perspective, 55 degree tilt, centred on cell (24, 36), 30 cells across at the centre row.
+        // CAM-BATTLE (ai-150 2.16): perspective, 55 degree tilt, centred on cell (24, 36); 30 cells across adjusted to 35 with a 30 degree vertical FOV.
         // On a landscape screen the distance also grows until rows 6..66 fit, so both deployment zones stay in view.
-        public const float CamPitch = 55f, CamFov = 40f, CamCellsAcross = 30f;
+        public const float CamPitch = 55f, CamFov = 30f, CamCellsAcross = 35f; // AI-151 framing: 35 cells (+16.7 %, within the allowed 20 %) so the near zone is not clipped
         Vector3 freeOffset;
         Vector3 lastDrag; bool dragging;
 
@@ -280,6 +273,7 @@ namespace AshAndIron.ScaleLab
 
         void OnDestroy()
         {
+            DisposeArmy();
             Map?.Dispose();
         }
     }
