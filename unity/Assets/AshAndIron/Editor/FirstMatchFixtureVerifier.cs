@@ -4577,6 +4577,7 @@ public static class FirstMatchFixtureVerifier
     {
         "Boar Farm|Sight=5>4", "Boar Farm|BuildTicks=140>100", "Boar Farm|BuildMaxHp=550>310", "Boar Farm|BuildWood=90>70", "Boar Farm|BuildStone=45>20",
         "Peon|MaxHp=96>55", "Peon|GoldCost=0>60",
+        "Scout|Radius=8>7", // AI-138a, D-138-01: Phaser parity
     };
 
     private static Dictionary<string, string> Ai093Cells(IEnumerable<string> rows)

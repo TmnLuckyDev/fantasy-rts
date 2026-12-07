@@ -9,7 +9,7 @@ namespace AshAndIron.Game.Rules
     // The Hall queue reuses the Hall's own `queued` and `cooldown`, so MatchState gains no field.
     public static class FirstMatchScout
     {
-        public const int GoldCost = 85, TrainTicks = 110, Hp = 48, Pace = 5, Sight = 9, SpreadCells = 6;
+        public const int GoldCost = 85, TrainTicks = 110, Hp = 48, Pace = 5, Sight = 9, SpreadCells = 6, Radius = 7; // AI-138a / D-138-01: Phaser units.ts scout radius 7 (the AI-009 default is 8)
         public const string Kind = FirstMatchRaces.Scout, ExploreOrder = "Explore"; // AI-093: one id in both races
 
         public static bool IsScout(MatchUnit u) => u != null && u.kind == Kind;

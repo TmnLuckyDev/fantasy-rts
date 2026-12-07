@@ -27,10 +27,6 @@ public static class FirstMatchBalanceGuard
 
     // Empty of unexplained entries: each line cites a register ID (docs/team/deviation-register.md).
     public static readonly Accepted[] AllowList = {
-        // Scout collision radius: Unity uses the AI-009 default 8, Phaser units.ts scout is 7. A Simulation value (AI-094 holds the chain);
-        // D-138-01 is PROPOSED in docs/team/ai-138-balance-guard.md and still has to be entered in deviation-register.md.
-        new Accepted(FirstMatchRaces.Human, "scout", "radius", 8, "D-138-01"),
-        new Accepted(FirstMatchRaces.Orc, "scout", "radius", 8, "D-138-01"),
     };
 
     static readonly (Role role, string phaser)[] Map = {

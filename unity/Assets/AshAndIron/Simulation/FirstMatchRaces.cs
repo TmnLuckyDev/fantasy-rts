@@ -128,7 +128,7 @@ namespace AshAndIron.Game.Rules
                 (BoarFarm, FarmRow()));
         }
 
-        static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, DefaultRadius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
+        static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
         static Stats HallRow() => Structure(Role.Headquarters, 1500, 5, 30, 6, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, 30);
         static Stats BarracksRow() => Structure(Role.Barracks, FirstMatchEconomy.BarracksMaxHitPoints, 3, 25, FirstMatchTroops.RangeSight, FirstMatchEconomy.BarracksWoodCost,
             FirstMatchEconomy.BarracksStoneCost, FirstMatchEconomy.BarracksBuildTicks, FirstMatchEconomy.BarracksInitialHitPoints, 20);
