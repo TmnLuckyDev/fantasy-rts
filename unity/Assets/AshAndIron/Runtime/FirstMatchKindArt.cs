@@ -120,8 +120,8 @@ namespace AshAndIron.Game
             p.Shade(6, 21, 8, 27, Steel); p.Rect(6, 28, 8, 29, Skin.M);
             p.Shade(19, 21, 25, 23, Steel); p.Rect(25, 21, 28, 24, Skin.M); p.Rect(25, 21, 28, 21, Skin.L);
             // head: steel helm, face slit, team plume
-            // AI-129: the helm is 11 px wide (was 9) so the head matches the Footman's head-to-body ratio
-            p.Rect(11, 8, 17, 8, Steel.M); p.Shade(9, 9, 19, 15, Steel); p.Rect(11, 13, 17, 14, Skin.D); p.Rect(11, 13, 17, 13, Skin.M);
+            // AI-129: the helm is 13 px wide (was 9; AI-129b: 13 of 17 shoulder px = .76, the Footman's head is about .85 of its body) so the head matches the Footman's head-to-body ratio
+            p.Rect(11, 8, 17, 8, Steel.M); p.Shade(8, 9, 20, 15, Steel); p.Rect(11, 13, 17, 14, Skin.D); p.Rect(11, 13, 17, 13, Skin.M);
             p.Rect(13, 5, 16, 8, t.M); p.Rect(13, 5, 13, 8, t.L); p.Rect(16, 7, 16, 8, t.D); p.Rect(14, 4, 15, 4, t.L);
             p.Finish();
             return p.ToSprite(FootPivot(44), "ai095-pike-" + RaceName(race) + "-" + frame);
@@ -147,8 +147,8 @@ namespace AshAndIron.Game
             // arms: draw arm out to the bow
             p.Rect(8, 14, 12, 16, Skin.M); p.Rect(8, 14, 12, 14, Skin.L); p.Rect(7, 14, 8, 17, Leather.M);
             // hood and face
-            // AI-129: the hood is 11 px wide (was 9)
-            p.Shade(12, 3, 22, 12, t); p.Rect(16, 2, 18, 2, t.L); p.Rect(14, 7, 20, 11, Skin.M); p.Rect(14, 7, 20, 7, Skin.L); p.Rect(14, 7, 14, 8, t.D);
+            // AI-129: the hood is 12 px wide (was 9; 12 of 13 cape px)
+            p.Shade(11, 3, 22, 12, t); p.Rect(16, 2, 18, 2, t.L); p.Rect(14, 7, 20, 11, Skin.M); p.Rect(14, 7, 20, 7, Skin.L); p.Rect(14, 7, 14, 8, t.D);
             p.Finish();
             return p.ToSprite(FootPivot(35), "ai095-archer-" + RaceName(race) + "-" + frame);
         }
