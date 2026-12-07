@@ -53,7 +53,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 317 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 327 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -143,9 +143,8 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 2. **AI-150 (Architect, in progress):** the scale architecture, updates to `docs/architecture.md`, `MAALEPLAN.md` and the SL cards, and cards AI-151 onward. Its first card is the scale-lab prototype in its own file area, outside the Runtime lock and the Simulation chain.
 3. **Resumed after the usage reset:**
    - AI-093 step 4 (Runtime lock, build on port 4200).
-   - AI-127a (Simulation chain: reach floor, then building attacks).
    - AI-129b (Presentation): **landed** as f863066..9832ff2. Re-review 2 was Revise, so AI-129c is in progress and will build on port 4201.
-4. **After that, Simulation chain:** AI-138a, AI-105, AI-091, AI-117b, AI-143, AI-135.
+4. **Simulation chain:** AI-127a landed (327 keys; `AI094_HARD` re-pinned to hq 1661 and end 2258). AI-138a is in progress. Then AI-105, AI-091, AI-117b, AI-143, AI-135.
 5. **After that, Runtime chain:** AI-102a/b, AI-104, AI-106, AI-142, AI-144.
 6. **Presentation:** AI-095b after AI-129b.
 7. **User decision (2026-12-07): no adb/APK phone testing.** The scale lab ships as a Web (WebGL2) build, served on the LAN. The user opens it in the phone browser and sends back the in-page measurement export. Label these results "browser on phone", not native. The design must work on WebGL: no compute shaders, and no dependence on Burst or threads.

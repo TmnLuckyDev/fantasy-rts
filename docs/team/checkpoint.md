@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-127a landed (2b50d5a, 0ca5c9f, 93f127c)
+
+- **Reach floor:** the D-094-01 reach floor fixes F-094-01, so a Grunt now hits a Peasant and a parked Scout no longer stalls home defense.
+- **Building attacks:** the player can attack any visible enemy building, foundations included. A destroyed producer drops its queue and releases its reserved population.
+- **Bug found and fixed:** a builder could revive a foundation at 0 HP in the same tick.
+- **Fixtures:** 327 keys. Only `AI094_HARD` is re-pinned, to hq 1661 and end 2258; it now equals the Human-computer line.
+- **Not catchable:** no fixture can catch a floor of 45, because the diagonal sits at 45.25.
+- **New cards:**
+  - AI-147: attack on workers.
+  - AI-148: building-attack presentation.
+  - AI-149: playtest S4.
+- **Dispatched:** AI-138a on the Simulation chain.
+
 ### 2026-12-07: AI-129 re-review 2 is Revise (b16c695); AI-129c dispatched
 
 - **Passes:** weapon size, bars on top, and the Town Hall burn.
