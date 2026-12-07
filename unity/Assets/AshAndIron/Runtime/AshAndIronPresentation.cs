@@ -127,6 +127,7 @@ namespace AshAndIron.Game
             {
                 ring.gameObject.SetActive(selected);
             }
+            var cue = view.transform.Find("selection cue"); if (cue != null) cue.gameObject.SetActive(selected);
         }
 
         // AI-089: Phaser draws HP bars; shown only on damaged, completed actors. Reads hp, never writes.
@@ -171,6 +172,7 @@ namespace AshAndIron.Game
         public const int RingSplitTexel = 30; // texels below this row (nearest the camera) are the front arc
         const int RingTexels = 64;
         public const int RingBackOrder = 9, RingFrontOrder = 9, BarOrder = 40;
+        public const float UnitRingWidth = 1.4f; // AI-129c: wider than the 1.17 u sprite so the side arcs show past the outer files; at most 1.42 u so it never reaches the neighbour file's head rect (pitch 1 u)
         public const float UnitRingDiameter = .92f; // foot width (16 art px) plus 4 art px each side; wider than the body so the back arc shows at the sides
 
         // AI-129b: two halves kept as separate sprites. Drawn above the units, the front arc crossed the head of the unit in the next rank
@@ -210,7 +212,7 @@ namespace AshAndIron.Game
             if (structure) { d = (sprite != null ? sprite.bounds.extents.x * scale * 2f : 3f) * .8f; squash = .5f; feet += .12f; }
             ring.transform.localPosition = new Vector3(0, .02f, (feet - .02f * up.y) / Mathf.Max(.1f, up.z));
             ring.transform.rotation = Quaternion.Euler(90, 0, 0);
-            ring.transform.localScale = new Vector3(d, d * squash, 1);
+            ring.transform.localScale = new Vector3(structure ? d : UnitRingWidth, d * squash, 1);
             foreach (var front in new[] { false, true })
             {
                 var half = new GameObject(front ? "front" : "back"); half.transform.SetParent(ring.transform, false);
@@ -218,6 +220,38 @@ namespace AshAndIron.Game
                 sr.sortingOrder = structure ? 4 : front ? RingFrontOrder : RingBackOrder; // units: back arc under, front arc over; structures: in front of the base
             }
             ring.SetActive(false);
+            if (!structure) MakeCue(root, sprite, scale);
+        }
+
+        // AI-129c: per-unit selection cue that survives rank overlap: two gold boot dashes (8x2 art px, 1 px dark edge) over the unit's own
+        // feet, drawn above the unit sprites (order 11) but inside its own figure, so ranks (which tile head to feet) never cover it and it
+        // never reaches the next rank's head. One shared sprite, one renderer, only on selected units; a far zoom can swap it for a pip.
+        static Sprite cueSprite;
+        public const float CueLiftArtPx = 8f; // the unit art has about 7 art px of shadow under the boots; 8 puts the dashes on the boots and legs, clear of the next rank cap
+        public const int CueOrder = 11, CueTexW = 28, CueTexH = 4, CueDashW = 8;
+        static Sprite CueArt()
+        {
+            if (cueSprite != null) return cueSprite;
+            var tex = new Texture2D(CueTexW, CueTexH, TextureFormat.RGBA32, false) { name = "ai129c-cue", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[CueTexW * CueTexH]; var dark = new Color32(18, 13, 10, 255); var gold = new Color32(255, 209, 51, 255);
+            for (var y = 0; y < CueTexH; y++) for (var x = 0; x < CueTexW; x++)
+            {
+                if (x >= CueDashW && x < CueTexW - CueDashW) continue;
+                px[y * CueTexW + x] = y == 0 || y == CueTexH - 1 ? dark : gold;
+            }
+            tex.SetPixels32(px); tex.Apply(false, false);
+            return cueSprite = Sprite.Create(tex, new Rect(0, 0, CueTexW, CueTexH), new Vector2(.5f, 0f), 32f);
+        }
+
+        void MakeCue(Transform root, Sprite sprite, float scale)
+        {
+            var cue = new GameObject("selection cue"); cue.transform.SetParent(root, false);
+            var up = camera.transform.up; var minY = (sprite != null ? sprite.bounds.min.y : -.54f) * scale;
+            cue.transform.rotation = camera.transform.rotation;
+            cue.transform.localScale = Vector3.one * scale;
+            cue.transform.localPosition = new Vector3(0, .8f, 0) + up * (minY + CueLiftArtPx * scale / 32f);
+            var sr = cue.AddComponent<SpriteRenderer>(); sr.sprite = CueArt(); sr.sortingOrder = CueOrder;
+            cue.SetActive(false);
         }
 
         public void RemoveEntity(int entityId) => motion.Remove(entityId);

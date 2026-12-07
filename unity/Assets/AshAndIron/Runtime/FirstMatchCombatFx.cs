@@ -77,7 +77,7 @@ namespace AshAndIron.Game
             public string kind;
             public bool building, gone, claimed;
             public MatchUnit entity;
-            public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff;
+            public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff, bigAt = -99;
             public Item[] flame = new Item[3], smoke = new Item[3]; // AI-129: pooled fire for a burning building
         }
 
@@ -101,7 +101,7 @@ namespace AshAndIron.Game
         MatchState last;
         int[] vis;
         GameObject root;
-        Sprite blob, arrow, pixel, sword, axe, flameArt;
+        Sprite blob, flashArt, arrow, pixel, sword, axe, flameArt;
         readonly Item[] flames = new Item[FlameSlots * 3], smokes = new Item[FlameSlots * 3]; // built up front so a fire starting mid-match allocates nothing
 
         public int ActiveFlames { get { var n = 0; foreach (var i in flames) if (i != null && i.active) n++; return n; } }
@@ -120,7 +120,7 @@ namespace AshAndIron.Game
         {
             cam = camera; this.spriteFor = spriteFor; this.lookup = lookup;
             root = new GameObject("combat fx pool");
-            blob = MakeBlob(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
+            blob = MakeBlob(); flashArt = MakeFlash(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
             for (var i = 0; i < flames.Length; i++)
             {
                 flames[i] = Create(); flames[i].sr.sprite = flameArt; flames[i].sr.sortingOrder = 12;
@@ -159,6 +159,13 @@ namespace AshAndIron.Game
         // AI-129b: the Codex swing sprites were 56 texels at 46 ppu = 1.2 u (about 3 character heights). 100 ppu gives .56 u = 14 art px.
         public const float WeaponPpu = 100f, WeaponMaxArtPx = 14.5f;
         public const float MaxFlashMix = .6f;
+        // AI-129c: contact flash with a white core and bigger spark squares for the first two strike frames (HitFlashSeconds = 2 ticks).
+        // 1 art px = 1.25/32 u. Unit flash sprite .4 u * .9 start scale * .7 core = .25 u = 6.5 art px core; spark .32 u = 8.2 art px.
+        public const float ArtPxU = 1.25f / 32f, FlashCoreFrac = .7f, UnitFlashSize = .4f, FlashStartScale = .9f, SparkBigU = .32f, SparkSmallU = .12f, SparkBigSeconds = .1f;
+        public static float FlashCoreArtPx(float size, float k) => size * (FlashStartScale + .2f * k) * FlashCoreFrac / ArtPxU;
+        public static float SparkSizeU(float age, bool lead) => lead && age < SparkBigSeconds ? SparkBigU : SparkSmallU; // only the lead spark is big, so a flash plus spark never hides the target's team colour
+        public static readonly Color SparkA = new Color(1f, .78f, .25f), SparkB = new Color(1f, .62f, .16f); // R>240, G>150, B<120 in 8 bit
+        public Sprite FlashSprite => flashArt;
         // Screen-up height of the hit flash above the unit's ground point: the sprite spans about -.38 to .98, so .1 is the lower third.
         public const float UnitHitUp = .1f;
         public static float HitFlash(float age) => age < 0 || age >= HitFlashSeconds ? 0 : 1 - age / HitFlashSeconds;
@@ -232,7 +239,7 @@ namespace AshAndIron.Game
             var t = free.Count > 0 ? free.Pop() : new Track();
             t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
-            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0;
+            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99;
             tracks[e.id] = t;
             if (building) { buildingTracks.Add(t); Damage(t, e); }
         }
@@ -387,11 +394,11 @@ namespace AshAndIron.Game
                     UpdateMeleeSwing(it, age, camRot);
                     break;
                 case Flash:
-                    tr.position = it.p0; tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (.6f + .8f * k);
-                    sr.color = new Color(1, 1, .92f, MaxFlashMix * (1 - k)); // at most 60% white
+                    tr.position = it.p0; tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (FlashStartScale + .2f * k);
+                    sr.color = new Color(1, 1, 1, 1 - .5f * k); // white core, orange glow baked into the sprite
                     break;
                 case Spark:
-                    tr.position = it.p0 + it.p1 * k + new Vector3(0, .3f * k - .7f * k * k, 0); tr.rotation = camRot;
+                    tr.position = it.p0 + it.p1 * (.9f + .6f * k) + new Vector3(0, .3f * k - .7f * k * k, 0); tr.rotation = camRot; tr.localScale = Vector3.one * SparkSizeU(age, it.flag == 0);
                     sr.color = new Color(it.color.r, it.color.g, it.color.b, 1 - k);
                     break;
                 case Puff:
@@ -496,17 +503,18 @@ namespace AshAndIron.Game
         {
             // AI-129: on an actor the flash and sparks stay in the chest and legs (lower two thirds of the sprite), clear of the cap or brow
             var c = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * UnitHitUp;
-            var f = Begin(items, ref cursor, Flash, t0, HitFlashSeconds, blob, 21);
-            f.p0 = c; f.a = v.building ? 1.0f : .55f;
+            var f = Begin(items, ref cursor, Flash, t0, HitFlashSeconds, flashArt, 21);
+            f.p0 = c; f.a = v.building ? 1.0f : UnitFlashSize; f.sr.sprite = flashArt;
             seed++;
+            var lead = v.bigAt != t0; v.bigAt = t0; // several attackers on one victim in the same tick share one big spark, so the team colour is never buried
             var reach = v.building ? .55f : .3f;
             for (var i = 0; i < (ReducedMotion ? 1 : 4); i++)
             {
                 var s = Begin(items, ref cursor, Spark, t0, .23f, pixel, 22);
                 var ang = (seed * 1.3f + i * 1.5708f);
                 s.p0 = c; s.p1 = new Vector3(Mathf.Cos(ang) * reach, 0, Mathf.Sin(ang) * reach);
-                s.color = i % 2 == 0 ? new Color(1f, .87f, .59f) : new Color(.92f, .55f, .26f);
-                s.tr.localScale = Vector3.one * .12f;
+                s.color = i % 2 == 0 ? SparkA : SparkB;
+                s.flag = lead ? i : i + 1; s.tr.localScale = Vector3.one * (lead && i == 0 ? SparkBigU : SparkSmallU);
             }
         }
 
@@ -576,6 +584,8 @@ namespace AshAndIron.Game
             DestroyGenerated(sword);
             DestroyGenerated(axe.texture);
             DestroyGenerated(axe);
+            DestroyGenerated(flashArt.texture);
+            DestroyGenerated(flashArt);
             DestroyGenerated(flameArt.texture);
             DestroyGenerated(flameArt);
             root = null;
@@ -599,6 +609,24 @@ namespace AshAndIron.Game
                 px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
             }
             tex.SetPixels32(px); tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
+        // White core (radius 70%) on an orange glow fading to the edge; 32 texels, bilinear.
+        static Sprite MakeFlash()
+        {
+            const int n = 32;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "ai129c-flash", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+            {
+                var r = Mathf.Sqrt((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)) / 15.5f;
+                if (r >= 1f) continue;
+                if (r <= FlashCoreFrac - .06f) px[y * n + x] = new Color32(255, 255, 255, 255);
+                else if (r <= FlashCoreFrac) px[y * n + x] = new Color32(255, 235, 200, 255);
+                else { var a = Mathf.Clamp01((1f - r) / (1f - FlashCoreFrac)); px[y * n + x] = new Color32(255, 150, 60, (byte)(a * 200)); }
+            }
+            tex.SetPixels32(px); tex.Apply(false, false);
             return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
         }
 

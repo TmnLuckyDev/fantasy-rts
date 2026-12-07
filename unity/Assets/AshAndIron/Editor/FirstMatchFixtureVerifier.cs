@@ -6165,8 +6165,17 @@ public static class FirstMatchFixtureVerifier
                 var ring = view.transform.Find("selection ring"); True(ring.gameObject.activeSelf, "a selected " + u.kind + " shows its ring");
                 Equal(AshAndIron.Game.AshAndIronPresentation.RingFrontOrder, ring.Find("front").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " front arc order"); Equal(AshAndIron.Game.AshAndIronPresentation.RingBackOrder, ring.Find("back").GetComponent<SpriteRenderer>().sortingOrder, u.kind + " back arc draws under units");
                 True(AshAndIron.Game.AshAndIronPresentation.RingBackOrder < 10 && AshAndIron.Game.AshAndIronPresentation.RingFrontOrder < 10, "both ring halves sit under the unit sprites (never over a head)");
+                var cueT = view.transform.Find("selection cue"); True(cueT != null && cueT.gameObject.activeSelf, u.kind + " selected shows the boot-dash cue");
+                var cueR = cueT.GetComponent<SpriteRenderer>(); True(cueR.sortingOrder == AshAndIron.Game.AshAndIronPresentation.CueOrder && cueR.sortingOrder > 10 && cueR.sortingOrder < AshAndIron.Game.AshAndIronPresentation.BarOrder, u.kind + " cue is above the unit sprites, under the bar");
+                var cueBottom = Vector3.Dot(cueT.position - (view.transform.position + new Vector3(0, .8f, 0)), up);
+                True(cueBottom >= sprite.bounds.min.y * 1.25f && cueBottom <= sprite.bounds.min.y * 1.25f + 9f * px, u.kind + " cue sits on the unit's own feet (inside its figure, never on the next rank's head)");
+                True(Math.Abs(cueR.sprite.rect.width / 28f - 1f) < .01f && cueR.sprite.rect.height >= 4, "cue sprite is 28x4 art px with two 8 px dashes");
+                int cueGold = 0; foreach (var cp in cueR.sprite.texture.GetPixels32()) if (cp.r > 250 && cp.g > 205 && cp.g < 213 && cp.b < 60) cueGold++;
+                True(cueGold >= 2 * 8 * 2, u.kind + " cue has " + cueGold + " gold texels (at least 32)");
+                view.transform.Find("selection cue").gameObject.SetActive(false); art.UpdateEntity(view, u, false, true, new Vector2(u.x, u.y), 0, false); True(!view.transform.Find("selection cue").gameObject.activeSelf, u.kind + " cue hides when deselected"); art.UpdateEntity(view, u, true, true, new Vector2(u.x, u.y), 0, false);
                 True(bar.GetChild(0).GetComponent<SpriteRenderer>().sortingOrder >= AshAndIron.Game.AshAndIronPresentation.BarOrder && AshAndIron.Game.AshAndIronPresentation.BarOrder > 23, u.kind + " bar is above every unit sprite and effect");
-                True(Math.Abs(ring.localScale.x - AshAndIron.Game.AshAndIronPresentation.UnitRingDiameter) < .001f, u.kind + " ring is foot width plus 3 px");
+                True(Math.Abs(ring.localScale.x - AshAndIron.Game.AshAndIronPresentation.UnitRingWidth) < .001f && Math.Abs(ring.localScale.y - AshAndIron.Game.AshAndIronPresentation.UnitRingDiameter) < .001f, u.kind + " ring is an oval");
+                True(ring.localScale.x * .5f >= .65f && ring.localScale.x * .5f <= .71f, u.kind + " ring half width is past the figure (.58 u) yet short of the next file's head rect (1 u pitch minus .29 u)");
                 UnityEngine.Object.DestroyImmediate(view);
             }
         }
@@ -6223,6 +6232,12 @@ public static class FirstMatchFixtureVerifier
             True(fx.Pose(41, AshAndIron.Game.FirstMatchCombatFx.Clock(6.4f)).flash > 0f, "the flash still shows 0.9 s later in hold");
             Equal(0f, fx.Pose(41, AshAndIron.Game.FirstMatchCombatFx.Clock(6.6f)).flash, "the flash ends 1.1 s later in hold (0.1 s of FX time)");
             AshAndIron.Game.FirstMatchCombatFx.TimeScale = 1f;
+            // AI-129c: flash core >= 6 art px over both strike frames, spark >= 8 art px in them, spark colour inside the capture gate
+            True(AshAndIron.Game.FirstMatchCombatFx.FlashCoreArtPx(AshAndIron.Game.FirstMatchCombatFx.UnitFlashSize, 0f) >= 6f && AshAndIron.Game.FirstMatchCombatFx.FlashCoreArtPx(AshAndIron.Game.FirstMatchCombatFx.UnitFlashSize, 1f) >= 6f, "flash core is at least 6 art px");
+            True(AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.0f, true) / AshAndIron.Game.FirstMatchCombatFx.ArtPxU >= 8f && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.049f, true) / AshAndIron.Game.FirstMatchCombatFx.ArtPxU >= 8f && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.2f, true) < AshAndIron.Game.FirstMatchCombatFx.SparkBigU && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(0f, false) < AshAndIron.Game.FirstMatchCombatFx.SparkBigU, "sparks are at least 8 art px for the first strike frames only");
+            foreach (var sc in new[] { AshAndIron.Game.FirstMatchCombatFx.SparkA, AshAndIron.Game.FirstMatchCombatFx.SparkB }) True(sc.r * 255 > 240 && sc.g * 255 > 150 && sc.b * 255 < 120, "spark colour passes R>240 G>150 B<120");
+            int core = 0; foreach (var p in fx.FlashSprite.texture.GetPixels32()) if (p.r > 250 && p.g > 250 && p.b > 250 && p.a > 250) core++;
+            True(core >= 100, "flash sprite has a white core (" + core + " px)");
             True(AshAndIron.Game.FirstMatchCombatFx.HitFlashSeconds <= .1f, "the hit flash lasts at most 0.1 s");
             var full = new AshAndIron.Game.CombatPose { sx = 1, sy = 1, flash = 1f };
             var team = new Color(.18f, .36f, .73f); var tinted = AshAndIron.Game.FirstMatchCombatFx.Tint(team, full);
