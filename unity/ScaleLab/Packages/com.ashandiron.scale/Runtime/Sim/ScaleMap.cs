@@ -60,6 +60,14 @@ namespace AshAndIron.Scale.Sim
             LastChange = r;
         }
 
+        /// <summary>Remove every wall and restart the revision counter (a new match starts from the plain terrain).</summary>
+        public void ResetBlockers()
+        {
+            for (var i = 0; i < Width * Height; i++) { Blocker[i] = 0; Blocked[i] = (byte)(TerrainBlocks(Tiles[i]) ? 1 : 0); }
+            Revision = 0;
+            LastChange = default;
+        }
+
         public static ScaleMap Parse(string text)
         {
             var lines = text.Replace("\r", "").Split('\n');

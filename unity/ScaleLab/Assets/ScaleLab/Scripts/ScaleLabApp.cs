@@ -12,7 +12,7 @@ namespace AshAndIron.ScaleLab
     /// <summary>AI-151 scale lab entry point. Owns the 20 Hz tick clock, the camera, the run lifecycle and the HUD.</summary>
     public sealed partial class ScaleLabApp : MonoBehaviour
     {
-        public const string LabVersion = "ai151-s2";
+        public const string LabVersion = "ai151-s3";
         public const int TickHz = 20;
         public const double TickStep = 1.0 / TickHz;
         public static readonly int[] Sizes = { 64, 200, 500, 1000 };

@@ -12,7 +12,7 @@ const { values, positionals } = parseArgs({
   options: {
     sizes: { type: 'string', default: '64,200,500,1000' }, ticks: { type: 'string', default: '3600' }, repeats: { type: 'string', default: '1' },
     viewport: { type: 'string', default: '412x915' }, dpr: { type: 'string', default: '2' }, gpu: { type: 'boolean' }, shots: { type: 'string' },
-    extra: { type: 'string', default: '' }, seed: { type: 'string', default: '150' },
+    extra: { type: 'string', default: '' }, seed: { type: 'string', default: '150' }, at: { type: 'string' },
   },
 });
 const base = positionals[0] ?? 'http://127.0.0.1:4210/';
@@ -34,8 +34,10 @@ for (let rep = 0; rep < Number(values.repeats); rep++) {
     const posted = page.waitForResponse(r => r.url().includes('/scalelab/report') && r.request().method() === 'POST', { timeout: (ticks / 20) * 1000 * 4 + 120000 });
     await page.goto(url, { timeout: 60000 });
     if (values.shots) {
-      for (const at of [Math.min(25, ticks / 40), ticks / 20 * 0.6]) {
-        await page.waitForTimeout(Math.max(1000, at * 1000 - (Date.now() - started) + 8000));
+      // --at: seconds after load (load + 2 s warm-up is about 8 s on desktop); default two shots.
+      const ats = values.at ? values.at.split(',').map(Number) : [Math.min(25, ticks / 40) + 8, ticks / 20 * 0.6 + 8];
+      for (const at of ats) {
+        await page.waitForTimeout(Math.max(500, at * 1000 - (Date.now() - started)));
         await page.screenshot({ path: `${values.shots}/L${size}-r${rep}-t${Math.round(at)}s.png` });
       }
     }
