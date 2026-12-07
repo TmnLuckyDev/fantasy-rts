@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-154 battalion rules landed (4c2acf5)
+
+- **Rulings:** D-151-01..03 are all Modify:
+  - the scan phase uses the stable ID mod 4;
+  - effects use tiers T0/T1/T2;
+  - battalion orders are the default only in large-battle mode (100 per side or the ruleset flag), never in first-land.
+- **Battalions:** size 25, cap 50.
+- **Tap behaviour:** a tap on terrain is an order, and a double tap selects a single soldier.
+- **Scenarios:** 38, covering scan, FX, battalion and choke behaviour, for AI-151, AI-155 and the playtester.
+- **AI-150a:** the Architect is confirming the scan phase and the threshold, and adding the D-151/D-154 deviation rows.
+- **AI-155:** waits for AI-151.
+
 ### 2026-12-07: AI-150 scale architecture landed (ca5eb66); AI-151 and AI-154 dispatched
 
 - **Separate lab project:** the scale lab is its own URP Unity project in `unity/ScaleLab/`, with its core in the embedded package `com.ashandiron.scale`.
