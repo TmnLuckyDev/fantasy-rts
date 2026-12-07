@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-091 blocked in staging
+
+- **The simulation works.** Arrows fly for `max(2, ceil(dist/24))` ticks, home on their target, and are wasted if the target is already dead. A `missiles` save block is added. There are 347 keys, and the pinned lines are byte-identical.
+- **Blocker 1:** CombatFx works out hits from an HP drop on the shot tick. With missiles, Archer arrows and hit flashes disappear, and `attack_anim_timed_to_strike` fails. The fix is card AI-091p.
+- **Blocker 2:** four expected values changed beyond the approved 154→160:
+  - `archer_blocked_by_hidden_target`
+  - `orc_defenders_archer_harass`
+  - `melee_swing_timing` (Archer sub-case)
+  - the `troops` identity hash
+
+  The Architect is ruling on them in AI-091r.
+
 ### 2026-12-07: usage limit hit (resets 20:10 Europe/Copenhagen); 4 agents stopped
 
 All four agents keep their work in their staging worktrees. Resume each one with SendMessage: rerun the killed Unity step, rebase onto the newest HEAD, keep every key.
