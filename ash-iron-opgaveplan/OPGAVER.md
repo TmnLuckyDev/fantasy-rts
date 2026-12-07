@@ -64,6 +64,8 @@
 
 ## Store slag og stabil billedtid
 
+SL-kortene er **spor A**, altså mindre kampe op til 100 mod 100 på Pixel 3. 1.000-enhedsmålet (spor B) bevises i skalaprototypen nedenfor, før SL-05 udvides til store slag.
+
 | Kort | Pri. | Ejer | Opgave | Forudsætter |
 |---|---|---|---|---|
 | [SL-01](kort/SL-01.md) | P0 | Udvikler | Lav en reproducerbar belastningstest med kæmpende hære | GR-04, KA-02 |
@@ -73,6 +75,24 @@
 | [SL-05](kort/SL-05.md) | P1 | Udvikler | Gør det store slag til en rigtig spiloplevelse | TA-02, HE-07, SL-01 |
 | [SL-06](kort/SL-06.md) | P1 | Playtester | Mål store slag på Pixel 3, koldt og varmt | SL-05, SL-02, AR-04, HE-06 |
 | [SL-07](kort/SL-07.md) | P1 | Reviewer | Kontrollér en tæt kamp efter afbrydelse og genoptagelse | SL-05, KA-04, HE-05 |
+
+## Skalaprototype: 1.000 enheder (spor B, AI-150)
+
+Arkitekturen og budgettet står i [AI-150](../docs/team/ai-150-scale-architecture.md). Laboratoriet er et separat Unity-projekt i `unity/ScaleLab/` og testes som Web-build i telefonens browser. Spor A (SL-01 til SL-07 ovenfor, 100 mod 100 på Pixel 3) fortsætter uændret som det mindre kampspor.
+
+| ID | Pri. | Ejer | Opgave | Forudsætter |
+|---|---|---|---|---|
+| AI-151 | P0 | Udvikler | Skalalaboratorium v1: VAT, Flow Fields, spatial hash, bataljonsordrer og måle-HUD med eksport i én Web-build | Klar nu |
+| AI-152 | P0 | Udvikler + Art Director | To originale standardsoldater på 300–600 trekanter med VAT-klip | AI-151 (VAT-format) |
+| AI-153 | P0 | Playtester | Trappen 64/200/500/1000 i desktopbrowser, telefonvejledning og analyse | AI-151 |
+| AI-154 | P1 | RTS-ekspert | Regler for bataljoner, herunder afvigelser | AI-150 |
+| AI-155 | P1 | Udvikler | Bataljonsvalg og -ordrer med touch i laboratoriet | AI-151, AI-154 |
+| AI-156 | P1 | Udvikler | Én helt pr. side og en områdeevne gennem spatial grid | AI-151, AI-155 |
+| AI-157 | P0 | Reviewer + Playtester | Samlet mobilprøve før indholdsproduktion | AI-152, AI-153, AI-155, AI-156 |
+| AI-158 | P1 | Udvikler | URP i hovedprojektet med uændret first-land | AI-157, Runtime-lås |
+| AI-159 | P1 | Udvikler | Skirmish på skalakernen | AI-158, AI-143, AI-117b, AI-139 |
+
+Native Android/iOS med Jobs+Burst er et navngivet, valgfrit kort uden nummer, indtil enhedstest er mulig igen.
 
 ## Spiltest, produkt og udgivelseskandidat
 

@@ -2,7 +2,7 @@
 
 [Opgaveindeks](OPGAVER.md) · [Måleplan](MAALEPLAN.md) · [Første opgave](kort/GR-01.md)
 
-**Målet** er en original Unity-RTS til mobil, hvor spilleren kan bygge en økonomi, spejde, vælge en helt og føre to grupper gennem et tæt slag uden at miste overblikket. Første bevis er én god offlinekamp. Det senere skalamål er **100 mod 100 aktive kampenheder** med rigtig navigation, kamp, synlighed og input.
+**Målet** er en original Unity-RTS til mobil, hvor spilleren kan bygge en økonomi, spejde, vælge en helt og føre to grupper gennem et tæt slag uden at miste overblikket. Første bevis er én god offlinekamp. Skalamålet er **1.000 levende, aktive og samtidigt synlige enheder i alt** på moderne mellemklassetelefoner. Det bevises først i et separat skalalaboratorium med URP, VAT, GPU-instancing og Flow Fields ([AI-150](../docs/team/ai-150-scale-architecture.md)). Det tidligere mål på **100 mod 100** er nu et særskilt spor for mindre kampe på Pixel 3.
 
 ## Hvilken version gælder?
 
@@ -19,7 +19,7 @@ Planens kortnumre er lokale henvisninger. Koordinatoren knytter et kort til det 
 | 1. Én god kamp | Fra startmenu til ødelagt HQ med touch, og videre efter gem/genåbn | KA-05 og den faktiske testkamp. Ved en manglende del repareres den korteste vej til næste spillerhandling. |
 | 2. Kontrol og visuelt udtryk | Markere og flytte en gruppe, aflæse et træf og trække hele gruppen hjem gennem en passage | ST-03, ST-04 og et spilbart udsnit fra AR-02. Kamera, grafik og input vurderes ved samme mobilzoom. |
 | 3. To meningsfulde helte | Vælge mellem to roller, bruge evnen på det rigtige tidspunkt og reagere på fjendens helt | HE-06, HE-08 og AR-05. Helte bærer deres evner, udvikling og betydning med sig gennem en gemning. |
-| 4. Stort slag | Opbygge to store, lovlige hære, flankere med én gruppe og bruge helten under pres | SL-05 beviser normal gameplaykapacitet. SL-06 måler afviklingen på telefon. Begynd SL-01 længe før denne milepæl. |
+| 4. Stort slag | Opbygge to store, lovlige hære, føre bataljoner, flankere med én af dem og bruge helten under pres | Skalaprototypen (AI-151 til AI-157) godkender 1.000 enheder i telefonens browser før indholdsproduktion. SL-05 beviser normal gameplaykapacitet. SL-06 måler spor A på Pixel 3. |
 | 5. Ekstern spiltest | En ny spiller kan installere samme build og forstå første kamp | UD-05 samler beslutningen om testkandidaten. UD-02 undersøger efterfølgende oplevelse og spilletid. |
 
 **Start i aften.** Giv arkitekten GR-01. Hvis det lokale spil kun starter op, arbejdes der videre under AI-004 med første manglende trin i KA-01 til KA-05. Hvis én fuld kamp allerede kan spilles, så lad Playtester gemme en reproducerbar kamp med GR-02 og Art Director vælge det vigtigste visuelle problem i AR-01. Hvis spilleren allerede kan bruge en helt og styre en hær, tæller eksisterende beviser med. Gå direkte til første ubesvarede spørgsmål i HE-08, AR-05 eller SL-02. Lad udvikleren tage én afgrænset implementering ad gangen.

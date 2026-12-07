@@ -2,7 +2,23 @@
 
 Dette er arkitektens **foreslåede arbejdsmål** for den udvidede kamp. Registrér de gældende lokale mål i GR-04 før første måling. Pixel 3 på Android 12 er den fysiske baseline i AI-011. Det faste tick i AI-009 er 20 Hz. Den første lille referencekamps befolkningsloft hører til dens eget regelsæt. Store slag har både en belastningsscene og et særskilt spilbart skirmish.
 
-## Hvad betyder et stort slag?
+## To skalaspor (AI-150, 2026-12-07)
+
+| Spor | Mål | Platform og bevis | Budget |
+|---|---|---|---|
+| **A · Mindre kamp på Pixel 3** | S1–S3 nedenfor, op til 100 mod 100, i den almindelige Unity-kamp og skirmish på den indbyggede renderpipeline | Fysisk Pixel 3, Android 12, native APK (AI-011, AI-031, AI-063). Afventer telefonen | [AI-024](../docs/team/ai-024-measurement-budget.md), uændret |
+| **B · 1.000 enheder** | 1.000 levende, aktive og samtidigt synlige enheder i alt via trappen L64, L200, L500 og L1000 | Først skalalaboratoriet (`unity/ScaleLab/`, URP, VAT, Flow Fields) som Unity Web-build i telefonens browser på LAN. Resultater mærkes **browser på telefon, ikke native**. Native Android/iOS er valgfrit og senere | [AI-150 afsnit 2.15](../docs/team/ai-150-scale-architecture.md#215-target-phones-and-budgets-recorded-before-measurement) |
+
+Tabellerne nedenfor gælder spor A. Spor B har egne vinduer, egne tætheder og eget budget i AI-150. Kort fortalt er målene:
+
+- **Mellemklasse (MID, første godkendelsesplatform):** p95 højst 35 ms, p99 højst 50 ms og længste frame højst 100 ms.
+- **Høj profil (HIGH):** p95 højst 18 ms.
+- **Fælles krav:** 20 ticks/s inden for 1 %, berøring til kvittering højst 100 ms ved p95, wasm-hukommelse højst 512 MiB og ingen genindlæsning af fanen i 20 minutter.
+- **Gentagelser:** tre kolde gentagelser og en varm kørsel ved den hævdede størrelse, som alle skal bestå. Et skift i tilstandshashen mellem desktopbrowser og telefon gør kørslen ugyldig.
+
+Status for telefonen er **Afventer fysisk test**, indtil brugeren har sendt eksporten fra sin egen telefon. Fuld indholdsproduktion begynder først efter AI-157.
+
+## Hvad betyder et stort slag? (spor A)
 
 | Trin | Aktive kampenheder på hver side | Foreslået tæt udsnit ved gameplayzoom |
 |---|---:|---|
@@ -14,7 +30,7 @@ En aktiv kampenhed er en levende, kommanderbar soldat eller helt, der er med i s
 
 Mål en passage, en fælles angrebsordre, en helteevne, en kamerapanorering og en tilbagetrækning. Brug en reproducerbar tæt sekvens med de angivne belastningstal i samlet mindst 30 sekunder per gentagelse, eventuelt fordelt på flere kampe fra samme start. Opsætning og genstart markeres særskilt. Behold de rå optællinger, så en tidligt udslettet hær ikke giver et kunstigt godt resultat. Mål fem minutters kold tæt kamp efter AI-005 og mindst 20 minutters gentaget kamp for varme og hukommelse. Kør tre sammenlignelige gentagelser ved den højeste størrelse, som skal godkendes. De mindre størrelser bruges til at finde grænsen.
 
-## Hvad betyder smooth?
+## Hvad betyder smooth? (spor A; spor B i AI-150)
 
 | Egenskab | Foreslået mål | Kontrol |
 |---|---|---|
@@ -26,4 +42,4 @@ Mål en passage, en fælles angrebsordre, en helteevne, en kamerapanorering og e
 
 Gem APK-hash, telefon/OS, buildkonfiguration, bane, seed, zoom, opløsning, grafikniveau, antal aktive/synlige/kæmpende og rå målinger. Hold højopløselig video og detaljeret profiler slået fra under tidsaccept. Brug en separat kørsel med samme indhold til fejlsøgning eller video. Menuskift, start og indlæsning får egne markører. Første kast af en evne i kamp tæller med, også når det udløser en dyr engangsoperation.
 
-**To særskilte resultater**. SL-05 viser, hvor mange enheder spilleren og AI'en kan producere og føre efter normale regler. SL-06 viser, hvor mange enheder en bestemt telefon faktisk afvikler med de aftalte mål. En ekstern påstand om kampstørrelse skal kunne støttes af begge resultater for samme build og regelsæt.
+**To særskilte resultater** (gælder begge spor). SL-05 viser, hvor mange enheder spilleren og AI'en kan producere og føre efter normale regler. SL-06 viser, hvor mange enheder en bestemt telefon faktisk afvikler med de aftalte mål. En ekstern påstand om kampstørrelse skal kunne støttes af begge resultater for samme build og regelsæt.

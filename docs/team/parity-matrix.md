@@ -355,6 +355,37 @@ Leverance 3 to 5 cards named in the matrix (AI-114 other races, AI-115 remaining
 - **Starting bank.** The matrix treats the AI-009 start 45/55/20 as a deliberate deviation. Phaser starts 300/180/120.
 - **Escalation.** The save-slot policy in AI-102 is a product and rules decision that several cards depend on (AI-092, AI-107, AI-119). Recommend escalation to Opus (Architect) before AI-102 starts.
 
+## 9. Matrix, scale and battalions (prompt sections 3, 7-10; from AI-150)
+
+Added by the Architect in [AI-150](ai-150-scale-architecture.md) on 2026-12-07 at `8c28b34`. These rows are not counted in the section 1 summary. "Track A" is the Pixel 3 smaller-battle track (rows 6.07–6.10, unchanged). "Track B" is the 1,000-unit target, proven first in the scale lab (`unity/ScaleLab/`) as a Web build in the phone browser. A phone-browser result is labelled "browser-on-phone, not native". Every Track B phone row stays **Afventer test** (Afventer fysisk test) until the user's export exists.
+
+| ID | Spillerhandling | Referencefil / test | Unity-indgang | Status | Bevis | Næste opgave |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.01 | See and play a battle with 1,000 active, simultaneously visible units on a mid-range phone | prompt §10 mobile gate; AI-150 §2.15 | none (lab planned) | Mangler | No lab exists | AI-151, AI-153, AI-157 |
+| 9.02 | Same as 9.01 on a high-profile phone at 60 FPS (p95 ≤ 18 ms) | prompt §10 | none | Mangler | — | AI-153, AI-157 |
+| 9.03 | Standard soldiers are readable at battle zoom with 300–600-tri LOD0, LOD1 and impostor | prompt §8.1–8.3 | none | Mangler | Blender is not installed; procedural generation is planned | AI-152 |
+| 9.04 | Soldiers animate (idle, run, attack, death) with the hit frame on the sim strike tick | prompt §8.2 | none | Mangler | — | AI-151 (format), AI-152 (clips) |
+| 9.05 | The army is drawn without per-unit GameObjects (RenderMeshInstanced, chunk batches, bounds) | prompt §7 GPU army | `AshAndIronPresentation` uses about 8 renderers per unit (AI-129 scale notes) | Mangler | AI-129 re-review 2 | AI-151 |
+| 9.06 | Rings, HP bars, swings and flashes stay readable at scale (instanced bands 9/10/40–42, bars only on damaged or selected units, selection LOD) | AI-129 scale notes | `FirstMatchCombatFx` (per unit) | Mangler | — | AI-151 |
+| 9.07 | A mass order through a bridge reaches the far bank (shared flow field) | `src/server/navigation.ts`; prompt §7 | `FirstMatchNav` (A*, first-land scale) | Mangler | — | AI-151 |
+| 9.08 | A new wall or blocked bridge reroutes the army without units entering blocked cells | prompt §7, §9 | none | Mangler | — | AI-151 (`scale_ff_*` keys) |
+| 9.09 | An order to an unreachable spot goes to the nearest reachable cell with feedback | Phaser blocked-destination rule | AI-029 group passage (first-land) | Mangler | — | AI-151 |
+| 9.10 | Dense crowds on a bridge do not stall the frame (capped hash queries) | prompt §7 | none | Mangler | — | AI-151, AI-153 |
+| 9.11 | Units move smoothly between ticks at scale; markers and picking follow the drawn body | prompt §7 rate and display | `FirstMatchMotion` (AI-022, first-land) | Delvis | First-land only | AI-151 |
+| 9.12 | Tap a soldier to select its battalion; double-tap to select only that soldier | prompt §3 battalions | none | Mangler | — | AI-154, AI-155 |
+| 9.13 | Battalion chip shows symbol, actual/desired strength and one status | prompt §3; `army-group-details.ts` | none | Mangler | — | AI-155 |
+| 9.14 | Move, Attack-move, Stop and Line/Compact/Spread give one acknowledgement per battalion | `tests/formations.test.ts`; prompt §3 | AI-124 (named) | Mangler | — | AI-155 |
+| 9.15 | Pull one battalion back through a chokepoint while the others keep fighting | prompt §9 | none | Mangler | — | AI-155 |
+| 9.16 | Battalion membership is exclusive with stable IDs; replenish follows group priority | `tests/army-groups.test.ts` | AI-139 (Backlog) | Mangler | — | AI-154, AI-159, AI-139 |
+| 9.17 | The hero keeps a dedicated icon and its own selection while following a battalion | prompt §3 | none | Mangler | — | AI-156 |
+| 9.18 | A hero area ability picks the six nearest visible enemies with a stable tie-break, through the grid | `tests/hero-abilities.test.ts` | none | Mangler | — | AI-156 |
+| 9.19 | Touch under maximum load acknowledges within 100 ms (p95) with 0 unintended orders | AI-024 1.4 gesture set | AI-110 touch (first-land) | Mangler | — | AI-155, AI-157 |
+| 9.20 | The same seed gives the same battle in editor, desktop browser and phone browser (state hash) | prompt §7 seeded tests | first-land fixtures (separate) | Mangler | — | AI-151, AI-153 |
+| 9.21 | Main project on URP with first-land unchanged in rules and accepted in looks | prompt §8.3 | built-in pipeline today (`Shader.Find("Standard")`) | Mangler | — | AI-158 |
+| 9.22 | Skirmish with 500 per side from normal production, fog and minimap at scale, save at the tick boundary | `match-settings.ts` cap 500 (max 2,000); prompt §9 | none | Mangler | — | AI-159 |
+
+Candidate deviations D-151-01 (staggered 5 Hz target scan), D-151-02 (visual projectile cap) and D-151-03 (battalion orders as the default in large battles) are ruled in AI-154. They are registered in the deviation register only when AI-159 applies them to the skirmish ruleset.
+
 ## Checkpoint
 
 - **Assignment:** AI-101. **Status:** Done (matrix written, evidence from fixtures, reports and code reading; no run by me).
