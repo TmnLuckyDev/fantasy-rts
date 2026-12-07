@@ -21,6 +21,24 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-105 landed (42ea7d0, 0c3eaae)
+
+- **What it adds:** a `settings` block on the match. It holds:
+  - the population cap (10..2000) and starting resources;
+  - `progression`, forced off;
+  - `RulesetOf` and `SkirmishDefaults`;
+  - the +30 gold head start, on first-land only.
+
+  An old save without the block loads as the defaults.
+- **Checks:** 340 keys pass, and all 234 pinned lines are byte-identical; only the `AI137_NAV_BUDGET` wall-clock timings differ.
+- **Left for AI-106 (Runtime lock):**
+  1. `FirstMatchSetup.Start` still calls `NewMatch()` and drops `setup`.
+  2. `NewStateWithoutSaving` must load the settings preference.
+  3. PLAY AGAIN must call `NewMatch(SetupOf, SettingsOf)`.
+  4. The Resume card must show `MapName`.
+- **Known gap:** `SkirmishDefaults` fails `Validate` on the map field until AI-143.
+- **Next:** AI-091 (missiles) is dispatched.
+
 ### 2026-12-07: AI-150a rulings (c80066b)
 
 - **Scan phase:** the rule `(tick + stableId) % 4` is accepted. The lab key is `bat_scan_phase_stable_after_swap_remove`.
