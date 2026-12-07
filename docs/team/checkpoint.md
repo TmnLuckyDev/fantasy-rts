@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-091 + AI-091p batch ready in staging; AI-117b staged on top
+
+- **Batch:** `ai091-staging` in `.tmp/ai091-unity-20261207`, 5 commits from 45f17e3 to 98b8802, on top of 955cdff.
+  - Strict run: 355 keys, pins byte-identical.
+  - Mutant (a) reproduces the old troops hash, so the new golden is set.
+  - CombatFx reads `s.missiles` and flashes when the arrow lands.
+- **Landing:** right after AI-129c. Rebase, rerun strict, then pick all five commits together.
+- **AI-117b:** dispatched in `.tmp/ai117b-unity-20261207` on top of the batch.
+
 ### 2026-12-07: AI-093 step 4 landed (b3681ab, 75b9d73); AI-151 S1+S2 landed (2f0766c, 79944c1)
 
 **AI-093 step 4**
