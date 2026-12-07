@@ -148,4 +148,4 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 4. **After that, Simulation chain:** AI-138a, AI-105, AI-091, AI-117b, AI-143, AI-135.
 5. **After that, Runtime chain:** AI-102a/b, AI-104, AI-106, AI-142, AI-144.
 6. **Presentation:** AI-095b after AI-129b.
-7. **No phone is connected:** `adb devices` is empty. Every phone gate stays "Afventer fysisk test" until the user attaches a device. Editor, desktop and Web results are diagnosis only.
+7. **User decision (2026-12-07): no adb/APK phone testing.** The scale lab ships as a Web (WebGL2) build, served on the LAN. The user opens it in the phone browser and sends back the in-page measurement export. Label these results "browser on phone", not native. The design must work on WebGL: no compute shaders, and no dependence on Burst or threads.

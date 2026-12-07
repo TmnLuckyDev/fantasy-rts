@@ -75,3 +75,20 @@ Polish blockers: 1 and 2. Optional: 3-5.
 - Status: re-review done with partial evidence; verdict Revise.
 - Changed files: this section and `unity/Logs/ai129-review/` captures only.
 - Next action: game-coder fixes the oversized weapon overlay and the ring (split ring), then Art Director reruns `.tmp/ai129-rev.mjs` and the wave/burn series on the new frozen build.
+
+## AI-129b
+
+Fixes for the Art Director's Revise verdict. Cherry-picked as `f863066`, `f9aa996`, `9832ff2` (staging `2981932`, `f134cf0`, `bf2d010`). Not pushed.
+
+1. **Oversized weapon overlay: cause confirmed.** It was the Codex swing ported by AI-127 (c523904), not the AI-129 pose: the sword and axe sprites are 56 texels at 46 ppu = 1.22 u (about 31 art px, 3 character heights). They are now 100 ppu = .56 u = 14.3 art px (`WeaponPpu`; fixture caps at 14.5 art px). In the live `?d20=1` 412x915 3x capture (`clip-fight.png`, `clip-selected-front.png`) the blades and axes stay beside the owner and no longer cross faces or bars. Not pixel-proved against other units' head rects; judged by eye.
+2. **Ring.** Split into front and back halves as asked, but drawing the front arc above the units put a gold arc across the head of the unit in the next rank (ranks are .93 u apart; the head sits just under the rank behind's feet). So both halves are under every unit (order 9, units 10): zero ring pixels over any head by construction, and the ring is wider (.92 u) so the back arc shows at the body's sides. Front rank in `clip-selected-front.png`: front arc plus sides visible, estimated about 75-85% of the perimeter; ranks behind are covered by the rank in front, as designed. Estimate by eye, not a pixel count.
+3. **Bars** now use order 40 to 42 (above units, ring, swing, flames and flash). Fixture `hp_bar_above_head` asserts it. The 20-of-20 bar-centre colour was not pixel-counted; in the 3x clips every bar shows its fill over any weapon or sprite.
+4. **`?fxhold=1&fxtick=N`** (CombatFx only, parsed from the URL): the first strike generation is held at strike tick + N (flash and spark held at their own contact + N-1), later strikes spawn nothing, one death ghost is held. Captures `tick1-*`, `tick4-*`: at N=1 the chest flash and spark dots show on every unit, team colour intact, bars intact. The death ghost angle was not seen: arithmetic only (N=4: ghost age .2 s minus the .05 s delay = .15 s of the .18 s fall = 66.8 deg = 1.17 rad). Extra assertions in `fxhold_scale`.
+5. **Self-capture** (editor renders `Logs/ai095/*` copied to `Logs/ai129b/`, not live; no Range or Pikeman is in `?d20=1`):
+   - Range shadow rows: mean luminance 32 vs meadow 140 (108 below, gate 30).
+   - Pikeman helm 13 px over 17 px shoulders = .76; Archer hood 12 over 13 cape = .92. The Footman sprite's head rows are 22-26 px over a 27 px body (about .85 to .9), so both are within 15% to the eye, but this was not a pixel comparison of live sprites.
+   - Town Hall under 50% (normal match, 420x740 1x, hall hp 360 down to 340 region): orange pixels per frame stayed at 320 to 450, 10 of 10 frames at or above 60 (`burn-counts.txt`, `burn-420x740-*.png`).
+
+Validation: `RunOpeningEconomy` exit 0 with 290 keys on the staged tree and on the cherry-picked tree (see checkpoint). BuildWeb `bytes=6569028`, `Web.wasm.gz` sha256 `fe6b996d47c5984d56b965bdf20042c10fdf62fe6ab0519a0617acb8d1e55c34`, `Web.data.gz` `bb252fa673742b3ba021ea0e87a5f2d80eb9a145171479a4d9c11acd96553fc0`, source `bf2d010`. Served on 4199 (replaced my old server), `check-web --mobile` and desktop PASS. Captures in `.tmp/ai129-unity-20261206/unity/Logs/ai129b/`.
+
+Open: live ghost-angle frame, pixel counts for ring perimeter, bar-centre colours and head-rect overlap, a live Pikeman/Archer/Range frame.
