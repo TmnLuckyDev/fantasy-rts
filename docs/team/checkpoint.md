@@ -21,6 +21,30 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-07: AI-093 step 4 landed (b3681ab, 75b9d73); AI-151 S1+S2 landed (2f0766c, 79944c1)
+
+**AI-093 step 4**
+- **Orc is playable from the menu.** The command card, BUILD and train menus for Orc come from `FirstMatchRaces`.
+- **Difficulty:** Easy, Normal and Hard are live, stored in the seats block, and survive save and resume.
+- **Resume and result screens** show the races and difficulty. PLAY AGAIN replays `SetupOf`.
+- **Fixtures:** 347 keys, with pinned lines byte-identical.
+- **Served build:** port 4200; check-web passes on Pixel 7 and desktop.
+- **Playwright:**
+  - Orc 15/15.
+  - Hard's first raid comes at 1260 with 3 raiders, against Normal at 1620 with 2.
+  - The menu 8/8 and touch 17/17.
+- **Coordinator decision:** Orc stays unlocked now, before AI-095b. Known art gaps remain:
+  - Seat-based race tint.
+  - No art for Cleaver, Spearman, Boar Farm or Hunting Grounds.
+  - `IsStructure` and `MaxHp` miss the Orc buildings.
+- **Presentation queue:** AI-129c, then the AI-091/091p batch (it unblocks the Simulation chain), then AI-095b.
+
+**AI-151 scale lab**
+- S1 (URP Web skeleton, HUD, export, LAN server) and S2 (VAT format, instanced army, self-test) are on the branch.
+- The lab is served on port 4210.
+
+**Dispatched:** AI-106 (Runtime lock) and the playtester for the AI-093 s4 replay plus AI-149.
+
 ### 2026-12-07: AI-091r rulings (5fc598b)
 
 - **Expected values:**

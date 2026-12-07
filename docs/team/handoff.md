@@ -53,7 +53,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 340 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 347 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -147,6 +147,6 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
    - AI-093 step 4 (Runtime lock, build on port 4200).
    - AI-129b (Presentation): **landed** as f863066..9832ff2. Re-review 2 was Revise, so AI-129c is in progress and will build on port 4201.
 4. **Simulation chain:** AI-127a landed (327 keys; `AI094_HARD` re-pinned to hq 1661 and end 2258). AI-138a landed (Scout radius 7). AI-105 landed (340 keys). AI-091 is in progress. Then AI-117b, AI-143, AI-135.
-5. **After that, Runtime chain:** AI-102a/b, AI-104, AI-106, AI-142, AI-144.
-6. **Presentation:** AI-095b after AI-129b.
+5. **Runtime chain:** AI-093 s4 landed (Orc playable, difficulty live, port 4200). AI-106 is in progress. Then AI-102a/b, AI-104, AI-142, AI-144.
+6. **Presentation:** AI-129c, then the AI-091+AI-091p batch, then AI-095b (Orc art gaps listed in ai-093-step4-runtime.md §4).
 7. **User decision (2026-12-07): no adb/APK phone testing.** The scale lab ships as a Web (WebGL2) build, served on the LAN. The user opens it in the phone browser and sends back the in-page measurement export. Label these results "browser on phone", not native. The design must work on WebGL: no compute shaders, and no dependence on Burst or threads.
