@@ -398,7 +398,7 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchSelection.OrderIds(state,order,selectedGroup,selected);
-            if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroupNotice:"Select a unit first.",x,y,world);return;}
+            if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroup(state):"Select a unit first.",x,y,world);return;}
             if(order=="Gather"&&ids.Length>1)
             {
                 var gtext=FirstMatchPlacement.GatherGroup(state,ids,x,out var greason);
@@ -430,7 +430,7 @@ namespace AshAndIron.Game
             Debug.Log("AI029_GROUP_ORDER reason="+(reason.Length>0?reason:"ok")+" units="+ids.Length+" at="+x+","+y+" order="+order+" tick="+state.tick);
             if(rejection.Length>0){Reject(rejection,x,y,world);return;}
             foreach(var id in ids){var u=Find(id);u.walking=FirstMatchSimulation.WillWalk(state,u);presentation?.ShowMarker(u.targetX,u.targetY,MarkerKind.Move);}
-            notice=order=="Retreat"?"Retreating to the Town Hall.":"Group move accepted ("+ids.Length+" units).";
+            notice=order=="Retreat"?"Retreating to the "+OwnKind(Role.Headquarters)+".":"Group move accepted ("+ids.Length+" units).";
             orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order=Group"+order+" units="+ids.Length);
             Save();
         }
@@ -447,9 +447,9 @@ namespace AshAndIron.Game
             if(!SelectGate())return;
             var ids=FirstMatchGroup.Army(state);
             Debug.Log("AI029_GROUP_SELECT units="+ids.Length+" tick="+state.tick);
-            if(ids.Length==0){Reject("No Footmen yet. Train some at the Barracks.",0,0,false);return;}
+            if(ids.Length==0){Reject(NoArmyNotice(state),0,0,false);return;}
             FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
-            notice=ids.Length==1?"Only one Footman. Selected it.":"Army selected: "+ids.Length+" units. Tap the ground to move.";
+            notice=ids.Length==1?"Only one "+Find(ids[0]).kind+". Selected it.":"Army selected: "+ids.Length+" units. Tap the ground to move.";
         }
 
         // AI-070: WORKERS selects every own worker. Mixed selections come from the box or from SELECT-mode taps.
@@ -530,7 +530,7 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
             if(paused){Reject("Resume before building.",0,0,false);return;}
             var workers=SelectedWorkers();
-            if(workers.Length==0){var m="Select a Peasant first, then tap "+FirstMatchPlacement.Label(kind)+".";Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return;}
+            if(workers.Length==0){var m="Select a "+FirstMatchPlacement.WorkerName(state)+" first, then tap "+FirstMatchPlacement.Label(kind)+".";Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return;}
             var w=Find(workers[0]);int cx=w.x,cy=w.y;var h=Hud();
             var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
             if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
@@ -549,7 +549,7 @@ namespace AshAndIron.Game
             }
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
             var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
-            if(key!=ghostKey){ghostKey=key;notice=FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason);}
+            if(key!=ghostKey){ghostKey=key;notice=FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason);}
         }
 
         void PlacementTap(int x,int y)
@@ -570,7 +570,7 @@ namespace AshAndIron.Game
             if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
             var builder=Find(wid);builder.walking=FirstMatchSimulation.WillWalk(state,builder);
             placing.Cancel();presentation?.HideGhost();presentation?.ShowMarker(x,y,MarkerKind.Move);
-            notice=FirstMatchPlacement.Label(kind)+" foundation placed. The Peasant is on the way.";
+            notice=FirstMatchPlacement.Label(kind)+" foundation placed. The "+FirstMatchPlacement.WorkerName(state)+" is on the way.";
             orderSeq++;telemetry?.Intent("world",true,"order=Build kind="+kind+" unit="+wid);
             Save();
         }
@@ -604,7 +604,7 @@ namespace AshAndIron.Game
             Debug.Log("AI077_RESUME reason="+(reason.Length>0?reason:"ok")+" site="+site.id+" tick="+state.tick);
             if(text.Length>0){Reject(text,site.x,site.y,false);return;}
             foreach(var id in ids){var u=Find(id);if(u!=null&&u.order=="Build"&&u.work==site.id)u.walking=FirstMatchSimulation.WillWalk(state,u);}
-            notice=FirstMatchPlacement.Label(site.kind)+" resumed. A Peasant is on the way. No second charge.";
+            notice=FirstMatchPlacement.Label(site.kind)+" resumed. A "+FirstMatchPlacement.WorkerName(state)+" is on the way. No second charge.";
             presentation?.ShowMarker(site.x,site.y,MarkerKind.Move);orderSeq++;Save();
         }
 
@@ -670,19 +670,21 @@ namespace AshAndIron.Game
         }
         GameObject MakeUnit(MatchUnit u)
         {
-            var root=new GameObject(u.kind+" #"+u.id);var col=u.team==0?new Color(.28f,.42f,.57f):new Color(.62f,.25f,.15f);
-            var body=GameObject.CreatePrimitive(PrimitiveType.Cube);body.transform.SetParent(root.transform,false);body.transform.localScale=new Vector3(u.kind.Contains("Hall")?2.3f: u.kind.Contains("Barracks")?1.8f:.72f,u.kind.Contains("Hall")?1.1f:.8f,u.kind.Contains("Hall")?2f:.72f);body.GetComponent<Renderer>().sharedMaterial=Mat(u.team==0?"human":"orc",col);
+            // AI-093 step 4 (D-093-04): colour and material follow the race of the entity's seat, size its role.
+            var race=FirstMatchRaces.RaceOf(state,u.team);bool human=race==FirstMatchRaces.Human;var role=FirstMatchRaces.RoleOf(u.kind);bool hq=role==Role.Headquarters;
+            var root=new GameObject(u.kind+" #"+u.id);var col=human?new Color(.28f,.42f,.57f):new Color(.62f,.25f,.15f);
+            var body=GameObject.CreatePrimitive(PrimitiveType.Cube);body.transform.SetParent(root.transform,false);body.transform.localScale=new Vector3(hq?2.3f:role==Role.Barracks?1.8f:.72f,hq?1.1f:.8f,hq?2f:.72f);body.GetComponent<Renderer>().sharedMaterial=Mat(human?"human":"orc",col);
             if(IsCombat(u)||IsWorker(u))
             {
-                var mark=Part(root.transform,PrimitiveType.Cube,new Vector3(0,.62f,.2f),new Vector3(.15f,.7f,.06f),u.team==0?new Color(.58f,.72f,.82f):new Color(.86f,.38f,.17f),"faction pennant");
-                Part(root.transform,PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(.34f,.3f,.34f),u.team==0?new Color(.73f,.6f,.43f):new Color(.34f,.21f,.16f),"painted face");
-                if(u.kind=="Footman")
+                var mark=Part(root.transform,PrimitiveType.Cube,new Vector3(0,.62f,.2f),new Vector3(.15f,.7f,.06f),human?new Color(.58f,.72f,.82f):new Color(.86f,.38f,.17f),"faction pennant");
+                Part(root.transform,PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(.34f,.3f,.34f),human?new Color(.73f,.6f,.43f):new Color(.34f,.21f,.16f),"painted face");
+                if(role==Role.Blade&&human)
                 {
                     Part(root.transform,PrimitiveType.Cube,new Vector3(-.48f,.05f,.12f),new Vector3(.2f,.58f,.5f),new Color(.25f,.37f,.49f),"slate shield");
                     Part(root.transform,PrimitiveType.Capsule,new Vector3(.46f,.1f,.1f),new Vector3(.12f,.52f,.12f),new Color(.75f,.74f,.66f),"iron sword");
                     mark.transform.localScale=new Vector3(.13f,.64f,.05f);
                 }
-                else if(u.kind=="Grunt")
+                else if(role==Role.Blade)
                 {
                     body.transform.localRotation=Quaternion.Euler(0,0,-12);
                     Part(root.transform,PrimitiveType.Capsule,new Vector3(.48f,.1f,.05f),new Vector3(.15f,.6f,.15f),new Color(.38f,.28f,.2f),"chipped axe").transform.localRotation=Quaternion.Euler(0,0,-38);
@@ -764,6 +766,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:null;
                 case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
+                case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
             }
@@ -783,11 +786,13 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Build:Disarm();buildOpen=true;notice="Pick a building, then tap the land to place it.";break;
                 case FirstMatchCommandCard.Back:buildOpen=false;break;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;
+                case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-093 step 4: the Orc build menu
                 case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
                 case FirstMatchCommandCard.Stop:Disarm();Issue("Stop",0,0,0);break;
                 case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder("Retreat",0,0);break;
                 case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;
                 case FirstMatchCommandCard.TrainPeasant:case FirstMatchCommandCard.TrainScout:case FirstMatchCommandCard.TrainFootman:case FirstMatchCommandCard.TrainPikeman:case FirstMatchCommandCard.TrainArcher:Train(FirstMatchCommandCard.TrainKind(id));break;
+                case FirstMatchCommandCard.TrainPeon:case FirstMatchCommandCard.TrainGrunt:case FirstMatchCommandCard.TrainCleaver:case FirstMatchCommandCard.TrainSpearman:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-093 step 4
                 case FirstMatchCommandCard.Cancel:if(st=="placing")CancelPlacement();else if(st=="foundation")CancelSite(CardSite());else CancelQueue();break;
                 case FirstMatchCommandCard.Resume:if(st=="paused")TogglePause();else ResumeSite(CardSite());break;
                 case FirstMatchCommandCard.Confirm:ConfirmPlacement();break;
@@ -950,7 +955,7 @@ namespace AshAndIron.Game
             float inner=h.Width-h.InsetL-h.InsetR,tw=Mathf.Min(inner-16,340),th=44;
             float x=Mathf.Clamp(sp.x/h.Scale-tw*.5f,h.InsetL+8,h.Width-h.InsetR-8-tw);
             float y=Mathf.Clamp((Screen.height-sp.y)/h.Scale-th-56,h.Top.yMax+4,h.Bottom.y-th-4);
-            GUI.Box(new Rect(x,y,tw,th),Say(FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason)),ghostReason.Length==0?ghostOkStyle:ghostBadStyle);
+            GUI.Box(new Rect(x,y,tw,th),Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason)),ghostReason.Length==0?ghostOkStyle:ghostBadStyle);
         }
         // AI-070: the live selection box, in HUD layout units (screen pixels are bottom-left, GUI is top-left).
         void DrawSelectBox(HudLayout h)
@@ -1007,10 +1012,15 @@ namespace AshAndIron.Game
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
             if(unit.hp<=0||(unit.team==1&&FirstMatchVisibility.At(state.humanVisibility,unit.x,unit.y)!=2))return;
-            float size=unit.kind.Contains("Hall")?6:unit.kind.Contains("Barracks")||unit.kind=="Farm"||unit.kind==FirstMatchTroops.Range?5:3;
+            float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
-            GUI.DrawTexture(dot,unit.team==0?humanDotTexture:orcDotTexture);
+            GUI.DrawTexture(dot,FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Human?humanDotTexture:orcDotTexture); // D-093-04: colour follows race
         }
+        // AI-093 step 4: minimap marker size by role (a Boar Farm and the Hunting Grounds are buildings too).
+        public static float MiniSize(string kind){var r=FirstMatchRaces.Of(kind);return r.Role==Role.Headquarters?6:r.IsBuilding?5:3;}
+        string OwnKind(Role role)=>FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),role);
+        // SELECT ARMY with no army: the Blade plural and the Barracks kind of the player race (Footmen / Barracks, Grunts / War Barracks).
+        public static string NoArmyNotice(MatchState s){var race=FirstMatchRaces.RaceOf(s,FirstMatchRaces.PlayerTeam);return "No "+FirstMatchSelection.Plural(FirstMatchRaces.Kind(race,Role.Blade))+" yet. Train some at the "+FirstMatchRaces.Kind(race,Role.Barracks)+".";}
         static int MaxHp(MatchUnit unit)=>FirstMatchCommandCard.MaxHp(unit);
         static Texture2D Solid(Color color){var texture=new Texture2D(1,1);texture.SetPixel(0,0,color);texture.Apply();return texture;}
         int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);

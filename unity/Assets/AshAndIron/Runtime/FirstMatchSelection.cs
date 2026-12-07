@@ -12,6 +12,8 @@ namespace AshAndIron.Game
     {
         public const string IdleLabel = "IDLE", SelectLabel = "SELECT", SelectOnLabel = "SELECT ON", DeselectLabel = "DESELECT", WorkersLabel = "WORKERS";
         public const string NoIdleNotice = "No idle workers. Every worker has a job.", NoWorkersNotice = "No workers yet.", NoWorkersInGroupNotice = "No workers in the selection. Select Peasants to gather.";
+        // AI-093 step 4: the same text with the player's worker kind ("Select Peons to gather.").
+        public static string NoWorkersInGroup(MatchState s) => "No workers in the selection. Select " + Plural(FirstMatchPlacement.WorkerName(s)) + " to gather.";
         public const string SelectOnNotice = "SELECT is on: tap units to add or remove them, or drag a box to add. Tap SELECT again to give orders.";
         public const string SelectOffNotice = "SELECT off. Tap selects or orders; drag selects a box.";
         // AI-110 (AI-087c): with ATTACK armed a visible enemy this many cells from the tap is the target (about 70 CSS px at the
@@ -108,12 +110,25 @@ namespace AshAndIron.Game
             var kinds = new Dictionary<string, int>();
             foreach (var id in ids) { var u = FirstMatchSimulation.Find(s, id); if (u != null && (keep == null || keep(u))) kinds[u.kind] = (kinds.TryGetValue(u.kind, out var n) ? n : 0) + 1; }
             var text = new StringBuilder();
-            foreach (var kind in new[] { "Footman", FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, "Grunt", "Peasant", "Peon", FirstMatchScout.Kind })
+            foreach (var kind in CountOrder)
                 if (kinds.TryGetValue(kind, out var n)) { if (text.Length > 0) text.Append(" · "); text.Append(n).Append(' ').Append(n == 1 ? kind : Plural(kind)); }
             return text.ToString();
         }
 
-        static string Plural(string kind) => kind == "Footman" ? "Footmen" : kind == FirstMatchTroops.Pikeman ? "Pikemen" : kind + "s";
+        // AI-093 step 4: every race's combat kinds (Blade, Polearm, Ranged), then the workers, then the Scout. For the two races
+        // this is Footman, Pikeman, Archer, Grunt, Cleaver, Spearman, Peasant, Peon, Scout (the AI-070 order plus Cleaver and Spearman).
+        static readonly string[] CountOrder = BuildCountOrder();
+        static string[] BuildCountOrder()
+        {
+            var order = new List<string>();
+            foreach (var race in FirstMatchRaces.Races) foreach (var role in new[] { Role.Blade, Role.Polearm, Role.Ranged }) order.Add(FirstMatchRaces.Kind(race, role));
+            foreach (var race in FirstMatchRaces.Races) order.Add(FirstMatchRaces.Kind(race, Role.Worker));
+            order.Add(FirstMatchScout.Kind);
+            return order.ToArray();
+        }
+
+        // "Footmen", "Pikemen", "Spearmen", "Grunts", "Peons".
+        public static string Plural(string kind) => kind.EndsWith("man") ? kind.Substring(0, kind.Length - 3) + "men" : kind + "s";
 
         public static string BoxNotice(int count, string counts) => counts + " selected" + (count > 1 ? ". Tap the ground to move." : ".");
     }

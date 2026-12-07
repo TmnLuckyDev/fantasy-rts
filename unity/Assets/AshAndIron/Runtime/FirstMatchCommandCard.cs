@@ -46,6 +46,10 @@ namespace AshAndIron.Game
             TrainArcher = "TRAIN ARCHER", Cancel = "CANCEL", Resume = "RESUME", Building = "BUILDING", Barracks = "BARRACKS", Farm = "FARM",
             Range = "RANGE", Back = "BACK", Army = "SELECT ARMY", Workers = "WORKERS", TabArmy = "ARMY>", TabWorkers = "WORKERS>",
             TabScouts = "SCOUTS>", Confirm = "CONFIRM", New = "NEW";
+        // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
+        // reads the player's own kinds. The Human ids above are unchanged.
+        public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
+            WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
@@ -98,10 +102,21 @@ namespace AshAndIron.Game
 
         public static bool CanAfford(MatchState s, string kind) => s.bank[1] >= FirstMatchTroops.BuildWood(kind) && s.bank[2] >= FirstMatchTroops.BuildStone(kind);
         public static string CostNotice(string kind) => "Need " + FirstMatchTroops.BuildWood(kind) + " wood and " + FirstMatchTroops.BuildStone(kind) + " stone.";
-        public static string KindOf(string id) => id == Barracks ? "Barracks" : id == Farm ? "Farm" : id == Range ? FirstMatchTroops.Range : "";
+        // Build slot id -> building kind, for both races (ids are unique across races; the Simulation rejects the other race's kind).
+        public static string KindOf(string id) => id == Barracks ? FirstMatchRaces.Barracks : id == Farm ? FirstMatchRaces.Farm : id == Range ? FirstMatchTroops.Range :
+            id == WarBarracks ? FirstMatchRaces.WarBarracks : id == BoarFarm ? FirstMatchRaces.BoarFarm : id == HuntingGrounds ? FirstMatchRaces.HuntingGrounds : "";
+        public static bool IsBuildId(string id) => KindOf(id).Length > 0;
 
-        public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? "Footman" :
-            id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : "";
+        // Train slot id -> unit kind, for both races.
+        public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
+            id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : id == TrainPeon ? FirstMatchRaces.Peon : id == TrainGrunt ? FirstMatchRaces.Grunt :
+            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : "";
+        public static bool IsTrainId(string id) => TrainKind(id).Length > 0;
+
+        // AI-093 step 4: the slot id for the player's kind in a role. Human keeps the AI-087 ids ("RANGE" for the Archery Range).
+        public static string TrainId(string race, Role role) => role == Role.Scout ? TrainScout : "TRAIN " + FirstMatchRaces.Kind(race, role).ToUpperInvariant();
+        public static string BuildId(string race, Role role) { var kind = FirstMatchRaces.Kind(race, role); return kind == FirstMatchTroops.Range ? Range : kind.ToUpperInvariant(); }
+        static string Price(string kind) => kind + " " + FirstMatchTroops.GoldCost(kind) + "g.";
 
         // Own workers with no living Build order: RESUME uses them when no worker is selected (Simulation picks the nearest).
         public static int[] FreeWorkers(MatchState s)
@@ -119,8 +134,9 @@ namespace AshAndIron.Game
             if (c.Paused) { k.State = "paused"; k.LowerCols = 1; k.Slots[4] = Resume; k.Hint = PausedHint; k.HintSlots = 4; return k; }
             if (c.Placing) { k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.Hint = PlacingHint; k.HintSlots = 4; return k; }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
-            MatchUnit hall = null;
-            if (site == null && c.Selection.Count == 1) { var u = FirstMatchSimulation.Find(s, c.Selection[0]); if (u != null && u.team == 0 && u.hp > 0 && u.kind == FirstMatchTroops.Hall) hall = u; }
+            MatchUnit hall = null; string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
+            // AI-093 step 4 (F-093-08): any own headquarters (Town Hall or Great Hall) gets the train card.
+            if (site == null && c.Selection.Count == 1) { var u = FirstMatchSimulation.Find(s, c.Selection[0]); if (u != null && u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)) hall = u; }
             if (site != null && FirstMatchPlacement.IsFoundation(site))
             {
                 var builder = s.units.Find(u => u.hp > 0 && u.team == 0 && u.order == "Build" && u.work == site.id);
@@ -133,10 +149,12 @@ namespace AshAndIron.Game
             if (producer != null)
             {
                 k.Producer = producer.id; k.LowerCols = 3; k.HintSlots = 4; string queue = " Queue " + Math.Max(0, producer.queued) + ".";
-                if (producer.kind == FirstMatchTroops.Hall) { k.State = "hall"; k.Slots[4] = TrainPeasant; k.Slots[5] = TrainScout; k.Slots[6] = Cancel; k.Hint = "Peasant " + FirstMatchTroops.PeasantGold + "g. Scout " + FirstMatchScout.GoldCost + "g." + queue; }
-                else if (producer.kind == "Barracks") { k.State = "barracks"; k.Slots[4] = TrainFootman; k.Slots[5] = TrainPikeman; k.Slots[6] = Cancel; k.Hint = "Footman " + FirstMatchEconomy.FootmanGoldCost + "g. Pikeman " + FirstMatchTroops.PikemanGold + "g." + queue; }
-                else if (producer.kind == FirstMatchTroops.Range) { k.State = "range"; k.Slots[4] = TrainArcher; k.Slots[6] = Cancel; k.Hint = "Archer " + FirstMatchTroops.ArcherGold + "g." + queue; }
-                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (producer.kind == "Farm" ? ". Raises the population limit." : "."); }
+                // AI-093 step 4: by the producer's role; the kinds and costs are the player's race rows.
+                var role = FirstMatchRaces.RoleOf(producer.kind);
+                if (role == Role.Headquarters) { k.State = "hall"; k.Slots[4] = TrainId(race, Role.Worker); k.Slots[5] = TrainScout; k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Worker)) + " " + Price(FirstMatchScout.Kind) + queue; }
+                else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
+                else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + queue; }
+                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : "."); }
                 return k;
             }
             k.Workers = Ids(s, c.Selection, TypeWorkers).Length; k.Combat = Ids(s, c.Selection, TypeArmy).Length; k.Scouts = Ids(s, c.Selection, TypeScouts).Length;
@@ -154,7 +172,7 @@ namespace AshAndIron.Game
             if (tab == TypeWorkers && c.BuildOpen)
             {
                 k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
-                k.Slots[4] = Barracks; k.Slots[5] = Farm; k.Slots[6] = Range;
+                k.Slots[4] = BuildId(race, Role.Barracks); k.Slots[5] = BuildId(race, Role.Farm); k.Slots[6] = BuildId(race, Role.Range);
                 return k;
             }
             k.Slots[3] = Select;
@@ -174,6 +192,7 @@ namespace AshAndIron.Game
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
             if (id.StartsWith("TRAIN ")) return "TRAIN\n" + id.Substring(6);
+            if (IsBuildId(id) && id.IndexOf(' ') > 0) return id.Replace(' ', '\n'); // AI-093 step 4: WAR / BARRACKS, BOAR / FARM, HUNTING / GROUNDS
             switch (id)
             {
                 case AttackMove: return "ATTACK\nMOVE";
@@ -322,13 +341,8 @@ namespace AshAndIron.Game
         public static string PanelLine2(MatchUnit u, int maxHp) =>
             (u.team != 0 ? "ENEMY  " : "") + "HP " + Math.Max(0, u.hp) + " / " + maxHp + (u.team == 0 && FirstMatchSimulation.IsWorker(u) && u.cargo > 0 ? "  CARRY " + u.cargo : "");
 
-        // HUD max HP by kind: Halls 1500, buildings by FirstMatchTroops.BuildMaxHp, units by FirstMatchTroops.MaxHp (Peon as Peasant).
-        public static int MaxHp(MatchUnit u)
-        {
-            if (u.kind.Contains("Hall")) return 1500;
-            if (u.kind == "Peon") return FirstMatchTroops.PeasantHp;
-            if (u.kind.Contains("Barracks") || u.kind.Contains("Farm") || u.kind == FirstMatchTroops.Range) return FirstMatchTroops.BuildMaxHp(u.kind);
-            return FirstMatchTroops.MaxHp(u.kind);
-        }
+        // HUD max HP by kind, from the race table (AI-093 step 4, F-093-02): a structure's full HP (Halls 1500, Hunting Grounds 490),
+        // a unit's MaxHp, 96 for an unknown kind.
+        public static int MaxHp(MatchUnit u) => FirstMatchRaces.SpawnHp(u.kind);
     }
 }

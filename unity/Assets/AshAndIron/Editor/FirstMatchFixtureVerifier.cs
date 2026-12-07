@@ -310,7 +310,15 @@ public static class FirstMatchFixtureVerifier
         VerifyBuildingAttacks();
         // AI-105: match settings model.
         VerifySettings();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1");
+        // AI-093 step 4: Runtime race wiring and the difficulty row.
+        VerifyAi093s4OrcMenuStart();
+        VerifyAi093s4GreatHallTrainsPeon();
+        VerifyAi093s4HuntingGroundsTrainsSpearman();
+        VerifyAi093s4CardBuildsWarBarracks();
+        VerifyAi093s4DifficultyChoice();
+        VerifyAi093s4ResultAndPlayAgain();
+        VerifyAi093s4RuntimeRaceLookups();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -3676,7 +3684,9 @@ public static class FirstMatchFixtureVerifier
         True(f.SetupVisible && f.Blocking, "setup shows first");
         True(f.Choice.playerRace == H && f.Choice.opponentRace == "" && f.Choice.difficulty == AshAndIron.Game.Rules.MatchSetup.Normal, "defaults human, default opponent, normal");
         Equal(O, AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice), "default opponent is the opposite race");
-        True(!f.SelectPlayer(O) && f.Choice.playerRace == H, "locked Orc card does not select");
+        AshAndIron.Game.FirstMatchSetup.OrcPlayable = false; // AI-093 step 4: Orc is unlocked by default; the locked path stays covered
+        try { True(!f.SelectPlayer(O) && f.Choice.playerRace == H, "locked Orc card does not select"); }
+        finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = true; }
     }
 
     private static void VerifySetupPersistedChoice()
@@ -3691,9 +3701,12 @@ public static class FirstMatchFixtureVerifier
             store.Set("AshAndIron.Setup.MatchSetup", "{\"playerRace\":\"elf\",\"difficulty\":\"x\"}");
             True(MakeFlow(store, false).Choice.playerRace == H, "invalid stored value falls back");
         }
-        finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = false; }
+        finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = true; }
         store.Set("AshAndIron.Setup.MatchSetup", "{\"playerRace\":\"orc\"}");
-        True(MakeFlow(store, false).Choice.playerRace == H, "stored orc loads as human while locked");
+        AshAndIron.Game.FirstMatchSetup.OrcPlayable = false;
+        try { True(MakeFlow(store, false).Choice.playerRace == H, "stored orc loads as human while locked"); }
+        finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = true; }
+        True(MakeFlow(store, false).Choice.playerRace == O, "AI-093 step 4: stored orc loads as orc once unlocked");
     }
 
     private static void VerifySetupPlayStartsSameState()
@@ -3726,6 +3739,12 @@ public static class FirstMatchFixtureVerifier
     }
 
     private static void VerifySetupOrcToast()
+    {
+        AshAndIron.Game.FirstMatchSetup.OrcPlayable = false; // AI-093 step 4: the locked path, with the switch off
+        try { SetupOrcToastLocked(); } finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = true; }
+    }
+
+    private static void SetupOrcToastLocked()
     {
         var orc = new AshAndIron.Game.Rules.MatchSetup { playerRace = O };
         True(AshAndIron.Game.FirstMatchSetup.Start(orc, out var toast) == null, "orc does not start");
@@ -3865,7 +3884,7 @@ public static class FirstMatchFixtureVerifier
         Equal(FirstMatchSimulation.BuildUnexplored, AshAndIron.Game.FirstMatchPlacement.Check(fog, "Barracks", gx, gy), "unexplored grass is invalid");
         Equal(FirstMatchSimulation.BuildUnexplored, AshAndIron.Game.FirstMatchPlacement.Check(fog, "Barracks", rx, ry), "unexplored rock gives the same code, so the tint reveals nothing");
         var src = RuntimeSource();
-        True(src.Contains("presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0)") && src.Contains("FirstMatchPlacement.GhostNotice(placing.Kind,ghostReason)") && src.Contains("ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y)"), "the ghost is tinted and labelled from Check");
+        True(src.Contains("presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0)") && src.Contains("FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason)") && src.Contains("ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y)"), "the ghost is tinted and labelled from Check");
         True(File.ReadAllText("Assets/AshAndIron/Runtime/AshAndIronPresentation.cs").Contains("public void ShowGhost(string kind, int x, int y, bool valid)"), "the presentation draws the ghost at the cell");
     }
 
@@ -7539,5 +7558,222 @@ public static class FirstMatchFixtureVerifier
         Equal(JsonUtility.ToJson(s), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(FirstMatchRaces.SetupOf(s), FirstMatchSettings.SettingsOf(s))), "PLAY AGAIN: NewMatch(SetupOf, SettingsOf) restarts the same match");
         s.settings.workers = null; string dj = JsonUtility.ToJson(s);
         Equal("0,0,0", string.Join(",", FirstMatchSettings.SettingsOf(s).workers), "SettingsOf repairs a damaged field in the copy"); Equal(dj, JsonUtility.ToJson(s), "and does not write the state");
+    }
+
+    // AI-093 step 4 -------------------------------------------------------------------------------------------------
+    private static string FlowSource() => File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchFlow.cs").Replace("\r\n", "\n");
+
+    // Every kind a card slot of `k` would create: a TRAIN slot's unit, a build slot's building.
+    private static List<string> CardKinds(AshAndIron.Game.CommandCard k)
+    {
+        var kinds = new List<string>();
+        foreach (var id in k.Slots) { var t = AshAndIron.Game.FirstMatchCommandCard.TrainKind(id); var b = AshAndIron.Game.FirstMatchCommandCard.KindOf(id); if (t.Length > 0) kinds.Add(t); if (b.Length > 0) kinds.Add(b); }
+        return kinds;
+    }
+
+    // Steps until a new team-0 unit of `kind` exists; returns it (null after `limit` ticks).
+    private static AshAndIron.Game.MatchUnit StepUntilSpawn(AshAndIron.Game.MatchState s, string kind, int limit)
+    {
+        var before = new HashSet<int>(); foreach (var u in s.units) before.Add(u.id);
+        for (int t = 0; t < limit; t++) { FirstMatchSimulation.Step(s, NoThink); var n = s.units.Find(u => !before.Contains(u.id) && u.team == 0 && u.kind == kind); if (n != null) return n; }
+        return null;
+    }
+
+    // orc_menu_start: the menu's Orc card and PLAY start the Orc player match with the right kinds; the mirror stays hidden.
+    private static void VerifyAi093s4OrcMenuStart()
+    {
+        True(AshAndIron.Game.FirstMatchSetup.OrcPlayable && !AshAndIron.Game.FirstMatchSetup.MirrorPlayable, "Orc is playable; mirror matches stay hidden (D-093-04)");
+        var store = new AshAndIron.Game.MemorySetupStore(); AshAndIron.Game.MatchState current = null; int launches = 0;
+        AshAndIron.Game.FirstMatchFlow f = null;
+        f = MakeFlow(store, false, () => { launches++; current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, out _); }, null, () => current);
+        True(f.SelectPlayer(O) && f.Choice.playerRace == O && f.ToastText == "", "the Orc card selects without a toast");
+        Equal("", AshAndIron.Game.FirstMatchSetup.Support(f.Choice), "Orc against the default opponent is supported");
+        True(f.Play(1f) && launches == 1 && !f.SetupVisible && current != null, "PLAY starts the Orc match");
+        Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(current), "the menu start equals NewMatch(orc setup)");
+        Equal("1:orc,human:normal", SeatsText(current.seats), "seats: Orc player, Human computer, Normal");
+        Equal(FirstMatchRaces.GreatHall, FirstMatchScout.Hall(current, 0).kind, "the player's headquarters is the Great Hall");
+        Equal(FirstMatchRaces.TownHall, FirstMatchScout.Hall(current, 1).kind, "the computer's headquarters is the Town Hall");
+        var own = new List<string>(); foreach (var u in current.units) if (u.team == 0) own.Add(u.kind); own.Sort(string.CompareOrdinal);
+        Equal("Great Hall,Grunt,Grunt,Peon,Peon,Peon", string.Join(",", own), "the player starts with the Orc kinds");
+        True(current.units.TrueForAll(u => u.team != 0 || FirstMatchRaces.OwnerRace(u.kind) != FirstMatchRaces.Human), "no Human-named entity on the player seat");
+        True(MakeFlow(store, false).Choice.playerRace == O, "the Orc choice persists in the store");
+        var mirror = new MatchSetup { playerRace = O, opponentRace = O };
+        True(AshAndIron.Game.FirstMatchSetup.Start(mirror, out var toast) == null && toast == AshAndIron.Game.FirstMatchSetup.MirrorSoonToast, "a stored mirror setup does not start");
+        var human = AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup(), out toast);
+        Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch()), JsonUtility.ToJson(human), "the default setup still starts the legacy match byte for byte");
+    }
+
+    // card_great_hall_trains_peon (F-093-08): selecting the Great Hall shows TRAIN PEON and TRAIN SCOUT; the slot trains a Peon.
+    private static void VerifyAi093s4GreatHallTrainsPeon()
+    {
+        var s = FundedOpen(OrcPlayer()); var hall = FirstMatchScout.Hall(s, 0); var c = Ctx(hall.id); var k = CardOf(s, c);
+        Equal("hall", k.State, "the Great Hall card"); Equal("-,-,-,-,TRAIN_PEON,TRAIN_SCOUT,CANCEL,-", k.SlotList(), "TRAIN PEON, TRAIN SCOUT and CANCEL");
+        Equal(hall.id, k.Producer, "the Great Hall is the producer"); True(k.Hint.StartsWith("Peon 60g. Scout 85g. Queue 0."), "hint: " + k.Hint);
+        Equal("TRAIN\nPEON", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, k.Slots[4]), "two-line TRAIN PEON label");
+        string before = JsonUtility.ToJson(s);
+        FirstMatchTroops.Train(s, 0, hall.id, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainPeasant), out var why);
+        Equal(FirstMatchTroops.TrainWrongProducer, why, "a Human TRAIN PEASANT id is rejected by the Great Hall"); Equal(before, JsonUtility.ToJson(s), "and changes nothing");
+        var kind = AshAndIron.Game.FirstMatchCommandCard.TrainKind(k.Slots[4]); Equal(FirstMatchRaces.Peon, kind, "the slot names a Peon");
+        int gold = s.bank[0]; TrainAccepted(s, k.Producer, kind); Equal(60, gold - s.bank[0], "a Peon costs 60");
+        var peon = StepUntilSpawn(s, FirstMatchRaces.Peon, 120);
+        True(peon != null && peon.hp == 55 && peon.team == 0, "the Peon spawns on the player seat with 55 HP");
+        Equal("-,-,-,-,TRAIN_PEASANT,TRAIN_SCOUT,CANCEL,-", CardOf(CardArena(), Ctx(1)).SlotList(), "the Town Hall card is unchanged");
+    }
+
+    // card_hunting_grounds_trains_spearman (F-093-08): the Hunting Grounds card trains a Spearman; War Barracks and Boar Farm cards.
+    private static void VerifyAi093s4HuntingGroundsTrainsSpearman()
+    {
+        var s = FundedOpen(OrcPlayer()); Producer(s, 40, 0, FirstMatchRaces.HuntingGrounds, 12, 16); Producer(s, 41, 0, FirstMatchRaces.WarBarracks, 12, 9); Producer(s, 42, 0, FirstMatchRaces.BoarFarm, 14, 12);
+        var c = new AshAndIron.Game.CardContext { Site = 40 }; var k = CardOf(s, c);
+        Equal("range", k.State, "the Hunting Grounds card"); Equal("-,-,-,-,TRAIN_SPEARMAN,-,CANCEL,-", k.SlotList(), "TRAIN SPEARMAN and CANCEL");
+        True(k.Hint.StartsWith("Spearman 90g."), "hint: " + k.Hint); Equal("TRAIN\nSPEARMAN", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, k.Slots[4]), "label");
+        var b = CardOf(s, new AshAndIron.Game.CardContext { Site = 41 });
+        Equal("barracks", b.State, "the War Barracks card"); Equal("-,-,-,-,TRAIN_GRUNT,TRAIN_CLEAVER,CANCEL,-", b.SlotList(), "TRAIN GRUNT, TRAIN CLEAVER, CANCEL");
+        True(b.Hint.StartsWith("Grunt 75g. Cleaver 105g."), "hint: " + b.Hint);
+        var f = CardOf(s, new AshAndIron.Game.CardContext { Site = 42 });
+        Equal("building", f.State, "the Boar Farm card"); True(f.Hint.EndsWith("Raises the population limit."), "the Boar Farm hint names the population");
+        Equal(41, AshAndIron.Game.FirstMatchPlacement.TrainBarracks(s, -1).id, "a Ready War Barracks counts as a Barracks for training");
+        var kind = AshAndIron.Game.FirstMatchCommandCard.TrainKind(k.Slots[4]); Equal(FirstMatchRaces.Spearman, kind, "the slot names a Spearman");
+        TrainAccepted(s, 40, kind);
+        var sp = StepUntilSpawn(s, FirstMatchRaces.Spearman, 200);
+        True(sp != null && sp.hp == 66, "the Spearman spawns with 66 HP");
+        Equal(490, AshAndIron.Game.FirstMatchCommandCard.MaxHp(s.buildings.Find(x => x.id == 40)), "the Hunting Grounds panel max HP is 490 (was 96)");
+        Equal("2 Grunts · 1 Spearman · 3 Peons", AshAndIron.Game.FirstMatchSelection.Counts(s, s.units.FindAll(u => u.team == 0 && u.hp > 0 && !FirstMatchSimulation.IsHeadquarters(u)).ConvertAll(u => u.id)), "Orc counts");
+    }
+
+    // card_builds_war_barracks: worker card -> BUILD -> WAR BARRACKS -> ghost check -> the Runtime confirm path builds it,
+    // and the finished War Barracks trains a Grunt.
+    private static void VerifyAi093s4CardBuildsWarBarracks()
+    {
+        var s = FundedOpen(OrcPlayer()); int w = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsWorker(u)).id;
+        var c = new AshAndIron.Game.CardContext { Selection = L(w), BuildOpen = true }; var k = CardOf(s, c);
+        Equal("build", k.State, "the BUILD sub-card"); Equal("-,-,-,BACK,WAR_BARRACKS,BOAR_FARM,HUNTING_GROUNDS,-", k.SlotList(), "the Orc build menu");
+        Equal("WAR\nBARRACKS|BOAR\nFARM|HUNTING\nGROUNDS", string.Join("|", Array.ConvertAll(new[] { 4, 5, 6 }, i => AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, k.Slots[i]))), "two-line build labels");
+        Equal("War Barracks,Boar Farm,Hunting Grounds", string.Join(",", AshAndIron.Game.FirstMatchPlacement.BuildKindsOf(FirstMatchRaces.Orc)), "BuildKindsOf(orc)");
+        Equal("Barracks,Farm,Archery Range", string.Join(",", AshAndIron.Game.FirstMatchPlacement.BuildKindsOf(FirstMatchRaces.Human)), "BuildKindsOf(human) equals BuildKinds");
+        Equal("-,-,-,BACK,BARRACKS,FARM,RANGE,-", CardOf(CardArena(), new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true }).SlotList(), "the Human build menu is unchanged");
+        var kind = AshAndIron.Game.FirstMatchCommandCard.KindOf(k.Slots[4]); Equal(FirstMatchRaces.WarBarracks, kind, "WAR BARRACKS names the kind");
+        True(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, kind), "affordable"); Equal("", AshAndIron.Game.FirstMatchPlacement.Check(s, kind, 9, 9), "the ghost is valid at (9,9)");
+        // The Runtime ConfirmPlacement path: PickWorker over the selected workers, then TryBuild.
+        int wid = AshAndIron.Game.FirstMatchPlacement.PickWorker(s, AshAndIron.Game.FirstMatchPlacement.Workers(s, L(w)), 9, 9);
+        Equal("", FirstMatchSimulation.TryBuild(s, 0, wid, kind, 9, 9, out _), "CONFIRM builds the War Barracks");
+        Equal("910,955", s.bank[1] + "," + s.bank[2], "90 wood and 45 stone spent");
+        var site = s.buildings.Find(b => b.kind == FirstMatchRaces.WarBarracks && b.team == 0); True(site != null && site.order == "Building", "a War Barracks foundation");
+        Equal("foundation", CardOf(s, new AshAndIron.Game.CardContext { Site = site.id }).State, "the foundation card");
+        var idle = FundedOpen(OrcPlayer()); var lone = Producer(idle, 45, 0, FirstMatchRaces.BoarFarm, 14, 12, "Building");
+        True(AshAndIron.Game.FirstMatchPlacement.SiteNotice(idle, lone, 0).Contains("Select a Peon, then RESUME"), "an abandoned Orc foundation asks for a Peon");
+        for (int t = 0; t < 600 && site.order != "Ready"; t++) FirstMatchSimulation.Step(s, NoThink);
+        Equal("Ready", site.order, "the Peon completes it");
+        var bk = CardOf(s, new AshAndIron.Game.CardContext { Site = site.id }); Equal("TRAIN GRUNT", bk.Slots[4], "the finished War Barracks offers TRAIN GRUNT");
+        TrainAccepted(s, site.id, AshAndIron.Game.FirstMatchCommandCard.TrainKind(bk.Slots[4]));
+        var grunt = StepUntilSpawn(s, FirstMatchRaces.Grunt, 200); True(grunt != null && grunt.hp == 94, "the Grunt spawns with 94 HP");
+        // A Human build id from an Orc player is still rejected by the Simulation (no HUD path can bypass the race guard).
+        string before = JsonUtility.ToJson(s);
+        FirstMatchSimulation.TryBuild(s, 0, wid, AshAndIron.Game.FirstMatchCommandCard.KindOf(AshAndIron.Game.FirstMatchCommandCard.Barracks), 12, 12, out var why);
+        Equal(FirstMatchSimulation.BuildKind, why, "BARRACKS from an Orc player is unknown_kind"); Equal(before, JsonUtility.ToJson(s), "and changes nothing");
+        var src = RuntimeSource();
+        True(src.Contains("case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:BuildKind(FirstMatchCommandCard.KindOf(id));break;") &&
+             src.Contains("case FirstMatchCommandCard.TrainPeon:case FirstMatchCommandCard.TrainGrunt:case FirstMatchCommandCard.TrainCleaver:case FirstMatchCommandCard.TrainSpearman:Train(FirstMatchCommandCard.TrainKind(id));break;"), "CardTap dispatches the Orc build and train ids");
+    }
+
+    // difficulty_choice_seats_save_resume: the row writes Choice.difficulty, it persists, PLAY puts it in the seats block, it
+    // survives a save and load, and the Resume line shows it.
+    private static void VerifyAi093s4DifficultyChoice()
+    {
+        Equal("easy,normal,hard", string.Join(",", AshAndIron.Game.FirstMatchSetupScreen.Difficulties), "the three buttons left to right");
+        var store = new AshAndIron.Game.MemorySetupStore(); AshAndIron.Game.MatchState current = null;
+        AshAndIron.Game.FirstMatchFlow f = null;
+        f = MakeFlow(store, false, () => { current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, out _); }, null, () => current);
+        True(f.SelectDifficulty(MatchSetup.Hard) && f.Choice.difficulty == MatchSetup.Hard, "HARD writes Choice.difficulty");
+        True(!f.SelectDifficulty("nightmare") && f.Choice.difficulty == MatchSetup.Hard, "an unknown difficulty is refused");
+        Equal(MatchSetup.Hard, MakeFlow(store, false).Choice.difficulty, "the difficulty persists in the store");
+        True(f.Play(1f) && current != null, "PLAY starts");
+        Equal("1:human,orc:hard", SeatsText(current.seats), "the seats block carries Hard");
+        Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup { difficulty = MatchSetup.Hard })), JsonUtility.ToJson(current), "the menu start equals NewMatch(hard)");
+        var dir = Path.Combine(Path.GetTempPath(), "ai093s4-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "first-match.json");
+            for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(current);
+            AshAndIron.Game.MatchSaveStore.Save(path, current);
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var loaded, out _) && loaded.seats.difficulty == MatchSetup.Hard, "Hard survives save and load");
+            Equal(JsonUtility.ToJson(current), JsonUtility.ToJson(loaded), "the loaded match equals the saved one");
+            var probe = new AshAndIron.Game.FileSaveProbe(path); var info = probe.Peek();
+            True(info.Valid && info.Setup != null && info.Setup.difficulty == MatchSetup.Hard && info.Setup.playerRace == H, "the probe reads the save's own setup");
+            var g = MakeFlow(new AshAndIron.Game.MemorySetupStore(), probe); g.Show();
+            Equal("Human vs Orc  ·  Hard", g.SaveMatchup, "the Resume matchup comes from the save, not the menu choice (Normal)");
+            True(AshAndIron.Game.FirstMatchSetupScreen.InfoLine(g.Info, g.SaveMatchup).StartsWith("Human vs Orc  ·  Hard  ·  First Land  ·  0:02 played"), "Resume line: " + AshAndIron.Game.FirstMatchSetupScreen.InfoLine(g.Info, g.SaveMatchup));
+            // An Orc Easy save reads as such on Resume, whatever the menu shows now.
+            var orcEasy = FirstMatchSimulation.NewMatch(OrcPlayer(MatchSetup.Easy)); AshAndIron.Game.MatchSaveStore.Save(path, orcEasy); g.Show();
+            Equal("Orc vs Human  ·  Easy", g.SaveMatchup, "an Orc Easy save shows Orc and Easy");
+        }
+        finally { Directory.Delete(dir, true); }
+        var src = FlowSource();
+        True(!src.Contains("FirstMatchSetupScreen.ComingSoon") && src.Contains("SelectDifficulty(FirstMatchSetupScreen.Difficulties[i])") && src.Contains("GUI.Label(l.DifficultyLabel, \"DIFFICULTY\", label);"), "the row is live and the coming-soon label is gone");
+        True(src.IndexOf("GUI.enabled = en0;") < src.IndexOf("SelectDifficulty(FirstMatchSetupScreen.Difficulties[i])"), "the difficulty buttons are drawn enabled (after the disabled computer selector)");
+    }
+
+    // result_race_play_again: the result screen names the races, difficulty and the fallen hall from the match itself; PLAY AGAIN
+    // replays SetupOf(state).
+    private static void VerifyAi093s4ResultAndPlayAgain()
+    {
+        var s = FirstMatchSimulation.NewMatch(OrcPlayer(MatchSetup.Hard)); s.outcome = "Victory";
+        Equal("Orc vs Human  ·  Hard\nThe Town Hall has fallen.", AshAndIron.Game.FirstMatchResultScreen.Detail(s), "Orc Victory");
+        s.outcome = "Defeat"; Equal("Orc vs Human  ·  Hard\nYour Great Hall has fallen.", AshAndIron.Game.FirstMatchResultScreen.Detail(s), "Orc Defeat");
+        Equal("ORC|HUMAN", AshAndIron.Game.FirstMatchResultScreen.Column(s, 0) + "|" + AshAndIron.Game.FirstMatchResultScreen.Column(s, 1), "columns by seat race");
+        var d = FirstMatchSimulation.NewMatch(); d.outcome = "Victory";
+        Equal("Human vs Orc  ·  Normal\nThe Great Hall has fallen.", AshAndIron.Game.FirstMatchResultScreen.Detail(d), "default Victory");
+        Equal("HUMAN|ORC", AshAndIron.Game.FirstMatchResultScreen.Column(d, 0) + "|" + AshAndIron.Game.FirstMatchResultScreen.Column(d, 1), "default columns unchanged");
+        var store = new AshAndIron.Game.MemorySetupStore(); AshAndIron.Game.MatchState current = s; int launches = 0;
+        AshAndIron.Game.FirstMatchFlow f = null;
+        f = MakeFlow(store, new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Valid = true, Terminal = true } }, () => { launches++; current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, out _); }, null, () => current);
+        Equal(H + "/" + MatchSetup.Normal, f.Choice.playerRace + "/" + f.Choice.difficulty, "the menu choice is Human Normal");
+        f.SetupVisible = false; True(f.ResultVisible, "the result shows");
+        True(f.PlayAgain(2f) && launches == 1 && !f.ResultVisible, "PLAY AGAIN starts once, no prompt");
+        Equal("1:orc,human:hard", SeatsText(current.seats), "PLAY AGAIN replays the ended match's setup");
+        Equal("orc//hard", f.Choice.playerRace + "/" + f.Choice.opponentRace + "/" + f.Choice.difficulty, "the choice becomes that setup (default opponent kept canonical)");
+        Equal("orc//hard", JsonUtility.FromJson<MatchSetup>(store.Get("AshAndIron.Setup.MatchSetup", "{}")) is var st ? st.playerRace + "/" + st.opponentRace + "/" + st.difficulty : "", "and is stored");
+        True(FlowSource().Contains("if (GUI.Button(l.PlayAgain, \"PLAY AGAIN\", buttonOn)) { PlayAgain(now); return; }"), "the PLAY AGAIN button uses PlayAgain");
+    }
+
+    // runtime_race_lookups: HUD HP, minimap size, counts and notices read the race table; no Orc-player card can create a
+    // Human-named entity; the Orc labels fit every card view.
+    private static void VerifyAi093s4RuntimeRaceLookups()
+    {
+        foreach (var kind in FirstMatchRaces.Kinds) Equal(FirstMatchRaces.SpawnHp(kind), AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = kind }), kind + " panel max HP from the table");
+        Equal("1500,1500,310,310,490,490,55,118", string.Join(",", Array.ConvertAll(new[] { "Town Hall", "Great Hall", "Farm", "Boar Farm", "Archery Range", "Hunting Grounds", "Peon", "Cleaver" }, k => AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = k }).ToString())), "structure and unit HP");
+        Equal(96, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = "Dragon" }), "an unknown kind keeps 96");
+        Equal("6,6,5,5,5,5,5,5,3,3,3", string.Join(",", Array.ConvertAll(new[] { "Town Hall", "Great Hall", "Barracks", "War Barracks", "Farm", "Boar Farm", "Archery Range", "Hunting Grounds", "Grunt", "Peon", "Scout" }, k => AshAndIron.Game.FirstMatchRuntime.MiniSize(k).ToString())), "minimap sizes by role");
+        var orc = FundedOpen(OrcPlayer()); var human = FirstMatchSimulation.NewMatch();
+        Equal("No Footmen yet. Train some at the Barracks.", AshAndIron.Game.FirstMatchRuntime.NoArmyNotice(human), "Human no-army text unchanged");
+        Equal("No Grunts yet. Train some at the War Barracks.", AshAndIron.Game.FirstMatchRuntime.NoArmyNotice(orc), "Orc no-army text");
+        Equal(AshAndIron.Game.FirstMatchSelection.NoWorkersInGroupNotice, AshAndIron.Game.FirstMatchSelection.NoWorkersInGroup(human), "Human no-workers text unchanged");
+        Equal("No workers in the selection. Select Peons to gather.", AshAndIron.Game.FirstMatchSelection.NoWorkersInGroup(orc), "Orc no-workers text");
+        Equal("Spearmen|Footmen|Pikemen|Grunts|Cleavers|Peons|Peasants", string.Join("|", Array.ConvertAll(new[] { "Spearman", "Footman", "Pikeman", "Grunt", "Cleaver", "Peon", "Peasant" }, AshAndIron.Game.FirstMatchSelection.Plural)), "plurals");
+        Equal("Select a living Peon to build.", AshAndIron.Game.FirstMatchPlacement.GhostNotice(orc, FirstMatchRaces.WarBarracks, FirstMatchSimulation.BuildWorker), "ghost rejection names the Peon (F-093-07)");
+        Equal(FirstMatchSimulation.PlacementNotice(FirstMatchSimulation.BuildWorker), AshAndIron.Game.FirstMatchPlacement.GhostNotice(human, FirstMatchRaces.Barracks, FirstMatchSimulation.BuildWorker), "Human ghost text unchanged");
+        // Every card an Orc player can open: no slot names a Human-owned kind.
+        Producer(orc, 40, 0, FirstMatchRaces.WarBarracks, 12, 9); Producer(orc, 41, 0, FirstMatchRaces.HuntingGrounds, 12, 16); Producer(orc, 42, 0, FirstMatchRaces.BoarFarm, 14, 12);
+        int w = orc.units.Find(u => u.team == 0 && FirstMatchSimulation.IsWorker(u)).id, g = orc.units.Find(u => u.team == 0 && FirstMatchSimulation.IsCombat(u)).id, hall = FirstMatchScout.Hall(orc, 0).id;
+        var ctxs = new[] { Ctx(hall), Ctx(w), Ctx(g), Ctx(w, g), new AshAndIron.Game.CardContext { Selection = L(w), BuildOpen = true }, new AshAndIron.Game.CardContext { Site = 40 }, new AshAndIron.Game.CardContext { Site = 41 }, new AshAndIron.Game.CardContext { Site = 42 }, Ctx() };
+        int created = 0;
+        foreach (var c in ctxs) foreach (var kind in CardKinds(CardOf(orc, c))) { created++; True(FirstMatchRaces.OwnerRace(kind) != FirstMatchRaces.Human, "Orc card slot names " + kind); }
+        Equal(8, created, "the Orc cards offer Peon, Scout, the three buildings, Grunt, Cleaver and Spearman (8 slots)");
+        foreach (var v in CardViews)
+        {
+            var h = ViewHud(v); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            foreach (var c in ctxs)
+            {
+                var k = CardOf(orc, c); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, k);
+                for (int i = 0; i < 8; i++) if (k.Slots[i].Length > 0)
+                {
+                    var label = AshAndIron.Game.FirstMatchCommandCard.Label(orc, c, k, k.Slots[i]).Replace("(0)", "(99)").Replace("(1)", "(99)").Replace("(2)", "(99)").Replace("(3)", "(99)");
+                    True(LabelFits(label, rects[i], font), v.w + "x" + v.h + " Orc label '" + label.Replace("\n", "/") + "' fits");
+                }
+            }
+        }
+        var src = RuntimeSource();
+        True(!src.Contains("u.kind==\"Footman\"") && !src.Contains("u.kind==\"Grunt\"") && !src.Contains("No Footmen yet") && !src.Contains("unit.team==0?humanDotTexture") && !src.Contains("Contains(\"Hall\")") && !src.Contains("Contains(\"Barracks\")") && !src.Contains("The Peasant is on the way") && !src.Contains("Retreating to the Town Hall"), "the Runtime reads races and roles, not kind names");
+        True(File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchCommandCard.cs").Contains("public static int MaxHp(MatchUnit u) => FirstMatchRaces.SpawnHp(u.kind);"), "CommandCard.MaxHp is the table");
     }
 }

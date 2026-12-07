@@ -33,12 +33,31 @@ namespace AshAndIron.Game
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
         public void Show() { SetupVisible = true; ConfirmVisible = false; ToastText = ""; dirty = true; }
-        // The Orc card is locked until AI-093: tapping it only toasts. The computer race stays "Default opponent" (D-093-04).
+        // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
             if (race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable) { Toast(FirstMatchSetup.OrcSoonToast); return false; }
-            Choice.playerRace = race; FirstMatchSetup.Store(store, Choice); return true;
+            if (race != MatchSetup.Human && race != MatchSetup.Orc) return false;
+            Choice.playerRace = race; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=player value=" + race); return true;
         }
+
+        // AI-093 step 4 (AI-094): the difficulty row writes Choice.difficulty and stores it with the race.
+        public bool SelectDifficulty(string difficulty)
+        {
+            if (!FirstMatchRaces.IsDifficulty(difficulty)) return false;
+            Choice.difficulty = difficulty; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=difficulty value=" + difficulty); return true;
+        }
+
+        // PLAY AGAIN: the ended match's own setup (FirstMatchRaces.SetupOf) becomes the choice, then the PLAY path.
+        public bool PlayAgain(float now)
+        {
+            var s = getState();
+            if (s != null) { Choice = FirstMatchSetup.ChoiceOf(FirstMatchRaces.SetupOf(s)); FirstMatchSetup.Store(store, Choice); }
+            return Play(now);
+        }
+
+        // The Resume line's matchup: the save's own setup when the probe read it, else the current choice.
+        public string SaveMatchup => FirstMatchSetup.Matchup(Info.Setup ?? Choice);
         void Toast(string text) { ToastText = text; toastUntil = Time.unscaledTime + ToastSeconds; }
         bool Accept(float now) { if (now < lockUntil) return false; lockUntil = now + LockSeconds; return true; }
 
@@ -177,10 +196,10 @@ namespace AshAndIron.Game
             GUI.Label(l.ComputerLabel, "COMPUTER RACE", label);
             var en0 = GUI.enabled; GUI.enabled = false;
             GUI.Button(l.Computer, "DEFAULT OPPONENT (" + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant() + ")", button);
-            GUI.Label(l.DifficultyLabel, "DIFFICULTY  ·  " + FirstMatchSetupScreen.ComingSoon, label);
-            for (int i = 0; i < 3; i++) GUI.Button(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", (Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1) == i ? buttonOn : button);
             GUI.enabled = en0;
-            if (ToastActive) GUI.Box(l.Info, ToastText, toastStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, FirstMatchSetup.Name(Choice.playerRace) + " vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice))), info2);
+            GUI.Label(l.DifficultyLabel, "DIFFICULTY", label); // AI-093 step 4: the row is live (AI-094)
+            for (int i = 0; i < 3; i++) if (GUI.Button(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", (Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1) == i ? buttonOn : button)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
+            if (ToastActive) GUI.Box(l.Info, ToastText, toastStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
             bool done = false;
             if (HasSave) { if (GUI.Button(l.Resume, "RESUME", buttonOn)) { Resume(now); done = true; } if (!done && GUI.Button(l.Play, "NEW MATCH", button)) { Play(now); done = true; } }
             else if (GUI.Button(l.Play, "PLAY", buttonOn)) { Play(now); done = true; }
@@ -211,11 +230,11 @@ namespace AshAndIron.Game
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
             GUI.Label(l.Title, outcome.ToUpperInvariant(), title); title.normal.textColor = tint;
-            GUI.Label(l.Detail, FirstMatchSetup.Name(Choice.playerRace) + " vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)) + "  ·  " + FirstMatchResultScreen.Detail(outcome), info2);
+            GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state), info2);
             Frame(new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y), brassTex, insetFill);
             float w = l.Header.width, c2 = w * .22f;
             GUI.Label(new Rect(l.Header.x + 10, l.Header.y, w * .4f, l.Header.height), "MATCH", head);
-            GUI.Label(new Rect(l.Header.xMax - 2 * c2 - 6, l.Header.y, c2, l.Header.height), "HUMAN", headRight); GUI.Label(new Rect(l.Header.xMax - c2 - 6, l.Header.y, c2, l.Header.height), "ORC", headRight);
+            GUI.Label(new Rect(l.Header.xMax - 2 * c2 - 6, l.Header.y, c2, l.Header.height), FirstMatchResultScreen.Column(state, 0), headRight); GUI.Label(new Rect(l.Header.xMax - c2 - 6, l.Header.y, c2, l.Header.height), FirstMatchResultScreen.Column(state, 1), headRight);
             var rows = FirstMatchResultScreen.Rows(state);
             for (int i = 0; i < rows.Length; i++)
             {
@@ -225,7 +244,7 @@ namespace AshAndIron.Game
             }
             var partial = FirstMatchResultScreen.PartialNote(state);
             if (ToastActive) GUI.Box(l.Note, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(l.Note, partial, info2);
-            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { Play(now); return; }
+            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
             if (GUI.Button(l.Menu, "BACK TO MENU", button)) BackToMenu(now);
         }
     }

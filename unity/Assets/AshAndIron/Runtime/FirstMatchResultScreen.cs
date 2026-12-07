@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
+    // Human and Orc are the seat columns: Human = seat 0 (the player), Orc = seat 1 (the computer), whatever their races.
     public struct ResultRow { public string Label; public int Human, Orc; }
 
     public struct ResultLayout
@@ -40,13 +41,25 @@ namespace AshAndIron.Game
 
         public static string Detail(string outcome) => outcome == "Victory" ? "The Orc Hall has fallen." : outcome == "Defeat" ? "Your Town Hall has fallen." : "Both headquarters fell.";
 
+        // AI-093 step 4: two lines from the ended match itself. "Orc vs Human  ·  Hard" and the fallen headquarters by race
+        // ("The Town Hall has fallen." / "Your Great Hall has fallen.").
+        public static string Detail(MatchState s)
+        {
+            var setup = FirstMatchRaces.SetupOf(s); string o = s.outcome;
+            string line2 = o == "Victory" ? "The " + FirstMatchRaces.Kind(setup.opponentRace, Role.Headquarters) + " has fallen." : o == "Defeat" ? "Your " + FirstMatchRaces.Kind(setup.playerRace, Role.Headquarters) + " has fallen." : Detail(o);
+            return FirstMatchSetup.Matchup(setup) + "\n" + line2;
+        }
+
+        // The column header of a seat: its race name ("HUMAN" / "ORC").
+        public static string Column(MatchState s, int team) => FirstMatchSetup.Name(FirstMatchRaces.RaceOf(s, team)).ToUpperInvariant();
+
         public static ResultLayout Compute(HudLayout h)
         {
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 460), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
             l.Title = new Rect(x, y, w, fu * 2.6f); y = l.Title.yMax;
-            l.Detail = new Rect(x, y, w, fu * 1.8f); y = l.Detail.yMax + 8;
+            l.Detail = new Rect(x, y, w, fu * 3.2f); y = l.Detail.yMax + 8; // AI-093 step 4: two lines (matchup and difficulty, then the fallen hall)
             l.Header = new Rect(x, y, w, rowH); y = l.Header.yMax;
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }

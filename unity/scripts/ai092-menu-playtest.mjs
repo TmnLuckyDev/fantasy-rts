@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // AI-092 playtester script. Usage (from the unity/ directory): node scripts/ai092-menu-playtest.mjs <port> [width height] [--result]
-// Fresh profile: menu -> tap the locked Orc card (toast) -> PLAY -> reload (save) -> menu shows RESUME ->
+// Fresh profile: menu -> tap the Orc card (selects since AI-093 step 4) and back to Human -> PLAY -> reload (save) -> menu shows RESUME ->
 // NEW MATCH asks "Replace your saved match?" -> Esc keeps the save -> double tap RESUME resumes once.
 // With --result it also waits for the passive-raid defeat (about 4 minutes), screenshots the result and presses BACK TO MENU.
 import { chromium } from 'playwright';
@@ -21,7 +21,8 @@ const shot = n => page.screenshot({ path: `${OUT}${n}-${w}x${h}.png` });
 const click = async p => { await page.mouse.click(...p); await page.waitForTimeout(400); };
 const check = (ok, label) => { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) process.exitCode = 1; };
 await load(); await shot('menu');
-await click(g.orc); await shot('menu-orc-toast'); check(logs.length === 0, 'locked Orc card does not start a match');
+await click(g.orc); await shot('menu-orc-selected'); check(logs.some(l => l.includes('AI093_SETUP action=player value=orc')) && !logs.some(l => l.includes('action=play')), 'the Orc card selects and does not start a match');
+await click(g.human); check(logs.some(l => l.includes('AI093_SETUP action=player value=human')), 'the Human card selects again');
 await click(g.noSave.play); await page.waitForTimeout(6000); const before = await page.evaluate(readWebMatch); check(before?.tick > 0, 'PLAY starts a match');
 await page.reload(); await load(); await shot('menu-with-save');
 await click(g.withSave.play); await shot('confirm'); await page.keyboard.press('Escape'); await page.waitForTimeout(400); await shot('confirm-cancelled');

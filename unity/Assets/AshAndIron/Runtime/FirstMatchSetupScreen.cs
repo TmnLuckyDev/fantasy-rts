@@ -16,6 +16,8 @@ namespace AshAndIron.Game
     {
         public const string ComingSoon = "coming soon", ConfirmTitle = "Replace your saved match?", ConfirmBody = "Starting a new match deletes the saved one.", MapName = "First Land";
         public static readonly string[] Blurbs = { "Flexible infantry · Moderate mobility", "Fast attacks · Shorter ranged reach" };
+        // AI-093 step 4: the difficulty buttons, left to right.
+        public static readonly string[] Difficulties = { AshAndIron.Game.Rules.MatchSetup.Easy, AshAndIron.Game.Rules.MatchSetup.Normal, AshAndIron.Game.Rules.MatchSetup.Hard };
 
         // Primary action is RESUME with a valid save, otherwise PLAY. Info is the toast and resume-detail slot below the primary button.
         public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false)
@@ -63,7 +65,7 @@ namespace AshAndIron.Game
             return l;
         }
 
-        // "Human vs Orc  ·  First Land  ·  3:25 played  ·  saved Dec 5 11:42". Parts the save does not have are left out.
+        // "Human vs Orc  ·  Normal  ·  First Land  ·  3:25 played  ·  saved Dec 5 11:42". Parts the save does not have are left out.
         public static string InfoLine(SaveInfo i, string matchup)
         {
             double secs = i.Tick / 20.0; string t = ((int)(secs / 60)) + ":" + ((int)(secs % 60)).ToString("00") + " played";

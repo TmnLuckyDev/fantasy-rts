@@ -15,8 +15,12 @@ namespace AshAndIron.Game
         // worker; with none of them the row is the training row. Build buttons exist only while a worker is selected.
         public enum RowMode { Train, Build, Site, Placing }
         public static RowMode Mode(bool placing, bool foundationSelected, int workerCount) => placing ? RowMode.Placing : foundationSelected ? RowMode.Site : workerCount > 0 ? RowMode.Build : RowMode.Train;
-        public static readonly string[] BuildKinds = { "Barracks", "Farm", FirstMatchTroops.Range };
+        public static readonly string[] BuildKinds = { FirstMatchRaces.Barracks, FirstMatchRaces.Farm, FirstMatchTroops.Range };
+        // AI-093 step 4: the build menu of a race (Human: BuildKinds; Orc: War Barracks, Boar Farm, Hunting Grounds).
+        public static string[] BuildKindsOf(string race) => new[] { FirstMatchRaces.Kind(race, Role.Barracks), FirstMatchRaces.Kind(race, Role.Farm), FirstMatchRaces.Kind(race, Role.Range) };
         public static string ButtonLabel(string kind) => kind == FirstMatchTroops.Range ? "RANGE" : Label(kind);
+        // The player's worker kind ("Peasant" / "Peon") for the notices.
+        public static string WorkerName(MatchState s) => FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam), Role.Worker);
 
         public const string ConfirmLabel = "CONFIRM", CancelLabel = "CANCEL", ResumeLabel = "RESUME", SiteCancelLabel = "CANCEL";
         public string Kind = "";
@@ -52,8 +56,10 @@ namespace AshAndIron.Game
         public static int StoneCost(string kind) => FirstMatchTroops.BuildStone(kind);
         public static string Label(string kind) => kind.ToUpperInvariant();
 
-        public static string GhostNotice(string kind, string reason) =>
-            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason) : Label(kind) + " site is clear. Tap again or CONFIRM.";
+        public static string GhostNotice(string kind, string reason) => GhostNotice(null, kind, reason);
+        // F-093-07: the rejection text names the player's race (a null state reads Human).
+        public static string GhostNotice(MatchState s, string kind, string reason) =>
+            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Tap again or CONFIRM.";
 
         public static string StartNotice(string kind) =>
             "Tap the ground to move the " + Label(kind) + " ghost. Tap it again or CONFIRM to build (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone).";
@@ -101,7 +107,7 @@ namespace AshAndIron.Game
             return chosen;
         }
 
-        static bool IsReadyBarracks(MatchUnit b) => b.team == 0 && b.hp > 0 && b.kind == "Barracks" && b.order == "Ready";
+        static bool IsReadyBarracks(MatchUnit b) => b.team == 0 && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks && b.order == "Ready"; // AI-093 step 4: War Barracks too
 
         // An own Barracks or Farm (finished or a foundation) under a ground point, by straight line to its cell.
         public static MatchUnit OwnBuildingAt(MatchState s, float x, float y)
@@ -126,7 +132,7 @@ namespace AshAndIron.Game
         {
             string head = Label(site.kind) + " foundation " + Progress(site) + "%. ";
             if (FirstMatchSimulation.HasBuilder(s, site)) return head + "A builder is on it. CANCEL refunds the unbuilt share.";
-            return workerCount > 0 ? head + "Tap RESUME to send a worker, or CANCEL to refund." : head + "Select a Peasant, then RESUME. CANCEL refunds the rest.";
+            return workerCount > 0 ? head + "Tap RESUME to send a worker, or CANCEL to refund." : head + "Select a " + WorkerName(s) + ", then RESUME. CANCEL refunds the rest.";
         }
 
         // HUD Gather for two or more workers: one IssueGroup call, accepted as a whole. `resource` 0 gold, 1 wood, 2 stone.
