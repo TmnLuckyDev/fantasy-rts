@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ash &amp; Iron Scale Lab</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0d1a1c; overscroll-behavior: none; }
+      #unity-canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #0d1a1c; touch-action: none; }
+      #unity-loading { position: fixed; left: 0; right: 0; top: 45%; text-align: center; color: #f0c77a; font: 700 16px sans-serif; }
+      #unity-bar { width: 60%; max-width: 280px; height: 10px; margin: 12px auto 0; background: #12292b; border: 1px solid #a96e2e; }
+      #unity-bar-full { width: 0; height: 100%; background: #e0a84a; }
+      #unity-warning { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; color: #fff; font: 14px sans-serif; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="unity-loading">Loading Scale Lab<div id="unity-bar"><div id="unity-bar-full"></div></div></div>
+    <div id="unity-warning"></div>
+    <script>
+      // AI-151: lab state shared with ScaleLab.jslib. rAF interval logger (cross-check for the Unity frame interval),
+      // visibilitychange log, battery state and the devicePixelRatio cap (min(dpr, 2), or ?dpr=N).
+      (function () {
+        var L = window.__scaleLab = { vis: [], hiddenCount: 0, battery: null };
+        var q = new URLSearchParams(location.search);
+        var cap = q.has('dpr') ? Math.max(0.5, Math.min(3, parseFloat(q.get('dpr')) || 1)) : 2;
+        L.dprUsed = Math.min(window.devicePixelRatio || 1, cap);
+        var ring = new Float32Array(1200), head = 0, count = 0, last = -1;
+        function raf(t) { if (last >= 0) { ring[head] = t - last; head = (head + 1) % ring.length; if (count < ring.length) count++; } last = t; requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+        L.rafCount = function () { return count; };
+        L.rafMedian = function () { if (!count) return 0; var a = Array.prototype.slice.call(ring, 0, count).sort(function (x, y) { return x - y; }); return Math.round(a[Math.ceil(count / 2) - 1] * 10) / 10; };
+        document.addEventListener('visibilitychange', function () {
+          L.vis.push({ t: Math.round(performance.now()), state: document.visibilityState });
+          if (document.visibilityState === 'hidden') L.hiddenCount++;
+        });
+        if (navigator.getBattery) navigator.getBattery().then(function (b) { L.battery = { level: b.level, charging: b.charging }; }).catch(function () { });
+      })();
+      function unityShowBanner(msg, type) {
+        var box = document.querySelector("#unity-warning");
+        var div = document.createElement("div");
+        div.innerHTML = msg;
+        div.style.padding = "10px";
+        div.style.background = type == "error" ? "red" : type == "warning" ? "#c9a400" : "#333";
+        box.appendChild(div);
+        if (type != "error") setTimeout(function () { box.removeChild(div); }, 5000);
+      }
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        devicePixelRatio: window.__scaleLab.dprUsed,
+        showBanner: unityShowBanner
+      };
+      var canvas = document.querySelector("#unity-canvas");
+      canvas.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+      var script = document.createElement("script");
+      script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          document.querySelector("#unity-bar-full").style.width = 100 * progress + "%";
+        }).then(function (instance) {
+          document.querySelector("#unity-loading").style.display = "none";
+          window.__scaleLab.instance = instance;
+          window.__scaleLab.ready = true;
+        }).catch(function (message) { window.__scaleLab.error = String(message); unityShowBanner(String(message), "error"); });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "AshAndIron.Scale.Editor",
+  "rootNamespace": "AshAndIron.Scale.Editor",
+  "references": ["AshAndIron.Scale.Sim", "AshAndIron.Scale.Render"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

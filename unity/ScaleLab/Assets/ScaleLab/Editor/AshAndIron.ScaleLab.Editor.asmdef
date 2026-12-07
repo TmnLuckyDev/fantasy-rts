@@ -1,0 +1,10 @@
+{
+  "name": "AshAndIron.ScaleLab.Editor",
+  "rootNamespace": "AshAndIron.ScaleLab.Editor",
+  "references": ["AshAndIron.ScaleLab", "AshAndIron.Scale.Sim", "AshAndIron.Scale.Render", "AshAndIron.Scale.Editor", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Editor"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

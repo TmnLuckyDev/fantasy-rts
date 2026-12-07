@@ -1,0 +1,19 @@
+# AI-151 scale lab: Unity caches, per-user state and build output stay local.
+/Library/
+/Temp/
+/Logs/
+/UserSettings/
+/Builds/
+/obj/
+/.utmp/
+/*.csproj
+/*.sln
+/.vs/
+/.idea/
+/.vsconfig
+/*.log
+# Written by ScaleLabBuild.BuildWeb (source SHA for the export header)
+/Assets/ScaleLab/Resources/scalelab-build.txt
+/Assets/ScaleLab/Resources/scalelab-build.txt.meta
+# Burst build byproduct (WebGL lib_burst_generated)
+/Data/
