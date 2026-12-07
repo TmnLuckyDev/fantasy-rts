@@ -58,8 +58,9 @@ namespace AshAndIron.Game.Rules
             if (order == "Attack")
             {
                 if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
-                var enemy = s.units.Find(e => e.id == target && e.team != u.team);
-                if (enemy == null || (!IsCombat(enemy) && !IsHeadquarters(enemy))) return "That target cannot be attacked.";
+                // AI-127a (Phaser match.ts:484-487): any enemy structure is a target too, a foundation included; own structures are not.
+                var enemy = s.units.Find(e => e.id == target && e.team != u.team) ?? s.buildings.Find(e => e.id == target && e.team != u.team);
+                if (enemy == null || (!IsCombat(enemy) && !IsHeadquarters(enemy) && !s.buildings.Contains(enemy))) return "That target cannot be attacked.";
                 if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y)) return "Target is hidden by fog. Scout it again."; // AI-093 (D4)
                 ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
             }
@@ -495,7 +496,7 @@ namespace AshAndIron.Game.Rules
 
         static void BuildTick(MatchState s, MatchUnit u, Action<string> notice)
         {
-            var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building");
+            var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building" && v.hp > 0); // AI-127a: a site razed earlier this step is gone (Phaser destroy)
             if (b == null) { u.order = "Idle"; return; }
             int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchTroops.BuildMaxHp(b.kind), start = FirstMatchTroops.FoundationHp(b.kind);
             if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
@@ -631,7 +632,10 @@ namespace AshAndIron.Game.Rules
             s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && TeamSeesCell(s, team, x, y)); // AI-093 (D4)
 
         static MatchUnit VisibleAttackTarget(MatchState s, MatchUnit u)
-        { var t = Find(s, u.work); return CanSee(s, u, t) ? t : null; }
+        { var t = AttackTarget(s, u.work); return CanSee(s, u, t) ? t : null; }
+
+        // AI-127a: an Attack order's target is a unit or a building (ids are unique across both lists).
+        public static MatchUnit AttackTarget(MatchState s, int id) => Find(s, id) ?? s.buildings.Find(b => b.id == id);
 
         // R17-U06c: chase while visible; if hidden, walk to the last seen cell (targetX/Y) and stop there unless the
         // target is seen again first. Strikes in passing during that walk.
@@ -640,7 +644,7 @@ namespace AshAndIron.Game.Rules
         // visible cell this step.
         static void AttackTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
-            var target = Find(s, u.work);
+            var target = AttackTarget(s, u.work);
             if (CanSee(s, u, target))
             {
                 u.targetX = target.x; u.targetY = target.y;
@@ -929,7 +933,7 @@ namespace AshAndIron.Game.Rules
             }
             if (u.order == "Attack")
             {
-                var target = Find(s, u.work);
+                var target = AttackTarget(s, u.work);
                 if (!CanSee(s, u, target)) return u.x != u.targetX || u.y != u.targetY;
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) return false;
                 var next = NextCell(s, u); return next.x != u.x || next.y != u.y;
