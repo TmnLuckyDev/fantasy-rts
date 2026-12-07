@@ -3355,9 +3355,11 @@ public static class FirstMatchFixtureVerifier
         Equal(before, JsonUtility.ToJson(s), "the reject changes nothing");
         int hits = 0; FirstMatchSimulation.Step(s, NoThink, (id, t) => hits++);
         Equal(0, hits, "no arrow at a hidden Grunt in reach"); Equal(94, g.hp, "the Grunt is untouched");
-        FirstMatchSimulation.Step(s, NoThink, (id, t) => hits++);
-        Equal(1, hits, "the next step, with the Grunt seen, shoots"); Equal(94, g.hp, "AI-091: the arrow is in flight (was 84 on the launch tick)");
-        for (int i = 0; i < 6; i++) FirstMatchSimulation.Step(s, NoThink); Equal(84, g.hp, "one arrow, landed at launch + 6");
+        int launch = -1; FirstMatchSimulation.Step(s, NoThink, (id, t) => { hits++; launch = t; });
+        Equal(1, hits, "the next step, with the Grunt seen, shoots"); Equal(94, g.hp, "AI-091r: 94 HP on the launch step (the arrow is in flight)");
+        int land = launch + FirstMatchCombat.FlightTicks((g.x - a.x) * (g.x - a.x) + (g.y - a.y) * (g.y - a.y)); Equal(launch + 6, land, "AI-091r: landing = launch + FlightTicks(16) = launch + 6");
+        while (s.tick < land - 1) { FirstMatchSimulation.Step(s, NoThink); Equal(94, g.hp, "AI-091r: no damage before landing (tick " + s.tick + ")"); }
+        FirstMatchSimulation.Step(s, NoThink); Equal(land, s.tick, "AI-091r: the landing tick"); Equal(84, g.hp, "one arrow, landed exactly on launch + FlightTicks(d2)");
         // A hidden Grunt is also never picked by Advance; a visible one is.
         var v = Arena(); var va = Troop(v, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(v, 41, 1, "Grunt", 12, 13, "Stop");
         v.humanVisibility[13 * FirstMatchVisibility.Width + 12] = 1;
@@ -4744,7 +4746,7 @@ public static class FirstMatchFixtureVerifier
         Equal("passive=3742:Defeat:6ba8a18af568606e", Ai093Identity("passive"), "passive match is byte-identical to the parent");
         Equal("opening=4500:none:cb89dc322d7335ef", Ai093Identity("opening"), "opening script is byte-identical to the parent");
         Equal("hall=3742:Defeat:56781c203e58f46a", Ai093Identity("hall"), "AI-099 Hall script is byte-identical to the parent");
-        Equal("troops=4500:none:f268f28632ed7be8", Ai093Identity("troops"), "Pikeman, Footman and Archer script is byte-identical to the parent");
+        Equal("troops=4500:none:135292aa83d66873", Ai093Identity("troops"), "Pikeman, Footman and Archer script: AI-091 arrow flight (AI-091r; damage-at-launch mutant reproduces the pre-AI-091 f268f28632ed7be8)");
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -6313,7 +6315,10 @@ public static class FirstMatchFixtureVerifier
             var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
             var hp = s.units.Find(u => u.id == 41).hp; int strikes = 0; rf.Observe(s, 0); FxStep(s, rf, ref strikes);
             Equal(1, strikes, "the Archer shoots on tick 1"); Equal(0, rf.ActiveMeleeSwings, "an Archer never swings");
-            Equal(hp, s.units.Find(u => u.id == 41).hp, "AI-091 (closes D-086-01): no Archer damage on the strike tick; the arrow is in flight"); Equal(1, s.missiles.list.Count, "one missile in the state");
+            Equal(hp, s.units.Find(u => u.id == 41).hp, "AI-091r (closes D-086-01): no HP change on the launch tick");
+            Equal(1, s.missiles.list.Count, "AI-091r: exactly one missile in the state"); var m = s.missiles.list[0];
+            Equal(40, m.attacker, "missile attacker"); Equal(41, m.target, "missile target"); Equal(0, m.team, "missile team"); Equal(FirstMatchTroops.Archer, m.kind, "missile kind");
+            Equal(s.tick + FirstMatchCombat.FlightTicks(16), m.arrives, "missile arrives = tick + FlightTicks(d2 16)"); Equal(7, m.arrives, "missile arrives on tick 7");
         }
         finally { DropFx(rf); }
     }
