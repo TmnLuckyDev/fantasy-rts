@@ -161,7 +161,16 @@ The asmdefs make the boundary explicit. The core cannot reference first-land typ
 
 ### 2.8 Combat at scale
 
-- **Target scan (staggered):** unit *i* scans when `(tick + i) % 4 == 0`, which is 5 Hz per unit. It uses the hash and is capped. The target is the nearest valid enemy within acquire radius, tie-broken by stable ID. A target is **sticky** until it dies, leaves range+2, or a direct order arrives. A direct order is applied on the next tick for the ordered units, regardless of stagger, so "react to direct orders" holds.
+- **Target scan (staggered; amended by AI-150a, following [AI-154 §5.1](ai-154-battalion-rules.md#51-targeting-d-151-01)).**
+  - **Phase:** a standard soldier in battalion mode scans for a new target when `(tick + stableId) % 4 == 0`, which is 5 Hz per unit. The phase uses the **stable ID**, never the dense array index: swap-remove reorders indices whenever a unit dies, which would reshuffle phases. Stable IDs are never reused and respawns get fresh IDs, so phases stay evenly spread.
+  - **Immediate rescan** on the next tick, ignoring the phase, when the unit's target dies, it receives a direct order, it is hit by a visible enemy while it has no target, a defender call reaches it, or it spawns.
+  - **Every-tick scans** for heroes, towers and ships.
+  - **Not staggered:** attack resolution.
+  - **Candidate cap:** 48, with the nearest bucket always visited completely.
+  - **Choice:** nearest by separation, tie-broken by smaller stable ID, among enemies the faction sees.
+  - **Sticky target** until it dies, leaves range+2, or a direct order arrives.
+  - **Outside battalion mode** (first-land, and matches with the flag off), the unit scans every tick, as in Phaser.
+  - **Lab key** `bat_scan_phase_stable_after_swap_remove` (AI-154 S8) joins the AI-151 key list.
 - **Attack and damage are conflict-free:** each attacker writes at most one event per tick into its own slot (`eventTarget[i]`, `eventDamage[i]`). Damage is applied in attacker-index order. Deaths are resolved after all damage, so two attackers killing the same target in one tick both count, which matches applying all strikes before deaths.
 - **Ranged:** damage lands on the strike tick, the same as deviation D-086-01. Projectiles are drawn only for a capped subset (section 2.12). If a later card restores flight time, it uses a projectile column with an arrival tick, still in index order.
 - **Candidate deviations** (register when the lab result is applied to the skirmish ruleset, not before):
@@ -240,6 +249,11 @@ The asmdefs make the boundary explicit. The core cannot reference first-land typ
 - **Selection:** in large battles, a tap on a soldier selects its battalion; a second tap on the same soldier within 300 ms selects only that soldier. A troop-bar chip per battalion shows the banner symbol, `actual/desired` and one status icon. A box selection gathers whole battalions. Workers, buildings, special units and heroes keep their individual selection. A hero has a dedicated chip even while it follows a battalion.
 - **Passage:** the battalion follows the shared flow field through a chokepoint as a column; separation handles local spacing. After the chokepoint the anchor waits (the **cohesion wait**) until 80 % of members are within 1.5× the formation radius, then re-forms. A Retreat order on one battalion leaves the others' orders untouched.
 - **Size:** 20–50 soldiers. The lab default is **25** (40 battalions at L1000). AI-155 tests 20, 25 and 50 for portrait readability.
+- **When battalion mode applies (AI-150a ruling).**
+  - **Set at match start:** the mode is a per-match ruleset flag, `largeBattle`. It is fixed when the match starts, stored in the save and never changes during a match. A soldier count is not a trigger.
+  - **Never in first-land:** first-land and every AI-009 fixture run with the flag off, and no code path may turn it on there. A fixture key `largebattle_off_in_first_land` pins this when AI-159 lands.
+  - **Scale lab:** always on, at every size including L64.
+  - **Skirmish:** the setup screen proposes the flag as **on** when the chosen population cap allows at least 100 standard soldiers per side. The player can change it before start. AI-159 owns the exact setting row, with AI-106.
 - **Replenish:** out of scope for the lab. It is covered in AI-159 or later and follows the Phaser preview, confirm and priority rules.
 
 ### 2.14 Profiling markers and the measurement HUD
@@ -428,7 +442,7 @@ Model policy: [README "Model choice"](README.md). One executing agent plus at mo
 - **Determinism:** `scale_det_same_seed_same_hash`, `scale_det_order_script_replay`.
 - **Spatial hash:** `scale_hash_stable_order`, `scale_hash_dense_bucket_capped`.
 - **Flow fields:** `scale_ff_bridge_reach`, `scale_ff_shared_key`, `scale_ff_invalidate_wall_rebuilds_only_touched`, `scale_ff_stale_never_enters_blocked`, `scale_ff_unreachable_nearest_cell`.
-- **Combat:** `scale_target_stagger_direct_order_next_tick`, `scale_damage_attacker_index_order`, `scale_death_after_all_damage`.
+- **Combat:** `scale_target_stagger_direct_order_next_tick`, `bat_scan_phase_stable_after_swap_remove` (AI-150a), `scale_damage_attacker_index_order`, `scale_death_after_all_damage`.
 - **Battalions:** `scale_bat_regroup_after_bridge`, `scale_bat_retreat_one_others_continue`.
 - **Interpolation:** `scale_interp_stop_no_overshoot`, `scale_interp_spawn_no_slide`, `scale_pick_uses_display_position`.
 - **Rendering and budget:** `scale_vat_vertex_texel_map_stable`, `scale_zero_alloc_tick` (GC alloc 0 bytes over 200 ticks at L1000 in the editor).
@@ -490,3 +504,26 @@ No code, backlog, checkpoint or handoff edits.
 - **Remaining work or blockers:** the user's phone session for AI-153 and AI-157. The native and device track remains blocked.
 - **Recommended effort for next assignment:** AI-151, Opus high.
 - **Exact next action:** the coordinator adds AI-151..AI-159 to the backlog and dispatches AI-151 milestone S1 to the Game Coder (Opus, high) in `unity/ScaleLab/`, and dispatches AI-154 (RTS expert, docs) in parallel.
+
+## AI-150a amendment: rulings on AI-154 points (2026-12-07)
+
+**Input:** [AI-154 battalion rules](ai-154-battalion-rules.md), commit `4c2acf5`. This amendment is docs only. AI-151 is coding in `unity/ScaleLab/`, and the coordinator relays both rulings to it.
+
+| Point | Verdict | Ruling | Where it is applied |
+|---|---|---|---|
+| 1. Scan phase uses stable ID mod 4 instead of the dense index | **Accepted** | `(tick + stableId) % 4 == 0`, together with AI-154 §5.1: immediate rescans, every-tick scans for heroes, towers and ships, no stagger on attack resolution, and a nearest-bucket-complete cap of 48. The index phase in the original 2.8 was a defect, because swap-remove would shift phases at every death. Outside battalion mode, scans stay per tick. New lab key `bat_scan_phase_stable_after_swap_remove` | §2.8 and the AI-151 key list (edited in place) |
+| 2. Large-battle mode starts at 100 soldiers per side or on the ruleset flag, never in first-land | **Partly accepted** | **Accepted:** never in first-land; the mode is a per-match setting stored in the save. **Rejected:** the live count trigger "alive standard soldiers per side reach 100". It would change what a tap does in the middle of a match, which contradicts AI-154 §7's own "not a flip in mid-fight" and makes selection semantics depend on battle state. **Replaced by:** the flag alone, fixed at match start. The skirmish setup proposes it as on when the population cap allows at least 100 standard soldiers per side, and the scale lab is always on. This supersedes the trigger in AI-154 §7 and §1.3 item 4 ("below the threshold" now means "flag off") | §2.13 (edited in place) |
+
+**Deviation register.** D-151-01..03 and D-154-01..05 are added to [deviation-register.md](deviation-register.md) as **Proposed (lab-only until AI-159)**. The Architect's rulings above close the "Architect pending" notes on D-151-01 and D-151-03. D-151-02 still waits for the Art Director's view on the caps after AI-153.
+
+### AI-150a / Game Architect
+- **Status:** Done.
+- **Completed:** both rulings; the §2.8 and §2.13 amendments; one new AI-151 key; eight proposed register rows.
+- **Decisions and files changed:**
+  - Scan phase = stable ID mod 4 (accepted).
+  - Battalion mode = per-match flag fixed at start, never in first-land, with no live count trigger.
+  - Files: `docs/team/ai-150-scale-architecture.md` and `docs/team/deviation-register.md`.
+- **Validation and results:** docs only. No build or test was run.
+- **Remaining work or blockers:** the AI-151 coder must apply the stable-ID phase and the new key. The flag's settings row belongs to AI-159 with AI-106. The D-151-02 caps wait for AI-153.
+- **Recommended effort for next assignment:** low (relay to AI-151).
+- **Exact next action:** the coordinator relays both rulings to the AI-151 Game Coder, who must use `stableId` for the scan phase, add `bat_scan_phase_stable_after_swap_remove`, and run the lab with the large-battle flag always on.
