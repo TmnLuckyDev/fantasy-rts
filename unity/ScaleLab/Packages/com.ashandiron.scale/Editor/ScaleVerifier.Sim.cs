@@ -17,6 +17,7 @@ namespace AshAndIron.Scale.Editor
             Guard("hashcap", VerifyDenseBucket);
             Guard("ffreach", VerifyBridgeReach);
             Guard("ffshared", VerifySharedKey);
+            Guard("ffqueue", VerifyQueueWhenCacheFull);
             Guard("ffinval", VerifyInvalidateTouched);
             Guard("ffstale", VerifyStaleNeverBlocked);
             Guard("ffunreach", VerifyUnreachable);
@@ -130,6 +131,30 @@ namespace AshAndIron.Scale.Editor
                 Check("scale_ff_bridge_reach", arrived && bridge && ff.CostAt(slot, map.Index(24, 14)) < ScaleFlowFields.Unreached, $"steps={steps} cost={ff.CostAt(slot, map.Index(24, 14))}");
             }
             finally { ff.Dispose(); }
+        }
+
+        /// <summary>ai-150 2.7: 18 distinct goal keys against the 16-slot cache. The two requests without a slot wait (hold, FF_QUEUE_LONG at 10 ticks)
+        /// instead of being dropped, and get a field as soon as two battalions go to Hold and release theirs.</summary>
+        static void VerifyQueueWhenCacheFull()
+        {
+            var w = new ScaleWorld(Ford(), 1250);
+            try
+            {
+                w.Init(1000, 150);
+                for (var k = 0; k < 18; k++) w.IssueOrder(k, ScaleWorld.OrderMove, 12500 + (k % 6) * 4000, 40500 + (k / 6) * 4000);
+                w.Step();
+                var waited = w.BField[16] < 0 && w.BField[17] < 0;
+                for (var t = 0; t < 12; t++) w.Step();
+                var stillWaiting = !w.Fields.IsUsable(w.BField[16]) && !w.Fields.IsUsable(w.BField[17]);
+                var queueLong = w.Fields.QueueLong;
+                w.IssueOrder(0, ScaleWorld.OrderHold, 0, 0); w.IssueOrder(1, ScaleWorld.OrderHold, 0, 0);
+                var served = -1;
+                for (var t = 0; t < 4 && served < 0; t++) { w.Step(); if (w.Fields.IsUsable(w.BField[16]) && w.Fields.IsUsable(w.BField[17])) served = t + 1; }
+                var prevClear = true; for (var b = 0; b < 18; b++) if (w.BPrevField[b] >= 0) prevClear = false;
+                Check("scale_ff_queue_when_cache_full", waited && stillWaiting && queueLong >= 2 && served > 0 && served <= 3 && prevClear && w.BField[0] < 0,
+                    $"waited={waited} stillWaiting@13={stillWaiting} queueLong={queueLong} servedAfterHold={served} prevClear={prevClear} evictions={w.Fields.Evictions}");
+            }
+            finally { w.Dispose(); }
         }
 
         static void VerifySharedKey()

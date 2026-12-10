@@ -213,7 +213,21 @@ namespace AshAndIron.Scale.Sim
                 poBat[j + 1] = kb; poKind[j + 1] = kk; poX[j + 1] = kx; poY[j + 1] = ky; poForm[j + 1] = kf;
             }
             for (var s = 0; s < ScaleFlowFields.Slots; s++) fieldInUse[s] = false;
-            for (var b = 0; b < BatCount; b++) { if (BField[b] >= 0) fieldInUse[BField[b]] = true; if (BPrevField[b] >= 0) fieldInUse[BPrevField[b]] = true; }
+            for (var b = 0; b < BatCount; b++)
+            {
+                if (BOrder[b] == OrderHold) { BField[b] = -1; BPrevField[b] = -1; }                    // Hold never follows a field: release it
+                else if (BPrevField[b] >= 0 && Fields.IsUsable(BField[b])) BPrevField[b] = -1;          // new field ready: the old one is no longer needed
+                if (BField[b] >= 0) fieldInUse[BField[b]] = true; if (BPrevField[b] >= 0) fieldInUse[BPrevField[b]] = true;
+            }
+            // Queued requests (ai-150 2.7): a battalion whose request found no free slot retries every tick in battalion order;
+            // meanwhile it keeps its previous field or holds. A wait of 10 ticks logs FF_QUEUE_LONG once.
+            for (var b = 0; b < BatCount; b++)
+            {
+                if (BOrder[b] == OrderHold || BField[b] >= 0 || BFieldGoal[b] < 0) continue;
+                var slot = Fields.Request(BFieldGoal[b], Tick, fieldInUse);
+                if (slot >= 0) { BField[b] = slot; fieldInUse[slot] = true; }
+                else if (Tick - BOrderTick[b] == 10) { Fields.QueueLong++; Log.Add(Tick, ScaleEventLog.FfQueueLong, BFieldGoal[b], b); }
+            }
             for (var o = 0; o < poCount; o++)
             {
                 var b = poBat[o];
