@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-151 scale lab done (S5 490fc52, report ba00b5c)
+
+- **AI-151 (Game Coder, Opus):** all five milestones landed. S5 adds the cheap looks, with about 1 draw and 0.085 ms cost at L1000. Desktop headless diagnosis at L1000: p50/p95/p99 17/18/18 ms with looks on. Determinism hash `75411055` at tick 1400 is the same in the browser and the editor, with looks on and off.
+- **User phone test:** http://192.168.1.222:4210/ (ZeroTier http://10.147.19.207:4210/). Run L64, L200, L500 and L1000 to DONE, then SEND. Results land in `.tmp/scale-results/`. If the phone cannot connect, allow Node.js in Windows Firewall or set the Wi-Fi profile to Private.
+- **Open:** F1, every run is invalid because about 11% of units wait to respawn, so visible stays below 0.95N. The Architect will rule; option (a), counting alive plus the respawn pool, is recommended. F4 goes to AI-155. F5 (T1/T2 FX tiers) is open.
+
 ### 2026-12-10: art re-review 4 is Pass with nits (beb89bc)
 
 - **Art Director (Sonnet):** the struck Footman keeps 14-16% blue share and 61-69% of the unstruck neighbour, so it passes the "15% or at least 45%" gate on every row. Arrow flight and landing flash pass at 1x. The Coder's "Grunt at least 100%" claim was not reproduced (33-62%, but it reads clearly as red by eye; no Grunt gate exists). Nits are filed as AI-129e (P3, Presentation, after AI-144 and AI-095b). AI-129 is closed apart from AI-129e.

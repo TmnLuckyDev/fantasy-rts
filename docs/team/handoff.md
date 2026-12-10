@@ -37,6 +37,7 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-151 scale lab (S1-S5):** a 1,000-unit battle with the cheap looks, served at http://192.168.1.222:4210/ for the user's phone-browser test.
 - **AI-149 playtest:** AI-093 s4 (Orc playable, difficulty live) and building attacks pass on mouse and emulated touch; findings went to AI-146, AI-148 and AI-095b.
 - **AI-117b:** the Simulation can run a match on the Ashford Crossing Classic map (`NewMatchOnMap`), with the A* walk and the AI-130h raid guard. Nothing in the menu starts it yet (AI-143, AI-144). 363 keys.
 - **AI-151 S4:** scale lab battalion script W1-W5 on port 4210.
