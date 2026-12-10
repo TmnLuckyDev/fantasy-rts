@@ -6266,10 +6266,16 @@ public static class FirstMatchFixtureVerifier
             AshAndIron.Game.FirstMatchCombatFx.TimeScale = 1f;
             // AI-129c: flash core >= 6 art px over both strike frames, spark >= 8 art px in them, spark colour inside the capture gate
             True(AshAndIron.Game.FirstMatchCombatFx.FlashCoreArtPx(AshAndIron.Game.FirstMatchCombatFx.UnitFlashSize, 0f) >= 6f && AshAndIron.Game.FirstMatchCombatFx.FlashCoreArtPx(AshAndIron.Game.FirstMatchCombatFx.UnitFlashSize, 1f) >= 6f, "flash core is at least 6 art px");
-            True(AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.0f, true) / AshAndIron.Game.FirstMatchCombatFx.ArtPxU >= 8f && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.049f, true) / AshAndIron.Game.FirstMatchCombatFx.ArtPxU >= 8f && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.2f, true) < AshAndIron.Game.FirstMatchCombatFx.SparkBigU && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(0f, false) < AshAndIron.Game.FirstMatchCombatFx.SparkBigU, "sparks are at least 8 art px for the first strike frames only");
+            True(AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.0f, true) / AshAndIron.Game.FirstMatchCombatFx.ArtPxU >= 5.9f && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.049f, true) / AshAndIron.Game.FirstMatchCombatFx.ArtPxU >= 5.9f && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(.2f, true) < AshAndIron.Game.FirstMatchCombatFx.SparkBigU && AshAndIron.Game.FirstMatchCombatFx.SparkSizeU(0f, false) < AshAndIron.Game.FirstMatchCombatFx.SparkBigU, "the lead spark is about 6 art px for the first strike frames only");
             foreach (var sc in new[] { AshAndIron.Game.FirstMatchCombatFx.SparkA, AshAndIron.Game.FirstMatchCombatFx.SparkB }) True(sc.r * 255 > 240 && sc.g * 255 > 150 && sc.b * 255 < 120, "spark colour passes R>240 G>150 B<120");
             int core = 0; foreach (var p in fx.FlashSprite.texture.GetPixels32()) if (p.r > 250 && p.g > 250 && p.b > 250 && p.a > 250) core++;
             True(core >= 100, "flash sprite has a white core (" + core + " px)");
+            // AI-129d: the glow outside the core is translucent, the sparks are diamonds, and the lead spark flies toward the attacker
+            int glowMax = 0, glowPx = 0; foreach (var p in fx.FlashSprite.texture.GetPixels32()) if (p.a > 0 && !(p.r > 250 && p.g > 200 && p.b > 190 && p.a > 250)) { glowPx++; if (p.a > glowMax) glowMax = p.a; }
+            True(glowPx > 100 && glowMax <= 80, "flash glow outside the core is translucent (max alpha " + glowMax + ")");
+            int sparkTex = 0; foreach (var p in fx.SparkSprite.texture.GetPixels32()) if (p.a > 0) sparkTex++;
+            True(sparkTex > 20 && sparkTex < 81, "spark art is a diamond, not a full square (" + sparkTex + " of 81 texels)");
+            True(AshAndIron.Game.FirstMatchCombatFx.MaxFlashMix <= .3f, "the victim body tint keeps most of its team colour");
             True(AshAndIron.Game.FirstMatchCombatFx.HitFlashSeconds <= .1f, "the hit flash lasts at most 0.1 s");
             var full = new AshAndIron.Game.CombatPose { sx = 1, sy = 1, flash = 1f };
             var team = new Color(.18f, .36f, .73f); var tinted = AshAndIron.Game.FirstMatchCombatFx.Tint(team, full);
@@ -8025,6 +8031,28 @@ public static class FirstMatchFixtureVerifier
             Equal(1, wx.ActiveFlashes, "one flash for one hit; the wasted second arrow shows nothing");
         }
         finally { DropFx(wx); }
+        // AI-129d L-3: under FxTick > 0 an Archer's hit is spawned at launch (held capture) and Land stays quiet.
+        var hx = NewFx(); var saveTick = AshAndIron.Game.FirstMatchCombatFx.FxTick;
+        try
+        {
+            AshAndIron.Game.FirstMatchCombatFx.FxTick = 1;
+            var s = MissileDuel(out _, out _); int strikes = 0; hx.Observe(s, 0);
+            FxStep(s, hx, ref strikes); Equal(1, hx.ActiveArrows, "held: the arrow flies"); Equal(1, hx.ActiveFlashes, "held: the Archer's hit flash is spawned at launch");
+        }
+        finally { AshAndIron.Game.FirstMatchCombatFx.FxTick = saveTick; DropFx(hx); }
+        // AI-129d L-1: archer B launches on the tick archer A's arrow lands; the victim keeps the landing flash and push.
+        var lx = NewFx();
+        try
+        {
+            var s = Arena(); s.nextId = 100; Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); var b2 = Troop(s, 42, 0, FirstMatchTroops.Archer, 14, 9);
+            var dg = Unit(s, 41, 1, "Grunt", 14, 13, "Stop"); int strikes = 0; lx.Observe(s, 0);
+            b2.cooldown = 7;
+            while (s.tick < 6) FxStep(s, lx, ref strikes);
+            Equal(1, s.missiles.list.Count, "only archer A's arrow is in flight"); FxStep(s, lx, ref strikes);
+            Equal(2, s.tick > 0 ? s.missiles.list.Count + 1 : 0, "archer B launched on the landing tick"); True(s.missiles.list.Exists(m => m.attacker == 42), "B's arrow is in flight");
+            True(lx.Pose(41, FxNow(s)).flash > 0f, "the landing body flash survives a launch on the same tick");
+        }
+        finally { DropFx(lx); }
     }
 
     private static string StripMissiles(string json)

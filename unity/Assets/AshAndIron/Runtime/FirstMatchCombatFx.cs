@@ -104,7 +104,7 @@ namespace AshAndIron.Game
         MatchState last;
         int[] vis;
         GameObject root;
-        Sprite blob, flashArt, arrow, pixel, sword, axe, flameArt;
+        Sprite blob, flashArt, sparkArt, arrow, pixel, sword, axe, flameArt;
         readonly Item[] flames = new Item[FlameSlots * 3], smokes = new Item[FlameSlots * 3]; // built up front so a fire starting mid-match allocates nothing
 
         public int ActiveFlames { get { var n = 0; foreach (var i in flames) if (i != null && i.active) n++; return n; } }
@@ -123,7 +123,7 @@ namespace AshAndIron.Game
         {
             cam = camera; this.spriteFor = spriteFor; this.lookup = lookup;
             root = new GameObject("combat fx pool");
-            blob = MakeBlob(); flashArt = MakeFlash(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
+            blob = MakeBlob(); flashArt = MakeFlash(); sparkArt = MakeSpark(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
             for (var i = 0; i < flames.Length; i++)
             {
                 flames[i] = Create(); flames[i].sr.sprite = flameArt; flames[i].sr.sortingOrder = 12;
@@ -161,14 +161,17 @@ namespace AshAndIron.Game
 
         // AI-129b: the Codex swing sprites were 56 texels at 46 ppu = 1.2 u (about 3 character heights). 100 ppu gives .56 u = 14 art px.
         public const float WeaponPpu = 100f, WeaponMaxArtPx = 14.5f;
-        public const float MaxFlashMix = .6f;
-        // AI-129c: contact flash with a white core and bigger spark squares for the first two strike frames (HitFlashSeconds = 2 ticks).
-        // 1 art px = 1.25/32 u. Unit flash sprite .4 u * .9 start scale * .7 core = .25 u = 6.5 art px core; spark .32 u = 8.2 art px.
-        public const float ArtPxU = 1.25f / 32f, FlashCoreFrac = .7f, UnitFlashSize = .4f, FlashStartScale = .9f, SparkBigU = .32f, SparkSmallU = .12f, SparkBigSeconds = .1f;
+        public const float MaxFlashMix = .25f; // AI-129d: was .6; a struck body kept under 40% of its team colour, which a hue count reads as no team colour at all
+        // AI-129c/d: contact flash with a white core for the first two strike frames (HitFlashSeconds = 2 ticks). The glow around the core is
+        // translucent and the sparks are diamonds that fly clear of the body, so the victim's team colour stays readable.
+        // 1 art px = 1.25/32 u. Unit flash sprite .4 u * .9 start scale * .7 core = .25 u = 6.5 art px core; lead spark .235 u = 6 art px.
+        public const float ArtPxU = 1.25f / 32f, FlashCoreFrac = .7f, UnitFlashSize = .4f, FlashStartScale = .9f, SparkBigU = .235f, SparkSmallU = .12f, SparkBigSeconds = .1f;
         public static float FlashCoreArtPx(float size, float k) => size * (FlashStartScale + .2f * k) * FlashCoreFrac / ArtPxU;
         public static float SparkSizeU(float age, bool lead) => lead && age < SparkBigSeconds ? SparkBigU : SparkSmallU; // only the lead spark is big, so a flash plus spark never hides the target's team colour
         public static readonly Color SparkA = new Color(1f, .78f, .25f), SparkB = new Color(1f, .62f, .16f); // R>240, G>150, B<120 in 8 bit
+        public const float ActorSparkReach = .5f, GlowAlpha = 70f;
         public Sprite FlashSprite => flashArt;
+        public Sprite SparkSprite => sparkArt;
         // Screen-up height of the hit flash above the unit's ground point: the sprite spans about -.38 to .98, so .1 is the lower third.
         public const float UnitHitUp = .1f;
         public static float HitFlash(float age) => age < 0 || age >= HitFlashSeconds ? 0 : 1 - age / HitFlashSeconds;
@@ -256,7 +259,10 @@ namespace AshAndIron.Game
             for (var i = 0; i < flights.Count; i++)
             {
                 var f = flights[i];
-                if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.dhp <= 0 || t.landTick == lastTick) continue;
+                // AI-129d L-2: the landing is tied to the missile entry, not to 'the target lost HP' (a melee hit the same tick made a wasted arrow look like a hit).
+                // Step lands arrows before any unit acts and drops a dead target from the lists the same tick, so a target still tracked at the
+                // last Observe was alive when the arrow was due and the arrow landed; a wasted arrow's target is no longer tracked.
+                if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.landTick == lastTick || (t.gone ? t.hp : t.hp + t.dhp) <= 0) continue;
                 t.landTick = lastTick; t.hitAt = now;
                 if (Visible(t)) SpawnHit(t, now);
                 if (t.gone && !t.claimed) { t.claimed = true; SpawnDeath(t, now, 0, t.hdx, 1); }
@@ -354,7 +360,8 @@ namespace AshAndIron.Game
             dx /= len; dz /= len;
             var delay = (m.arrives - lastTick) * TickSeconds;
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
-            best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
+            if (best.landTick != lastTick) best.hitAt = now + delay; // AI-129d L-1: an arrow that just landed on this target keeps its body flash and push
+            best.hdx = dx; best.hdz = dz;
             SpawnArrow(st, best, now, delay);
             if (FxTick > 0) SpawnHit(best, now + delay); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
@@ -554,12 +561,13 @@ namespace AshAndIron.Game
             f.p0 = c; f.a = v.building ? 1.0f : UnitFlashSize; f.sr.sprite = flashArt;
             seed++;
             var lead = v.bigAt != t0; v.bigAt = t0; // several attackers on one victim in the same tick share one big spark, so the team colour is never buried
-            var reach = v.building ? .55f : .3f;
+            var reach = v.building ? .55f : ActorSparkReach;
             for (var i = 0; i < (ReducedMotion ? 1 : 4); i++)
             {
-                var s = Begin(items, ref cursor, Spark, t0, .23f, pixel, 22);
+                var s = Begin(items, ref cursor, Spark, t0, .23f, sparkArt, 22);
                 var ang = (seed * 1.3f + i * 1.5708f);
                 s.p0 = c; s.p1 = new Vector3(Mathf.Cos(ang) * reach, 0, Mathf.Sin(ang) * reach);
+                if (lead && i == 0 && !v.building && (v.hdx != 0f || v.hdz != 0f)) s.p1 = new Vector3(-v.hdx * reach, 0, -v.hdz * reach); // the big spark flies toward the attacker, off the victim's chest and face
                 s.color = i % 2 == 0 ? SparkA : SparkB;
                 s.flag = lead ? i : i + 1; s.tr.localScale = Vector3.one * (lead && i == 0 ? SparkBigU : SparkSmallU);
             }
@@ -633,6 +641,8 @@ namespace AshAndIron.Game
             DestroyGenerated(axe);
             DestroyGenerated(flashArt.texture);
             DestroyGenerated(flashArt);
+            DestroyGenerated(sparkArt.texture);
+            DestroyGenerated(sparkArt);
             DestroyGenerated(flameArt.texture);
             DestroyGenerated(flameArt);
             root = null;
@@ -671,8 +681,19 @@ namespace AshAndIron.Game
                 if (r >= 1f) continue;
                 if (r <= FlashCoreFrac - .06f) px[y * n + x] = new Color32(255, 255, 255, 255);
                 else if (r <= FlashCoreFrac) px[y * n + x] = new Color32(255, 235, 200, 255);
-                else { var a = Mathf.Clamp01((1f - r) / (1f - FlashCoreFrac)); px[y * n + x] = new Color32(255, 150, 60, (byte)(a * 200)); }
+                else { var a = Mathf.Clamp01((1f - r) / (1f - FlashCoreFrac)); px[y * n + x] = new Color32(255, 150, 60, (byte)(a * GlowAlpha)); }
             }
+            tex.SetPixels32(px); tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
+        // 9x9 diamond (impact star), point filtered; 9 texels at 9 ppu = 1 u, scaled by the spark size.
+        static Sprite MakeSpark()
+        {
+            const int n = 9;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "ai129d-spark", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (Mathf.Abs(x - 4) + Mathf.Abs(y - 4) <= 4) px[y * n + x] = new Color32(255, 255, 255, 255);
             tex.SetPixels32(px); tex.Apply(false, false);
             return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
         }
