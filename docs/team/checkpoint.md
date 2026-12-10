@@ -21,6 +21,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-091t landed (e38164c); AI-143 dispatched
+
+- **AI-091t (Game Coder, Sonnet):** test-only missile hardening from the AI-091 review. 5 new keys, 368 total; every non-marker pinned line byte-identical except the `AI137_NAV_BUDGET` wall-clock. The `Ensure` cap stays 7. Mutant (a) prints `troops=4500:none:f268f28632ed7be8`, the pre-AI-091 golden, so the AI-091r condition holds. The L-4 mutant fails the new key. Report: [ai-091t-report.md](ai-091t-report.md).
+- **Next:** AI-143 (skirmish start, Sonnet) on the Simulation chain. L-1..L-3 remain with AI-129d.
+
 ### 2026-12-10: AI-149 playtest done (fc1c2be)
 
 - **Playtester (Sonnet):** AI-093 s4 replay plus AI-132 S4 on port 4200 (`b3681ab`), desktop mouse and emulated Pixel 7 touch. Orc from the menu, Hard vs Normal (raid 1260/1620, defeat 2258/3742, matching pins), building attacks, and regressions (AI-110 17/17, saves) all PASS. Physical device, frame time and live-site comparison stay Pending.
