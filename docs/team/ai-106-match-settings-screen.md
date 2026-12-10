@@ -132,3 +132,34 @@ The default path is byte-identical: `settings_runtime_sites_wired` checks that a
   - The ai110 touch driver in `.tmp` imports its own copy of `menu-geometry.mjs`. The menu targets it uses (cards, difficulty, PLAY, RESUME) did not move.
   - AI-143 will widen `Validate` and `Resolve` for skirmish maps. The MORE MAPS row then becomes live.
 - **Exact next action:** game-playtester replays the settings screen at `http://127.0.0.1:4202/`, at 412x915 by touch and at 1440x900 by mouse. The replay sets cap 50 and gold 200, starts a match and checks the HUD, then saves, changes the settings, resumes and checks the old settings are kept, then enters an invalid value and uses RESET.
+
+### Checkpoint 2026-12-10 (usage stop) / Game Coder
+
+- **Status: In Progress.** The work is complete and verified on the staging branch `ai106-staging`. Landing is not done, and nothing is cherry-picked or pushed.
+- **Staging commits on `beb89bc`:**
+  - `6d57253`, the feature;
+  - `b9c25a3`, the row-highlight fix;
+  - `7d8ecc1`, this report;
+  - the AI-143 follow-up fix;
+  - this checkpoint.
+- **AI-143 follow-up (coordinator note):**
+  - Since AI-143, `Validate` accepts `ashford-original`, so the MORE MAPS row now toasts its own text, "More maps arrive in a later update.".
+  - The settings preference is pinned to First Land in `LoadSettings` and `StoreSettings`.
+  - PLAY AGAIN on an ended skirmish replays Ashford Crossing Classic with the skirmish bank. A fixture asserts this inside `settings_play_again_keeps`.
+  - **The map selector is deferred to AI-144**, under the coordinator's "if it grows the card a lot" clause:
+    - an extra row overflows the 360x640 menu fit;
+    - a skirmish started from the menu cannot be drawn until AI-144 replaces the 36x26 presentation constants;
+    - whether the start values follow `SkirmishDefaults()` on a map change needs a decision.
+  - **The hookup for AI-144:** add a map row to `FirstMatchSettingsScreen.Compute` and `MatchSettingsForm`, decide startability with `FirstMatchSettings.Validate`, show the name with `MapName`, and remove `FirstLandOnly` in `FirstMatchSetup`.
+- **Last verifier result (landing tree `beb89bc` + AI-106 + the AI-143 follow-up, `unity/Logs/ai106-run6.log`):** exit 0, **385 keys** (373 + 12), all `=1`.
+  - Parent `beb89bc` (`.tmp/ai106-parent-20261210/unity/Logs/ai106-parent5.log`): 373 keys.
+  - The pinned lines are byte-identical. The only differences are 9 new `AI092_SETUP` play lines from the new fixtures and the `AI137_NAV_BUDGET` wall-clock timings. `AI117B_*` is included in the comparison.
+- **Candidate:**
+  - The last fully played candidate is on port 4202. It was built from the pre-AI-143 tree, at `6e3b4ef` on `37e6934`, with `Web.wasm.gz` `b6f14795…9f5b79`.
+  - On it: `check-web` mobile and desktop PASS, Playwright 14/14 at 1440x900, 6/6 at 412x915, and the AI-092 menu playtest 7/7.
+  - A rebuild on the landing tree (`unity/Logs/ai106-web4.log`) was started at the usage stop. Its result and hash are not yet recorded, so 4202 may now serve that build.
+- **Open:**
+  1. Record the web4 build result and hashes, then re-run `check-web` (both profiles), `ai106-settings-playtest.mjs 4202 1440 900`, `--quick` at 412x915 and `ai092-menu-playtest.mjs 4202 420 740` on it.
+  2. Rebase onto the newest HEAD, re-run the fixtures, and cherry-pick the staging commits onto `ai-004-first-unity-match` without pushing.
+  3. A touch replay at 412x915.
+- **Exact next action:** in `.tmp/ai106-unity-20261207/unity`, check `Logs/ai106-web4.log` for `AI018_WEBGL_BUILD_SUCCEEDED` and record the hash of `Builds/Web/Build/Web.wasm.gz`. Then run the browser checks listed in Open item 1 against `http://127.0.0.1:4202/`, rebase `ai106-staging` onto HEAD, re-run `RunOpeningEconomy` (expect 373 + 12 keys, or the newer parent count + 12) and cherry-pick.
