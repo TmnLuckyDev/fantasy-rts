@@ -21,6 +21,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-091 + AI-091p batch landed (0627301..4df791a)
+
+- **Missiles:** arrows fly for `max(2, ceil(dist/24))` ticks and the hit lands on arrival. CombatFx flashes when the arrow lands, using the AI-129c spark.
+- **Fixtures:** 355 keys, pins byte-identical against the 287327f parent.
+- **Deviation register:** D-086-01 is closed and the D-093-02 trigger has fired, so computer ranged training comes back in AI-135.
+- **Bisect warning:** commits 1-3 on their own fail `attack_anim_timed_to_strike`.
+- **Next:**
+  - The Reviewer is dispatched.
+  - AI-117b is told to rebase onto 4df791a and land.
+  - An Archer duel in the browser is still unchecked; it goes to the next playtest.
+
 ### 2026-12-10: model rule; AI-129c landed (d30ba50, 40f85c2)
 
 - **Model rule (user):** every role defaults to Sonnet; Opus is used only when strictly necessary (05030b0, docs/team/README.md). Agents already running on Opus finish their card.
