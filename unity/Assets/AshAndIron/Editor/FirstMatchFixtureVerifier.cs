@@ -8585,7 +8585,7 @@ public static class FirstMatchFixtureVerifier
         var probe = Custom(0); probe.populationCap = 0; Equal(FirstMatchSettings.Validate(probe, out _), form.Message, "the text is Validate's");
         form.Tap(0, 1, 3f); Equal("20|", form.Value(0) + "|" + form.Message, "+ clears the message");
         form.Draft.populationCap = 1995; form.Tap(0, 1, 4f); Equal("2000|Population cap can be at most 2000.", form.Value(0) + "|" + form.Message, "past 2000 stops at 2000 with the upper text");
-        form.Tap(1, -1, 5f); Equal("0|Starting gold must be 0 to 100000.", form.Value(1) + "|" + form.Message, "gold 3 - 5 stops at 0 with the gold text");
+        form.Tap(1, -1, 5f); Equal("0|Starting gold must be 0 to 100000.|1", form.Value(1) + "|" + form.Message + "|" + form.Row, "gold 3 - 5 stops at 0 with the gold text, on the gold row only");
         form.Tap(1, -1, 6f); Equal(0, form.Value(1), "and stays 0");
         form.Tap(3, 1, 7f); Equal("100000|Starting stone must be 0 to 100000.|starting", form.Value(3) + "|" + form.Message + "|" + form.Field, "stone at 100000 + stays with the stone text");
         // Long press: +100 at LongPress, again every Repeat, nothing on release.

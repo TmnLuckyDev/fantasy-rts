@@ -78,7 +78,7 @@ namespace AshAndIron.Game
         {
             if (!SettingsVisible || !Accept(now)) return false;
             var why = FirstMatchSettings.Validate(Form.Draft, out var field);
-            if (why.Length > 0) { Form.Message = why; Form.Field = field; return false; }
+            if (why.Length > 0) { Form.Message = why; Form.Field = field; Form.Row = field == "populationCap" ? 0 : -1; return false; }
             Settings = FirstMatchSettings.Resolve(Form.Draft); FirstMatchSetup.StoreSettings(store, Settings);
             Form.Cancel(); SettingsVisible = false; ToastText = "";
             Debug.Log("AI106_SETTINGS action=save " + Describe(Settings)); return true;
@@ -280,7 +280,7 @@ namespace AshAndIron.Game
             for (int i = 0; i < MatchSettingsForm.Rows; i++)
             {
                 GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
-                Frame(l.Values[i], Form.Field.Length > 0 && Form.Field == (i == 0 ? "populationCap" : "starting") ? redTex : brassTex, insetFill);
+                Frame(l.Values[i], Form.Row == i ? redTex : brassTex, insetFill);
                 GUI.Label(l.Values[i], Form.Value(i).ToString(), valueStyle);
                 Stepper(l.Minus[i], "-", i, -1, now, e); Stepper(l.Plus[i], "+", i, 1, now, e);
             }

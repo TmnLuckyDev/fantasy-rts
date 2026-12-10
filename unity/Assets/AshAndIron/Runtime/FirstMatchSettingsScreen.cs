@@ -33,6 +33,7 @@ namespace AshAndIron.Game
 
         public MatchSettings Draft = FirstMatchSettings.Defaults();
         public string Message = "", Field = "";
+        public int Row = -1; // the stepper row the message belongs to (its value box is drawn red)
         int pressRow = -1, pressDir, bigSteps; float pressAt, nextBig;
 
         public static int SmallStep(int row) => row == Cap ? 10 : 5;
@@ -47,9 +48,9 @@ namespace AshAndIron.Game
         public int Value(int row) => row == Cap ? Draft.populationCap : Draft.starting[row - 1];
 
         // The edit starts from a copy of the stored preference; CLOSE drops the copy.
-        public void Open(MatchSettings stored) { Draft = FirstMatchSettings.Resolve(stored); Message = ""; Field = ""; Cancel(); }
+        public void Open(MatchSettings stored) { Draft = FirstMatchSettings.Resolve(stored); Message = ""; Field = ""; Row = -1; Cancel(); }
         // RESET fills the form with Defaults(); the preference is untouched until SAVE (D-105-07, match-settings.ts:69).
-        public void Reset() { Draft = FirstMatchSettings.Defaults(); Message = ""; Field = ""; Cancel(); }
+        public void Reset() { Draft = FirstMatchSettings.Defaults(); Message = ""; Field = ""; Row = -1; Cancel(); }
         public void Cancel() { pressRow = -1; bigSteps = 0; }
 
         // One step. A value past its bound stays at the bound and shows that field's Validate message.
@@ -58,8 +59,8 @@ namespace AshAndIron.Game
             int v = Value(row), next = v + dir * step;
             var probe = FirstMatchSettings.Resolve(Draft); Set(probe, row, next);
             var msg = FirstMatchSettings.Validate(probe, out var field);
-            if (msg.Length > 0) { Message = msg; Field = field; next = Mathf.Clamp(next, Min(row), Max(row)); }
-            else { Message = ""; Field = ""; }
+            if (msg.Length > 0) { Message = msg; Field = field; Row = row; next = Mathf.Clamp(next, Min(row), Max(row)); }
+            else { Message = ""; Field = ""; Row = -1; }
             Set(Draft, row, next);
             Debug.Log("AI106_SETTINGS action=step field=" + Fields[row] + " value=" + next + " message=" + Message);
             return next != v;
