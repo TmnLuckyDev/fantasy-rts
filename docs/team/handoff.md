@@ -142,6 +142,17 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 ## 4. Next actions
 
+**User request (2026-12-10): skirmish playtest branch.** When the running cards finish (AI-143, AI-106, AI-129d, AI-151 S5), pause other queued work and assemble a playable skirmish build in this order:
+
+1. AI-143 lands (Simulation).
+2. AI-144 (Runtime lock, Sonnet) draws the map and lets the menu or settings screen start a normal skirmish on Ashford Crossing.
+3. Cut branch `playtest/skirmish-20261210` from the integrated head and push it.
+4. Build Web from it and serve it on a fixed port (4220), on the LAN as well.
+5. The Playtester smoke-tests one full skirmish.
+6. Give the user the URL.
+
+AI-135 (computer economy and growing waves) is not in the first cut. It follows as a second build if the computer feels too passive.
+
 0. **Usage stop, 2026-12-07.** Resume four agents after 20:10: AI-093 s4, AI-091, AI-129c and AI-151. Where each stopped is in the newest checkpoint entry. Codex can take over any of them from its staging worktree under `.tmp/`; the same card IDs and rules apply.
 
 1. **New master plan (2026-12-07):** [unity-parity-prompt.md](unity-parity-prompt.md) now requires 1,000 live, active, simultaneously visible units on mid-range phones. A URP + VAT + GPU-instancing + Flow Field prototype must pass on a physical phone before full content production. The Pixel 3 100v100 target becomes a separate smaller-battle track.
