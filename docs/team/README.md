@@ -25,7 +25,16 @@ Search by immutable `AI-NNN` ID, for example `rg -n AI-004 docs/team`. Each assi
 
 Claude Code keeps its profiles in [`.claude/agents/`](../../.claude/agents/). Each profile sets its own model, effort and tools. The main Claude session coordinates the backlog and checkpoint index and delegates by assignment ID. The brief includes the ID, local status, relevant paths, existing evidence and desired result. Each subagent writes its own report and returns a handoff with one exact next action.
 
-**Model choice.** `game-architect` runs on Opus at high effort. The other roles default to Sonnet at medium effort. The coordinator overrides a single launch to Opus when the assignment involves determinism or tick order, save-format migration, a cross-system refactor, a milestone or release-gate verdict, or a decision that several later assignments depend on. Routine fixtures, replays, captures, copy and bounded fixes stay on Sonnet. A Sonnet role that finds the work harder than briefed checkpoints and recommends escalation.
+**Model choice (user rule, 2026-12-10).**
+- **Sonnet is the default** for every role, the architect included, at medium effort.
+- **Opus only when strictly necessary.** The coordinator escalates a single launch to Opus only when Sonnet would likely get it wrong and a mistake is costly:
+  - deterministic tick-order or simulation rule changes that can shift pinned traces;
+  - save-format migration;
+  - a cross-system refactor touching both chains;
+  - a release or milestone gate verdict.
+- **Everything else stays on Sonnet:** UI screens, wiring, fixtures, replays, captures, docs, rulings with a clear spec, art and bounded fixes.
+- **Running agents keep their model until they finish their card.** Restarting them cold costs more than finishing.
+- **When the work turns out harder than briefed,** a Sonnet role checkpoints and recommends escalation instead of guessing.
 
 `scripts/codex-team-usage.mjs` reads Codex quota only. Claude roles checkpoint at every milestone and before handing back, so an interrupted run still leaves a resumable handoff.
 

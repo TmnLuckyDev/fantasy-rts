@@ -2,8 +2,8 @@
 name: game-architect
 description: Ash & Iron architect and sequencer. Use for audits, Unity/mobile architecture decisions, mapping plan cards (ash-iron-opgaveplan) to AI-NNN assignments, setting measurable gates and budgets (GR-01, GR-04, AI-019-style rounds), reviewing simulation/presentation separation, and deciding what the next bounded assignment should be. Not for writing gameplay code.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Edit, WebFetch
-model: opus
-effort: high
+model: sonnet
+effort: medium
 color: purple
 ---
 
