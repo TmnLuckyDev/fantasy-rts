@@ -209,3 +209,56 @@ Polish blocker: 1 only.
 - Status: re-review 3 done; verdict **Revise** (must-fix 1: flash covers victim team colour, direct count 9-12% vs 15%).
 - Changed files: this section only.
 - Next action: game-coder reduces flash/lead-spark coverage per must-fix 1 (alpha glow, offset spark), then Art Director re-captures `?d20=1&fxhold=1&fxtick=1` and re-counts per-row struck vs unstruck blue/red.
+
+## AI-129d
+
+Game Coder, 2026-12-10. Staging `.tmp/ai129d-unity-20261210` (branch `ai129d-staging`, `dc6ca2d`); landed on `ai-004-first-unity-match` as `959dd17` (cherry-pick onto `ebfbd2e`), not pushed. Files: `Runtime/FirstMatchCombatFx.cs`, `Editor/FirstMatchFixtureVerifier.cs` (assertions only inside existing keys).
+
+### Must-fix 1 (flash covers the victim)
+
+Root cause found while measuring: the glow and spark squares were only part of it. The victim body tint (`MaxFlashMix` .6, held at 1.0 flash under `fxtick=1`) pushes the Footman's blue (r about 50) to r about 170, so a hue count stops seeing team colour at all. Changes:
+
+- `MaxFlashMix` .6 -> .25 (fixture cap is still <= .6; new assertion <= .3).
+- Flash glow outside the white core: alpha 200 -> 70 (`GlowAlpha`). Core unchanged (6.5 art px).
+- Lead spark 8.2 -> 6 art px (`SparkBigU` .235) and it flies toward the attacker (`-hdx,-hdz`), off the chest/face. The 3 small sparks leave from `ActorSparkReach` .5 (was .3), clear of the body.
+- Sparks are 9x9 diamonds (`MakeSpark`, point filtered) instead of squares (advisory).
+- Kept: 2 flash frames, one lead spark per victim per tick, colours (255,199,64)/(255,158,41), order 21/22, `fxhold`/`fxtick`, no per-frame allocation.
+
+Gates (412x915, dsf 3, `?d20=1&fxhold=1&fxtick=1`, same geometry as `t1-1`; per-row windows by `.tmp/ai129d-pair.py`, which reproduces the AD's old numbers: struck 10-14%, 40-52% of unstruck):
+
+| Gate | Before (4201) | After (4203, `seq/f7`, `t1-1`) |
+|---|---|---|
+| Struck Footman blue px per row | 1110-1598 (10-14% of window) | 1420-1587 (14-16%) |
+| Struck vs unstruck neighbour (same row) | 40-52% | 59-66% (unstruck 2375-2424 in the same frame) |
+| Share >= 15% OR ratio >= 45% | fail | ratio met on all 4 rows; share 15/14/14/16% (3 of 4 rows within 1 point of 15) |
+| Grunt struck red vs unstruck Grunt | 84-94% | at least 100% |
+| White core | 852 px | 813 px (>= 6 art px; fixture `FlashCoreArtPx` >= 6 for both frames) |
+| Spark px (R>240 G>150 B<120) | about 17,600 per frame | 7,087 per frame, 2,874 near the strike cluster (gate 20) |
+
+The ratio gate is the one met with margin; the 15% share is borderline on two rows (14%). Not rebuilt for more margin; lowering `MaxFlashMix` to .15 would add about 1 point if the AD wants it.
+
+### AI-091 review nits (coordinator add-on)
+
+- **L-1**: `Launch` no longer overwrites `hitAt` when the target landed an arrow this tick (`best.landTick != lastTick`). Fixture: archer B launches on the tick archer A's arrow lands; `Pose(41).flash > 0` (it was lost before).
+- **L-2**: `Land` no longer infers a landing from "target lost HP this tick". It now needs the missile entry due this tick and a target that was alive and tracked at the last Observe (`prior hp = gone ? hp : hp + dhp`). `Step` lands arrows before units act and removes a dead target the same tick, so a tracked target is always a real landing and a wasted arrow's target is no longer tracked. No allocation. Existing fixture (two arrows, second wasted, one flash) stays green. A hand-built melee-same-tick fixture was not added.
+- **L-3**: inside `missile_fx_hit_on_landing`: with `FxTick = 1` an Archer duel spawns the held flash at launch (1 flash, 1 arrow after the launch tick); `FxTick` restored in `finally`.
+
+### Validation
+
+- `RunOpeningEconomy` (Start-Process -Wait) exit 0, 355 keys, all `=1`, no new key. 242 pinned `AI0xx_` lines diffed against the parent run (`.tmp/ai117b-parent-20261210/unity/Logs/parent.log`, 4df791a, 355 keys): identical except `AI137_NAV_BUDGET` timing (p95 .269 vs .283 ms).
+- BuildWeb `AI018_WEBGL_BUILD_SUCCEEDED bytes=6590122`; `Web.wasm.gz` sha256 `c4cb87059183088225cd9c9ad070d1f526c7e921a17e5d92d20766786d0227e6`, `Web.data.gz` `604110be87299c32563af5ec3a4d49c09dcfa420c3d285beb391d9dc6ae27d46`; built from the staging tree before commit `dc6ca2d` (same two files). Port 4203: `check-web --mobile` PASS 19.5 s, desktop PASS 12.8 s.
+
+### Arrows in the browser (port 4203, 412x915)
+
+No Archer fixture URL exists, so I rewrote the Web save (PlayerPrefs record in IndexedDB `/idbfs`) of a fresh match: 3 Archers at x6 and 3 Grunts (`Stop`) at x10, then RESUME. Scripts `.tmp/ai129d-arch.mjs`, `ai129d-waste.mjs`; edited saves `.tmp/ai129d-prefs-arch.bin`, `-waste.bin`.
+
+- Arrow flies: yes, at 1x (`arrow-1x/f16`: three arrows in flight, no gold flash pixels, count equals the 893 background baseline) and under `?fxhold=1` (`arrow-hold`).
+- Flash on landing, not launch: yes. `arrow-1x/f14` and `f05` show the white core, translucent glow and diamond sparks on the Grunts after the arrows are gone, red body clearly visible; in flight frames there are none. Under hold the flash holds for about 1 s (`arrow-hold` frames 3-5, 13-18 and 19-22 have the flash).
+- Wasted arrow: scenario of 3 Archers on a 5 HP Grunt (`waste-hold2`): one core and one ghost for the kill, no second flash; after the ghost the spark count is the background baseline. The landing itself happened before the first frame (the sim ran ahead during resume), so the one-flash result rests on this plus the fixture, not on a capture of the landing tick.
+- Observation outside scope: in `waste-hold2` the death ghost faded in about 0.5 s of wall time even with `fxhold=1` (expected about 9 s). Not investigated.
+- Captures: `.tmp/ai129d-unity-20261210/unity/Logs/ai129d-after/` (`t1-1.png`, `t1-1-crop.png`, `seq/f6-f8.png`), `.../Logs/arrow-1x/` (`crops.png`, `f*.png`), `.../Logs/arrow-hold/`, `.../Logs/waste-hold2/` (`waste-montage2.png`), `.../Logs/waste-1x`, `waste-hold`.
+
+### Checkpoint 2026-12-10 (Game Coder)
+
+- Status: AI-129d done pending Art Director re-count; `959dd17`, not pushed.
+- Next action: Art Director re-captures `?d20=1&fxhold=1&fxtick=1` on port 4203 (or a frozen build of `959dd17`), runs the per-row struck vs unstruck blue/red count, and rules on the 14% share rows versus the 45% ratio gate.
