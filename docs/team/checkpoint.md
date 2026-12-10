@@ -21,6 +21,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: model rule; AI-129c landed (d30ba50, 40f85c2)
+
+- **Model rule (user):** every role defaults to Sonnet; Opus is used only when strictly necessary (05030b0, docs/team/README.md). Agents already running on Opus finish their card.
+- **AI-129c:**
+  - Selection cue: gold boot dashes per unit. 12 of 12 visible units show it, with 0 gold px on heads.
+  - Ring: 1.4 u oval under the sprites.
+  - Flash: white core of about 6.5 art px and a spark of 8.2 art px.
+  - Fixtures: 347 keys on the merged tree. Pins were not diffed.
+  - Build: served on port 4201.
+  - Open: the direct team-colour count and the ghost angle.
+- **Next:** Art re-review 3 is dispatched (Sonnet). The AI-091 batch has been told to rebase and land.
+
 ### 2026-12-07: AI-091 + AI-091p batch ready in staging; AI-117b staged on top
 
 - **Batch:** `ai091-staging` in `.tmp/ai091-unity-20261207`, 5 commits from 45f17e3 to 98b8802, on top of 955cdff.
