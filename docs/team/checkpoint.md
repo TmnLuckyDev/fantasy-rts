@@ -23,7 +23,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ### 2026-12-10: user request, skirmish playtest branch
 
-- After the running cards finish, assemble AI-143 + AI-144 into branch `playtest/skirmish-20261210`, build Web on port 4220 (LAN), smoke-test it, and hand the URL to the user for a normal skirmish playtest. Plan in handoff §4.
+- After the running cards finish, assemble AI-143 + AI-144 + AI-135 (computer economy and waves, added by the user) into branch `playtest/skirmish-20261210`, build Web on port 4220 (LAN), smoke-test it, and hand the URL to the user for a normal skirmish playtest. Plan in handoff §4.
 
 ### 2026-12-10: AI-091t landed (e38164c); AI-143 dispatched
 

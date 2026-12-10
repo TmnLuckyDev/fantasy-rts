@@ -151,7 +151,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 5. The Playtester smoke-tests one full skirmish.
 6. Give the user the URL.
 
-AI-135 (computer economy and growing waves) is not in the first cut. It follows as a second build if the computer feels too passive.
+**Update (user, 2026-12-10):** AI-135 (computer economy, production and growing waves) is included. After AI-143 lands, AI-135 runs on the Simulation chain at the same time as AI-144 on the Runtime lock. The branch is cut after both land.
 
 0. **Usage stop, 2026-12-07.** Resume four agents after 20:10: AI-093 s4, AI-091, AI-129c and AI-151. Where each stopped is in the newest checkpoint entry. Codex can take over any of them from its staging worktree under `.tmp/`; the same card IDs and rules apply.
 
