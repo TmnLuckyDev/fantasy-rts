@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-129d landed (959dd17, 0ff46e4); art re-review 4 dispatched
+
+- **AI-129d (Game Coder, Sonnet):** struck units keep their team colour. Struck Footman blue reads 14-16% per row, 59-66% of the unstruck neighbour. AI-091 review nits L-1..L-3 are fixed in CombatFx. The Coder validated on the 4df791a base (355 keys), so the coordinator asked it to rerun the verifier on the integrated head 0ff46e4 (expect 368 keys).
+- **Art re-review 4 (Art Director, Sonnet):** rules on the 14% rows under the 45% ratio condition, on port 4203.
+- **Held:** AI-095b waits until AI-144 lands, because both edit `AshAndIronPresentation` and AI-144 is on the skirmish playtest path.
+
 ### 2026-12-10: user request, skirmish playtest branch
 
 - After the running cards finish, assemble AI-143 + AI-144 + AI-135 (computer economy and waves, added by the user) into branch `playtest/skirmish-20261210`, build Web on port 4220 (LAN), smoke-test it, and hand the URL to the user for a normal skirmish playtest. Plan in handoff §4.
