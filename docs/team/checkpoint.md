@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: integrated head verified; AI-143 landed (cd86346); AI-135 dispatched
+
+- **Integrated-head check (AI-129d agent):** 0ff46e4 (AI-117b + AI-091t + AI-129d) gives 368 keys, all 1; the 248 non-marker pinned lines match, apart from the `AI137_NAV_BUDGET` ms. Log `.tmp/verify-0ff46e4-20261210/unity/Logs/eco.log`.
+- **AI-143 (Game Coder, Sonnet):** skirmish start on Classic through `NewMatch(setup, SkirmishDefaults())`; 373 keys; pins byte-identical. The Runtime site list is in the report (fog calls, 36x26, props, `MatchSaveStore.IsValid`, checkpoint cells).
+- **AI-135 (Game Coder, Opus):** computer economy and waves on skirmish; may re-pin only `AI117B_*` (skirmish-only) and rules on D-143-01.
+- **AI-106:** told to offer the map and start via `SkirmishDefaults`/`Validate`. AI-144 follows on the Runtime lock.
+
 ### 2026-12-10: AI-129d landed (959dd17, 0ff46e4); art re-review 4 dispatched
 
 - **AI-129d (Game Coder, Sonnet):** struck units keep their team colour. Struck Footman blue reads 14-16% per row, 59-66% of the unstruck neighbour. AI-091 review nits L-1..L-3 are fixed in CombatFx. The Coder validated on the 4df791a base (355 keys), so the coordinator asked it to rerun the verifier on the integrated head 0ff46e4 (expect 368 keys).
