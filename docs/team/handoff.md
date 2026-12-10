@@ -37,6 +37,8 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-117b:** the Simulation can run a match on the Ashford Crossing Classic map (`NewMatchOnMap`), with the A* walk and the AI-130h raid guard. Nothing in the menu starts it yet (AI-143, AI-144). 363 keys.
+- **AI-151 S4:** scale lab battalion script W1-W5 on port 4210.
 - **AI-129:** HP bars sit above the head, buildings under 50% HP burn (including the Town Hall), the crowd ring and flash cap are in, `?fxhold=1` slows effects, and the AI-095 polish is done. Served on port 4199, and the Art Director is re-reviewing it.
 - **AI-138:** a balance guard that compares Unity values with a snapshot of Phaser `src/`. The only difference is the Scout radius (D-138-01, fixed by AI-138a).
 - **AI-110:** mobile controls. One finger drag box-selects. A one-finger tap selects, or orders the current selection through the same resolver as the PC right click. Two fingers pan and pinch. A double tap or double click selects every unit of that kind. The AI-087c fixes are included. Served on port 4197.
@@ -53,7 +55,7 @@ These are listed newest first.
 - **AI-090:** symmetric CallDefenders.
 - **AI-099**, **AI-075** (placement UI), **AI-081** (Pikeman and Archer), **AI-083**, **AI-080** (match stats), **AI-079** (repair), **AI-076**, **AI-077**, **AI-074**, **AI-072** and **AI-073**.
 
-The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 355 keys, all set to 1. It must also print these baseline lines unchanged:
+The fixture run is `FirstMatchFixtureVerifier.RunOpeningEconomy`. On a pass it prints the marker `AI004_OPENING_FIXTURES_SUCCEEDED` with 363 keys, all set to 1. It must also print these baseline lines unchanged:
 
 ```
 AI027_ORC_MILESTONES first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601 hq_attacked=1954
@@ -146,7 +148,7 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 3. **Resumed after the usage reset:**
    - AI-093 step 4 (Runtime lock, build on port 4200).
    - AI-129b (Presentation): **landed** as f863066..9832ff2. Re-review 2 was Revise, so AI-129c is in progress and will build on port 4201.
-4. **Simulation chain:** AI-127a landed (327 keys; `AI094_HARD` re-pinned to hq 1661 and end 2258). AI-138a landed (Scout radius 7). AI-105 landed (340 keys). AI-091 + AI-091p landed (355 keys, 4df791a). AI-117b is landing next. Then AI-117b, AI-143, AI-135.
-5. **Runtime chain:** AI-093 s4 landed (Orc playable, difficulty live, port 4200). AI-106 is in progress. Then AI-102a/b, AI-104, AI-142, AI-144.
+4. **Simulation chain:** AI-127a landed (327 keys; `AI094_HARD` re-pinned to hq 1661 and end 2258). AI-138a landed (Scout radius 7). AI-105 landed (340 keys). AI-091 + AI-091p landed (355 keys, 4df791a). AI-117b landed (363 keys, ced28b1). AI-091t is in progress (Sonnet). Then AI-143, AI-135, AI-147.
+5. **Runtime chain:** AI-093 s4 landed (Orc playable, difficulty live, port 4200). AI-106 is in progress. Then AI-144 (site list in the ai-117b report), AI-102a/b, AI-104, AI-142, AI-146, AI-148.
 6. **Presentation:** AI-129c and the AI-091 batch have landed. Art re-review 3 is in progress. Next is AI-095b (Orc art gaps listed in ai-093-step4-runtime.md §4).
 7. **User decision (2026-12-07): no adb/APK phone testing.** The scale lab ships as a Web (WebGL2) build, served on the LAN. The user opens it in the phone browser and sends back the in-page measurement export. Label these results "browser on phone", not native. The design must work on WebGL: no compute shaders, and no dependence on Burst or threads.

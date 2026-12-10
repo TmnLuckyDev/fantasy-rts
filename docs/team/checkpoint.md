@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-117b landed (ced28b1); AI-151 S4 landed (eda8bcd); AI-091t dispatched
+
+- **AI-117b (Game Coder, Opus):** map terrain in the Simulation. `FirstMatchTerrain` reads `settings.map`; first-land and a missing or broken map keep `FirstMatchPath` and the 36x26 fog. Map loads from Resources (WebGL-safe), walk follows the AI-137 A* route, the computer places its Barracks relative to its Hall and raids the player's Hall start cell (AI-130h). `NewMatchOnMap` is the only entry; `Validate` still rejects maps, so AI-143 opens it. 363 keys; all 241 non-marker pinned lines byte-identical to the parent run at 4df791a. Report: [ai-117b-map-integration.md](ai-117b-map-integration.md), with the AI-144 site list.
+- **AI-151 S4 (Game Coder, Opus):** battalion script W1-W5 and the flow-field queue fix (requests wait and retry; `FF_QUEUE_LONG` at 10 ticks). 23 lab keys green. S5 (looks) in progress.
+- **Next:** AI-091t (Sonnet) on the Simulation chain, then AI-143. AI-144 waits for AI-106 to release the Runtime lock. AI-152 waits for AI-151 S5 to leave the lab package.
+
 ### 2026-12-10: AI-091 review is Pass with nits (225042a)
 
 - **Medium findings:**
