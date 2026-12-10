@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-129 re-review 3 is Revise (29e2507); AI-129d dispatched
+
+- **Passes:** the per-unit cue, flash and spark size, and the HP bars.
+- **Fails:** a struck Footman keeps only 9-12% blue, against 35% unstruck; the gate is 15%. The flash and spark cover the chest and face.
+- **AI-129d (Sonnet):** fix the glow and spark placement and verify arrows in the browser. Build on port 4203.
+
 ### 2026-12-10: AI-091 + AI-091p batch landed (0627301..4df791a)
 
 - **Missiles:** arrows fly for `max(2, ceil(dist/24))` ticks and the hit lands on arrival. CombatFx flashes when the arrow lands, using the AI-129c spark.
