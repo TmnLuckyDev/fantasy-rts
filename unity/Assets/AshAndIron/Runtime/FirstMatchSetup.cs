@@ -99,9 +99,13 @@ namespace AshAndIron.Game
             MatchSettings m = null;
             try { m = JsonUtility.FromJson<MatchSettings>(raw); } catch { m = null; }
             reset = m == null || FirstMatchSettings.Validate(m, out _).Length > 0;
-            return FirstMatchSettings.Resolve(m);
+            return FirstLandOnly(FirstMatchSettings.Resolve(m));
         }
 
-        public static void StoreSettings(ISetupStore store, MatchSettings m) => store.Set(SettingsKey, JsonUtility.ToJson(FirstMatchSettings.Resolve(m)));
+        public static void StoreSettings(ISetupStore store, MatchSettings m) => store.Set(SettingsKey, JsonUtility.ToJson(FirstLandOnly(FirstMatchSettings.Resolve(m))));
+
+        // The menu starts First Land only until AI-144 draws other maps and adds the map choice; Resolve keeps a known map since
+        // AI-143, so the preference pins it here. A save's own map is untouched (PLAY AGAIN and RESUME use the save's settings).
+        static MatchSettings FirstLandOnly(MatchSettings m) { m.map = FirstMatchSettings.FirstLand; return m; }
     }
 }

@@ -22,7 +22,9 @@ namespace AshAndIron.Game
         public const string Hint = "Tap - or + to change a value. Hold for steps of 100.", LaterTitle = "COMING LATER  ·  FIRST LAND";
         public static readonly string[] Names = { "POPULATION CAP", "STARTING GOLD", "STARTING WOOD", "STARTING STONE" };
         public static readonly string[] Fields = { "populationCap", "gold", "wood", "stone" };
-        // D-105-05 greyed rows, two per line. The toast is FirstMatchSettings.Validate's message for that field.
+        // D-105-05 greyed rows, two per line. The toast is FirstMatchSettings.Validate's message for that field, except MORE MAPS:
+        // since AI-143 Validate accepts Ashford Crossing Classic, and the map choice itself comes with AI-144 (it needs the map drawn).
+        public const string MoreMapsLater = "More maps arrive in a later update.";
         public static readonly LaterRow[] Later =
         {
             new LaterRow("CONTROL POINTS", "LATER", "mode"), new LaterRow("MORE MAPS", "LATER", "map"),
@@ -91,7 +93,7 @@ namespace AshAndIron.Game
             switch (Later[i].Field)
             {
                 case "mode": m.mode = FirstMatchSettings.Control; break;
-                case "map": m.map = FirstMatchSettings.AshfordOriginal; break;
+                case "map": return MoreMapsLater;
                 case "randomStarts": m.randomStarts = true; break;
                 case "minutes": m.minutes = 30; break;
                 case "sites": m.sites = new[] { 2, 2, 2 }; break;

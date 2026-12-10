@@ -8474,7 +8474,7 @@ public static class FirstMatchFixtureVerifier
     private const string SettingsPref = AshAndIron.Game.FirstMatchSetup.SettingsKey;
     private static readonly string[] Ai106LaterTexts =
     {
-        "Control Points arrives in a later update.", "Only First Land is available for now.", "Random starts arrive with more maps.", "Time limit arrives in a later update.",
+        "Control Points arrives in a later update.", "More maps arrive in a later update.", "Random starts arrive with more maps.", "Time limit arrives in a later update.",
         "Site count is fixed on First Land.", "Finite stock arrives in a later update.", "Worker limits arrive in a later update.", "Town Hall tiers arrive in a later update.",
     };
     private static readonly (float w, float h, float t, float b)[] Ai106Views =
@@ -8668,6 +8668,12 @@ public static class FirstMatchFixtureVerifier
             Equal("", store.Get(SettingsPref, ""), "the preference is not written"); True(ReferenceEquals(f.StartSettings, f.Settings), "the one-shot settings are cleared");
             f.Show(); probe.Info = new AshAndIron.Game.SaveInfo(); True(f.Play(5f), "menu PLAY");
             Equal("45,55,20,75,55,20", string.Join(",", p.Get<AshAndIron.Game.MatchState>("state").bank), "the menu PLAY uses the preference (defaults)");
+            // AI-143: an ended skirmish replays on its own map (the save keeps its rules), while the menu stays on First Land.
+            var sk = FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.SkirmishDefaults()); sk.outcome = "Defeat"; p.Set("state", sk); f.SetupVisible = false;
+            True(f.PlayAgain(10f), "PLAY AGAIN on an ended skirmish");
+            var again = p.Get<AshAndIron.Game.MatchState>("state");
+            Equal(FirstMatchSettings.AshfordOriginal + "|300,180,120,300,180,120", again.settings.map + "|" + string.Join(",", again.bank), "it replays Ashford Crossing Classic with the skirmish bank");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.SkirmishDefaults())), JsonUtility.ToJson(again), "= NewMatch(setup, SkirmishDefaults())");
         }
     }
 
@@ -8738,6 +8744,8 @@ public static class FirstMatchFixtureVerifier
         Equal(AshAndIron.Game.FirstMatchSetup.SettingsResetToast, f.ToastText, "with the reset message"); Equal("Saved settings were invalid and have been reset.", f.ToastText, "exact text");
         store.Set(SettingsPref, "{\"version\":1,\"mode\":\"control\",\"populationCap\":50}"); f = MakeFlow(store, false);
         Equal("cap=50 start=45,55,20|classic|" + AshAndIron.Game.FirstMatchSetup.SettingsResetToast, AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.Settings.mode + "|" + f.ToastText, "an unsupported mode resolves to classic, cap kept");
+        store.Set(SettingsPref, JsonUtility.ToJson(FirstMatchSettings.SkirmishDefaults())); f = MakeFlow(store, false);
+        Equal("first-land|cap=500 start=300,180,120|", f.Settings.map + "|" + AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.ToastText, "a stored Ashford map loads as First Land until AI-144 adds the map choice (values kept, no message)");
         store.Set(SettingsPref, "not json {"); f = MakeFlow(store, false);
         Equal(SettingsJson(FirstMatchSettings.Defaults()) + "|" + AshAndIron.Game.FirstMatchSetup.SettingsResetToast, SettingsJson(f.Settings) + "|" + f.ToastText, "unparsable: Defaults() with the message");
         Equal("not json {", store.Get(SettingsPref, ""), "loading never rewrites the preference");
