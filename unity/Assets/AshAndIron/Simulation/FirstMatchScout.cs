@@ -64,7 +64,7 @@ namespace AshAndIron.Game.Rules
         {
             if (u.team != FirstMatchRaces.PlayerTeam) { u.order = "Idle"; return; } // AI-093: player seat (reads the seat-0 fog)
             bool arrived = u.x == u.targetX && u.y == u.targetY;
-            if (arrived || FirstMatchVisibility.At(s.humanVisibility, u.targetX, u.targetY) != 0)
+            if (arrived || FirstMatchTerrain.Fog(s, u.targetX, u.targetY) != 0)
             {
                 if (!Pick(s, u, out var cell)) { u.order = "Idle"; u.walking = false; u.movement = 0; return; }
                 u.targetX = cell.x; u.targetY = cell.y;
@@ -81,11 +81,12 @@ namespace AshAndIron.Game.Rules
             for (int pass = 0; pass < 2; pass++)
             {
                 int best = int.MaxValue; cell = default;
-                for (int y = 1; y < FirstMatchPath.Height - 1; y++)
-                for (int x = 1; x < FirstMatchPath.Width - 1; x++)
+                int h = FirstMatchTerrain.Height(s), w = FirstMatchTerrain.Width(s); // AI-117b: the map's grid; border cells are never passable on first-land
+                for (int y = 1; y < h - 1; y++)
+                for (int x = 1; x < w - 1; x++)
                 {
-                    if (!FirstMatchPath.IsPassable(x, y) || FirstMatchVisibility.At(s.humanVisibility, x, y) != 0) continue;
-                    int d = FirstMatchPath.Distance(x, y, u.x, u.y);
+                    if (!FirstMatchTerrain.IsPassable(s, x, y) || FirstMatchTerrain.Fog(s, x, y) != 0) continue;
+                    int d = FirstMatchTerrain.Distance(s, x, y, u.x, u.y);
                     if (d < 0 || d >= best || (pass == 0 && Reserved(s, u, x, y))) continue;
                     best = d; cell = new Vector2Int(x, y);
                 }

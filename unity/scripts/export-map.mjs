@@ -1,5 +1,5 @@
 // AI-117a: deterministic export of Phaser map data (src/shared/map.ts, match-settings.ts) to a line-based text file.
-// Usage: node unity/scripts/export-map.mjs [out.txt]   (default unity/Assets/AshAndIron/Maps/ashford-classic.map.txt)
+// Usage: node unity/scripts/export-map.mjs [out.txt]   (default unity/Assets/AshAndIron/Maps/Resources/AshAndIronMaps/ashford-classic.map.txt)
 // Format: docs/team/ai-117a-map-data.md. Only map-making code is read; nothing in src/ is changed.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -8,7 +8,7 @@ import { ashfordClassic as map, TILE } from '../../src/shared/map.ts'
 import { defaultMatchSettings } from '../../src/shared/match-settings.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const out = resolve(process.argv[2] ?? resolve(here, '../Assets/AshAndIron/Maps/ashford-classic.map.txt'))
+const out = resolve(process.argv[2] ?? resolve(here, '../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/ashford-classic.map.txt'))
 const glyph = { grass: 'g', road: 'r', forest: 'f', water: 'w', rock: 'k', bridge: 'b', mine: 'm', quarry: 'q' }
 const { width, height, tiles } = map
 const settings = defaultMatchSettings(map.id)

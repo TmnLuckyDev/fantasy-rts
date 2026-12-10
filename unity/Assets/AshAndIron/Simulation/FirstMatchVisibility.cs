@@ -17,15 +17,33 @@ namespace AshAndIron.Game.Rules
         public static void Recompute(int[] cells, int team, IEnumerable<MatchUnit> units, IEnumerable<MatchUnit> buildings)
         {
             if (cells == null || cells.Length != CellCount) throw new ArgumentException("Visibility must cover first-land.", nameof(cells));
-            for (var i = 0; i < cells.Length; i++) if (cells[i] == 2) cells[i] = 1;
-            RevealFrom(cells, team, units);
-            RevealFrom(cells, team, buildings);
+            Recompute(cells, Width, Height, team, units, buildings);
         }
 
         public static int At(int[] cells, int x, int y)
         {
             if (cells == null || x < 0 || y < 0 || x >= Width || y >= Height) return 0;
             return cells[y * Width + x];
+        }
+
+        // AI-117b: the same rules on a loaded map's grid (FirstMatchTerrain picks the size from settings.map).
+        public static int[] Ensure(int[] cells, int width, int height)
+        {
+            return cells != null && cells.Length == width * height ? cells : new int[width * height];
+        }
+
+        public static void Recompute(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> units, IEnumerable<MatchUnit> buildings)
+        {
+            if (cells == null || cells.Length != width * height) throw new ArgumentException("Visibility must cover the map.", nameof(cells));
+            for (var i = 0; i < cells.Length; i++) if (cells[i] == 2) cells[i] = 1;
+            RevealFrom(cells, width, height, team, units);
+            RevealFrom(cells, width, height, team, buildings);
+        }
+
+        public static int At(int[] cells, int width, int height, int x, int y)
+        {
+            if (cells == null || cells.Length != width * height || x < 0 || y < 0 || x >= width || y >= height) return 0;
+            return cells[y * width + x];
         }
 
         public static bool CanTarget(MatchUnit attacker, MatchUnit target, int[] visibility)
@@ -56,18 +74,18 @@ namespace AshAndIron.Game.Rules
         // AI-093: the sight column of FirstMatchRaces (Scout 9, Ranged and Halls 6, Barracks, Range and Farm 4, others 5).
         static int Radius(MatchUnit e) => FirstMatchRaces.Of(e.kind).Sight;
 
-        static void RevealFrom(int[] cells, int team, IEnumerable<MatchUnit> entities)
+        static void RevealFrom(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> entities)
         {
             foreach (var entity in entities)
             {
                 if (entity == null || entity.team != team || entity.hp <= 0) continue;
                 var radius = Radius(entity);
-                for (var y = Math.Max(0, entity.y - radius); y <= Math.Min(Height - 1, entity.y + radius); y++)
-                for (var x = Math.Max(0, entity.x - radius); x <= Math.Min(Width - 1, entity.x + radius); x++)
+                for (var y = Math.Max(0, entity.y - radius); y <= Math.Min(height - 1, entity.y + radius); y++)
+                for (var x = Math.Max(0, entity.x - radius); x <= Math.Min(width - 1, entity.x + radius); x++)
                 {
                     var dx = x - entity.x;
                     var dy = y - entity.y;
-                    if (dx * dx + dy * dy <= radius * radius) cells[y * Width + x] = 2;
+                    if (dx * dx + dy * dy <= radius * radius) cells[y * width + x] = 2;
                 }
             }
         }

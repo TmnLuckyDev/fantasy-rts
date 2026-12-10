@@ -28,10 +28,34 @@ namespace AshAndIron.Game.Rules
             const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
             Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 4, 16); Spawn(s, 4, p, Role.Worker, 7, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
             Spawn(s, 7, c, Role.Headquarters, 30, 13); Spawn(s, 8, c, Role.Worker, 31, 10); Spawn(s, 9, c, Role.Worker, 31, 16); Spawn(s, 10, c, Role.Worker, 28, 15); Spawn(s, 11, c, Role.Blade, 27, 12);
-            s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
-            FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
+            s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
+            FirstMatchTerrain.RecomputeFog(s);
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s); // AI-091
+            return s;
+        }
+
+        // AI-117b test start (D-133-08): the AI-009 seat roster (same ids, roles and offsets from each Hall; seat 1 keeps its
+        // first-land mirror) placed at the map's fixed bases, seat 0 west. settings.map must name a map that loads, else this is
+        // NewMatch(setup, settings). The other settings resolve as NewMatch does (Validate still rejects the map, so the menu
+        // cannot reach this; AI-143 owns the skirmish start). The save stores settings.map only.
+        public static readonly int[] RosterOffsets = { -1, -3, -1, 3, 2, 2, 3, -1, 3, 1, 1, -3, 1, 3, -2, 2, -3, -1 }; // ids 2..6, then 8..11
+        public static MatchState NewMatchOnMap(MatchSetup setup, MatchSettings settings)
+        {
+            var terrain = FirstMatchMaps.Get(settings?.map);
+            if (terrain == null || settings.map == FirstMatchSettings.FirstLand) return NewMatch(setup, settings);
+            var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
+            s.seats = FirstMatchRaces.SeatsFor(setup);
+            s.settings = FirstMatchSettings.Resolve(settings); s.settings.map = terrain.Map.Id; s.bank = FirstMatchSettings.StartBank(s.settings);
+            const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
+            terrain.Base(p, out int px, out int py); terrain.Base(c, out int cx, out int cy);
+            var o = RosterOffsets;
+            Spawn(s, 1, p, Role.Headquarters, px, py); Spawn(s, 2, p, Role.Worker, px + o[0], py + o[1]); Spawn(s, 3, p, Role.Worker, px + o[2], py + o[3]); Spawn(s, 4, p, Role.Worker, px + o[4], py + o[5]); Spawn(s, 5, p, Role.Blade, px + o[6], py + o[7]); Spawn(s, 6, p, Role.Blade, px + o[8], py + o[9]);
+            Spawn(s, 7, c, Role.Headquarters, cx, cy); Spawn(s, 8, c, Role.Worker, cx + o[10], cy + o[11]); Spawn(s, 9, c, Role.Worker, cx + o[12], cy + o[13]); Spawn(s, 10, c, Role.Worker, cx + o[14], cy + o[15]); Spawn(s, 11, c, Role.Blade, cx + o[16], cy + o[17]);
+            s.humanVisibility = FirstMatchTerrain.EnsureFog(s);
+            FirstMatchTerrain.RecomputeFog(s);
+            FirstMatchStats.Ensure(s);
+            FirstMatchMissiles.Ensure(s);
             return s;
         }
 
@@ -73,7 +97,7 @@ namespace AshAndIron.Game.Rules
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
             if (order != "Move" && order != "Advance") return "Unknown order.";
             // R17-U09: only open land inside the map; rock and resource cells are static, public terrain.
-            if (!FirstMatchPath.IsPassable(x, y)) return "That ground is blocked. Tap open land.";
+            if (!FirstMatchTerrain.IsPassable(s, x, y)) return "That ground is blocked. Tap open land.";
             ClearDefend(u); u.order = order; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
 
@@ -101,7 +125,7 @@ namespace AshAndIron.Game.Rules
                 int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (s.bank[team * 3 + 1] < wood) reason = BuildWood;
                 else if (s.bank[team * 3 + 2] < stone) reason = BuildStone;
-                else if (FirstMatchPath.Distance(w.x, w.y, x, y) < 0) reason = BuildUnreachable;
+                else if (FirstMatchTerrain.Distance(s, w.x, w.y, x, y) < 0) reason = BuildUnreachable;
                 else
                 {
                     s.bank[team * 3 + 1] -= wood; s.bank[team * 3 + 2] -= stone;
@@ -124,9 +148,9 @@ namespace AshAndIron.Game.Rules
         // generic BuildBlocked as terrain-free "blocked", so a rejection leaks no fogged entity.
         public static string PlacementError(MatchState s, string kind, int x, int y)
         {
-            if (x < 0 || y < 0 || x >= FirstMatchPath.Width || y >= FirstMatchPath.Height) return BuildOutside;
-            if (FirstMatchVisibility.At(s.humanVisibility, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
-            if (!FirstMatchPath.IsPassable(x, y)) return BuildTerrain;
+            if (x < 0 || y < 0 || x >= FirstMatchTerrain.Width(s) || y >= FirstMatchTerrain.Height(s)) return BuildOutside;
+            if (FirstMatchTerrain.Fog(s, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
+            if (!FirstMatchTerrain.IsPassable(s, x, y)) return BuildTerrain;
             int radius = BuildRadius(kind); bool hidden = false; string seen = "";
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
@@ -135,7 +159,7 @@ namespace AshAndIron.Game.Rules
                 bool structure = IsHeadquarters(e) || list == s.buildings;
                 int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
                 if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
-                int fog = FirstMatchVisibility.At(s.humanVisibility, e.x, e.y);
+                int fog = FirstMatchTerrain.Fog(s, e.x, e.y);
                 if (e.team != FirstMatchRaces.PlayerTeam && fog < (structure ? 1 : 2)) { hidden = true; continue; } // AI-093: player seat
                 if (seen == "") seen = structure ? BuildTooClose : BuildUnit;
                 else if (structure) seen = BuildTooClose;
@@ -217,11 +241,11 @@ namespace AshAndIron.Game.Rules
                 return "";
             }
             else if (order != "Move" && order != "Advance") { reason = GroupOrder; return "Unknown order."; }
-            else if (!FirstMatchPath.IsPassable(x, y)) { reason = GroupBlocked; return "That ground is blocked. Tap open land."; }
+            else if (!FirstMatchTerrain.IsPassable(s, x, y)) { reason = GroupBlocked; return "That ground is blocked. Tap open land."; }
             var slots = GroupSlots(s, team, group, x, y);
             if (slots.Count < group.Count) { reason = GroupNoRoom; return "No room for the group there. Tap open land."; }
             // Nearest unit (path distance to the destination, ties by lower ID) takes the nearest slot.
-            group.Sort((a, b) => { int c = FirstMatchPath.Distance(a.x, a.y, x, y).CompareTo(FirstMatchPath.Distance(b.x, b.y, x, y)); return c != 0 ? c : a.id.CompareTo(b.id); });
+            group.Sort((a, b) => { int c = FirstMatchTerrain.Distance(s, a.x, a.y, x, y).CompareTo(FirstMatchTerrain.Distance(s, b.x, b.y, x, y)); return c != 0 ? c : a.id.CompareTo(b.id); });
             for (int i = 0; i < group.Count; i++)
             {
                 var u = group[i];
@@ -243,11 +267,11 @@ namespace AshAndIron.Game.Rules
             reason = "";
             foreach (var u in group) if (!IsWorker(u)) { reason = GroupNotWorker; return "Only Peasants and Peons can gather."; }
             if (resource < 0 || resource > 2) { reason = GroupResource; return "Unknown resource."; }
-            DepositFor(group[0].team, resource, out int dx, out int dy);
+            DepositFor(s, group[0].team, resource, out int dx, out int dy);
             var ring = new List<Vector2Int>();
             for (int y = dy - 1; y <= dy + 1; y++)
             for (int x = dx - 1; x <= dx + 1; x++)
-                if ((x != dx || y != dy) && FirstMatchPath.IsPassable(x, y) && !s.buildings.Exists(b => b.hp > 0 && b.x == x && b.y == y)) ring.Add(new Vector2Int(x, y));
+                if ((x != dx || y != dy) && FirstMatchTerrain.IsPassable(s, x, y) && !s.buildings.Exists(b => b.hp > 0 && b.x == x && b.y == y)) ring.Add(new Vector2Int(x, y));
             var left = new List<MatchUnit>(group); var plan = new List<(MatchUnit u, Vector2Int c)>();
             while (left.Count > 0)
             {
@@ -257,7 +281,7 @@ namespace AshAndIron.Game.Rules
                     MatchUnit bu = null; Vector2Int bc = default; int bd = int.MaxValue;
                     foreach (var u in left) foreach (var c in free)
                     {
-                        int d = FirstMatchPath.Distance(u.x, u.y, c.x, c.y);
+                        int d = FirstMatchTerrain.Distance(s, u.x, u.y, c.x, c.y);
                         if (d < 0) continue;
                         if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && (c.y < bc.y || (c.y == bc.y && c.x < bc.x)))))) { bd = d; bu = u; bc = c; }
                     }
@@ -290,7 +314,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit best = null; int bd = int.MaxValue;
             foreach (var u in group)
             {
-                int d = FirstMatchPath.Distance(u.x, u.y, site.x, site.y);
+                int d = FirstMatchTerrain.Distance(s, u.x, u.y, site.x, site.y);
                 if (d < 0) continue;
                 if (d < bd || (d == bd && u.id < best.id)) { bd = d; best = u; }
             }
@@ -324,8 +348,8 @@ namespace AshAndIron.Game.Rules
             for (int y = cy - GroupSlotSteps; y <= cy + GroupSlotSteps; y++)
             for (int x = cx - GroupSlotSteps; x <= cx + GroupSlotSteps; x++)
             {
-                if (!FirstMatchPath.IsPassable(x, y)) continue;
-                int d = FirstMatchPath.Distance(x, y, cx, cy);
+                if (!FirstMatchTerrain.IsPassable(s, x, y)) continue;
+                int d = FirstMatchTerrain.Distance(s, x, y, cx, cy);
                 if (d < 0 || d > GroupSlotSteps || !SlotFree(s, team, group, x, y)) continue;
                 long key = ((long)d << 40) | ((long)((x - cx) * (x - cx) + (y - cy) * (y - cy)) << 20) | ((long)y << 10) | (long)x;
                 int at = 0; while (at < keys.Count && keys[at] < key) at++;
@@ -380,8 +404,8 @@ namespace AshAndIron.Game.Rules
             foreach (var b in s.buildings) { FirstMatchTroops.MaskQueue(b); if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b); } // F-081-02
             FirstMatchScout.ProductionTick(s);
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
-            s.humanVisibility = FirstMatchVisibility.Ensure(s.humanVisibility);
-            FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
+            s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
+            FirstMatchTerrain.RecomputeFog(s);
             var human = Find(s, 1); var orc = Find(s, 7);
             s.outcome = FirstMatchCombat.ResolveOutcome(human != null && human.hp > 0, orc != null && orc.hp > 0);
             if (s.outcome.Length > 0) s.outcomeReason = "headquarters";
@@ -392,7 +416,7 @@ namespace AshAndIron.Game.Rules
 
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {
-            DepositCell(u, out int gx, out int gy);
+            DepositCell(s, u, out int gx, out int gy);
             if (u.cargo == 0)
             {
                 // AI-077: a group Gather keeps a standing cell beside the deposit in targetX/Y; work starts only on it.
@@ -412,7 +436,7 @@ namespace AshAndIron.Game.Rules
 
         // True when targetX/Y is a standing cell: a passable, unbuilt cell touching the deposit cell (not the deposit itself).
         static bool HasStand(MatchState s, MatchUnit u, int gx, int gy) =>
-            Math.Max(Math.Abs(u.targetX - gx), Math.Abs(u.targetY - gy)) == 1 && FirstMatchPath.IsPassable(u.targetX, u.targetY) &&
+            Math.Max(Math.Abs(u.targetX - gx), Math.Abs(u.targetY - gy)) == 1 && FirstMatchTerrain.IsPassable(s, u.targetX, u.targetY) &&
             !s.buildings.Exists(b => b.hp > 0 && b.x == u.targetX && b.y == u.targetY);
 
         // AI-079 repair (Phaser economy.ts REPAIR/repairCost, match.ts:832 and :1292). A worker with order "Repair" and
@@ -463,7 +487,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit best = null; int bestD = int.MaxValue;
             foreach (var w in group)
             {
-                int d = FirstMatchPath.Distance(w.x, w.y, site.x, site.y);
+                int d = FirstMatchTerrain.Distance(s, w.x, w.y, site.x, site.y);
                 if (d < 0) continue;
                 if (d < bestD || (d == bestD && w.id < best.id)) { bestD = d; best = w; }
             }
@@ -535,7 +559,7 @@ namespace AshAndIron.Game.Rules
             for (int x = producer.x - SpawnSearchCells; x <= producer.x + SpawnSearchCells; x++)
             {
                 int d = (x - producer.x) * (x - producer.x) + (y - producer.y) * (y - producer.y);
-                if (d == 0 || d >= best || !FirstMatchPath.IsPassable(x, y) || Occupied(s, x, y)) continue;
+                if (d == 0 || d >= best || !FirstMatchTerrain.IsPassable(s, x, y) || Occupied(s, x, y)) continue;
                 best = d; cell = new Vector2Int(x, y);
             }
             return best != int.MaxValue;
@@ -590,7 +614,7 @@ namespace AshAndIron.Game.Rules
         // A passage cell held by another friendly unit that is still walking a Move order.
         static bool PassageHeld(MatchState s, MatchUnit u, int x, int y)
         {
-            if (!InPassage(x, y)) return false;
+            if (!InPassage(x, y) || FirstMatchTerrain.Of(s) != null) return false; // AI-117b: the passage is first-land terrain
             foreach (var v in s.units) if (v != u && v.team == u.team && v.hp > 0 && (v.order == "Move" || v.order == "Advance") && v.x == x && v.y == y && (v.x != v.targetX || v.y != v.targetY)) return true;
             return false;
         }
@@ -605,7 +629,7 @@ namespace AshAndIron.Game.Rules
             int gx = u.targetX, gy = u.targetY;
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
             bool avoid = pursuing || u.order == "Attack" || u.order == "Defend";
-            return FirstMatchPath.NextStep(u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
+            return FirstMatchTerrain.NextStep(s, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
         // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never
@@ -617,9 +641,9 @@ namespace AshAndIron.Game.Rules
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
-                if ((x == target.x && y == target.y) || !FirstMatchPath.IsPassable(x, y)) continue;
+                if ((x == target.x && y == target.y) || !FirstMatchTerrain.IsPassable(s, x, y)) continue;
                 if (!FirstMatchCombat.InReach(u.kind, x, y, target.kind, target.x, target.y) || Taken(s, u, x, y)) continue;
-                int d = FirstMatchPath.Distance(u.x, u.y, x, y);
+                int d = FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
                 if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
             }
             return best != int.MaxValue;
@@ -704,7 +728,7 @@ namespace AshAndIron.Game.Rules
                 int bestW = int.MaxValue;
                 foreach (var e in s.units)
                 {
-                    if (e.team == u.team || e.hp <= 0 || !IsWorker(e) || !CanSee(s, u, e) || !CanEverStrike(u, e)) continue;
+                    if (e.team == u.team || e.hp <= 0 || !IsWorker(e) || !CanSee(s, u, e) || !CanEverStrike(s, u, e)) continue;
                     int d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
                     if (d < bestW || (d == bestW && e.id < target.id)) { bestW = d; target = e; }
                 }
@@ -716,12 +740,12 @@ namespace AshAndIron.Game.Rules
         // AI-094: a worker is a preferred target only when the raider can ever strike it from a passable neighbouring cell (ApproachCell
         // never offers the target's own cell). Since D-094-01 every melee attacker reaches an orthogonal neighbour, so this stays as a
         // general guard (a worker walled in by terrain). Static geometry, no occupancy.
-        static bool CanEverStrike(MatchUnit u, MatchUnit e)
+        static bool CanEverStrike(MatchState s, MatchUnit u, MatchUnit e)
         {
             int w = FirstMatchCombat.ReachCells(u.kind);
             for (int y = e.y - w; y <= e.y + w; y++)
             for (int x = e.x - w; x <= e.x + w; x++)
-                if ((x != e.x || y != e.y) && FirstMatchPath.IsPassable(x, y) && FirstMatchCombat.InReach(u.kind, x, y, e.kind, e.x, e.y)) return true;
+                if ((x != e.x || y != e.y) && FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchCombat.InReach(u.kind, x, y, e.kind, e.x, e.y)) return true;
             return false;
         }
 
@@ -733,7 +757,15 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
                 u.targetX = target.x; u.targetY = target.y; Walk(s, u); return;
             }
-            if (u.work < 4) { int[] wx = { 24, 19, 14, 9 }; u.targetX = wx[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); }
+            if (u.work >= 4) return;
+            var terrain = FirstMatchTerrain.Of(s);
+            if (terrain == null) { int[] wx = { 24, 19, 14, 9 }; u.targetX = wx[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); return; }
+            // AI-117b / AI-130h (D-130-02): on a map the raid heads for the start cell of the enemy seat's Hall (a fixed start is
+            // public map data; never Phaser's corner probe). Within RaidAcquireCells of it the route is done (work 4), so RaidTarget
+            // takes the Hall once seen.
+            terrain.Base(1 - u.team, out int bx, out int by);
+            u.targetX = bx; u.targetY = by;
+            if ((u.x - bx) * (u.x - bx) + (u.y - by) * (u.y - by) <= RaidAcquireCells * RaidAcquireCells) u.work = 4; else Walk(s, u);
         }
 
         // R17-U06a/b: Idle, Guard and Move strike the nearest visible hostile already in reach, ties by lower ID, and
@@ -799,7 +831,7 @@ namespace AshAndIron.Game.Rules
             // AI-090: the victim's team answers. It reacts only to an attacker its own sight shows (TeamSees), so Human fog never drives an Orc.
             if (attacker.hp <= 0 || !TeamSees(s, victim.team, attacker)) return;
             if (CellDist2(victim, attacker) > DefenseLeashCells * DefenseLeashCells) return;
-            int radius = DefenseCells + (IsCombat(victim) || IsWorker(victim) ? 0 : 1), anchor = victim.y * 64 + victim.x;
+            int radius = DefenseCells + (IsCombat(victim) || IsWorker(victim) ? 0 : 1), anchor = victim.y * FirstMatchTerrain.AnchorStride(s) + victim.x; // AI-117b: 64 on first-land
             foreach (var u in s.units)
             {
                 // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
@@ -819,19 +851,19 @@ namespace AshAndIron.Game.Rules
         // so the player's fog never leaks into a computer decision. `viewer` is tested first (the usual attacker); the
         // answer does not depend on it.
         public static bool TeamSees(MatchState s, int team, MatchUnit target, MatchUnit viewer = null) =>
-            target != null && (team == FirstMatchRaces.PlayerTeam ? FirstMatchVisibility.At(s.humanVisibility, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings));
+            target != null && (team == FirstMatchRaces.PlayerTeam ? FirstMatchTerrain.Fog(s, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings));
 
         // Occupancy (SlotFree, Taken, HostileUnitAt, the dead-target check): the player seat knows a cell it sees now; the
         // computer seat treats every cell as known (AI-009/AI-027 pathing, unchanged).
         public static bool TeamSeesCell(MatchState s, int team, int x, int y) =>
-            team != FirstMatchRaces.PlayerTeam || FirstMatchVisibility.At(s.humanVisibility, x, y) == 2;
+            team != FirstMatchRaces.PlayerTeam || FirstMatchTerrain.Fog(s, x, y) == 2;
 
         // The attacker a Defend unit still fights, or null when the response is over.
         static MatchUnit DefenseTarget(MatchState s, MatchUnit u)
         {
             var t = Find(s, u.work);
             if (t == null || t.hp <= 0 || s.tick >= u.queued || !TeamSees(s, u.team, t)) return null;
-            int ax = u.cargo % 64, ay = u.cargo / 64, lim = DefenseLeashCells * DefenseLeashCells;
+            int stride = FirstMatchTerrain.AnchorStride(s), ax = u.cargo % stride, ay = u.cargo / stride, lim = DefenseLeashCells * DefenseLeashCells;
             if ((u.x - ax) * (u.x - ax) + (u.y - ay) * (u.y - ay) > lim || (t.x - ax) * (t.x - ax) + (t.y - ay) * (t.y - ay) > lim) return null;
             return t;
         }
@@ -871,7 +903,7 @@ namespace AshAndIron.Game.Rules
             foreach (var id in new[] { 8, 9, 10 }) { var u = Find(s, id); if (u == null || u.team != team || u.order != "Idle") continue; u.order = "Gather"; u.resource = id == 8 ? 0 : id == 9 ? 1 : 2; u.targetY = 1; }
             var barr = s.buildings.Find(b => b.team == team);
             // AI-027: a blocked site is retried at the next think without paying.
-            if (barr == null && s.bank[wood] >= barracksWood && s.bank[stone] >= barracksStone && !Occupied(s, 26, 9)) { s.bank[wood] -= barracksWood; s.bank[stone] -= barracksStone; barr = new MatchUnit { id = s.nextId++, team = team, kind = barracks, x = 26, y = 9, hp = FirstMatchTroops.FoundationHp(barracks), order = "Building" }; s.buildings.Add(barr); }
+            if (barr == null && s.bank[wood] >= barracksWood && s.bank[stone] >= barracksStone && ComputerSite(s, team, out int siteX, out int siteY)) { s.bank[wood] -= barracksWood; s.bank[stone] -= barracksStone; barr = new MatchUnit { id = s.nextId++, team = team, kind = barracks, x = siteX, y = siteY, hp = FirstMatchTroops.FoundationHp(barracks), order = "Building" }; s.buildings.Add(barr); }
             if (barr != null && barr.order == "Building" && !s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Build" && u.work == barr.id))
             {
                 // #10 builds; if it is gone, the lowest-ID surviving worker takes over (also after a builder loss).
@@ -889,6 +921,17 @@ namespace AshAndIron.Game.Rules
             if (s.tick < FirstMatchDifficulty.FirstWaveTick(s) || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
             var reserves = s.units.FindAll(u => u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
             if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) reserves[i].order = "Raid";
+        }
+
+        // The computer's Barracks cell: first-land (26,9) when free; on a map the first free site relative to its Hall
+        // (MapTerrain.BuildSites, Phaser computer.ts:21-28). False (retry at the next think, unpaid) when none is free.
+        static bool ComputerSite(MatchState s, int team, out int x, out int y)
+        {
+            var terrain = FirstMatchTerrain.Of(s);
+            x = 26; y = 9;
+            if (terrain == null) return !Occupied(s, 26, 9);
+            foreach (var c in terrain.BuildSites(team)) if (!Occupied(s, c.x, c.y)) { x = c.x; y = c.y; return true; }
+            return false;
         }
 
         // AI-068 (AI-065 C1): one Idle Grunt answers the visible Human non-Peasant nearest the Great Hall within
@@ -965,7 +1008,7 @@ namespace AshAndIron.Game.Rules
             }
             if (u.order == "Gather")
             {
-                DepositCell(u, out int gx, out int gy);
+                DepositCell(s, u, out int gx, out int gy);
                 if (u.cargo == 0) return HasStand(s, u, gx, gy) ? u.x != u.targetX || u.y != u.targetY : Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1;
                 var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
                 return hq != null && CellDistance2(u, hq) > 4;
@@ -977,10 +1020,13 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
-        static void DepositCell(MatchUnit u, out int gx, out int gy) => DepositFor(u.team, u.resource, out gx, out gy);
+        static void DepositCell(MatchState s, MatchUnit u, out int gx, out int gy) => DepositFor(s, u.team, u.resource, out gx, out gy);
 
-        static void DepositFor(int team, int resource, out int gx, out int gy)
+        // AI-117b: on a map the seat's deposit comes from the map data (MapTerrain.Deposit); first-land keeps its fixed cells.
+        static void DepositFor(MatchState s, int team, int resource, out int gx, out int gy)
         {
+            var terrain = FirstMatchTerrain.Of(s);
+            if (terrain != null && terrain.Deposit(team, resource, out gx, out gy)) return;
             gx = team == FirstMatchRaces.PlayerTeam ? (resource == 2 ? 9 : 2) : (resource == 2 ? 26 : 33);
             gy = resource == 0 ? 9 : resource == 1 ? 17 : 18;
         }
