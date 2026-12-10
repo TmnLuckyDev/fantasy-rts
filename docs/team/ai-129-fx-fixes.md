@@ -164,3 +164,48 @@ Open: live ghost angle, single-victim flash frame for a direct team-colour count
 
 - Status: AI-129c done pending Art Director re-review; cherry-picked as `d30ba50`, not pushed.
 - Next action: Art Director re-captures `?d20=1` SELECT ARMY and `fxhold=1&fxtick=1` on port 4201 (or the coordinator's frozen build) and runs `.tmp/ai129c-measure.py` / `ai129c-flash.py`.
+
+## Art re-review 3
+
+Reviewer: Art Director, 2026-12-10. Candidate: live build on port 4201 (presentation code of `d30ba50`), 412x915, dsf 3, Chromium headless. I drove the URLs myself: `?d20=1` + SELECT (356,828) then ARMY (73,874); `?d20=1&fxhold=1&fxtick=1`; `fxtick=4`; and fxtick=1 with SELECT ARMY. Captures: `.tmp/ai129d/unity/Logs/ai129d/` (`sel-*`, `t1-*`, `t1s-*`, `t4-*`, crops `sel-1-crop`, `t1-1-crop`). Driver `.tmp/ai129d-cap.mjs`. I ran the coder's `ai129c-measure.py`, `ai129c-flash.py`, `ai129c-bars.py` (PIL 11.3 available) and added my own team-colour count. `.tmp/` not committed.
+
+**Verdict: Revise** (one narrow must-fix; selection and bars pass).
+
+| Criterion | Verdict | My evidence |
+|---|---|---|
+| Per-unit selection cue | **Pass** | `sel-0`: 12 of 12 selected units have at least 6 gold px outside every other figure rect (counts 312 to 2389 per unit); 0 gold px of 13,125 on any head rect. Seen by eye too: each Footman has a gold boot dash pair at both sides, the whole column reads as "selected" including the interior files; the rear unit also shows the full ring oval. Later frames (`sel-1`, units converged into one column) 4 of 4, 0 on heads. |
+| Bigger flash and spark | Pass on size | White core 816 to 907 px (about 25 px = 6 art px) at fxtick 1 and 4; spark px R>240 G>150 B<120 about 3,400 to 8,300 per strike cluster, gate 20. Reads clearly at phone scale. |
+| Team colour of struck unit >= 15% | **Revise** | Clean per-row count in `t1-1` (struck front Footman window vs the unstruck rear Footman of the same row, same size, same frame, spark/flash included in the denominator): unstruck 35-36% blue, struck 9%, 9%, 12%, 12% (blue px 795, 748, 1004, 1173 vs about 2,050). The flash removes about 55-60% of the Footman's blue. Even with flash px removed from the denominator it is about 12-14%. Gate fails by direct count; the coder's 28% estimate was too optimistic. The Grunt side is similar (red 389-436 px per window). |
+| HP bars | Pass | `ai129c-bars.py`: 16 of 16 bars in `t1-1`/`t4-1`, 8 of 8 in `sel-0`/`sel-1`, unbroken, centre = fill (or track below 55%). The 20-of-20 cannot occur in d20; accepted. |
+| Ring under sprites | Pass | Oval visible on the rear unit and as side arcs on outer files; cue covers the interior. |
+| Death ghost angle | Unverified | Still not measured live. |
+| Range, Pikeman/Archer frames | Unverified | Unchanged, not blocking. |
+| HUD text clip | Out of scope | Not seen as clipped in `sel-0` ("Right-click: move" clipped at its bottom edge in the info panel, minor; send to HUD owner). |
+
+Note: the coder's `ai129c-measure.py` prints "bars detected 16 unbroken ... 0"; that internal bar check in the measure script is broken (its own bars.py is right). Ignore that line.
+
+### Must-fix (Revise)
+
+1. **Flash covers too much of the victim.** At the first 2 strike frames the flash glow plus the 8-art-px lead spark plus the three small sparks (opaque square blocks) cover the Footman's chest and the Grunt's face; blue/red share of the struck unit falls to 9-12% (gate 15%, direct count). Fix, any of: make the flash glow semi-transparent (alpha about 0.6) outside the white core; shrink the lead spark to about 6 art px or offset it 4 to 6 art px toward the attacker side (off the face/chest) instead of centred on the victim; make the three small sparks emit radially outside the victim rect. Retest: same `t1-1` crop, per-row struck blue (Footman) and red (Grunt) share at least 15% by `my` window count (struck vs the unstruck neighbour: struck at least 45% of unstruck blue px, about 920 px here, today about 40%), while the white core stays at least 6 art px (about 25 px across) and spark px stay above 20.
+
+Polish blocker: 1 only.
+
+### Advisory
+
+- The sparks are square opaque blocks; at 3x they look like chunky pixels. A diamond or 4-point star silhouette would read as impact rather than a square.
+- The flash sits on the victim's face for the Grunt; the face is the recognition feature. Offsetting toward the chest (as in must-fix 1) helps role recognition during the first 0.1 s.
+- Grayscale: the gold cue dashes and the ring are bright and survive grayscale; ok.
+- Still open: live ghost angle, Range/Pikeman frames, HUD info-panel clip.
+
+### For the AI-091 arrow-flight batch to preserve
+
+- Flash and spark spawn only from CombatFx on a hit event, first 2 frames, one lead spark per victim per tick (shared by several attackers); ranged hits must spawn at the arrow impact tick, not the fire tick, and reuse the same budget.
+- Keep the `fxhold`/`fxtick` hooks and the spark colours (255,199,64)/(255,158,41); keep flash order above units and below HP bars (40-42), and the selection cue at order 11.
+- Arrow sprites must not be drawn over HP bars (order below 40) and must not carry gold R>240 G>150 B<120 pixels, or they pollute the spark count.
+- Do not draw the flash glow over the victim's head rect longer than 2 frames.
+
+### Checkpoint 2026-12-10 (Art Director)
+
+- Status: re-review 3 done; verdict **Revise** (must-fix 1: flash covers victim team colour, direct count 9-12% vs 15%).
+- Changed files: this section only.
+- Next action: game-coder reduces flash/lead-spark coverage per must-fix 1 (alpha glow, offset spark), then Art Director re-captures `?d20=1&fxhold=1&fxtick=1` and re-counts per-row struck vs unstruck blue/red.
