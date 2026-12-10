@@ -21,6 +21,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-091 review is Pass with nits (225042a)
+
+- **Medium findings:**
+  - M-1: the mutant hash was inferred, not printed.
+  - M-2: `Ensure` silently drops arrows with flight > 7.
+- **Low findings L-1..L-5:** cosmetic FX issues and missing test coverage.
+- **Routing:**
+  - L-1..L-3 are added to AI-129d.
+  - M-1, M-2, L-4 and L-5 become a new card, AI-091t, on the Simulation chain after AI-117b.
+
 ### 2026-12-10: AI-129 re-review 3 is Revise (29e2507); AI-129d dispatched
 
 - **Passes:** the per-unit cue, flash and spark size, and the HP bars.
