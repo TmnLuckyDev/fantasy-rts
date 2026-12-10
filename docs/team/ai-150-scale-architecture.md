@@ -527,3 +527,55 @@ No code, backlog, checkpoint or handoff edits.
 - **Remaining work or blockers:** the AI-151 coder must apply the stable-ID phase and the new key. The flag's settings row belongs to AI-159 with AI-106. The D-151-02 caps wait for AI-153.
 - **Recommended effort for next assignment:** low (relay to AI-151).
 - **Exact next action:** the coordinator relays both rulings to the AI-151 Game Coder, who must use `stableId` for the scan phase, add `bat_scan_phase_stable_after_swap_remove`, and run the lab with the large-battle flag always on.
+
+## AI-151 rulings (2026-12-10)
+
+Source: [ai-151-scale-lab.md](ai-151-scale-lab.md) findings F1 to F5. Docs only; no build or test was run. Facts below come from that report; the analyzer line numbers come from reading `unity/scripts/analyze-scalelab.mjs`.
+
+### F1 ruling: option (a), count the respawn pool
+
+- **Why (a):** the 40-tick sustain respawn is a lab-only rule (section 2.8) and the 11 % pool is expected, not a defect. (b) hides real unit loss behind a looser number. (c) changes lethality and the engagement picture, so the lab would no longer resemble Phaser.
+- **Replaced rule text, W2, W3 and W4 (W1 stays `visible >= N`):**
+  > In every counted second, `alive + pending_respawn >= 0.95 N`, **and** `visible >= 0.80 N`, **and** `visible == alive` (culling never hides a living unit). A window passes when at least 95 % of its seconds pass. W3 keeps `engaged >= 0.25 N` (>= 16 at L64).
+- `pending_respawn` is the number of units dead and waiting in the 40-tick pool. The `0.80 N` floor stops "pool" from masking a collapse: the measured 88 to 89 % passes with margin, and a death spiral does not.
+- The pass fraction of 95 % of seconds is the existing analyzer behaviour (kept as is). Retained W3 numbers at L1000: 889 alive median, 352 engaged.
+- **Analyzer change needed:** `minimumFor` (lines 27 to 30) takes only `visible` and `engaged`. It must also take the per-second pool and alive, and apply the text above. If the export has only cumulative deaths and respawns, derive `pending = deaths - respawns` per second; if neither is exported per second, the lab export needs the field (`pendingRespawn` per second) first. The tests in `analyze-scalelab.test.mjs` must add: pool counted passes, pool 0 with alive 88 % fails the 0.95 N term only when the pool is empty, and `visible < 0.80 N` fails.
+- **Owner:** the Game Coder (AI-151 follow-up patch, no new ID). The AI-153 Playtester runs the analyzer but does not edit it. The Reviewer confirms that the old exports re-judge as valid for density before the phone runs are judged.
+- **Order:** the analyzer patch lands before the user's phone exports (L64 to L1000) are judged. Do not rerun the phone sessions; the raw intervals and counters are re-analysed offline. If the export lacks the pool data, the phone exports are judged on frame data only and density is marked "not evaluable", not "invalid".
+- Section 2.15 table rows for W2, W3, W4 are superseded by the text above.
+
+### Interpretations to confirm
+
+| Interpretation | Ruling |
+|---|---|
+| Shared far-bank goal per column (F3) | **Confirmed.** It tests the 16-slot cache and shared fields, which is what section 2.7 measures. One goal per battalion (40 fields) is not the production case. Re-run with per-battalion goals only if AI-159 shows the cache is too small. |
+| Ridge (row 50, x 16 to 31, gap x 23 to 24) not full width | **Confirmed for the lab, with a note.** A partial ridge can be bypassed, so W4 retreat does not prove the gap is the only route. AI-155 or a later map must add a full-width ridge variant if the retreat-through-gap check (B or C scenarios) is to gate. |
+| Sticky-target drop = acquire + 2 cells | **Confirmed**, lab value. Revisit in AI-153 data. |
+| Melee needs a clear straight line | **Confirmed**, with the risk that it thins melee engagement at bridges. W3 engagement already passes. |
+| Heading stored as a vector | **Confirmed**, implementation detail. |
+| Field cost units 100/141 (nav costs / 10 in a ushort) | **Confirmed.** Keep a verifier key that equal-cost paths match the Phaser nav costs ordering. |
+| Units inside a freshly walled cell may step out | **Confirmed**, required so an invalidation never traps units. |
+| RGBA32F for VAT and instance data | **Confirmed for the lab.** Phone result decides; the Pixel 3 gate in AI-157 must say if half-float or RGBA16F is needed. WebGL2 float-texture support is the risk. |
+
+### F4 ruling: regroup window
+
+- **Goes to AI-155** (P1, Game Coder), as a requirement: state is `Regrouping` until the 80 % rule holds **and** those members are in slots; Idle only when members are in slots. Add a fixture that uses the real 4-wide bridge with a full 25-unit battalion, not a 1.3-cell single file.
+- Priority: P1 (it is a readability and trust matter for the status icon, not a gate for AI-153). It does not block the phone run. C2 in ai-154 stays unmet until then.
+
+### F5 ruling: FX tiers
+
+- **Goes to AI-155** as a small item, because tier protection needs selection (T1 = strikes by or aimed at a selected battalion), which exists only from AI-155. No new card.
+- Priority: P2 inside AI-155. The Art Director revises the 48, 24 and 8 caps only after AI-153 data. Test key to add: `fx_t1_protected_80pct` (ai-154 F4: at least 80 % of selected-battalion strikes show an effect).
+
+### Gates unaffected
+
+AI-157 stays the single phone gate. The F1 change does not alter the frame-time budget, only how density is judged.
+
+### AI-151 rulings / Game Architect
+- Status: Done.
+- Completed: F1 option (a) with a 0.80 N floor and a visible == alive check; interpretations confirmed; F4 and F5 assigned to AI-155.
+- Decisions and files changed: this section only; the register is unchanged because the F1 rule is a lab measurement rule, not a Phaser deviation.
+- Validation and results: docs only; no build or test run.
+- Remaining work or blockers: analyzer patch and tests; export field check for the pool.
+- Recommended effort for next assignment: medium (analyzer patch), low for the rest.
+- Exact next action: the Game Coder patches `minimumFor` in `unity/scripts/analyze-scalelab.mjs`, adds the three tests, and confirms the export carries a per-second pool (or adds `pendingRespawn`); then the AI-153 Playtester runs it on the phone exports.
