@@ -131,3 +131,36 @@ Polish blockers: 1 and 2. Optional: Range, Pikeman/Archer and ghost live frames,
 - Status: re-review 2 done; verdict **Revise** (pillar 4.0/5).
 - Changed files: this section only.
 - Next action: game-coder implements must-fix 1 and 2 (selection cue, flash/spark scale), then Art Director re-captures `?d20=1` SELECT ARMY and `fxhold=1&fxtick=1` at 412x915 with a pixel-count script.
+
+## AI-129c
+
+Fixes for Art re-review 2 (Revise). Staging `29fdab9`, cherry-picked onto `ai-004-first-unity-match` as `d30ba50` (clean, on top of `b2946b3`, which contains `604db12`). Not pushed. Files: `AshAndIronPresentation.cs`, `FirstMatchCombatFx.cs`, `FirstMatchFixtureVerifier.cs` (assertions only, no new key).
+
+1. **Selection cue.** Each selected unit now carries two gold boot dashes (8x2 art px each, 1 px dark edge, one 28x4 sprite, one renderer, only on selected units) drawn at order 11 over its own boots and legs (`CueLiftArtPx` 8, because the unit art has about 7 art px of shadow under the boots; the first try sat at 3 and landed on the next rank's cap, caught on the capture). Rows tile head to feet, so the dash never reaches the rank behind or in front. Both ring halves stay under the sprites (order 9); the ring is now an oval `UnitRingWidth` 1.4 u (was .92) so the outer files show side arcs, capped at 1.42 u so it does not reach the neighbour file's head rect (1.6 u did: 76 gold px on head rects measured).
+2. **Flash and spark, first 2 strike frames.** New `MakeFlash` sprite: white core (70% radius) on an orange glow; unit flash .4 u, scale .9 to 1.1: core 6.5 art px (fixture `FlashCoreArtPx` >= 6 at k 0 and 1). The lead spark (one per victim per tick) is .32 u = 8.2 art px for the first .1 s, then .12 u; the other three stay .12 u. Spark colours changed to (255,199,64) and (255,158,41): the old pair had B=150 and R=235, so neither could ever pass the AD's R>240, G>150, B<120 test. Several attackers on one victim in a tick share one big spark (first build stacked 3 and buried the team colour: 4% blue).
+3. **Fixtures** (inside existing keys): ring oval width/depth, ring half-width .65 to .71 u, cue present/selected/hidden/order 11 below bar order 40/sits on own feet/28x4 with at least 32 gold texels, flash core at least 6 art px, lead spark at least 8 art px and only in the first frames, spark colour test, flash sprite white core at least 100 texels.
+
+### Script-counted captures (412x915, dsf 3, Chromium headless, port 4201, staging build of `29fdab9` plus the cue/flash changes above)
+
+Captures: `.tmp/ai129c-unity-20261207/unity/Logs/ai129c/` (`fin-sel.png` SELECT ARMY, `fight-*.png`, `t1-*.png` `?d20=1&fxhold=1&fxtick=1`, `t4-*.png`). Scripts (not committed, in `.tmp/`): `ai129c-shot.mjs`, `ai129c-shot2.mjs`, `ai129c-measure.py`, `ai129c-bars.py`, `ai129c-flash.py` (PIL 11.3 for decoding). Click path: SELECT (css 356,828) then ARMY (css 73,874).
+
+| Gate | Result |
+|---|---|
+| Selected units with at least 6 gold px outside every other unit's figure rect | 12 of 12 visible selected = 100% (`fin-sel`, 3 columns x 4 rows; same 100% in 3 other runs). Per unit 317 to 2379 gold px. Before this change the interior column had 0. |
+| Gold px on any head rect (central 50% x top 28% of the figure) | 0 of 13063 |
+| Spark px (R>240 G>150 B<120) per strike | about 1,400 per strike (`t1-1`: 17,285 px, 12 strikes), gate 20 |
+| White core px at a strike | 853 px in `t1-1` (about 25 px across, 6 art px), 0 before |
+| Team colour of a struck unit | Unstruck Footman 39% blue of its non-grass px; struck column measured 11% blue, but that window includes the overlapped Grunt sprites and the overlay is 29% of the window. Estimated own-colour share 39% x (1 - .28) = 28%. A clean single-victim frame was not produced because d20 stacks the columns. Honest status: the 15% gate is met by estimate, not by a clean direct count. |
+| HP bars: unbroken, centre = fill | 32 of 32 bars in 4 fight frames (8 damaged units per frame; d20 shows no more than 8 damaged units at once, so 20 of 20 cannot occur there). Each bar is 67 px wide with fill centre (89,235,77) over weapons and sprites. |
+| Death ghost angle | Not measured live. One ghost is visible at the bottom of `t4-3` but too small to fit an axis. Arithmetic stays 1.17 rad at fxtick 4 (66.8 deg). |
+
+Validation: `RunOpeningEconomy` exit 0, 317 keys all `=1` on the staged tree (same count as before; no new key), and exit 0 with 347 keys all `=1` on the merged tree (`d30ba50` on `b2946b3`). BuildWeb `AI018_WEBGL_BUILD_SUCCEEDED bytes=6588591`; `Web.wasm.gz` sha256 `c63bb0de948b1bb1c021924a1aa7a7812314359483a281f65cbe862b1c6d44c9`, `Web.data.gz` `5290a8c1d51b968bb61e23a0942fc2c65794b4176351abc1660836ee09b4f852`; built from staging `29fdab9` (staging base `b16c695`; presentation code identical on `d30ba50`). Port 4201: `check-web --mobile` (Pixel 7) PASS 17.0 s, desktop 1440x900 PASS 10.1 s.
+
+Scale notes for AI-150: the cue is one renderer on selected units only; at 1,000 units swap it for a tint or pip like the ring. The ring oval plus cue replace nothing in the sim.
+
+Open: live ghost angle, single-victim flash frame for a direct team-colour count, Range/Pikeman frames (unchanged from AI-129b), HUD text clip (HUD owner).
+
+### Checkpoint 2026-12-07 (Game Coder)
+
+- Status: AI-129c done pending Art Director re-review; cherry-picked as `d30ba50`, not pushed.
+- Next action: Art Director re-captures `?d20=1` SELECT ARMY and `fxhold=1&fxtick=1` on port 4201 (or the coordinator's frozen build) and runs `.tmp/ai129c-measure.py` / `ai129c-flash.py`.
