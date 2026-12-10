@@ -4,7 +4,7 @@ namespace AshAndIron.Game
 {
     public struct SetupLayout
     {
-        public Rect Panel, Title, PlayerLabel, ComputerLabel, Computer, DifficultyLabel, Info, Play, Resume, Back;
+        public Rect Panel, Title, PlayerLabel, ComputerLabel, Computer, DifficultyLabel, Info, Play, Resume, Back, Settings;
         public Rect[] Cards, Difficulty;
         public float Bottom;
     }
@@ -46,7 +46,9 @@ namespace AshAndIron.Game
                 l.Play = new Rect(x, y, w, h.ControlH + 8); y = l.Play.yMax + 2;
                 l.Info = new Rect(x, y, w, fu * 2.6f); y = l.Info.yMax + 4;
             }
-            if (canReturn) { l.Back = new Rect(x, y, w, h.ControlH); y = l.Back.yMax + 8; }
+            // AI-106: MATCH SETTINGS is the last row; with BACK TO MATCH the two share it, so the menu still fits 360x640.
+            if (canReturn) { float hw = (w - 8) / 2f; l.Settings = new Rect(x, y, hw, h.ControlH); l.Back = new Rect(x + hw + 8, y, hw, h.ControlH); y = l.Back.yMax + 8; }
+            else { l.Settings = new Rect(x, y, w, h.ControlH); y = l.Settings.yMax + 8; }
             l.Bottom = y + 8;
             l.Panel = new Rect(x - 10, l.Title.y - 8, w + 20, l.Bottom - l.Title.y + 4);
             return l;
@@ -69,7 +71,7 @@ namespace AshAndIron.Game
         public static string InfoLine(SaveInfo i, string matchup)
         {
             double secs = i.Tick / 20.0; string t = ((int)(secs / 60)) + ":" + ((int)(secs % 60)).ToString("00") + " played";
-            string s = matchup + "  ·  " + MapName + "  ·  " + t;
+            string s = matchup + "  ·  " + (i.Map ?? MapName) + "  ·  " + t; // AI-106: the save's own map (SaveInfo.Map)
             if (i.SavedAtTicks > 0) s += "  ·  saved " + new System.DateTime(i.SavedAtTicks, System.DateTimeKind.Utc).ToLocalTime().ToString("MMM d HH:mm", System.Globalization.CultureInfo.InvariantCulture);
             return s;
         }

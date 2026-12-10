@@ -346,7 +346,20 @@ public static class FirstMatchFixtureVerifier
         VerifySkirmishValidate();
         VerifySkirmishSaveRestore();
         VerifySkirmishFirstLandUnchanged();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1");
+        // AI-106: match settings screen and the Runtime settings sites.
+        VerifyAi106Targets48dp();
+        VerifyAi106Reset();
+        VerifyAi106CloseDiscards();
+        VerifyAi106BoundMessage();
+        VerifyAi106GreyedLater();
+        VerifyAi106PlayUsesValues();
+        VerifyAi106PlayAgainKeeps();
+        VerifyAi106BackCloses();
+        VerifyAi106SavedMatchKeeps();
+        VerifyAi106PrefInvalidReset();
+        VerifyAi106DoubleTap();
+        VerifyAi106RuntimeSites();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -6017,6 +6030,7 @@ public static class FirstMatchFixtureVerifier
         public void Set(string field, object value) => T.GetField(field, F).SetValue(rt, value);
         public TV Get<TV>(string field) => (TV)T.GetField(field, F).GetValue(rt);
         public void Call(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
+        public object Ret(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args); // AI-106
         public float Clock;
         // Each tap advances the tap clock by 1 s unless a test sets Clock, so two calls are never a double-tap by accident (AI-110).
         public void Left(int x, int y, bool append = false) { Set("tapClock", Clock += 1f); Call("WorldTapAt", x, y, append, true); }
@@ -8453,5 +8467,322 @@ public static class FirstMatchFixtureVerifier
         var c = Custom(60, 100, 50, 10); Equal(FirstMatchSettings.FirstLand, FirstMatchSimulation.NewMatch(new MatchSetup(), c).settings.map, "custom first-land settings stay first-land");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), c)), JsonUtility.ToJson(FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), c)), "NewMatchOnMap agrees on first-land");
         Equal("1:Town Hall@6,11 2:Peasant@5,8 3:Peasant@5,14 4:Peasant@8,13 5:Footman@9,10 6:Footman@9,12 7:Great Hall@81,28 8:Peon@82,25 9:Peon@82,31 10:Peon@79,30 11:Grunt@78,27", UnitCells(ClassicMatch()), "NewMatchOnMap keeps the AI-009 test roster (AI117B_START)");
+    }
+
+
+    // ---- AI-106: match settings screen and the Runtime settings sites (D-105-05..07, D-102-02). ----
+    private const string SettingsPref = AshAndIron.Game.FirstMatchSetup.SettingsKey;
+    private static readonly string[] Ai106LaterTexts =
+    {
+        "Control Points arrives in a later update.", "Only First Land is available for now.", "Random starts arrive with more maps.", "Time limit arrives in a later update.",
+        "Site count is fixed on First Land.", "Finite stock arrives in a later update.", "Worker limits arrive in a later update.", "Town Hall tiers arrive in a later update.",
+    };
+    private static readonly (float w, float h, float t, float b)[] Ai106Views =
+        { (412f, 915f, 0f, 0f), (412f, 915f, 48f, 34f), (420f, 740f, 0f, 0f), (390f, 844f, 47f, 34f), (360f, 640f, 24f, 20f), (1440f, 900f, 0f, 0f), (1280f, 720f, 0f, 0f) };
+
+    // A flow whose PLAY runs the real FirstMatchRuntime.NewStateWithoutSaving (InputProbe: Start never runs, nothing is saved).
+    private static AshAndIron.Game.FirstMatchFlow RuntimeFlow(AshAndIron.Game.ISetupStore store, AshAndIron.Game.ISaveProbe probe, InputProbe p, AshAndIron.Game.MatchState current = null)
+    {
+        p.Set("state", current);
+        var f = new AshAndIron.Game.FirstMatchFlow(store, probe, () => p.Call("NewStateWithoutSaving"), () => { }, () => p.Get<AshAndIron.Game.MatchState>("state"));
+        p.Set("flow", f); return f;
+    }
+
+    // Taps a stepper through the flow `n` times, one second apart from `t`; returns the next free time.
+    private static float Taps(AshAndIron.Game.FirstMatchFlow f, int row, int dir, int n, float t)
+    {
+        for (int i = 0; i < n; i++) { True(f.StepperDown(row, dir, t), "stepper press accepted"); f.StepperUp(t + .05f); t += 1f; }
+        return t;
+    }
+
+    // settings_screen_targets_48dp: every settings control is >= 48 dp, inside the safe area, never overlapping; the screen and the
+    // menu (with its MATCH SETTINGS row) fit at phone portrait with and without insets and at desktop sizes; labels fit.
+    private static void VerifyAi106Targets48dp()
+    {
+        foreach (var v in Ai106Views)
+        {
+            var h = AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)); var tag = v.w + "x" + v.h + "/" + v.t + "," + v.b + " ";
+            int fu = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale); var l = AshAndIron.Game.FirstMatchSettingsScreen.Compute(h);
+            var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.AddRange(l.Later); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
+            Equal(4 + 4 + 8 + 3, targets.Count, tag + "19 targets");
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var t = targets[i];
+                True(t.height * h.Scale >= 47.99f && t.width * h.Scale >= 47.99f, tag + "settings target " + i + " >= 48 dp");
+                True(t.x >= h.InsetL - .01f && t.xMax <= h.Width - h.InsetR + .01f && t.y >= h.InsetT - .01f && t.yMax <= h.Height - h.InsetB + .01f, tag + "settings target " + i + " inside the safe area");
+                for (int j = 0; j < i; j++) True(!t.Overlaps(targets[j]), tag + "settings targets " + j + " and " + i + " do not overlap");
+            }
+            True(l.Bottom <= h.Height - h.InsetB + .01f && l.Panel.y >= h.InsetT - .01f, tag + "the settings screen fits (bottom " + l.Bottom + " <= " + (h.Height - h.InsetB) + ")");
+            for (int i = 0; i < AshAndIron.Game.MatchSettingsForm.Rows; i++)
+            {
+                True(LabelFits(AshAndIron.Game.MatchSettingsForm.Names[i], l.Labels[i], fu), tag + AshAndIron.Game.MatchSettingsForm.Names[i] + " fits");
+                True(LabelFits("100000", l.Values[i], fu + 2), tag + "a six-digit value fits");
+                True(l.Labels[i].xMax <= l.Minus[i].x && l.Values[i].x >= l.Minus[i].xMax && l.Plus[i].x >= l.Values[i].xMax, tag + "label, -, value, + in order");
+            }
+            for (int i = 0; i < l.Later.Length; i++) True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTwoLines(i), l.Later[i], fu), tag + "greyed row " + i + " fits on two lines");
+            foreach (var b in new[] { ("RESET", l.Reset), ("SAVE", l.Save), ("CLOSE", l.Close) }) True(LabelFits(b.Item1, b.Item2, fu), tag + b.Item1 + " fits");
+            True(TextW("Population cap can be at most 2000.", fu) + 4 <= l.Message.width && l.Message.height >= fu * 1.15f * 2, tag + "the message line holds the longest message");
+            True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTitle, l.LaterLabel, fu), tag + "the LATER heading fits");
+            foreach (var save in new[] { false, true }) foreach (var back in new[] { false, true })
+            {
+                var m = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, save, back); var st = m.Settings;
+                True(st.height * h.Scale >= 47.99f && st.width * h.Scale >= 47.99f && st.x >= h.InsetL - .01f && st.xMax <= h.Width - h.InsetR + .01f, tag + "MATCH SETTINGS >= 48 dp inside");
+                True(m.Bottom <= h.Height - h.InsetB + .01f, tag + "menu with MATCH SETTINGS fits (save=" + save + " back=" + back + ")");
+                True(!st.Overlaps(m.Play) && (!save || !st.Overlaps(m.Resume)) && (!back || !st.Overlaps(m.Back)) && !st.Overlaps(m.Difficulty[0]), tag + "MATCH SETTINGS overlaps no other target");
+                bool narrow = st.width < 300;
+                True(LabelFits(AshAndIron.Game.FirstMatchSettingsScreen.MenuLabel(true, narrow), st, fu) && LabelFits(AshAndIron.Game.FirstMatchSettingsScreen.MenuLabel(false, narrow), st, fu), tag + "the menu label fits with and without CUSTOM");
+                if (back) True(LabelFits("BACK TO MATCH", m.Back, fu), tag + "BACK TO MATCH fits beside it");
+            }
+        }
+    }
+
+    // settings_screen_reset: RESET fills Defaults() and stores nothing; SAVE stores; RESET + SAVE stores the defaults again.
+    private static void VerifyAi106Reset()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false);
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Settings), "no preference: Defaults()"); True(!f.SettingsCustom, "not custom");
+        True(f.OpenSettings(1f) && f.SettingsVisible && f.SetupVisible, "MATCH SETTINGS opens the screen over the menu");
+        float t = Taps(f, 0, -1, 3, 2f); t = Taps(f, 1, 1, 2, t);
+        Equal("470/55", f.Form.Draft.populationCap + "/" + f.Form.Draft.starting[0], "steps of 10 and 5");
+        True(f.ResetSettings(t), "RESET"); t += 1f;
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Form.Draft), "RESET fills the form with Defaults()");
+        Equal("", store.Get(SettingsPref, ""), "and stores nothing");
+        t = Taps(f, 0, -1, 48, t); t = Taps(f, 1, 1, 11, t);
+        True(f.SaveSettings(t) && !f.SettingsVisible && f.SetupVisible, "SAVE closes to the menu"); t += 1f;
+        Equal("cap=20 start=100,55,20", AshAndIron.Game.FirstMatchFlow.Describe(f.Settings), "SAVE keeps the values");
+        Equal(SettingsJson(Custom(20, 100, 55, 20)), store.Get(SettingsPref, ""), "SAVE stores the preference");
+        True(f.SettingsCustom && AshAndIron.Game.FirstMatchSettingsScreen.MenuLabel(f.SettingsCustom, false).EndsWith("CUSTOM"), "the menu shows CUSTOM");
+        Equal("cap=20 start=100,55,20", AshAndIron.Game.FirstMatchFlow.Describe(MakeFlow(store, false).Settings), "the preference loads in a new session");
+        True(f.OpenSettings(t) && f.ResetSettings(t + 1f), "open and RESET");
+        Equal(SettingsJson(Custom(20, 100, 55, 20)), store.Get(SettingsPref, ""), "RESET alone leaves the preference");
+        True(f.SaveSettings(t + 2f), "SAVE after RESET");
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), store.Get(SettingsPref, ""), "the defaults are stored"); True(!f.SettingsCustom, "CUSTOM gone");
+    }
+
+    // settings_screen_close_discards: CLOSE drops the edits; the preference and the next open show the saved values.
+    private static void VerifyAi106CloseDiscards()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false);
+        True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 3, 2f); t = Taps(f, 3, 1, 1, t);
+        True(f.CloseSettings(t) && !f.SettingsVisible && f.SetupVisible, "CLOSE returns to the menu"); t += 1f;
+        Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Settings), "the edits are dropped"); Equal("", store.Get(SettingsPref, ""), "nothing stored");
+        True(f.OpenSettings(t), "open again"); t += 1f; Equal(500, f.Form.Draft.populationCap, "the form starts from the preference");
+        t = Taps(f, 2, 1, 2, t); True(f.SaveSettings(t), "SAVE wood 65"); t += 1f;
+        True(f.OpenSettings(t), "open"); t += 1f; t = Taps(f, 2, -1, 4, t); Equal(45, f.Form.Draft.starting[1], "edit wood to 45");
+        True(f.CloseSettings(t), "CLOSE"); t += 1f;
+        Equal(65, f.Settings.starting[1], "CLOSE keeps the saved 65"); Equal(SettingsJson(Custom(500, 45, 65, 20)), store.Get(SettingsPref, ""), "store unchanged by CLOSE");
+        True(f.OpenSettings(t) && f.Form.Draft.starting[1] == 65 && f.Form.Message.Length == 0, "the next open shows 65 and no old message");
+    }
+
+    // settings_screen_bound_message: a step past a bound keeps the bound and shows that field's Validate text; tap = 10 or 5,
+    // a long press = 100 at LongPress and every Repeat, with no extra step on release.
+    private static void VerifyAi106BoundMessage()
+    {
+        var form = new AshAndIron.Game.MatchSettingsForm(); form.Open(Custom(20, 3, 55, 100000));
+        form.Tap(0, -1, 1f); Equal("10|", form.Value(0) + "|" + form.Message, "20 - 10 = 10, no message");
+        form.Tap(0, -1, 2f); Equal(10, form.Value(0), "- at cap 10 stays 10");
+        Equal("Population cap must be at least 10.", form.Message, "and shows the lower-bound text"); Equal("populationCap", form.Field, "on its field");
+        var probe = Custom(0); probe.populationCap = 0; Equal(FirstMatchSettings.Validate(probe, out _), form.Message, "the text is Validate's");
+        form.Tap(0, 1, 3f); Equal("20|", form.Value(0) + "|" + form.Message, "+ clears the message");
+        form.Draft.populationCap = 1995; form.Tap(0, 1, 4f); Equal("2000|Population cap can be at most 2000.", form.Value(0) + "|" + form.Message, "past 2000 stops at 2000 with the upper text");
+        form.Tap(1, -1, 5f); Equal("0|Starting gold must be 0 to 100000.", form.Value(1) + "|" + form.Message, "gold 3 - 5 stops at 0 with the gold text");
+        form.Tap(1, -1, 6f); Equal(0, form.Value(1), "and stays 0");
+        form.Tap(3, 1, 7f); Equal("100000|Starting stone must be 0 to 100000.|starting", form.Value(3) + "|" + form.Message + "|" + form.Field, "stone at 100000 + stays with the stone text");
+        // Long press: +100 at LongPress, again every Repeat, nothing on release.
+        form.Reset(); Equal("", form.Message, "RESET clears the message");
+        form.Press(1, 1, 10f); form.Hold(10.2f, true); Equal(45, form.Value(1), "no step before the long press");
+        form.Hold(10.46f, true); Equal(145, form.Value(1), "+100 at the long press");
+        form.Hold(10.72f, true); Equal(245, form.Value(1), "+100 again after Repeat");
+        form.Release(10.8f); Equal(245, form.Value(1), "release adds no small step"); True(!form.Pressing, "released");
+        form.Press(1, -1, 20f); form.Hold(20.05f, false); Equal(245, form.Value(1), "a button seen up inside the grace does not release yet");
+        form.Hold(20.15f, false); Equal(240, form.Value(1), "seen up after the grace: one small step (a tap)"); True(!form.Pressing, "and released");
+        form.Press(0, -1, 30f); form.Hold(31.3f, true); form.Release(31.3f); Equal(100, form.Value(0), "cap 500 held 1.3 s: four steps of 100 (500 -> 100)");
+        // SAVE refuses an invalid draft with the message and keeps the screen and the preference.
+        var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false); f.OpenSettings(1f); f.Form.Draft.populationCap = 5;
+        True(!f.SaveSettings(2f) && f.SettingsVisible, "SAVE with cap 5 is refused and the screen stays");
+        Equal("Population cap must be at least 10.", f.Form.Message, "with the Validate text"); Equal("", store.Get(SettingsPref, ""), "nothing stored");
+    }
+
+    // settings_screen_greyed_later: each greyed row toasts Validate's text for its field and changes nothing; the rows are the
+    // unsupported fields and TOWN HALL TIERS reads "TOWN HALL TIERS · LATER".
+    private static void VerifyAi106GreyedLater()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false); True(f.OpenSettings(1f), "open");
+        float t = Taps(f, 0, -1, 1, 2f); string draft = SettingsJson(f.Form.Draft), pref = SettingsJson(f.Settings);
+        Equal(8, AshAndIron.Game.MatchSettingsForm.Later.Length, "eight greyed rows");
+        for (int i = 0; i < 8; i++)
+        {
+            var row = AshAndIron.Game.MatchSettingsForm.Later[i];
+            True(f.TapLater(i, t), row.Name + " tap"); t += 1f;
+            Equal(Ai106LaterTexts[i], f.ToastText, row.Name + " toasts its text");
+            Equal(draft, SettingsJson(f.Form.Draft), row.Name + " changes nothing in the form"); Equal(pref, SettingsJson(f.Settings), row.Name + " changes nothing in the preference");
+            True(!FirstMatchSettings.Supported(row.Field == "mode" ? FirstMatchSettings.Control : row.Field), row.Name + " is an unsupported field");
+            True(row.Tag == "LATER" || row.Field == "sites" && row.Tag == "FIXED", row.Name + " is marked LATER (sites: FIXED)");
+        }
+        Equal("CONTROL POINTS  ·  LATER", AshAndIron.Game.MatchSettingsForm.LaterText(0), "the CONTROL POINTS row");
+        Equal("TOWN HALL TIERS  ·  LATER", AshAndIron.Game.MatchSettingsForm.LaterText(7), "the TOWN HALL TIERS row");
+        Equal("", store.Get(SettingsPref, ""), "nothing stored");
+        foreach (var field in new[] { "populationCap", "starting" }) True(FirstMatchSettings.Supported(field), field + " is a live row");
+        var src = FlowSource();
+        True(src.Contains("if (GUI.Button(r, laterStyle.CalcSize(new GUIContent(one)).x <= r.width - 8 ? one : MatchSettingsForm.LaterTwoLines(i), laterStyle)) TapLater(i, now);"), "greyed rows are drawn in the greyed style and only toast");
+    }
+
+    // settings_screen_play_uses_values: cap 20 and 100 gold saved in the screen; PLAY through the Runtime gives a top bar of
+    // 100 gold and POP n/20 after 2 Farms (and still 20 after 3).
+    private static void VerifyAi106PlayUsesValues()
+    {
+        using (var p = new InputProbe(null))
+        {
+            var store = new AshAndIron.Game.MemorySetupStore(); var f = RuntimeFlow(store, new FakeProbe(), p);
+            True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 48, 2f); t = Taps(f, 1, 1, 11, t); True(f.SaveSettings(t), "SAVE cap 20, gold 100"); t += 1f;
+            True(f.Play(t) && !f.SetupVisible, "PLAY starts");
+            var s = p.Get<AshAndIron.Game.MatchState>("state");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 55, 20))), JsonUtility.ToJson(s), "the Runtime start equals NewMatch(setup, settings)");
+            Equal("100,55,20,130,55,20", string.Join(",", s.bank), "top bar gold 100 (the computer keeps its +30)");
+            Equal(20, s.settings.populationCap, "the match stores cap 20");
+            Equal(10, (int)p.Ret("PopulationLimit", 0), "no Farm: POP n/10");
+            ReadyFarm(s, 60, 0, 9, 9); Equal(20, (int)p.Ret("PopulationLimit", 0), "one Farm: 20");
+            ReadyFarm(s, 61, 0, 9, 11); Equal(20, (int)p.Ret("PopulationLimit", 0), "two Farms: POP n/20 (cap 20)");
+            ReadyFarm(s, 62, 0, 9, 17); Equal(20, (int)p.Ret("PopulationLimit", 0), "three Farms: still 20, not 40");
+            var d = FirstMatchSimulation.NewMatch(); ReadyFarm(d, 60, 0, 9, 9); ReadyFarm(d, 61, 0, 9, 11); ReadyFarm(d, 62, 0, 9, 17); p.Set("state", d);
+            Equal(40, (int)p.Ret("PopulationLimit", 0), "the default cap with three Farms gives 40");
+        }
+    }
+
+    // settings_play_again_keeps: PLAY AGAIN starts with the ended match's own settings (bank[0] = 100, cap 20), not the
+    // preference, and leaves the preference alone; the next menu PLAY uses the preference again.
+    private static void VerifyAi106PlayAgainKeeps()
+    {
+        using (var p = new InputProbe(null))
+        {
+            var ended = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 0, 7)); for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(ended); ended.outcome = "Victory";
+            var store = new AshAndIron.Game.MemorySetupStore(); var probe = new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Valid = true, Terminal = true } };
+            var f = RuntimeFlow(store, probe, p, ended); f.SetupVisible = false;
+            True(f.ResultVisible, "the result shows"); Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Settings), "the preference is the default");
+            True(f.PlayAgain(2f) && !f.ResultVisible, "PLAY AGAIN starts");
+            var s = p.Get<AshAndIron.Game.MatchState>("state");
+            True(!ReferenceEquals(s, ended) && s.tick == 0, "a new match");
+            Equal("100,0,7,130,0,7", string.Join(",", s.bank), "PLAY AGAIN: bank[0] = 100 (custom-match.spec.ts:52-54)");
+            Equal(SettingsJson(FirstMatchSettings.SettingsOf(ended)), SettingsJson(s.settings), "the ended match's own settings");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(FirstMatchRaces.SetupOf(ended), FirstMatchSettings.SettingsOf(ended))), JsonUtility.ToJson(s), "= NewMatch(SetupOf(s), SettingsOf(s))");
+            Equal("", store.Get(SettingsPref, ""), "the preference is not written"); True(ReferenceEquals(f.StartSettings, f.Settings), "the one-shot settings are cleared");
+            f.Show(); probe.Info = new AshAndIron.Game.SaveInfo(); True(f.Play(5f), "menu PLAY");
+            Equal("45,55,20,75,55,20", string.Join(",", p.Get<AshAndIron.Game.MatchState>("state").bank), "the menu PLAY uses the preference (defaults)");
+        }
+    }
+
+    // settings_screen_back_closes (AI-104 chain): Back closes the settings screen first, discarding the edits; then the menu
+    // layer as before.
+    private static void VerifyAi106BackCloses()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore(); AshAndIron.Game.MatchState live = FirstMatchSimulation.NewMatch();
+        var f = MakeFlow(store, false, null, null, () => live);
+        True(f.OpenSettings(1f), "open over a menu that was opened over a match"); True(f.Back(1.1f) && f.SettingsVisible, "Back inside the double-tap lock is used but changes nothing");
+        float t = Taps(f, 0, -1, 2, 2f);
+        True(f.Back(t) && !f.SettingsVisible && f.SetupVisible, "Back closes the settings screen to the menu"); t += 1f;
+        Equal(500, f.Settings.populationCap, "and discards the edits"); Equal("", store.Get(SettingsPref, ""), "nothing stored");
+        True(f.Back(t) && !f.SetupVisible, "the next Back returns to the match (the old chain)");
+        var g = MakeFlow(store, false); True(g.OpenSettings(1f) && g.Back(2f) && !g.SettingsVisible && g.SetupVisible, "first menu: Back closes settings");
+        True(g.Back(3f) && g.SetupVisible, "and then nothing is left to close");
+        True(!g.CloseSettings(4f) && !g.SaveSettings(5f), "CLOSE and SAVE do nothing when the screen is shut");
+        True(FlowSource().Contains("if (SettingsVisible) { CloseSettings(now); return true; }"), "Back routes through CloseSettings");
+    }
+
+    // settings_saved_match_keeps: a saved cap-50 / 200-gold match keeps its settings after the preference changes; RESUME (the
+    // store load) continues byte-identical; the Resume card names the save's own map (MapName(SettingsOf(s).map)).
+    private static void VerifyAi106SavedMatchKeeps()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ai106-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "first-match.json"); var store = new AshAndIron.Game.MemorySetupStore(); AshAndIron.Game.MatchState current = null;
+            AshAndIron.Game.FirstMatchFlow f = null;
+            f = MakeFlow(store, new AshAndIron.Game.FileSaveProbe(path), () => { current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, f.StartSettings, out _); }, null, () => current);
+            True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 45, 2f); t = Taps(f, 1, 1, 31, t); True(f.SaveSettings(t), "SAVE cap 50, gold 200"); t += 1f;
+            True(f.Play(t), "PLAY"); t += 1f; Equal("200,55,20", current.bank[0] + "," + current.bank[1] + "," + current.bank[2], "bank 200");
+            for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(current);
+            AshAndIron.Game.MatchSaveStore.Save(path, current); var straight = JsonUtility.ToJson(current);
+            f.Show(); True(f.OpenSettings(t) && f.ResetSettings(t + 1f) && f.SaveSettings(t + 2f), "change the preference back to the defaults"); t += 3f;
+            Equal(SettingsJson(FirstMatchSettings.Defaults()), store.Get(SettingsPref, ""), "the preference is the default now");
+            True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var loaded, out _), "RESUME loads the save");
+            Equal(straight, JsonUtility.ToJson(loaded), "the save is unchanged by the preference");
+            Equal("cap=50 start=200,55,20", AshAndIron.Game.FirstMatchFlow.Describe(FirstMatchSettings.SettingsOf(loaded)), "the save keeps cap 50 and its start");
+            for (int i = 0; i < 5; i++) ReadyFarm(loaded, 70 + i, 0, 9, 9 + i);
+            Equal(50, FirstMatchSimulation.PopulationLimit(loaded, 0), "five Farms: 50, the save's own cap (60 without it)");
+            loaded.buildings.RemoveAll(b => b.id >= 70 && b.id < 75);
+            for (int i = 0; i < 300; i++) { FirstMatchSimulation.Step(loaded); FirstMatchSimulation.Step(current); }
+            Equal(JsonUtility.ToJson(current), JsonUtility.ToJson(loaded), "the resumed match continues byte-identical");
+            f.Show(); Equal("First Land", f.Info.Map, "the probe reads the save's map name");
+            True(AshAndIron.Game.FirstMatchSetupScreen.InfoLine(f.Info, f.SaveMatchup).StartsWith("Human vs Orc  ·  Normal  ·  First Land  ·  0:02 played"), "Resume line: " + AshAndIron.Game.FirstMatchSetupScreen.InfoLine(f.Info, f.SaveMatchup));
+            var other = FirstMatchSimulation.NewMatch(); other.settings.map = FirstMatchSettings.AshfordOriginal; AshAndIron.Game.MatchSaveStore.Save(path, other); f.Show();
+            Equal("Ashford Crossing Classic", f.Info.Map, "the Resume card reads MapName(SettingsOf(s).map), not a constant");
+            True(AshAndIron.Game.FirstMatchSetupScreen.InfoLine(f.Info, f.SaveMatchup).Contains("  ·  Ashford Crossing Classic  ·  "), "and shows it");
+            var old = FirstMatchSimulation.NewMatch(); old.settings = null; AshAndIron.Game.MatchSaveStore.Save(path, old); f.Show();
+            Equal("First Land", f.Info.Map, "a save without a settings block reads First Land");
+            True(f.Play(t) && f.ConfirmVisible && f.Confirm(t + 1f), "a new match over the save (confirmed)"); Equal("45,55,20", current.bank[0] + "," + current.bank[1] + "," + current.bank[2], "a new match uses the changed preference");
+        }
+        finally { Directory.Delete(dir, true); }
+        Equal("Human vs Orc  ·  First Land  ·  0:00 played", AshAndIron.Game.FirstMatchSetupScreen.InfoLine(new AshAndIron.Game.SaveInfo(), "Human vs Orc"), "no Map: the First Land fallback");
+    }
+
+    // settings_pref_invalid_reset: a stored preference that fails Validate (or does not parse) loads as Resolve(pref) and says
+    // "Saved settings were invalid and have been reset." once; PLAY with an invalid setting toasts and starts nothing.
+    private static void VerifyAi106PrefInvalidReset()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore();
+        var f = MakeFlow(store, false); Equal("", f.ToastText, "no preference: no message");
+        store.Set(SettingsPref, SettingsJson(Custom(50, 200, 55, 20))); f = MakeFlow(store, false);
+        Equal("cap=50 start=200,55,20|", AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.ToastText, "a valid preference loads silently");
+        store.Set(SettingsPref, "{\"version\":1,\"populationCap\":5,\"starting\":[100,55,20]}"); f = MakeFlow(store, false);
+        Equal("cap=500 start=100,55,20", AshAndIron.Game.FirstMatchFlow.Describe(f.Settings), "cap 5 resolves to 500, the valid start is kept");
+        Equal(AshAndIron.Game.FirstMatchSetup.SettingsResetToast, f.ToastText, "with the reset message"); Equal("Saved settings were invalid and have been reset.", f.ToastText, "exact text");
+        store.Set(SettingsPref, "{\"version\":1,\"mode\":\"control\",\"populationCap\":50}"); f = MakeFlow(store, false);
+        Equal("cap=50 start=45,55,20|classic|" + AshAndIron.Game.FirstMatchSetup.SettingsResetToast, AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.Settings.mode + "|" + f.ToastText, "an unsupported mode resolves to classic, cap kept");
+        store.Set(SettingsPref, "not json {"); f = MakeFlow(store, false);
+        Equal(SettingsJson(FirstMatchSettings.Defaults()) + "|" + AshAndIron.Game.FirstMatchSetup.SettingsResetToast, SettingsJson(f.Settings) + "|" + f.ToastText, "unparsable: Defaults() with the message");
+        Equal("not json {", store.Get(SettingsPref, ""), "loading never rewrites the preference");
+        int launches = 0; var g = MakeFlow(new AshAndIron.Game.MemorySetupStore(), false, () => launches++); g.Settings.populationCap = 5;
+        True(!g.Play(1f) && launches == 0 && g.SetupVisible, "PLAY with an invalid setting starts nothing");
+        Equal("Population cap must be at least 10.", g.ToastText, "and toasts the message");
+    }
+
+    // settings_double_tap_one_transition: a double tap on MATCH SETTINGS, SAVE or CLOSE gives one transition, and the second tap
+    // never edits the form.
+    private static void VerifyAi106DoubleTap()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore(); int launches = 0; var f = MakeFlow(store, false, () => launches++);
+        True(f.OpenSettings(1f) && !f.OpenSettings(1.1f), "double tap MATCH SETTINGS opens once");
+        var draft = SettingsJson(f.Form.Draft);
+        True(!f.StepperDown(0, -1, 1.1f) && !f.Form.Pressing, "a stepper inside the lock is ignored");
+        True(!f.TapLater(0, 1.1f) && !f.ResetSettings(1.1f) && !f.SaveSettings(1.1f) && !f.CloseSettings(1.1f), "every other settings input inside the lock is ignored");
+        Equal(draft, SettingsJson(f.Form.Draft), "the form is unchanged"); True(f.SettingsVisible, "and open");
+        float t = Taps(f, 0, -1, 1, 2f);
+        True(f.SaveSettings(t) && !f.SaveSettings(t + .1f) && !f.SettingsVisible, "double tap SAVE saves once and closes once");
+        True(!f.Play(t + .1f) && launches == 0, "the second tap cannot start a match");
+        True(!f.OpenSettings(t + .2f) && !f.SettingsVisible, "nor reopen the screen"); t += 1f;
+        True(f.OpenSettings(t) && f.CloseSettings(t + 1f) && !f.CloseSettings(t + 1.1f) && !f.OpenSettings(t + 1.1f), "double tap CLOSE closes once");
+        True(f.OpenSettings(t + 2f) && f.SettingsVisible, "a later open works"); Equal(490, f.Settings.populationCap, "one SAVE of 490");
+    }
+
+    // settings_runtime_sites_wired: the AI-105 Runtime sites. Start(setup, settings) calls NewMatch(setup, settings); the
+    // Runtime start reads the flow's settings; the default menu PLAY through the Runtime is byte-identical to NewMatch().
+    private static void VerifyAi106RuntimeSites()
+    {
+        using (var p = new InputProbe(null))
+        {
+            var f = RuntimeFlow(new AshAndIron.Game.MemorySetupStore(), new FakeProbe(), p);
+            True(f.Play(1f), "default PLAY through NewStateWithoutSaving");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch()), JsonUtility.ToJson(p.Get<AshAndIron.Game.MatchState>("state")), "the default menu start is byte-identical to NewMatch()");
+        }
+        Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), Custom(30, 0, 0, 0))), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(OrcPlayer(), Custom(30, 0, 0, 0), out var toast)), "Start(setup, settings) = NewMatch(setup, settings)");
+        Equal("", toast, "no toast");
+        Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(OrcPlayer(), out _)), "Start(setup) = Start(setup, null)");
+        var setup = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchSetup.cs").Replace("\r\n", "\n"); var rt = RuntimeSource(); var flow = FlowSource();
+        True(setup.Contains("return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);") && !setup.Contains("FirstMatchSimulation.NewMatch(s);") && !setup.Contains("NewMatch()"), "site 1: Start calls NewMatch(setup, settings)");
+        True(rt.Contains("state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);") && CountOf(rt, "FirstMatchSetup.Start(") == 1, "site 2: NewStateWithoutSaving passes the settings preference");
+        True(flow.Contains("Settings = FirstMatchSetup.LoadSettings(store, out var reset);") && flow.Contains("public MatchSettings StartSettings => againSettings ?? Settings;"), "the flow loads the preference and starts with it");
+        True(flow.Contains("againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null;"), "site 3: PLAY AGAIN uses SettingsOf(s)");
+        True(setup.Contains("i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map);"), "site 4: the Resume card uses MapName(SettingsOf(s).map)");
+        True(rt.Contains("int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);") && rt.Contains("int humanLimit=PopulationLimit(0);"), "site 5: the HUD POP limit is the Simulation's");
     }
 }

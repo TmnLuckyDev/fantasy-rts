@@ -1,0 +1,138 @@
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public struct SettingsLayout
+    {
+        public Rect Panel, Title, LaterLabel, Message, Reset, Save, Close;
+        public Rect[] Labels, Minus, Values, Plus, Later;
+        public float Bottom;
+    }
+
+    // AI-106: one greyed row. Field is the MatchSettings member it stands for; its toast is the Validate text for that field.
+    public struct LaterRow { public string Name, Tag, Field; public LaterRow(string n, string t, string f) { Name = n; Tag = t; Field = f; } }
+
+    // AI-106 (D-105-05..07): the match settings form. Pure: the draft, the steppers, the LATER rows and the messages, plus the
+    // layout in HUD layout units. FirstMatchFlow owns it and draws it; nothing here is saved in a match.
+    public sealed class MatchSettingsForm
+    {
+        public const float LongPress = .45f, Repeat = .25f, ReleaseGrace = .1f;
+        public const int Cap = 0, Gold = 1, Wood = 2, Stone = 3, Rows = 4, BigStep = 100;
+        public const string Hint = "Tap - or + to change a value. Hold for steps of 100.", LaterTitle = "COMING LATER  ·  FIRST LAND";
+        public static readonly string[] Names = { "POPULATION CAP", "STARTING GOLD", "STARTING WOOD", "STARTING STONE" };
+        public static readonly string[] Fields = { "populationCap", "gold", "wood", "stone" };
+        // D-105-05 greyed rows, two per line. The toast is FirstMatchSettings.Validate's message for that field.
+        public static readonly LaterRow[] Later =
+        {
+            new LaterRow("CONTROL POINTS", "LATER", "mode"), new LaterRow("MORE MAPS", "LATER", "map"),
+            new LaterRow("RANDOM STARTS", "LATER", "randomStarts"), new LaterRow("TIME LIMIT", "LATER", "minutes"),
+            new LaterRow("SITES PER SIDE", "FIXED", "sites"), new LaterRow("FINITE STOCK", "LATER", "stock"),
+            new LaterRow("WORKER LIMITS", "LATER", "workers"), new LaterRow("TOWN HALL TIERS", "LATER", "progression"),
+        };
+
+        public MatchSettings Draft = FirstMatchSettings.Defaults();
+        public string Message = "", Field = "";
+        int pressRow = -1, pressDir, bigSteps; float pressAt, nextBig;
+
+        public static int SmallStep(int row) => row == Cap ? 10 : 5;
+        public static int Min(int row) => row == Cap ? FirstMatchSettings.PopCapMin : 0;
+        public static int Max(int row) => row == Cap ? FirstMatchSettings.PopCapMax : FirstMatchSettings.StartMax;
+        public static string LaterText(int i) => Later[i].Name + "  ·  " + Later[i].Tag;
+        public static string LaterTwoLines(int i) => Later[i].Name + "\n" + Later[i].Tag;
+        public static bool IsCustom(MatchSettings m) => JsonUtility.ToJson(FirstMatchSettings.Resolve(m)) != JsonUtility.ToJson(FirstMatchSettings.Defaults());
+
+        public bool Pressing => pressRow >= 0;
+        public bool IsPressed(int row, int dir) => pressRow == row && pressDir == dir;
+        public int Value(int row) => row == Cap ? Draft.populationCap : Draft.starting[row - 1];
+
+        // The edit starts from a copy of the stored preference; CLOSE drops the copy.
+        public void Open(MatchSettings stored) { Draft = FirstMatchSettings.Resolve(stored); Message = ""; Field = ""; Cancel(); }
+        // RESET fills the form with Defaults(); the preference is untouched until SAVE (D-105-07, match-settings.ts:69).
+        public void Reset() { Draft = FirstMatchSettings.Defaults(); Message = ""; Field = ""; Cancel(); }
+        public void Cancel() { pressRow = -1; bigSteps = 0; }
+
+        // One step. A value past its bound stays at the bound and shows that field's Validate message.
+        public bool Step(int row, int dir, int step)
+        {
+            int v = Value(row), next = v + dir * step;
+            var probe = FirstMatchSettings.Resolve(Draft); Set(probe, row, next);
+            var msg = FirstMatchSettings.Validate(probe, out var field);
+            if (msg.Length > 0) { Message = msg; Field = field; next = Mathf.Clamp(next, Min(row), Max(row)); }
+            else { Message = ""; Field = ""; }
+            Set(Draft, row, next);
+            Debug.Log("AI106_SETTINGS action=step field=" + Fields[row] + " value=" + next + " message=" + Message);
+            return next != v;
+        }
+
+        // Pointer contract: a press shorter than LongPress is one small step on release; holding gives a step of 100 at
+        // LongPress and then every Repeat, and the release adds nothing.
+        public void Press(int row, int dir, float now) { pressRow = row; pressDir = dir; pressAt = now; nextBig = now + LongPress; bigSteps = 0; }
+        public void Hold(float now, bool down)
+        {
+            if (!Pressing) return;
+            if (!down && now - pressAt >= ReleaseGrace) { Release(now); return; }
+            while (now >= nextBig) { Step(pressRow, pressDir, BigStep); bigSteps++; nextBig += Repeat; }
+        }
+        public void Release(float now)
+        {
+            if (!Pressing) return;
+            Hold(now, true);
+            if (bigSteps == 0) Step(pressRow, pressDir, SmallStep(pressRow));
+            Cancel();
+        }
+        public void Tap(int row, int dir, float now) { Press(row, dir, now); Release(now); }
+
+        // The greyed row's text: Validate's message for a draft with that field switched on. The draft is not changed.
+        public string LaterMessage(int i)
+        {
+            var m = FirstMatchSettings.Resolve(Draft);
+            switch (Later[i].Field)
+            {
+                case "mode": m.mode = FirstMatchSettings.Control; break;
+                case "map": m.map = FirstMatchSettings.AshfordOriginal; break;
+                case "randomStarts": m.randomStarts = true; break;
+                case "minutes": m.minutes = 30; break;
+                case "sites": m.sites = new[] { 2, 2, 2 }; break;
+                case "stock": m.stock = new[] { 1000, 1000, 1000 }; break;
+                case "workers": m.workers = new[] { 5, 5, 5 }; break;
+                case "progression": m.progression = true; break;
+            }
+            return FirstMatchSettings.Validate(m, out _);
+        }
+
+        static void Set(MatchSettings m, int row, int value) { if (row == Cap) m.populationCap = value; else m.starting[row - 1] = value; }
+    }
+
+    // AI-106: pure layout of the settings screen, in HUD layout units (scale from FirstMatchHud.Compute).
+    public static class FirstMatchSettingsScreen
+    {
+        public const string Title = "MATCH SETTINGS";
+        public static string MenuLabel(bool custom, bool narrow) => custom ? (narrow ? "MATCH SETTINGS\nCUSTOM" : "MATCH SETTINGS  ·  CUSTOM") : "MATCH SETTINGS";
+
+        public static SettingsLayout Compute(HudLayout h)
+        {
+            var l = new SettingsLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 40, 440), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 14;
+            l.Title = new Rect(x, y, w, fu * 2.2f); y = l.Title.yMax + 4;
+            float vw = Mathf.Max(80, fu * 5.2f), lw = w - 2 * c - vw - 18;
+            l.Labels = new Rect[MatchSettingsForm.Rows]; l.Minus = new Rect[MatchSettingsForm.Rows]; l.Values = new Rect[MatchSettingsForm.Rows]; l.Plus = new Rect[MatchSettingsForm.Rows];
+            for (int i = 0; i < MatchSettingsForm.Rows; i++)
+            {
+                l.Labels[i] = new Rect(x, y, lw, c); l.Minus[i] = new Rect(x + lw + 6, y, c, c);
+                l.Values[i] = new Rect(l.Minus[i].xMax + 6, y, vw, c); l.Plus[i] = new Rect(l.Values[i].xMax + 6, y, c, c);
+                y += c + gap;
+            }
+            y += 2; l.LaterLabel = new Rect(x, y, w, fu * 1.6f); y = l.LaterLabel.yMax + 2;
+            float cw = (w - 8) / 2f; int n = MatchSettingsForm.Later.Length; l.Later = new Rect[n];
+            for (int i = 0; i < n; i++) l.Later[i] = new Rect(x + (i % 2) * (cw + 8), y + (i / 2) * (c + gap), cw, c);
+            y += (n + 1) / 2 * (c + gap);
+            l.Message = new Rect(x, y, w, fu * 2.4f); y = l.Message.yMax + 4;
+            float bw = (w - 16) / 3f;
+            l.Reset = new Rect(x, y, bw, c); l.Save = new Rect(x + bw + 8, y, bw, c); l.Close = new Rect(x + 2 * (bw + 8), y, bw, c);
+            y += c + 10; l.Bottom = y;
+            l.Panel = new Rect(x - 10, l.Title.y - 8, w + 20, l.Bottom - l.Title.y + 4);
+            return l;
+        }
+    }
+}

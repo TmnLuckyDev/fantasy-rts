@@ -112,7 +112,7 @@ namespace AshAndIron.Game
         void NewStateWithoutSaving()
         {
             ResetPresentationViews();
-            if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),out _); // AI-092 hook 5
+            if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();
         }
@@ -713,6 +713,7 @@ namespace AshAndIron.Game
             if(card==null)RefreshCard();
             DrawFrame(h.Top);
             int humanLimit=PopulationLimit(0);
+            HudLog(humanLimit);
             if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:systemButtonStyle)){menuOpen=!menuOpen;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
             DrawResource(h.Resources[0],goldIconTexture,"GOLD",state.bank[0]);
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",state.bank[1]);
@@ -1024,6 +1025,14 @@ namespace AshAndIron.Game
         static int MaxHp(MatchUnit unit)=>FirstMatchCommandCard.MaxHp(unit);
         static Texture2D Solid(Color color){var texture=new Texture2D(1,1);texture.SetPixel(0,0,color);texture.Apply();return texture;}
         int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);
+        // AI-106: the drawn POP limit, cap and bank, logged when the match, the limit or the cap changes (played checks read it).
+        MatchState hudLogState;int hudLogLimit=-1;
+        void HudLog(int limit)
+        {
+            if(ReferenceEquals(hudLogState,state)&&hudLogLimit==limit)return;
+            hudLogState=state;hudLogLimit=limit;
+            Debug.Log("AI106_HUD tick="+state.tick+" pop="+(state.used[0]+state.reserved[0])+"/"+limit+" cap="+FirstMatchSettings.Cap(state)+" bank="+state.bank[0]+","+state.bank[1]+","+state.bank[2]);
+        }
         void Pan(Vector2 pixelDelta){var right=gameCamera.transform.right;var forward=gameCamera.transform.up;Vector3 move=(right*pixelDelta.x+forward*pixelDelta.y)*(gameCamera.orthographicSize/Screen.height);move.y=0;gameCamera.transform.position+=move;}
     }
 }

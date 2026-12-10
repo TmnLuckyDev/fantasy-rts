@@ -20,7 +20,8 @@ namespace AshAndIron.Game
 
     // AI-092: what the menu may say about the stored solo save.
     // AI-093 step 4: Setup is the saved match's own setup (FirstMatchRaces.SetupOf), null when there is no readable save.
-    public struct SaveInfo { public bool Valid, Terminal, Corrupt; public int Tick; public long SavedAtTicks; public MatchSetup Setup; }
+    // AI-106: Map is the save's own map name (FirstMatchSettings.MapName of SettingsOf), null when there is no readable save.
+    public struct SaveInfo { public bool Valid, Terminal, Corrupt; public int Tick; public long SavedAtTicks; public MatchSetup Setup; public string Map; }
 
     public interface ISaveProbe { SaveInfo Peek(); bool Preserve(); }
 
@@ -31,7 +32,7 @@ namespace AshAndIron.Game
         public SaveInfo Peek()
         {
             var i = new SaveInfo(); if (!MatchSaveStore.HasAny(path)) return i;
-            if (MatchSaveStore.TryLoad(path, out var s, out _)) { i.Valid = true; i.Terminal = s.outcome.Length > 0; i.Tick = s.tick; i.SavedAtTicks = MatchSaveStore.SavedAtTicks(path); i.Setup = FirstMatchRaces.SetupOf(s); }
+            if (MatchSaveStore.TryLoad(path, out var s, out _)) { i.Valid = true; i.Terminal = s.outcome.Length > 0; i.Tick = s.tick; i.SavedAtTicks = MatchSaveStore.SavedAtTicks(path); i.Setup = FirstMatchRaces.SetupOf(s); i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map); }
             else i.Corrupt = true;
             return i;
         }
@@ -56,10 +57,12 @@ namespace AshAndIron.Game
         public static string Support(MatchSetup s) => s.playerRace == MatchSetup.Orc && !OrcPlayable ? OrcSoonToast : Opponent(s) == s.playerRace && !MirrorPlayable ? MirrorSoonToast : "";
 
         // The one place a match start passes through. AI-093 step 4: the Simulation starts the chosen setup (races and difficulty).
-        public static MatchState Start(MatchSetup s, out string toast)
+        // AI-106 (D-105-06): the settings travel as a separate argument; NewMatch stores Resolve(settings). Null = Defaults().
+        public static MatchState Start(MatchSetup s, out string toast) => Start(s, null, out toast);
+        public static MatchState Start(MatchSetup s, MatchSettings settings, out string toast)
         {
             toast = Support(s);
-            return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s);
+            return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);
         }
 
         // AI-093 step 4: "Easy" | "Normal" | "Hard"; "Orc vs Human  ·  Hard" for the Resume line and the result screen.
@@ -85,5 +88,20 @@ namespace AshAndIron.Game
         }
 
         public static void Store(ISetupStore store, MatchSetup s) => store.Set(Key, JsonUtility.ToJson(s));
+
+        // AI-106 (D-105-06/07): the settings preference, the last SAVEd settings form. Missing reads as Defaults(); a stored value
+        // that fails Validate (or does not parse) loads as Resolve(pref) and sets `reset` so the menu says so once.
+        public const string SettingsKey = "AshAndIron.Setup.MatchSettings", SettingsResetToast = "Saved settings were invalid and have been reset.";
+        public static MatchSettings LoadSettings(ISetupStore store, out bool reset)
+        {
+            reset = false; var raw = store.Get(SettingsKey, "");
+            if (string.IsNullOrEmpty(raw)) return FirstMatchSettings.Defaults();
+            MatchSettings m = null;
+            try { m = JsonUtility.FromJson<MatchSettings>(raw); } catch { m = null; }
+            reset = m == null || FirstMatchSettings.Validate(m, out _).Length > 0;
+            return FirstMatchSettings.Resolve(m);
+        }
+
+        public static void StoreSettings(ISetupStore store, MatchSettings m) => store.Set(SettingsKey, JsonUtility.ToJson(FirstMatchSettings.Resolve(m)));
     }
 }

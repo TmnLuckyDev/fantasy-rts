@@ -12,7 +12,13 @@ namespace AshAndIron.Game
         public const float ToastSeconds = 2.5f, LockSeconds = .35f;
         public static bool Enabled = true;
         public MatchSetup Choice;
-        public bool SetupVisible = true, ConfirmVisible, Launching;
+        // AI-106: Settings is the stored preference (AshAndIron.Setup.MatchSettings); Form is the open settings screen's draft.
+        // PLAY starts with Settings; PLAY AGAIN starts with SettingsOf(ended match) through StartSettings and never writes Settings.
+        public MatchSettings Settings;
+        public readonly MatchSettingsForm Form = new MatchSettingsForm();
+        MatchSettings againSettings;
+        public MatchSettings StartSettings => againSettings ?? Settings;
+        public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible;
         public string ToastText = "";
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
         SaveInfo info; bool dirty = true;
@@ -22,6 +28,8 @@ namespace AshAndIron.Game
         {
             this.store = store; this.probe = probe; this.startNew = startNew; this.resume = resume; this.getState = getState;
             Choice = FirstMatchSetup.Load(store);
+            Settings = FirstMatchSetup.LoadSettings(store, out var reset);
+            if (reset) { Toast(FirstMatchSetup.SettingsResetToast); Debug.Log("AI106_SETTINGS action=pref-reset"); }
         }
 
         public SaveInfo Info { get { if (dirty) { info = probe.Peek(); dirty = false; } return info; } }
@@ -32,7 +40,7 @@ namespace AshAndIron.Game
         public bool Blocking => SetupVisible || ResultVisible || Time.unscaledTime < lockUntil;
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
-        public void Show() { SetupVisible = true; ConfirmVisible = false; ToastText = ""; dirty = true; }
+        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -53,8 +61,54 @@ namespace AshAndIron.Game
         {
             var s = getState();
             if (s != null) { Choice = FirstMatchSetup.ChoiceOf(FirstMatchRaces.SetupOf(s)); FirstMatchSetup.Store(store, Choice); }
-            return Play(now);
+            againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null; // AI-106: the ended match's own settings, not the preference
+            try { return Play(now); } finally { againSettings = null; }
         }
+
+        // ---- AI-106: the match settings screen (D-105-05..07). Opening, SAVE, CLOSE and Back are transitions behind the
+        // double-tap lock; while the lock runs every other settings input is ignored too, so a double tap never edits. ----
+        public bool OpenSettings(float now)
+        {
+            if (!SetupVisible || ConfirmVisible || SettingsVisible || !Accept(now)) return false;
+            Form.Open(Settings); SettingsVisible = true; ToastText = "";
+            Debug.Log("AI106_SETTINGS action=open " + Describe(Settings)); return true;
+        }
+
+        public bool SaveSettings(float now)
+        {
+            if (!SettingsVisible || !Accept(now)) return false;
+            var why = FirstMatchSettings.Validate(Form.Draft, out var field);
+            if (why.Length > 0) { Form.Message = why; Form.Field = field; return false; }
+            Settings = FirstMatchSettings.Resolve(Form.Draft); FirstMatchSetup.StoreSettings(store, Settings);
+            Form.Cancel(); SettingsVisible = false; ToastText = "";
+            Debug.Log("AI106_SETTINGS action=save " + Describe(Settings)); return true;
+        }
+
+        public bool CloseSettings(float now)
+        {
+            if (!SettingsVisible || !Accept(now)) return false;
+            Form.Cancel(); SettingsVisible = false; ToastText = "";
+            Debug.Log("AI106_SETTINGS action=close " + Describe(Settings)); return true;
+        }
+
+        public bool ResetSettings(float now)
+        {
+            if (!SettingsVisible || now < lockUntil) return false;
+            Form.Reset(); ToastText = ""; Debug.Log("AI106_SETTINGS action=reset " + Describe(Form.Draft)); return true;
+        }
+
+        // A greyed LATER row: its Validate text as a toast; nothing changes.
+        public bool TapLater(int i, float now)
+        {
+            if (!SettingsVisible || now < lockUntil || i < 0 || i >= MatchSettingsForm.Later.Length) return false;
+            var text = Form.LaterMessage(i); Toast(text);
+            Debug.Log("AI106_SETTINGS action=later field=" + MatchSettingsForm.Later[i].Field + " message=" + text); return true;
+        }
+
+        public bool StepperDown(int row, int dir, float now) { if (!SettingsVisible || now < lockUntil) return false; ToastText = ""; Form.Press(row, dir, now); return true; }
+        public void StepperUp(float now) { if (SettingsVisible) Form.Release(now); }
+        public bool SettingsCustom => MatchSettingsForm.IsCustom(Settings);
+        public static string Describe(MatchSettings m) => "cap=" + m.populationCap + " start=" + m.starting[0] + "," + m.starting[1] + "," + m.starting[2];
 
         // The Resume line's matchup: the save's own setup when the probe read it, else the current choice.
         public string SaveMatchup => FirstMatchSetup.Matchup(Info.Setup ?? Choice);
@@ -67,6 +121,8 @@ namespace AshAndIron.Game
             var why = FirstMatchSetup.Support(Choice);
             Debug.Log("AI092_SETUP action=play player=" + Choice.playerRace + " opponent=" + FirstMatchSetup.Opponent(Choice) + " difficulty=" + Choice.difficulty + " supported=" + (why.Length == 0 ? 1 : 0));
             if (why.Length > 0) { Toast(why); return false; }
+            var bad = againSettings == null ? FirstMatchSettings.Validate(Settings, out _) : ""; // D-105-07: an invalid setting only toasts
+            if (bad.Length > 0) { Toast(bad); return false; }
             if (!Accept(now)) return false;
             if (SetupVisible && HasSave) { ConfirmVisible = true; return true; }
             return Launch();
@@ -101,6 +157,7 @@ namespace AshAndIron.Game
         public bool Back(float now)
         {
             if (ConfirmVisible) { CancelConfirm(); return true; }
+            if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE
             if (SetupVisible) { if (CanReturn) SetupVisible = false; return true; }
             if (ResultVisible) { Show(); return true; }
             return false;
@@ -108,7 +165,7 @@ namespace AshAndIron.Game
 
         // ---- drawing (OnGUI) ----
         static Texture2D white, brassTex, panelFill, insetFill, activeTex, redTex, humanTex, orcTex, darkTex;
-        GUIStyle title, label, info2, button, buttonOn, buttonDanger, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody;
+        GUIStyle title, label, info2, button, buttonOn, buttonDanger, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
         int styleUnits = -1;
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -139,6 +196,11 @@ namespace AshAndIron.Game
             buttonDanger = new GUIStyle(button) { normal = { background = Solid(new Color(.45f, .14f, .1f)), textColor = Color.white }, hover = { background = Solid(new Color(.6f, .2f, .14f)), textColor = Color.white } };
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = fu, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { background = redTex, textColor = Color.white } };
             plain = new GUIStyle(GUI.skin.label);
+            // AI-106 settings screen: steppers, the value box, greyed LATER rows and the inline error line.
+            stepStyle = new GUIStyle(button) { fontSize = fu + 8 };
+            valueStyle = L(fu + 2, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            laterStyle = new GUIStyle(button) { fontStyle = FontStyle.Normal, wordWrap = true, normal = { background = darkTex, textColor = new Color(.55f, .58f, .55f) }, hover = { background = darkTex, textColor = new Color(.65f, .68f, .64f) }, active = { background = darkTex, textColor = new Color(.75f, .76f, .72f) } };
+            errorStyle = L(fu, FontStyle.Bold, new Color(1f, .62f, .5f), TextAnchor.UpperCenter, true);
         }
 
         public bool Draw(HudLayout h, MatchState state, float now)
@@ -147,7 +209,7 @@ namespace AshAndIron.Game
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
             if (!(SetupVisible || ResultVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -203,9 +265,45 @@ namespace AshAndIron.Game
             bool done = false;
             if (HasSave) { if (GUI.Button(l.Resume, "RESUME", buttonOn)) { Resume(now); done = true; } if (!done && GUI.Button(l.Play, "NEW MATCH", button)) { Play(now); done = true; } }
             else if (GUI.Button(l.Play, "PLAY", buttonOn)) { Play(now); done = true; }
+            if (!done && GUI.Button(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), button)) { OpenSettings(now); done = true; } // AI-106
             if (!done && CanReturn && GUI.Button(l.Back, "BACK TO MATCH", button)) Back(now);
             GUI.enabled = en;
             if (ConfirmVisible && !done) DrawConfirm(h, now);
+        }
+
+        // AI-106: the settings screen. Steppers act on press (MouseDown) and release (MouseUp, or the button seen up); see MatchSettingsForm.
+        void DrawSettings(HudLayout h, float now)
+        {
+            Backdrop(h); var l = FirstMatchSettingsScreen.Compute(h); var e = Event.current;
+            Frame(l.Panel, brassTex, panelFill);
+            GUI.Label(l.Title, FirstMatchSettingsScreen.Title, dialogTitle);
+            for (int i = 0; i < MatchSettingsForm.Rows; i++)
+            {
+                GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
+                Frame(l.Values[i], Form.Field.Length > 0 && Form.Field == (i == 0 ? "populationCap" : "starting") ? redTex : brassTex, insetFill);
+                GUI.Label(l.Values[i], Form.Value(i).ToString(), valueStyle);
+                Stepper(l.Minus[i], "-", i, -1, now, e); Stepper(l.Plus[i], "+", i, 1, now, e);
+            }
+            if (e.type == EventType.MouseUp && Form.Pressing) { StepperUp(now); e.Use(); }
+            if (e.type == EventType.Repaint) Form.Hold(now, Input.GetMouseButton(0) || Input.touchCount > 0);
+            GUI.Label(l.LaterLabel, MatchSettingsForm.LaterTitle, label);
+            for (int i = 0; i < MatchSettingsForm.Later.Length; i++)
+            {
+                var one = MatchSettingsForm.LaterText(i); var r = l.Later[i];
+                if (GUI.Button(r, laterStyle.CalcSize(new GUIContent(one)).x <= r.width - 8 ? one : MatchSettingsForm.LaterTwoLines(i), laterStyle)) TapLater(i, now);
+            }
+            if (ToastActive) GUI.Box(l.Message, ToastText, toastStyle);
+            else if (Form.Message.Length > 0) GUI.Label(l.Message, Form.Message, errorStyle);
+            else GUI.Label(l.Message, MatchSettingsForm.Hint, info2);
+            if (GUI.Button(l.Reset, "RESET", button)) { ResetSettings(now); return; }
+            if (GUI.Button(l.Save, "SAVE", buttonOn)) { SaveSettings(now); return; }
+            if (GUI.Button(l.Close, "CLOSE", button)) CloseSettings(now);
+        }
+
+        void Stepper(Rect r, string text, int row, int dir, float now, Event e)
+        {
+            if (e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition)) { StepperDown(row, dir, now); e.Use(); }
+            else if (e.type == EventType.Repaint) stepStyle.Draw(r, new GUIContent(text), r.Contains(e.mousePosition), Form.IsPressed(row, dir), false, false);
         }
 
         void DrawConfirm(HudLayout h, float now)
