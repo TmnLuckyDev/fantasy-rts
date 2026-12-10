@@ -21,6 +21,10 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: art re-review 4 is Pass with nits (beb89bc)
+
+- **Art Director (Sonnet):** the struck Footman keeps 14-16% blue share and 61-69% of the unstruck neighbour, so it passes the "15% or at least 45%" gate on every row. Arrow flight and landing flash pass at 1x. The Coder's "Grunt at least 100%" claim was not reproduced (33-62%, but it reads clearly as red by eye; no Grunt gate exists). Nits are filed as AI-129e (P3, Presentation, after AI-144 and AI-095b). AI-129 is closed apart from AI-129e.
+
 ### 2026-12-10: integrated head verified; AI-143 landed (cd86346); AI-135 dispatched
 
 - **Integrated-head check (AI-129d agent):** 0ff46e4 (AI-117b + AI-091t + AI-129d) gives 368 keys, all 1; the 248 non-marker pinned lines match, apart from the `AI137_NAV_BUDGET` ms. Log `.tmp/verify-0ff46e4-20261210/unity/Logs/eco.log`.
