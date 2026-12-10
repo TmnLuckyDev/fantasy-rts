@@ -37,6 +37,7 @@ These goals are in priority order.
 
 These are listed newest first.
 
+- **AI-149 playtest:** AI-093 s4 (Orc playable, difficulty live) and building attacks pass on mouse and emulated touch; findings went to AI-146, AI-148 and AI-095b.
 - **AI-117b:** the Simulation can run a match on the Ashford Crossing Classic map (`NewMatchOnMap`), with the A* walk and the AI-130h raid guard. Nothing in the menu starts it yet (AI-143, AI-144). 363 keys.
 - **AI-151 S4:** scale lab battalion script W1-W5 on port 4210.
 - **AI-129:** HP bars sit above the head, buildings under 50% HP burn (including the Town Hall), the crowd ring and flash cap are in, `?fxhold=1` slows effects, and the AI-095 polish is done. Served on port 4199, and the Art Director is re-reviewing it.

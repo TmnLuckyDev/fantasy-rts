@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: AI-149 playtest done (fc1c2be)
+
+- **Playtester (Sonnet):** AI-093 s4 replay plus AI-132 S4 on port 4200 (`b3681ab`), desktop mouse and emulated Pixel 7 touch. Orc from the menu, Hard vs Normal (raid 1260/1620, defeat 2258/3742, matching pins), building attacks, and regressions (AI-110 17/17, saves) all PASS. Physical device, frame time and live-site comparison stay Pending.
+- **Findings routed:** F-2 (crowded building tap selects a Footman) and F-4 (unreachable reject texts) folded into AI-148; the "HUNTING GROU" title clip into AI-146; F-1 (Orc art gaps, blue POP square) confirmed on AI-095b. F-5 balance note: two Footmen cannot clear the Grunt guard, about six with attack-move are needed (no card).
+- **Next:** AI-148 and AI-146 wait for AI-106 to release the Runtime lock; AI-095b waits for AI-129d.
+
 ### 2026-12-10: AI-117b landed (ced28b1); AI-151 S4 landed (eda8bcd); AI-091t dispatched
 
 - **AI-117b (Game Coder, Opus):** map terrain in the Simulation. `FirstMatchTerrain` reads `settings.map`; first-land and a missing or broken map keep `FirstMatchPath` and the 36x26 fog. Map loads from Resources (WebGL-safe), walk follows the AI-137 A* route, the computer places its Barracks relative to its Hall and raids the player's Hall start cell (AI-130h). `NewMatchOnMap` is the only entry; `Validate` still rejects maps, so AI-143 opens it. 363 keys; all 241 non-marker pinned lines byte-identical to the parent run at 4df791a. Report: [ai-117b-map-integration.md](ai-117b-map-integration.md), with the AI-144 site list.
