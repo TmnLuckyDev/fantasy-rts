@@ -143,6 +143,13 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 ## 4. Next actions
 
+**Usage stop, 2026-12-10 (95%).** See the newest checkpoint entry. AI-135 and AI-106 are checkpointing on their staging branches. Next steps:
+
+1. Resume AI-135 and AI-106.
+2. Patch the scale-lab analyzer (F1 rule).
+3. Run AI-144.
+4. Build the skirmish playtest on port 4220.
+
 **User request (2026-12-10): skirmish playtest branch.** When the running cards finish (AI-143, AI-106, AI-129d, AI-151 S5), pause other queued work and assemble a playable skirmish build in this order:
 
 1. AI-143 lands (Simulation).

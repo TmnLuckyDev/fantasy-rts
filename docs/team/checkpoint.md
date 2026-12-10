@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-10: usage stop at 95%; local playtest on port 4220
+
+- **User playtest now:** http://localhost:4220/ serves the AI-129d Web build from `.tmp/ai129d-unity-20261210` (`Web.wasm.gz` c4cb8705…). It holds every player-visible change up to AI-129d: Orc playable, difficulty, missiles, FX fixes. Skirmish on Ashford is not reachable from the menu yet; that needs AI-106, AI-144 and AI-135. Branch `playtest/skirmish-20261210` is pushed at 8688285.
+- **AI-151 rulings (8688285):** F1 option (a): `alive + pending_respawn >= 0.95N`, `visible >= 0.80N`, `visible == alive`. The analyzer `minimumFor` needs a patch and three tests before the phone exports are judged (Game Coder, Sonnet). F4 (P1) and F5 (P2) go to AI-155.
+- **Agents asked to checkpoint and stop:** AI-135 (Opus, staging `.tmp/ai135-unity-20261210`, branch `ai135-staging`) and AI-106 (staging under `.tmp/`). Each writes its checkpoint into its own report on its staging branch. After the reset, resume both with SendMessage, then run the analyzer patch, AI-144, the skirmish build on 4220, and the Playtester smoke test.
+
 ### 2026-12-10: AI-151 scale lab done (S5 490fc52, report ba00b5c)
 
 - **AI-151 (Game Coder, Opus):** all five milestones landed. S5 adds the cheap looks, with about 1 draw and 0.085 ms cost at L1000. Desktop headless diagnosis at L1000: p50/p95/p99 17/18/18 ms with looks on. Determinism hash `75411055` at tick 1400 is the same in the browser and the editor, with looks on and off.
