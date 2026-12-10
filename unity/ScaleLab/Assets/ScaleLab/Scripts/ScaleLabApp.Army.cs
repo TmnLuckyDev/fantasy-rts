@@ -57,6 +57,7 @@ namespace AshAndIron.ScaleLab
         {
             if (Scripted) ScaleScenario.Apply(World, World.Tick);
             World.Step();
+            CollectFx();
             var t = World.Tick * (float)TickStep;
             for (var d = 0; d < World.DeathCount; d++)
             {
@@ -102,7 +103,8 @@ namespace AshAndIron.ScaleLab
             d.Count = n;
             ScaleMarkers.Interp.End();
             army.Render(d, Cam, time, HideArmy);
-            Instances = army.Instances; Draws = army.Draws + 1; Visible = army.Visible;
+            RenderOverlays(time);
+            Instances = army.Instances; Draws = army.Draws + 1 + OverlayDraws; Visible = army.Visible;
             Alive = w.Count;
             lastRenderTime = time;
         }
@@ -111,6 +113,7 @@ namespace AshAndIron.ScaleLab
         public void AppendExtraExport(StringBuilder sb)
         {
             var w = World;
+            AppendLooksExport(sb);
             sb.Append("\"instances\":").Append(Instances).Append(",\"draws\":").Append(Draws).Append(',');
             sb.Append("\"selfTest\":{\"B\":").Append(selfTest.B).Append(",\"vtf\":").Append(selfTest.Vtf ? 1 : 0)
               .Append(",\"instanceIdReliable\":").Append(selfTest.InstanceIdReliable ? 1 : 0).Append(",\"ladder\":\"").Append(selfTest.Detail).Append("\"},");

@@ -33,6 +33,21 @@ namespace AshAndIron.Scale.Render
             return new Color(c.r + n, c.g + n, c.b + n * 0.5f, 1f);
         }
 
+        static Vector4 CornerSplat(ScaleMap map, int cx, int cy, float h)
+        {
+            var sum = Vector4.zero; var n = 0;
+            for (var dy = -1; dy <= 0; dy++)
+            for (var dx = -1; dx <= 0; dx++)
+            {
+                int x = cx + dx, y = cy + dy;
+                if (x < 0 || y < 0 || x >= map.Width || y >= map.Height) continue;
+                var t = map.Tiles[map.Index(x, y)];
+                if (Mathf.Abs(HeightOf(t) - h) > 0.01f) continue;
+                sum += Splat(t); n++;
+            }
+            return n > 0 ? sum / n : new Vector4(1, 0, 0, 0);
+        }
+
         static Vector4 Splat(byte t) => t switch
         {
             ScaleMap.Road => new Vector4(0, 1, 0, 0),
@@ -73,15 +88,18 @@ namespace AshAndIron.Scale.Render
                     if (nh > h + 0.1f) ao -= 0.12f;
                     if (map.Tiles[map.Index(nx, ny)] == ScaleMap.Water && t != ScaleMap.Water) ao -= 0.06f;
                 }
-                c *= ao; c.a = 1f;
+                c *= ao; c.a = ao;
                 Quad(verts, cols, uv0, uv1, tris, CellToWorld(x, y, h), CellToWorld(x + 1, y, h), CellToWorld(x + 1, y + 1, h), CellToWorld(x, y + 1, h), c, Splat(t));
+                // S5 splat: corner weights averaged over neighbouring cells at the same height, so grass, road and bridge blend instead of stepping per cell.
+                var q = uv1.Count - 4;
+                uv1[q] = CornerSplat(map, x, y, h); uv1[q + 1] = CornerSplat(map, x + 1, y, h); uv1[q + 2] = CornerSplat(map, x + 1, y + 1, h); uv1[q + 3] = CornerSplat(map, x, y + 1, h);
                 // Side walls where this cell is higher than a neighbour.
                 for (var d = 0; d < 4; d++)
                 {
                     int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
                     var nh = nx < 0 || ny < 0 || nx >= map.Width || ny >= map.Height ? -0.6f : HeightOf(map.Tiles[map.Index(nx, ny)]);
                     if (nh >= h) continue;
-                    var wc = c * 0.62f; wc.a = 1f;
+                    var wc = c * 0.62f; wc.a = ao * 0.7f;
                     Vector3 a, b;
                     switch (d)
                     {
@@ -95,6 +113,7 @@ namespace AshAndIron.Scale.Render
             }
             var mesh = new Mesh { name = "ScaleTerrain", indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetUVs(0, uv0); mesh.SetUVs(1, uv1); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
         }

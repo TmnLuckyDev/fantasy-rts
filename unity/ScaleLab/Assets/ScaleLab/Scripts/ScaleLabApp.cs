@@ -12,7 +12,7 @@ namespace AshAndIron.ScaleLab
     /// <summary>AI-151 scale lab entry point. Owns the 20 Hz tick clock, the camera, the run lifecycle and the HUD.</summary>
     public sealed partial class ScaleLabApp : MonoBehaviour
     {
-        public const string LabVersion = "ai151-s4";
+        public const string LabVersion = "ai151-s5";
         public const int TickHz = 20;
         public const double TickStep = 1.0 / TickHz;
         public static readonly int[] Sizes = { 64, 200, 500, 1000 };
@@ -25,6 +25,7 @@ namespace AshAndIron.ScaleLab
         public int Size = 1000, Seed = 150, RunTicks = 3600;
         public float RenderScale = 1f;
         public bool FreezeSim, HideArmy, FreeCamera, AutoSend;
+        public float CamDistance = 60f;
         public string Layer = "auto";
         public bool Scripted = true;
 
@@ -82,6 +83,7 @@ namespace AshAndIron.ScaleLab
             hud = new ScaleLabHud(this);
             LayerLabel = ResolveLayer();
             InitArmy();
+            InitLooks();
             Debug.Log($"AI151_SCALELAB_BOOT version={LabVersion} sha={SourceSha} map={Map.Id} checksum={Map.Checksum:x8}");
         }
 
@@ -120,6 +122,7 @@ namespace AshAndIron.ScaleLab
                     case "rs": if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rs)) RenderScale = Mathf.Clamp(rs, 0.25f, 1f); break;
                     case "layer": Layer = v; break;
                     case "cam": FreeCamera = v == "free"; break;
+                    case "looks": Looks = v != "0"; break;
                 }
             }
         }
@@ -239,6 +242,7 @@ namespace AshAndIron.ScaleLab
             var focus = ScaleCoords.CellToWorld(24f, 36f) + PanOffset();
             if (FreeCamera) focus += FreeDrag();
             var rot = Quaternion.Euler(CamPitch, 0f, 0f);
+            CamDistance = dist;
             Cam.transform.SetPositionAndRotation(focus - rot * Vector3.forward * dist, rot);
         }
 
@@ -273,6 +277,7 @@ namespace AshAndIron.ScaleLab
 
         void OnDestroy()
         {
+            DisposeLooks();
             DisposeArmy();
             Map?.Dispose();
         }

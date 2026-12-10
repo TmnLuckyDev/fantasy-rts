@@ -15,6 +15,7 @@ namespace AshAndIron.Scale.Editor
             Guard("spawn", VerifySpawnNoSlide);
             Guard("pick", VerifyPickDisplay);
             Guard("windows", VerifyScenarioWindows);
+            Guard("fx", VerifyFlashFairness);
         }
 
         /// <summary>AI-154 C1/C2 adapted: one 25-unit Line battalion crosses the west bridge alone, switches FF->SLOT, then re-forms
@@ -159,6 +160,23 @@ namespace AshAndIron.Scale.Editor
             var atDisplay = ScalePicker.Pick(d, 10.1f, 10f, 0.6f);
             var atSim = ScalePicker.Pick(d, 11.5f, 10f, 0.6f);
             Check("scale_pick_uses_display_position", atDisplay == 0 && atSim == -1, $"atDisplay={atDisplay} atSim={atSim}");
+        }
+
+        /// <summary>AI-154 F5: one side produces 90 % of the hit flashes; the cap of 48 holds and the other side still gets its 4 reserved slots.
+        /// FX are visual only: the sim hash is identical with and without the overlay collecting flashes.</summary>
+        static void VerifyFlashFairness()
+        {
+            var shader = Shader.Find("AshAndIron/Scale/Overlay");
+            var o = new ScaleOverlayRenderer(shader, 512);
+            try
+            {
+                for (var k = 0; k < 10; k++) o.AddFlash(k, 0, 1, 1f);      // south: 10 older flashes
+                for (var k = 0; k < 90; k++) o.AddFlash(k, 1, 0, 1.05f);   // north: 90 newer flashes (newest are taken first)
+                o.Render(new ScaleDisplayUnits(4), null, null, 1.1f, true, 30f, 1023, false);
+                Check("fx_flash_fairness_reserve", o.FlashesShown == ScaleOverlayRenderer.FlashCap && o.FlashesShownSouth >= ScaleOverlayRenderer.FlashReservePerSide && o.FlashDrops > 0,
+                    $"shown={o.FlashesShown} north={o.FlashesShownNorth} south={o.FlashesShownSouth} drops={o.FlashDrops}");
+            }
+            finally { o.Dispose(); }
         }
 
         /// <summary>The fixed script runs W1..W5 at L1000 without exceptions; W3 reaches engaged >= 25 % N with sustain respawn holding density,

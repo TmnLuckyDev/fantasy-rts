@@ -142,10 +142,11 @@ namespace AshAndIron.ScaleLab
             if (Button(new Rect(8 + 3 * (rw + gap), y, rw, bh), "freeze", app.FreezeSim)) app.FreezeSim = !app.FreezeSim;
             if (Button(new Rect(8 + 4 * (rw + gap), y, rw, bh), "hide", app.HideArmy)) app.HideArmy = !app.HideArmy;
             y += bh + gap;
-            var hw = (w - 12 - 2 * gap) / 3f;
+            var hw = (w - 12 - 3 * gap) / 4f;
             if (Button(new Rect(8, y, hw, bh), app.FreeCamera ? "cam FREE" : "CAM-BATTLE", !app.FreeCamera)) app.FreeCamera = !app.FreeCamera;
             if (Button(new Rect(8 + hw + gap, y, hw, bh), app.Scripted ? "scripted" : "free play", app.Scripted)) app.Scripted = !app.Scripted;
-            if (Button(new Rect(8 + 2 * (hw + gap), y, hw, bh), "LAB -")) open = false;
+            if (Button(new Rect(8 + 2 * (hw + gap), y, hw, bh), app.Looks ? "looks ON" : "looks off", app.Looks)) app.ApplyLooks(!app.Looks);
+            if (Button(new Rect(8 + 3 * (hw + gap), y, hw, bh), "LAB -")) open = false;
             y += bh + gap;
             label.fontSize = 12;
             GUI.Label(new Rect(10, y, w - 12, 20), app.Status, label);
