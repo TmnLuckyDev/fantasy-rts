@@ -262,3 +262,35 @@ No Archer fixture URL exists, so I rewrote the Web save (PlayerPrefs record in I
 
 - Status: AI-129d done pending Art Director re-count; `959dd17`, not pushed.
 - Next action: Art Director re-captures `?d20=1&fxhold=1&fxtick=1` on port 4203 (or a frozen build of `959dd17`), runs the per-row struck vs unstruck blue/red count, and rules on the 14% share rows versus the 45% ratio gate.
+
+## Art re-review 4
+
+Reviewer: Art Director, 2026-12-10. Candidate: `.tmp/ai129d-unity-20261210` Web build, `Web.wasm.gz` sha256 `c4cb8705...0786d0227e6` (verified), served by `unity/scripts/serve-web.mjs` on port 4203 (I restarted the server from that tree). Chromium headless. `?d20=1&fxhold=1&fxtick=1` at 412x915 dsf 3 (6 frames, strike frame is `f5`, `f4` is the pre-strike frame), plus normal 1x Archer scenario (coder's save-rewrite driver `.tmp/ai129d-arch.mjs`, 412x915 dsf 2, 40 frames, no hold). Counts by `docs/team/ai-129-captures/ar4-count.py` (same window and colour tests as `ai129d-pair.py`, but the unstruck Footman is the lone rear Footman 335 px to the left; the old script's "unstruck" pick overlapped the struck unit and gave 107%).
+
+**Verdict: Pass with nits.**
+
+| Criterion | Verdict | Evidence |
+|---|---|---|
+| Struck Footman team colour | **Pass (via the ratio condition)** | Struck blue px 1514 / 1450 / 1420 / 1587 = 15 / 14 / 14 / 16% of window (coder's numbers reproduced exactly). Unstruck rear Footman, same frame, same window: 2326 / 2301 / 2330 / 2303 = 26-28%. Ratio 65 / 63 / 61 / 69%, gate 45%. |
+| 14% share rows vs ratio gate | **Pass** | The gate reads "15% OR at least 45% of unstruck". Rows 14 and 15 are 14% but 61-63% of the unstruck neighbour, so they pass on the ratio condition with 16-18 points of margin. By eye (`ar4-strike-zoom.png`) the struck Footman keeps its blue shoulder, torso and cap; the cue is the white core on the belt plus a translucent glow, not a recolour. Previous failure (9-12%, 40%) is gone. A loose-threshold count (b>110, b-r>50) gives struck 2133-2407 vs unstruck about 3270 = 65-74%. |
+| Flash size/spark | **Pass** | White core visible at about 6 art px, diamond sparks read as impact, lead spark flies toward the attacker and sits between the pair, off the faces. |
+| Struck Grunt team colour | **Pass with nit (Coder's figure not reproduced)** | Strict red count (r>170 g<120 b<100) struck 663 / 685 / 712 / 807 vs the same window on the pre-strike frame `f4` 1992 / 1979 / 2005 / 1966 = 33-41%, not "at least 100%". Loose count (r>120, r-g>60, r-b>60): 1986-2462 vs about 4000 = 50-62%. Part of the drop is geometry rather than flash: in the strike pose the Footman's sword blade and the HP bars overlap the Grunt's chest, and the tint pushes the remaining red toward a darker salmon that the strict test rejects. By eye the Grunt is plainly red-bodied with green face, grey helm and axe, so role and team read. There was no unstruck Grunt in the strike frame, so I used the pre-strike frame as reference. Treat the Coder's ">= 100%" as wrong; this is not a gate failure because the 45% ratio gate was defined for the Footman and the Grunt reads on sight. |
+| Arrow flight (AI-091) | **Pass** | 1x, 40 frames: arrow is a short pale head with a dark tapered tail, travelling right along the row from each Archer toward the Grunts; reads as a projectile against green at gameplay zoom, though thin (about 2 px tall at dsf 2). No gold flash pixels while it is in flight (gold count stays at the 206 background baseline in flight-only frames). |
+| Landing flash | **Pass** | Flash (core, glow, diamonds) appears on the Grunts at landing, one flash per row, not at launch (`f00-f02` no flash with arrows not yet visible; `f03-f05` flash on Grunts; `f21`, `f28` flashes with next-volley arrows already in flight). Grunt body stays readable in all flash frames. |
+| Ghost angle, Range/Pikeman frames, HUD info-panel clip | Unverified / out of scope | Not re-checked. Coder's note that the death ghost fades in about 0.5 s under `fxhold=1` is not an art issue but should go to game-coder (hold is meant to freeze it). |
+
+Captures: `docs/team/ai-129-captures/ar4-strike-t1-crop.png` (strike frame), `ar4-strike-zoom.png` (2 rows, 3x nearest), `ar4-prestrike-crop.png`, `ar4-arrow-1x-montage.png` (8 frames, 1x), `ar4-count.py`. Full-size frames are in `.tmp/ar4/` (not committed).
+
+### Nits (optional, no blocker)
+
+1. The arrow is thin; if arrows are hard to see on a real phone, thicken the shaft by 1 art px or lengthen the tail. Retest by the 1x montage.
+2. Strict-hue counts underestimate the struck Grunt; if the team wants the Grunt measured, define a Grunt gate and reference the unstruck Grunt in the same frame (needs a fixture with a non-struck Grunt).
+3. HP bars sit on top of the lower torso of the pair and cover the white core partly in melee; unchanged from earlier reviews.
+4. Lowering `MaxFlashMix` to .15 would raise the share rows to about 15-16%; not required.
+
+Polish blockers: none.
+
+### Checkpoint 2026-12-10 (Art Director)
+
+- Status: re-review 4 done; verdict **Pass with nits**.
+- Next action: coordinator marks AI-129d art gate Pass; game-coder may take nit 1 (arrow thickness) opportunistically and look at the `fxhold` ghost fade.
