@@ -12,7 +12,7 @@ namespace AshAndIron.Game.Rules
     {
         public int version;                      // FirstMatchSettings.Version = 1; 0 = missing (pre-AI-105 save)
         public string mode = "classic";          // "classic" | "control" (control: AI-121)
-        public string map = "first-land";        // only "first-land" until AI-143; later Phaser MapId strings
+        public string map = "first-land";        // "first-land" or "ashford-original" (AI-143); later Phaser MapId strings
         public bool randomStarts;                // false: first-land seats are fixed (D-093-01); AI-117
         public int populationCap = 500;          // 10..2000, ceiling on housing (match.ts:1154)
         public int[] starting = { 45, 55, 20 };  // player seat gold, wood, stone; 0..100000
@@ -39,7 +39,7 @@ namespace AshAndIron.Game.Rules
         public static MatchSettings Defaults() => new MatchSettings { version = Version };
 
         // D-133-01/02: skirmish v1 on Ashford Crossing Classic, fixed starts, 300/180/120, cap 500, tiers off.
-        // Validate rejects its map until AI-143 makes it startable.
+        // AI-143: Validate accepts its map and NewMatch starts the Phaser skirmish roster on it.
         public static MatchSettings SkirmishDefaults() => new MatchSettings { version = Version, map = AshfordOriginal, starting = new[] { 300, 180, 120 } };
 
         // Normalises s.settings. Pure, never throws; touches only `s.settings`. A missing (version 0 or null) block becomes
@@ -63,7 +63,7 @@ namespace AshAndIron.Game.Rules
             if (m.mode != Classic && m.mode != Control) return "Choose Classic or Control Points.";
             if (m.mode == Control) return "Control Points arrives in a later update.";
             field = "map";
-            if (m.map != FirstLand) return "Only First Land is available for now.";
+            if (m.map != FirstLand) { var why = FirstMatchMaps.StartError(m.map); if (why != "") return why; } // AI-143: a map with two start bases
             field = "randomStarts";
             if (m.randomStarts) return "Random starts arrive with more maps.";
             field = "populationCap";
@@ -90,14 +90,16 @@ namespace AshAndIron.Game.Rules
         }
 
         // What NewMatch starts: a new version-1 block; null -> Defaults(); each invalid or unsupported field -> its default.
-        // Today only populationCap and starting can differ from Defaults(). Never edits `m`.
+        // Today only populationCap, starting and a known map can differ from Defaults(). Never edits `m`. A known map that
+        // fails to load is reset to first-land by NewMatch (Resolve reads no files).
         public static MatchSettings Resolve(MatchSettings m)
         {
             var r = Defaults();
             if (m == null) return r;
+            if (FirstMatchMaps.Known(m.map)) r.map = m.map; // AI-143
             if (m.populationCap >= PopCapMin && m.populationCap <= PopCapMax) r.populationCap = m.populationCap;
             if (Ok(m.starting) && InRange(m.starting, StartMax)) r.starting = (int[])m.starting.Clone();
-            return r; // mode classic, map first-land, fixed starts, no time limit, fixed sites, unlimited stock and workers, tiers off
+            return r; // mode classic, map first-land unless a known map, fixed starts, no time limit, fixed sites, unlimited stock and workers, tiers off
         }
 
         // The match's settings as Ensure would make them, as a deep copy; never writes the state (F-093-06 read rule).

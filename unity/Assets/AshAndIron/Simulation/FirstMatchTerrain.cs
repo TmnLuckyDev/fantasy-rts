@@ -56,6 +56,18 @@ namespace AshAndIron.Game.Rules
 
         public static bool Known(string id) => id != null && Files.ContainsKey(id);
 
+        // AI-143: "" when the map loads and has two separate start bases on open ground (a skirmish can start on it), else the reason.
+        public const string UnknownMap = "Choose First Land or Ashford Crossing Classic.", NeedsTwoBases = "That map needs two separate start bases.";
+        public static string StartError(string id)
+        {
+            if (!Known(id)) return UnknownMap;
+            var t = Get(id);
+            return t == null ? "That map could not be loaded." : StartError(t.Map);
+        }
+
+        public static string StartError(FirstMatchMapData map) =>
+            map != null && (map.HumanX != map.OrcX || map.HumanY != map.OrcY) && map.Walkable(map.HumanX, map.HumanY) && map.Walkable(map.OrcX, map.OrcY) ? "" : NeedsTwoBases;
+
         public static MapTerrain Get(string id)
         {
             if (id == null) return null;
