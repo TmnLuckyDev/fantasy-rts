@@ -61,7 +61,15 @@ namespace AshAndIron.Game
         public static string GhostNotice(MatchState s, string kind, string reason) =>
             reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Tap again or CONFIRM.";
 
-        public static string StartNotice(string kind) =>
+        // AI-123 wall line: before the first CONFIRM the preview is the one cell under the ghost; after it, the line from the start cell.
+        public static WallPreview WallPreviewOf(MatchState s, int workerId, bool anchored, int ax, int ay, int x, int y) => FirstMatchWalls.Preview(s, FirstMatchRaces.PlayerTeam, workerId, anchored ? ax : x, anchored ? ay : y, x, y);
+        // "" when at least one segment can be placed, else the last cell's reason code.
+        public static string WallReason(WallPreview p) { if (p.Valid > 0) return ""; var r = ""; foreach (var c in p.Cells) if (c.Reason.Length > 0) r = c.Reason; return r.Length > 0 ? r : FirstMatchSimulation.BuildOutside; }
+        public static string WallNotice(WallPreview p, bool anchored) =>
+            p.Valid == 0 ? (p.Notice.Length > 0 ? p.Notice : "No wall segment fits here.")
+            : (anchored ? "Wall line: " + p.Valid + " of " + p.Cells.Length + " segments, " + p.Stone + " stone. Tap the end again or CONFIRM to build." : "Wall start is clear. Tap again or CONFIRM, then pick the end.") + (p.Notice.Length > 0 && p.Valid < p.Cells.Length ? " " + p.Notice : "");
+
+        public static string StartNotice(string kind) => kind == FirstMatchRaces.Wall ? "Tap the ground to place the WALL start, then CONFIRM. Then pick the end of the line and CONFIRM (" + StoneCost(kind) + " stone each)." :
             "Tap the ground to move the " + Label(kind) + " ghost. Tap it again or CONFIRM to build (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone).";
 
         // Living own workers in the id list, sorted.

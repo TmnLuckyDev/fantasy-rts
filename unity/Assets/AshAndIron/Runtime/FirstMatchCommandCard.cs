@@ -47,6 +47,8 @@ namespace AshAndIron.Game
             Range = "RANGE", Back = "BACK", Army = "SELECT ARMY", Workers = "WORKERS", TabArmy = "ARMY>", TabWorkers = "WORKERS>",
             TabScouts = "SCOUTS>", Confirm = "CONFIRM", New = "NEW";
         // AI-130j: the progression buildings (Human and Orc kinds) and the two sheet buttons.
+        // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
+        public const string Wall = "WALL", UpgradeOne = "UPGRADE STRUCTURE", UpgradeAll = "UPGRADE ALL";
         public const string Blacksmith = "BLACKSMITH", GuardTower = "GUARD TOWER", WarForge = "WAR FORGE", WatchTower = "WATCH TOWER", Upgrade = FirstMatchSheet.Upgrade, Research = FirstMatchSheet.Research;
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
         // reads the player's own kinds. The Human ids above are unchanged.
@@ -107,7 +109,7 @@ namespace AshAndIron.Game
         // Build slot id -> building kind, for both races (ids are unique across races; the Simulation rejects the other race's kind).
         public static string KindOf(string id) => id == Barracks ? FirstMatchRaces.Barracks : id == Farm ? FirstMatchRaces.Farm : id == Range ? FirstMatchTroops.Range :
             id == WarBarracks ? FirstMatchRaces.WarBarracks : id == BoarFarm ? FirstMatchRaces.BoarFarm : id == HuntingGrounds ? FirstMatchRaces.HuntingGrounds :
-            id == Blacksmith ? FirstMatchRaces.Blacksmith : id == GuardTower ? FirstMatchRaces.GuardTower : id == WarForge ? FirstMatchRaces.WarForge : id == WatchTower ? FirstMatchRaces.WatchTower : "";
+            id == Blacksmith ? FirstMatchRaces.Blacksmith : id == GuardTower ? FirstMatchRaces.GuardTower : id == WarForge ? FirstMatchRaces.WarForge : id == WatchTower ? FirstMatchRaces.WatchTower : id == Wall ? FirstMatchRaces.Wall : "";
         public static bool IsBuildId(string id) => KindOf(id).Length > 0;
 
         // Train slot id -> unit kind, for both races.
@@ -163,6 +165,10 @@ namespace AshAndIron.Game
                 else if (role == Role.Smithy && producer.order == "Ready") { k.State = "smithy"; k.Slots[4] = Research; k.Hint = FirstMatchSheet.QueueText(s); }
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
                 else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + queue; }
+                else if (FirstMatchWalls.IsFortification(producer.kind) && producer.order == "Ready")
+                {
+                    k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);
+                }
                 else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : "."); }
                 return k;
             }
@@ -182,7 +188,7 @@ namespace AshAndIron.Game
             {
                 k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
                 k.Slots[4] = BuildId(race, Role.Barracks); k.Slots[5] = BuildId(race, Role.Farm); k.Slots[6] = BuildId(race, Role.Range);
-                k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); // AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
+                k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); k.Slots[2] = Wall; // AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
                 return k;
             }
             k.Slots[3] = Select;
@@ -205,6 +211,8 @@ namespace AshAndIron.Game
             if (id == Upgrade) { var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); return up.Upgrading ? "UPGRADING\n" + up.Percent + "%" : "UPGRADE\nLEVEL " + up.Next; }
             if (IsBuildId(id) && FirstMatchSheet.LockLabel(s, KindOf(id)).Length > 0) return FirstMatchSheet.LockLabel(s, KindOf(id));
             if (id == Blacksmith) return "BLACK\nSMITH";
+            if (id == UpgradeOne) { var u = FirstMatchWalls.Upgrade(s, s.buildings.Find(b => b.id == k.Site)); return u.Running ? "UPGRADING\n" + (u.Total - u.Left) * 100 / u.Total + "%" : u.Next == 0 ? "MAX\nLEVEL" : "UPGRADE\nLEVEL " + u.Next; }
+            if (id == UpgradeAll) { var site = s.buildings.Find(b => b.id == k.Site); return "UPGRADE\nALL (" + (site == null ? 0 : FirstMatchWalls.BulkUpgrade(s, FirstMatchRaces.PlayerTeam, FirstMatchRaces.RoleOf(site.kind).Value).Count) + ")"; }
             if (IsBuildId(id) && id.IndexOf(' ') > 0) return id.Replace(' ', '\n'); // AI-093 step 4: WAR / BARRACKS, BOAR / FARM, HUNTING / GROUNDS
             switch (id)
             {
@@ -220,6 +228,14 @@ namespace AshAndIron.Game
                     return Cancel;
             }
             return id;
+        }
+
+        // The selected Wall or Tower: name, level, HP and the next level's price (the Simulation's own numbers).
+        public static string FortHint(MatchState s, MatchUnit b)
+        {
+            var u = FirstMatchWalls.Upgrade(s, b); string head = b.kind + " L" + u.Level + ", " + b.hp + "/" + u.MaxHp + " HP. ";
+            if (u.Running) return head + "Upgrading.";
+            return u.Next == 0 ? head + "Top level." : head + "L" + u.Next + ": " + (u.Gold > 0 ? u.Gold + "g " : "") + (u.Wood > 0 ? u.Wood + "w " : "") + u.Stone + " stone, +" + (u.NextMaxHp - u.MaxHp) + " HP.";
         }
 
         public static string IdleLabel(int idle) => FirstMatchSelection.IdleLabel + "\n(" + idle + ")";

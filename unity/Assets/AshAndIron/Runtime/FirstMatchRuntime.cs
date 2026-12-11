@@ -35,7 +35,7 @@ namespace AshAndIron.Game
         int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
-        int siteSel=-1; string ghostReason="", ghostKey=""; Vector2 lastHover;
+        int siteSel=-1; bool wallAnchored; int wallAx, wallAy; string ghostReason="", ghostKey=""; Vector2 lastHover;
         // AI-087 command card. `armed`: the one-shot command the next world tap targets ("move", "attack", "advance", "repair"
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
         // information only. `menuOpen`: the MENU sheet. All presentation-only, never saved. See FirstMatchCommandCard.
@@ -581,7 +581,7 @@ namespace AshAndIron.Game
             var w=Find(workers[0]);int cx=w.x,cy=w.y;var h=Hud();
             var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
             if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
-            placing.Begin(kind,cx,cy);siteSel=-1;lastHover=Input.mousePosition;ghostKey="";
+            placing.Begin(kind,cx,cy);wallAnchored=false;siteSel=-1;lastHover=Input.mousePosition;ghostKey="";
             notice=FirstMatchPlacement.StartNotice(kind);
             Debug.Log("AI075_PLACE_BEGIN kind="+kind+" x="+cx+" y="+cy+" tick="+state.tick);
         }
@@ -593,6 +593,13 @@ namespace AshAndIron.Game
             {
                 var m=(Vector2)Input.mousePosition;
                 if(m!=lastHover&&desktopInput){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
+            }
+            if(placing.Kind==FirstMatchRaces.Wall) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
+            {
+                var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],wallAnchored,wallAx,wallAy,placing.X,placing.Y);ghostReason=FirstMatchPlacement.WallReason(pv);
+                var wkey="W"+wallAnchored+wallAx+","+wallAy+">"+placing.X+","+placing.Y+pv.Valid+ghostReason;
+                if(wkey!=ghostKey){ghostKey=wkey;notice=FirstMatchPlacement.WallNotice(pv,wallAnchored);}
+                return;
             }
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
             var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
@@ -612,6 +619,13 @@ namespace AshAndIron.Game
             if(paused){Reject("Resume before building.",0,0,false);return;}
             var workers=SelectedWorkers();if(workers.Length==0){CancelPlacement();return;}
             int x=placing.X,y=placing.Y,wid=FirstMatchPlacement.PickWorker(state,workers,x,y);string kind=placing.Kind;
+            if(kind==FirstMatchRaces.Wall&&!wallAnchored) // AI-123: the first CONFIRM fixes the start cell, the second builds the line
+            {
+                var pv=FirstMatchPlacement.WallPreviewOf(state,wid,false,x,y,x,y);
+                if(pv.Valid==0){var m=FirstMatchPlacement.WallNotice(pv,false);Reject(m,x,y,true);toast.Show(m,Time.unscaledTime);return;}
+                wallAnchored=true;wallAx=x;wallAy=y;ghostKey="";notice="Wall start set. Tap the end of the line, then CONFIRM.";Debug.Log("AI123_WALL_START x="+x+" y="+y);return;
+            }
+            if(kind==FirstMatchRaces.Wall){ConfirmWallLine(wid,x,y);return;}
             var text=FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason);
             Debug.Log("AI075_PLACE kind="+kind+" x="+x+" y="+y+" reason="+(reason.Length>0?reason:"ok")+" worker="+wid+" tick="+state.tick);
             if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
@@ -622,10 +636,22 @@ namespace AshAndIron.Game
             Save();
         }
 
+        // AI-123: the second CONFIRM builds the whole line from the start cell; every legal segment is paid and founded, one worker builds them in order.
+        void ConfirmWallLine(int wid,int x,int y)
+        {
+            var text=FirstMatchWalls.TryBuildWallLine(state,0,wid,wallAx,wallAy,x,y,out var reason,out int placed);
+            Debug.Log("AI123_WALL_LINE from="+wallAx+","+wallAy+" to="+x+","+y+" placed="+placed+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
+            if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
+            var builder=Find(wid);builder.walking=FirstMatchSimulation.WillWalk(state,builder);
+            placing.Cancel();wallAnchored=false;presentation?.HideGhost();presentation?.ShowMarker(x,y,MarkerKind.Move);
+            notice="Wall line placed ("+placed+" segments). The "+FirstMatchPlacement.WorkerName(state)+" is on the way.";
+            orderSeq++;telemetry?.Intent("world",true,"order=Build kind=Wall unit="+wid);Save();
+        }
+
         void CancelPlacement()
         {
             if(!placing.Active)return;
-            placing.Cancel();presentation?.HideGhost();notice="Placement canceled. Nothing was spent.";
+            placing.Cancel();wallAnchored=false;presentation?.HideGhost();notice="Placement canceled. Nothing was spent.";
             Debug.Log("AI075_PLACE_CANCEL tick="+state.tick);
         }
 
@@ -818,6 +844,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle; // AI-130j
                 case FirstMatchCommandCard.Upgrade:return FirstMatchProgression.HallUpgrade(state,0).CanStart?modeOnStyle:null;
+                case FirstMatchCommandCard.Wall:return FirstMatchCommandCard.CanAfford(state,FirstMatchRaces.Wall)?null:systemButtonStyle;
+                case FirstMatchCommandCard.UpgradeOne:{var f=state.buildings.Find(v=>v.id==card.Site);return f!=null&&FirstMatchWalls.Upgrade(state,f).CanStart?modeOnStyle:systemButtonStyle;}
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
             }
@@ -835,6 +863,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Upgrade:if(SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
                 case FirstMatchCommandCard.Research:if(SelectGate())OpenSheet(SheetKind.Research,card.Producer);break;
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-130j
+                case FirstMatchCommandCard.Wall:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-123
+                case FirstMatchCommandCard.UpgradeOne:case FirstMatchCommandCard.UpgradeAll:UpgradeFort(id==FirstMatchCommandCard.UpgradeAll);break;
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
@@ -898,6 +928,17 @@ namespace AshAndIron.Game
             orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" units="+accepted);
             Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+ids[0]+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
             Save();return true;
+        }
+
+        // AI-123: UPGRADE on the selected Wall or Tower, or ALL for every eligible one of its kind (the 120% bulk price). Rules are the Simulation's.
+        void UpgradeFort(bool all)
+        {
+            if(!SelectGate())return;
+            var b=state.buildings.Find(v=>v.id==card.Site&&v.hp>0);if(b==null)return;
+            var text=all?FirstMatchWalls.StartBulkUpgrade(state,0,FirstMatchRaces.RoleOf(b.kind).Value,out var reason):FirstMatchWalls.StartUpgrade(state,0,b.id,out reason);
+            Debug.Log("AI123_UPGRADE all="+(all?1:0)+" building="+b.id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
+            if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
+            notice=all?"Bulk upgrade started.":b.kind+" upgrade started.";orderSeq++;telemetry?.Intent("hud",true,"order=UpgradeFort");Save();
         }
 
         void BuildKind(string kind)
