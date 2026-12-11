@@ -160,9 +160,9 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-157](ai-150-scale-architecture.md) | P0 | Combined phone-browser gate before content production. The user runs it on their phone | Reviewer + Playtester (Opus) | Backlog | AI-152, AI-153, AI-155, AI-156, user phone session |
 | [AI-158](ai-150-scale-architecture.md) | P1 | URP in the main project, first-land migration off `Shader.Find("Standard")`, and a runtime scene guard (Runtime lock) | Game Coder (Opus) | Backlog: needs the user's go | AI-157 |
 | [AI-159](ai-150-scale-architecture.md) | P1 | Skirmish on the scale core through an adapter; first-land keeps its own simulation (Simulation chain) | Game Coder (Opus) | Backlog | AI-158, AI-143, AI-117b, AI-139 |
-| [AI-160](ai-160-typescript-parity-audit.md) | P0 | Complete TypeScript-to-Unity parity register and retire/merge duplicate cards | Ash & Iron Expert + Architect | Ready | AI-101, AI-128 |
+| [AI-160](ai-160-typescript-parity-audit.md) | P0 | Complete TypeScript-to-Unity parity register and retire/merge duplicate cards | Ash & Iron Expert + Architect | In Progress: Ash & Iron Expert (Sonnet), dispatched 2026-12-11 | AI-101, AI-128 |
 | [AI-161](ai-160-typescript-parity-audit.md) | P0 | Faction identity: names, portraits, descriptions, bonuses and five playable races | Game Coder + Art Director | Backlog | AI-093, AI-095b, AI-160 |
-| [AI-162](ai-160-typescript-parity-audit.md) | P0 | Port the remaining four land maps and map settings (Expanded, Pinewatch, Ironbreak, Twinmere) | Game Coder | Backlog | AI-144, AI-160 |
+| [AI-162](ai-160-typescript-parity-audit.md) | P0 | Port the remaining four land maps and map settings (Expanded, Pinewatch, Ironbreak, Twinmere) | Game Coder | In Progress: Game Coder (Sonnet), staging `.tmp/ai162-unity-20261211`; Simulation registry and start only; the six-map selector is a Runtime follow-up | AI-144, AI-160 |
 | [AI-163](ai-160-typescript-parity-audit.md) | P1 | Naval rules and Shattered Isles: Harbor, transports, warships, coasts and unload orders | Game Coder (Opus) | Backlog | AI-162, AI-137, AI-160 |
 | [AI-164](ai-160-typescript-parity-audit.md) | P1 | Complete race-specific unit/building roster and hero identity in Runtime | Game Coder + Art Director | Backlog | AI-161, AI-130k, AI-141 |
 | [AI-165](ai-160-typescript-parity-audit.md) | P1 | Cross-system parity milestone for landed races, maps, naval and formations | Reviewer + Playtester | Backlog | AI-159, AI-161..AI-164 |
@@ -174,7 +174,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-167d](ai-160-typescript-parity-audit.md) | P2 | Two-sided rematch, map proposal and side swap | Game Coder | Backlog | AI-167c, AI-162 |
 | [AI-167e](typescript-parity-followup.md#ai-167e-public-matchmaking) | P2 | Public Find opponent, cancel search, and practice while queued | Game Coder | Backlog | AI-167b, AI-107 |
 | [AI-168](ai-160-typescript-parity-audit.md) | P0 | Full TypeScript parity gate across content, match rules, economy, orders and multiplayer | Reviewer + Playtester | Backlog | AI-161..AI-167, AI-118, AI-121..AI-124, AI-169..AI-176 |
-| [AI-118](typescript-parity-followup.md#ai-118-finite-deposits-and-worker-limits) | P1 | Finite deposits, per-source worker limits and reassignment | Game Coder | Backlog | AI-117b, AI-106 |
+| [AI-118](typescript-parity-followup.md#ai-118-finite-deposits-and-worker-limits) | P1 | Finite deposits, per-source worker limits and reassignment | Game Coder | In Progress: Game Coder (Sonnet), staging `.tmp/ai118-unity-20261211`; defaults must keep every pin | AI-117b, AI-106 |
 | [AI-121](typescript-parity-followup.md#ai-121-time-limits-and-control-points) | P1 | Timed Classic matches and Control Points | Game Coder | Backlog | AI-106, AI-144 |
 | [AI-122](typescript-parity-followup.md#ai-122-rally-points) | P1 | Producer and Army Group rally points | Game Coder | Backlog | AI-087, AI-139 (group portion) |
 | [AI-123](typescript-parity-followup.md#ai-123-walls-and-defensive-upgrades) | P1 | Wall lines and wall/tower upgrades | Game Coder | Backlog | AI-075, AI-117b, AI-130d |

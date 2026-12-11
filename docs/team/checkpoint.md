@@ -21,6 +21,21 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: TypeScript parity wave dispatched (AI-160, AI-162, AI-118)
+
+- The user had ChatGPT revise and extend the backlog (AI-160..173, AI-118, AI-121..123), committed as 95225c7. The user then asked for the changed and new cards to be started.
+- **Dispatched now, all on Sonnet:**
+  - AI-160 parity register (Ash & Iron Expert, docs only);
+  - AI-162 four land maps (Simulation registry and start, staging);
+  - AI-118 finite deposits (Simulation gather, staging).
+
+  Both coders land by rebase after the earlier Simulation work, keeping every key.
+- **Still running:** AI-144 (map menu and drawing, its end run) and AI-130 (hall L1-5 and research, Opus, staging).
+- **Queued:**
+  - after AI-144: AI-148 + AI-146 (Runtime) and AI-095b (Presentation);
+  - then AI-130j (UI) and the six-map selector.
+- **Later:** AI-161, AI-164 and AI-165..173, after AI-160 settles merges and owners.
+
 ### 2026-12-11 · TypeScript rules and orders follow-up
 
 - **Backlog:** AI-118, AI-121–AI-124, AI-167e and AI-169–AI-176 have owners, dependencies and acceptance scenarios. AI-168 tracks their milestone coverage. The final review added formations, public matchmaking, Marksmen, support production, and late-game computer play. AI-162 covers seeded starts, and AI-107 follows the AI-102 practice-save decision.
