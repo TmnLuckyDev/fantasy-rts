@@ -24,18 +24,23 @@ namespace AshAndIron.Game
 
         static readonly Dictionary<string, Entry> Table = new Dictionary<string, Entry>
         {
-            ["Footman"] = new Entry("blade", Frames.Blade), ["Grunt"] = new Entry("blade", Frames.Blade), ["Scout"] = new Entry("blade", Frames.Blade),
+            ["Footman"] = new Entry("blade", Frames.Blade), ["Grunt"] = new Entry("blade", Frames.Blade, "orc"), ["Scout"] = new Entry("blade", Frames.Blade),
             ["Peasant"] = new Entry("worker", Frames.Worker, "human"), ["Peon"] = new Entry("worker", Frames.Worker, "orc"),
             ["Town Hall"] = new Entry("headquarters", Frames.Static, "human"), ["Great Hall"] = new Entry("headquarters", Frames.Static, "orc"),
-            ["Barracks"] = new Entry("barracks", Frames.Static), ["War Barracks"] = new Entry("barracks", Frames.Static),
+            ["Barracks"] = new Entry("barracks", Frames.Static), ["War Barracks"] = new Entry("barracks", Frames.Static, "orc"),
             ["Farm"] = new Entry("farm", Frames.Static),
             ["Pikeman"] = new Entry("pike", Frames.Blade, null, true), ["Archer"] = new Entry("archer", Frames.Blade, null, true),
             ["Archery Range"] = new Entry("range", Frames.Static, null, true),
+            // AI-095b: the Orc rows and the AI-130 buildings. An Orc-only kind carries its race, so it never takes the Human tint.
+            ["Cleaver"] = new Entry("cleaver", Frames.Blade, "orc", true), ["Spearman"] = new Entry("spearman", Frames.Blade, "orc", true),
+            ["Hunting Grounds"] = new Entry("hunting", Frames.Static, "orc", true), ["Boar Farm"] = new Entry("boarfarm", Frames.Static, "orc", true),
+            ["Blacksmith"] = new Entry("forge", Frames.Static, "human", true), ["War Forge"] = new Entry("forge", Frames.Static, "orc", true),
+            ["Guard Tower"] = new Entry("tower", Frames.Static, "human", true), ["Watch Tower"] = new Entry("tower", Frames.Static, "orc", true),
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
-        // AI-093: replace with FirstMatchRaces.RaceOf(kind, team) once step 1 lands on this branch; the table above is the kind column.
-        public static int RaceOf(MatchUnit e) => e.team == 0 ? Human : Orc;
+        // AI-095b (F-093-05): the race of an entity's seat, read from the seats block; without a state the seat default (team 0 Human).
+        public static int RaceOf(MatchUnit e, MatchState s = null) => Rules.FirstMatchRaces.RaceOf(s, e.team) == Rules.FirstMatchRaces.Orc ? Orc : Human;
         public static string RaceName(int race) => race == Orc ? "orc" : "human";
 
         public static bool TryGet(string kind, out Entry entry)
@@ -57,6 +62,7 @@ namespace AshAndIron.Game
         public static Sprite Build(string kind, int race, int frame)
         {
             if (!TryGet(kind, out var entry)) return Placeholder(kind);
+            if (entry.FixedRace != null && entry.Painted) race = entry.FixedRace == "orc" ? Orc : Human;
             if (entry.Painted) return Painted(entry.Stem, race, frame);
             var r = entry.FixedRace ?? RaceName(race);
             var sprite = Resources.Load<Sprite>(ArtRoot + r + "-" + entry.Stem + "-" + (entry.Mode == Frames.Static ? 0 : frame));
@@ -80,7 +86,8 @@ namespace AshAndIron.Game
         struct Ramp { public Color32 L, M, D; public Ramp(byte lr, byte lg, byte lb, byte mr, byte mg, byte mb, byte dr, byte dg, byte db) { L = new Color32(lr, lg, lb, 255); M = new Color32(mr, mg, mb, 255); D = new Color32(dr, dg, db, 255); } }
         static readonly Ramp Cobalt = new Ramp(96, 140, 226, 46, 92, 186, 28, 56, 128), Vermilion = new Ramp(236, 118, 92, 204, 83, 64, 142, 48, 40);
         static readonly Ramp Steel = new Ramp(243, 249, 220, 159, 186, 195, 96, 112, 130), Wood = new Ramp(176, 124, 70, 128, 86, 50, 82, 52, 34),
-            Leather = new Ramp(150, 104, 62, 108, 72, 44, 66, 42, 28), Skin = new Ramp(240, 196, 150, 214, 160, 118, 160, 108, 84), Brass = new Ramp(255, 231, 151, 227, 170, 87, 167, 118, 66);
+            Orcish = new Ramp(150, 192, 96, 104, 150, 66, 64, 100, 48), Bone = new Ramp(244, 236, 210, 214, 200, 168, 150, 138, 112), Stone = new Ramp(180, 184, 192, 134, 138, 150, 88, 92, 108),
+            Iron = new Ramp(120, 120, 136, 70, 70, 86, 38, 38, 50), Dirt = new Ramp(150, 118, 78, 112, 86, 56, 76, 58, 40), Leather = new Ramp(150, 104, 62, 108, 72, 44, 66, 42, 28), Skin = new Ramp(240, 196, 150, 214, 160, 118, 160, 108, 84), Brass = new Ramp(255, 231, 151, 227, 170, 87, 167, 118, 66);
 
         static Ramp TeamRamp(int race) => race == Orc ? Vermilion : Cobalt;
         // The three tones painted as team colour, for the readability fixtures.
@@ -93,7 +100,19 @@ namespace AshAndIron.Game
             var key = (stem, race, frame);
             if (painted.TryGetValue(key, out var cached) && cached != null) return cached;
             var team = TeamRamp(race);
-            Sprite s = stem == "pike" ? Pikeman(team, frame, race) : stem == "archer" ? Archer(team, frame, race) : Range(team, race);
+            Sprite s;
+            switch (stem)
+            {
+                case "pike": s = Pikeman(team, frame, race); break;
+                case "archer": s = Archer(team, frame, race); break;
+                case "cleaver": s = Cleaver(team, frame); break;
+                case "spearman": s = Spearman(team, frame); break;
+                case "hunting": s = HuntingGrounds(team); break;
+                case "boarfarm": s = BoarFarm(team); break;
+                case "forge": s = Forge(team, race); break;
+                case "tower": s = Tower(team, race); break;
+                default: s = Range(team, race); break;
+            }
             painted[key] = s; return s;
         }
 
@@ -184,6 +203,130 @@ namespace AshAndIron.Game
             p.Disc(38.5f, 21.5f, 3.8f, new Color32(52, 44, 48, 255)); p.Disc(38.5f, 21.5f, 2.2f, new Color32(238, 232, 214, 255)); p.Disc(38.5f, 21.5f, 1f, Brass.M);
             p.Finish();
             return p.ToSprite(new Vector2(.5f, 24f / 44f), "ai095-range-" + RaceName(race)); // pivot keeps the art where the 40-row canvas had it
+        }
+
+
+        // ---- AI-095b: Orc units and buildings, and the AI-130 buildings (original pixel art, painted here) ----
+        // Cleaver 36x44: green-skinned bruiser, tusks, team war paint and pauldrons, a broad cleaver blade on a haft.
+        static Sprite Cleaver(Ramp t, int frame)
+        {
+            var p = new Px(36, 44); int swing = frame == 1 ? 1 : 0;
+            p.Shade(25, 12, 27, 42, Wood);
+            p.Shade(19, 2, 27, 13, Steel); p.Rect(19, 4, 19, 11, Steel.L); p.Rect(24, 0, 26, 2, Steel.D); p.Rect(21, 6, 26, 6, Steel.D);
+            p.Shade(10, 32, 13, 39 - swing, Leather); p.Shade(15, 32, 18, 39 + swing, Leather);
+            p.Shade(9 - swing, 40 - swing, 13, 43 - swing, Wood); p.Shade(15, 40 + swing - 1, 19 + swing, 43, Wood);
+            p.Shade(8, 17, 20, 29, Orcish); p.Shade(8, 27, 20, 35, t); p.Rect(8, 27, 20, 27, Iron.M); p.Rect(13, 27, 15, 27, Brass.M);
+            p.Shade(4, 15, 9, 21, t); p.Shade(19, 15, 24, 21, t);
+            p.Shade(4, 22, 7, 28, Orcish); p.Shade(21, 22, 27, 25, Orcish);
+            p.Shade(9, 5, 19, 15, Orcish); p.Rect(9, 7, 19, 7, Orcish.D); p.Rect(11, 9, 12, 9, Iron.D); p.Rect(16, 9, 17, 9, Iron.D); p.Rect(11, 8, 12, 8, Bone.L); p.Rect(16, 8, 17, 8, Bone.L);
+            p.Rect(10, 13, 10, 15, Bone.L); p.Rect(18, 13, 18, 15, Bone.L); p.Rect(12, 13, 16, 14, Orcish.D);
+            p.Rect(9, 4, 19, 5, t.M); p.Rect(9, 4, 19, 4, t.L); p.Rect(13, 1, 15, 3, t.M); p.Rect(13, 1, 13, 3, t.L);
+            p.Finish();
+            return p.ToSprite(FootPivot(44), "ai095b-cleaver-orc-" + frame);
+        }
+
+        // Spearman 36x35: lean orc javelin thrower: a javelin held up front, a sheaf of javelins on the back, team harness and band.
+        static Sprite Spearman(Ramp t, int frame)
+        {
+            var p = new Px(36, 35); int swing = frame == 1 ? 1 : 0, lift = frame == 1 ? 3 : 0;
+            p.Line(23, 14, 29, 2, Wood.M); p.Line(25, 14, 31, 4, Wood.M); p.Rect(28, 0, 30, 2, Steel.L); p.Rect(30, 2, 32, 4, Steel.M);
+            p.Line(5, 30 - lift, 12, 3 - lift, Wood.M); p.Line(6, 30 - lift, 13, 3 - lift, Wood.L); p.Rect(11, 0 - lift > 0 ? 0 - lift : 0, 14, 3 - lift, Steel.M);
+            p.Shade(14, 27, 16, 31 - swing, Leather); p.Shade(18, 27, 20, 31 + swing, Leather);
+            p.Rect(13, 32 - swing, 16, 33 - swing, Wood.D); p.Rect(18, 32 + swing - 1, 21, 33, Wood.D);
+            p.Shade(11, 14, 23, 27, Orcish); p.Shade(11, 14, 23, 20, t); p.Rect(11, 21, 23, 21, Leather.D); p.Rect(16, 14, 18, 27, Leather.M); p.Rect(16, 20, 18, 20, Brass.M);
+            p.Rect(7, 15, 11, 18 - lift / 3, Orcish.M); p.Rect(7, 15, 11, 15, Orcish.L);
+            p.Shade(13, 2, 21, 12, Orcish); p.Rect(15, 5, 16, 5, Iron.D); p.Rect(18, 5, 19, 5, Iron.D); p.Rect(14, 10, 14, 12, Bone.L); p.Rect(20, 10, 20, 12, Bone.L);
+            p.Rect(13, 1, 21, 2, t.M); p.Rect(13, 1, 21, 1, t.L); p.Rect(21, 2, 22, 4, t.D);
+            p.Finish();
+            return p.ToSprite(FootPivot(35), "ai095b-spearman-orc-" + frame);
+        }
+
+        static void Plinth(Px p, int w, int top, int bottom)
+        {
+            var cx = (w - 1) / 2f; var cy = (top + bottom) / 2f; var ry = (bottom - top) / 2f;
+            for (var y = top; y <= bottom; y++) { var dy = (y - cy) / ry; var hw = cx * Mathf.Sqrt(Mathf.Max(0f, 1f - dy * dy)); for (var x = 0; x < w; x++) if (Mathf.Abs(x - cx) <= hw) p.Set(x, y, new Color32(24, 20, 26, 255)); }
+        }
+
+        // Hunting Grounds 46x44: a hide lodge with a team-colour hide band and a skull pole, a drying rack with a boar hide and tusks.
+        static Sprite HuntingGrounds(Ramp t)
+        {
+            var p = new Px(46, 44); Plinth(p, 46, 33, 43);
+            for (var r = 0; r < 20; r++) { var hw = 1 + Mathf.RoundToInt(1.15f * r); var y = 12 + r; for (var x = 17 - hw; x <= 17 + hw; x++) p.Set(x, y, x == 17 - hw ? Leather.L : x >= 17 + hw - 1 ? Leather.D : (r >= 8 && r <= 11) ? (x == 17 ? t.D : t.M) : Leather.M); }
+            p.Rect(13, 27, 21, 38 - 6, new Color32(40, 28, 32, 255)); p.Rect(12, 27, 12, 32, Wood.L); p.Rect(22, 27, 22, 32, Wood.D);
+            p.Rect(2, 31, 32, 33, Wood.D); p.Rect(2, 31, 32, 31, Wood.M);
+            p.Rect(17, 2, 17, 12, Wood.D); p.Disc(17, 2, 2.6f, Bone.M); p.Rect(16, 3, 18, 4, Bone.D); p.Set(16, 1, Iron.D); p.Set(18, 1, Iron.D); p.Pennant(18, 6, 7, 4, t);
+            p.Rect(35, 12, 36, 34, Wood.M); p.Rect(42, 12, 43, 34, Wood.M); p.Rect(34, 12, 44, 13, Wood.D);
+            p.Shade(37, 14, 41, 26, Leather); p.Rect(37, 14, 41, 15, t.M); p.Rect(38, 27, 40, 28, Leather.D); p.Rect(36, 21, 36, 25, Bone.L); p.Rect(42, 21, 42, 25, Bone.L);
+            p.Rect(34, 33, 44, 34, Wood.D);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, 24f / 44f), "ai095b-hunting-orc");
+        }
+
+        // Boar Farm 44x40: a palisade pen with a boar inside, a hide hut with a team-colour roof, and a banner.
+        static Sprite BoarFarm(Ramp t)
+        {
+            var p = new Px(44, 40); Plinth(p, 44, 29, 39);
+            p.Rect(2, 18, 41, 36, Dirt.M); p.Rect(2, 18, 41, 18, Dirt.L); p.Rect(2, 35, 41, 36, Dirt.D);
+            for (var x = 2; x <= 41; x += 4) { p.Shade(x, 10, x + 1, 36, Wood); p.Rect(x, 8, x + 1, 9, Wood.L); }
+            p.Rect(2, 22, 41, 23, Wood.D); p.Rect(2, 22, 41, 22, Wood.M);
+            p.Shade(8, 24, 25, 33, Leather); p.Rect(8, 24, 25, 25, Leather.D); p.Rect(24, 26, 28, 31, Leather.M); p.Rect(27, 27, 27, 27, Iron.D);
+            p.Rect(27, 30, 29, 30, Bone.L); p.Rect(10, 33, 11, 35, Wood.D); p.Rect(22, 33, 23, 35, Wood.D); p.Rect(7, 26, 8, 27, Leather.D);
+            for (var r = 0; r < 9; r++) { var hw = 1 + Mathf.RoundToInt(1.1f * r); var y = 1 + r; for (var x = 34 - hw; x <= 34 + hw; x++) p.Set(x, y, x == 34 - hw ? t.L : x == 34 + hw ? t.D : (r & 1) == 1 ? t.D : t.M); }
+            p.Rect(26, 9, 42, 10, t.D); p.Rect(26, 9, 42, 9, t.M); p.Pennant(35, 0, 6, 3, t);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai095b-boarfarm-orc");
+        }
+
+        // Blacksmith (Human) 44x40: a timber and stone forge with a team gable roof, a chimney glow and an anvil by the door.
+        // War Forge (Orc): a low black-iron furnace with a hide roof in the team colour, a spiked rim and a skull over the mouth.
+        static Sprite Forge(Ramp t, int race)
+        {
+            var p = new Px(44, 40); Plinth(p, 44, 30, 39); var glow = new Color32(255, 150, 54, 255); var ember = new Color32(255, 214, 120, 255);
+            if (race == Human)
+            {
+                p.Shade(5, 18, 33, 36, Stone); for (var y = 22; y < 36; y += 4) p.Rect(5, y, 33, y, Stone.D);
+                p.Rect(12, 24, 22, 36, new Color32(40, 28, 32, 255)); p.Rect(13, 30, 21, 36, glow); p.Rect(15, 32, 19, 36, ember); p.Rect(11, 23, 23, 23, Wood.D);
+                p.Shade(28, 2, 33, 16, Stone); p.Rect(27, 1, 34, 2, Iron.M); p.Rect(30, 0, 31, 0, glow);
+                for (var r = 0; r < 10; r++) { var hw = 2 + Mathf.RoundToInt(1.4f * r); var y = 8 + r; for (var x = 17 - hw; x <= 17 + hw; x++) if (x < 27 || y > 12) p.Set(x, y, x == 17 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
+                p.Rect(2, 17, 32, 18, t.D); p.Rect(2, 17, 32, 17, t.M);
+                p.Shade(36, 31, 42, 33, Iron); p.Rect(38, 34, 40, 36, Iron.D); p.Rect(35, 30, 36, 31, Iron.L);
+            }
+            else
+            {
+                p.Shade(4, 20, 34, 36, Iron); for (var x = 8; x < 34; x += 5) p.Rect(x, 20, x, 36, Iron.D);
+                p.Rect(11, 25, 23, 36, new Color32(30, 18, 22, 255)); p.Rect(12, 30, 22, 36, glow); p.Rect(14, 32, 20, 36, ember); p.Rect(10, 24, 24, 24, Iron.L);
+                for (var x = 5; x <= 33; x += 4) p.Rect(x, 15, x + 1, 19, Iron.L);
+                for (var r = 0; r < 9; r++) { var hw = 3 + Mathf.RoundToInt(1.6f * r); var y = 9 + r; for (var x = 19 - hw; x <= 19 + hw; x++) p.Set(x, y, x == 19 - hw ? t.L : x == 19 + hw ? t.D : (r & 1) == 1 ? t.D : t.M); }
+                p.Disc(17.5f, 22, 2.6f, Bone.M); p.Rect(16, 22, 19, 23, Bone.D); p.Set(16, 21, Iron.D); p.Set(19, 21, Iron.D);
+                p.Rect(19, 0, 19, 9, Wood.D); p.Pennant(20, 0, 7, 4, t); p.Shade(36, 31, 42, 34, Iron); p.Rect(38, 35, 40, 36, Iron.D); p.Rect(41, 30, 43, 31, Iron.L);
+            }
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai095b-forge-" + RaceName(race));
+        }
+
+        // Guard Tower (Human) 30x48: a round stone tower with battlements, an arrow slit and a team banner.
+        // Watch Tower (Orc): a lashed-timber stilt tower with a spiked hide platform, a skull and a team hide banner.
+        static Sprite Tower(Ramp t, int race)
+        {
+            var p = new Px(30, 48); Plinth(p, 30, 41, 47); var dark = new Color32(36, 26, 32, 255);
+            if (race == Human)
+            {
+                p.Shade(6, 14, 23, 44, Stone); for (var y = 18; y < 44; y += 4) p.Rect(6, y, 23, y, Stone.D);
+                p.Shade(4, 8, 25, 14, Stone); for (var x = 4; x <= 24; x += 5) p.Rect(x, 4, x + 2, 8, Stone.M);
+                p.Rect(5, 11, 24, 12, t.M); p.Rect(5, 11, 24, 11, t.L); p.Rect(5, 13, 24, 13, t.D);
+                p.Rect(13, 20, 16, 26, dark); p.Rect(13, 30, 16, 33, dark); p.Rect(12, 38, 17, 44, Wood.D); p.Rect(12, 38, 12, 44, Wood.M);
+                p.Rect(14, 0, 14, 4, Wood.D); p.Pennant(15, 0, 7, 4, t);
+            }
+            else
+            {
+                p.Shade(6, 20, 8, 44, Wood); p.Shade(21, 20, 23, 44, Wood); p.Rect(9, 28, 20, 29, Wood.D); p.Line(9, 44, 21, 30, Wood.D); p.Line(21, 44, 9, 30, Wood.D);
+                p.Shade(3, 14, 26, 19, Wood); p.Rect(3, 14, 26, 14, Wood.L);
+                p.Rect(4, 8, 25, 13, Leather.M); p.Rect(4, 8, 25, 8, Leather.L); p.Rect(4, 13, 25, 13, Leather.D); p.Rect(5, 9, 24, 10, t.M); p.Rect(5, 9, 24, 9, t.L);
+                for (var x = 4; x <= 24; x += 4) p.Rect(x, 3, x + 1, 8, Bone.M);
+                p.Disc(15, 5, 2.4f, Bone.M); p.Rect(14, 4, 15, 5, Iron.D); p.Rect(14, 0, 14, 3, Wood.D); p.Pennant(15, 0, 6, 3, t);
+            }
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai095b-tower-" + RaceName(race));
         }
 
         // ---- tiny pixel painter (y measured from the top) ----

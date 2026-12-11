@@ -29,7 +29,8 @@ namespace AshAndIron.Game
 
         public FirstMatchCombatFx CombatFx => fx;
         // AI-089: called once per sim tick; reads the state only.
-        public void ObserveCombat(MatchState state) => fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime));
+        public void ObserveCombat(MatchState state) { seats = state; fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); }
+        MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
 
         // Destroy outside play mode is an error; the fixtures build the world in the editor.
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
@@ -157,8 +158,8 @@ namespace AshAndIron.Game
             art.transform.rotation = camera.transform.rotation;
             var renderer = art.AddComponent<SpriteRenderer>();
             renderer.sprite = SpriteFor(entity);
-            renderer.sortingOrder = entity.kind.Contains("Hall") ? 5 : entity.kind.Contains("Barracks") || entity.kind == "Farm" || entity.kind == FirstMatchTroops.Range ? 6 : 10;
-            var scale = IsStructure(entity) ? (entity.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
+            renderer.sortingOrder = SortOrder(entity);
+            var scale = IsStructure(entity) ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
             art.transform.localScale = Vector3.one * scale;
             art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
 
@@ -192,7 +193,7 @@ namespace AshAndIron.Game
                 var next = SpriteFor(entity);
                 if (next != null) renderer.sprite = next;
                 var structure = IsStructure(entity);
-                var scale = structure ? (entity.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
+                var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
                 renderer.color = FirstMatchCombatFx.Tint(entity.order == "Building" ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f))) : Color.white, pose);
@@ -215,7 +216,7 @@ namespace AshAndIron.Game
         {
             var bar = view.transform.Find("hp bar");
             if (bar == null) return;
-            var max = FirstMatchCombatFx.MaxHp(entity);
+            var max = seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity); // AI-130: Vitality raises the unit maximum
             var show = entity.hp > 0 && entity.hp < max && entity.order != "Building";
             bar.gameObject.SetActive(show);
             if (!show) return;
@@ -433,7 +434,7 @@ namespace AshAndIron.Game
 
         public Sprite SpriteFor(MatchUnit entity)
         {
-            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity), FirstMatchKindArt.Frame(entity));
+            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity, seats), FirstMatchKindArt.Frame(entity));
             if (!kindSprites.TryGetValue(key, out var sprite) || sprite == null) kindSprites[key] = sprite = FirstMatchKindArt.Build(key.Item1, key.Item2, key.Item3);
             return sprite;
         }
@@ -484,8 +485,11 @@ namespace AshAndIron.Game
         // AI-095: the Archery Range is a structure (HP bar width, ring, scale, sorting); same set as the HUD and minimap.
         public static bool IsStructure(MatchUnit entity)
         {
-            return entity.kind.Contains("Hall") || entity.kind.Contains("Barracks") || entity.kind == "Farm" || entity.kind == FirstMatchTroops.Range;
+            return FirstMatchRaces.Of(entity.kind).IsStructure; // AI-095b: every race's Hall, Barracks, Range, Farm, Smithy and Tower
         }
+
+        // Headquarters 5, other buildings 6, units 10.
+        static int SortOrder(MatchUnit e) { var r = FirstMatchRaces.Of(e.kind); return r.Role == Role.Headquarters ? 5 : r.IsBuilding ? 6 : 10; }
 
     }
 }

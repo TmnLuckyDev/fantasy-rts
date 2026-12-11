@@ -294,7 +294,7 @@ namespace AshAndIron.Game
             }
         }
 
-        static bool IsStructure(string kind) => kind.Contains("Hall") || kind.Contains("Barracks") || kind.Contains("Farm") || kind.Contains("Range");
+        static bool IsStructure(string kind) => FirstMatchRaces.Of(kind).IsStructure; // AI-095b: Hunting Grounds, Smithy and Tower included
 
         static void Damage(Track t, MatchUnit e)
         {
