@@ -429,7 +429,7 @@ namespace AshAndIron.Game
         {
             Disarm();
             if(o.Kind==PointerOrderKind.Resume){ResumeSite(state.buildings.Find(b=>b.id==o.Target));return;}
-            if(Order(o.Order,o.Ids,o.X,o.Y,o.Target)&&o.Kind==PointerOrderKind.Gather){var at=FirstMatchPointer.OwnDeposit(o.X);if(FirstMatchTerrain.Of(state)==null)presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);if(FirstMatchTerrain.Of(state)==null&&FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Show(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}
+            if(Order(o.Order,o.Ids,o.X,o.Y,o.Target)&&o.Kind==PointerOrderKind.Gather){var at=FirstMatchPointer.GatherCell(state,o);presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);if(FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Show(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}
         }
 
         void Reject(string message,int x,int y,bool world)

@@ -45,6 +45,13 @@ namespace AshAndIron.Game
 
         // 0 gold, 1 wood, 2 stone for a tap on a deposit: First Land uses the fixed own deposits; a loaded map reads the tile under
         // the tap (or up to two cells south, because the painted props stand tall). The Simulation picks the seat's own deposit.
+        // The cell a resolved Gather order works: the tapped deposit cell on a loaded map, the fixed own deposit on First Land.
+        public static Vector2Int GatherCell(MatchState s, PointerOrder o)
+        {
+            if (FirstMatchTerrain.Of(s) != null && FirstMatchDeposits.Valid(s, o.X, o.Target)) { FirstMatchDeposits.Decode(o.Target, out int x, out int y); return new Vector2Int(x, y); }
+            return OwnDeposit(o.X);
+        }
+
         public static int DepositAt(MatchState s, int x, int y) => DepositCellAt(s, x, y, out _);
 
         // The tapped deposit cell on a loaded map: the nearest Mine, Forest or Quarry cell in the same window.
