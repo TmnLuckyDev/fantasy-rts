@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: small coordinator fixes at the end of the weekly limit
+
+- **523d039:** the Runtime repair checks use the level-aware `RepairMaxHp(s, unit)`.
+- **79c8e8d:** the unknown-map refusal text now reads "Choose one of the listed maps."
+- **4ced76a (AI-113, minimal):** a gather order on a finite, visible First Land deposit toasts the stock left.
+- Each fix had one `RunOpeningEconomy` run: 415 keys, pins unchanged.
+- **Found, top priority for the next session:** the pointer gather path (`FirstMatchPointer.OwnDepositAt` / `OwnDeposit`) uses the fixed First Land deposit cells. On map skirmishes, a tap on a mine, forest or quarry probably does not issue Gather. This needs a playtest check, then a Runtime fix that resolves the tapped map deposit (`FirstMatchTerrain.DepositCells`). Extend the AI-113 toast to maps at the same time.
+
 ### 2026-12-11: AI-130j landed; milestone 3 on port 4220; weekly limit nearly spent
 
 - **Landed:**
