@@ -163,3 +163,25 @@ The default path is byte-identical: `settings_runtime_sites_wired` checks that a
   2. Rebase onto the newest HEAD, re-run the fixtures, and cherry-pick the staging commits onto `ai-004-first-unity-match` without pushing.
   3. A touch replay at 412x915.
 - **Exact next action:** in `.tmp/ai106-unity-20261207/unity`, check `Logs/ai106-web4.log` for `AI018_WEBGL_BUILD_SUCCEEDED` and record the hash of `Builds/Web/Build/Web.wasm.gz`. Then run the browser checks listed in Open item 1 against `http://127.0.0.1:4202/`, rebase `ai106-staging` onto HEAD, re-run `RunOpeningEconomy` (expect 373 + 12 keys, or the newer parent count + 12) and cherry-pick.
+
+### Checkpoint 2026-12-11 (landing) / Game Coder
+
+- **Status:** Done, landed on `ai-004-first-unity-match` and not pushed. The Runtime writer lock goes back to the coordinator.
+- **Rebase:** onto `5269c88`. Between `beb89bc` and `5269c88` only ScaleLab changed, and `unity/Assets` is identical, so the `beb89bc` parent (`ai106-parent5.log`, 373 keys) is still the parent.
+- **Fixtures** (`unity/Logs/ai106-run7.log`):
+  - Exit 0, **385 keys (373 + 12), all `=1`**.
+  - The pinned lines are byte-identical to the parent, apart from 9 new `AI092_SETUP` play lines and the `AI137_NAV_BUDGET` ms values.
+- **Candidate (frozen):**
+  - Build: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=6611905`, exit 0 (`ai106-web5.log`).
+  - `Web.wasm.gz`: `2a98d9d56b45ecbad586b2063aca9bc2fed4e3934b2975fa2653449715a9970f`. The served file matches.
+  - `Web.data.gz`: `4b060291819d07c47e403779009a4fe63b9cb68f387993d79cd25193e83f5a00`.
+  - Served at `http://127.0.0.1:4202/`.
+- **Browser checks on that candidate:**
+  - `check-web`: Pixel 7 PASS (16.4 s) and desktop 1440x900 PASS (10.7 s).
+  - `ai106-settings-playtest.mjs 4202 1440 900` (GPU, mouse): PASS 14/14.
+  - `--quick` at 412x915: PASS 6/6.
+  - `ai092-menu-playtest.mjs 4202 420 740`: PASS 7/7.
+- **Open:**
+  - A touch replay at 412x915 is still to be done.
+  - The map selector is handed to AI-144 (see the 2026-12-10 checkpoint).
+- **Exact next action:** game-playtester replays the settings screen at `http://127.0.0.1:4202/`, at 412x915 by touch and at 1440x900 by mouse. The replay sets cap 50 and gold 200 and checks the HUD, then saves, changes the settings, resumes and checks the old settings are kept, then enters an invalid value and uses RESET.
