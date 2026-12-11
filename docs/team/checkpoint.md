@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: autorun agents (80c7140..15fa8dc)
+- Merged from `.tmp/autorun-unity-20261211` (branch `autorun-20261211`); 419 keys, pins unchanged vs c12b215 baseline; pushed to branch and main.
+- 80c7140 AI-144b tap gathers the tapped map deposit cell; 21ced80 AI-113b stock toast/marker on maps; 93b32d2 AI-123 Wall build entry, two-tap line, Upgrade/Upgrade All (no wall art, single end ghost); 18ccd67 AI-151 analyzer F1 ruling (a) + 3 node tests; 15fa8dc AI-049 producer hint names head recruit and progress.
+- Skipped: AI-129e (death ghost under fxhold not reproducible from code; needs a Web capture first); AI-162 random starts (needs architect decision D-133-02 and an Opus card).
+- Not done: `ScaleLabExport.cs:125` still uses the old density rule. No Web build since milestone 4 (4220 is at 3ab9b9d).
+- Next action: next small Ready card via another autorun agent; milestone 5 Web build when usage allows.
+
 ### 2026-12-11: map gather tap fixed (3ab9b9d); milestone 4 on port 4220
 
 - **3ab9b9d:** `FirstMatchPointer.DepositAt` reads the map tile under a worker tap (mine, forest or quarry, with the 2-cell art offset), so Gather works on all six maps. The Simulation still sends the worker to its seat's own deposit list, not to the exact tapped cell (follow-up). 415 keys, pins unchanged.
