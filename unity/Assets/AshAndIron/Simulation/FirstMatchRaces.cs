@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm }
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower } // AI-130: Smithy, Tower appended
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -32,9 +32,9 @@ namespace AshAndIron.Game.Rules
         public const int SeatsVersion = 1;
 
         public const string Peasant = "Peasant", Footman = "Footman", Pikeman = "Pikeman", Archer = "Archer", Scout = "Scout",
-            TownHall = "Town Hall", Barracks = "Barracks", ArcheryRange = "Archery Range", Farm = "Farm";
+            TownHall = "Town Hall", Barracks = "Barracks", ArcheryRange = "Archery Range", Farm = "Farm", Blacksmith = "Blacksmith", GuardTower = "Guard Tower";
         public const string Peon = "Peon", Grunt = "Grunt", Cleaver = "Cleaver", Spearman = "Spearman",
-            GreatHall = "Great Hall", WarBarracks = "War Barracks", HuntingGrounds = "Hunting Grounds", BoarFarm = "Boar Farm";
+            GreatHall = "Great Hall", WarBarracks = "War Barracks", HuntingGrounds = "Hunting Grounds", BoarFarm = "Boar Farm", WarForge = "War Forge", WatchTower = "Watch Tower";
 
         // AI-009 defaults for a field a row does not use, and for an unknown kind.
         const int DefaultUnitHp = 96, DefaultRadius = 8, DefaultSight = 5, DefaultBuildRadius = 16;
@@ -57,7 +57,7 @@ namespace AshAndIron.Game.Rules
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
             public bool IsUnit => Role != null && Role <= Rules.Role.Scout;
-            public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm;
+            public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
 
@@ -113,7 +113,9 @@ namespace AshAndIron.Game.Rules
                 (TownHall, HallRow()),
                 (Barracks, BarracksRow()),
                 (ArcheryRange, RangeRow()),
-                (Farm, FarmRow()));
+                (Farm, FarmRow()),
+                (Blacksmith, SmithyRow()),
+                (GuardTower, TowerRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -125,7 +127,9 @@ namespace AshAndIron.Game.Rules
                 (GreatHall, HallRow()),
                 (WarBarracks, BarracksRow()),
                 (HuntingGrounds, RangeRow()),
-                (BoarFarm, FarmRow()));
+                (BoarFarm, FarmRow()),
+                (WarForge, SmithyRow()),
+                (WatchTower, TowerRow()));
         }
 
         static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
@@ -136,6 +140,13 @@ namespace AshAndIron.Game.Rules
             FirstMatchTroops.RangeStone, FirstMatchTroops.RangeBuildTicks, FirstMatchTroops.RangeFoundationHp, 19);
         static Stats FarmRow() => Structure(Role.Farm, 310, 1, 21, FirstMatchTroops.RangeSight, FirstMatchEconomy.FarmWoodCost,
             FirstMatchEconomy.FarmStoneCost, FirstMatchEconomy.FarmBuildTicks, FirstMatchEconomy.BarracksInitialHitPoints, 16);
+
+        // AI-130 (Phaser units.ts:31-32, 44, 54; economy.ts:26-27; visibility.ts:10): Blacksmith / War Forge 620 HP, armor 4, radius 24,
+        // 105 wood 65 stone, 150 ticks; Guard / Watch Tower 460 HP, 20 damage, armor 3, range 205, cooldown 20, radius 17, 55 wood 85 stone,
+        // 145 ticks. Foundations at ceil(20% HP) (124 / 92), placement round(radius * 0.78) (19 / 13). Sight scaled as the other
+        // structures (Phaser smithy 5 -> 4 cells; tower 9 -> 7 cells so its 205 reach is usable).
+        static Stats SmithyRow() => Structure(Role.Smithy, 620, 4, 24, 4, 105, 65, 150, 124, 19);
+        static Stats TowerRow() => new Stats(Role.Tower, null, 460, 20, 3, 205, 17, 20, 7, 0, 55, 85, 145, 92, 13);
 
         // The registered race ids, in Define order, and every kind id in the table (a shared id once).
         public static IReadOnlyList<string> Races => RaceIds;

@@ -102,6 +102,10 @@ namespace AshAndIron.Game.Rules
             return r; // mode classic, map first-land unless a known map, fixed starts, no time limit, fixed sites, unlimited stock and workers, tiers off
         }
 
+        // AI-130 (D-130-10): what NewMatch starts. Resolve, plus the tiers flag as given: the Simulation honours progression now, while
+        // Validate, Supported and Resolve keep the menu row LATER until AI-130j turns it into a toggle.
+        public static MatchSettings ResolveForStart(MatchSettings m) { var r = Resolve(m); r.progression = m != null && m.progression; return r; }
+
         // The match's settings as Ensure would make them, as a deep copy; never writes the state (F-093-06 read rule).
         // For PLAY AGAIN and the Resume card.
         public static MatchSettings SettingsOf(MatchState s)

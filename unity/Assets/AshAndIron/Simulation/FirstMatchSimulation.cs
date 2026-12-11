@@ -23,7 +23,7 @@ namespace AshAndIron.Game.Rules
         {
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
             s.seats = FirstMatchRaces.SeatsFor(setup); // before Spawn: names and HP come from the seat races
-            s.settings = FirstMatchSettings.Resolve(settings);
+            s.settings = FirstMatchSettings.ResolveForStart(settings);
             if (s.settings.map != FirstMatchSettings.FirstLand) // AI-143: a map the data can load starts the skirmish; else first-land as before
             {
                 var terrain = FirstMatchMaps.Get(s.settings.map);
@@ -39,6 +39,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchTerrain.RecomputeFog(s);
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s); // AI-091
+            FirstMatchProgression.Start(s); // AI-130: halls 1, no research; the flag comes from settings
             return s;
         }
 
@@ -53,7 +54,7 @@ namespace AshAndIron.Game.Rules
             if (terrain == null || settings.map == FirstMatchSettings.FirstLand) return NewMatch(setup, settings);
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
             s.seats = FirstMatchRaces.SeatsFor(setup);
-            s.settings = FirstMatchSettings.Resolve(settings); s.settings.map = terrain.Map.Id; s.bank = FirstMatchSettings.StartBank(s.settings);
+            s.settings = FirstMatchSettings.ResolveForStart(settings); s.settings.map = terrain.Map.Id; s.bank = FirstMatchSettings.StartBank(s.settings);
             const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
             terrain.Base(p, out int px, out int py); terrain.Base(c, out int cx, out int cy);
             var o = RosterOffsets;
@@ -63,6 +64,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchTerrain.RecomputeFog(s);
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s);
+            FirstMatchProgression.Start(s);
             return s;
         }
 
@@ -103,6 +105,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchTerrain.RecomputeFog(s);
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s);
+            FirstMatchProgression.Start(s);
             return s;
         }
 
@@ -170,7 +173,7 @@ namespace AshAndIron.Game.Rules
         // state unchanged and sets a stable `reason` code. The computer keeps its own fixed site (ThinkOrcs) and does not use this path.
         public const string BuildEnded = "match_ended", BuildTeam = "team", BuildKind = "unknown_kind", BuildWorker = "worker",
             BuildOutside = "outside_map", BuildUnexplored = "unexplored", BuildTerrain = "terrain", BuildBlocked = "blocked_site",
-            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable";
+            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable", BuildTier = "tier";
         public const int CheckpointBarracksX = 9, CheckpointBarracksY = 9, CheckpointFarmX = 9, CheckpointFarmY = 16;
 
         public static string TryBuild(MatchState s, int team, int workerId, string kind, int x, int y, out string reason)
@@ -180,6 +183,7 @@ namespace AshAndIron.Game.Rules
             string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam); // F-093-07: the player's race names the notices
             if (team != FirstMatchRaces.PlayerTeam) { reason = BuildTeam; return PlacementNotice(reason, race); }
             if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason, race); } // AI-081: Archery Range; AI-093: by role
+            if (FirstMatchProgression.BuildError(s, team, kind) != "") { reason = BuildTier; return FirstMatchProgression.TierNotice(kind); } // AI-130 (match.ts:758-759)
             var w = Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason, race); }
             reason = PlacementError(s, kind, x, y);
@@ -199,11 +203,11 @@ namespace AshAndIron.Game.Rules
             return PlacementNotice(reason, race);
         }
 
-        // AI-093: a team builds its own race's Barracks, Range and Farm kinds only (Kind(RaceOf(s, team), role); F-093-01 fixtures).
+        // AI-093 / AI-130: a team builds its own race's Barracks, Range, Farm, Blacksmith and Tower kinds only (Kind(RaceOf(s, team), role); F-093-01 fixtures).
         static bool Buildable(MatchState s, int team, string kind)
         {
             var role = FirstMatchRaces.RoleOf(kind);
-            return (role == Role.Barracks || role == Role.Range || role == Role.Farm) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
+            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
         }
 
         // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
@@ -442,8 +446,10 @@ namespace AshAndIron.Game.Rules
             FirstMatchRaces.Ensure(s); // AI-093: normalises an old or damaged seats block (infers the races); no gameplay effect on a well-formed save
             FirstMatchSettings.Ensure(s); // AI-105: a missing block becomes Defaults(), the rules every older save played under
             FirstMatchMissiles.Ensure(s); // AI-091: a missing block means nothing in flight
+            FirstMatchProgression.Ensure(s); // AI-130: a missing block means halls 1, no research, tiers off
             if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
+            FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
             FirstMatchMissiles.Land(s, Hit); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
             foreach (var u in s.units) u.walking = false;
             foreach (var u in s.units.ToArray())
@@ -461,6 +467,7 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Raid") RaidTick(s, u, strike);
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
             }
+            for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
             s.units.RemoveAll(u => u.hp <= 0);
             foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - b.queued);
             s.buildings.RemoveAll(b => b.hp <= 0);
@@ -609,7 +616,7 @@ namespace AshAndIron.Game.Rules
             // R17-A36-06 (AI-009): the head waits at full work until live capacity exists, so a lost Farm blocks spawning.
             if (s.used[team] + 1 > PopulationLimit(s, team)) return;
             if (!TrySpawnCell(s, building, out var cell)) return;
-            var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind));
+            var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchProgression.VitalityBonus(s, team, kind)); // AI-130: Vitality (match.ts:284)
             FirstMatchStats.Trained(s, team, trained.kind);
             building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
         }
@@ -644,7 +651,7 @@ namespace AshAndIron.Game.Rules
         internal static void Walk(MatchState s, MatchUnit u)
         {
             u.walking = true;
-            u.movement++; if (u.movement < Pace(u)) return;
+            u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team); if (u.movement < Pace(u)) return; // AI-130: Troop Speed
             if (u.x == u.targetX && u.y == u.targetY && !(u.order == "Advance" && AdvanceTarget(s, u) != null)) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
             var next = Next(s, u, out bool pursuing);
             if (next.x == u.x && next.y == u.y)
@@ -700,12 +707,12 @@ namespace AshAndIron.Game.Rules
         // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
-            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind); // AI-081: 4 for an Archer, 2 for melee
+            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind)); // AI-081: 4 for an Archer, 2 for melee
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
                 if ((x == target.x && y == target.y) || !FirstMatchTerrain.IsPassable(s, x, y)) continue;
-                if (!FirstMatchCombat.InReach(u.kind, x, y, target.kind, target.x, target.y) || Taken(s, u, x, y)) continue;
+                if (!Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
                 int d = FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
                 if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
             }
@@ -744,7 +751,7 @@ namespace AshAndIron.Game.Rules
             if (CanSee(s, u, target))
             {
                 u.targetX = target.x; u.targetY = target.y;
-                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y))
+                if (Reaches(s, u, u.x, u.y, target))
                 { if (u.cooldown == 0) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
             }
             else if (target != null && target.hp <= 0 && TeamSeesCell(s, u.team, target.x, target.y)) { u.order = "Idle"; return; } // AI-093 (D4)
@@ -772,7 +779,7 @@ namespace AshAndIron.Game.Rules
         {
             var target = AdvanceTarget(s, u);
             if (target == null) { StrikeInReach(s, u, strike); Walk(s, u); return; }
-            if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+            if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
             Walk(s, u);
         }
 
@@ -805,10 +812,10 @@ namespace AshAndIron.Game.Rules
         // general guard (a worker walled in by terrain). Static geometry, no occupancy.
         static bool CanEverStrike(MatchState s, MatchUnit u, MatchUnit e)
         {
-            int w = FirstMatchCombat.ReachCells(u.kind);
+            int w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind));
             for (int y = e.y - w; y <= e.y + w; y++)
             for (int x = e.x - w; x <= e.x + w; x++)
-                if ((x != e.x || y != e.y) && FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchCombat.InReach(u.kind, x, y, e.kind, e.x, e.y)) return true;
+                if ((x != e.x || y != e.y) && FirstMatchTerrain.IsPassable(s, x, y) && Reaches(s, u, x, y, e)) return true;
             return false;
         }
 
@@ -817,7 +824,7 @@ namespace AshAndIron.Game.Rules
             var target = RaidTarget(s, u);
             if (target != null)
             {
-                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+                if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
                 u.targetX = target.x; u.targetY = target.y; Walk(s, u); return;
             }
             if (u.work >= 4) return;
@@ -846,12 +853,35 @@ namespace AshAndIron.Game.Rules
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
             {
-                if (e.team == u.team || e.hp <= 0 || !FirstMatchCombat.InReach(u.kind, u.x, u.y, e.kind, e.x, e.y)) continue;
+                if (e.team == u.team || e.hp <= 0 || !Reaches(s, u, u.x, u.y, e)) continue;
                 if (!CanSee(s, u, e)) continue;
                 double d = FirstMatchCombat.Separation(u.x, u.y, e.kind, e.x, e.y);
                 if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
             }
             return target;
+        }
+
+        // AI-130: the reach test of a unit's own strikes, with its team's Ranged Reach research (Ranged units only).
+        static bool Reaches(MatchState s, MatchUnit u, int x, int y, MatchUnit t) =>
+            FirstMatchCombat.InReach(u.kind, x, y, t.kind, t.x, t.y, FirstMatchProgression.RangeBonus(s, u.team, u.kind));
+
+        // AI-130 (AI-130d; Phaser match.ts:1531-1568, 1911): a completed tower is a static attacker. Its cooldown (the building's
+        // `cooldown`, unused by a non-producer) elapses every step; when ready it fires an arrow at the enemy unit it can see in reach
+        // with the smallest edge separation, ties by lower id. Units only, never structures; it never moves.
+        static void TowerTick(MatchState s, MatchUnit tower)
+        {
+            FirstMatchCombat.ElapseCooldown(ref tower.cooldown);
+            if (tower.cooldown != 0) return;
+            int bonus = FirstMatchProgression.RangeBonus(s, tower.team, tower.kind); MatchUnit target = null; double best = double.MaxValue;
+            foreach (var e in s.units)
+            {
+                if (e.team == tower.team || e.hp <= 0 || !FirstMatchCombat.InReach(tower.kind, tower.x, tower.y, e.kind, e.x, e.y, bonus) || !CanSee(s, tower, e)) continue;
+                double d = FirstMatchCombat.Separation(tower.x, tower.y, e.kind, e.x, e.y);
+                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+            }
+            if (target == null) return;
+            tower.cooldown = FirstMatchCombat.CooldownTicks(tower.kind);
+            FirstMatchMissiles.Launch(s, tower, target);
         }
 
         static void Strike(MatchState s, MatchUnit a, MatchUnit b, Action<int, int> strike)
@@ -867,7 +897,8 @@ namespace AshAndIron.Game.Rules
         static void Damage(MatchState s, int team, string kind, MatchUnit b)
         {
             bool alive = b.hp > 0;
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp);
+            // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind));
             if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
         }
@@ -937,7 +968,7 @@ namespace AshAndIron.Game.Rules
             if (target == null)
             { u.order = "Idle"; u.work = 0; u.cargo = 0; u.queued = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; StrikeInReach(s, u, strike); return; }
             u.targetX = target.x; u.targetY = target.y;
-            if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+            if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
             Walk(s, u);
         }
 
@@ -1055,20 +1086,20 @@ namespace AshAndIron.Game.Rules
             {
                 var foe = AdvanceTarget(s, u);
                 if (foe == null) return u.x != u.targetX || u.y != u.targetY;
-                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, foe.kind, foe.x, foe.y)) return false;
+                if (Reaches(s, u, u.x, u.y, foe)) return false;
                 var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
             }
             if (u.order == "Defend")
             {
                 var foe = DefenseTarget(s, u);
-                if (foe == null || FirstMatchCombat.InReach(u.kind, u.x, u.y, foe.kind, foe.x, foe.y)) return false;
+                if (foe == null || Reaches(s, u, u.x, u.y, foe)) return false;
                 var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
             }
             if (u.order == "Attack")
             {
                 var target = AttackTarget(s, u.work);
                 if (!CanSee(s, u, target)) return u.x != u.targetX || u.y != u.targetY;
-                if (FirstMatchCombat.InReach(u.kind, u.x, u.y, target.kind, target.x, target.y)) return false;
+                if (Reaches(s, u, u.x, u.y, target)) return false;
                 var next = NextCell(s, u); return next.x != u.x || next.y != u.y;
             }
             if (u.order == "Gather")

@@ -31,7 +31,7 @@ public static class FirstMatchBalanceGuard
 
     static readonly (Role role, string phaser)[] Map = {
         (Role.Worker, "worker"), (Role.Blade, "blade"), (Role.Polearm, "polearm"), (Role.Ranged, "ranged"), (Role.Scout, "scout"),
-        (Role.Headquarters, "headquarters"), (Role.Barracks, "barracks"), (Role.Range, "range"), (Role.Farm, "farm") };
+        (Role.Headquarters, "headquarters"), (Role.Barracks, "barracks"), (Role.Range, "range"), (Role.Farm, "farm"), (Role.Smithy, "smithy"), (Role.Tower, "tower") }; // AI-130: smithy, tower
 
     // Which Phaser races Unity ports, by Unity race id (the ids are equal strings).
     static readonly string[] Races = { FirstMatchRaces.Human, FirstMatchRaces.Orc };

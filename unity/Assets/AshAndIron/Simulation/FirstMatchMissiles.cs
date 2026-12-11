@@ -16,7 +16,7 @@ namespace AshAndIron.Game.Rules
 
     public static class FirstMatchMissiles
     {
-        public const int Version = 1, MaxFlightTicks = 7;
+        public const int Version = 1, MaxFlightTicks = 7, MaxResearchedFlightTicks = 12; // AI-130: a tower, or a team with Ranged Reach (tower at Reach 5: d2 <= 75), flies up to 12
 
         // Normalises s.missiles. Pure, never throws, touches only `s.missiles`. Missing or version 0 -> version 1, empty.
         // Damaged entries (null, unknown or non-ranged kind, team not 0/1, arrives <= 0 or > tick + 7, or a second arrow from
@@ -27,24 +27,28 @@ namespace AshAndIron.Game.Rules
             if (m == null || m.version < Version) return s.missiles = new MatchMissiles { version = Version };
             if (m.list == null) { m.list = new List<MatchMissile>(); return m; }
             for (int i = 0; i < m.list.Count; i++)
-                if (!Valid(m.list, i, s.tick)) { m.list = Clean(m.list, s.tick); break; }
+                if (!Valid(s, m.list, i, s.tick)) { m.list = Clean(s, m.list, s.tick); break; }
             return m;
         }
 
-        static List<MatchMissile> Clean(List<MatchMissile> list, int tick)
+        static List<MatchMissile> Clean(MatchState s, List<MatchMissile> list, int tick)
         {
             var kept = new List<MatchMissile>();
-            foreach (var e in list) { kept.Add(e); if (!Valid(kept, kept.Count - 1, tick)) kept.RemoveAt(kept.Count - 1); }
+            foreach (var e in list) { kept.Add(e); if (!Valid(s, kept, kept.Count - 1, tick)) kept.RemoveAt(kept.Count - 1); }
             return kept;
         }
 
-        static bool Valid(List<MatchMissile> list, int i, int tick)
+        static bool Valid(MatchState s, List<MatchMissile> list, int i, int tick)
         {
             var e = list[i];
-            if (e == null || !FirstMatchTroops.IsRanged(e.kind) || (e.team != 0 && e.team != 1) || e.arrives <= 0 || e.arrives > tick + MaxFlightTicks) return false;
+            if (e == null || !(FirstMatchTroops.IsRanged(e.kind) || FirstMatchRaces.RoleOf(e.kind) == Role.Tower) || (e.team != 0 && e.team != 1) || e.arrives <= 0 || e.arrives > tick + MaxFlight(s, e)) return false;
             for (int j = 0; j < i; j++) if (list[j] != null && list[j].attacker == e.attacker) return false;
             return true;
         }
+
+        // AI-130: 7 for a Ranged unit of a team without Ranged Reach (unchanged); 12 for a tower or once the team has Reach.
+        static int MaxFlight(MatchState s, MatchMissile e) =>
+            FirstMatchRaces.RoleOf(e.kind) == Role.Tower || FirstMatchProgression.Level(s, e.team, FirstMatchProgression.Reach) > 0 ? MaxResearchedFlightTicks : MaxFlightTicks;
 
         // Launch (Phaser fight): the arrow is appended; no damage now.
         internal static void Launch(MatchState s, MatchUnit a, MatchUnit b) =>

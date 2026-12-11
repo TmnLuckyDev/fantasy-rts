@@ -12,9 +12,12 @@ namespace AshAndIron.Game.Rules
             return cooldown == 0;
         }
 
-        public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints)
+        public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints) => ApplyHit(attackerKind, targetKind, ref targetHitPoints, 0);
+
+        // AI-130: `bonus` is attack research minus armor research (FirstMatchProgression); the floor stays 1 (match.ts:1925).
+        public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints, int bonus)
         {
-            int damage = Math.Max(1, Damage(attackerKind) - Armor(targetKind));
+            int damage = Math.Max(1, Damage(attackerKind) - Armor(targetKind) + bonus);
             targetHitPoints -= damage;
             return damage;
         }
@@ -43,14 +46,19 @@ namespace AshAndIron.Game.Rules
         public static int CooldownTicks(string kind) => FirstMatchRaces.Of(kind).CooldownTicks;
 
         // AI-081: the square window, in cells, in which a pursuer looks for a free in-reach approach cell (2 for melee).
-        public static int ReachCells(string kind) => Math.Max(2, (BaseRange(kind) + 30) / UnitsPerCell);
+        public static int ReachCells(string kind) => ReachCells(kind, 0);
+        public static int ReachCells(string kind, int rangeBonus) => Math.Max(2, (BaseRange(kind) + rangeBonus + 30) / UnitsPerCell); // AI-130: + Ranged Reach
 
         // Halls 30, Barracks 25, Range 24 (F-081-01), Farm 21, Polearm 10, Blade and Ranged 9, others 8 (FirstMatchRaces).
         public static int Radius(string kind) => FirstMatchRaces.Of(kind).Radius;
 
-        public static bool InReach(string attackerKind, int ax, int ay, string targetKind, int tx, int ty)
+        public static bool InReach(string attackerKind, int ax, int ay, string targetKind, int tx, int ty) => InReach(attackerKind, ax, ay, targetKind, tx, ty, 0);
+
+        // AI-130: `rangeBonus` is the attacker team's Ranged Reach research in simulation units (FirstMatchProgression.RangeBonus).
+        public static bool InReach(string attackerKind, int ax, int ay, string targetKind, int tx, int ty, int rangeBonus)
         {
             int range = BaseRange(attackerKind);
+            if (range > 0) range += rangeBonus;
             if (range <= 0) return false;
             // D-094-01: an orthogonal neighbour is always in reach (cell quantization; Phaser closes to reach - 4 px). Diagonals (45.25) are not.
             long dx = tx - ax, dy = ty - ay, reach = Math.Max(range + Radius(targetKind), UnitsPerCell);
