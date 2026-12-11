@@ -304,7 +304,7 @@ namespace AshAndIron.Game
             {
                 GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
                 Frame(l.Values[i], Form.Row == i ? redTex : brassTex, insetFill);
-                GUI.Label(l.Values[i], Form.Value(i).ToString(), valueStyle);
+                GUI.Label(l.Values[i], MatchSettingsForm.ValueText(i, Form.Value(i)), valueStyle);
                 Stepper(l.Minus[i], "-", i, -1, now, e); Stepper(l.Plus[i], "+", i, 1, now, e);
             }
             if (e.type == EventType.MouseUp && Form.Pressing) { StepperUp(now); e.Use(); }

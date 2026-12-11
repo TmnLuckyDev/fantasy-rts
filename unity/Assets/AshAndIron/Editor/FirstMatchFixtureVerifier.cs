@@ -5110,8 +5110,8 @@ public static class FirstMatchFixtureVerifier
     private static void VerifyCardBuildSubcard()
     {
         var s = CardArena(); var c = new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true }; var k = CardOf(s, c);
-        Equal("build", k.State, "BUILD opens the sub-card"); Equal("-,-,GUARD_TOWER,BACK,BARRACKS,FARM,RANGE,BLACKSMITH", k.SlotList(), "BARRACKS, FARM, RANGE, BLACKSMITH, GUARD TOWER and BACK (AI-130j)");
-        True(k.LowerCols == 3 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.BuildHint, "three wide kinds and the hint");
+        Equal("build", k.State, "BUILD opens the sub-card"); Equal("BLACKSMITH,GUARD_TOWER,-,BACK,BARRACKS,FARM,RANGE,-", k.SlotList(), "BARRACKS, FARM, RANGE, BLACKSMITH, GUARD TOWER and BACK (AI-130j)");
+        True(k.LowerCols == 3 && k.HintSlots == 0 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.BuildHint, "three wide kinds; the hint is the BUILD notice, the upper slots hold the progression kinds (AI-130j)");
         c.BuildOpen = false; Equal("worker", CardOf(s, c).State, "BACK returns to the worker card");
         var src = RuntimeSource();
         True(src.Contains("case FirstMatchCommandCard.Back:buildOpen=false;break;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab=\"\";CloseSheet();}") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
@@ -7082,6 +7082,10 @@ public static class FirstMatchFixtureVerifier
         form.SetTiers(false); Equal("False|45,55,20", form.Draft.progression + "|" + string.Join(",", form.Draft.starting), "OFF restores 45/55/20");
         var custom = new AshAndIron.Game.MatchSettingsForm(); custom.Open(Custom(500, 100, 55, 20));
         custom.SetTiers(true); Equal("100,55,20", string.Join(",", custom.Draft.starting), "a custom bank is untouched by ON"); custom.SetTiers(false); Equal("100,55,20", string.Join(",", custom.Draft.starting), "and by OFF");
+        var lim = new AshAndIron.Game.MatchSettingsForm(); lim.Open(FirstMatchSettings.Defaults()); // stock and workers steppers (0 = unlimited)
+        lim.Tap(AshAndIron.Game.MatchSettingsForm.Stock, 1, 1f); lim.Tap(AshAndIron.Game.MatchSettingsForm.Workers, 1, 2f);
+        Equal("500,500,500|1,1,1", string.Join(",", lim.Draft.stock) + "|" + string.Join(",", lim.Draft.workers), "the steppers set all three resources"); Equal("", FirstMatchSettings.Validate(lim.Draft, out _), "and validate");
+        lim.Tap(AshAndIron.Game.MatchSettingsForm.Workers, -1, 3f); lim.Tap(AshAndIron.Game.MatchSettingsForm.Workers, -1, 4f); Equal("0|NONE", lim.Value(AshAndIron.Game.MatchSettingsForm.Workers) + "|" + AshAndIron.Game.MatchSettingsForm.ValueText(AshAndIron.Game.MatchSettingsForm.Workers, 0), "workers stop at 0 = unlimited");
         var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false);
         True(f.OpenSettings(1f) && f.ToggleTiers(2f), "the toggle works in the settings screen"); True(f.SaveSettings(3f), "SAVE");
         True(f.Settings.progression && f.SettingsCustom, "the preference keeps the flag and counts as custom");
@@ -7962,8 +7966,8 @@ public static class FirstMatchFixtureVerifier
     // settings_supported_and_names: Supported (D-105-05), MapName, and SettingsOf as a deep copy that never writes.
     private static void VerifySettingsSupportedAndNames()
     {
-        foreach (var f in new[] { "mode", "populationCap", "starting", "progression" }) True(FirstMatchSettings.Supported(f), f + " is supported");
-        foreach (var f in new[] { "control", "map", "randomStarts", "minutes", "sites", "stock", "workers", "unknown", null }) False(FirstMatchSettings.Supported(f), (f ?? "null") + " is LATER");
+        foreach (var f in new[] { "mode", "populationCap", "starting", "progression", "stock", "workers" }) True(FirstMatchSettings.Supported(f), f + " is supported");
+        foreach (var f in new[] { "control", "map", "randomStarts", "minutes", "sites", "unknown", null }) False(FirstMatchSettings.Supported(f), (f ?? "null") + " is LATER");
         Equal("First Land", FirstMatchSettings.MapName("first-land"), "first-land name"); Equal("First Land", FirstMatchSettings.MapName(null), "null name");
         var s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 0, 7)); string json = JsonUtility.ToJson(s);
         var c = FirstMatchSettings.SettingsOf(s); c.starting[0] = 1; c.populationCap = 99;
@@ -8060,11 +8064,11 @@ public static class FirstMatchFixtureVerifier
     {
         var s = FundedOpen(OrcPlayer()); int w = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsWorker(u)).id;
         var c = new AshAndIron.Game.CardContext { Selection = L(w), BuildOpen = true }; var k = CardOf(s, c);
-        Equal("build", k.State, "the BUILD sub-card"); Equal("-,-,WATCH_TOWER,BACK,WAR_BARRACKS,BOAR_FARM,HUNTING_GROUNDS,WAR_FORGE", k.SlotList(), "the Orc build menu");
+        Equal("build", k.State, "the BUILD sub-card"); Equal("WAR_FORGE,WATCH_TOWER,-,BACK,WAR_BARRACKS,BOAR_FARM,HUNTING_GROUNDS,-", k.SlotList(), "the Orc build menu");
         Equal("WAR\nBARRACKS|BOAR\nFARM|HUNTING\nGROUNDS", string.Join("|", Array.ConvertAll(new[] { 4, 5, 6 }, i => AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, k.Slots[i]))), "two-line build labels");
         Equal("War Barracks,Boar Farm,Hunting Grounds", string.Join(",", AshAndIron.Game.FirstMatchPlacement.BuildKindsOf(FirstMatchRaces.Orc)), "BuildKindsOf(orc)");
         Equal("Barracks,Farm,Archery Range", string.Join(",", AshAndIron.Game.FirstMatchPlacement.BuildKindsOf(FirstMatchRaces.Human)), "BuildKindsOf(human) equals BuildKinds");
-        Equal("-,-,GUARD_TOWER,BACK,BARRACKS,FARM,RANGE,BLACKSMITH", CardOf(CardArena(), new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true }).SlotList(), "the Human build menu is unchanged");
+        Equal("BLACKSMITH,GUARD_TOWER,-,BACK,BARRACKS,FARM,RANGE,-", CardOf(CardArena(), new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true }).SlotList(), "the Human build menu is unchanged");
         var kind = AshAndIron.Game.FirstMatchCommandCard.KindOf(k.Slots[4]); Equal(FirstMatchRaces.WarBarracks, kind, "WAR BARRACKS names the kind");
         True(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, kind), "affordable"); Equal("", AshAndIron.Game.FirstMatchPlacement.Check(s, kind, 9, 9), "the ghost is valid at (9,9)");
         // The Runtime ConfirmPlacement path: PickWorker over the selected workers, then TryBuild.
@@ -8171,7 +8175,7 @@ public static class FirstMatchFixtureVerifier
         var ctxs = new[] { Ctx(hall), Ctx(w), Ctx(g), Ctx(w, g), new AshAndIron.Game.CardContext { Selection = L(w), BuildOpen = true }, new AshAndIron.Game.CardContext { Site = 40 }, new AshAndIron.Game.CardContext { Site = 41 }, new AshAndIron.Game.CardContext { Site = 42 }, Ctx() };
         int created = 0;
         foreach (var c in ctxs) foreach (var kind in CardKinds(CardOf(orc, c))) { created++; True(FirstMatchRaces.OwnerRace(kind) != FirstMatchRaces.Human, "Orc card slot names " + kind); }
-        Equal(8, created, "the Orc cards offer Peon, Scout, the three buildings, Grunt, Cleaver and Spearman (8 slots)");
+        Equal(10, created, "the Orc cards offer Peon, Scout, the three buildings, War Forge, Watch Tower, Grunt, Cleaver and Spearman (10 slots, AI-130j)");
         foreach (var v in CardViews)
         {
             var h = ViewHud(v); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
@@ -8819,8 +8823,7 @@ public static class FirstMatchFixtureVerifier
     private const string SettingsPref = AshAndIron.Game.FirstMatchSetup.SettingsKey;
     private static readonly string[] Ai106LaterTexts =
     {
-        "Control Points arrives in a later update.", "More maps arrive in a later update.", "Random starts arrive with more maps.", "Time limit arrives in a later update.",
-        "Site count is fixed on First Land.", "Finite stock arrives in a later update.", "Worker limits arrive in a later update.",
+        "Control Points arrives in a later update.", "More maps arrive in a later update.", "Time limit arrives in a later update.",
     };
     private static readonly (float w, float h, float t, float b)[] Ai106Views =
         { (412f, 915f, 0f, 0f), (412f, 915f, 48f, 34f), (420f, 740f, 0f, 0f), (390f, 844f, 47f, 34f), (360f, 640f, 24f, 20f), (1440f, 900f, 0f, 0f), (1280f, 720f, 0f, 0f) };
@@ -8849,7 +8852,7 @@ public static class FirstMatchFixtureVerifier
             var h = AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)); var tag = v.w + "x" + v.h + "/" + v.t + "," + v.b + " ";
             int fu = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale); var l = AshAndIron.Game.FirstMatchSettingsScreen.Compute(h);
             var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.AddRange(l.Later); targets.Add(l.Tiers); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
-            Equal(4 + 4 + 7 + 1 + 3, targets.Count, tag + "19 targets");
+            Equal(6 + 6 + 3 + 1 + 3, targets.Count, tag + "19 targets");
             for (int i = 0; i < targets.Count; i++)
             {
                 var t = targets[i];
@@ -8865,7 +8868,7 @@ public static class FirstMatchFixtureVerifier
                 True(l.Labels[i].xMax <= l.Minus[i].x && l.Values[i].x >= l.Minus[i].xMax && l.Plus[i].x >= l.Values[i].xMax, tag + "label, -, value, + in order");
             }
             for (int i = 0; i < l.Later.Length; i++) True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTwoLines(i), l.Later[i], fu), tag + "greyed row " + i + " fits on two lines");
-            True(LabelFits("TOWN HALL TIERS  ·  OFF", l.Tiers, fu), tag + "the tiers toggle fits");
+            True(LabelFits("HALL TIERS\nOFF", l.Tiers, fu), tag + "the tiers toggle fits");
             foreach (var b in new[] { ("RESET", l.Reset), ("SAVE", l.Save), ("CLOSE", l.Close) }) True(LabelFits(b.Item1, b.Item2, fu), tag + b.Item1 + " fits");
             True(TextW("Population cap can be at most 2000.", fu) + 4 <= l.Message.width && l.Message.height >= fu * 1.15f * 2, tag + "the message line holds the longest message");
             True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTitle, l.LaterLabel, fu), tag + "the LATER heading fits");
@@ -8955,8 +8958,8 @@ public static class FirstMatchFixtureVerifier
     {
         var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false); True(f.OpenSettings(1f), "open");
         float t = Taps(f, 0, -1, 1, 2f); string draft = SettingsJson(f.Form.Draft), pref = SettingsJson(f.Settings);
-        Equal(7, AshAndIron.Game.MatchSettingsForm.Later.Length, "seven greyed rows (TOWN HALL TIERS is a toggle since AI-130j)");
-        for (int i = 0; i < 7; i++)
+        Equal(3, AshAndIron.Game.MatchSettingsForm.Later.Length, "three greyed rows (TOWN HALL TIERS is a toggle and stock and workers are steppers since AI-130j)");
+        for (int i = 0; i < 3; i++)
         {
             var row = AshAndIron.Game.MatchSettingsForm.Later[i];
             True(f.TapLater(i, t), row.Name + " tap"); t += 1f;
@@ -8967,7 +8970,7 @@ public static class FirstMatchFixtureVerifier
         }
         Equal("CONTROL POINTS  ·  LATER", AshAndIron.Game.MatchSettingsForm.LaterText(0), "the CONTROL POINTS row");
         Equal("", store.Get(SettingsPref, ""), "nothing stored");
-        foreach (var field in new[] { "populationCap", "starting" }) True(FirstMatchSettings.Supported(field), field + " is a live row");
+        foreach (var field in new[] { "populationCap", "starting", "stock", "workers", "progression" }) True(FirstMatchSettings.Supported(field), field + " is a live row");
         var src = FlowSource();
         True(src.Contains("if (GUI.Button(r, laterStyle.CalcSize(new GUIContent(one)).x <= r.width - 8 ? one : MatchSettingsForm.LaterTwoLines(i), laterStyle)) TapLater(i, now);"), "greyed rows are drawn in the greyed style and only toast");
     }
@@ -9217,7 +9220,7 @@ public static class FirstMatchFixtureVerifier
         var setup = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchSetup.cs").Replace("\r\n", "\n"); var rt = RuntimeSource(); var flow = FlowSource();
         True(setup.Contains("return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);") && !setup.Contains("FirstMatchSimulation.NewMatch(s);") && !setup.Contains("NewMatch()"), "site 1: Start calls NewMatch(setup, settings)");
         True(rt.Contains("state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);") && CountOf(rt, "FirstMatchSetup.Start(") == 1, "site 2: NewStateWithoutSaving passes the settings preference");
-        True(flow.Contains("Settings = FirstMatchSetup.LoadSettings(store, out var reset);") && flow.Contains("public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : FirstMatchSetup.SkirmishFor(MapId));"), "the flow loads the preference and starts with it");
+        True(flow.Contains("Settings = FirstMatchSetup.LoadSettings(store, out var reset);") && flow.Contains("public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : SkirmishWithTiers());"), "the flow loads the preference and starts with it");
         True(flow.Contains("againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null;"), "site 3: PLAY AGAIN uses SettingsOf(s)");
         True(setup.Contains("i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map);"), "site 4: the Resume card uses MapName(SettingsOf(s).map)");
         True(rt.Contains("int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);") && rt.Contains("int humanLimit=PopulationLimit(0);"), "site 5: the HUD POP limit is the Simulation's");

@@ -18,19 +18,17 @@ namespace AshAndIron.Game
     public sealed class MatchSettingsForm
     {
         public const float LongPress = .45f, Repeat = .25f, ReleaseGrace = .1f;
-        public const int Cap = 0, Gold = 1, Wood = 2, Stone = 3, Rows = 4, BigStep = 100;
+        public const int Cap = 0, Gold = 1, Wood = 2, Stone = 3, Stock = 4, Workers = 5, Rows = 6, BigStep = 100; // AI-130j: Stock and Workers apply to all three resources; 0 = unlimited
         public const string Hint = "Tap - or + to change a value. Hold for steps of 100.", LaterTitle = "COMING LATER  ·  FIRST LAND";
-        public static readonly string[] Names = { "POPULATION CAP", "STARTING GOLD", "STARTING WOOD", "STARTING STONE" };
-        public static readonly string[] Fields = { "populationCap", "gold", "wood", "stone" };
+        public static readonly string[] Names = { "POPULATION CAP", "STARTING GOLD", "STARTING WOOD", "STARTING STONE", "DEPOSIT STOCK", "WORKERS" };
+        public static readonly string[] Fields = { "populationCap", "gold", "wood", "stone", "stock", "workers" };
         // D-105-05 greyed rows, two per line. The toast is FirstMatchSettings.Validate's message for that field, except MORE MAPS:
         // since AI-143 Validate accepts Ashford Crossing Classic, and the map choice itself comes with AI-144 (it needs the map drawn).
         public const string MoreMapsLater = "More maps arrive in a later update.";
         public static readonly LaterRow[] Later =
         {
             new LaterRow("CONTROL POINTS", "LATER", "mode"), new LaterRow("MORE MAPS", "LATER", "map"),
-            new LaterRow("RANDOM STARTS", "LATER", "randomStarts"), new LaterRow("TIME LIMIT", "LATER", "minutes"),
-            new LaterRow("SITES PER SIDE", "FIXED", "sites"), new LaterRow("FINITE STOCK", "LATER", "stock"),
-            new LaterRow("WORKER LIMITS", "LATER", "workers"),
+            new LaterRow("TIME LIMIT", "LATER", "minutes"), // AI-130j: RANDOM STARTS and SITES PER SIDE left the screen to make room for the tiers toggle and two steppers; Validate still refuses them
         };
 
         public MatchSettings Draft = FirstMatchSettings.Defaults();
@@ -38,16 +36,18 @@ namespace AshAndIron.Game
         public int Row = -1; // the stepper row the message belongs to (its value box is drawn red)
         int pressRow = -1, pressDir, bigSteps; float pressAt, nextBig;
 
-        public static int SmallStep(int row) => row == Cap ? 10 : 5;
+        public static int SmallStep(int row) => row == Cap ? 10 : row == Stock ? 500 : row == Workers ? 1 : 5;
+        public static int StepBig(int row) => row == Stock ? 5000 : row == Workers ? 5 : BigStep;
+        public static string ValueText(int row, int v) => (row == Stock || row == Workers) && v == 0 ? "NONE" : v.ToString(); // AI-130j: 0 = unlimited
         public static int Min(int row) => row == Cap ? FirstMatchSettings.PopCapMin : 0;
-        public static int Max(int row) => row == Cap ? FirstMatchSettings.PopCapMax : FirstMatchSettings.StartMax;
+        public static int Max(int row) => row == Cap ? FirstMatchSettings.PopCapMax : row == Stock ? FirstMatchSettings.StockMax : row == Workers ? FirstMatchSettings.WorkersMax : FirstMatchSettings.StartMax;
         public static string LaterText(int i) => Later[i].Name + "  ·  " + Later[i].Tag;
         public static string LaterTwoLines(int i) => Later[i].Name + "\n" + Later[i].Tag;
         public static bool IsCustom(MatchSettings m) => JsonUtility.ToJson(FirstMatchSettings.Resolve(m)) != JsonUtility.ToJson(FirstMatchSettings.Defaults());
 
         public bool Pressing => pressRow >= 0;
         public bool IsPressed(int row, int dir) => pressRow == row && pressDir == dir;
-        public int Value(int row) => row == Cap ? Draft.populationCap : Draft.starting[row - 1];
+        public int Value(int row) => row == Cap ? Draft.populationCap : row == Stock ? Draft.stock[0] : row == Workers ? Draft.workers[0] : Draft.starting[row - 1];
 
         // The edit starts from a copy of the stored preference; CLOSE drops the copy.
         public void Open(MatchSettings stored) { Draft = FirstMatchSettings.Resolve(stored); Message = ""; Field = ""; Row = -1; Cancel(); }
@@ -75,7 +75,7 @@ namespace AshAndIron.Game
         {
             if (!Pressing) return;
             if (!down && now - pressAt >= ReleaseGrace) { Release(now); return; }
-            while (now >= nextBig) { Step(pressRow, pressDir, BigStep); bigSteps++; nextBig += Repeat; }
+            while (now >= nextBig) { Step(pressRow, pressDir, StepBig(pressRow)); bigSteps++; nextBig += Repeat; }
         }
         public void Release(float now)
         {
@@ -100,7 +100,7 @@ namespace AshAndIron.Game
             Message = ""; Field = ""; Row = -1; Cancel();
             Debug.Log("AI106_SETTINGS action=tiers value=" + (on ? "on" : "off") + " start=" + Draft.starting[0] + "," + Draft.starting[1] + "," + Draft.starting[2]);
         }
-        public string TiersLabel => "TOWN HALL TIERS  ·  " + (Draft.progression ? "ON" : "OFF");
+        public string TiersLabel => "HALL TIERS\n" + (Draft.progression ? "ON" : "OFF");
 
         // The greyed row's text: Validate's message for a draft with that field switched on. The draft is not changed.
         public string LaterMessage(int i)
@@ -113,13 +113,17 @@ namespace AshAndIron.Game
                 case "randomStarts": m.randomStarts = true; break;
                 case "minutes": m.minutes = 30; break;
                 case "sites": m.sites = new[] { 2, 2, 2 }; break;
-                case "stock": m.stock = new[] { 1000, 1000, 1000 }; break;
-                case "workers": m.workers = new[] { 5, 5, 5 }; break;
             }
             return FirstMatchSettings.Validate(m, out _);
         }
 
-        static void Set(MatchSettings m, int row, int value) { if (row == Cap) m.populationCap = value; else m.starting[row - 1] = value; }
+        static void Set(MatchSettings m, int row, int value)
+        {
+            if (row == Cap) m.populationCap = value;
+            else if (row == Stock) m.stock = new[] { value, value, value };
+            else if (row == Workers) m.workers = new[] { value, value, value };
+            else m.starting[row - 1] = value;
+        }
     }
 
     // AI-106: pure layout of the settings screen, in HUD layout units (scale from FirstMatchHud.Compute).
@@ -141,11 +145,12 @@ namespace AshAndIron.Game
                 l.Values[i] = new Rect(l.Minus[i].xMax + 6, y, vw, c); l.Plus[i] = new Rect(l.Values[i].xMax + 6, y, c, c);
                 y += c + gap;
             }
-            y += 2; l.Tiers = new Rect(x, y, w, c); y += c + gap;
+            y += 2;
             l.LaterLabel = new Rect(x, y, w, fu * 1.6f); y = l.LaterLabel.yMax + 2;
             float cw = (w - 8) / 2f; int n = MatchSettingsForm.Later.Length; l.Later = new Rect[n];
             for (int i = 0; i < n; i++) l.Later[i] = new Rect(x + (i % 2) * (cw + 8), y + (i / 2) * (c + gap), cw, c);
-            y += (n + 1) / 2 * (c + gap);
+            l.Tiers = new Rect(x + (n % 2) * (cw + 8), y + (n / 2) * (c + gap), cw, c); // AI-130j: the toggle is the last grid cell
+            y += (n + 2) / 2 * (c + gap);
             l.Message = new Rect(x, y, w, fu * 2.4f); y = l.Message.yMax + 4;
             float bw = (w - 16) / 3f;
             l.Reset = new Rect(x, y, bw, c); l.Save = new Rect(x + bw + 8, y, bw, c); l.Close = new Rect(x + 2 * (bw + 8), y, bw, c);

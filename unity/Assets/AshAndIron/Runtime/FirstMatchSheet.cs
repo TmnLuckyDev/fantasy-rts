@@ -98,8 +98,8 @@ namespace AshAndIron.Game
         public static string LockLabel(MatchState s, string kind)
         {
             if (FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length == 0) return "";
-            var name = kind.Substring(kind.LastIndexOf(' ') + 1).ToUpperInvariant();
-            return name + "\nNEEDS LV " + FirstMatchProgression.BuildingTier(kind);
+            var name = kind == FirstMatchRaces.Blacksmith ? "SMITH" : kind.Substring(kind.LastIndexOf(' ') + 1).ToUpperInvariant();
+            return name + "\nNEEDS LV" + FirstMatchProgression.BuildingTier(kind);
         }
 
         public static SheetLayout Compute(HudLayout h, SheetKind kind)

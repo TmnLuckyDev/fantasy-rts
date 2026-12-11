@@ -182,7 +182,7 @@ namespace AshAndIron.Game
             {
                 k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
                 k.Slots[4] = BuildId(race, Role.Barracks); k.Slots[5] = BuildId(race, Role.Farm); k.Slots[6] = BuildId(race, Role.Range);
-                k.LowerCols = 4; k.HintSlots = 2; k.Slots[7] = BuildId(race, Role.Smithy); k.Slots[2] = BuildId(race, Role.Tower); // AI-130j
+                k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); // AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
                 return k;
             }
             k.Slots[3] = Select;
@@ -204,6 +204,7 @@ namespace AshAndIron.Game
             if (id.StartsWith("TRAIN ")) return "TRAIN\n" + id.Substring(6);
             if (id == Upgrade) { var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); return up.Upgrading ? "UPGRADING\n" + up.Percent + "%" : "UPGRADE\nLEVEL " + up.Next; }
             if (IsBuildId(id) && FirstMatchSheet.LockLabel(s, KindOf(id)).Length > 0) return FirstMatchSheet.LockLabel(s, KindOf(id));
+            if (id == Blacksmith) return "BLACK\nSMITH";
             if (IsBuildId(id) && id.IndexOf(' ') > 0) return id.Replace(' ', '\n'); // AI-093 step 4: WAR / BARRACKS, BOAR / FARM, HUNTING / GROUNDS
             switch (id)
             {
