@@ -4,11 +4,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Current snapshot
 
-- **Updated** 2026-12-04.
+- **Updated** 2026-12-11. The current status and dependency map is [end-state-map.md](end-state-map.md); it separates active Runtime/Simulation locks, external blockers and the final skirmish product gate.
 - **User decisions** Start the Unity project in this repo and use an eight-year-old Android phone as the baseline. The team selected the 2018 Google Pixel 3 with stock Android 12. Physical access remains pending.
 - **Working direction** Offline portrait Human-versus-Orc on Android, with the current Phaser game as the gameplay reference. Retain Node authority for the recommended later online phase.
 - **Latest result** AI-022 removed the visible holds between unit steps. The verified Web build from `d264ea7` is available on port 4178 for user playtest. The older `68635e5` build remains available on port 4177 for comparison.
-- **Next action** Use the frozen 4178 build for the user's movement playtest. Keep KA-02 live combat and scouting acceptance and native device validation open.
+- **Next action** Finish AI-144 and AI-135, then freeze the AI-145 skirmish candidate before changing the PLAY default. Keep physical Pixel 3 evidence and the AI-157 scale-phone gate separate.
 
 ## First-match development round
 
