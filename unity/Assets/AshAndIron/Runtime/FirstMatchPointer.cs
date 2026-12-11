@@ -101,7 +101,7 @@ namespace AshAndIron.Game
                 {
                     if (FirstMatchPlacement.IsFoundation(site))
                     { o.Kind = PointerOrderKind.Resume; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
-                    if (site.hp < FirstMatchSimulation.RepairMaxHp(site))
+                    if (site.hp < FirstMatchSimulation.RepairMaxHp(s, site))
                     { o.Kind = PointerOrderKind.Repair; o.Order = FirstMatchSimulation.RepairOrder; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
                 }
             }

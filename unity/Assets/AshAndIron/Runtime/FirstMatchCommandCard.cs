@@ -97,8 +97,8 @@ namespace AshAndIron.Game
         public static bool RepairRelevant(MatchState s)
         {
             if (s.bank[1] < FirstMatchSimulation.RepairWoodCost || s.bank[2] < FirstMatchSimulation.RepairStoneCost) return false;
-            foreach (var b in s.buildings) if (b.team == 0 && b.hp > 0 && b.order != "Building" && b.hp < FirstMatchSimulation.RepairMaxHp(b)) return true;
-            foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u) && u.hp < FirstMatchSimulation.RepairMaxHp(u)) return true;
+            foreach (var b in s.buildings) if (b.team == 0 && b.hp > 0 && b.order != "Building" && b.hp < FirstMatchSimulation.RepairMaxHp(s, b)) return true;
+            foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u) && u.hp < FirstMatchSimulation.RepairMaxHp(s, u)) return true;
             return false;
         }
 
