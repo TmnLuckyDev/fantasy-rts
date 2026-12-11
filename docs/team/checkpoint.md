@@ -21,6 +21,23 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: AI-144, AI-147 and AI-130 Simulation landed; AI-148 and AI-095b dispatched
+
+- **AI-144 (0614349):** Ashford Crossing Classic can be started from the menu and is drawn at map size; 394 keys.
+- **AI-147 (e9dd7bd):** an ordered attack on an enemy worker is accepted.
+- **AI-130 Simulation (3fc1353, eb7eb3e, 26d9be7):**
+  - hall L1-3 and the Blacksmith and tower;
+  - research in six lines, L1-5;
+  - the computer invests in progression;
+  - 401 keys, pins OK, plus the new `AI130_PROGRESSION_BASELINE`.
+  - Query API listed in [ai-130-progression-sim.md](ai-130-progression-sim.md).
+- **D-130-09, open for the user:** TypeScript has only three hall levels (`match.ts:1059`); the "5" is the research, wall and tower cap. Unity follows TypeScript. Hall L4-5 is a table change if the user defines its values.
+- **Milestone Web build:** running from `.tmp/ai130-unity-20261211` (same code as 26d9be7). It will be served on port 4220.
+- **Dispatched (Sonnet):**
+  - AI-148 + AI-146 (Runtime lock);
+  - AI-095b (KindArt, Presentation and the CombatFx `IsStructure` list).
+- **Next:** AI-130j, the upgrade and research UI and the settings toggle, after AI-148.
+
 ### 2026-12-11: TypeScript parity wave dispatched (AI-160, AI-162, AI-118)
 
 - The user had ChatGPT revise and extend the backlog (AI-160..173, AI-118, AI-121..123), committed as 95225c7. The user then asked for the changed and new cards to be started.
