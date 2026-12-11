@@ -143,6 +143,21 @@ AI083_PASSIVE end_tick=3742 outcome=Defeat
 
 ## 4. Next actions
 
+**User brief (2026-12-11): Ashford skirmish + Town Hall progression and research.** Build playable features and keep testing short (see "Test budget" in README). Scope:
+
+- **Delivery 1, Ashford as a playable skirmish:**
+  - AI-144 (running): menu map choice, map drawing and fog, saves, and Resume/Play Again keeping map, race, difficulty and settings.
+  - AI-135 (running): the computer gathers, trains workers, builds Barracks, Farms and ranged production, defends, sends growing mixed armies and recovers.
+  - Item 3, the visible fixes:
+    - AI-147, attack a visible enemy worker (Simulation, first step of the AI-130 agent);
+    - AI-148 + AI-146, the crowded-building tap, a discreet attack-target marker and clipped titles (Runtime + CombatFx, after AI-144);
+    - AI-095b, Orc art for Grunt, War Barracks, Cleaver, Spearman, Hunting Grounds and Boar Farm (KindArt + Presentation, after AI-144, in parallel with AI-148).
+- **Delivery 2, progression:**
+  - AI-130b..i (running in staging, Opus; lands after AI-135): hall L1-5 from TypeScript (overrides the spec's L1-3), all six research lines including Troop Speed, ×3 per level, the save block, and computer investment.
+  - Then AI-130j, the Runtime UI: an Upgrade button between Train and Deselect, a compact sheet with a separate confirm button, the research UI, and a tap outside the sheet closes it without issuing an order.
+- **Hand-off:** a playtest branch plus a Web build on localhost:4220, with a short list of what to try and what is missing.
+- **Out of scope:** new races, heroes, navy, Control Points, Photon and ScaleLab integration.
+
 **Usage stop, 2026-12-10 (95%).** See the newest checkpoint entry. AI-135 and AI-106 are checkpointing on their staging branches. Next steps:
 
 1. Resume AI-135 and AI-106.
