@@ -50,6 +50,18 @@ Extend AI-077 single-site assignment/resume with the reference worker order for 
 
 Reference: [construction assignment tests](../../tests/mobile-controls.test.ts).
 
+### Architecture note (game-architect, 2026-12-11)
+
+Facts: a builder today is a unit with `order == "Building"` and `work == foundationId` (one site; `GroupBuild`, `CancelFoundation`, `TryBuild` in `FirstMatchSimulation.cs`). Save blocks follow the `FirstMatchWalls.cs` pattern (`MatchXxx` class, `version`, `Ensure(s)`; a missing block reads as version 0). Phaser has no dedicated "queue" order: the queue is the list of further foundations the worker is sent to after the current one (`assignWorkers` in `src/server/match.ts`). Order the sub-cards as below; each is one session and one fixture run.
+
+| Sub-card | Chain | Files | Save block | New fixture keys (rule each checks) | Pinned values |
+|---|---|---|---|---|---|
+| AI-170a Queue block and advance rule (Ready) | Simulation | new `FirstMatchBuildQueue.cs` (`MatchBuildQueue`: per worker id, ordered list of foundation ids, max 8), `FirstMatchSimulation.cs` (Build order with several sites; advance when the active site completes, is cancelled or is destroyed; skip invalid ids; worker returns to Idle when the list empties), verifier | `buildQueue` version 1, appended; absent = version 0 = empty | `queue_assign_three` (3 sites accepted, first active); `queue_cancel_active_advances` (cancel active, worker takes next valid site); `queue_ends_idle` (last site done, order Idle); `queue_unrelated_untouched` (a later foundation not in the list gets no builder); `queue_dead_site_skipped`; `queue_duplicate_builder_rejected` (a site with another builder is refused, as AI-077); `queue_empty_block_default` | None. An empty queue must leave `ToJson` of an unqueued match byte-identical, so omit the block until used (as the seats note in AI-093). Run AI117B, AI143 and AI135 once to prove it. The computer never writes the block |
+| AI-170b Save, resume and auto-pick idle worker | Simulation | `FirstMatchBuildQueue.cs`, `FirstMatchSimulation.cs` (`Ensure`/normalise in `Step`; `PickIdleBuilder(s, team, x, y)`: nearest idle worker by path distance, ties lower id, none returns reason `no_idle_worker`), verifier | same block, version stays 1 | `queue_save_roundtrip` (ToJson/FromJson mid-queue then Step equals uninterrupted run); `queue_old_save_v0` (save without block loads, no queue); `queue_damaged_block_repaired` (ids of dead or foreign sites dropped); `autopick_nearest_idle`; `autopick_none_idle_rejects`; `autopick_skips_busy_and_gathering` (a gathering worker is not idle) | None for existing pins. Auto-pick is only called by the player path, never by `FirstMatchComputer` |
+| AI-170c Runtime: assign, readout | Runtime | `FirstMatchRuntime.cs` and the command card/HUD file (one writer), `Editor/FirstMatchFixtureVerifier.cs` source checks | none | `hud_builder_current_site` (worker card names the active site and `n more`); `hud_queue_add_by_tap` (with a worker selected, tapping foundations appends); `hud_builder_idle_label` (reads Idle after the list ends); `hud_layout_bottom_30` (bottom block stays at or under 30%, as AI-087) | None (presentation only) |
+
+Rules fixed here: queue cap 8; a foundation can appear in one queue only; cancel and refund stay as AI-077 (`CancelFoundation`); no queue for repair jobs (separate order `Repair`).
+
 ## AI-171 Dismissal and demolition
 
 Add contextual actions for dismissing own workers or scouts and demolishing an eligible allied building. Use confirmation on touch and distinguish demolition from cancelling a foundation. Reuse the existing population and production accounting.
@@ -57,6 +69,18 @@ Add contextual actions for dismissing own workers or scouts and demolishing an e
 **Acceptance.** A cancelled confirmation leaves state unchanged. A confirmed dismissal frees population and a confirmed demolition frees the footprint. A soldier, an enemy unit and the player's Hall are rejected for the respective actions.
 
 Reference: [dismissal tests](../../tests/pop-cap-dismiss-deposits.test.ts), [demolition and repair tests](../../tests/economy.test.ts), [match rules](../../src/server/match.ts).
+
+### Architecture note (game-architect, 2026-12-11)
+
+Phaser rules (`src/server/match.ts` `dismiss` and `demolish`, about line 465): dismiss accepts only own worker or scout units that are not embarked, destroys them with no refund; demolish accepts exactly one own building that is not the headquarters and not a foundation (`buildDuration` unset), destroys it with no refund. Foundations keep using `CancelFoundation` (refund, AI-077). Population is derived from living units and buildings, so destroying them frees pop; queued production of a demolished producer must be refunded or dropped by the same path a destroyed producer uses today (the sub-card must read that path first and reuse it, not add a new one).
+
+| Sub-card | Chain | Files | Save block | New fixture keys (rule each checks) | Pinned values |
+|---|---|---|---|---|---|
+| AI-171a Dismiss rule (Ready) | Simulation | `FirstMatchSimulation.cs` (`TryDismiss(s, team, ids, out reason)`), verifier | none (no new state) | `dismiss_worker_frees_pop`; `dismiss_scout_ok`; `dismiss_soldier_rejected`; `dismiss_enemy_rejected`; `dismiss_carrying_worker_loses_cargo` (no refund, bank unchanged); `dismiss_builder_releases_site` (foundation back to abandoned, resumable) | None: nothing calls it from the computer. Pins AI117B, AI143, AI135 stay unchanged and are run once |
+| AI-171b Demolish rule | Simulation | `FirstMatchSimulation.cs` (`TryDemolish(s, team, id, out reason)`), `FirstMatchTerrain`/occupancy only if the footprint cache needs a clear, verifier | none | `demolish_frees_footprint` (cell placeable again via `FirstMatchPlacement.Check`); `demolish_hall_rejected`; `demolish_foundation_rejected` (reason points to cancel); `demolish_enemy_rejected`; `demolish_producer_drops_queue_and_pop` (queued units refunded or dropped as for a destroyed producer; pop and cap correct, housing cap lowered); `demolish_no_refund` | None for the computer. Housing cap and score/stats (`stats` block unitsLost) must not count a demolition as a loss: add `stats_demolish_not_loss`. Run the three pins once |
+| AI-171c Runtime: confirm UI | Runtime | command card file, `FirstMatchRuntime.cs` (one writer), verifier source checks | none | `confirm_dismiss_cancel_unchanged` (cancel leaves state byte-identical); `confirm_demolish_ok`; `confirm_distinct_from_cancel_foundation` (foundation shows CANCEL, building shows DEMOLISH); `confirm_hall_has_no_demolish`; `confirm_two_step_touch` (no one-tap destroy, minimum 44 px targets); `hud_layout_bottom_30` | None |
+
+Rules fixed here: no refund; confirmation is a Runtime concern only (Simulation rules take the final order); dismissal of a mixed selection applies only to the worker and scout members and rejects the whole order if any member is a soldier (Phaser behavior).
 
 ## AI-172 Siege units and defensive counterplay
 
