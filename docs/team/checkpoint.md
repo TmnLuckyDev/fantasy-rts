@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: 5-hour limit hit (reset 14:10); AI-130j and AI-123 resumed
+
+- **Stopped mid-work, with uncommitted work in staging:**
+  - AI-130j (Runtime UI) in `.tmp/ai130j-unity-20261211`;
+  - AI-123 (walls, Simulation) in `.tmp/ai123-unity-20261211`.
+- **Resumed:** both were resumed with SendMessage after the user's "continue". Each lands by rebase and cherry-pick on top of 114bc3d (408 keys).
+- **If they stop again:** the next action for each is in its staging tree and its card brief. Codex can continue from the same worktrees.
+
 ### 2026-12-11: milestone 2 playtest build on port 4220
 
 - Built from the 8e729c0 code: AI-135, AI-144, AI-147, AI-130 Simulation, AI-162, AI-095b and AI-148/146.
