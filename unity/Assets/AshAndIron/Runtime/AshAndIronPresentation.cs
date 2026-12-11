@@ -411,7 +411,38 @@ namespace AshAndIron.Game
             ghostDisc.sharedMaterial = Mat(valid ? "ghost valid" : "ghost invalid", valid ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
         }
 
-        public void HideGhost() { if (ghost != null && ghost.activeSelf) ghost.SetActive(false); }
+        public void HideGhost() { if (ghost != null && ghost.activeSelf) ghost.SetActive(false); HideWallLine(0); }
+
+        // Per-cell wall ghosts: every previewed cell of the line gets its own tinted sprite and footprint (presentation only).
+        readonly List<GameObject> wallGhosts = new List<GameObject>();
+        public void ShowWallLine(WallCell[] cells)
+        {
+            if (cells == null || cells.Length == 0) { HideWallLine(0); return; }
+            if (!ghostKinds.TryGetValue(FirstMatchRaces.Wall, out var proxy)) ghostKinds[FirstMatchRaces.Wall] = proxy = new MatchUnit { kind = FirstMatchRaces.Wall, team = 0 };
+            for (var i = 0; i < cells.Length; i++)
+            {
+                if (i == wallGhosts.Count)
+                {
+                    var g = new GameObject("wall ghost " + i);
+                    var art = new GameObject("sprite"); art.transform.SetParent(g.transform, false);
+                    art.transform.localScale = Vector3.one * 1.55f; art.transform.localPosition = new Vector3(0, 1.35f, 0);
+                    art.AddComponent<SpriteRenderer>().sortingOrder = 12;
+                    var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); disc.name = "footprint"; disc.transform.SetParent(g.transform, false);
+                    disc.transform.localPosition = new Vector3(0, .06f, 0); disc.transform.localScale = new Vector3(1.2f, .02f, 1.2f);
+                    UnityEngine.Object.Destroy(disc.GetComponent<Collider>());
+                    wallGhosts.Add(g);
+                }
+                var go = wallGhosts[i]; var c = cells[i]; var ok = c.Valid;
+                go.SetActive(true); go.transform.position = new Vector3(c.X, .18f, c.Y);
+                var sr = go.GetComponentInChildren<SpriteRenderer>(); sr.transform.rotation = camera.transform.rotation; sr.sprite = SpriteFor(proxy);
+                sr.color = ok ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
+                go.GetComponentInChildren<MeshRenderer>().sharedMaterial = Mat(ok ? "ghost valid" : "ghost invalid", ok ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
+            }
+            HideWallLine(cells.Length);
+            if (ghost != null) ghost.SetActive(false);
+        }
+
+        void HideWallLine(int from) { for (var i = from; i < wallGhosts.Count; i++) if (wallGhosts[i].activeSelf) wallGhosts[i].SetActive(false); }
 
         public void UpdateTransient()
         {

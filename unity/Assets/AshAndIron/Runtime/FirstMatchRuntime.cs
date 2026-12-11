@@ -35,7 +35,7 @@ namespace AshAndIron.Game
         int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
-        int siteSel=-1; bool wallAnchored; int wallAx, wallAy; string ghostReason="", ghostKey=""; Vector2 lastHover;
+        WallCell[] wallCells; int siteSel=-1; bool wallAnchored; int wallAx, wallAy; string ghostReason="", ghostKey=""; Vector2 lastHover;
         // AI-087 command card. `armed`: the one-shot command the next world tap targets ("move", "attack", "advance", "repair"
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
         // information only. `menuOpen`: the MENU sheet. All presentation-only, never saved. See FirstMatchCommandCard.
@@ -174,7 +174,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
-            if(placing.Active)presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);else presentation?.HideGhost();
+            if(placing.Active){presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);if(placing.Kind==FirstMatchRaces.Wall&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
@@ -596,7 +596,7 @@ namespace AshAndIron.Game
             }
             if(placing.Kind==FirstMatchRaces.Wall) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
             {
-                var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],wallAnchored,wallAx,wallAy,placing.X,placing.Y);ghostReason=FirstMatchPlacement.WallReason(pv);
+                var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],wallAnchored,wallAx,wallAy,placing.X,placing.Y);ghostReason=FirstMatchPlacement.WallReason(pv);wallCells=pv.Cells;
                 var wkey="W"+wallAnchored+wallAx+","+wallAy+">"+placing.X+","+placing.Y+pv.Valid+ghostReason;
                 if(wkey!=ghostKey){ghostKey=wkey;notice=FirstMatchPlacement.WallNotice(pv,wallAnchored);}
                 return;
