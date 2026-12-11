@@ -150,9 +150,10 @@ namespace AshAndIron.Game.Rules
             if (order == "Attack")
             {
                 if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
-                // AI-127a (Phaser match.ts:484-487): any enemy structure is a target too, a foundation included; own structures are not.
+                // AI-127a / AI-147 (Phaser match.ts:484-487): any visible enemy entity is a target, workers, Scouts and foundations
+                // included; own entities are not.
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team) ?? s.buildings.Find(e => e.id == target && e.team != u.team);
-                if (enemy == null || (!IsCombat(enemy) && !IsHeadquarters(enemy) && !s.buildings.Contains(enemy))) return "That target cannot be attacked.";
+                if (enemy == null) return "That target cannot be attacked.";
                 if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y)) return "Target is hidden by fog. Scout it again."; // AI-093 (D4)
                 ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
             }
