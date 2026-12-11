@@ -153,7 +153,7 @@ namespace AshAndIron.Game
             var producer = site ?? hall;
             if (producer != null)
             {
-                k.Producer = producer.id; k.LowerCols = 3; k.HintSlots = 4; string queue = " Queue " + Math.Max(0, producer.queued) + ".";
+                k.Producer = producer.id; k.LowerCols = 3; k.HintSlots = 4; string queue = " Queue " + Math.Max(0, producer.queued) + "." + QueueNow(s, producer);
                 // AI-093 step 4: by the producer's role; the kinds and costs are the player's race rows.
                 var role = FirstMatchRaces.RoleOf(producer.kind);
                 if (role == Role.Headquarters)
@@ -228,6 +228,14 @@ namespace AshAndIron.Game
                     return Cancel;
             }
             return id;
+        }
+
+        // AI-049: what the building is training now and how far along it is (the Simulation's own head kind and work ticks).
+        public static string QueueNow(MatchState s, MatchUnit p)
+        {
+            if (p.queued <= 0) return "";
+            string kind = FirstMatchTroops.HeadKind(s, p); int ticks = Math.Max(1, FirstMatchTroops.TrainTicks(kind));
+            return " Now " + kind + " " + Math.Min(100, p.cooldown * 100 / ticks) + "%.";
         }
 
         // The selected Wall or Tower: name, level, HP and the next level's price (the Simulation's own numbers).
