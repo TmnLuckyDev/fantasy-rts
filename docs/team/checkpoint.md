@@ -35,6 +35,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **AI-144:** it had edited the main worktree directly. Its WIP is now on `ai144-staging` (`.tmp/ai144-unity-20261211`), and the agent was told to work only in staging and to rebase onto 0e0f947.
 - **Foreign edits:** the main tree holds an uncommitted `docs/team/backlog.md` edit and `docs/team/ai-160-typescript-parity-audit.md` (AI-160..168) from another session, not from this coordinator. They are left uncommitted for their owner.
 
+### 2026-12-11: TypeScript parity expansion added
+
+- **AI-160–AI-168:** A source/test audit identified missing five-race mechanics, four land maps, Shattered Isles naval play, complete rosters/heroes, formation/group integration, seven practice lessons and guide parity, and deferred multiplayer contracts.
+- **Files:** [AI-160 parity expansion](ai-160-typescript-parity-audit.md), [backlog](backlog.md), and [end-state map](end-state-map.md).
+- **Checks:** Read-only source/test audit; no implementation or build was changed.
+- **Exact next action:** Finish AI-144/AI-135, then dispatch AI-161/AI-162 with existing AI-139/AI-124 and AI-119 ownership boundaries.
+
 ### 2026-12-11: user rule, test budget; main fast-forwarded
 
 - **Test budget:** the user wants more development and fewer tokens spent on tests. The rule is written into [README "Test budget"](README.md) and the Game Coder profile:
