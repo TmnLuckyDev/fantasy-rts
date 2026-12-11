@@ -50,7 +50,16 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchMaps
     {
         public const string ResourceFolder = "AshAndIronMaps/";
-        static readonly Dictionary<string, string> Files = new Dictionary<string, string> { [FirstMatchSettings.AshfordOriginal] = "ashford-classic.map" };
+        static readonly Dictionary<string, string> Files = new Dictionary<string, string>
+        {
+            [FirstMatchSettings.AshfordOriginal] = "ashford-classic.map", [FirstMatchSettings.AshfordExpanded] = "ashford-expanded.map", [FirstMatchSettings.PinewatchVale] = "pinewatch-vale.map",
+            [FirstMatchSettings.IronbreakPass] = "ironbreak-pass.map", [FirstMatchSettings.TwinmereBasin] = "twinmere-basin.map"
+        };
+        // AI-162: menu names of the registered maps (Classic keeps its AI-143 name); null for an unknown id.
+        public static string Name(string id) => id == FirstMatchSettings.AshfordOriginal ? "Ashford Crossing Classic" : id == FirstMatchSettings.AshfordExpanded ? "Ashford Crossing Expanded"
+            : id == FirstMatchSettings.PinewatchVale ? "Pinewatch Vale" : id == FirstMatchSettings.IronbreakPass ? "Ironbreak Pass" : id == FirstMatchSettings.TwinmereBasin ? "Twinmere Basin" : null;
+        // AI-162: the selectable land maps in menu order (First Land first); a Runtime selector cycles this list.
+        public static readonly string[] Selectable = { FirstMatchSettings.FirstLand, FirstMatchSettings.AshfordOriginal, FirstMatchSettings.AshfordExpanded, FirstMatchSettings.PinewatchVale, FirstMatchSettings.IronbreakPass, FirstMatchSettings.TwinmereBasin };
         static readonly Dictionary<string, MapTerrain> Loaded = new Dictionary<string, MapTerrain>();
         public static string LastError { get; private set; } = "";
 

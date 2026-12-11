@@ -4,14 +4,24 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ashfordClassic as map, TILE } from '../../src/shared/map.ts'
+import { ashfordClassic, mapForSettings, mapIds, TILE } from '../../src/shared/map.ts'
 import { defaultMatchSettings } from '../../src/shared/match-settings.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const out = resolve(process.argv[2] ?? resolve(here, '../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/ashford-classic.map.txt'))
+// AI-162: `node export-map.mjs <mapId> [out]` exports ashford-expanded, pinewatch-vale, ironbreak-pass or twinmere-basin as the
+// Phaser fixed-start map (mapForSettings with the default settings, no seed: bases and mirrored deposits placed). With no id
+// the first argument is the output path and the Classic map is exported exactly as before (AI-117a bytes unchanged).
+const dir = resolve(here, '../Assets/AshAndIron/Maps/Resources/AshAndIronMaps')
+const files = { 'ashford-original': 'ashford-classic', 'ashford-expanded': 'ashford-expanded', 'pinewatch-vale': 'pinewatch-vale', 'ironbreak-pass': 'ironbreak-pass', 'twinmere-basin': 'twinmere-basin' }
+const id = mapIds.includes(process.argv[2]) ? process.argv[2] : 'ashford-original'
+if (id !== process.argv[2] && process.argv[2] && process.argv[2] in files === false && /^[a-z]+-[a-z]+$/.test(process.argv[2])) throw new Error(`unknown or unsupported map id ${process.argv[2]}`)
+const outArg = id === process.argv[2] ? process.argv[3] : process.argv[2]
+if (!(id in files)) throw new Error(`map ${id} is not exported`)
+const out = resolve(outArg ?? resolve(dir, files[id] + '.map.txt'))
+const settings = defaultMatchSettings(id)
+const map = id === 'ashford-original' ? ashfordClassic : mapForSettings(settings)
 const glyph = { grass: 'g', road: 'r', forest: 'f', water: 'w', rock: 'k', bridge: 'b', mine: 'm', quarry: 'q' }
 const { width, height, tiles } = map
-const settings = defaultMatchSettings(map.id)
 const lines = ['ashiron-map 1', `id ${map.id}`, `name ${map.name}`, `size ${width} ${height}`,
   'legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry']
 for (let y = 0; y < height; y++) {

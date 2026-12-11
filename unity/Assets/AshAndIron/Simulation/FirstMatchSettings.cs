@@ -29,7 +29,8 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchSettings
     {
         public const int Version = 1;
-        public const string Classic = "classic", Control = "control", FirstLand = "first-land", AshfordOriginal = "ashford-original";
+        public const string Classic = "classic", Control = "control", FirstLand = "first-land", AshfordOriginal = "ashford-original",
+            AshfordExpanded = "ashford-expanded", PinewatchVale = "pinewatch-vale", IronbreakPass = "ironbreak-pass", TwinmereBasin = "twinmere-basin"; // AI-162
         public const int PopCapMin = 10, PopCapMax = 2000, PopCapDefault = 500, StartMax = 100000, MinutesMax = 720,
             SitesMax = 24, StockMax = 1000000, WorkersMax = 100, ComputerGoldHeadStart = 30;
         public const string Damaged = "Settings were damaged and have been reset.";
@@ -149,7 +150,7 @@ namespace AshAndIron.Game.Rules
         // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes, sites, stock, workers and progression.
         public static bool Supported(string field) => field == "mode" || field == Classic || field == "populationCap" || field == "starting";
 
-        public static string MapName(string map) => map == null || map == FirstLand ? "First Land" : map == AshfordOriginal ? "Ashford Crossing Classic" : map;
+        public static string MapName(string map) => map == null || map == FirstLand ? "First Land" : map == AshfordOriginal ? "Ashford Crossing Classic" : FirstMatchMaps.Name(map) ?? map;
 
         static bool WellFormed(MatchSettings m) => m.mode != null && m.map != null && Ok(m.starting) && Ok(m.sites) && Ok(m.stock) && Ok(m.workers);
 
