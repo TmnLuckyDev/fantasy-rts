@@ -28,6 +28,8 @@ namespace AshAndIron.Game.Rules
         static readonly int[] Assignments = { 0, 1, 2, 0 }; // computer.ts:11 gold, wood, stone, gold; the rest gold
         static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }; // D-133-06a: no marksman
         static readonly (Role role, int ox, int oy)[] BuildOrder = { (Role.Barracks, 6, 2), (Role.Farm, 4, 4), (Role.Range, 6, -3) }; // computer.ts:21-28, :247-258
+        // AI-130i (computer.ts:247-256 with progression on): Barracks, Blacksmith, Farm, Range, tower; each gated by its hall tier.
+        static readonly (Role role, int ox, int oy)[] TierOrder = { (Role.Barracks, 6, 2), (Role.Smithy, 2, 5), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Tower, 8, 0) };
 
         public static MatchUnit Hall(MatchState s) => s.units.Find(u => u.team == FirstMatchRaces.ComputerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
         public static int NextAssault(MatchState s) { var h = Hall(s); return h == null || h.work <= 0 ? Of(s).FirstWaveTick : h.work; }
@@ -39,8 +41,13 @@ namespace AshAndIron.Game.Rules
             if (terrain == null || hall == null) return;
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
-            int target = plan.Workers + (plan.AdvancedEconomy && s.tick >= AdvancedEconomyTick ? 1 : 0);
+            int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
+            int target = plan.Workers + (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick ? 1 : 0);
             if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
+            // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
+            // level's buildings stand, and saves for it (no army, no research) until it is paid; then Weapons L1 and Armor L1.
+            bool saving = FirstMatchProgression.Enabled(s) && FirstMatchProgression.HallUpgrade(s, team) is var up && up.Next > 0 && !up.Upgrading && Array.TrueForAll(up.Requirements, r => r.Ready);
+            if (saving) FirstMatchProgression.UpgradeHall(s, team, out _);
             if (workers.Count >= 4) Build(s, terrain, workers[workers.Count - 1], race, plan);
             for (int i = 0; i < workers.Count; i++)
             {
@@ -49,8 +56,18 @@ namespace AshAndIron.Game.Rules
                 FirstMatchSimulation.Issue(s, team, w.id, "Gather", r, 0, 0);
             }
             var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((a, b) => a.id.CompareTo(b.id));
-            TrainArmy(s, hall, army, race, plan);
+            if (FirstMatchProgression.Enabled(s) && !saving) Research(s, team);
+            if (!saving) TrainArmy(s, hall, army, race, plan);
             Maneuver(s, terrain, hall, army, plan);
+        }
+
+        // computer.ts:174-180: an idle completed Blacksmith starts Weapons, else Armor, level 1 only, when affordable.
+        static void Research(MatchState s, int team)
+        {
+            var smith = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Smithy && FirstMatchProgression.ResearchQueue(s, team).Length == 0);
+            if (smith == null) return;
+            foreach (var line in new[] { FirstMatchProgression.Weapons, FirstMatchProgression.Armor })
+                if (FirstMatchProgression.Level(s, team, line) == 0 && FirstMatchProgression.StartResearch(s, team, smith.id, line, out _) == "") return;
         }
 
         // computer.ts:237-270: one structure at a time by the newest worker; a blocked site is skipped unpaid (retried next think).
@@ -62,8 +79,9 @@ namespace AshAndIron.Game.Rules
             if (unfinished != null) { builder.order = "Build"; builder.work = unfinished.id; return; }
             int limit = FirstMatchSimulation.PopulationLimit(s, team);
             bool needsFarm = limit - s.used[team] - s.reserved[team] <= plan.FarmSlack && limit < FirstMatchSettings.Cap(s);
-            foreach (var (role, ox, oy) in BuildOrder)
+            foreach (var (role, ox, oy) in FirstMatchProgression.Enabled(s) ? TierOrder : BuildOrder)
             {
+                if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
                 bool needed = role == Role.Farm ? needsFarm : !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role);
                 string kind = FirstMatchRaces.Kind(race, role); int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (!needed || s.bank[team * 3 + 1] < wood || s.bank[team * 3 + 2] < stone) continue;
