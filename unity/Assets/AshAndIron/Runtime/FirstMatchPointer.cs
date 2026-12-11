@@ -45,21 +45,24 @@ namespace AshAndIron.Game
 
         // 0 gold, 1 wood, 2 stone for a tap on a deposit: First Land uses the fixed own deposits; a loaded map reads the tile under
         // the tap (or up to two cells south, because the painted props stand tall). The Simulation picks the seat's own deposit.
-        public static int DepositAt(MatchState s, int x, int y)
+        public static int DepositAt(MatchState s, int x, int y) => DepositCellAt(s, x, y, out _);
+
+        // The tapped deposit cell on a loaded map: the nearest Mine, Forest or Quarry cell in the same window.
+        public static int DepositCellAt(MatchState s, int x, int y, out Vector2Int cell)
         {
+            cell = default;
             var t = AshAndIron.Game.Rules.FirstMatchTerrain.Of(s);
             if (t == null) return OwnDepositAt(x, y);
+            int best = -1, bd = int.MaxValue;
             for (int dy = 0; dy <= 2; dy++)
             for (int dx = -1; dx <= 1; dx++)
             {
-                int cx = x + dx, cy = y + dy;
-                if (!t.Map.InBounds(cx, cy)) continue;
-                var tile = t.Map.TileAt(cx, cy);
-                if (tile == AshAndIron.Game.Rules.MapTile.Mine) return 0;
-                if (tile == AshAndIron.Game.Rules.MapTile.Forest) return 1;
-                if (tile == AshAndIron.Game.Rules.MapTile.Quarry) return 2;
+                int cx = x + dx, cy = y + dy, r = FirstMatchDeposits.TileResource(s, cx, cy);
+                if (r < 0) continue;
+                int d = dx * dx + dy * dy;
+                if (d < bd) { bd = d; best = r; cell = new Vector2Int(cx, cy); }
             }
-            return -1;
+            return best;
         }
 
         // A visible enemy building (not the Hall, which lives in the unit list) under the click.
@@ -114,7 +117,7 @@ namespace AshAndIron.Game
             {
                 int r = DepositAt(s, x, y);
                 if (r >= 0 && (nearest == null || nearest.team == 0))
-                { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; return o; }
+                { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; if (FirstMatchTerrain.Of(s) != null) { DepositCellAt(s, x, y, out var gc); o.Target = FirstMatchDeposits.Key(gc.x, gc.y) + 1; } return o; }
                 var site = FirstMatchPlacement.OwnBuildingAt(s, x, y) ?? FirstMatchCommandCard.RepairSiteAt(s, x, y);
                 if (site != null && (nearest == null || nearest.team == 0))
                 {

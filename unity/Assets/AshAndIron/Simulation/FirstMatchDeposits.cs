@@ -38,6 +38,23 @@ namespace AshAndIron.Game.Rules
 
         public static int Key(int x, int y) => y * Stride + x;
 
+        // Tapped-deposit order (maps only; a worker keeps it in its otherwise unused `cooldown` while it gathers, so MatchState gains no field): the order target is Key + 1 of a Mine, Forest or Quarry cell of that resource; 0 means the seat deposit.
+        public static void Decode(int target, out int x, out int y) { x = (target - 1) % Stride; y = (target - 1) / Stride; }
+        public static int TileResource(MatchState s, int x, int y)
+        {
+            var t = FirstMatchTerrain.Of(s); if (t == null || !t.Map.InBounds(x, y)) return -1;
+            var tile = t.Map.TileAt(x, y);
+            return tile == MapTile.Mine ? 0 : tile == MapTile.Forest ? 1 : tile == MapTile.Quarry ? 2 : -1;
+        }
+        public static bool Valid(MatchState s, int resource, int target)
+        { if (target <= 0) return false; Decode(target, out int x, out int y); return TileResource(s, x, y) == resource; }
+        // The worker's tapped deposit while it is valid and not exhausted.
+        public static bool Tapped(MatchState s, MatchUnit u, out int gx, out int gy)
+        {
+            gx = gy = 0; if (u.cooldown <= 0 || !Valid(s, u.resource, u.cooldown)) return false;
+            Decode(u.cooldown, out gx, out gy); return !Exhausted(s, u.resource, gx, gy);
+        }
+
         static int Index(MatchState s, int key)
         {
             var d = s.deposits; if (d == null || d.keys == null || d.taken == null) return -1;

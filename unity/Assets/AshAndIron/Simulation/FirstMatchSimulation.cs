@@ -145,7 +145,7 @@ namespace AshAndIron.Game.Rules
             if (order == "Gather")
             {
                 if (!IsWorker(u)) return "Only Peasants and Peons can gather.";
-                u.order = "Gather"; u.resource = Math.Clamp(x, 0, 2); u.work = 0; ClearHold(u); return "";
+                u.order = "Gather"; u.resource = Math.Clamp(x, 0, 2); u.work = 0; u.cooldown = FirstMatchDeposits.Valid(s, u.resource, target) ? target : 0; ClearHold(u); return "";
             }
             if (order == FirstMatchScout.ExploreOrder)
             {
@@ -296,7 +296,7 @@ namespace AshAndIron.Game.Rules
                 if (u == null || u.team != team || u.hp <= 0 || IsHeadquarters(u)) { reason = GroupActor; return "Only your living units can take that order."; }
                 group.Add(u);
             }
-            if (order == "Gather") return GroupGather(s, group, x, out reason);
+            if (order == "Gather") return GroupGather(s, group, x, target, out reason);
             if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")
             {
@@ -334,12 +334,13 @@ namespace AshAndIron.Game.Rules
         // Group "Gather": `resource` is 0 gold, 1 wood, 2 stone (the x argument of IssueGroup). Every worker gets a standing
         // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then y, x;
         // the ring is reused when the group is larger). The cell is kept in targetX/Y; GatherTick works from it.
-        static string GroupGather(MatchState s, List<MatchUnit> group, int resource, out string reason)
+        static string GroupGather(MatchState s, List<MatchUnit> group, int resource, int tapped, out string reason)
         {
             reason = "";
             foreach (var u in group) if (!IsWorker(u)) { reason = GroupNotWorker; return "Only Peasants and Peons can gather."; }
             if (resource < 0 || resource > 2) { reason = GroupResource; return "Unknown resource."; }
-            DepositFor(s, group[0].team, resource, out int dx, out int dy);
+            int dx, dy; bool tap = FirstMatchDeposits.Valid(s, resource, tapped);
+            if (tap) FirstMatchDeposits.Decode(tapped, out dx, out dy); else DepositFor(s, group[0].team, resource, out dx, out dy);
             var ring = new List<Vector2Int>();
             for (int y = dy - 1; y <= dy + 1; y++)
             for (int x = dx - 1; x <= dx + 1; x++)
@@ -362,7 +363,7 @@ namespace AshAndIron.Game.Rules
                 }
                 if (!any) { reason = GroupUnreachable; return "The group cannot reach that resource."; }
             }
-            foreach (var (u, c) in plan) { u.order = "Gather"; u.resource = resource; u.work = 0; u.targetX = c.x; u.targetY = c.y; ClearHold(u); }
+            foreach (var (u, c) in plan) { u.order = "Gather"; u.resource = resource; u.work = 0; u.cooldown = tap ? tapped : 0; u.targetX = c.x; u.targetY = c.y; ClearHold(u); }
             return "";
         }
 
@@ -495,7 +496,7 @@ namespace AshAndIron.Game.Rules
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {
             bool limited = FirstMatchDeposits.Limited(s, u.resource);
-            if (limited && u.cargo == 0 && !FirstMatchDeposits.Choose(s, u, out _, out _)) // AI-118: every deposit of this resource is exhausted
+            if (limited && u.cargo == 0 && !FirstMatchDeposits.Tapped(s, u, out _, out _) && !FirstMatchDeposits.Choose(s, u, out _, out _)) // AI-118: every deposit of this resource is exhausted
             { u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; return; }
             DepositCell(s, u, out int gx, out int gy);
             if (u.cargo == 0)
@@ -1142,6 +1143,7 @@ namespace AshAndIron.Game.Rules
         // picks (diverting from a full or exhausted one); otherwise, and while carrying, the seat's fixed deposit.
         static void DepositCell(MatchState s, MatchUnit u, out int gx, out int gy)
         {
+            if (FirstMatchDeposits.Tapped(s, u, out gx, out gy)) return;
             if (u.cargo == 0 && FirstMatchDeposits.Limited(s, u.resource) && FirstMatchDeposits.Choose(s, u, out gx, out gy)) return;
             DepositFor(s, u.team, u.resource, out gx, out gy);
         }

@@ -136,8 +136,8 @@ namespace AshAndIron.Game
         }
 
         // HUD Gather for two or more workers: one IssueGroup call, accepted as a whole. `resource` 0 gold, 1 wood, 2 stone.
-        public static string GatherGroup(MatchState s, int[] workerIds, int resource, out string reason) =>
-            FirstMatchSimulation.IssueGroup(s, 0, workerIds, "Gather", resource, 0, out reason);
+        public static string GatherGroup(MatchState s, int[] workerIds, int resource, out string reason, int target = 0) =>
+            FirstMatchSimulation.IssueGroup(s, 0, workerIds, "Gather", resource, 0, out reason, target);
 
         // RESUME: the nearest selected worker takes the abandoned foundation. No second charge.
         public static string Resume(MatchState s, int[] workerIds, MatchUnit site, out string reason) =>

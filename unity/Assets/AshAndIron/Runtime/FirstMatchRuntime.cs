@@ -448,7 +448,7 @@ namespace AshAndIron.Game
             if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroup(state):"Select a unit first.",x,y,world);return;}
             if(order=="Gather"&&ids.Length>1)
             {
-                var gtext=FirstMatchPlacement.GatherGroup(state,ids,x,out var greason);
+                var gtext=FirstMatchPlacement.GatherGroup(state,ids,x,out var greason,target);
                 Debug.Log("AI077_GROUP_GATHER reason="+(greason.Length>0?greason:"ok")+" units="+ids.Length+" resource="+x+" tick="+state.tick);
                 if(gtext.Length>0){Reject(gtext,x,y,world);return;}
                 foreach(var gid in ids){var gw=Find(gid);gw.walking=FirstMatchSimulation.WillWalk(state,gw);}
