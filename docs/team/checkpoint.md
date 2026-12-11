@@ -23,7 +23,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ### 2026-12-11 · TypeScript rules and orders follow-up
 
-- **Backlog:** AI-118, AI-121–AI-123 and AI-169–AI-173 have owners, dependencies and acceptance scenarios. AI-168 tracks their milestone coverage.
+- **Backlog:** AI-118, AI-121–AI-124, AI-167e and AI-169–AI-176 have owners, dependencies and acceptance scenarios. AI-168 tracks their milestone coverage. The final review added formations, public matchmaking, Marksmen, support production, and late-game computer play. AI-162 covers seeded starts, and AI-107 follows the AI-102 practice-save decision.
 - **Files and checks:** Added the [follow-up cards](typescript-parity-followup.md) and updated the [backlog](backlog.md) after comparing TypeScript source and tests with Unity. Documentation review only.
 - **Exact next action:** Link these cards from AI-160's register, then scope AI-118 when the Simulation writer is available.
 

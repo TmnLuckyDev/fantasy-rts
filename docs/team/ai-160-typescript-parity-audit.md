@@ -12,7 +12,7 @@ Port and expose the exact race names and identities: Valorian Crown (Human), Blo
 
 ## AI-162 · land maps
 
-Port the remaining TypeScript maps and their authored data: Ashford Crossing Expanded (176×80), Pinewatch Vale (112×64), Ironbreak Pass (144×72) and Twinmere Basin (160×88). Preserve dimensions, bases, deposits, bridges, passages, fog bounds and map names. Acceptance: map selector, save/resume and minimap use the selected map; 20 cross-map routes and malformed/unknown-map rejection pass; First Land remains byte-identical.
+Port the remaining TypeScript land maps: Ashford Crossing Expanded (176×80), Pinewatch Vale (112×64), Ironbreak Pass (144×72) and Twinmere Basin (160×88). Preserve dimensions, bases, deposits, bridges, passages, fog bounds and names. Expose fixed and seeded random starts on eligible maps using the reference mirrored start candidates. Acceptance: select a map and start rule, then reload the same seed, starts and minimap. Reject malformed or unknown maps and preserve the First Land default.
 
 ## AI-163 · naval and islands
 
@@ -36,7 +36,7 @@ Port the seven TypeScript practice lessons (intro, build, attack, group, repleni
 
 ## AI-167 · multiplayer parity umbrella
 
-Preserve the TypeScript lobby contract for a later online phase through AI-167a–d: private create/join codes, seats, race/opponent choice, Ready/Cancel Ready, host rule changes, guest read-only state, public queue/cancel, ownership/target/state validation, reconnect/restart recovery, rematch, map proposal and side swap. Keep Node authority and purchases outside competitive power. Acceptance is owned by AI-167d: protocol fixtures reject spoofed ownership and stale state, and two clients can start, finish, reconnect, propose a map and rematch.
+Preserve the TypeScript lobby contract through AI-167a–e. AI-167a owns private create/join, invite sharing, race selection and Ready reset after a settings change. AI-167b owns the transport and authoritative state. AI-167c owns reconnect, restart recovery and forfeit. AI-167d owns a first-player rematch proposal and second-player acceptance. AI-167e owns the public queue and practice while waiting. Validate both the private-room and public-queue journeys at AI-168.
 
 ## AI-168 · parity gate
 
