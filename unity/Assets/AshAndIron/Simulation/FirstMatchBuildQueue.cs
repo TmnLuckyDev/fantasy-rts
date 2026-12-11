@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-170a: worker construction queues. A queued worker builds its first foundation now and the rest in list order
+    // (Phaser assignWorkers: the further sites a worker is sent to after the current one). Cap 8 sites per worker; a site is
+    // in one queue only. The block is versioned and stays version 0 (empty) until a queue is first made, so an unqueued match
+    // plays exactly as before. The computer never writes it.
+    [Serializable] public sealed class BuildQueueEntry { public int worker, active; public List<int> sites = new List<int>(); }
+
+    [Serializable]
+    public sealed class MatchBuildQueue
+    {
+        public int version;                                              // FirstMatchBuildQueue.Version = 1; 0 = missing or unused
+        public List<BuildQueueEntry> entries = new List<BuildQueueEntry>(); // ascending worker id
+    }
+
+    public static class FirstMatchBuildQueue
+    {
+        public const int Version = 1, MaxSites = 8;
+        public const string TooMany = "queue_too_many", Queued = "queue_site_queued";
+
+        public static MatchBuildQueue Ensure(MatchState s)
+        {
+            var q = s.buildQueue;
+            if (q == null || q.version != Version || q.entries == null) return s.buildQueue = new MatchBuildQueue { version = Version };
+            return q;
+        }
+
+        // The sites still waiting behind the worker's active one (read-only).
+        public static int Waiting(MatchState s, int workerId)
+        {
+            var q = s.buildQueue; if (q == null || q.entries == null) return 0;
+            var e = q.entries.Find(v => v.worker == workerId); return e == null ? 0 : e.sites.Count;
+        }
+
+        static bool Open(MatchState s, int team, int id) => s.buildings.Exists(b => b.id == id && b.team == team && b.hp > 0 && b.order == "Building");
+
+        // Assigns `siteIds` (in order) to one worker: the first becomes the active Build order, the rest wait. A rejection changes nothing.
+        public static string TryQueue(MatchState s, int team, int workerId, List<int> siteIds, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = FirstMatchSimulation.GroupEnded; return "Match ended. Tap NEW to start another match."; }
+            var w = s.units.Find(u => u.id == workerId && u.team == team && u.hp > 0);
+            if (w == null || !FirstMatchSimulation.IsWorker(w)) { reason = FirstMatchSimulation.GroupNotWorker; return "Only Peasants and Peons can build."; }
+            if (siteIds == null || siteIds.Count == 0) { reason = FirstMatchSimulation.GroupNoSite; return "Tap an unfinished building."; }
+            if (siteIds.Count > MaxSites) { reason = TooMany; return "A worker can queue at most 8 buildings."; }
+            var seen = new HashSet<int>();
+            foreach (int id in siteIds)
+            {
+                if (!seen.Add(id) || !Open(s, team, id)) { reason = FirstMatchSimulation.GroupNoSite; return "Tap an unfinished building."; }
+                var site = s.buildings.Find(b => b.id == id);
+                if (s.units.Exists(u => u.hp > 0 && u.team == team && u.id != workerId && u.order == "Build" && u.work == id)) { reason = FirstMatchSimulation.GroupHasBuilder; return "That building already has a builder."; }
+                if (s.buildQueue != null && s.buildQueue.entries != null && s.buildQueue.entries.Exists(e => e.worker != workerId && (e.active == id || e.sites.Contains(id)))) { reason = Queued; return "That building is in another worker's queue."; }
+                if (FirstMatchTerrain.Distance(s, w.x, w.y, site.x, site.y) < 0 && id == siteIds[0]) { reason = FirstMatchSimulation.GroupUnreachable; return "The builder cannot reach that site."; }
+            }
+            var q = Ensure(s);
+            q.entries.RemoveAll(e => e.worker == workerId);
+            var entry = new BuildQueueEntry { worker = workerId, active = siteIds[0] };
+            for (int i = 1; i < siteIds.Count; i++) entry.sites.Add(siteIds[i]);
+            q.entries.Add(entry); q.entries.Sort((a, b) => a.worker.CompareTo(b.worker));
+            w.order = "Build"; w.work = entry.active; FirstMatchSimulation.ClearHold(w);
+            return "";
+        }
+
+        // End of every step: moves each queued worker on when its active site is complete, cancelled or destroyed.
+        public static void Advance(MatchState s)
+        {
+            var q = s.buildQueue; if (q == null || q.version != Version || q.entries == null || q.entries.Count == 0) return;
+            for (int i = q.entries.Count - 1; i >= 0; i--)
+            {
+                var e = q.entries[i];
+                var u = s.units.Find(v => v.id == e.worker && v.hp > 0);
+                if (u == null) { q.entries.RemoveAt(i); continue; }
+                if (Open(s, u.team, e.active)) { if (u.order != "Build" || u.work != e.active) q.entries.RemoveAt(i); continue; } // reassigned by the player: the queue ends
+                if (u.order == "Build" && u.work != e.active) { q.entries.RemoveAt(i); continue; }
+                if (u.order != "Idle" && u.order != "Gather" && u.order != "Build") { q.entries.RemoveAt(i); continue; } // the site ended but the worker got a new order
+                int next = 0;
+                while (e.sites.Count > 0 && next == 0)
+                {
+                    int id = e.sites[0]; e.sites.RemoveAt(0);
+                    if (Open(s, u.team, id) && !s.units.Exists(v => v.hp > 0 && v.team == u.team && v.id != u.id && v.order == "Build" && v.work == id)) next = id;
+                }
+                if (next != 0) { e.active = next; u.order = "Build"; u.work = next; FirstMatchSimulation.ClearHold(u); }
+                else { u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; q.entries.RemoveAt(i); }
+            }
+        }
+    }
+}

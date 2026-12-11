@@ -272,7 +272,7 @@ namespace AshAndIron.Game.Rules
         // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
         // F-076-01: Defend borrows cargo (anchor cell) and queued (expiry tick); an explicit order must not leave them behind.
         static void ClearDefend(MatchUnit u) { if (u.order == "Defend") { u.cargo = 0; u.queued = 0; } }
-        static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; }
+        internal static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; }
 
         // AI-029 group order. `order` is "Move" (destination x,y) or "Retreat" (own headquarters). Accepted as a whole:
         // every unit gets its own destination slot and a plain Move order that replaces its previous order, so the
@@ -482,6 +482,7 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Raid") RaidTick(s, u, strike);
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
             }
+            FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
             s.units.RemoveAll(u => u.hp <= 0);
             foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - b.queued);
