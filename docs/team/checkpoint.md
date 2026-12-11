@@ -21,6 +21,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: AI-123 blocked on a permission denial
+
+- **What is written:** AI-123 (walls, Simulation side) is code-complete, uncommitted, in `.tmp/ai123-unity-20261211`:
+  - `FirstMatchWalls`, with wall lines;
+  - routing around hostile walls;
+  - wall and tower levels 1-5, including bulk upgrade;
+  - the `fort` save block;
+  - 4 new keys, so the expected total is 412.
+- **Blocker:** the agent's fifth Unity batch run was denied by the auto-mode classifier. It needs the user's OK. The coordinator does not run it on the agent's behalf.
+- **Next action after the user's OK:** run `RunOpeningEconomy` once (`Logs/run5.log`), fix the agent's own new tests, diff the pins against `.tmp/ai118-unity-20261211/unity/Logs/run8.log`, then rebase and cherry-pick. Do not commit `ProjectAuditorSettings.asset`.
+
 ### 2026-12-11: 5-hour limit hit (reset 14:10); AI-130j and AI-123 resumed
 
 - **Stopped mid-work, with uncommitted work in staging:**
