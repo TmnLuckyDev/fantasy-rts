@@ -311,7 +311,7 @@ namespace AshAndIron.Game
             if (k.Contains("Barracks")) return FirstMatchTroops.BuildMaxHp("Barracks");
             if (k.Contains("Range")) return FirstMatchTroops.BuildMaxHp(FirstMatchTroops.Range);
             if (k == "Peasant" || k == "Peon") return 55;
-            return FirstMatchTroops.MaxHp(k);
+            return FirstMatchRaces.SpawnHp(k); // AI-148: Hunting Grounds, Blacksmith, towers and the rest use their table HP, not 96
         }
 
         bool Visible(Track t) => t.team == 0 || vis == null || FirstMatchTerrain.Fog(visState, t.x, t.y) == 2;
@@ -366,9 +366,50 @@ namespace AshAndIron.Game
             if (FxTick > 0) SpawnHit(best, now + delay); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
 
+        // ---- AI-148 attack-target marker: red corner brackets flat on the ground at the target's footprint. Pulses for
+        // PulseSeconds after the order is received, then stays as a faint ring while the selection keeps attacking it.
+        // Presentation only: the Runtime names the target id (SetAttackTarget) and clears it; 8 pooled quads, no per-frame allocation.
+        public const float PulseSeconds = 1f, MarkerFaint = .3f;
+        readonly Item[] brackets = new Item[8];
+        int markId; float markAt;
+        public int MarkedTarget => markId;
+        public void SetAttackTarget(int id, float now, bool restart = false) { if (id == markId && !restart) return; markId = id; markAt = now; }
+        public void ClearAttackTarget() { markId = 0; }
+
+        // Half-width of the footprint ring in cells: units about .6, buildings 1.2, a Hall 1.8.
+        public static float MarkerHalf(MatchUnit t) => t == null ? .6f : FirstMatchSimulation.IsHeadquarters(t) ? 1.8f : FirstMatchRaces.Of(t.kind).IsBuilding ? 1.2f : .6f;
+        // 1 = full strength at the order, pulsing for PulseSeconds, then the faint persistent level.
+        public static float MarkerAlpha(float age) => age < 0f ? 0f : age < PulseSeconds ? .6f + .4f * Mathf.Sin(age * 18f) : MarkerFaint;
+
+        void UpdateMarker(float now)
+        {
+            Track t = null;
+            var show = markId > 0 && tracks.TryGetValue(markId, out t) && !t.gone && Visible(t);
+            if (brackets[0] == null)
+            {
+                if (!show) return;
+                for (var i = 0; i < brackets.Length; i++) { brackets[i] = Create(); brackets[i].sr.sprite = pixel; brackets[i].sr.sortingOrder = 3; }
+            }
+            if (!show) { for (var i = 0; i < brackets.Length; i++) brackets[i].sr.enabled = false; return; }
+            var age = now - markAt; var half = MarkerHalf(t.entity) * (age < PulseSeconds ? 1f + .12f * (1f - age / PulseSeconds) : 1f);
+            var len = half * .45f; const float th = .09f;
+            var p = World(t, 0); p.y = .06f;
+            var a = MarkerAlpha(age); var col = new Color(.9f, .16f, .1f, a);
+            var flat = Quaternion.Euler(90f, 0f, 0f);
+            for (var i = 0; i < 4; i++)
+            {
+                float cx = (i & 1) == 0 ? -1 : 1, cz = (i & 2) == 0 ? -1 : 1;
+                var h = brackets[i * 2]; var v = brackets[i * 2 + 1];
+                h.sr.enabled = v.sr.enabled = true; h.sr.color = v.sr.color = col; h.tr.rotation = v.tr.rotation = flat;
+                h.tr.position = p + new Vector3(cx * (half - len * .5f), 0, cz * half); h.tr.localScale = new Vector3(len, th, 1);
+                v.tr.position = p + new Vector3(cx * half, 0, cz * (half - len * .5f)); v.tr.localScale = new Vector3(th, len, 1);
+            }
+        }
+
         // ---- per-frame ----
         public void Update(float now)
         {
+            UpdateMarker(now);
             var rot = cam != null ? cam.transform.rotation : Quaternion.identity;
             for (var i = 0; i < items.Length; i++) UpdateItem(items[i], now, rot);
             for (var i = 0; i < corpses.Length; i++) UpdateItem(corpses[i], now, rot);

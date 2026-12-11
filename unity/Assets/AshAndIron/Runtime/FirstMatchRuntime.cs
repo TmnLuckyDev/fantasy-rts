@@ -160,6 +160,7 @@ namespace AshAndIron.Game
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
             if(Input.touchCount==0)DesktopCamera();
             SelectionUpkeep();
+            if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
             if(!paused&&state.outcome.Length==0)
             {
@@ -310,8 +311,18 @@ namespace AshAndIron.Game
         // AI-110 one-finger tap (Phaser battle.ts click with touch): an own unit is selected (a double-tap selects its kind in
         // view); with nothing selected a visible enemy is shown for information; otherwise the selection is ordered through the
         // PC right-click resolver (FirstMatchPointer): enemy = Attack by the combat units, ground = Move.
+        // AI-148: the visible living enemy unit within 1.6 cells of the tap (rendered feet), for the crowded-tap rule.
+        MatchUnit EnemyUnitAt(int x,int y)
+        {
+            MatchUnit best=null;float bd=1.6f;
+            foreach(var u in state.units){if(u.team==0||u.hp<=0||FirstMatchTerrain.Fog(state,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<bd){bd=n;best=u;}}
+            return best;
+        }
+        MatchUnit CrowdedTarget(int x,int y,MatchUnit nearest)=>FirstMatchPointer.CrowdedEnemy(state,FirstMatchSelection.Current(selectedGroup,selected),nearest,EnemyUnitAt(x,y),x,y);
+
         void TouchTap(int x,int y,MatchUnit nearest)
         {
+            var crowd=CrowdedTarget(x,y,nearest);if(crowd!=null){Debug.Log("AI148_CROWDED_TAP target="+crowd.id+" tick="+state.tick);nearest=crowd;}
             if(nearest!=null&&nearest.team==0){PickOwn(nearest);return;}
             if(!FirstMatchSelection.Has(state,selectedGroup,selected))
             {
@@ -387,12 +398,14 @@ namespace AshAndIron.Game
             if(WorldCell(point,true,out int x,out int y))MouseOrderAt(x,y);
         }
 
+        MatchUnit CrowdedOrNearest(int x,int y){var n=NearestAt(x,y,out _);return CrowdedTarget(x,y,n)??n;}
+
         void MouseOrderAt(int x,int y)
         {
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,true);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             bool advance=armed==FirstMatchCommandCard.ArmAdvance;
-            var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,NearestAt(x,y,out _),advance);
+            var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,CrowdedOrNearest(x,y),advance);
             Debug.Log("AI127_RIGHT kind="+o.Kind+" x="+x+" y="+y+" units="+o.Ids.Length+" target="+o.Target+" reason="+(o.Reason.Length>0?o.Reason:"ok")+" tick="+state.tick);
             if(o.Kind==PointerOrderKind.None){notice="Select units first, then right-click to order.";return;}
             ExecutePointer(o);
@@ -739,7 +752,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[0],goldIconTexture,"GOLD",state.bank[0]);
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",state.bank[1]);
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
-            DrawResource(h.Resources[3],foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
+            DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
             GUI.Label(h.Notice,Say(notice),noticeStyle);
             DrawFrame(h.Bottom);
             bool live=state.outcome.Length==0;
@@ -860,6 +873,7 @@ namespace AshAndIron.Game
             if(text.Length>0){Reject(text,x,y,world);toast.Show(text,Time.unscaledTime);return false;}
             foreach(var id in ids){var u=Find(id);if(u!=null)u.walking=FirstMatchSimulation.WillWalk(state,u);}
             if(world)presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);
+            if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
             notice=FirstMatchCommandCard.OrderNotice(order,accepted);
             orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" units="+accepted);
             Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+ids[0]+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
@@ -998,6 +1012,24 @@ namespace AshAndIron.Game
         }
         // AI-087 panel: kind and id, HP (CARRY for workers only), HP bar, and the 48 dp X that deselects. A group shows its combat
         // kinds on line 1 and the rest on line 2. An enemy selected for information shows its kind and HP.
+        // AI-146: a one-line label that shrinks (down to MinFit pt) until it fits the rect; if it still does not, `shorter` is
+        // tried the same way, so narrow phones (360 and 412 wide) show the kind and the HP instead of a clipped stub.
+        const int MinFit=9;
+        void FitLabel(Rect r,string text,GUIStyle style,string shorter=null)
+        {
+            int full=style.fontSize;var use=text;
+            int size=FitSize(text,style,full,r.width);
+            if(size<0&&shorter!=null&&shorter.Length>0){use=shorter;size=FitSize(shorter,style,full,r.width);}
+            style.fontSize=size<0?MinFit:size;GUI.Label(r,use,style);style.fontSize=full;
+        }
+        static int FitSize(string text,GUIStyle style,int from,float width)
+        {
+            int keep=style.fontSize;var c=new GUIContent(text);
+            for(int s=from;s>=MinFit;s--){style.fontSize=s;if(style.CalcSize(c).x<=width){style.fontSize=keep;return s;}}
+            style.fontSize=keep;return -1;
+        }
+        static string NoId(string line){int i=line.IndexOf(" #");return i>0?line.Substring(0,i):line;}
+
         void DrawSelection(HudLayout h)
         {
             var rect=h.Selection;DrawFrame(rect);var group=selectedGroup;
@@ -1007,12 +1039,13 @@ namespace AshAndIron.Game
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
-                GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);GUI.Label(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
+                string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
             }
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=MaxHp(unit);
-            GUI.Label(h.SelLine1,FirstMatchCommandCard.PanelLine1(unit),statusStyle);
-            GUI.Label(h.SelLine2,FirstMatchCommandCard.PanelLine2(unit,max),statusStyle);
+            var line1=FirstMatchCommandCard.PanelLine1(unit);
+            FitLabel(h.SelLine1,line1,statusStyle,NoId(line1));
+            FitLabel(h.SelLine2,FirstMatchCommandCard.PanelLine2(unit,max),statusStyle);
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,greenTexture);
         }
         void DrawMinimap(HudLayout h)

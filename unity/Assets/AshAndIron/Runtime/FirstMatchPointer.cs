@@ -56,6 +56,29 @@ namespace AshAndIron.Game
             return best;
         }
 
+        // AI-148 crowded tap: the selection can attack and the own unit under the tap is already in it (its units stand on the
+        // target), so the tap means the visible enemy there (unit first, then building). An own unit outside the selection, or a
+        // selection with no combat unit, returns null and keeps the select behaviour.
+        public static MatchUnit CrowdedEnemy(MatchState s, List<int> selection, MatchUnit nearest, MatchUnit enemyUnit, int x, int y)
+        {
+            if (nearest == null || nearest.team != 0 || selection == null || !selection.Contains(nearest.id)) return null;
+            if (FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy).Length == 0) return null;
+            return enemyUnit != null && enemyUnit.team != 0 && enemyUnit.hp > 0 ? enemyUnit : EnemyBuildingAt(s, x, y);
+        }
+
+        // The visible living enemy that a selected unit is ordered to attack, for the target marker; 0 when none.
+        public static int AttackTargetOf(MatchState s, List<int> selection)
+        {
+            foreach (var id in selection)
+            {
+                var u = FirstMatchSimulation.Find(s, id);
+                if (u == null || u.hp <= 0 || u.order != "Attack" || u.work <= 0) continue;
+                var t = s.units.Find(e => e.id == u.work && e.team != 0) ?? s.buildings.Find(e => e.id == u.work && e.team != 0);
+                if (t != null && t.hp > 0 && FirstMatchTerrain.Fog(s, t.x, t.y) == 2) return t.id;
+            }
+            return 0;
+        }
+
         // Right click. `nearest` is the visible unit the Runtime found under the cursor (fog-filtered, rendered feet), or null.
         // Order of checks follows Phaser orderAt: own deposit with workers (gather), own foundation or damaged own building
         // with workers (resume or repair), a visible enemy unit or building (attack), else the ground (move, or attack-move

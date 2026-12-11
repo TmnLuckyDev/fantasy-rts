@@ -260,7 +260,12 @@ namespace AshAndIron.Game
                 case ArmMove: order = "Move"; ids = Ids(s, selection, ""); break;
                 case ArmAdvance: order = "Advance"; ids = Ids(s, selection, TypeArmy); break;
                 case ArmAttack:
-                    if (nearest != null && nearest.team == 0) return FriendlyAttackNotice; // AI-110: never a silent select or disarm
+                    if (nearest != null && nearest.team == 0)
+                    {
+                        nearest = FirstMatchPointer.EnemyBuildingAt(s, x, y); // AI-148: own units standing on an enemy building do not hide it
+                        if (nearest == null) return FriendlyAttackNotice; // AI-110: never a silent select or disarm
+                    }
+                    if (nearest == null) nearest = FirstMatchPointer.EnemyBuildingAt(s, x, y); // AI-148: a visible enemy building is a target too
                     if (nearest == null || nearest.hp <= 0) return ArmMissNotice(arm);
                     order = "Attack"; ids = Ids(s, selection, TypeArmy); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
                 case ArmRepair:
