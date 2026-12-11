@@ -27,6 +27,10 @@ namespace AshAndIron.Game.Rules
         public static Vector2Int NextStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
         { var t = Of(s); return t == null ? FirstMatchPath.NextStep(x, y, tx, ty, blocked) : t.NextStep(x, y, tx, ty, blocked); }
 
+        // AI-123: the step of a `team` walker, which hostile walls close. No hostile wall: exactly the answer above.
+        public static Vector2Int NextStep(MatchState s, int team, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
+        { var v = FirstMatchWalls.View(s, team); return v != null ? v.NextStep(x, y, tx, ty, blocked) : NextStep(s, x, y, tx, ty, blocked); }
+
         // The seat-0 fog sized for the match's grid.
         public static int[] EnsureFog(MatchState s)
         { var t = Of(s); return t == null ? FirstMatchVisibility.Ensure(s.humanVisibility) : FirstMatchVisibility.Ensure(s.humanVisibility, t.Width, t.Height); }
@@ -117,10 +121,22 @@ namespace AshAndIron.Game.Rules
         readonly int[] deposits = new int[6]; // seat * 3 + resource -> cell index, -1 none
         readonly Dictionary<long, List<Vector2Int>> buildSites = new Dictionary<long, List<Vector2Int>>();
 
-        public MapTerrain(FirstMatchMapData map)
+        public MapTerrain(FirstMatchMapData map) : this(map, NavGrid.FromMap(map)) { }
+
+        // AI-123: a terrain over an explicit grid (the hostile-wall views of FirstMatchWalls; Map is null for a first-land view and is never read there).
+        public MapTerrain(FirstMatchMapData map, NavGrid grid)
         {
-            Map = map; Width = map.Width; Height = map.Height; Grid = NavGrid.FromMap(map); Nav = new FirstMatchNav(Grid);
+            Map = map; Width = grid.Width; Height = grid.Height; Grid = grid; Nav = new FirstMatchNav(Grid);
             for (int i = 0; i < deposits.Length; i++) deposits[i] = -2; // -2 = not computed yet
+        }
+
+        // AI-123: this grid becomes `source` with the given cells (y * Width + x) closed; every cache is dropped.
+        public void CloseCells(NavGrid source, List<int> cells)
+        {
+            Array.Copy(source.open, Grid.open, Grid.open.Length);
+            foreach (var c in cells) Grid.open[c] = false;
+            fields.Clear(); steps.Clear(); depositLists.Clear(); buildSites.Clear();
+            for (int i = 0; i < deposits.Length; i++) deposits[i] = -2;
         }
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;

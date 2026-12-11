@@ -176,7 +176,7 @@ namespace AshAndIron.Game.Rules
         // state unchanged and sets a stable `reason` code. The computer keeps its own fixed site (ThinkOrcs) and does not use this path.
         public const string BuildEnded = "match_ended", BuildTeam = "team", BuildKind = "unknown_kind", BuildWorker = "worker",
             BuildOutside = "outside_map", BuildUnexplored = "unexplored", BuildTerrain = "terrain", BuildBlocked = "blocked_site",
-            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable", BuildTier = "tier";
+            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable", BuildTier = "tier", BuildShore = "shoreline";
         public const int CheckpointBarracksX = 9, CheckpointBarracksY = 9, CheckpointFarmX = 9, CheckpointFarmY = 16;
 
         public static string TryBuild(MatchState s, int team, int workerId, string kind, int x, int y, out string reason)
@@ -221,6 +221,7 @@ namespace AshAndIron.Game.Rules
             if (x < 0 || y < 0 || x >= FirstMatchTerrain.Width(s) || y >= FirstMatchTerrain.Height(s)) return BuildOutside;
             if (FirstMatchTerrain.Fog(s, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
             if (!FirstMatchTerrain.IsPassable(s, x, y)) return BuildTerrain;
+            if (FirstMatchWalls.IsWall(kind)) { string site = FirstMatchWalls.SiteError(s, x, y); if (site != "") return site; } // AI-123
             int radius = BuildRadius(kind); bool hidden = false; string seen = "";
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
@@ -254,6 +255,7 @@ namespace AshAndIron.Game.Rules
             BuildOutside => "That site is outside the map.",
             BuildUnexplored => "Explore that ground first.",
             BuildTerrain => "Blocked by terrain.",
+            BuildShore => "Walls need clearance from the shoreline.",
             BuildBlocked => "That site is blocked.",
             BuildTooClose => "Too close to another building.",
             BuildUnit => "Blocked by a unit.",
@@ -450,10 +452,12 @@ namespace AshAndIron.Game.Rules
             FirstMatchSettings.Ensure(s); // AI-105: a missing block becomes Defaults(), the rules every older save played under
             FirstMatchMissiles.Ensure(s); // AI-091: a missing block means nothing in flight
             FirstMatchProgression.Ensure(s); // AI-130: a missing block means halls 1, no research, tiers off
+            FirstMatchWalls.Ensure(s); // AI-123: a missing block means every wall and tower is level 1 with no upgrade running
             FirstMatchDeposits.Ensure(s); // AI-118: a missing block means every deposit is untouched
             if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
             FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
+            FirstMatchWalls.Tick(s, notice); // AI-123: wall and tower upgrade jobs complete in the same phase
             FirstMatchMissiles.Land(s, Hit); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
             foreach (var u in s.units) u.walking = false;
             foreach (var u in s.units.ToArray())
@@ -532,9 +536,13 @@ namespace AshAndIron.Game.Rules
             RepairFoundation = "foundation", RepairFull = "full_hp", RepairBusy = "already_repairing";
         public const int RepairHealth = 20, RepairTicks = 14, RepairWoodCost = 1, RepairStoneCost = 1;
 
+        // AI-123: a wall or tower above level 1 holds more; the state-aware overload is the rule, this one answers level 1.
+        public static int RepairMaxHp(MatchState s, MatchUnit site) => FirstMatchWalls.MaxHp(s, site);
         public static int RepairMaxHp(MatchUnit site) => FirstMatchRaces.RepairMaxHp(site.kind); // AI-093: Hall 1500, Farm 310, Range 490, else 550
         static int RepairReach(MatchUnit site) => IsHeadquarters(site) ? 4 : 2;
-        static bool HasRepairStock(MatchState s, int team) => s.bank[team * 3 + 1] >= RepairWoodCost && s.bank[team * 3 + 2] >= RepairStoneCost;
+        // AI-123 (economy.ts:39): a Wall repairs for stone alone.
+        static int RepairWood(MatchUnit site) => FirstMatchWalls.IsWall(site.kind) ? 0 : RepairWoodCost;
+        static bool HasRepairStock(MatchState s, int team, MatchUnit site) => s.bank[team * 3 + 1] >= RepairWood(site) && s.bank[team * 3 + 2] >= RepairStoneCost;
 
         // An owned live structure: a completed or building-order building, or a Hall.
         static MatchUnit RepairSite(MatchState s, int team, int id)
@@ -563,8 +571,8 @@ namespace AshAndIron.Game.Rules
             var site = RepairSite(s, team, siteId);
             if (site == null && s.buildings.Exists(v => v.id == siteId && v.team == team && v.hp > 0 && v.order == "Building")) reason = RepairFoundation;
             else if (site == null) { var own = Find(s, siteId); reason = own != null && own.team == team && own.hp > 0 ? RepairNotBuilding : RepairNotFriendly; }
-            else if (site.hp >= RepairMaxHp(site)) reason = RepairFull;
-            else if (s.bank[team * 3 + 1] < RepairWoodCost) reason = BuildWood;
+            else if (site.hp >= RepairMaxHp(s, site)) reason = RepairFull;
+            else if (s.bank[team * 3 + 1] < RepairWood(site)) reason = BuildWood;
             else if (s.bank[team * 3 + 2] < RepairStoneCost) reason = BuildStone;
             else if (s.units.Exists(v => v.hp > 0 && v.order == RepairOrder && v.team == team && v.work == siteId && !group.Contains(v))) reason = RepairBusy;
             if (reason != "") return RepairNotice(reason);
@@ -600,13 +608,13 @@ namespace AshAndIron.Game.Rules
         static void RepairTick(MatchState s, MatchUnit u, Action<string> notice)
         {
             var site = RepairSite(s, u.team, u.work);
-            if (site == null || site.hp >= RepairMaxHp(site)) { StopRepair(u); return; }
-            if (!HasRepairStock(s, u.team)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(s.bank[u.team * 3 + 1] < RepairWoodCost ? RepairNotice(BuildWood) : RepairNotice(BuildStone)); return; }
+            if (site == null || site.hp >= RepairMaxHp(s, site)) { StopRepair(u); return; }
+            if (!HasRepairStock(s, u.team, site)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(s.bank[u.team * 3 + 1] < RepairWood(site) ? RepairNotice(BuildWood) : RepairNotice(BuildStone)); return; }
             if (CellDistance2(u, site) > RepairReach(site)) { u.targetX = site.x; u.targetY = site.y; Walk(s, u); return; }
             if (++u.cooldown < RepairTicks) return;
-            u.cooldown = 0; s.bank[u.team * 3 + 1] -= RepairWoodCost; s.bank[u.team * 3 + 2] -= RepairStoneCost;
-            site.hp = Math.Min(RepairMaxHp(site), site.hp + RepairHealth);
-            if (site.hp >= RepairMaxHp(site)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(site.kind + " repaired."); }
+            u.cooldown = 0; s.bank[u.team * 3 + 1] -= RepairWood(site); s.bank[u.team * 3 + 2] -= RepairStoneCost;
+            site.hp = Math.Min(RepairMaxHp(s, site), site.hp + RepairHealth);
+            if (site.hp >= RepairMaxHp(s, site)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(site.kind + " repaired."); }
         }
 
         static void StopRepair(MatchUnit u) { u.order = "Idle"; u.work = 0; u.cooldown = 0; u.walking = false; }
@@ -616,7 +624,7 @@ namespace AshAndIron.Game.Rules
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building" && v.hp > 0); // AI-127a: a site razed earlier this step is gone (Phaser destroy)
             if (b == null) { u.order = "Idle"; return; }
             int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchTroops.BuildMaxHp(b.kind), start = FirstMatchTroops.FoundationHp(b.kind);
-            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); u.order = "Gather"; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
+            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else u.order = "Gather"; /* AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
             else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
         }
 
@@ -713,7 +721,7 @@ namespace AshAndIron.Game.Rules
             int gx = u.targetX, gy = u.targetY;
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
             bool avoid = pursuing || u.order == "Attack" || u.order == "Defend";
-            return FirstMatchTerrain.NextStep(s, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
+            return FirstMatchTerrain.NextStep(s, u.team, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
         // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never
@@ -908,11 +916,11 @@ namespace AshAndIron.Game.Rules
             if (a.team != b.team) CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
         }
 
-        static void Damage(MatchState s, int team, string kind, MatchUnit b)
+        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0)
         {
             bool alive = b.hp > 0;
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind));
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra); // AI-123: fortification levels
             if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
         }
@@ -921,7 +929,7 @@ namespace AshAndIron.Game.Rules
         // while the shooter lives (Phaser callDefenders requires units.has(attacker)).
         static void Hit(MatchState s, MatchMissile m, MatchUnit b)
         {
-            Damage(s, m.team, m.kind, b);
+            Damage(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker));
             var a = Find(s, m.attacker);
             if (a != null && a.hp > 0 && m.team != b.team) CallDefenders(s, b, a);
         }
@@ -1126,7 +1134,7 @@ namespace AshAndIron.Game.Rules
             if (u.order == "Build")
             { var building = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building"); return building != null && CellDistance2(u, building) > 1; }
             if (u.order == RepairOrder)
-            { var site = RepairSite(s, u.team, u.work); return site != null && site.hp < RepairMaxHp(site) && CellDistance2(u, site) > RepairReach(site) && HasRepairStock(s, u.team); }
+            { var site = RepairSite(s, u.team, u.work); return site != null && site.hp < RepairMaxHp(s, site) && CellDistance2(u, site) > RepairReach(site) && HasRepairStock(s, u.team, site); }
             return false;
         }
 

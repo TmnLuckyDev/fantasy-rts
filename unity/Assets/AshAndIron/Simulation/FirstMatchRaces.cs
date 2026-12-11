@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower } // AI-130: Smithy, Tower appended
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall } // AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -32,7 +32,7 @@ namespace AshAndIron.Game.Rules
         public const int SeatsVersion = 1;
 
         public const string Peasant = "Peasant", Footman = "Footman", Pikeman = "Pikeman", Archer = "Archer", Scout = "Scout",
-            TownHall = "Town Hall", Barracks = "Barracks", ArcheryRange = "Archery Range", Farm = "Farm", Blacksmith = "Blacksmith", GuardTower = "Guard Tower";
+            TownHall = "Town Hall", Barracks = "Barracks", ArcheryRange = "Archery Range", Farm = "Farm", Blacksmith = "Blacksmith", GuardTower = "Guard Tower", Wall = "Wall"; // AI-123: the Wall id is shared by both races (one row)
         public const string Peon = "Peon", Grunt = "Grunt", Cleaver = "Cleaver", Spearman = "Spearman",
             GreatHall = "Great Hall", WarBarracks = "War Barracks", HuntingGrounds = "Hunting Grounds", BoarFarm = "Boar Farm", WarForge = "War Forge", WatchTower = "Watch Tower";
 
@@ -57,7 +57,7 @@ namespace AshAndIron.Game.Rules
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
             public bool IsUnit => Role != null && Role <= Rules.Role.Scout;
-            public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower;
+            public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
 
@@ -115,7 +115,8 @@ namespace AshAndIron.Game.Rules
                 (ArcheryRange, RangeRow()),
                 (Farm, FarmRow()),
                 (Blacksmith, SmithyRow()),
-                (GuardTower, TowerRow()));
+                (GuardTower, TowerRow()),
+                (Wall, WallRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -129,7 +130,8 @@ namespace AshAndIron.Game.Rules
                 (HuntingGrounds, RangeRow()),
                 (BoarFarm, FarmRow()),
                 (WarForge, SmithyRow()),
-                (WatchTower, TowerRow()));
+                (WatchTower, TowerRow()),
+                (Wall, WallRow()));
         }
 
         static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
@@ -146,6 +148,9 @@ namespace AshAndIron.Game.Rules
         // 145 ticks. Foundations at ceil(20% HP) (124 / 92), placement round(radius * 0.78) (19 / 13). Sight scaled as the other
         // structures (Phaser smithy 5 -> 4 cells; tower 9 -> 7 cells so its 205 reach is usable).
         static Stats SmithyRow() => Structure(Role.Smithy, 620, 4, 24, 4, 105, 65, 150, 124, 19);
+        // AI-123 (Phaser units.ts:30, economy.ts:26, visibility.ts:10): Wall 360 HP, armor 4, radius 16, 28 stone, 55 ticks, sight 2; the
+        // foundation starts at ceil(20% HP) = 72, placement round(16 * 0.9) = 14 (a wall may touch the next wall, 28 < 32).
+        static Stats WallRow() => Structure(Role.Wall, 360, 4, 16, 2, 0, 28, 55, 72, 14);
         static Stats TowerRow() => new Stats(Role.Tower, null, 460, 20, 3, 205, 17, 20, 7, 0, 55, 85, 145, 92, 13);
 
         // The registered race ids, in Define order, and every kind id in the table (a shared id once).

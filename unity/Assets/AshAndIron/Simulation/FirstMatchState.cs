@@ -32,5 +32,6 @@ namespace AshAndIron.Game
         public MatchMissiles missiles = new MatchMissiles(); // AI-091: optional, versioned (FirstMatchMissiles.Ensure)
         public MatchProgression progression = new MatchProgression(); // AI-130: optional, versioned (FirstMatchProgression.Ensure)
         public MatchDeposits deposits = new MatchDeposits(); // AI-118: optional, versioned (FirstMatchDeposits.Ensure); stock taken per deposit
+        public MatchFortify fort = new MatchFortify(); // AI-123: optional, versioned (FirstMatchWalls.Ensure); wall and tower levels above 1 and running upgrade jobs
     }
 }

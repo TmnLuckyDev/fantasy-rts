@@ -183,7 +183,7 @@ namespace AshAndIron.Game.Rules
         {
             if (u == null) return 0;
             var row = FirstMatchRaces.Of(u.kind);
-            return row.IsUnit ? row.Hp + VitalityBonus(s, u.team, u.kind) : FirstMatchRaces.RepairMaxHp(u.kind);
+            return row.IsUnit ? row.Hp + VitalityBonus(s, u.team, u.kind) : FirstMatchWalls.MaxHp(s, u); // AI-123: wall and tower levels
         }
 
         // D-130-05b superseded: Troop Speed +5% per level as an integer movement accrual. A walker earns one extra movement tick on
