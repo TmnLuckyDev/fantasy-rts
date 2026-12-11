@@ -21,6 +21,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: map gather tap fixed (3ab9b9d); milestone 4 on port 4220
+
+- **3ab9b9d:** `FirstMatchPointer.DepositAt` reads the map tile under a worker tap (mine, forest or quarry, with the 2-cell art offset), so Gather works on all six maps. The Simulation still sends the worker to its seat's own deposit list, not to the exact tapped cell (follow-up). 415 keys, pins unchanged.
+- **Milestone 4:** built from 3ab9b9d and frozen at `.tmp/playtest4-20261211` (sha256 368571e615dbe13c…). Served on http://localhost:4220/. `check-web` on Pixel 7: PASS. Branch `playtest/skirmish-20261210` points at 3ab9b9d.
+
 ### 2026-12-11: small coordinator fixes at the end of the weekly limit
 
 - **523d039:** the Runtime repair checks use the level-aware `RepairMaxHp(s, unit)`.
