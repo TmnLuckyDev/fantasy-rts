@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: milestone 2 playtest build on port 4220
+
+- Built from the 8e729c0 code: AI-135, AI-144, AI-147, AI-130 Simulation, AI-162, AI-095b and AI-148/146.
+- Frozen at `.tmp/playtest2-20261211/Builds/Web`, `Web.wasm.gz` sha256 c1b32d959ef65b04…, and served on http://localhost:4220/.
+- `check-web` on Pixel 7 emulation passed in 15.8 s.
+- Next is AI-130j (the progression UI), then milestone 3.
+
 ### 2026-12-11: milestone playtest build on port 4220
 
 - Built from the 26d9be7 code (AI-135, AI-144, AI-147, AI-130 Simulation), frozen at `.tmp/playtest-20261211/Builds/Web` (`Web.wasm.gz` sha256 abfc87185fe6d5e9…), and served at http://localhost:4220/.
