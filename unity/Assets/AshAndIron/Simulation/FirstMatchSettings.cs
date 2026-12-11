@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using AshAndIron.Game;
 
 namespace AshAndIron.Game.Rules
@@ -84,8 +84,6 @@ namespace AshAndIron.Game.Rules
             field = "workers";
             if (!Ok(m.workers)) return Damaged;
             for (int i = 0; i < 3; i++) if (m.workers[i] < 0 || m.workers[i] > WorkersMax) return "Workers on " + ResourceNames[i] + " must be 0 (unlimited) to " + WorkersMax + ".";
-            field = "progression";
-            if (m.progression) return "Town Hall tiers arrive in a later update.";
             field = "";
             return "";
         }
@@ -102,12 +100,13 @@ namespace AshAndIron.Game.Rules
             if (Ok(m.starting) && InRange(m.starting, StartMax)) r.starting = (int[])m.starting.Clone();
             if (Ok(m.stock) && InRange(m.stock, StockMax)) r.stock = (int[])m.stock.Clone(); // AI-118: finite deposits
             if (Ok(m.workers) && InRange(m.workers, WorkersMax)) r.workers = (int[])m.workers.Clone(); // AI-118: active workers per deposit
-            return r; // mode classic, map first-land unless a known map, fixed starts, no time limit, fixed sites, unlimited stock and workers, tiers off
+            r.progression = m.progression; // AI-130j: the Town Hall tiers flag is a supported toggle (D-130-03)
+            return r; // mode classic, map first-land unless a known map, no time limit, fixed sites
         }
 
         // AI-130 (D-130-10): what NewMatch starts. Resolve, plus the tiers flag as given: the Simulation honours progression now, while
         // Validate, Supported and Resolve keep the menu row LATER until AI-130j turns it into a toggle.
-        public static MatchSettings ResolveForStart(MatchSettings m) { var r = Resolve(m); r.progression = m != null && m.progression; return r; }
+        public static MatchSettings ResolveForStart(MatchSettings m) => Resolve(m); // AI-130j: Resolve keeps the tiers flag now
 
         // The match's settings as Ensure would make them, as a deep copy; never writes the state (F-093-06 read rule).
         // For PLAY AGAIN and the Resume card.
@@ -149,9 +148,8 @@ namespace AshAndIron.Game.Rules
             return new[] { start[0], start[1], start[2], start[0] + head, start[1], start[2] };
         }
 
-        // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes, sites, stock, workers and progression
-        // (stock and workers are simulated since AI-118 but have no settings-screen row yet).
-        public static bool Supported(string field) => field == "mode" || field == Classic || field == "populationCap" || field == "starting";
+        // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes and sites. AI-130j: tiers on/off; AI-130j: stock and workers have settings-screen rows.
+        public static bool Supported(string field) => field == "mode" || field == Classic || field == "populationCap" || field == "starting" || field == "progression" || field == "stock" || field == "workers";
 
         public static string MapName(string map) => map == null || map == FirstLand ? "First Land" : map == AshfordOriginal ? "Ashford Crossing Classic" : FirstMatchMaps.Name(map) ?? map;
 

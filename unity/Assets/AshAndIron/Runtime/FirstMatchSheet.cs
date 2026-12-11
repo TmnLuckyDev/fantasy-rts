@@ -1,0 +1,141 @@
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public enum SheetKind { None, Hall, Research }
+
+    public struct SheetLayout
+    {
+        public Rect Panel, Title, Body, Bar, Confirm, Close;
+        public Rect[] Rows, Starts;
+    }
+
+    // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. Pure: texts, layout and the two Simulation calls.
+    // Every rule decision stays in FirstMatchProgression; the sheet only asks and shows. Nothing here is serialized.
+    public static class FirstMatchSheet
+    {
+        public const string Upgrade = "UPGRADE", Research = "RESEARCH";
+        public const int ResearchRows = 6;
+
+        // A world tap, a right click or a box drag while a sheet is open only closes it: no order reaches any unit.
+        public static bool ConsumesWorldTap(SheetKind open) => open != SheetKind.None;
+
+        public static string Cost(int gold, int wood, int stone)
+        {
+            var p = new List<string>();
+            if (gold > 0) p.Add(gold + " gold"); if (wood > 0) p.Add(wood + " wood"); if (stone > 0) p.Add(stone + " stone");
+            return p.Count == 0 ? "free" : string.Join(", ", p);
+        }
+        public static string Seconds(int ticks) => (ticks + 19) / 20 + " s"; // 20 Hz
+
+        public static string HallTitle(HallUpgradeInfo i) => i.Next > 0 ? "TOWN HALL  LEVEL " + i.Level + " > " + i.Next : "TOWN HALL  LEVEL " + i.Level + " (MAX)";
+
+        public static string HallBody(HallUpgradeInfo i)
+        {
+            if (i.Next == 0) return "The Town Hall is at its highest level.";
+            var req = new List<string>(); foreach (var r in i.Requirements) req.Add(r.Kind + (r.Ready ? " (built)" : " (missing)"));
+            var text = "Cost: " + Cost(i.Gold, i.Wood, i.Stone) + "\nTime: " + Seconds(i.Ticks) + "\nRequires: " + string.Join(", ", req) + "\nUnlocks: " + string.Join(", ", i.Unlocks);
+            return i.Upgrading ? text + "\nUpgrading " + i.Percent + "%." : text;
+        }
+
+        // The visible reason the confirm button is disabled; "" when it can start or is already running.
+        public static string HallReason(HallUpgradeInfo i) => i.CanStart || i.Upgrading || i.Next == 0 ? "" : i.Reason;
+        public static string ConfirmLabel(HallUpgradeInfo i) => i.Upgrading ? "UPGRADING " + i.Percent + "%" : i.Next == 0 ? "MAX LEVEL" : "CONFIRM UPGRADE";
+        public static bool ConfirmEnabled(HallUpgradeInfo i) => i.CanStart && !i.Upgrading && i.Next > 0;
+
+        // One call per confirm tap. The Simulation validates and deducts only on accept; a second tap meets the running job.
+        public static string ConfirmHall(MatchState s, out bool accepted)
+        {
+            var text = FirstMatchProgression.UpgradeHall(s, FirstMatchRaces.PlayerTeam, out _);
+            accepted = text.Length == 0;
+            return accepted ? "Town Hall upgrade started." : text;
+        }
+
+        public static string StartResearch(MatchState s, int building, string line, out bool accepted)
+        {
+            var text = FirstMatchProgression.StartResearch(s, FirstMatchRaces.PlayerTeam, building, line, out _);
+            accepted = text.Length == 0;
+            return accepted ? FirstMatchProgression.Short(line) + " research started." : text;
+        }
+
+        static string Unit(string line) => line == FirstMatchProgression.Weapons || line == FirstMatchProgression.Precision ? " dmg" : line == FirstMatchProgression.Armor ? " armor" :
+            line == FirstMatchProgression.Vitality ? " HP" : line == FirstMatchProgression.Reach ? " range" : "%";
+        public static string BonusText(string line, int bonus) => "+" + bonus + Unit(line);
+
+        public static string ResearchLine1(ResearchInfo r) => FirstMatchProgression.Short(r.Line) + "  Lv " + r.Level + "/" + r.Max + "  " +
+            (r.Next == 0 ? BonusText(r.Line, r.Bonus) + " (max)" : BonusText(r.Line, r.Bonus) + " > " + BonusText(r.Line, r.NextBonus));
+        public static string ResearchLine2(ResearchInfo r)
+        {
+            if (r.Next == 0) return "Fully researched.";
+            if (r.Running) return "Researching " + (r.Total > 0 ? (r.Total - r.Left) * 100 / r.Total : 0) + "%";
+            var t = Cost(r.Gold, r.Wood, r.Stone) + " | " + Seconds(r.Ticks);
+            return r.CanStart ? t : t + " | " + r.Reason;
+        }
+        public static string StartLabel(ResearchInfo r) => r.Next == 0 ? "MAX" : r.Running ? "BUSY" : r.CanStart ? "START" : "LOCKED";
+
+        // The queue header: every running job of the team with its progress.
+        public static string QueueText(MatchState s)
+        {
+            var jobs = FirstMatchProgression.ResearchQueue(s, FirstMatchRaces.PlayerTeam);
+            if (jobs.Length == 0) return "Queue empty. One job per Blacksmith.";
+            var p = new List<string>();
+            foreach (var j in jobs) p.Add(FirstMatchProgression.Short(j.kind) + " " + (j.total > 0 ? (j.total - j.left) * 100 / j.total : 0) + "%");
+            return "Researching: " + string.Join(", ", p);
+        }
+
+        // The hall line for the selection panel and the card hint: "Level 2/3" or "Level 1/3, upgrading 45%"; "" with tiers off.
+        public static string HallStatus(MatchState s)
+        {
+            var label = FirstMatchProgression.HallLabel(s, FirstMatchRaces.PlayerTeam);
+            if (label.Length == 0) return "";
+            var i = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam);
+            return i.Upgrading ? label + ", upgrading " + i.Percent + "%" : label;
+        }
+
+        // Build slot lock: the card label and the toast for a kind above the hall level.
+        public static string LockLabel(MatchState s, string kind)
+        {
+            if (FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length == 0) return "";
+            var name = kind.Substring(kind.LastIndexOf(' ') + 1).ToUpperInvariant();
+            return name + "\nNEEDS LV " + FirstMatchProgression.BuildingTier(kind);
+        }
+
+        public static SheetLayout Compute(HudLayout h, SheetKind kind)
+        {
+            var l = new SheetLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
+            float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;
+            float title = fu * 1.9f, ih = w - 2 * pad;
+            if (kind == SheetKind.Hall)
+            {
+                float body = fu * 1.4f * 9, bar = 10, full = pad + title + body + bar + gap * 3 + c * 2 + pad;
+                if (full > avail) { body -= full - avail; full = avail; }
+                float y = top;
+                l.Panel = new Rect(x, y, w, full); y += pad;
+                l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax + gap;
+                l.Body = new Rect(x + pad, y, ih, body); y = l.Body.yMax + gap;
+                l.Bar = new Rect(x + pad, y, ih, bar); y = l.Bar.yMax + gap;
+                l.Confirm = new Rect(x + pad, y, ih, c); y = l.Confirm.yMax + gap;
+                l.Close = new Rect(x + pad, y, ih, c);
+            }
+            else
+            {
+                float head = fu * 2.8f, rowH = Mathf.Min(c * 1.4f, (avail - pad * 2 - title - head - c - gap * (ResearchRows + 2)) / ResearchRows);
+                float full = pad + title + head + gap + ResearchRows * (rowH + gap) + c + pad;
+                float y = top; float sw = Mathf.Max(80, fu * 5.4f);
+                l.Panel = new Rect(x, y, w, full); y += pad;
+                l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax;
+                l.Body = new Rect(x + pad, y, ih, head); y = l.Body.yMax + gap;
+                l.Rows = new Rect[ResearchRows]; l.Starts = new Rect[ResearchRows];
+                for (int i = 0; i < ResearchRows; i++)
+                {
+                    l.Rows[i] = new Rect(x + pad, y, ih - sw - gap, rowH); l.Starts[i] = new Rect(l.Rows[i].xMax + gap, y, sw, rowH); y += rowH + gap;
+                }
+                l.Close = new Rect(x + pad, y, ih, c);
+            }
+            return l;
+        }
+    }
+}

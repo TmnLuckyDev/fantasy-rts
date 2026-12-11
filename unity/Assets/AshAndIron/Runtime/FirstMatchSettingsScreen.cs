@@ -1,11 +1,11 @@
-using AshAndIron.Game.Rules;
+﻿using AshAndIron.Game.Rules;
 using UnityEngine;
 
 namespace AshAndIron.Game
 {
     public struct SettingsLayout
     {
-        public Rect Panel, Title, LaterLabel, Message, Reset, Save, Close;
+        public Rect Panel, Title, Tiers, LaterLabel, Message, Reset, Save, Close;
         public Rect[] Labels, Minus, Values, Plus, Later;
         public float Bottom;
     }
@@ -30,7 +30,7 @@ namespace AshAndIron.Game
             new LaterRow("CONTROL POINTS", "LATER", "mode"), new LaterRow("MORE MAPS", "LATER", "map"),
             new LaterRow("RANDOM STARTS", "LATER", "randomStarts"), new LaterRow("TIME LIMIT", "LATER", "minutes"),
             new LaterRow("SITES PER SIDE", "FIXED", "sites"), new LaterRow("FINITE STOCK", "LATER", "stock"),
-            new LaterRow("WORKER LIMITS", "LATER", "workers"), new LaterRow("TOWN HALL TIERS", "LATER", "progression"),
+            new LaterRow("WORKER LIMITS", "LATER", "workers"),
         };
 
         public MatchSettings Draft = FirstMatchSettings.Defaults();
@@ -86,6 +86,22 @@ namespace AshAndIron.Game
         }
         public void Tap(int row, int dir, float now) { Press(row, dir, now); Release(now); }
 
+        // AI-130j (D-130-03): the TOWN HALL TIERS toggle. ON while the bank is the first-land default makes it the skirmish 300/180/120;
+        // OFF while it is 300/180/120 restores the default; any custom bank is never touched.
+        public static readonly int[] TiersBank = { 300, 180, 120 };
+        static bool Same(int[] a, int[] b) => a != null && a.Length == 3 && a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+        public bool Tiers => Draft.progression;
+        public void SetTiers(bool on)
+        {
+            if (on == Draft.progression) return;
+            Draft.progression = on;
+            if (on && Same(Draft.starting, FirstMatchSettings.Defaults().starting)) Draft.starting = (int[])TiersBank.Clone();
+            else if (!on && Same(Draft.starting, TiersBank)) Draft.starting = FirstMatchSettings.Defaults().starting;
+            Message = ""; Field = ""; Row = -1; Cancel();
+            Debug.Log("AI106_SETTINGS action=tiers value=" + (on ? "on" : "off") + " start=" + Draft.starting[0] + "," + Draft.starting[1] + "," + Draft.starting[2]);
+        }
+        public string TiersLabel => "TOWN HALL TIERS  ·  " + (Draft.progression ? "ON" : "OFF");
+
         // The greyed row's text: Validate's message for a draft with that field switched on. The draft is not changed.
         public string LaterMessage(int i)
         {
@@ -99,7 +115,6 @@ namespace AshAndIron.Game
                 case "sites": m.sites = new[] { 2, 2, 2 }; break;
                 case "stock": m.stock = new[] { 1000, 1000, 1000 }; break;
                 case "workers": m.workers = new[] { 5, 5, 5 }; break;
-                case "progression": m.progression = true; break;
             }
             return FirstMatchSettings.Validate(m, out _);
         }
@@ -126,7 +141,8 @@ namespace AshAndIron.Game
                 l.Values[i] = new Rect(l.Minus[i].xMax + 6, y, vw, c); l.Plus[i] = new Rect(l.Values[i].xMax + 6, y, c, c);
                 y += c + gap;
             }
-            y += 2; l.LaterLabel = new Rect(x, y, w, fu * 1.6f); y = l.LaterLabel.yMax + 2;
+            y += 2; l.Tiers = new Rect(x, y, w, c); y += c + gap;
+            l.LaterLabel = new Rect(x, y, w, fu * 1.6f); y = l.LaterLabel.yMax + 2;
             float cw = (w - 8) / 2f; int n = MatchSettingsForm.Later.Length; l.Later = new Rect[n];
             for (int i = 0; i < n; i++) l.Later[i] = new Rect(x + (i % 2) * (cw + 8), y + (i / 2) * (c + gap), cw, c);
             y += (n + 1) / 2 * (c + gap);

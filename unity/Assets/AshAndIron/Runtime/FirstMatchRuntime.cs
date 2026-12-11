@@ -40,6 +40,8 @@ namespace AshAndIron.Game
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
         // information only. `menuOpen`: the MENU sheet. All presentation-only, never saved. See FirstMatchCommandCard.
         string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
+        // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. `sheetSite` is the Blacksmith the research sheet is for.
+        SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;
         string notice = FirstMatchHud.StartNotice;
         readonly HudToast toast=new HudToast();
         Camera gameCamera;
@@ -134,7 +136,7 @@ namespace AshAndIron.Game
             ResetPresentationViews();
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
-            armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();
+            armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
         }
 
         void Update()
@@ -225,6 +227,7 @@ namespace AshAndIron.Game
         // A one-finger drag: a selection box, or while the placement ghost is up a cancel at no cost (Phaser "Drag to cancel").
         void TouchBox(Rect box)
         {
+            if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active){CancelPlacement();Debug.Log("AI110_PLACE_DRAG_CANCEL tick="+state.tick);return;}
             CommitBox(box,selectMode);
@@ -243,7 +246,8 @@ namespace AshAndIron.Game
             var sk=FirstMatchCommandCard.SelectionKey(selected,selectedGroup,siteSel,enemySel);
             bool has=selected>0&&Alive(selected);
             if(sk!=before&&before==selKey&&has)selKey=sk; // only deaths changed it
-            if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab="";}
+            if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab="";CloseSheet();}
+            if(sheet!=SheetKind.None&&(paused||state.outcome.Length>0))CloseSheet();
             if(selHad&&!has){selEmptied=selWhy.Length>0?selWhy:"died";Debug.Log("AI110_SELECTION_EMPTIED reason="+selEmptied+" tick="+state.tick);}
             selHad=has;selWhy="";
         }
@@ -262,7 +266,12 @@ namespace AshAndIron.Game
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p));
+        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p)); // AI-130j: a press on the sheet is HUD
+        SheetKind sheetLast=SheetKind.Hall;
+        // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
+        bool SheetTap(){if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;CloseSheet();return true;}
+        void OpenSheet(SheetKind kind,int site){sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
+        void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;}
         const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
         // Screen point to ground cell; a miss outside the map shows the reject toast.
@@ -287,6 +296,7 @@ namespace AshAndIron.Game
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
             if(IsHud(point))return;
+            if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(!WorldCell(point,mouse,out int x,out int y))return;
             tapScreen=point;tapClock=Time.unscaledTime;
@@ -393,6 +403,7 @@ namespace AshAndIron.Game
         void TryMouseOrder(Vector2 point)
         {
             if(IsHud(point))return;
+            if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active){CancelPlacement();return;} // Phaser orderAt: a right click drops the ghost
             if(WorldCell(point,true,out int x,out int y))MouseOrderAt(x,y);
@@ -761,6 +772,7 @@ namespace AshAndIron.Game
             DrawSelection(h);
             DrawMinimap(h);
             DrawCard(h);
+            if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
             if(placing.Active)DrawGhostLabel(h);
             DrawSelectBox(h);
@@ -802,6 +814,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
+                case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle; // AI-130j
+                case FirstMatchCommandCard.Upgrade:return FirstMatchProgression.HallUpgrade(state,0).CanStart?modeOnStyle:null;
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
             }
@@ -813,8 +827,12 @@ namespace AshAndIron.Game
         {
             string st=card.State;
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
+            if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
             switch(id)
             {
+                case FirstMatchCommandCard.Upgrade:if(SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
+                case FirstMatchCommandCard.Research:if(SelectGate())OpenSheet(SheetKind.Research,card.Producer);break;
+                case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-130j
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
@@ -882,6 +900,8 @@ namespace AshAndIron.Game
 
         void BuildKind(string kind)
         {
+            var tier=FirstMatchProgression.BuildError(state,0,kind); // AI-130j: "Requires Town Hall Level 2."
+            if(tier.Length>0){var t=FirstMatchProgression.TierNotice(kind);Reject(t,0,0,false);toast.Show(t,Time.unscaledTime);return;}
             if(!FirstMatchCommandCard.CanAfford(state,kind)){var m=FirstMatchCommandCard.CostNotice(kind);Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return;}
             buildOpen=false;BeginPlacement(kind);
         }
@@ -922,6 +942,7 @@ namespace AshAndIron.Game
 
         void EscapeKey()
         {
+            if(sheet!=SheetKind.None){CloseSheet();return;}
             if(armed.Length>0){Disarm();notice="Command canceled.";return;}
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(buildOpen&&!placing.Active){buildOpen=false;return;}
@@ -945,6 +966,54 @@ namespace AshAndIron.Game
                 var it=items[i];var label=it=="NEW"?FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil):it;
                 if(Btn(h.Sheet[i],label,it=="NEW"?stopButtonStyle:systemButtonStyle))MenuItem(it);
             }
+        }
+
+        // AI-130j: the compact Town Hall upgrade sheet and the Blacksmith research sheet. Drawn over the land between the bars; every
+        // rule decision (cost, requirements, reason, payment) is the Simulation's through FirstMatchSheet.
+        void DrawSheet(HudLayout h)
+        {
+            var l=FirstMatchSheet.Compute(h,sheet);DrawFrame(l.Panel);
+            if(sheet==SheetKind.Hall)
+            {
+                var i=FirstMatchProgression.HallUpgrade(state,0);var reason=FirstMatchSheet.HallReason(i);
+                GUI.Label(l.Title,FirstMatchSheet.HallTitle(i),titleStyle);
+                GUI.Label(l.Body,Say(FirstMatchSheet.HallBody(i)+(reason.Length>0?"\nCannot start: "+reason:"")),hintStyle);
+                if(i.Upgrading){GUI.DrawTexture(l.Bar,blackTexture);GUI.DrawTexture(new Rect(l.Bar.x,l.Bar.y,l.Bar.width*i.Percent/100f,l.Bar.height),greenTexture);}
+                bool can=FirstMatchSheet.ConfirmEnabled(i)&&!paused;var en=GUI.enabled;GUI.enabled=can;
+                if(Btn(l.Confirm,FirstMatchSheet.ConfirmLabel(i),can?modeOnStyle:systemButtonStyle))ConfirmHallTap();
+                GUI.enabled=en;
+            }
+            else
+            {
+                GUI.Label(l.Title,Say("BLACKSMITH RESEARCH"),titleStyle);GUI.Label(l.Body,Say(FirstMatchSheet.QueueText(state)),hintStyle);
+                int full=hintStyle.fontSize;hintStyle.fontSize=Mathf.Max(MinFit,full-3);
+                for(int i=0;i<FirstMatchSheet.ResearchRows;i++)
+                {
+                    var r=FirstMatchProgression.Research(state,0,FirstMatchProgression.LineIds[i],sheetSite);
+                    GUI.Label(l.Rows[i],Say(FirstMatchSheet.ResearchLine1(r)+"\n"+FirstMatchSheet.ResearchLine2(r)),hintStyle);
+                    if(Btn(l.Starts[i],FirstMatchSheet.StartLabel(r),r.CanStart?modeOnStyle:systemButtonStyle))ResearchTap(r.Line);
+                }
+                hintStyle.fontSize=full;
+            }
+            if(Btn(l.Close,"CLOSE",stopButtonStyle))CloseSheet();
+        }
+
+        void ConfirmHallTap()
+        {
+            if(!SelectGate())return;
+            var text=FirstMatchSheet.ConfirmHall(state,out bool ok);
+            Debug.Log("AI130J_UPGRADE accepted="+(ok?1:0)+" reason="+(ok?"ok":text)+" tick="+state.tick);
+            if(!ok){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
+            notice=text;orderSeq++;telemetry?.Intent("hud",true,"order=UpgradeHall");Save();
+        }
+
+        void ResearchTap(string line)
+        {
+            if(!SelectGate())return;
+            var text=FirstMatchSheet.StartResearch(state,sheetSite,line,out bool ok);
+            Debug.Log("AI130J_RESEARCH line="+line+" accepted="+(ok?1:0)+" reason="+(ok?"ok":text)+" tick="+state.tick);
+            if(!ok){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
+            notice=text;orderSeq++;telemetry?.Intent("hud",true,"order=Research line="+line);Save();
         }
 
         void MenuItem(string it)
@@ -1042,10 +1111,11 @@ namespace AshAndIron.Game
                 string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
             }
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
-            int max=MaxHp(unit);
+            int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
             FitLabel(h.SelLine1,line1,statusStyle,NoId(line1));
-            FitLabel(h.SelLine2,FirstMatchCommandCard.PanelLine2(unit,max),statusStyle);
+            var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
+            FitLabel(h.SelLine2,FirstMatchCommandCard.PanelLine2(unit,max)+(hallLine.Length>0?"  "+hallLine:""),statusStyle,FirstMatchCommandCard.PanelLine2(unit,max));
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,greenTexture);
         }
         void DrawMinimap(HudLayout h)

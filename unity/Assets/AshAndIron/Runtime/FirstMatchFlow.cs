@@ -19,7 +19,8 @@ namespace AshAndIron.Game
         MatchSettings againSettings;
         // AI-144: the menu's map. First Land starts with Settings; a skirmish map starts with SkirmishDefaults() on it (race and difficulty stay in Choice).
         public string MapId = FirstMatchSettings.FirstLand;
-        public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : FirstMatchSetup.SkirmishFor(MapId));
+        public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : SkirmishWithTiers());
+        MatchSettings SkirmishWithTiers() { var m = FirstMatchSetup.SkirmishFor(MapId); m.progression = Settings.progression; return m; } // AI-130j: the tiers toggle applies on every map
         public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible;
         public string ToastText = "";
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
@@ -119,10 +120,17 @@ namespace AshAndIron.Game
             Debug.Log("AI106_SETTINGS action=later field=" + MatchSettingsForm.Later[i].Field + " message=" + text); return true;
         }
 
+        // AI-130j: the TOWN HALL TIERS toggle; behind the same lock as the other settings inputs. SAVE stores it with the preference.
+        public bool ToggleTiers(float now)
+        {
+            if (!SettingsVisible || now < lockUntil) return false;
+            ToastText = ""; Form.SetTiers(!Form.Tiers); return true;
+        }
+
         public bool StepperDown(int row, int dir, float now) { if (!SettingsVisible || now < lockUntil) return false; ToastText = ""; Form.Press(row, dir, now); return true; }
         public void StepperUp(float now) { if (SettingsVisible) Form.Release(now); }
         public bool SettingsCustom => MatchSettingsForm.IsCustom(Settings);
-        public static string Describe(MatchSettings m) => "cap=" + m.populationCap + " start=" + m.starting[0] + "," + m.starting[1] + "," + m.starting[2];
+        public static string Describe(MatchSettings m) => "cap=" + m.populationCap + " start=" + m.starting[0] + "," + m.starting[1] + "," + m.starting[2] + (m.progression ? " tiers=on" : "");
 
         // The Resume line's matchup: the save's own setup when the probe read it, else the current choice.
         public string SaveMatchup => FirstMatchSetup.Matchup(Info.Setup ?? Choice);
@@ -301,6 +309,7 @@ namespace AshAndIron.Game
             }
             if (e.type == EventType.MouseUp && Form.Pressing) { StepperUp(now); e.Use(); }
             if (e.type == EventType.Repaint) Form.Hold(now, Input.GetMouseButton(0) || Input.touchCount > 0);
+            if (GUI.Button(l.Tiers, Form.TiersLabel, Form.Tiers ? buttonOn : button)) ToggleTiers(now); // AI-130j
             GUI.Label(l.LaterLabel, MatchSettingsForm.LaterTitle, label);
             for (int i = 0; i < MatchSettingsForm.Later.Length; i++)
             {
