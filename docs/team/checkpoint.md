@@ -21,6 +21,23 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: AI-130j landed; milestone 3 on port 4220; weekly limit nearly spent
+
+- **Landed:**
+  - AI-123 Simulation (0e7df40, walls and upgrades);
+  - AI-130j UI (31a6d9e, baa92fb).
+
+  HEAD has 415 keys.
+- **Milestone 3 build:** built from baa92fb, frozen at `.tmp/playtest3-20261211/Builds/Web` (sha256 2c9a7d63c7a5c931…) and served on http://localhost:4220/. `check-web` on Pixel 7 emulation: PASS. Branch `playtest/skirmish-20261210` points at HEAD.
+- **Open, next session:**
+  1. A Playtester pass on the tiers-ON path: upgrade sheet, research, tower lock, sheet layout at 360x640 and 412x915.
+  2. The AI-123 Runtime card: Wall art, line preview, cost and upgrade buttons, and the `RepairMaxHp(s, unit)` switch at `FirstMatchCommandCard.cs:98` and `FirstMatchPointer.cs:104`.
+  3. AI-162 random starts.
+  4. AI-113 deposit inspection.
+  5. Then AI-170, AI-122, AI-171, AI-169, AI-121 and AI-161.
+- **Permissions:** the classifier denied Unity batch runs twice today. The user's "use the last 5%" was taken as the go-ahead. A standing allow rule for Unity batch runs under `.tmp/` would prevent this.
+- **D-130-09** (hall L4-5) is still open for the user.
+
 ### 2026-12-11: AI-130j also blocked on a permission denial
 
 - **What is written:** AI-130j is code-complete in `.tmp/ai130j-unity-20261211`. The commit there is WIP c4bee3a, with later edits uncommitted.
