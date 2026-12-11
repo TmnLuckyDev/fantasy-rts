@@ -8,7 +8,7 @@ namespace AshAndIron.Game
 {
     public sealed class FirstMatchRuntime : MonoBehaviour
     {
-        int W=>state==null?FirstMatchPath.Width:FirstMatchTerrain.Width(state), H=>state==null?FirstMatchPath.Height:FirstMatchTerrain.Height(state); // AI-144: the match map's size
+        int W=>state==null?FirstMatchPath.Width:FirstMatchTerrain.Width(state);int H=>state==null?FirstMatchPath.Height:FirstMatchTerrain.Height(state); // AI-144: the match map's size
         Texture2D miniTexture;string miniMap=""; // AI-144: presentation-only terrain colours of a map minimap
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
