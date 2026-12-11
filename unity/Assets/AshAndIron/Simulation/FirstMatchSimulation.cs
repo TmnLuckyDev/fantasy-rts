@@ -396,6 +396,27 @@ namespace AshAndIron.Game.Rules
             return "";
         }
 
+        public const string DismissNotAllowed = "not_dismissable";
+
+        // AI-171a dismiss (Phaser match.ts dismiss): removes own Peasants, Peons and Scouts for good, no refund, no stats loss.
+        // The whole order is rejected when any id is missing, foreign or a soldier. Population falls with the unit, its cargo is
+        // lost, and a foundation it was building simply has no builder (resumable by another worker, as AI-077).
+        public static string TryDismiss(MatchState s, int team, IList<int> ids, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = GroupEnded; return "Match ended. Tap NEW to start another match."; }
+            if (ids == null || ids.Count == 0) { reason = GroupEmpty; return "Select a worker or scout."; }
+            var group = new List<MatchUnit>();
+            foreach (int id in ids)
+            {
+                var u = s.units.Find(v => v.id == id && v.hp > 0);
+                if (u == null || u.team != team || !(IsWorker(u) || FirstMatchScout.IsScout(u)) || group.Contains(u)) { reason = DismissNotAllowed; return "Only your own Peasants, Peons and Scouts can be dismissed."; }
+                group.Add(u);
+            }
+            foreach (var u in group) { s.units.Remove(u); if (FirstMatchCombat.UsesPopulation(u.kind)) s.used[team] = Math.Max(0, s.used[team] - 1); }
+            return "";
+        }
+
         // AI-077 cancel: removes an unfinished foundation of `team`, releases its builder and refunds
         // floor(cost * (duration - work) / duration) per resource (AI-009, Phaser match.ts cancelConstruction).
         public static string CancelFoundation(MatchState s, int team, int foundationId, out string reason)
