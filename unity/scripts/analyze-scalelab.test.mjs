@@ -1,7 +1,7 @@
 // AI-151: hand-computed fixture for analyze-scalelab.mjs (node --test unity/scripts/analyze-scalelab.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, decodeIntervals, nearestRank } from './analyze-scalelab.mjs';
+import { analyze, decodeIntervals, minimumFor, nearestRank } from './analyze-scalelab.mjs';
 
 const encode = ms => { const b = Buffer.alloc(ms.length * 2); ms.forEach((v, i) => b.writeUInt16LE(Math.round(v * 10), i * 2)); return b.toString('base64'); };
 
@@ -48,4 +48,25 @@ test('a hidden-tab interval or low density makes the run invalid, never a pass',
   assert.equal(r.windows[0].densityValid, false); // engaged 10 < 50
   assert.equal(r.verdict.MID, 'invalid');
   assert.match(r.label, /diagnosis only/);
+});
+
+test('F1 (a): the respawn pool counts, visible must stay at 0.80 N and equal alive', () => {
+  // L1000 W3 as measured: alive 889 (88.9 %), pool 111, engaged 352. Passes: 889 + 111 = 1000 >= 950, visible 889 >= 800.
+  assert.equal(minimumFor('W3 CLASH', 1000, 889, 352, 889, 111), true);
+  // The pool defaults to N - alive when the export has no pending field.
+  assert.equal(minimumFor('W2 ADVANCE', 1000, 889, 0, 889), true);
+  // W1 is unchanged and W3 still needs engaged >= 0.25 N.
+  assert.equal(minimumFor('W1 HOLD', 64, 63, 0, 63, 1), false);
+  assert.equal(minimumFor('W3 CLASH', 1000, 889, 200, 889, 111), false);
+});
+
+test('F1 (a): a collapse below 0.80 N, or a culled living unit, fails', () => {
+  assert.equal(minimumFor('W3 CLASH', 1000, 700, 400, 700, 300), false); // visible < 0.80 N: the pool does not mask it
+  assert.equal(minimumFor('W2 ADVANCE', 1000, 880, 0, 889, 111), false); // visible != alive: culling hid a living unit
+  assert.equal(minimumFor('W4 RETREAT', 1000, 890, 0, 890, 40), false); // alive + pool = 930 < 0.95 N
+});
+
+test('F1 (a): an export without alive falls back to the old visible rule, never a free pass', () => {
+  assert.equal(minimumFor('W3 CLASH', 1000, 889, 352), false);
+  assert.equal(minimumFor('W3 CLASH', 1000, 960, 352), true);
 });

@@ -24,11 +24,17 @@ export function nearestRank(values, k) {
   return sorted[rank - 1];
 }
 
-export function minimumFor(name, n, visible, engaged) {
+// AI-151 F1 ruling (a): in W2-W4 a second counts when alive + pending_respawn >= 0.95 N, visible >= 0.80 N and visible == alive.
+// `alive` and `pending` come from the export (pending defaults to N - alive: the lab keeps N units, the dead wait in the pool).
+// Without `alive` the old visible-only rule applies, so a missing field never passes by accident.
+export function minimumFor(name, n, visible, engaged, alive, pending) {
   if (name.startsWith('W1')) return visible >= n;
-  if (name.startsWith('W2') || name.startsWith('W4')) return visible >= 0.95 * n;
-  if (name.startsWith('W3')) return visible >= 0.95 * n && engaged >= (n === 64 ? 16 : 0.25 * n);
-  return true;
+  const w3 = name.startsWith('W3'), w24 = name.startsWith('W2') || name.startsWith('W4');
+  if (!w3 && !w24) return true;
+  const engagedOk = !w3 || engaged >= (n === 64 ? 16 : 0.25 * n);
+  if (alive === undefined || alive === null) return visible >= 0.95 * n && engagedOk;
+  const pool = pending ?? n - alive;
+  return alive + pool >= 0.95 * n && visible >= 0.8 * n && visible === alive && engagedOk;
 }
 
 export function analyzeWindow(report, w) {
@@ -43,7 +49,7 @@ export function analyzeWindow(report, w) {
   for (let i = 0; i < (sec.tick ?? []).length; i++) {
     if (sec.tick[i] <= w.startTick || sec.tick[i] > w.endTick) continue;
     secs++;
-    if (minimumFor(w.name, report.size, sec.visible[i], sec.engaged[i])) ok++;
+    if (minimumFor(w.name, report.size, sec.visible[i], sec.engaged[i], sec.alive?.[i], sec.pending?.[i])) ok++;
   }
   const densityValid = secs > 0 && ok >= Math.ceil(0.8 * secs);
   const gate = {};
