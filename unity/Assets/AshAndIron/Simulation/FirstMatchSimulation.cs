@@ -231,7 +231,7 @@ namespace AshAndIron.Game.Rules
 
         // Footprint radii in Phaser pixels (32 px per cell): round(radius * 0.78) for Barracks, Archery Range (24 -> 19)
         // and Farm, full for halls.
-        const int UnitRadius = 9;
+        internal const int UnitRadius = 9;
         static int BuildRadius(string kind) => FirstMatchRaces.Of(kind).BuildRadius; // AI-093: the table's placement radius
 
         // The Human texts; PlacementNotice(reason, race) names the player's race (F-093-07).
@@ -959,6 +959,8 @@ namespace AshAndIron.Game.Rules
         // computer-seat entity (D4: the script never orders the player seat).
         public static void ThinkComputer(MatchState s)
         {
+            // AI-135: under the skirmish ruleset (any loaded map) the computer plays Phaser's plan (FirstMatchComputer); first-land below is unchanged.
+            if (FirstMatchSettings.RulesetOf(s) == Ruleset.Skirmish && FirstMatchTerrain.Of(s) != null) { FirstMatchComputer.Think(s); return; }
             const int team = FirstMatchRaces.ComputerTeam, gold = team * 3, wood = team * 3 + 1, stone = team * 3 + 2;
             string race = FirstMatchRaces.RaceOf(s, team), barracks = FirstMatchRaces.Kind(race, Role.Barracks), blade = FirstMatchRaces.Kind(race, Role.Blade);
             int barracksWood = FirstMatchTroops.BuildWood(barracks), barracksStone = FirstMatchTroops.BuildStone(barracks), bladeGold = FirstMatchTroops.GoldCost(blade);

@@ -106,7 +106,7 @@ namespace AshAndIron.Game.Rules
         readonly Dictionary<long, int> steps = new Dictionary<long, int>();
         readonly List<Vector2Int> route = new List<Vector2Int>(256);
         readonly int[] deposits = new int[6]; // seat * 3 + resource -> cell index, -1 none
-        readonly List<Vector2Int>[] buildSites = new List<Vector2Int>[2];
+        readonly Dictionary<long, List<Vector2Int>> buildSites = new Dictionary<long, List<Vector2Int>>();
 
         public MapTerrain(FirstMatchMapData map)
         {
@@ -234,14 +234,17 @@ namespace AshAndIron.Game.Rules
         }
 
         // Computer build sites (Phaser computer.ts:21-28 and :103-106): passable cells 3..9 cells from the seat's base, nearest
-        // first to base + (6,2) * direction (+1 west seat, -1 east seat), ties by lower y then x. Static; the caller skips occupied ones.
+        // first to base + offset * direction (+1 west seat, -1 east seat), ties by lower y then x. Static; the caller skips occupied
+        // ones. AI-135: one list per offset (Barracks 6,2; Farm 4,4; Range 6,-3); BuildSites(team) is the Barracks list.
         public const int BarracksOffsetX = 6, BarracksOffsetY = 2, SiteMinCells = 3, SiteMaxCells = 9;
-        public IReadOnlyList<Vector2Int> BuildSites(int team)
+        public IReadOnlyList<Vector2Int> BuildSites(int team) => BuildSites(team, BarracksOffsetX, BarracksOffsetY);
+        public IReadOnlyList<Vector2Int> BuildSites(int team, int ox, int oy)
         {
             int seat = team == FirstMatchRaces.PlayerTeam ? 0 : 1;
-            if (buildSites[seat] != null) return buildSites[seat];
+            long cache = ((long)seat << 40) | ((long)(ox + 512) << 20) | (long)(oy + 512);
+            if (buildSites.TryGetValue(cache, out var known)) return known;
             Base(team, out int bx, out int by);
-            int dir = seat == 0 ? 1 : -1, px = bx + BarracksOffsetX * dir, py = by + BarracksOffsetY * dir;
+            int dir = seat == 0 ? 1 : -1, px = bx + ox * dir, py = by + oy * dir;
             var keys = new List<long>(); var cells = new List<Vector2Int>();
             for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
@@ -252,7 +255,7 @@ namespace AshAndIron.Game.Rules
                 int at = keys.BinarySearch(key); if (at < 0) at = ~at;
                 keys.Insert(at, key); cells.Insert(at, new Vector2Int(x, y));
             }
-            return buildSites[seat] = cells;
+            return buildSites[cache] = cells;
         }
     }
 }

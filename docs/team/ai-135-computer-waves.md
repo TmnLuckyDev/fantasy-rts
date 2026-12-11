@@ -97,3 +97,86 @@ Resume AI-135 in `.tmp/ai135-unity-20261210` on branch `ai135-staging`:
 2. Implement `Simulation/FirstMatchComputer.cs` and the ruleset gate in `ThinkComputer`, following the design above.
 3. Add the fixtures and the `AI135_*` lines.
 4. Run the verifier with `Start-Process -Wait` and diff against `parent.lines`.
+
+## Checkpoint 2026-12-11 (Game Coder): Done
+
+Scope follows the user's brief of 2026-12-11: the computer must be able to play a whole skirmish, and long band and ADL measurements go to a separate card. Under the test budget the coordinator ruled that each new behaviour gets one key, with one run at the end.
+
+### What the player now gets
+
+In a skirmish on Ashford Crossing Classic, with either race as the computer and at Easy, Normal or Hard, the computer plays Phaser's `computer.ts` plan with progression off. `FirstMatchSimulation.ThinkComputer` hands over to `Simulation/FirstMatchComputer.cs` when `RulesetOf(s) == Skirmish` and the map loads. First-land runs the AI-009 script, unchanged. Each think does the following, in Phaser's order:
+1. **Workers.** The Hall trains a worker while the computer has fewer than the plan target and the Hall queue is empty. The target is Easy 4, Normal 4 and Hard 5, plus 1 from tick 4000 on Normal and Hard.
+2. **Building.** The newest worker builds once there are 4 or more workers.
+   - An unfinished foundation is resumed first.
+   - Otherwise the computer works down the list Barracks (if none), Farm (if free population is 1 or less, or 3 or less on Hard) and Range (if none).
+   - Sites are the Phaser sites relative to the Hall: Barracks (6,2), Farm (4,4) and Range (6,-3), mirrored for the east seat, 3-9 cells from the Hall.
+   - A site must be clear by the player's placement radii and reachable.
+   - If every site is blocked, nothing is paid and the build is retried at the next think.
+3. **Gathering** by worker index, in the order gold, wood, stone, gold, then gold for the rest.
+4. **Training.** A Range trains while ranged × 3 < army. Otherwise the computer trains at a Barracks, else at any producer, with a queue depth of 1 (2 on Hard).
+   - The Barracks mix is blade, blade, polearm, and falls back to a blade when the polearm cannot be afforded (Phaser `choices[0]`). The Range mix is ranged only (D-133-06a).
+   - Training uses the same `Train` path as the player, with the same costs, population and queue rules.
+5. **Home defence.** A visible player non-worker within 7 cells of the Hall pulls every Idle reserve unit more than 3 cells away onto it, with `Advance`. No wave leaves while that holds.
+6. **Waves.** Once tick ≥ nextAssault and reserve ≥ guard + 4, the lowest-id reserves leave, `min(wave, reserve − guard)` of them, as `Raid`.
+   - Raids head for the enemy base, then the Hall. On Hard they prefer workers (the AI-094 knob).
+   - Raiders are never retasked.
+   - nextAssault = tick + interval (Easy 760, Normal 560, Hard 480 ticks). The first wave is at Easy 2100, Normal 1500 and Hard 1160.
+7. **Recovery.** A lost Barracks, Farm or Range is rebuilt, lost workers are retrained, and a lost builder is replaced by the newest worker.
+
+### Rulings
+
+- **D-135-01:** `NewMatchOnMap` stays as a start used only by fixtures. Its `AI117B_START`, `WALK`, `DEPOSITS` and `GATHER` lines are byte-identical. `AI117B_RAID` (`computer_reaches_base_every_site`) is re-pinned on `NewMatch(setup, SkirmishDefaults())`.
+- **D-135-02:** no change to the save format. The checkpoint lives on the computer Hall: `work` holds nextAssault (0 means the plan's first wave, so tick 0 and older skirmish saves read correctly) and `cargo` holds the recruit count. The attacking set is the units on `Raid`. The tick-0 JSON and the golden SHA are unchanged.
+- **D-135-03:** no computer hero. Phaser trains a `vanguard` at army ≥ 8 (`computer.ts:187`); this waits for AI-039.
+- **D-135-04:** Phaser queues a second build order behind a worker's current construction (`match.ts` `queueConstruction` / `nextConstruction`), and the builder goes idle when its queue is empty. Unity workers have no build queue. A Unity port of the AI-134a ADL line would place and pay at once, take the queued site when the current one completes, then stop. The ADL is a measurement script only, and is not run on this card (brief of 2026-12-11). The computer itself never queues: it builds only when its builder is free, which matches Phaser `build()`.
+- **Pin re-pins (approved):**
+  - `AI117B_RAID`: the raids now leave at 2121 (Easy), 1501 (Normal) and 1161 (Hard), which are Phaser's departure ticks. The Hall is first hit at 3576/2289/1910 with a Human player, and 3572/2288/1900 with an Orc player. The site is unchanged at 75,26.
+  - `AI143_SKIRMISH_RUN`: `tick=2743 outcome=Defeat units=32 bank=300,180,120,0,2125,1375`. It was 3000, no outcome, 20 units and 1110/2680/1525 of hoarding.
+
+### Keys (7 new; 392 total, all =1)
+
+| Key | What it proves |
+|---|---|
+| `computer_skirmish_economy` | With both computer races on Normal against a passive player, the computer trains workers to the plan and gathers. It builds a Barracks, Farm and Range. Every pop-capped think with a free builder places a Farm on that think. Gold never stays above 600 for more than 600 ticks after the Barracks. It trains workers, Blades and Ranged |
+| `computer_skirmish_waves` | Wave 1 leaves at 1501-1521 with 6 or more units, waves are at least 560 ticks apart, the waves are mixed (3 or more kinds), and the passive player is defeated |
+| `computer_home_defense` | Idle reserves `Advance` on an intruder 6 cells from the Hall, the intruder is fought, and no wave leaves meanwhile |
+| `computer_rebuilds` | After the Barracks and 2 workers are lost at tick 1000, the Barracks is rebuilt and the workers retrained by tick 2400 |
+| `computer_blocked_site_retry` | With every site blocked, nothing is placed or paid. Once the sites are freed, the Barracks is placed at its first site at the next think and paid once |
+| `computer_skirmish_save_restore` | `MatchSaveStore` saves at 1501 and 1800 (mid-wave; nextAssault 2060, raiders out, recruits counted) continue to 2400 byte-identical to the straight run |
+| `computer_first_land_unchanged` | A 2000-tick first-land run stays on the first-land ruleset and the Hall carries no AI-135 checkpoint |
+
+### Validation
+
+- **Run:** `Start-Process -Wait` on `FirstMatchFixtureVerifier.RunOpeningEconomy` in `.tmp/ai135-unity-20261210` (base `5bfd70d`).
+  - Exit 0, `Exiting batchmode successfully`, 0 `Fixture failed`, 0 `error CS`.
+  - 392 keys, all =1: the 385 at `5bfd70d` plus 7 new.
+  - Two runs before this one failed only on my own over-strict assertion about which kinds are trained. I fixed the assertion and ran again.
+- **Pinned lines, against the AI-135 parent baseline (`b2c09a7`, 250 lines):**
+  - All lines other than `AI137_NAV_BUDGET` are byte-identical, except the two approved re-pins above.
+  - Every first-land pin is unchanged: `AI027_ORC_MILESTONES`, `AI083_PASSIVE` 3742, `AI094_*`, `AI093_*`, `AI080_STATS` and `AI093_STATE_MOVE`.
+  - The new lines are the `AI106_*` and `AI092_*` lines that landed with AI-106 after the baseline, plus `AI135_SKIRMISH_PASSIVE`.
+- **`AI135_SKIRMISH_PASSIVE` (Normal, descriptive):** both computer races give waves 1501/7, 2061/7 and 2621/7, workers max 4, Barracks ready at 280, no gold run above 600, army 24, Defeat at 2743.
+  - Phaser's reference (progression off) is 1501/7, 2061/7 and 2861/4, Barracks ready at 278, Defeat at 3003.
+  - Unity's Defeat is within the AI-133 Normal band [2553, 3453].
+- **Not run:** Easy and Hard bands, and the ADL. These go to the separate measurement card under the user brief. No Web or Android build was made (Simulation only).
+
+### Files
+
+- `unity/Assets/AshAndIron/Simulation/FirstMatchComputer.cs` (+ `.meta`, new)
+- `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs` (the gate in `ThinkComputer`; `UnitRadius` made internal)
+- `unity/Assets/AshAndIron/Simulation/FirstMatchTerrain.cs` (`BuildSites(team, ox, oy)`)
+- `unity/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.cs`
+- This report
+
+### Runtime sites
+
+None. The Runtime calls `Step(state, null, ...)`, which reaches `ThinkComputer`, so a skirmish started from the menu gets the new computer with no Runtime change.
+
+### Open
+
+- The measurement card should cover the Easy and Hard passive bands, the ADL per difficulty (with the D-135-04 queue emulation), and wave count and growth over 12000 ticks.
+- AI-136 needs storage for its seed (an Architect decision: a versioned `computer` block or another Hall field).
+
+### Exact next action
+
+The playtester plays one Normal skirmish from the menu on the next candidate build, with each race as the computer. Then dispatch the AI-135 measurement card (Easy and Hard bands and the ADL).

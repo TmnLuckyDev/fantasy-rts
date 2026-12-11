@@ -359,7 +359,14 @@ public static class FirstMatchFixtureVerifier
         VerifyAi106PrefInvalidReset();
         VerifyAi106DoubleTap();
         VerifyAi106RuntimeSites();
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1");
+        // AI-135: the skirmish computer (economy, production, growing waves); first-land unchanged.
+        VerifyAi135EconomyAndWaves();
+        VerifyAi135HomeDefense();
+        VerifyAi135Rebuilds();
+        VerifyAi135BlockedSiteRetry();
+        VerifyAi135SaveRestore();
+        VerifyAi135FirstLandUnchanged();
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1 computer_skirmish_economy=1 computer_skirmish_waves=1 computer_home_defense=1 computer_rebuilds=1 computer_blocked_site_retry=1 computer_skirmish_save_restore=1 computer_first_land_unchanged=1");
     }
 
     private static void VerifyStartAndDelivery()
@@ -8264,8 +8271,8 @@ public static class FirstMatchFixtureVerifier
     // computer_reaches_base_every_site (AI-130h, D-130-02): on every start site of every loaded map the raid heads for the
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2241,hall_hit=3005 human/normal:site=75,26,raid=1601,hall_hit=2365 human/hard:site=75,26,raid=1241,hall_hit=2015" +
-        " orc/easy:site=75,26,raid=2241,hall_hit=3005 orc/normal:site=75,26,raid=1601,hall_hit=2365 orc/hard:site=75,26,raid=1241,hall_hit=2015";
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3576 human/normal:site=75,26,raid=1501,hall_hit=2289 human/hard:site=75,26,raid=1161,hall_hit=1910" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=3572 orc/normal:site=75,26,raid=1501,hall_hit=2288 orc/hard:site=75,26,raid=1161,hall_hit=1900"; // AI-135 (D-135-01): the skirmish start and computer
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();
@@ -8275,8 +8282,8 @@ public static class FirstMatchFixtureVerifier
             foreach (var race in new[] { MatchSetup.Human, MatchSetup.Orc })
             foreach (var diff in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
             {
-                var settings = ClassicSettings(); settings.map = map;
-                var s = FirstMatchSimulation.NewMatchOnMap(new MatchSetup { playerRace = race, difficulty = diff }, settings);
+                var settings = FirstMatchSettings.SkirmishDefaults(); settings.map = map; // AI-135 (D-135-01): re-pinned on the skirmish start and its computer
+                var s = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = race, difficulty = diff }, settings);
                 var hall = FirstMatchSimulation.Find(s, 1); int full = hall.hp, hit = -1, raid = -1;
                 string site = "";
                 while (s.tick < MapRaidDeadline && hit < 0 && s.outcome.Length == 0)
@@ -8792,5 +8799,138 @@ public static class FirstMatchFixtureVerifier
         True(flow.Contains("againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null;"), "site 3: PLAY AGAIN uses SettingsOf(s)");
         True(setup.Contains("i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map);"), "site 4: the Resume card uses MapName(SettingsOf(s).map)");
         True(rt.Contains("int PopulationLimit(int team)=>FirstMatchSimulation.PopulationLimit(state,team);") && rt.Contains("int humanLimit=PopulationLimit(0);"), "site 5: the HUD POP limit is the Simulation's");
+    }
+
+    // ---- AI-135: the skirmish computer (FirstMatchComputer; computer.ts priorities, D-133-06). Behaviour keys only; the long
+    // band and ADL measurements are a separate card (user brief 2026-12-11).
+    private static int Ai135Army(AshAndIron.Game.MatchState s, int team) => s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)).Count;
+
+    private static AshAndIron.Game.MatchState Ai135Passive(string race = MatchSetup.Human, string difficulty = MatchSetup.Normal)
+    { var s = Skirmish(race, difficulty); Equal("", FirstMatchSimulation.IssueGroup(s, 0, new[] { 2, 3, 4 }, "Gather", 0, 0, out _), "passive workers gather gold"); return s; }
+
+    // computer_skirmish_economy + computer_skirmish_waves (both computer races, Normal, passive player to Defeat or 3600):
+    // it trains workers, gathers, builds Barracks, Farm and Range, places a Farm whenever a think finds it pop-capped with a free
+    // builder, keeps gold under 600 (no run over 600 ticks), trains a mixed army, and sends waves from tick 1500 at least 560 apart.
+    private static void VerifyAi135EconomyAndWaves()
+    {
+        foreach (var race in new[] { MatchSetup.Human, MatchSetup.Orc })
+        {
+            var s = Ai135Passive(race); const int c = FirstMatchRaces.ComputerTeam; string cr = FirstMatchRaces.RaceOf(s, c), tag = "computer " + cr + ": ";
+            string farm = FirstMatchRaces.Kind(cr, Role.Farm); var plan = FirstMatchComputer.Of(s);
+            var raiders = new HashSet<int>(); var waveTicks = new List<int>(); var sizes = new List<int>(); var kinds = new HashSet<string>(); var raidKinds = new HashSet<string>(); var built = new HashSet<Role>();
+            int workersMax = 0, ready = -1, above = 0, longest = 0, farmChecks = 0, gathered = 0;
+            while (s.tick < 3600 && s.outcome.Length == 0)
+            {
+                bool eligible = false;
+                if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0)
+                {
+                    var ws = s.units.FindAll(u => u.team == c && FirstMatchSimulation.IsWorker(u)); ws.Sort((a, b) => a.id.CompareTo(b.id));
+                    int limit = FirstMatchSimulation.PopulationLimit(s, c);
+                    eligible = ws.Count >= 4 && ws[ws.Count - 1].order != "Build" && !s.buildings.Exists(b => b.team == c && b.order == "Building") &&
+                        s.buildings.Exists(b => b.team == c && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) && limit - s.used[c] - s.reserved[c] <= plan.FarmSlack &&
+                        s.bank[c * 3 + 1] >= FirstMatchTroops.BuildWood(farm) && s.bank[c * 3 + 2] >= FirstMatchTroops.BuildStone(farm);
+                }
+                int before = s.bank[c * 3] + s.bank[c * 3 + 1] + s.bank[c * 3 + 2];
+                FirstMatchSimulation.Step(s);
+                if (eligible) { farmChecks++; True(s.buildings.Exists(b => b.team == c && b.kind == farm && b.order == "Building"), tag + "the pop-capped think at " + (s.tick - 1) + " places a Farm"); }
+                if (s.bank[c * 3] + s.bank[c * 3 + 1] + s.bank[c * 3 + 2] > before) gathered++;
+                int fresh = 0; foreach (var u in s.units) { if (u.team != c) continue; if (u.id >= FirstMatchSimulation.SkirmishFirstFreeId) kinds.Add(u.kind); if (u.order == "Raid" && raiders.Add(u.id)) { fresh++; raidKinds.Add(u.kind); } }
+                if (fresh > 0) { waveTicks.Add(s.tick); sizes.Add(fresh); }
+                foreach (var b in s.buildings) if (b.team == c && b.order == "Ready") { built.Add(FirstMatchRaces.RoleOf(b.kind).Value); for (int i = 0; i < b.queued; i++) kinds.Add(FirstMatchTroops.KindAt(s, b, i)); } // trained or in training
+                workersMax = Math.Max(workersMax, s.units.FindAll(u => u.team == c && FirstMatchSimulation.IsWorker(u)).Count);
+                if (ready < 0 && built.Contains(Role.Barracks)) ready = s.tick;
+                if (ready >= 0) { above = s.bank[c * 3] > 600 ? above + 1 : 0; longest = Math.Max(longest, above); }
+            }
+            Debug.Log("AI135_SKIRMISH_PASSIVE diff=normal computer=" + cr + " waves=" + waveTicks.Count + " wave_ticks=" + string.Join(",", waveTicks) + " wave_sizes=" + string.Join(",", sizes) +
+                " workers_max=" + workersMax + " barracks_ready=" + ready + " gold_above_600_run=" + longest + " army=" + Ai135Army(s, c) + " end_tick=" + s.tick + " outcome=" + s.outcome + " bank=" + string.Join(",", s.bank));
+            True(workersMax >= plan.Workers && gathered > 100, tag + "trains workers to the plan (" + workersMax + ") and gathers");
+            True(built.Contains(Role.Barracks) && built.Contains(Role.Farm) && built.Contains(Role.Range), tag + "builds Barracks, Farm and Range");
+            True(farmChecks > 0, tag + "a pop-capped think was seen");
+            True(longest <= 600, tag + "gold never stays above 600 for over 600 ticks after the Barracks (" + longest + ")");
+            True(kinds.Contains(FirstMatchRaces.Kind(cr, Role.Worker)) && kinds.Contains(FirstMatchRaces.Kind(cr, Role.Blade)) && kinds.Contains(FirstMatchRaces.Kind(cr, Role.Ranged)), tag + "trains workers, Blades and Ranged (" + string.Join(",", kinds) + ")");
+            True(raidKinds.Count >= 3, tag + "the waves are mixed (" + string.Join(",", raidKinds) + ")");
+            True(waveTicks.Count >= 2 && waveTicks[0] >= 1501 && waveTicks[0] <= 1521 && sizes[0] >= 6, tag + "wave 1 departs at 1501..1521 with 6 or more (" + string.Join(",", waveTicks) + ")");
+            for (int i = 1; i < waveTicks.Count; i++) True(waveTicks[i] - waveTicks[i - 1] >= 560, tag + "waves are at least 560 ticks apart");
+            True(s.outcome == "Defeat", tag + "the waves defeat a passive player (" + s.tick + ")");
+        }
+    }
+
+    // computer_home_defense: idle reserves more than 3 cells away answer a seen intruder within 7 cells of the Hall; no wave leaves meanwhile.
+    private static void VerifyAi135HomeDefense()
+    {
+        var s = Skirmish(); var hall = FirstMatchComputer.Hall(s); var f = FirstMatchSimulation.Find(s, 5);
+        f.x = hall.x - 6; f.y = hall.y; f.targetX = f.x; f.targetY = f.y; True(FirstMatchTerrain.IsPassable(s, f.x, f.y), "intruder cell is open");
+        FirstMatchSimulation.ThinkComputer(s);
+        var answer = s.units.FindAll(u => u.team == 1 && u.order == "Advance" && u.targetX == f.x && u.targetY == f.y);
+        True(answer.Count > 0 && answer.TrueForAll(u => (u.x - f.x) * (u.x - f.x) + (u.y - f.y) * (u.y - f.y) > 9), "idle reserves advance on the intruder");
+        int hp = f.hp; while (s.tick < 300 && f.hp > 0) FirstMatchSimulation.Step(s);
+        True(f.hp < hp, "the intruder is fought"); False(s.units.Exists(u => u.team == 1 && u.order == "Raid"), "no wave while defending");
+    }
+
+    // computer_rebuilds: after losing its Barracks and two workers it retrains workers and rebuilds the Barracks.
+    private static void VerifyAi135Rebuilds()
+    {
+        var s = Ai135Passive(); const int c = FirstMatchRaces.ComputerTeam;
+        while (s.tick < 1000) FirstMatchSimulation.Step(s);
+        var barr = s.buildings.Find(b => b.team == c && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks && b.order == "Ready"); True(barr != null, "a Barracks stands at 1000");
+        barr.hp = 0; int killed = 0;
+        foreach (var u in s.units) if (u.team == c && FirstMatchSimulation.IsWorker(u) && killed < 2) { u.hp = 0; s.used[c]--; killed++; }
+        while (s.tick < 2400 && s.outcome.Length == 0) FirstMatchSimulation.Step(s);
+        True(s.buildings.Exists(b => b.team == c && b.id != barr.id && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks && b.order == "Ready"), "the Barracks is rebuilt");
+        True(s.units.FindAll(u => u.team == c && FirstMatchSimulation.IsWorker(u)).Count >= FirstMatchComputer.Normal.Workers, "the workers are retrained");
+    }
+
+    // computer_blocked_site_retry (AI-009 rule): every build site blocked -> nothing placed, nothing paid; freed -> placed and paid at the next think.
+    private static void VerifyAi135BlockedSiteRetry()
+    {
+        var s = Skirmish(); const int c = FirstMatchRaces.ComputerTeam; var t = FirstMatchTerrain.Of(s); var hall = FirstMatchComputer.Hall(s); string cr = FirstMatchRaces.RaceOf(s, c);
+        string peon = FirstMatchRaces.Kind(cr, Role.Worker), barracks = FirstMatchRaces.Kind(cr, Role.Barracks);
+        True(FirstMatchSimulation.TrySpawnCell(s, hall, out var cell), "a cell for a fourth worker");
+        FirstMatchSimulation.Add(s, s.nextId++, c, peon, cell.x, cell.y, FirstMatchTroops.MaxHp(peon)); s.used[c]++;
+        var blockers = new List<AshAndIron.Game.MatchUnit>(); string dummy = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 0), Role.Farm);
+        foreach (var (ox, oy) in new[] { (6, 2), (4, 4), (6, -3) })
+        foreach (var at in t.BuildSites(c, ox, oy))
+        foreach (var kind in new[] { barracks, FirstMatchRaces.Kind(cr, Role.Farm), FirstMatchRaces.Kind(cr, Role.Range) })
+            if (FirstMatchComputer.SiteFree(s, kind, at.x, at.y)) { var b = new AshAndIron.Game.MatchUnit { id = s.nextId++, team = 0, kind = dummy, x = at.x, y = at.y, hp = 200, order = "Ready" }; s.buildings.Add(b); blockers.Add(b); }
+        int wood = s.bank[c * 3 + 1], stone = s.bank[c * 3 + 2];
+        FirstMatchSimulation.ThinkComputer(s);
+        False(s.buildings.Exists(b => b.team == c), "every site blocked: no foundation"); True(s.bank[c * 3 + 1] == wood && s.bank[c * 3 + 2] == stone, "every site blocked: nothing paid");
+        foreach (var b in blockers) s.buildings.Remove(b);
+        FirstMatchSimulation.ThinkComputer(s);
+        var site = s.buildings.Find(b => b.team == c);
+        True(site != null && site.kind == barracks && site.order == "Building" && t.BuildSites(c)[0] == new Vector2Int(site.x, site.y), "freed: the Barracks is placed at its first site at the next think");
+        True(s.bank[c * 3 + 1] == wood - FirstMatchTroops.BuildWood(barracks) && s.bank[c * 3 + 2] == stone - FirstMatchTroops.BuildStone(barracks), "freed: paid once");
+    }
+
+    // computer_skirmish_save_restore: the checkpoint (Hall work = nextAssault, Hall cargo = recruits, Raid = attacking) survives
+    // MatchSaveStore mid-wave; the restored run equals the straight run.
+    private static void VerifyAi135SaveRestore()
+    {
+        const int end = 2400;
+        AshAndIron.Game.MatchState Run(AshAndIron.Game.MatchState s, int to) { while (s.tick < to && s.outcome.Length == 0) FirstMatchSimulation.Step(s); return s; }
+        string expected = JsonUtility.ToJson(Run(Ai135Passive(), end));
+        string directory = Path.Combine(Path.GetTempPath(), "ai135-computer-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var at in new[] { 1501, 1800 })
+            {
+                var run = Run(Ai135Passive(), at);
+                if (at == 1800) True(FirstMatchComputer.NextAssault(run) == 2060 && run.units.Exists(u => u.team == 1 && u.order == "Raid") && FirstMatchComputer.Hall(run).cargo > 0, "mid-wave: nextAssault 2060, raiders out, recruits counted");
+                string path = Path.Combine(directory, "computer-" + at + ".json");
+                AshAndIron.Game.MatchSaveStore.Save(path, run);
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "restore at " + at);
+                Equal(expected, JsonUtility.ToJson(Run(restored, end)), "computer save and restore at " + at + " equals the straight run");
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    // computer_first_land_unchanged: first-land never reaches FirstMatchComputer (its Hall fields stay 0).
+    private static void VerifyAi135FirstLandUnchanged()
+    {
+        var f = FirstMatchSimulation.NewMatch(); while (f.tick < 2000) FirstMatchSimulation.Step(f);
+        var h = FirstMatchSimulation.Find(f, 7);
+        True(h != null && h.work == 0 && h.cargo == 0 && FirstMatchSettings.RulesetOf(f) == Ruleset.FirstLand, "first-land: the AI-009 script, no AI-135 checkpoint");
     }
 }
