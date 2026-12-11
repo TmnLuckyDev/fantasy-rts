@@ -226,6 +226,33 @@ namespace AshAndIron.Game.Rules
             return deposits[slot] >= 0;
         }
 
+        // AI-118: the seat's reachable deposits for a resource in Deposit() order (the first equals Deposit), as cells y * Width + x,
+        // at most DepositCandidates (the nearest trees for wood). Cached; finite stock and worker limits pick among them.
+        public const int DepositCandidates = 8;
+        readonly Dictionary<int, int[]> depositLists = new Dictionary<int, int[]>();
+        public int[] DepositCells(int team, int resource)
+        {
+            resource = Math.Clamp(resource, 0, 2); int slot = (team == FirstMatchRaces.PlayerTeam ? 0 : 3) + resource;
+            if (depositLists.TryGetValue(slot, out var known)) return known;
+            Base(team, out int bx, out int by);
+            var tile = resource == 0 ? MapTile.Mine : resource == 1 ? MapTile.Forest : MapTile.Quarry;
+            var keys = new List<long>();
+            for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                if (Map.TileAt(x, y) != tile) continue;
+                long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by); keys.Add((d << 20) | ((long)y << 10) | (long)x);
+            }
+            keys.Sort(); var cells = new List<int>();
+            foreach (var key in keys)
+            {
+                int x = (int)(key & 1023), y = (int)((key >> 10) & 1023);
+                if (Distance(bx, by, x, y) < 0) continue;
+                cells.Add(y * Width + x); if (cells.Count == DepositCandidates) break;
+            }
+            return depositLists[slot] = cells.ToArray();
+        }
+
         int FindDeposit(int team, int resource)
         {
             Base(team, out int bx, out int by);

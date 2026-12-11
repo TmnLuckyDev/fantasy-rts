@@ -40,6 +40,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s); // AI-091
             FirstMatchProgression.Start(s); // AI-130: halls 1, no research; the flag comes from settings
+            FirstMatchDeposits.Ensure(s); // AI-118
             return s;
         }
 
@@ -65,6 +66,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s);
             FirstMatchProgression.Start(s);
+            FirstMatchDeposits.Ensure(s); // AI-118
             return s;
         }
 
@@ -106,6 +108,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchStats.Ensure(s);
             FirstMatchMissiles.Ensure(s);
             FirstMatchProgression.Start(s);
+            FirstMatchDeposits.Ensure(s); // AI-118
             return s;
         }
 
@@ -447,6 +450,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchSettings.Ensure(s); // AI-105: a missing block becomes Defaults(), the rules every older save played under
             FirstMatchMissiles.Ensure(s); // AI-091: a missing block means nothing in flight
             FirstMatchProgression.Ensure(s); // AI-130: a missing block means halls 1, no research, tiers off
+            FirstMatchDeposits.Ensure(s); // AI-118: a missing block means every deposit is untouched
             if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
             FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
@@ -486,13 +490,23 @@ namespace AshAndIron.Game.Rules
 
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {
+            bool limited = FirstMatchDeposits.Limited(s, u.resource);
+            if (limited && u.cargo == 0 && !FirstMatchDeposits.Choose(s, u, out _, out _)) // AI-118: every deposit of this resource is exhausted
+            { u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; return; }
             DepositCell(s, u, out int gx, out int gy);
             if (u.cargo == 0)
             {
                 // AI-077: a group Gather keeps a standing cell beside the deposit in targetX/Y; work starts only on it.
                 if (HasStand(s, u, gx, gy)) { if (u.x != u.targetX || u.y != u.targetY) { Walk(s, u); return; } }
                 else if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1) { u.targetX = gx; u.targetY = gy; Walk(s, u); return; }
-                u.work++; if (u.work < GatherWorkTicks[u.resource]) return; u.cargo = GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
+                if (limited)
+                {
+                    int limit = FirstMatchDeposits.Limit(s, u.resource);
+                    if (u.work > 0 && (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1)) u.work = 0; // the deposit changed: start the load over
+                    if (limit > 0 && FirstMatchDeposits.Rank(s, u, gx, gy) >= limit) return; // all slots taken: wait beside the deposit
+                }
+                u.work++; if (u.work < GatherWorkTicks[u.resource]) return;
+                u.cargo = limited ? FirstMatchDeposits.Take(s, u.resource, gx, gy, GatherAmount[u.resource]) : GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
             }
             var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
             if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Resource delivered."); }
@@ -1116,10 +1130,16 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
-        static void DepositCell(MatchState s, MatchUnit u, out int gx, out int gy) => DepositFor(s, u.team, u.resource, out gx, out gy);
+        // AI-118: with finite stock or a worker limit for this resource an empty-handed worker works the deposit FirstMatchDeposits.Choose
+        // picks (diverting from a full or exhausted one); otherwise, and while carrying, the seat's fixed deposit.
+        static void DepositCell(MatchState s, MatchUnit u, out int gx, out int gy)
+        {
+            if (u.cargo == 0 && FirstMatchDeposits.Limited(s, u.resource) && FirstMatchDeposits.Choose(s, u, out gx, out gy)) return;
+            DepositFor(s, u.team, u.resource, out gx, out gy);
+        }
 
         // AI-117b: on a map the seat's deposit comes from the map data (MapTerrain.Deposit); first-land keeps its fixed cells.
-        static void DepositFor(MatchState s, int team, int resource, out int gx, out int gy)
+        internal static void DepositFor(MatchState s, int team, int resource, out int gx, out int gy)
         {
             var terrain = FirstMatchTerrain.Of(s);
             if (terrain != null && terrain.Deposit(team, resource, out gx, out gy)) return;

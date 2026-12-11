@@ -31,5 +31,6 @@ namespace AshAndIron.Game
         public MatchSettings settings = new MatchSettings(); // AI-105: optional, versioned (FirstMatchSettings.Ensure)
         public MatchMissiles missiles = new MatchMissiles(); // AI-091: optional, versioned (FirstMatchMissiles.Ensure)
         public MatchProgression progression = new MatchProgression(); // AI-130: optional, versioned (FirstMatchProgression.Ensure)
+        public MatchDeposits deposits = new MatchDeposits(); // AI-118: optional, versioned (FirstMatchDeposits.Ensure); stock taken per deposit
     }
 }

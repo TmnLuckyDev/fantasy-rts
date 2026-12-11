@@ -80,10 +80,10 @@ namespace AshAndIron.Game.Rules
             if (m.sites[0] != 1 || m.sites[1] != 1 || m.sites[2] != 1) return "Site count is fixed on First Land.";
             field = "stock";
             if (!Ok(m.stock)) return Damaged;
-            if (m.stock[0] != 0 || m.stock[1] != 0 || m.stock[2] != 0) return "Finite stock arrives in a later update.";
+            for (int i = 0; i < 3; i++) if (m.stock[i] < 0 || m.stock[i] > StockMax) return "Stock of " + ResourceNames[i] + " must be 0 (unlimited) to " + StockMax + ".";
             field = "workers";
             if (!Ok(m.workers)) return Damaged;
-            if (m.workers[0] != 0 || m.workers[1] != 0 || m.workers[2] != 0) return "Worker limits arrive in a later update.";
+            for (int i = 0; i < 3; i++) if (m.workers[i] < 0 || m.workers[i] > WorkersMax) return "Workers on " + ResourceNames[i] + " must be 0 (unlimited) to " + WorkersMax + ".";
             field = "progression";
             if (m.progression) return "Town Hall tiers arrive in a later update.";
             field = "";
@@ -91,7 +91,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // What NewMatch starts: a new version-1 block; null -> Defaults(); each invalid or unsupported field -> its default.
-        // Today only populationCap, starting and a known map can differ from Defaults(). Never edits `m`. A known map that
+        // Today only populationCap, starting, stock, workers and a known map can differ from Defaults(). Never edits `m`. A known map that
         // fails to load is reset to first-land by NewMatch (Resolve reads no files).
         public static MatchSettings Resolve(MatchSettings m)
         {
@@ -100,6 +100,8 @@ namespace AshAndIron.Game.Rules
             if (FirstMatchMaps.Known(m.map)) r.map = m.map; // AI-143
             if (m.populationCap >= PopCapMin && m.populationCap <= PopCapMax) r.populationCap = m.populationCap;
             if (Ok(m.starting) && InRange(m.starting, StartMax)) r.starting = (int[])m.starting.Clone();
+            if (Ok(m.stock) && InRange(m.stock, StockMax)) r.stock = (int[])m.stock.Clone(); // AI-118: finite deposits
+            if (Ok(m.workers) && InRange(m.workers, WorkersMax)) r.workers = (int[])m.workers.Clone(); // AI-118: active workers per deposit
             return r; // mode classic, map first-land unless a known map, fixed starts, no time limit, fixed sites, unlimited stock and workers, tiers off
         }
 
@@ -147,7 +149,8 @@ namespace AshAndIron.Game.Rules
             return new[] { start[0], start[1], start[2], start[0] + head, start[1], start[2] };
         }
 
-        // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes, sites, stock, workers and progression.
+        // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes, sites, stock, workers and progression
+        // (stock and workers are simulated since AI-118 but have no settings-screen row yet).
         public static bool Supported(string field) => field == "mode" || field == Classic || field == "populationCap" || field == "starting";
 
         public static string MapName(string map) => map == null || map == FirstLand ? "First Land" : map == AshfordOriginal ? "Ashford Crossing Classic" : FirstMatchMaps.Name(map) ?? map;

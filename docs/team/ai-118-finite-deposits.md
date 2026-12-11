@@ -1,0 +1,14 @@
+# AI-118 Finite deposits, worker limits, reassignment
+
+Owner: Game Coder. Base 351005a. Staging `.tmp/ai118-unity-20261211`, branch `ai118-staging`. Simulation only.
+
+## 2026-12-11 checkpoint
+
+- **Phaser defaults** (`defaultMatchSettings`): stock `null` (unlimited) for gold, wood and stone; workers per deposit 5 for gold and stone, `null` for wood. Unity keeps `stock {0,0,0}` and `workers {0,0,0}` (unlimited), so First Land and the skirmish start are unchanged. Phaser's gold/stone limit of 5 is NOT applied by default; the settings screen or a later card can set it.
+- **Settings:** `Validate` accepts stock 0..1000000 and workers 0..100 (0 = unlimited) with range messages; `Resolve` keeps in-range arrays. `Supported("stock"/"workers")` stays false (no screen row yet).
+- **Rules** (`Simulation/FirstMatchDeposits.cs`, `GatherTick`): stock applies to each deposit of the resource. A load is `min(load, stock - taken)`, counted at pickup (Phaser `extracted`), so the last load is the exact remainder. A worker works the nearest unexhausted deposit with a free slot; if all are full it waits at the nearest, and an alternative must be explored by seat 0. When every deposit is exhausted an empty-handed worker goes Idle (a loaded one still delivers). `Rank` (harvesting workers first, then waiting ones by id) is derived from saved fields. On a map each seat has up to 8 candidate deposits (nearest trees for wood, `MapTerrain.DepositCells`); First Land has one fixed cell per seat/resource, so it idles on exhaustion.
+- **Save:** new optional block `deposits {version, keys, taken}` (key = y * 1024 + x), appended after `missiles`; old saves load as version 0 -> empty. Nothing is written for unlimited stock beyond the empty block. The member is named `keys` because an existing fixture rejects a `"cells"` member in saves. `StripMissiles` in the verifier also strips it.
+- **Keys:** `deposit_final_partial_load`, `deposit_save_before_last_delivery` (also checks one harvester at a time and an old save), `deposit_reassign_on_exhaustion` (Ashford, 35 wood per tree). Total 395 (was 392).
+- **Pins:** diffed against `ai135-unity-20261210/unity/Logs/run3.log` (0e0f947): identical except `AI137_NAV_BUDGET` ms and the two `AI106_SETTINGS action=later` stock/workers toasts, which are now empty because Validate accepts the sample values (the greyed rows become real steppers later). That test row was adjusted. The default-JSON test gained `Ai118DefaultDeposits`.
+- **Runtime hooks (not done):** settings screen rows for stock/workers (`FirstMatchSettingsScreen.Later`, `LaterMessage`); AI-113 inspection should call `FirstMatchDeposits.Inspect(state, resource, x, y, out remaining)` (true only for a visible cell with finite stock) and `Remaining` (-1 unlimited).
+- **Next action:** coordinator lands; then the settings-screen card exposes the two rows and AI-113 reads `Inspect`.
