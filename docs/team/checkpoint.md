@@ -21,6 +21,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: user rule, test budget; main fast-forwarded
+
+- **Test budget:** the user wants more development and fewer tokens spent on tests. The rule is written into [README "Test budget"](README.md) and the Game Coder profile:
+  - one end-of-card fixture run, with no parent run;
+  - no mutants and no repeat runs;
+  - no per-card builds or browser checks;
+  - reviews and playtests only at milestones.
+- **main:** fast-forwarded to 5269c88 on the user's request. Render auto-deploy is off, so the live site is unchanged. AI-106 is landing next and will be pushed to main after it lands.
+- **AI-135 checkpoint doc** cherry-picked (5269c88).
+
 ### 2026-12-10: usage stop at 95%; local playtest on port 4220
 
 - **User playtest now:** http://localhost:4220/ serves the AI-129d Web build from `.tmp/ai129d-unity-20261210` (`Web.wasm.gz` c4cb8705…). It holds every player-visible change up to AI-129d: Orc playable, difficulty, missiles, FX fixes. Skirmish on Ashford is not reachable from the menu yet; that needs AI-106, AI-144 and AI-135. Branch `playtest/skirmish-20261210` is pushed at 8688285.

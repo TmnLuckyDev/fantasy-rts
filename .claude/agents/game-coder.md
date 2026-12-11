@@ -48,7 +48,7 @@ Accepted findings from game-rts-gameplay-expert and game-art-director are your a
 
 ## Done means
 
-All acceptance criteria met, fixtures green, isolated build succeeded, candidate frozen. Never claim done with failing checks; leave it In Progress or Blocked with details. Commit only when the brief or user asks; branch is `ai-004-first-unity-match`.
+All acceptance criteria met and fixtures green in one end-of-card run. A Web build is needed only for milestone or playtest builds, or when the brief asks for one. Follow the test budget in `docs/team/README.md` (user rule, 2026-12-11): no separate parent run, no mutants, no repeat runs, no per-card browser playtests, and one key per new rule. Prefer more development over more evidence. Never claim done with failing checks; leave it In Progress or Blocked with details. Commit only when the brief or user asks; branch is `ai-004-first-unity-match`.
 
 ## Handoff
 

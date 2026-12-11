@@ -38,6 +38,17 @@ Claude Code keeps its profiles in [`.claude/agents/`](../../.claude/agents/). Ea
 
 `scripts/codex-team-usage.mjs` reads Codex quota only. Claude roles checkpoint at every milestone and before handing back, so an interrupted run still leaves a resumable handoff.
 
+## Test budget (user rule, 2026-12-11)
+
+The user wants more development and less testing, to spend fewer tokens on tests. This overrides heavier evidence rules elsewhere in these docs.
+
+- **One fixture run per card, at the end.** Do not do a separate parent run. Diff the pinned lines against the newest recorded `RunOpeningEconomy` log; the latest checkpoint entry names it. Re-run a parent only if a line differs and you cannot tell why. Pinned lines and keys still must stay green, because they come from the same run.
+- **One key per new rule.** Do not add one key per edge case. No mutant runs, no repeat runs and no capture series.
+- **No Web build and no browser check per card.** Web builds, `check-web` and Playwright runs happen once per milestone build, such as a user playtest build. Exception: a UI card may run one `check-web` if it changes layout.
+- **Reviews only at milestones.** The Reviewer, Art Director and Playtester run before a user playtest build, or for a save migration or a pinned-line change. They do not run after every card.
+- **Keep reports short:** status, commits, key count, pins OK or not, open issues, and the next action.
+- **Development first.** When a card is green, land it, then move on. Do not spend effort on extra evidence.
+
 ## Quota and checkpoints
 
 From the repo root, `node scripts/codex-team-usage.mjs` reads the ChatGPT quota windows available to the signed-in local Codex client. Check before starting a group of assignments and at milestones during longer work. At **90% used** in any reported window, the coordinator asks each active role to finish its current safe step, save its checkpoint and wrap up. Pause new assignments until usage permits resuming.
