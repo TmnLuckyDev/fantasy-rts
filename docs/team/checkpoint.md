@@ -31,7 +31,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Milestone 3 build:** built from baa92fb, frozen at `.tmp/playtest3-20261211/Builds/Web` (sha256 2c9a7d63c7a5c931…) and served on http://localhost:4220/. `check-web` on Pixel 7 emulation: PASS. Branch `playtest/skirmish-20261210` points at HEAD.
 - **Open, next session:**
   1. A Playtester pass on the tiers-ON path: upgrade sheet, research, tower lock, sheet layout at 360x640 and 412x915.
-  2. The AI-123 Runtime card: Wall art, line preview, cost and upgrade buttons, and the `RepairMaxHp(s, unit)` switch at `FirstMatchCommandCard.cs:98` and `FirstMatchPointer.cs:104`.
+  2. The AI-123 Runtime card: Wall art, line preview, cost and upgrade buttons. The `RepairMaxHp(s, unit)` switch is done (523d039, 415 keys).
   3. AI-162 random starts.
   4. AI-113 deposit inspection.
   5. Then AI-170, AI-122, AI-171, AI-169, AI-121 and AI-161.
