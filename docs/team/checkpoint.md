@@ -21,6 +21,20 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: AI-135 landed (0e0f947); AI-144 moved to staging
+
+- **AI-135 (Game Coder, Opus):** the skirmish computer plays Phaser's `computer.ts` plan with progression off:
+  - trains workers;
+  - builds Barracks, Farms and a Range;
+  - fields a mixed army;
+  - defends home;
+  - sends growing waves (Normal 1501/2061/2621);
+  - rebuilds and retrains losses.
+
+  392 keys. First-land pins are unchanged. The approved re-pins are `AI117B_RAID` and `AI143_SKIRMISH_RUN` (Defeat 2743, inside the AI-133 band). Rulings D-135-01..04 are in [ai-135-computer-waves.md](ai-135-computer-waves.md). The Easy/Hard bands and the ADL go to a later measurement card.
+- **AI-144:** it had edited the main worktree directly. Its WIP is now on `ai144-staging` (`.tmp/ai144-unity-20261211`), and the agent was told to work only in staging and to rebase onto 0e0f947.
+- **Foreign edits:** the main tree holds an uncommitted `docs/team/backlog.md` edit and `docs/team/ai-160-typescript-parity-audit.md` (AI-160..168) from another session, not from this coordinator. They are left uncommitted for their owner.
+
 ### 2026-12-11: user rule, test budget; main fast-forwarded
 
 - **Test budget:** the user wants more development and fewer tokens spent on tests. The rule is written into [README "Test budget"](README.md) and the Game Coder profile:
