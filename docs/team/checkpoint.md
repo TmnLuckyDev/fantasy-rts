@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: AI-130j also blocked on a permission denial
+
+- **What is written:** AI-130j is code-complete in `.tmp/ai130j-unity-20261211`. The commit there is WIP c4bee3a, with later edits uncommitted.
+  - the hall UPGRADE button and sheet with a separate CONFIRM;
+  - a tap outside the sheet closes it without issuing an order;
+  - the research sheet;
+  - Blacksmith and tower build buttons;
+  - the HALL TIERS toggle;
+  - DEPOSIT STOCK and DEPOSIT WORKERS steppers;
+  - 3 new keys, so the expected total is 411.
+- **Blocker:** the last fixture run failed on the 360x640 settings fit. The fix is untested, because the classifier denied the next Unity batch run. It needs the user's OK; the coordinator does not run it on the agent's behalf.
+- **Coordinator ruling:** the greyed RANDOM STARTS and SITES PER SIDE rows may be removed from the settings screen. They were non-functional LATER rows. They return with AI-162 random starts and AI-173.
+
 ### 2026-12-11: AI-123 blocked on a permission denial
 
 - **What is written:** AI-123 (walls, Simulation side) is code-complete, uncommitted, in `.tmp/ai123-unity-20261211`:
