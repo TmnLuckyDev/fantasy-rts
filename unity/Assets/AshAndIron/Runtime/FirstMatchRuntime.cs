@@ -44,6 +44,8 @@ namespace AshAndIron.Game
         SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;
         string notice = FirstMatchHud.StartNotice;
         readonly HudToast toast=new HudToast();
+        // AI-113: a gather order on a finite, visible deposit shows the remaining stock.
+        static string DepositName(int r)=>r==0?"Gold mine":r==1?"Forest":"Quarry";
         Camera gameCamera;
         AshAndIronPresentation presentation;FirstMatchFlow flow; // AI-092 hook 1
         GUIStyle hintStyle, armedStyle, bannerStyle, ghostOkStyle, ghostBadStyle, modeOnStyle, systemButtonStyle, stopButtonStyle, toastStyle, panelStyle, buttonStyle, titleStyle, noticeStyle, resourceStyle, statusStyle, miniLabelStyle;
@@ -427,7 +429,7 @@ namespace AshAndIron.Game
         {
             Disarm();
             if(o.Kind==PointerOrderKind.Resume){ResumeSite(state.buildings.Find(b=>b.id==o.Target));return;}
-            if(Order(o.Order,o.Ids,o.X,o.Y,o.Target)&&o.Kind==PointerOrderKind.Gather){var at=FirstMatchPointer.OwnDeposit(o.X);presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);}
+            if(Order(o.Order,o.Ids,o.X,o.Y,o.Target)&&o.Kind==PointerOrderKind.Gather){var at=FirstMatchPointer.OwnDeposit(o.X);presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);if(FirstMatchTerrain.Of(state)==null&&FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Show(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}
         }
 
         void Reject(string message,int x,int y,bool world)
