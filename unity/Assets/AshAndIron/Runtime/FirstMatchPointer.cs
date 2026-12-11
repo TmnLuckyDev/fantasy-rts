@@ -43,6 +43,25 @@ namespace AshAndIron.Game
             return -1;
         }
 
+        // 0 gold, 1 wood, 2 stone for a tap on a deposit: First Land uses the fixed own deposits; a loaded map reads the tile under
+        // the tap (or up to two cells south, because the painted props stand tall). The Simulation picks the seat's own deposit.
+        public static int DepositAt(MatchState s, int x, int y)
+        {
+            var t = AshAndIron.Game.Rules.FirstMatchTerrain.Of(s);
+            if (t == null) return OwnDepositAt(x, y);
+            for (int dy = 0; dy <= 2; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int cx = x + dx, cy = y + dy;
+                if (!t.Map.InBounds(cx, cy)) continue;
+                var tile = t.Map.TileAt(cx, cy);
+                if (tile == AshAndIron.Game.Rules.MapTile.Mine) return 0;
+                if (tile == AshAndIron.Game.Rules.MapTile.Forest) return 1;
+                if (tile == AshAndIron.Game.Rules.MapTile.Quarry) return 2;
+            }
+            return -1;
+        }
+
         // A visible enemy building (not the Hall, which lives in the unit list) under the click.
         public static MatchUnit EnemyBuildingAt(MatchState s, int x, int y)
         {
@@ -93,7 +112,7 @@ namespace AshAndIron.Game
             var army = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy);
             if (workers.Length > 0)
             {
-                int r = OwnDepositAt(x, y);
+                int r = DepositAt(s, x, y);
                 if (r >= 0 && (nearest == null || nearest.team == 0))
                 { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; return o; }
                 var site = FirstMatchPlacement.OwnBuildingAt(s, x, y) ?? FirstMatchCommandCard.RepairSiteAt(s, x, y);
