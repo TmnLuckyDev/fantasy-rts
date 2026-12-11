@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: milestone playtest build on port 4220
+
+- Built from the 26d9be7 code (AI-135, AI-144, AI-147, AI-130 Simulation), frozen at `.tmp/playtest-20261211/Builds/Web` (`Web.wasm.gz` sha256 abfc87185fe6d5e9…), and served at http://localhost:4220/.
+- `check-web` desktop: PASS, 11.4 s.
+- Not included yet: AI-162 maps in the menu, AI-148, AI-095b and AI-130j.
+- Branch `playtest/skirmish-20261210` was moved to the current HEAD.
+
 ### 2026-12-11: AI-144, AI-147 and AI-130 Simulation landed; AI-148 and AI-095b dispatched
 
 - **AI-144 (0614349):** Ashford Crossing Classic can be started from the menu and is drawn at map size; 394 keys.
