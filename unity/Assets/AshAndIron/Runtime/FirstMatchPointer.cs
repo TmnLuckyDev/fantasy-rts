@@ -49,7 +49,7 @@ namespace AshAndIron.Game
             MatchUnit best = null; float bd = 1.1f;
             foreach (var b in s.buildings)
             {
-                if (b.team == 0 || b.hp <= 0 || FirstMatchVisibility.At(s.humanVisibility, b.x, b.y) != 2) continue;
+                if (b.team == 0 || b.hp <= 0 || FirstMatchTerrain.Fog(s, b.x, b.y) != 2) continue;
                 float d = Vector2.Distance(new Vector2(b.x, b.y), new Vector2(x, y));
                 if (d < bd) { bd = d; best = b; }
             }

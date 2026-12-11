@@ -139,7 +139,7 @@ namespace AshAndIron.Game
                 if (u.hp <= 0 || (u.kind != "Footman" && u.kind != "Grunt")) continue;
                 if (u.team == 0) aliveH++; else aliveO++;
                 if (lastStrike.TryGetValue(u.id, out int struck) && IsEngaged(struck, state.tick)) engaged++;
-                if ((u.team == 0 || FirstMatchVisibility.At(state.humanVisibility, u.x, u.y) == 2) && InView(camera, u)) visible++;
+                if ((u.team == 0 || FirstMatchTerrain.Fog(state, u.x, u.y) == 2) && InView(camera, u)) visible++;
             }
             if (lastStrike.Count > 256) PruneStrikes(state.tick);
             lines.Add(FormatCounts(NowNs, state.tick, aliveH, aliveO, visible, engaged));

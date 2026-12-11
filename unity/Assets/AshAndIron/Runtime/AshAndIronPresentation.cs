@@ -31,11 +31,31 @@ namespace AshAndIron.Game
         // AI-089: called once per sim tick; reads the state only.
         public void ObserveCombat(MatchState state) => fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime));
 
-        public void BuildWorld()
+        // Destroy outside play mode is an error; the fixtures build the world in the editor.
+        static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
+        GameObject worldRoot;
+        string worldMap = "";
+        int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
+        int[] fogLast;
+        Color32[] fogPixels;
+        public string WorldMap => worldMap;
+
+        // AI-144: rebuilds the ground, props and fog for a map ("" or first-land = the original 36x26 first land).
+        public void BuildWorld() => BuildWorld(null);
+
+        public void BuildWorld(string mapId)
         {
+            var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
+            if (worldRoot != null) { Kill(worldRoot); if (fogTexture != null) Kill(fogTexture); }
+            worldRoot = new GameObject("world");
+            worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
+            fogLast = null;
+            if (terrain != null) { BuildMapWorld(terrain); return; }
+            fogW = FirstMatchVisibility.Width; fogH = FirstMatchVisibility.Height;
             var meadow = Resources.Load<Texture2D>(ArtRoot + "meadow");
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "First Land · textured meadow";
+            ground.transform.SetParent(worldRoot.transform, false);
             ground.transform.position = new Vector3(17.5f, -.08f, 12.5f);
             ground.transform.localScale = new Vector3(36, .16f, 26);
             // Tint only the ground into the Phaser mid-green range; actor sprites stay bright.
@@ -69,6 +89,62 @@ namespace AshAndIron.Game
             {
                 Prop("forest-" + i, 1.3f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
                 Prop("forest-" + i, 32.2f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
+            }
+            BuildFog();
+        }
+
+        // AI-144: a map from its data. One ground slab, one colour overlay (water, road, bridge, forest floor, rock), props from the tiles.
+        static readonly Color32 WaterColor = new Color32(52, 104, 140, 255), RoadColor = new Color32(158, 128, 84, 215), BridgeColor = new Color32(112, 78, 44, 255),
+            ForestFloor = new Color32(44, 78, 38, 215), RockFloor = new Color32(96, 94, 88, 255), OreFloor = new Color32(110, 98, 76, 200);
+
+        void BuildMapWorld(MapTerrain terrain)
+        {
+            var map = terrain.Map; int w = map.Width, h = map.Height;
+            fogW = w; fogH = h;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.name = map.Name + " · textured meadow";
+            ground.transform.SetParent(worldRoot.transform, false);
+            ground.transform.position = new Vector3((w - 1) * .5f, -.08f, (h - 1) * .5f);
+            ground.transform.localScale = new Vector3(w, .16f, h);
+            var groundMaterial = Mat("meadow ground", new Color(.44f, .54f, .385f));
+            groundMaterial.mainTexture = Resources.Load<Texture2D>(ArtRoot + "meadow");
+            ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
+            ground.GetComponent<Renderer>().material.mainTextureScale = new Vector2(w * .125f, h * .125f); // the shared material keeps the first-land repeat
+
+            var px = new Color32[w * h];
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                switch (map.TileAt(x, y))
+                {
+                    case MapTile.Water: px[y * w + x] = WaterColor; break;
+                    case MapTile.Road: px[y * w + x] = RoadColor; break;
+                    case MapTile.Bridge: px[y * w + x] = BridgeColor; break;
+                    case MapTile.Forest: px[y * w + x] = ForestFloor; break;
+                    case MapTile.Rock: px[y * w + x] = RockFloor; break;
+                    case MapTile.Mine: case MapTile.Quarry: px[y * w + x] = OreFloor; break;
+                }
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = map.Id + " terrain", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px); tex.Apply(false, false);
+            var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
+            var overlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            overlay.name = "terrain colours";
+            overlay.transform.SetParent(worldRoot.transform, false);
+            overlay.transform.position = new Vector3((w - 1) * .5f, .09f, (h - 1) * .5f);
+            overlay.transform.rotation = Quaternion.Euler(90, 0, 0);
+            overlay.transform.localScale = new Vector3(w, h, 1);
+            Kill(overlay.GetComponent<Collider>());
+            overlay.GetComponent<Renderer>().sharedMaterial = new Material(shader) { name = "Ash & Iron terrain colours", mainTexture = tex };
+
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                switch (map.TileAt(x, y))
+                {
+                    case MapTile.Rock: Prop("rock-" + ((x + y) % 3), x, y, 1.2f); break;
+                    case MapTile.Forest: if (((x + y) & 1) == 0) Prop("forest-" + ((x * 3 + y) % 3), x, y, 1.9f); break;
+                    case MapTile.Mine: Prop("mine-0", x, y, 1.7f); break;
+                    case MapTile.Quarry: Prop("quarry-0", x, y, 1.55f); break;
+                }
             }
             BuildFog();
         }
@@ -262,13 +338,22 @@ namespace AshAndIron.Game
 
         public void UpdateFog(int[] visibility)
         {
-            if (fogTexture == null || visibility == null) return;
-            for (var y = 0; y < FirstMatchVisibility.Height; y++)
-            for (var x = 0; x < FirstMatchVisibility.Width; x++)
+            if (fogTexture == null || visibility == null || visibility.Length != fogW * fogH) return;
+            if (fogLast != null && fogLast.Length == visibility.Length)
             {
-                var state = FirstMatchVisibility.At(visibility, x, y);
-                fogTexture.SetPixel(x, y, state == 2 ? new Color(0, 0, 0, 0) : state == 1 ? new Color(.035f, .08f, .075f, .52f) : new Color(.015f, .035f, .04f, .92f));
+                var same = true;
+                for (var i = 0; i < visibility.Length && same; i++) same = visibility[i] == fogLast[i];
+                if (same) return;
             }
+            fogLast = (int[])visibility.Clone();
+            if (fogPixels == null || fogPixels.Length != visibility.Length) fogPixels = new Color32[visibility.Length];
+            for (var y = 0; y < fogH; y++)
+            for (var x = 0; x < fogW; x++)
+            {
+                var state = FirstMatchVisibility.At(visibility, fogW, fogH, x, y);
+                fogPixels[y * fogW + x] = state == 2 ? new Color32(0, 0, 0, 0) : state == 1 ? new Color(.035f, .08f, .075f, .52f) : new Color(.015f, .035f, .04f, .92f);
+            }
+            fogTexture.SetPixels32(fogPixels);
             fogTexture.Apply(false, false);
         }
 
@@ -356,6 +441,7 @@ namespace AshAndIron.Game
         void Prop(string key, float x, float y, float scale)
         {
             var prop = new GameObject(key + " landmark");
+            prop.transform.SetParent(worldRoot != null ? worldRoot.transform : null, false);
             prop.transform.position = new Vector3(x, .12f, y);
             prop.transform.rotation = camera.transform.rotation;
             prop.transform.localScale = Vector3.one * scale;
@@ -367,16 +453,17 @@ namespace AshAndIron.Game
 
         void BuildFog()
         {
-            fogTexture = new Texture2D(FirstMatchVisibility.Width, FirstMatchVisibility.Height, TextureFormat.RGBA32, false);
+            fogTexture = new Texture2D(fogW, fogH, TextureFormat.RGBA32, false);
             fogTexture.name = "first-land three-state fog";
             fogTexture.filterMode = FilterMode.Point;
             fogTexture.wrapMode = TextureWrapMode.Clamp;
             fogPlane = GameObject.CreatePrimitive(PrimitiveType.Quad);
             fogPlane.name = "exploration fog";
-            fogPlane.transform.position = new Vector3(17.5f, .13f, 12.5f);
+            fogPlane.transform.SetParent(worldRoot.transform, false);
+            fogPlane.transform.position = new Vector3((fogW - 1) * .5f, .13f, (fogH - 1) * .5f); // first land: 17.5, 12.5
             fogPlane.transform.rotation = Quaternion.Euler(90, 0, 0);
-            fogPlane.transform.localScale = new Vector3(36, 26, 1);
-            UnityEngine.Object.Destroy(fogPlane.GetComponent<Collider>());
+            fogPlane.transform.localScale = new Vector3(fogW, fogH, 1);
+            Kill(fogPlane.GetComponent<Collider>());
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             var material = new Material(shader) { name = "Ash & Iron exploration fog", mainTexture = fogTexture };
             material.renderQueue = 3000;

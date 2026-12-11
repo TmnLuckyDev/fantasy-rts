@@ -17,7 +17,9 @@ namespace AshAndIron.Game
         public MatchSettings Settings;
         public readonly MatchSettingsForm Form = new MatchSettingsForm();
         MatchSettings againSettings;
-        public MatchSettings StartSettings => againSettings ?? Settings;
+        // AI-144: the menu's map. First Land starts with Settings; a skirmish map starts with SkirmishDefaults() on it (race and difficulty stay in Choice).
+        public string MapId = FirstMatchSettings.FirstLand;
+        public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : FirstMatchSetup.SkirmishFor(MapId));
         public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible;
         public string ToastText = "";
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
@@ -28,6 +30,7 @@ namespace AshAndIron.Game
         {
             this.store = store; this.probe = probe; this.startNew = startNew; this.resume = resume; this.getState = getState;
             Choice = FirstMatchSetup.Load(store);
+            MapId = FirstMatchSetup.LoadMap(store);
             Settings = FirstMatchSetup.LoadSettings(store, out var reset);
             if (reset) { Toast(FirstMatchSetup.SettingsResetToast); Debug.Log("AI106_SETTINGS action=pref-reset"); }
         }
@@ -56,12 +59,23 @@ namespace AshAndIron.Game
             Choice.difficulty = difficulty; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=difficulty value=" + difficulty); return true;
         }
 
+        // AI-144: the MAP toggle. A map that Validate refuses only toasts its reason and keeps the choice.
+        public bool SelectMap(string id)
+        {
+            if (System.Array.IndexOf(FirstMatchSetup.Maps, id) < 0) return false;
+            var why = FirstMatchSetup.MapError(id);
+            if (why.Length > 0) { Toast(why); return false; }
+            MapId = id; FirstMatchSetup.StoreMap(store, id); Debug.Log("AI144_SETUP action=map value=" + id); return true;
+        }
+        public bool ToggleMap() => SelectMap(FirstMatchSetup.Maps[(Array.IndexOf(FirstMatchSetup.Maps, MapId) + 1) % FirstMatchSetup.Maps.Length]);
+
         // PLAY AGAIN: the ended match's own setup (FirstMatchRaces.SetupOf) becomes the choice, then the PLAY path.
         public bool PlayAgain(float now)
         {
             var s = getState();
             if (s != null) { Choice = FirstMatchSetup.ChoiceOf(FirstMatchRaces.SetupOf(s)); FirstMatchSetup.Store(store, Choice); }
             againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null; // AI-106: the ended match's own settings, not the preference
+            if (againSettings != null && Array.IndexOf(FirstMatchSetup.Maps, againSettings.map) >= 0 && FirstMatchSetup.MapError(againSettings.map).Length == 0) { MapId = againSettings.map; FirstMatchSetup.StoreMap(store, MapId); } // AI-144: the menu follows the replayed map
             try { return Play(now); } finally { againSettings = null; }
         }
 
@@ -121,7 +135,7 @@ namespace AshAndIron.Game
             var why = FirstMatchSetup.Support(Choice);
             Debug.Log("AI092_SETUP action=play player=" + Choice.playerRace + " opponent=" + FirstMatchSetup.Opponent(Choice) + " difficulty=" + Choice.difficulty + " supported=" + (why.Length == 0 ? 1 : 0));
             if (why.Length > 0) { Toast(why); return false; }
-            var bad = againSettings == null ? FirstMatchSettings.Validate(Settings, out _) : ""; // D-105-07: an invalid setting only toasts
+            var bad = againSettings == null ? FirstMatchSettings.Validate(StartSettings, out _) : ""; // D-105-07: an invalid setting only toasts
             if (bad.Length > 0) { Toast(bad); return false; }
             if (!Accept(now)) return false;
             if (SetupVisible && HasSave) { ConfirmVisible = true; return true; }
@@ -255,10 +269,11 @@ namespace AshAndIron.Game
                 GUI.Label(new Rect(r.x + 3, r.yMax - 28, r.width - 6, 24), on ? "SELECTED" : locked ? "LOCKED  ·  SOON" : "TAP TO SELECT", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
             }
-            GUI.Label(l.ComputerLabel, "COMPUTER RACE", label);
+            GUI.Label(l.ComputerLabel, "OPPONENT  ·  MAP (TAP TO CHANGE)", label);
             var en0 = GUI.enabled; GUI.enabled = false;
-            GUI.Button(l.Computer, "DEFAULT OPPONENT (" + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant() + ")", button);
+            GUI.Button(l.Computer, "VS " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), button);
             GUI.enabled = en0;
+            if (GUI.Button(l.Map, FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), MapId == FirstMatchSettings.FirstLand ? button : buttonOn)) ToggleMap();
             GUI.Label(l.DifficultyLabel, "DIFFICULTY", label); // AI-093 step 4: the row is live (AI-094)
             for (int i = 0; i < 3; i++) if (GUI.Button(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", (Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1) == i ? buttonOn : button)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
             if (ToastActive) GUI.Box(l.Info, ToastText, toastStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);

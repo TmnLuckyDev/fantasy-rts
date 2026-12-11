@@ -8,7 +8,8 @@ namespace AshAndIron.Game
 {
     public sealed class FirstMatchRuntime : MonoBehaviour
     {
-        const int W=36, H=26;
+        int W=>state==null?FirstMatchPath.Width:FirstMatchTerrain.Width(state), H=>state==null?FirstMatchPath.Height:FirstMatchTerrain.Height(state); // AI-144: the match map's size
+        Texture2D miniTexture;string miniMap=""; // AI-144: presentation-only terrain colours of a map minimap
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
         static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
@@ -80,8 +81,8 @@ namespace AshAndIron.Game
         {
             NewStateWithoutSaving();
             FirstMatchDensityFixture.Populate(state);
-            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
-            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
+            FirstMatchTerrain.EnsureFog(state);
+            FirstMatchTerrain.RecomputeFog(state);
             gameCamera.transform.position=new Vector3(FirstMatchDensityFixture.CameraTargetX,28,FirstMatchDensityFixture.CameraTargetZ-CameraGroundForward);
             paused=false;notice="D20 dense passage fixture.";
         }
@@ -98,6 +99,25 @@ namespace AshAndIron.Game
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             presentation=new AshAndIronPresentation(gameCamera,materials);
             presentation.BuildWorld();
+        }
+
+        // AI-144: the ground, props and fog follow the match's map. A map match opens on the player's Hall; First Land keeps its camera.
+        void SyncWorld()
+        {
+            if(presentation==null||gameCamera==null)return;
+            var terrain=FirstMatchTerrain.Of(state);var id=terrain==null?FirstMatchSettings.FirstLand:state.settings.map;
+            if(presentation.WorldMap==id)return;
+            presentation.BuildWorld(id);
+            var p=gameCamera.transform.position;
+            if(terrain==null)gameCamera.transform.position=new Vector3(5,28,2.1f);
+            else{terrain.Base(FirstMatchRaces.PlayerTeam,out var bx,out var by);gameCamera.transform.position=new Vector3(bx,p.y,by-CameraGroundForward);}
+        }
+        // AI-144: on a map the camera target stays inside the grid (First Land keeps its free camera).
+        void ClampCamera()
+        {
+            if(FirstMatchTerrain.Of(state)==null)return;
+            var p=gameCamera.transform.position;float tz=p.z+CameraGroundForward;
+            gameCamera.transform.position=new Vector3(Mathf.Clamp(p.x,0,W-1),p.y,Mathf.Clamp(tz,0,H-1)-CameraGroundForward);
         }
 
         void NewMatch()
@@ -133,6 +153,7 @@ namespace AshAndIron.Game
                 if(state!=null&&Time.unscaledTime-lastTouch>TouchMouseQuiet)UpdateMouse((Vector2)Input.mousePosition); // the browser's mouse copy of a touch is not a click
             }
             if(state==null)return;
+            SyncWorld();
             if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();
             if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
@@ -149,7 +170,7 @@ namespace AshAndIron.Game
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
             if(placing.Active)presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);else presentation?.HideGhost();
-            RenderUnits();presentation?.UpdateTransient();
+            ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
         // AI-127 PC mouse (contract in FirstMatchPointer). One button gesture at a time: left selects (click) or box-selects
@@ -217,7 +238,7 @@ namespace AshAndIron.Game
             if(FirstMatchGroup.IsGroup(selectedGroup)&&!Alive(selected))selected=selectedGroup[0];
             else if(!FirstMatchGroup.IsGroup(selectedGroup)&&was.Count>0&&!Alive(selected)){int live=was.Find(Alive);selected=live>0?live:-1;}
             if(siteSel>0&&state.buildings.Find(b=>b.id==siteSel&&b.hp>0)==null)siteSel=-1;
-            if(enemySel>0){var e=Find(enemySel);if(e==null||e.hp<=0||e.team==0||FirstMatchVisibility.At(state.humanVisibility,e.x,e.y)!=2||FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)enemySel=-1;}
+            if(enemySel>0){var e=Find(enemySel);if(e==null||e.hp<=0||e.team==0||FirstMatchTerrain.Fog(state,e.x,e.y)!=2||FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)enemySel=-1;}
             var sk=FirstMatchCommandCard.SelectionKey(selected,selectedGroup,siteSel,enemySel);
             bool has=selected>0&&Alive(selected);
             if(sk!=before&&before==selKey&&has)selKey=sk; // only deaths changed it
@@ -256,7 +277,7 @@ namespace AshAndIron.Game
         MatchUnit NearestAt(int x,int y,out float d,bool attackReach=false)
         {
             MatchUnit nearest=null,foe=null;d=1.6f;float fd=FirstMatchSelection.AttackTapCells;
-            foreach(var u in state.units){if(u.team!=0&&FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}if(attackReach&&u.team!=0&&u.hp>0&&n<fd){foe=u;fd=n;}}
+            foreach(var u in state.units){if(u.team!=0&&FirstMatchTerrain.Fog(state,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}if(attackReach&&u.team!=0&&u.hp>0&&n<fd){foe=u;fd=n;}}
             if(foe!=null){d=fd;return foe;}
             return nearest;
         }
@@ -640,8 +661,8 @@ namespace AshAndIron.Game
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
             ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
-            state.humanVisibility=FirstMatchVisibility.Ensure(state.humanVisibility);
-            FirstMatchVisibility.Recompute(state.humanVisibility,0,state.units,state.buildings);
+            FirstMatchTerrain.EnsureFog(state);
+            FirstMatchTerrain.RecomputeFog(state);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
             else if(result==MatchSaveLoadResult.PreviousRestored)notice="Restored previous save. Invalid current copy retained.";
             return true;
@@ -658,8 +679,8 @@ namespace AshAndIron.Game
         void RenderUnits()
         {
             presentation?.UpdateFog(state.humanVisibility);
-            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchSimulation.NextCell(state,u):new Vector2Int(u.x,u.y);int pace=FirstMatchSimulation.Pace(u);float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected||selectedGroup.Contains(u.id)||u.id==enemySel,u.team==0||FirstMatchVisibility.At(state.humanVisibility,u.x,u.y)==2,next,progress,!paused);}
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchVisibility.At(state.humanVisibility,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchSimulation.NextCell(state,u):new Vector2Int(u.x,u.y);int pace=FirstMatchSimulation.Pace(u);float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected||selectedGroup.Contains(u.id)||u.id==enemySel,u.team==0||FirstMatchTerrain.Fog(state,u.x,u.y)==2,next,progress,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()
@@ -996,7 +1017,7 @@ namespace AshAndIron.Game
         }
         void DrawMinimap(HudLayout h)
         {
-            var rect=h.Minimap;DrawFrame(rect);var map=h.MinimapMap;GUI.DrawTexture(map,greenTexture);
+            var rect=h.Minimap;DrawFrame(rect);var map=MiniRect(h.MinimapMap);GUI.DrawTexture(map,MiniTexture()??greenTexture);
             foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
@@ -1010,9 +1031,31 @@ namespace AshAndIron.Game
                 Event.current.Use();
             }
         }
+        // AI-144: a map minimap keeps the map's aspect inside the HUD rect and shows the terrain (water, road, forest, rock) from the map data.
+        Rect MiniRect(Rect r)
+        {
+            if(FirstMatchTerrain.Of(state)==null)return r;
+            float aspect=W/(float)H,w=r.width,hh=w/aspect;if(hh>r.height){hh=r.height;w=hh*aspect;}
+            return new Rect(r.x+(r.width-w)*.5f,r.y+(r.height-hh)*.5f,w,hh);
+        }
+        Texture2D MiniTexture()
+        {
+            var t=FirstMatchTerrain.Of(state);if(t==null)return null;
+            if(miniTexture!=null&&miniMap==t.Map.Id)return miniTexture;
+            if(miniTexture!=null)Destroy(miniTexture);
+            var m=t.Map;var px=new Color32[m.Width*m.Height];
+            for(int y=0;y<m.Height;y++)for(int x=0;x<m.Width;x++)
+            {
+                Color32 c=new Color32(56,84,48,255);
+                switch(m.TileAt(x,y)){case MapTile.Water:c=new Color32(52,104,140,255);break;case MapTile.Road:c=new Color32(140,116,78,255);break;case MapTile.Bridge:c=new Color32(112,78,44,255);break;case MapTile.Forest:c=new Color32(30,58,30,255);break;case MapTile.Rock:c=new Color32(96,94,88,255);break;case MapTile.Mine:case MapTile.Quarry:c=new Color32(190,160,60,255);break;}
+                px[y*m.Width+x]=c;
+            }
+            miniTexture=new Texture2D(m.Width,m.Height,TextureFormat.RGBA32,false){name="minimap "+m.Id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            miniTexture.SetPixels32(px);miniTexture.Apply(false,false);miniMap=m.Id;return miniTexture;
+        }
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
-            if(unit.hp<=0||(unit.team==1&&FirstMatchVisibility.At(state.humanVisibility,unit.x,unit.y)!=2))return;
+            if(unit.hp<=0||(unit.team==1&&FirstMatchTerrain.Fog(state,unit.x,unit.y)!=2))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
             GUI.DrawTexture(dot,FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Human?humanDotTexture:orcDotTexture); // D-093-04: colour follows race

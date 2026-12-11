@@ -4,7 +4,7 @@ namespace AshAndIron.Game
 {
     public struct SetupLayout
     {
-        public Rect Panel, Title, PlayerLabel, ComputerLabel, Computer, DifficultyLabel, Info, Play, Resume, Back, Settings;
+        public Rect Panel, Title, PlayerLabel, ComputerLabel, Computer, Map, DifficultyLabel, Info, Play, Resume, Back, Settings;
         public Rect[] Cards, Difficulty;
         public float Bottom;
     }
@@ -30,7 +30,8 @@ namespace AshAndIron.Game
             float cw = (w - 8) / 2f;
             l.Cards = new[] { new Rect(x, y, cw, cardH), new Rect(x + cw + 8, y, cw, cardH) }; y += cardH + 8;
             l.ComputerLabel = new Rect(x, y, w, labelH); y = l.ComputerLabel.yMax + 2;
-            l.Computer = new Rect(x, y, w, h.ControlH); y += h.ControlH + 8;
+            // AI-144: the opponent and the map share one row (the menu must fit 360x640): left VS <race>, right the MAP toggle.
+            float hw2 = (w - 8) / 2f; l.Computer = new Rect(x, y, hw2, h.ControlH); l.Map = new Rect(x + hw2 + 8, y, hw2, h.ControlH); y += h.ControlH + 8;
             l.DifficultyLabel = new Rect(x, y, w, labelH); y = l.DifficultyLabel.yMax + 2;
             float dw = (w - 16) / 3f; l.Difficulty = new Rect[3];
             for (int i = 0; i < 3; i++) l.Difficulty[i] = new Rect(x + i * (dw + 8), y, dw, h.ControlH);

@@ -102,7 +102,7 @@ namespace AshAndIron.Game
         readonly Item[] items = new Item[128], corpses = new Item[48];
         int cursor, corpseCursor, gen, lastTick, seed;
         MatchState last;
-        int[] vis;
+        int[] vis; MatchState visState; // AI-144: the fog is sized by the match map
         GameObject root;
         Sprite blob, flashArt, sparkArt, arrow, pixel, sword, axe, flameArt;
         readonly Item[] flames = new Item[FlameSlots * 3], smokes = new Item[FlameSlots * 3]; // built up front so a fire starting mid-match allocates nothing
@@ -216,7 +216,7 @@ namespace AshAndIron.Game
         public void Observe(MatchState s, float now)
         {
             if (s == null) return;
-            vis = s.humanVisibility;
+            vis = s.humanVisibility; visState = s;
             if (last == null || !ReferenceEquals(s, last) || s.tick != lastTick + 1) { Rebaseline(s); return; }
             lastTick = s.tick; gen++;
             victims.Clear(); strikers.Clear(); gone.Clear();
@@ -314,7 +314,7 @@ namespace AshAndIron.Game
             return FirstMatchTroops.MaxHp(k);
         }
 
-        bool Visible(Track t) => t.team == 0 || vis == null || FirstMatchVisibility.At(vis, t.x, t.y) == 2;
+        bool Visible(Track t) => t.team == 0 || vis == null || FirstMatchTerrain.Fog(visState, t.x, t.y) == 2;
 
         void Resolve(Track st, float now)
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using AshAndIron.Game.Rules;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -146,6 +147,7 @@ namespace AshAndIron.Game
                 maxId = Math.Max(maxId, entity.id);
             }
             foreach (var amount in state.bank) if (amount < 0) return false;
+            if (!MapSaveValid(state)) return false;
             return state.nextId > maxId && state.used[0] >= 0 && state.used[1] >= 0 &&
                 state.reserved[0] >= 0 && state.reserved[1] >= 0;
         }
@@ -188,6 +190,19 @@ namespace AshAndIron.Game
         {
             if (File.Exists(path))
                 File.Copy(path, path + ".invalid-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"), false);
+        }
+
+        // AI-144: a save that names a map must name one that loads, and every unit and building must stand inside its grid.
+        // First Land (and a save without a settings block) is checked as before.
+        static bool MapSaveValid(MatchState state)
+        {
+            var m = state.settings;
+            if (m == null || m.version < FirstMatchSettings.Version || string.IsNullOrEmpty(m.map) || m.map == FirstMatchSettings.FirstLand) return true;
+            var terrain = FirstMatchTerrain.Of(state);
+            if (terrain == null) return false;
+            foreach (var u in state.units) if (!terrain.InBounds(u.x, u.y)) return false;
+            foreach (var b in state.buildings) if (!terrain.InBounds(b.x, b.y)) return false;
+            return true;
         }
 
         static bool ValidEntity(MatchUnit entity, HashSet<int> ids)
