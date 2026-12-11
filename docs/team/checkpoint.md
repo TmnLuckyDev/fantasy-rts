@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11: milestone 5 on 4220 (d698611)
+- d698611 AI-123 per-cell wall ghosts merged (419 keys, pins unchanged; presentation only).
+- Milestone 5 Web build from d698611 frozen at `.tmp/playtest5-20261211`, served on http://localhost:4220/; `check-web --mobile` PASS. `playtest/skirmish-20261210` moved to d698611.
+- The autorun agent found no small Ready cards left: AI-170, AI-171, AI-122 and AI-169 need an architect note (save format, confirm flow) first; AI-121 is tied to Control Points (out of scope); AI-162 needs D-133-02.
+- Next action: game-architect scopes AI-170 or AI-171 into a bounded card; playtester pass on milestone 5 (walls, map gather, producer hint).
+
 ### 2026-12-11: autorun agents (80c7140..15fa8dc)
 - Merged from `.tmp/autorun-unity-20261211` (branch `autorun-20261211`); 419 keys, pins unchanged vs c12b215 baseline; pushed to branch and main.
 - 80c7140 AI-144b tap gathers the tapped map deposit cell; 21ced80 AI-113b stock toast/marker on maps; 93b32d2 AI-123 Wall build entry, two-tap line, Upgrade/Upgrade All (no wall art, single end ghost); 18ccd67 AI-151 analyzer F1 ruling (a) + 3 node tests; 15fa8dc AI-049 producer hint names head recruit and progress.
