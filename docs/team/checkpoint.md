@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-11 · TypeScript rules and orders follow-up
+
+- **Backlog:** AI-118, AI-121–AI-123 and AI-169–AI-173 have owners, dependencies and acceptance scenarios. AI-168 tracks their milestone coverage.
+- **Files and checks:** Added the [follow-up cards](typescript-parity-followup.md) and updated the [backlog](backlog.md) after comparing TypeScript source and tests with Unity. Documentation review only.
+- **Exact next action:** Link these cards from AI-160's register, then scope AI-118 when the Simulation writer is available.
+
 ### 2026-12-11: AI-135 landed (0e0f947); AI-144 moved to staging
 
 - **AI-135 (Game Coder, Opus):** the skirmish computer plays Phaser's `computer.ts` plan with progression off:

@@ -42,6 +42,8 @@ Preserve the TypeScript lobby contract for a later online phase through AI-167aâ
 
 Reviewer and Playtester run a fresh candidate against the TypeScript reference. Cover all five races, all six maps, naval, formations, practice, save/resume, setup/result/rematch and the multiplayer protocol smoke. Acceptance: every parity row is Verified or has a named deviation; no P0 row remains Mangler; evidence records build SHA, editor version, viewport and exact test command. This gate must not silently promote emulated phone evidence to physical-device evidence.
 
+The second review adds [match rules, economy and orders](typescript-parity-followup.md) to the AI-168 gate.
+
 ### Source anchors
 
 - Names, rosters and groups: `src/shared/protocol.ts`, `race-rules.ts`, `units.ts`, `heroes.ts`.
