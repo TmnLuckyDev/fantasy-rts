@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-12 · AI-179 worker gathering and cargo
+
+- **Implementation** `8cdd0a8`. Wood uses an axe and stone uses a pick. The worker enters the gold mine and reappears with a sack. All three resources have separate carry sprites that disappear on delivery. The live pose uses the existing work and cargo state plus one transient harvest-cell signal.
+- **Checks:** Unity 6000.6.5f1 Windows batch passes the unchanged 420 existing fixture keys and the new `AI179_WORKER_ECONOMY_ART_SUCCEEDED` marker. Opening and skirmish marker comparisons match AI-177. [Assignment report](ai-179-worker-economy-animation.md)
+- **Preview:** http://127.0.0.1:4223/ from `8cdd0a8`. All three routes reached harvest, cargo and delivery from normal screen taps on First Land in 412×839 Chromium touch emulation.
+- **Exact next action:** Review the same route with Orc workers on a loaded map, including a save and reload mid-return.
+
 ### 2026-12-12 · AI-177 battlefield art and AI-178 weak retaliation
 
 - **Base:** Claude's `34667ae` on `ai-004-first-unity-match`, following milestone 5. Scope is Unity presentation and the requested worker/Scout combat rule.
