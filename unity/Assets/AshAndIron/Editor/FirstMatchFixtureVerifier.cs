@@ -372,6 +372,7 @@ public static class FirstMatchFixtureVerifier
         // AI-147: an ordered Attack on a visible enemy worker is accepted (Phaser match.ts:484-487).
         VerifyAttackOrderEnemyWorker();
         VerifyWorkerScoutRetaliation();
+        VerifyWorkerEconomyArt();
         // AI-148: a tap on an enemy under the selected army attacks it; an own unit outside the selection still selects.
         VerifyCrowdedTapAttack();
         // AI-130: Town Hall levels, the progression save block, Blacksmith research and the tower (Phaser economy.ts / match.ts).
@@ -7016,6 +7017,60 @@ public static class FirstMatchFixtureVerifier
         int hp0 = peon.hp;
         for (int i = 0; i < 200 && peon.hp == hp0; i++) FirstMatchSimulation.Step(s, NoThink);
         True(peon.hp < hp0, "AI-147: the Peon is struck by tick " + s.tick);
+    }
+
+    private static void VerifyWorkerEconomyArt()
+    {
+        var art = NewArt(out var camera);
+        try
+        {
+            for (int resource = 0; resource < 3; resource++)
+            {
+                var s = FirstMatchSimulation.NewMatch();
+                var worker = FirstMatchSimulation.Find(s, 2);
+                var deposit = AshAndIron.Game.FirstMatchPointer.OwnDeposit(resource);
+                worker.x = deposit.x + 1; worker.y = deposit.y;
+                var view = art.MakeEntity(worker);
+                try
+                {
+                    var body = view.transform.Find("painted sprite").GetComponent<SpriteRenderer>();
+                    var prop = body.transform.Find("worker tool or load").GetComponent<SpriteRenderer>();
+                    void Paint(float tick) => art.UpdateEntity(view, worker, true, true, new Vector2(worker.x, worker.y), 0f, true, tick);
+                    Accept(s, 0, worker.id, "Gather", resource, 0, 0);
+                    for (int i = 0; i < 10; i++) FirstMatchSimulation.Step(s, NoThink);
+                    string before = JsonUtility.ToJson(s);
+                    Paint(s.tick);
+                    Equal(before, JsonUtility.ToJson(s), "worker art is read-only");
+                    if (resource == 0) False(body.enabled, "gold worker is hidden inside the mine");
+                    else
+                    {
+                        True(prop.enabled, "active chop or quarry has a tool");
+                        Equal(AshAndIron.Game.FirstMatchWorkerArt.Tool(resource), prop.sprite, "resource-specific tool");
+                        var grip = prop.transform.localRotation;
+                        Paint(s.tick + .5f);
+                        True(Quaternion.Angle(grip, prop.transform.localRotation) > .01f, "tool moves between ticks");
+                    }
+
+                    for (int i = 10; i < FirstMatchSimulation.GatherWorkTicks[resource]; i++) FirstMatchSimulation.Step(s, NoThink);
+                    True(worker.cargo > 0, "worker collected a load");
+                    Paint(s.tick);
+                    if (resource == 0)
+                    {
+                        FirstMatchSimulation.Step(s, NoThink);
+                        Paint(s.tick + 5f);
+                    }
+                    True(body.enabled && prop.enabled, "worker emerges or carries a visible load");
+                    Equal(AshAndIron.Game.FirstMatchWorkerArt.Load(resource), prop.sprite, "resource-specific cargo");
+                    while (worker.cargo > 0 && s.tick < 240) FirstMatchSimulation.Step(s, NoThink);
+                    Equal(0, worker.cargo, "worker delivered cargo at the HQ");
+                    Paint(s.tick);
+                    False(prop.enabled, "attachment disappears on delivery");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(view); art.RemoveEntity(worker.id); }
+            }
+        }
+        finally { DropArt(art, camera); }
+        Debug.Log("AI179_WORKER_ECONOMY_ART_SUCCEEDED wood=1 stone=1 gold=1 delivery=1");
     }
 
     private static void VerifyWorkerScoutRetaliation()

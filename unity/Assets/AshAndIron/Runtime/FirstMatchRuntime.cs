@@ -731,7 +731,18 @@ namespace AshAndIron.Game
         void RenderUnits()
         {
             presentation?.UpdateFog(state.humanVisibility);
-            var alive=new HashSet<int>();foreach(var u in state.units){alive.Add(u.id);if(!views.TryGetValue(u.id,out var obj)){obj=presentation.MakeEntity(u);views[u.id]=obj;}var next=u.walking?FirstMatchSimulation.NextCell(state,u):new Vector2Int(u.x,u.y);int pace=FirstMatchSimulation.Pace(u);float progress=u.walking?Mathf.Clamp01((u.movement+accumulator/Step)/pace):0f;presentation.UpdateEntity(obj,u,u.id==selected||selectedGroup.Contains(u.id)||u.id==enemySel,u.team==0||FirstMatchTerrain.Fog(state,u.x,u.y)==2,next,progress,!paused);}
+            var alive = new HashSet<int>();
+            float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
+            foreach (var u in state.units)
+            {
+                alive.Add(u.id);
+                if (!views.TryGetValue(u.id, out var obj)) { obj = presentation.MakeEntity(u); views[u.id] = obj; }
+                var next = u.walking ? FirstMatchSimulation.NextCell(state, u) : new Vector2Int(u.x, u.y);
+                float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
+                bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
+                bool visible = u.team == 0 || FirstMatchTerrain.Fog(state, u.x, u.y) == 2;
+                presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick);
+            }
             foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
         }

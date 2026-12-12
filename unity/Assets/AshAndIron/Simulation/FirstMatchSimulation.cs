@@ -463,6 +463,7 @@ namespace AshAndIron.Game.Rules
             {
                 u.walking = false;
                 u.retaliationTarget = 0;
+                u.harvestSite = 0;
                 if (u.queued > 0 && u.queued <= s.tick && (IsWorker(u) || FirstMatchScout.IsScout(u))) u.queued = 0;
             }
             FirstMatchMissiles.Land(s, Hit, strike); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
@@ -515,6 +516,7 @@ namespace AshAndIron.Game.Rules
                     if (u.work > 0 && (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1)) u.work = 0; // the deposit changed: start the load over
                     if (limit > 0 && FirstMatchDeposits.Rank(s, u, gx, gy) >= limit) return; // all slots taken: wait beside the deposit
                 }
+                u.harvestSite = FirstMatchDeposits.Key(gx, gy) + 1;
                 u.work++; if (u.work < GatherWorkTicks[u.resource]) return;
                 u.cargo = limited ? FirstMatchDeposits.Take(s, u.resource, gx, gy, GatherAmount[u.resource]) : GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
             }

@@ -14,6 +14,8 @@ namespace AshAndIron.Game
         public bool selected;
         [NonSerialized] public bool walking;
         [NonSerialized] public int retaliationTarget;
+        // Presentation read by AI-179. Encoded deposit cell for the current harvest tick, or zero.
+        [NonSerialized] public int harvestSite;
     }
 
     [Serializable]

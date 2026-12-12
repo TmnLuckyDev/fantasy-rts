@@ -15,6 +15,7 @@ namespace AshAndIron.Game
         readonly FirstMatchMotion motion = new FirstMatchMotion();
         readonly Camera camera;
         readonly FirstMatchCombatFx fx;
+        readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
         Texture2D fogTexture;
         GameObject fogPlane;
         GameObject orderMarker;
@@ -198,6 +199,7 @@ namespace AshAndIron.Game
             var scale = IsStructure(entity) ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
             art.transform.localScale = Vector3.one * scale;
             art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
+            if (FirstMatchSimulation.IsWorker(entity)) workMotion[entity.id] = new WorkerMotion(art.transform, renderer.sortingOrder + 1);
 
             MakeRing(root.transform, entity, scale);
             var bar = new GameObject("hp bar"); bar.transform.SetParent(root.transform, false);
@@ -213,14 +215,16 @@ namespace AshAndIron.Game
             return root;
         }
 
-        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion)
+        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f)
         {
             view.SetActive(visible);
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
             var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime));
             view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
-            if (!visible) return;
+            workMotion.TryGetValue(entity.id, out var worker);
+            if (!visible) { worker?.Clear(); return; }
+            bool insideMine = false;
             var art = view.transform.Find("painted sprite");
             if (art != null)
             {
@@ -233,14 +237,120 @@ namespace AshAndIron.Game
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
                 renderer.color = FirstMatchCombatFx.Tint(entity.order == "Building" ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f))) : Color.white, pose);
+                if (worker != null)
+                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation);
             }
             UpdateHpBar(view, entity);
+            if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");
             if (ring != null)
             {
-                ring.gameObject.SetActive(selected);
+                ring.gameObject.SetActive(selected && !insideMine);
             }
-            var cue = view.transform.Find("selection cue"); if (cue != null) cue.gameObject.SetActive(selected);
+            var cue = view.transform.Find("selection cue"); if (cue != null) cue.gameObject.SetActive(selected && !insideMine);
+        }
+
+        // One cached attachment per worker. Gather order, work, load, and the completed work tick drive the pose.
+        sealed class WorkerMotion
+        {
+            const float EntryTicks = 6f, ExitTicks = 7f;
+            readonly SpriteRenderer attachment;
+            Vector3 mineMouth;
+            bool mining;
+            float exitTick = float.NegativeInfinity;
+            int facing = 1;
+
+            public WorkerMotion(Transform parent, int order)
+            {
+                var prop = new GameObject("worker tool or load");
+                prop.transform.SetParent(parent, false);
+                attachment = prop.AddComponent<SpriteRenderer>();
+                attachment.sortingOrder = order;
+                attachment.enabled = false;
+            }
+
+            public void Clear()
+            {
+                mining = false;
+                exitTick = float.NegativeInfinity;
+                attachment.enabled = false;
+            }
+
+            public bool Paint(Transform body, SpriteRenderer renderer, MatchUnit unit, Vector2 next, float tick, Quaternion billboard)
+            {
+                Sprite prop = null;
+                var position = Vector3.zero;
+                float angle = 0f, alpha = 1f;
+                var offset = Quaternion.identity;
+                bool working = unit.order == "Gather" && unit.harvestSite > 0;
+                int siteX = unit.x, siteY = unit.y;
+                if (working) FirstMatchDeposits.Decode(unit.harvestSite, out siteX, out siteY);
+
+                if (unit.cargo > 0)
+                {
+                    if (unit.cargoType == 0 && unit.order == "Gather")
+                    {
+                        if (working) mineMouth = MineEntrance(siteX, siteY);
+                        if (working || mining) exitTick = Mathf.Floor(tick);
+                    }
+                    mining = false;
+                    if (unit.cargoType == 0 && unit.order == "Gather" && tick - exitTick < ExitTicks)
+                    {
+                        alpha = Mathf.SmoothStep(0f, 1f, (tick - exitTick) / ExitTicks);
+                        body.position = Vector3.Lerp(mineMouth, body.position, alpha);
+                        body.localScale *= Mathf.Lerp(.8f, 1f, alpha);
+                    }
+                    else exitTick = float.NegativeInfinity;
+                    if (unit.walking && Mathf.Abs(next.x - unit.x) > .5f) facing = next.x > unit.x ? 1 : -1;
+                    prop = FirstMatchWorkerArt.Load(unit.cargoType);
+                    float bob = unit.walking ? Mathf.Sin(tick * .78f) * .035f : 0f;
+                    position = new Vector3(-facing * .21f, .045f + bob, 0f);
+                    angle = -facing * (8f + bob * 120f);
+                }
+                else if (working && unit.resource == 0 && unit.work > 0)
+                {
+                    mining = true;
+                    exitTick = float.NegativeInfinity;
+                    mineMouth = MineEntrance(siteX, siteY);
+                    float entering = Mathf.SmoothStep(0f, 1f, (unit.work - 1 + tick % 1f) / EntryTicks);
+                    body.position = Vector3.Lerp(body.position, mineMouth, entering);
+                    body.localScale *= Mathf.Lerp(1f, .8f, entering);
+                    alpha = 1f - entering;
+                }
+                else
+                {
+                    mining = false;
+                    exitTick = float.NegativeInfinity;
+                    if (working && unit.work > 0 && (unit.resource == 1 || unit.resource == 2))
+                    {
+                        if (siteX != unit.x) facing = siteX > unit.x ? 1 : -1;
+                        float cycle = Mathf.Repeat((unit.work - 1 + tick % 1f) / (unit.resource == 1 ? 10f : 11f), 1f);
+                        float swing = cycle < .62f ? Mathf.SmoothStep(1f, 0f, cycle / .62f) : Mathf.SmoothStep(0f, 1f, (cycle - .62f) / .38f);
+                        angle = facing * Mathf.Lerp(-112f, 37f, swing);
+                        position = new Vector3(facing * (.20f + (1f - swing) * .06f), -.025f + swing * .085f, 0f);
+                        offset = Quaternion.Euler(0f, 0f, facing * Mathf.Lerp(-9f, 6f, swing));
+                        prop = FirstMatchWorkerArt.Tool(unit.resource);
+                    }
+                }
+
+                body.rotation = billboard * offset;
+                var tint = renderer.color;
+                tint.a *= alpha;
+                renderer.color = tint;
+                renderer.enabled = alpha > .025f;
+                attachment.enabled = prop != null && renderer.enabled;
+                if (attachment.enabled)
+                {
+                    attachment.sprite = prop;
+                    attachment.color = tint;
+                    attachment.flipX = facing < 0 && unit.cargo == 0;
+                    attachment.transform.localPosition = position;
+                    attachment.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+                }
+                return alpha < .35f;
+            }
+
+            static Vector3 MineEntrance(int x, int y) => new Vector3(x, .48f, y - .25f);
         }
 
         // AI-089: Phaser draws HP bars; shown only on damaged, completed actors. Reads hp, never writes.
@@ -367,9 +477,9 @@ namespace AshAndIron.Game
             cue.SetActive(false);
         }
 
-        public void RemoveEntity(int entityId) => motion.Remove(entityId);
+        public void RemoveEntity(int entityId) { motion.Remove(entityId); workMotion.Remove(entityId); }
 
-        public void ResetEntityMotion() { motion.Reset(); fx.Reset(); }
+        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); fx.Reset(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
