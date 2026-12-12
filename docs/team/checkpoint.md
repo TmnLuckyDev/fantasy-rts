@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-12 · AI-177 battlefield art and AI-178 weak retaliation
+
+- **Base:** Claude's `34667ae` on `ai-004-first-unity-match`, following milestone 5. Scope is Unity presentation and the requested worker/Scout combat rule.
+- **AI-177** (`04c9f2a`, `ab5102a`): painted trees, mine entrances, rocks and quarry; softer riverbanks and plank detail; faction masonry for walls and ghosts; distinct Scout sprites. Fog-aware anchoring keeps the entire mine entrance and tree trunk visible when the deposit is revealed. [Art report](ai-177-landmark-polish.md)
+- **AI-178** (`df064b2`): AI-147 already allows orders against visible enemy workers and Scouts. Surviving Peasants, Peons and Scouts can now retaliate against a visible adjacent attacker, with 4 base damage and a 12-tick cooldown. Their current job continues.
+- **Checks:** Unity 6000.6.5f1 Windows batch passes 420 keys, including `worker_scout_retaliation=1`. The compared combat and skirmish markers match the prior runs. [Combat report and log path](ai-178-worker-scout-defense.md)
+- **Preview:** http://127.0.0.1:4222/ serves the final WebGL build from `ab5102a`. First Land and Ashford Classic reached tick 20 in 412×839 emulated touch. A tap on the visible First Land mine issues Gather. Captures and the restart command are in the art report.
+- **Exact next action:** In the combined WebGL candidate, place a wall line near an Ashford grove at phone zoom and compare the ghost, finished wall and nearby units.
+
 ### 2026-12-11: milestone 5 on 4220 (d698611)
 - d698611 AI-123 per-cell wall ghosts merged (419 keys, pins unchanged; presentation only).
 - Milestone 5 Web build from d698611 frozen at `.tmp/playtest5-20261211`, served on http://localhost:4220/; `check-web --mobile` PASS. `playtest/skirmish-20261210` moved to d698611.
