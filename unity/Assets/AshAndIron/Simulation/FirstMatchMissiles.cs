@@ -56,7 +56,7 @@ namespace AshAndIron.Game.Rules
 
         // Called by Step right after tick++ (Phaser order): every arrow due lands, in insertion order. A target that is gone or
         // dead wastes the arrow. Landing homes: no reach or fog check.
-        internal static void Land(MatchState s, Action<MatchState, MatchMissile, MatchUnit> hit)
+        internal static void Land(MatchState s, Action<MatchState, MatchMissile, MatchUnit, Action<int, int>> hit, Action<int, int> strike)
         {
             var list = s.missiles.list; if (list.Count == 0) return;
             List<MatchMissile> due = null;
@@ -67,7 +67,7 @@ namespace AshAndIron.Game.Rules
             {
                 var b = FirstMatchSimulation.AttackTarget(s, e.target);
                 if (b == null || b.hp <= 0) continue; // wasted: no damage, stat or population change
-                hit(s, e, b);
+                hit(s, e, b, strike);
             }
         }
     }

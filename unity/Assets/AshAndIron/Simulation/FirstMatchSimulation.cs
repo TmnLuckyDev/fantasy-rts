@@ -459,8 +459,13 @@ namespace AshAndIron.Game.Rules
             s.tick++;
             FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
             FirstMatchWalls.Tick(s, notice); // AI-123: wall and tower upgrade jobs complete in the same phase
-            FirstMatchMissiles.Land(s, Hit); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
-            foreach (var u in s.units) u.walking = false;
+            foreach (var u in s.units)
+            {
+                u.walking = false;
+                u.retaliationTarget = 0;
+                if (u.queued > 0 && u.queued <= s.tick && (IsWorker(u) || FirstMatchScout.IsScout(u))) u.queued = 0;
+            }
+            FirstMatchMissiles.Land(s, Hit, strike); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
             foreach (var u in s.units.ToArray())
             {
                 if (u.hp <= 0) continue;
@@ -914,7 +919,25 @@ namespace AshAndIron.Game.Rules
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
             if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
             Damage(s, a.team, a.kind, b);
-            if (a.team != b.team) CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
+            if (a.team != b.team)
+            {
+                Retaliate(s, b, a, strike);
+                CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
+            }
+        }
+
+        // AI-178: workers and Scouts can strike back in place when hit. Their queued field saves the cooldown without
+        // borrowing Gather's deposit or Repair's progress from cooldown. Other roles use queued for production or Defend.
+        static void Retaliate(MatchState s, MatchUnit victim, MatchUnit attacker, Action<int, int> strike)
+        {
+            if (victim.hp <= 0 || victim.order == "Stop" || victim.queued > s.tick || !(IsWorker(victim) || FirstMatchScout.IsScout(victim))) return;
+            if (CellDist2(victim, attacker) > 1 || !CanSee(s, victim, attacker)) return;
+
+            victim.queued = s.tick + FirstMatchCombat.StrikeCooldownTicks;
+            victim.retaliationTarget = attacker.id;
+            strike?.Invoke(victim.id, s.tick);
+            const int retaliationDamage = 4;
+            Damage(s, victim.team, victim.kind, attacker, retaliationDamage);
         }
 
         static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0)
@@ -928,11 +951,14 @@ namespace AshAndIron.Game.Rules
 
         // AI-091: an arrow lands on a live target. Damage and stats go to the launch team and kind; defenders are called only
         // while the shooter lives (Phaser callDefenders requires units.has(attacker)).
-        static void Hit(MatchState s, MatchMissile m, MatchUnit b)
+        static void Hit(MatchState s, MatchMissile m, MatchUnit b, Action<int, int> strike)
         {
             Damage(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker));
-            var a = Find(s, m.attacker);
-            if (a != null && a.hp > 0 && m.team != b.team) CallDefenders(s, b, a);
+            if (m.team == b.team) return;
+            var a = AttackTarget(s, m.attacker);
+            if (a == null || a.hp <= 0) return;
+            Retaliate(s, b, a, strike);
+            if (FirstMatchRaces.Of(a.kind).IsUnit) CallDefenders(s, b, a);
         }
 
         // AI-076 counterattack (Phaser server/match.ts callDefenders/defendedAgainst, lines 1630-1655). When a Human unit or

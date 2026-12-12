@@ -13,6 +13,7 @@ namespace AshAndIron.Game
         public string kind, order;
         public bool selected;
         [NonSerialized] public bool walking;
+        [NonSerialized] public int retaliationTarget;
     }
 
     [Serializable]

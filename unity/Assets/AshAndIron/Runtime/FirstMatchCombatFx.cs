@@ -15,8 +15,8 @@ namespace AshAndIron.Game
 
     /// <summary>
     /// AI-089: presentation-only combat feedback. It READS the match state once per sim tick (Observe) and never writes it.
-    /// Strikes are derived from the sim's own cooldown reset (a unit's cooldown equals its kind's full cooldown only on the
-    /// strike tick), melee victims from the HP drop, deaths from a tracked entity leaving the lists. AI-091p: a ranged strike
+    /// Strikes are derived from the sim's cooldown reset or explicit retaliation target, melee victims from the HP drop,
+    /// deaths from a tracked entity leaving the lists. AI-091p: a ranged strike
     /// reads its arrow from s.missiles (target and arrival tick) and flies it for arrives - tick ticks; the flash, spark and
     /// push play when the entry leaves the list and its target lost HP. Effects are pooled; nothing allocates per frame.
     /// </summary>
@@ -287,7 +287,8 @@ namespace AshAndIron.Game
                 if (!tracks.TryGetValue(e.id, out var t)) { Add(e, building); continue; }
                 t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
                 t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
-                if (!building && e.hp > 0 && FirstMatchCombat.BaseRange(e.kind) > 0 && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown) strikers.Add(t);
+                bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
+                if (!building && e.hp > 0 && struck) strikers.Add(t);
                 t.cooldown = e.cooldown; t.hp = e.hp;
                 if (building) Damage(t, e);
                 if (t.dhp > 0) victims.Add(t);
@@ -322,7 +323,8 @@ namespace AshAndIron.Game
             if (FxTick > 0) { if (float.IsNaN(holdStrikeAt)) holdStrikeAt = now; else if (now != holdStrikeAt) return; } // AI-129b: only the first strike generation shows
             if (FirstMatchTroops.IsRanged(st.kind)) { Launch(st, now); return; }
             Track best = null; double bestSep = 0;
-            for (var i = 0; i < victims.Count; i++)
+            if (st.entity.retaliationTarget > 0) tracks.TryGetValue(st.entity.retaliationTarget, out best);
+            else for (var i = 0; i < victims.Count; i++)
             {
                 var v = victims[i];
                 if (v.team == st.team || !FirstMatchCombat.InReach(st.kind, st.x, st.y, v.kind, v.x, v.y)) continue;
