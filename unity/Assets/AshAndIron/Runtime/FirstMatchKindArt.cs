@@ -24,7 +24,7 @@ namespace AshAndIron.Game
 
         static readonly Dictionary<string, Entry> Table = new Dictionary<string, Entry>
         {
-            ["Footman"] = new Entry("blade", Frames.Blade), ["Grunt"] = new Entry("blade", Frames.Blade, "orc"), ["Scout"] = new Entry("blade", Frames.Blade),
+            ["Footman"] = new Entry("blade", Frames.Blade), ["Grunt"] = new Entry("blade", Frames.Blade, "orc"), ["Scout"] = new Entry("scout", Frames.Worker, null, true),
             ["Peasant"] = new Entry("worker", Frames.Worker, "human"), ["Peon"] = new Entry("worker", Frames.Worker, "orc"),
             ["Town Hall"] = new Entry("headquarters", Frames.Static, "human"), ["Great Hall"] = new Entry("headquarters", Frames.Static, "orc"),
             ["Barracks"] = new Entry("barracks", Frames.Static), ["War Barracks"] = new Entry("barracks", Frames.Static, "orc"),
@@ -36,6 +36,7 @@ namespace AshAndIron.Game
             ["Hunting Grounds"] = new Entry("hunting", Frames.Static, "orc", true), ["Boar Farm"] = new Entry("boarfarm", Frames.Static, "orc", true),
             ["Blacksmith"] = new Entry("forge", Frames.Static, "human", true), ["War Forge"] = new Entry("forge", Frames.Static, "orc", true),
             ["Guard Tower"] = new Entry("tower", Frames.Static, "human", true), ["Watch Tower"] = new Entry("tower", Frames.Static, "orc", true),
+            [Rules.FirstMatchRaces.Wall] = new Entry("wall", Frames.Static, null, true),
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
@@ -111,6 +112,8 @@ namespace AshAndIron.Game
                 case "boarfarm": s = BoarFarm(team); break;
                 case "forge": s = Forge(team, race); break;
                 case "tower": s = Tower(team, race); break;
+                case "wall": s = Wall(team, race); break;
+                case "scout": s = Scout(team, race, frame); break;
                 default: s = Range(team, race); break;
             }
             painted[key] = s; return s;
@@ -306,6 +309,57 @@ namespace AshAndIron.Game
 
         // Guard Tower (Human) 30x48: a round stone tower with battlements, an arrow slit and a team banner.
         // Watch Tower (Orc): a lashed-timber stilt tower with a spiked hide platform, a skull and a team hide banner.
+        static Sprite Scout(Ramp team, int race, int frame)
+        {
+            var p = new Px(32, 35);
+            var skin = race == Orc ? Orcish : Skin;
+            int step = frame == 0 ? 1 : 0;
+            p.Shade(11, 24, 14, 30 - step, Leather); p.Shade(17, 24, 20, 29 + step, Leather);
+            p.Rect(10 - step, 30 - step, 14, 32 - step, Leather.D);
+            p.Rect(17, 29 + step, 21 + step, 31 + step, Leather.D);
+            p.Shade(9, 14, 22, 23, team);
+            p.Rect(8, 18, 12, 24, team.D);
+            p.Shade(13, 15, 20, 24, Leather);
+            p.Rect(13, 21, 21, 22, Wood.D); p.Rect(17, 21, 18, 22, Brass.L);
+            p.Shade(9, 6, 21, 14, team); p.Rect(12, 4, 17, 6, team.M);
+            p.Rect(13, 9, 19, 13, skin.M); p.Rect(15, 9, 19, 9, skin.L);
+            p.Shade(22, 15, 25, 19, Leather); p.Rect(24, 19, 26, 21, skin.M);
+            p.Line(24, 18, 28, 12, Steel.L); p.Line(25, 18, 28, 14, Steel.D);
+            p.Finish();
+            return p.ToSprite(FootPivot(35), "ai177-scout-" + RaceName(race) + "-" + frame);
+        }
+
+        static Sprite Wall(Ramp team, int race)
+        {
+            var p = new Px(40, 28);
+            var mortar = new Color32(47, 49, 45, 255);
+            var stone = race == Orc ? new Ramp(179, 161, 130, 128, 112, 93, 79, 70, 61) : Stone;
+            p.Rect(2, 22, 38, 25, new Color32(27, 31, 26, 160));
+            p.Rect(3, 12, 36, 23, mortar);
+            for (int row = 0; row < 3; row++)
+            {
+                for (int x = 3 - (row & 1) * 4; x < 36; x += 8)
+                {
+                    int left = Mathf.Max(3, x), right = Mathf.Min(35, x + 6), y = 12 + row * 4;
+                    p.Rect(left, y, right, y + 2, ((x + row) & 1) == 0 ? stone.M : stone.D);
+                    p.Rect(left, y, right, y, stone.L);
+                }
+            }
+            p.Rect(2, 10, 36, 12, stone.D);
+            p.Rect(2, 9, 36, 10, stone.L);
+            for (int x = 3; x <= 30; x += 9)
+            {
+                p.Rect(x, 6, x + 5, 10, stone.M);
+                p.Rect(x, 5, x + 5, 6, stone.L);
+                p.Rect(x + 5, 7, x + 6, 10, stone.D);
+            }
+            p.Rect(17, 12, 22, 17, team.D);
+            p.Rect(17, 12, 20, 16, team.M);
+            p.Rect(18, 12, 19, 13, team.L);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .43f), "ai177-wall-" + RaceName(race));
+        }
+
         static Sprite Tower(Ramp t, int race)
         {
             var p = new Px(30, 48); Plinth(p, 30, 41, 47); var dark = new Color32(36, 26, 32, 255);

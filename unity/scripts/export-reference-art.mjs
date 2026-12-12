@@ -11,7 +11,8 @@ const bundle = await build({
     resolveDir: root,
     sourcefile: 'export-reference-art.ts',
     contents: `
-      import { terrainTexture, propTexture } from './src/client/art.ts';
+      import { terrainTexture } from './src/client/art.ts';
+      import { landmarkArt } from './unity/scripts/landmark-art.ts';
       import { entityTexture } from './src/client/sprites.ts';
 
       window.exportReferenceArt = () => {
@@ -25,7 +26,7 @@ const bundle = await build({
         for (const kind of ['forest', 'rock', 'mine', 'quarry']) {
           const variants = kind === 'forest' || kind === 'rock' ? 3 : 1;
           for (let variant = 0; variant < variants; variant += 1) {
-            files[kind + '-' + variant] = png(propTexture(kind, variant));
+            files[kind + '-' + variant] = png(landmarkArt(kind, variant));
           }
         }
         for (const faction of ['human', 'orc']) {
@@ -51,9 +52,11 @@ try {
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const files = await page.evaluate(() => window.exportReferenceArt());
   await mkdir(out, { recursive: true });
-  await Promise.all(Object.entries(files).map(([name, data]) =>
+  const entries = Object.entries(files).filter(([name]) => !process.argv.includes('--landmarks') ||
+    /^(forest|rock|mine|quarry)-/.test(name));
+  await Promise.all(entries.map(([name, data]) =>
     writeFile(join(out, `${name}.png`), Buffer.from(data, 'base64'))));
-  console.log(`Exported ${Object.keys(files).length} original Phaser textures for Unity.`);
+  console.log(`Exported ${entries.length} original Ash & Iron textures for Unity.`);
 } finally {
   await browser.close();
 }

@@ -35,6 +35,8 @@ namespace AshAndIron.Game
         // Destroy outside play mode is an error; the fixtures build the world in the editor.
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
         GameObject worldRoot;
+        Texture2D terrainTexture;
+        Material terrainMaterial;
         string worldMap = "";
         int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
         int[] fogLast;
@@ -48,6 +50,8 @@ namespace AshAndIron.Game
         {
             var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
             if (worldRoot != null) { Kill(worldRoot); if (fogTexture != null) Kill(fogTexture); }
+            if (terrainTexture != null) Kill(terrainTexture);
+            if (terrainMaterial != null) Kill(terrainMaterial);
             worldRoot = new GameObject("world");
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
             fogLast = null;
@@ -112,21 +116,43 @@ namespace AshAndIron.Game
             ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
             ground.GetComponent<Renderer>().material.mainTextureScale = new Vector2(w * .125f, h * .125f); // the shared material keeps the first-land repeat
 
-            var px = new Color32[w * h];
+            // Four samples per cell keep shorelines, stone and planks readable without extra terrain objects.
+            const int samples = 4;
+            int width = w * samples, height = h * samples;
+            var px = new Color32[width * height];
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
             {
-                switch (map.TileAt(x, y))
+                var tile = map.TileAt(x, y);
+                Color32 pigment;
+                switch (tile)
                 {
-                    case MapTile.Water: px[y * w + x] = WaterColor; break;
-                    case MapTile.Road: px[y * w + x] = RoadColor; break;
-                    case MapTile.Bridge: px[y * w + x] = BridgeColor; break;
-                    case MapTile.Forest: px[y * w + x] = ForestFloor; break;
-                    case MapTile.Rock: px[y * w + x] = RockFloor; break;
-                    case MapTile.Mine: case MapTile.Quarry: px[y * w + x] = OreFloor; break;
+                    case MapTile.Water: pigment = WaterColor; break;
+                    case MapTile.Road: pigment = RoadColor; break;
+                    case MapTile.Bridge: pigment = BridgeColor; break;
+                    case MapTile.Forest: pigment = ForestFloor; break;
+                    case MapTile.Rock: pigment = RockFloor; break;
+                    case MapTile.Mine: case MapTile.Quarry: pigment = OreFloor; break;
+                    default: continue;
+                }
+                for (int sy = 0; sy < samples; sy++) for (int sx = 0; sx < samples; sx++)
+                {
+                    int dx = x * samples + sx, dy = y * samples + sy;
+                    int tone = ((dx * 17 + dy * 31 + dx * dy * 7) & 15) - 7;
+                    if (tile == MapTile.Water)
+                    {
+                        bool shore = (sx == 0 && x > 0 && IsBank(map.TileAt(x - 1, y)))
+                            || (sx == samples - 1 && x + 1 < w && IsBank(map.TileAt(x + 1, y)))
+                            || (sy == 0 && y > 0 && IsBank(map.TileAt(x, y - 1)))
+                            || (sy == samples - 1 && y + 1 < h && IsBank(map.TileAt(x, y + 1)));
+                        if (shore) tone += 24;
+                        else if ((dy + dx / 4) % 9 == 0) tone += 10;
+                    }
+                    else if (tile == MapTile.Bridge) tone += sy % 2 == 0 ? 14 : -11;
+                    px[dy * width + dx] = ShadeTerrain(pigment, tone);
                 }
             }
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = map.Id + " terrain", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            tex.SetPixels32(px); tex.Apply(false, false);
+            terrainTexture = new Texture2D(width, height, TextureFormat.RGBA32, false) { name = map.Id + " terrain", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            terrainTexture.SetPixels32(px); terrainTexture.Apply(false, true);
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             var overlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
             overlay.name = "terrain colours";
@@ -135,20 +161,28 @@ namespace AshAndIron.Game
             overlay.transform.rotation = Quaternion.Euler(90, 0, 0);
             overlay.transform.localScale = new Vector3(w, h, 1);
             Kill(overlay.GetComponent<Collider>());
-            overlay.GetComponent<Renderer>().sharedMaterial = new Material(shader) { name = "Ash & Iron terrain colours", mainTexture = tex };
+            terrainMaterial = new Material(shader) { name = "Ash & Iron terrain colours", mainTexture = terrainTexture };
+            overlay.GetComponent<Renderer>().sharedMaterial = terrainMaterial;
 
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
             {
                 switch (map.TileAt(x, y))
                 {
                     case MapTile.Rock: Prop("rock-" + ((x + y) % 3), x, y, 1.2f); break;
-                    case MapTile.Forest: if (((x + y) & 1) == 0) Prop("forest-" + ((x * 3 + y) % 3), x, y, 1.9f); break;
+                    case MapTile.Forest:
+                        if (((x + y) & 1) == 0) Prop("forest-" + ((x * 13 + y * 7) % 3), x, y, 1.62f + ((x * 7 + y * 11) & 7) * .045f);
+                        break;
                     case MapTile.Mine: Prop("mine-0", x, y, 1.7f); break;
                     case MapTile.Quarry: Prop("quarry-0", x, y, 1.55f); break;
                 }
             }
             BuildFog();
         }
+
+        static bool IsBank(MapTile tile) => tile != MapTile.Water && tile != MapTile.Bridge;
+        static Color32 ShadeTerrain(Color32 color, int tone) => new Color32(
+            (byte)Mathf.Clamp(color.r + tone, 0, 255), (byte)Mathf.Clamp(color.g + tone, 0, 255),
+            (byte)Mathf.Clamp(color.b + tone, 0, 255), color.a);
 
         public GameObject MakeEntity(MatchUnit entity)
         {
