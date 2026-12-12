@@ -497,7 +497,8 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-097 (AI-009 / Phaser src/shared/economy.ts:9-13 GATHERING): work ticks and one load per resource 0 gold, 1 wood, 2 stone.
-        public static readonly int[] GatherWorkTicks = { 28, 24, 32 }, GatherAmount = { 30, 35, 25 };
+        // AI-180: one extra tool stroke per wood and stone load. Gold uses its existing mine-entry cycle.
+        public static readonly int[] GatherWorkTicks = { 28, 32, 40 }, GatherAmount = { 30, 35, 25 };
 
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {

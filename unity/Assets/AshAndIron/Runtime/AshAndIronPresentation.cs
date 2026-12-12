@@ -253,8 +253,9 @@ namespace AshAndIron.Game
         // One cached attachment per worker. Gather order, work, load, and the completed work tick drive the pose.
         sealed class WorkerMotion
         {
-            const float EntryTicks = 6f, ExitTicks = 7f;
+            const float EntryTicks = 6f, ExitTicks = 7f, StrikeTicks = 10f;
             readonly SpriteRenderer attachment;
+            readonly SpriteRenderer stowedPick;
             Vector3 mineMouth;
             bool mining;
             float exitTick = float.NegativeInfinity;
@@ -267,6 +268,11 @@ namespace AshAndIron.Game
                 attachment = prop.AddComponent<SpriteRenderer>();
                 attachment.sortingOrder = order;
                 attachment.enabled = false;
+                var back = new GameObject("worker stowed pick");
+                back.transform.SetParent(parent, false);
+                stowedPick = back.AddComponent<SpriteRenderer>();
+                stowedPick.sortingOrder = order - 2;
+                stowedPick.enabled = false;
             }
 
             public void Clear()
@@ -274,6 +280,7 @@ namespace AshAndIron.Game
                 mining = false;
                 exitTick = float.NegativeInfinity;
                 attachment.enabled = false;
+                stowedPick.enabled = false;
             }
 
             public bool Paint(Transform body, SpriteRenderer renderer, MatchUnit unit, Vector2 next, float tick, Quaternion billboard)
@@ -283,6 +290,7 @@ namespace AshAndIron.Game
                 float angle = 0f, alpha = 1f;
                 var offset = Quaternion.identity;
                 bool working = unit.order == "Gather" && unit.harvestSite > 0;
+                bool quarrying = working && unit.work > 0 && unit.resource == 2 && unit.cargo == 0;
                 int siteX = unit.x, siteY = unit.y;
                 if (working) FirstMatchDeposits.Decode(unit.harvestSite, out siteX, out siteY);
 
@@ -324,7 +332,7 @@ namespace AshAndIron.Game
                     if (working && unit.work > 0 && (unit.resource == 1 || unit.resource == 2))
                     {
                         if (siteX != unit.x) facing = siteX > unit.x ? 1 : -1;
-                        float cycle = Mathf.Repeat((unit.work - 1 + tick % 1f) / (unit.resource == 1 ? 10f : 11f), 1f);
+                        float cycle = Mathf.Repeat((unit.work - 1 + tick % 1f) / StrikeTicks, 1f);
                         float swing = cycle < .62f ? Mathf.SmoothStep(1f, 0f, cycle / .62f) : Mathf.SmoothStep(0f, 1f, (cycle - .62f) / .38f);
                         angle = facing * Mathf.Lerp(-112f, 37f, swing);
                         position = new Vector3(facing * (.20f + (1f - swing) * .06f), -.025f + swing * .085f, 0f);
@@ -337,7 +345,18 @@ namespace AshAndIron.Game
                 var tint = renderer.color;
                 tint.a *= alpha;
                 renderer.color = tint;
+                renderer.flipX = facing < 0;
                 renderer.enabled = alpha > .025f;
+                // The very same pick moves to the hand during quarrying. Keep it behind the body while chopping.
+                stowedPick.enabled = renderer.enabled && !quarrying && !mining && unit.cargo == 0;
+                if (stowedPick.enabled)
+                {
+                    if (stowedPick.sprite == null) stowedPick.sprite = FirstMatchWorkerArt.Tool(2);
+                    stowedPick.color = tint;
+                    stowedPick.flipX = facing < 0;
+                    stowedPick.transform.localPosition = new Vector3(-facing * .18f, -.19f, 0f);
+                    stowedPick.transform.localRotation = Quaternion.Euler(0f, 0f, facing * 57f);
+                }
                 attachment.enabled = prop != null && renderer.enabled;
                 if (attachment.enabled)
                 {

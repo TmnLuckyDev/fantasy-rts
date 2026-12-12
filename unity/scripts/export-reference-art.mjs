@@ -33,7 +33,8 @@ const bundle = await build({
           for (const kind of ['headquarters', 'barracks', 'farm', 'worker', 'blade', 'vanguard', 'pathfinder']) {
             const frames = kind === 'worker' || kind === 'blade' || kind === 'vanguard' || kind === 'pathfinder' ? 2 : 1;
             for (let frame = 0; frame < frames; frame += 1) {
-              files[faction + '-' + kind + '-' + frame] = png(entityTexture(faction, kind, frame));
+              // Unity draws the worker's active and stowed tools as separate sprites.
+              files[faction + '-' + kind + '-' + frame] = png(entityTexture(faction, kind, frame, 0, false));
             }
           }
         }
@@ -52,8 +53,11 @@ try {
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const files = await page.evaluate(() => window.exportReferenceArt());
   await mkdir(out, { recursive: true });
-  const entries = Object.entries(files).filter(([name]) => !process.argv.includes('--landmarks') ||
-    /^(forest|rock|mine|quarry)-/.test(name));
+  const entries = Object.entries(files).filter(([name]) => {
+    if (process.argv.includes('--workers')) return /^(human|orc)-worker-/.test(name);
+    if (process.argv.includes('--landmarks')) return /^(forest|rock|mine|quarry)-/.test(name);
+    return true;
+  });
   await Promise.all(entries.map(([name, data]) =>
     writeFile(join(out, `${name}.png`), Buffer.from(data, 'base64'))));
   console.log(`Exported ${entries.length} original Ash & Iron textures for Unity.`);

@@ -2975,12 +2975,12 @@ public static class FirstMatchFixtureVerifier
                 " trained=" + h.UnitsTrained + "/" + o.UnitsTrained + " built=" + h.BuildingsBuilt + "/" + o.BuildingsBuilt + " razed=" + h.BuildingsRazed + "/" + o.BuildingsRazed +
                 " killed=" + h.EnemiesKilled + "/" + o.EnemiesKilled + " units_lost=" + h.UnitsLost + "/" + o.UnitsLost + " buildings_lost=" + h.BuildingsLost + "/" + o.BuildingsLost +
                 " army=" + h.Army + "/" + o.Army + " military=" + h.Military + "/" + o.Military);
-            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " pinned AI-076 baseline counts");
+            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " scripted stats at AI-180 harvest timing");
         }
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,1500,1855,875,0,3,0,1,0,0,1,2,2,1,0,0", OpeningExpected = "390,630,300,480,630,250,1,2,1,1,0,0,0,0,0,0,0,0";
+    private const string RaidExpected = "0,0,0,1500,1645,800,0,3,0,1,0,0,1,2,2,1,0,0", OpeningExpected = "390,525,275,480,525,225,1,2,1,1,0,0,0,0,0,0,0,0";
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -4411,7 +4411,8 @@ public static class FirstMatchFixtureVerifier
             var m = System.Text.RegularExpressions.Regex.Match(src, names[r] + @": \{ amount: (\d+), ticks: (\d+) \}");
             True(m.Success, "Phaser GATHERING has " + names[r]);
             Equal(int.Parse(m.Groups[1].Value), FirstMatchSimulation.GatherAmount[r], names[r] + " load matches Phaser economy.ts GATHERING");
-            Equal(int.Parse(m.Groups[2].Value), FirstMatchSimulation.GatherWorkTicks[r], names[r] + " work ticks match Phaser economy.ts GATHERING");
+            int extraTicks = r == 0 ? 0 : 8; // AI-180: longer cycles for wood and stone, with unchanged load size.
+            Equal(int.Parse(m.Groups[2].Value) + extraTicks, FirstMatchSimulation.GatherWorkTicks[r], names[r] + " work ticks match reference plus AI-180");
             foreach (var group in new[] { false, true })
             {
                 var s = FirstMatchSimulation.NewMatch(); var u = FirstMatchSimulation.Find(s, 2); u.x = beside[r].x; u.y = beside[r].y; u.targetX = u.x; u.targetY = u.y;
@@ -4821,10 +4822,10 @@ public static class FirstMatchFixtureVerifier
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=3742:Defeat:6ba8a18af568606e", Ai093Identity("passive"), "passive match is byte-identical to the parent");
-        Equal("opening=4500:none:cb89dc322d7335ef", Ai093Identity("opening"), "opening script is byte-identical to the parent");
-        Equal("hall=3742:Defeat:56781c203e58f46a", Ai093Identity("hall"), "AI-099 Hall script is byte-identical to the parent");
-        Equal("troops=4500:none:135292aa83d66873", Ai093Identity("troops"), "Pikeman, Footman and Archer script: AI-091 arrow flight (AI-091r; damage-at-launch mutant reproduces the pre-AI-091 f268f28632ed7be8)");
+        Equal("passive=3742:Defeat:0236e7896b03f26f", Ai093Identity("passive"), "passive match trace at AI-180 harvest timing");
+        Equal("opening=4500:none:38dd5f4e60b3a7bd", Ai093Identity("opening"), "opening script trace at AI-180 harvest timing");
+        Equal("hall=3742:Defeat:86a0181fcbafec67", Ai093Identity("hall"), "AI-099 Hall script trace at AI-180 harvest timing");
+        Equal("troops=4500:none:ec9bfe02890cdc48", Ai093Identity("troops"), "Pikeman, Footman and Archer script at AI-180 harvest timing");
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -5770,7 +5771,7 @@ public static class FirstMatchFixtureVerifier
     }
 
     // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
-    private const string Ai027Economy = "first_gold=52 first_wood=48 first_stone=72 barracks_paid=81 war_barracks_ready=260 reinforcements_done=450 first_raid=1601";
+    private const string Ai027Economy = "first_gold=52 first_wood=56 first_stone=80 barracks_paid=81 war_barracks_ready=252 reinforcements_done=450 first_raid=1601";
 
     // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
     // default think and no player input to the outcome or `cap`.
@@ -5930,7 +5931,7 @@ public static class FirstMatchFixtureVerifier
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "7a5a44cb840e142b3017f05b9a53fbd73a385025e32f878d98b8936197ab05a3";
+    private const string StateMoveGolden = "fe066fd905d362d1924f41e7207d7c8836540b1d4799a3420d9fb85c00719fb1"; // AI-180 work timings
 
     private static string Sha256Hex(string text)
     {
@@ -5955,7 +5956,7 @@ public static class FirstMatchFixtureVerifier
             Equal(JsonUtility.ToJson(StatsScript(true, 1000)), continued, "the save continued to 1000 equals the straight run");
             string sha = Sha256Hex(StripMissiles(StripSeats(StripSettings(continued)))); // AI-093 step 2 / AI-105 / AI-091: seats, settings and missiles stripped, the rest is the pre-move bytes
             Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripMissiles(StripSeats(StripSettings(continued))).Length);
-            if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save is byte-identical to the pre-move build");
+            if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save matches the recorded AI-180 trace");
         }
         finally { Directory.Delete(directory, true); }
         if (File.Exists("Assets/AshAndIron/Simulation/FirstMatchState.cs"))
@@ -6758,7 +6759,7 @@ public static class FirstMatchFixtureVerifier
         Equal(JsonUtility.ToJson(good), JsonUtility.ToJson(bad), "a save with an unknown difficulty plays exactly as Normal (and is normalised to normal)");
 
         // difficulty_normal_identical: the AI-027 trace through the new gates.
-        Equal(Ai027Economy + " hq_attacked=1954 end_tick=3742 outcome=Defeat", ComputerMilestones(Diff(Normal), 4500, out _), "Normal: milestones 260/1601/1954 and Defeat at 3742");
+        Equal(Ai027Economy + " hq_attacked=1954 end_tick=3742 outcome=Defeat", ComputerMilestones(Diff(Normal), 4500, out _), "Normal: AI-180 economy milestones and Defeat at 3742");
 
         // Knob traces: Easy and Hard, both computer races.
         var results = new System.Collections.Generic.Dictionary<string, string>();
@@ -7035,6 +7036,7 @@ public static class FirstMatchFixtureVerifier
                 {
                     var body = view.transform.Find("painted sprite").GetComponent<SpriteRenderer>();
                     var prop = body.transform.Find("worker tool or load").GetComponent<SpriteRenderer>();
+                    var back = body.transform.Find("worker stowed pick").GetComponent<SpriteRenderer>();
                     void Paint(float tick) => art.UpdateEntity(view, worker, true, true, new Vector2(worker.x, worker.y), 0f, true, tick);
                     Accept(s, 0, worker.id, "Gather", resource, 0, 0);
                     for (int i = 0; i < 10; i++) FirstMatchSimulation.Step(s, NoThink);
@@ -7046,6 +7048,8 @@ public static class FirstMatchFixtureVerifier
                     {
                         True(prop.enabled, "active chop or quarry has a tool");
                         Equal(AshAndIron.Game.FirstMatchWorkerArt.Tool(resource), prop.sprite, "resource-specific tool");
+                        Equal(resource == 1, back.enabled, "pick stowed for wood and in hand for stone");
+                        if (resource == 1) Equal(AshAndIron.Game.FirstMatchWorkerArt.Tool(2), back.sprite, "the quarry pick rides on the back");
                         var grip = prop.transform.localRotation;
                         Paint(s.tick + .5f);
                         True(Quaternion.Angle(grip, prop.transform.localRotation) > .01f, "tool moves between ticks");
@@ -7060,6 +7064,7 @@ public static class FirstMatchFixtureVerifier
                         Paint(s.tick + 5f);
                     }
                     True(body.enabled && prop.enabled, "worker emerges or carries a visible load");
+                    False(back.enabled, "cargo has a clean silhouette");
                     Equal(AshAndIron.Game.FirstMatchWorkerArt.Load(resource), prop.sprite, "resource-specific cargo");
                     while (worker.cargo > 0 && s.tick < 240) FirstMatchSimulation.Step(s, NoThink);
                     Equal(0, worker.cargo, "worker delivered cargo at the HQ");
@@ -7492,10 +7497,10 @@ public static class FirstMatchFixtureVerifier
 
     private static string Knobs(string d) => Knobs(FirstMatchDifficulty.Of(d));
     private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference;
-    private const string Ai094Easy = "barracks_ready=260 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
-        Ai094Hard = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat", // AI-127a D-094-01 re-pin; was hq_attacked=1513 end_tick=2401
-        Ai094EasyHuman = "barracks_ready=260 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
-        Ai094HardHuman = "barracks_ready=260 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat";
+    private const string Ai094Easy = "barracks_ready=252 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
+        Ai094Hard = "barracks_ready=252 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat", // AI-180 Barracks timing, AI-127a combat timing
+        Ai094EasyHuman = "barracks_ready=252 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
+        Ai094HardHuman = "barracks_ready=252 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat";
 
     // ---- AI-110: mobile touch controls (FirstMatchTouch, docs/team/ai-110-mobile-touch-controls.md) and AI-087c. ----
     // Frames are scripted touch samples (Unity Input.GetTouch); a strip at y < 60 stands in for the HUD.

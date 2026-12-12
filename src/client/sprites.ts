@@ -320,7 +320,7 @@ export function finishProp(surface: HTMLCanvasElement, cx: number, cy: number, r
   return finishBuilding(surface, cx, cy, rx, ry)
 }
 
-function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) {
+function troop(faction: Race, kind: UnitKind, frame: number, workerVariant: number, includeWorkerTool: boolean) {
   const surface = canvas(36, 35)
   const { rect, block, poly, shadow } = brush(surface)
   const human = faction === 'human'
@@ -430,15 +430,19 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
     poly(team[2], 6, 15, 12, 12, 11, 27, 7, 29)
     poly(team[1], 21, 12, 27, 15, 27, 29, 21, 26)
     rect(brass[0], 25, 17, 2, 8)
-  } else if (worker && orc) {
-    // Mattock: short heavy haft, blunt hammer face and a downturned adze blade.
-    rect(oak[1], 25, 11, 3, 16)
-    block(iron, 21, 8, 9, 2, 2)
-    poly(iron[1], 29, 8, 33, 11, 34, 17, 32, 16, 31, 12, 29, 10)
-    rect(steel[0], 22, 8, 2, 1)
   } else if (worker) {
-    rect(oak[1], 26, 12, 2, 15)
-    poly(steel[0], 21, 11, 26, 7, 32, 10, 32, 13, 26, 10, 21, 14)
+    if (includeWorkerTool) {
+      if (orc) {
+        // Mattock: short heavy haft, blunt hammer face and a downturned adze blade.
+        rect(oak[1], 25, 11, 3, 16)
+        block(iron, 21, 8, 9, 2, 2)
+        poly(iron[1], 29, 8, 33, 11, 34, 17, 32, 16, 31, 12, 29, 10)
+        rect(steel[0], 22, 8, 2, 1)
+      } else {
+        rect(oak[1], 26, 12, 2, 15)
+        poly(steel[0], 21, 11, 26, 7, 32, 10, 32, 13, 26, 10, 21, 14)
+      }
+    }
   } else if (faction === 'dwarf' && ranged) {
     poly(oak[1], 20, 22, 23, 16, 34, 11, 34, 14, 25, 20)
     poly(steel[0], 23, 16, 33, 10, 35, 10, 35, 12, 24, 19)
@@ -532,7 +536,7 @@ function troop(faction: Race, kind: UnitKind, frame: number, workerVariant = 0) 
   return paintFinish(surface)
 }
 
-export function entityTexture(faction: Race, kind: EntityKind, frame = 0, workerVariant = 0) {
-  if (isUnitKind(kind)) return troop(faction, kind, frame, workerVariant)
+export function entityTexture(faction: Race, kind: EntityKind, frame = 0, workerVariant = 0, includeWorkerTool = true) {
+  if (isUnitKind(kind)) return troop(faction, kind, frame, workerVariant, includeWorkerTool)
   return kind === 'headquarters' ? headquarters(faction) : structure(faction, kind)
 }
