@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-12 · AI-180 single worker pick and longer harvest cycles
+
+- **Implementation** `242485a`. Tool-free Unity worker bodies, one pick that moves between back and hand, and a separate hand axe for chopping. Wood takes 32 work ticks per load, stone 40 and gold 28. Both seats use the same timing.
+- **Checks:** Unity 6000.6.5f1 Windows batch passes 420 existing keys and the extended worker visual check. First Land and Classic Normal raid timing and passive outcomes match the preceding candidate. The economy change and the affected reference assertions are recorded in [AI-180](ai-180-worker-tools-and-timing.md) and [D-180-01](deviation-register.md).
+- **Preview:** http://127.0.0.1:4224/ from `242485a`. All three gather-and-deliver routes pass in Chromium portrait touch emulation on First Land.
+- **Exact next action:** Review the back-to-hand tool transition with Orc Peons at phone zoom in a loaded skirmish.
+
 ### 2026-12-12 · AI-179 worker gathering and cargo
 
 - **Implementation** `8cdd0a8`. Wood uses an axe and stone uses a pick. The worker enters the gold mine and reappears with a sack. All three resources have separate carry sprites that disappear on delivery. The live pose uses the existing work and cargo state plus one transient harvest-cell signal.
