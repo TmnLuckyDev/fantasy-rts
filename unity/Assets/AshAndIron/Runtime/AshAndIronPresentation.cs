@@ -37,6 +37,7 @@ namespace AshAndIron.Game
         GameObject worldRoot;
         Texture2D terrainTexture;
         Material terrainMaterial;
+        readonly List<(SpriteRenderer renderer, int x, int y)> landmarks = new List<(SpriteRenderer, int, int)>();
         string worldMap = "";
         int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
         int[] fogLast;
@@ -53,6 +54,7 @@ namespace AshAndIron.Game
             if (terrainTexture != null) Kill(terrainTexture);
             if (terrainMaterial != null) Kill(terrainMaterial);
             worldRoot = new GameObject("world");
+            landmarks.Clear();
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
             fogLast = null;
             if (terrain != null) { BuildMapWorld(terrain); return; }
@@ -381,6 +383,12 @@ namespace AshAndIron.Game
                 if (same) return;
             }
             fogLast = (int[])visibility.Clone();
+            foreach (var landmark in landmarks)
+            {
+                var state = FirstMatchVisibility.At(visibility, fogW, fogH, landmark.x, landmark.y);
+                landmark.renderer.enabled = state != 0;
+                landmark.renderer.color = state == 2 ? Color.white : new Color(.48f, .52f, .50f);
+            }
             if (fogPixels == null || fogPixels.Length != visibility.Length) fogPixels = new Color32[visibility.Length];
             for (var y = 0; y < fogH; y++)
             for (var x = 0; x < fogW; x++)
@@ -508,13 +516,17 @@ namespace AshAndIron.Game
         {
             var prop = new GameObject(key + " landmark");
             prop.transform.SetParent(worldRoot != null ? worldRoot.transform : null, false);
-            prop.transform.position = new Vector3(x, .12f, y);
+            // Lift the centered billboard so its base and contact shadow clear the ground and fog planes.
+            float lift = .15f + camera.transform.up.y * scale * (22f / 32f);
+            prop.transform.position = new Vector3(x, lift, y);
             prop.transform.rotation = camera.transform.rotation;
             prop.transform.localScale = Vector3.one * scale;
             var renderer = prop.AddComponent<SpriteRenderer>();
             if (!sprites.TryGetValue(key, out var sprite)) sprites[key] = sprite = Resources.Load<Sprite>(ArtRoot + key);
             renderer.sprite = sprite;
             renderer.sortingOrder = 3;
+            renderer.enabled = false; // first visibility update reveals the anchor cell
+            landmarks.Add((renderer, Mathf.RoundToInt(x), Mathf.RoundToInt(y)));
         }
 
         void BuildFog()
