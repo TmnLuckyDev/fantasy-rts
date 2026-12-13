@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy } // AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder } // AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -56,7 +56,7 @@ namespace AshAndIron.Game.Rules
                 BaseRange == o.BaseRange && Radius == o.Radius && CooldownTicks == o.CooldownTicks && Sight == o.Sight && Gold == o.Gold && Wood == o.Wood &&
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
-            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy);
+            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder); // AI-186
             public bool IsBuilding => Role == Rules.Role.Elite || Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
@@ -119,7 +119,9 @@ namespace AshAndIron.Game.Rules
                 (Wall, WallRow()),
                 (SiegeEngine, SiegeRow()),
                 (Stables, EliteRow()),
-                (Knight, HeavyRow(12, 18)));
+                (Knight, HeavyRow(12, 18)),
+                (AldrenTheWarden, VanguardRow()),
+                (NeraThePathfinder, PathfinderRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -137,7 +139,9 @@ namespace AshAndIron.Game.Rules
                 (Wall, WallRow()),
                 (SiegeEngine, SiegeRow()),
                 (OgreDen, EliteRow()),
-                (Ogre, HeavyRow(13, 20)));
+                (Ogre, HeavyRow(13, 20)),
+                (GorakIronhand, VanguardRow()),
+                (VeshaEmberbow, PathfinderRow()));
         }
 
         // AI-172 (Phaser units.ts:17, economy.ts:87): the Siege Engine, one id and one row for Human and Orc. 165 HP, 28 damage, armor 3, range 185
@@ -146,6 +150,14 @@ namespace AshAndIron.Game.Rules
         public const string SiegeEngine = "Siege Engine", Stables = "Stables", OgreDen = "Ogre Den";
         // AI-141 (Phaser units.ts:28, economy.ts:24, 183): the elite building, 690 HP, armor 4, radius 27, 135 wood 100 stone, 180 ticks, tier 3
         // (Town Hall Level 3). Foundation ceil(20%) = 138, placement round(27 * 0.78) = 21. It trains the Siege Engine (the Knight is the rest of AI-141).
+        // AI-186 (Phaser units.ts:18-19, 100-107; economy.ts:97-98, 186): the heroes, one row per role, named per race (protocol.ts entityNames).
+        // Vanguard: 360 HP x1.12 = 403, damage 39+2 = 41, armor 7, range 30, radius 15. Pathfinder: 265 x1.12 = 297, damage 30+2 = 32, armor 4,
+        // range 158, radius 13. Cooldown 18 ticks. Both train at the Hall for 460 gold 80 wood in 480 ticks, population 1, Hall Level 3.
+        public const string AldrenTheWarden = "Aldren the Warden", NeraThePathfinder = "Nera the Pathfinder", GorakIronhand = "Gorak Ironhand", VeshaEmberbow = "Vesha Emberbow";
+        static Stats VanguardRow() => new Stats(Role.Vanguard, Role.Headquarters, 403, 41, 7, 30, 15, 18, FirstMatchTroops.PikemanSight, 460, 80, 0, 480, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        static Stats PathfinderRow() => new Stats(Role.Pathfinder, Role.Headquarters, 297, 32, 4, 158, 13, 18, FirstMatchTroops.ArcherSight, 460, 80, 0, 480, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        public static bool IsHero(string kind) { var r = RoleOf(kind); return r == Role.Vanguard || r == Role.Pathfinder; }
+
         static Stats EliteRow() => Structure(Role.Elite, 690, 4, 27, FirstMatchTroops.RangeSight, 135, 100, 180, 138, 21);
         // AI-141 slice 2 (Phaser units.ts:41 human, :51 orc; economy.ts:96): the Knight (Human) and the Ogre (Orc), 240 HP, 34 damage, armor 7, range 28,
         // radius 12 / 13, cooldown 18 / 20 ticks, 220 gold no wood, 180 ticks, population 2, trained at the Elite building. Speed is Pace (104 / 81). No special rule (Shield Wall is Dwarf only).
@@ -281,7 +293,7 @@ namespace AshAndIron.Game.Rules
         public static Role? RoleOf(string kind) => Of(kind).Role;
 
         public static bool IsWorker(string kind) => RoleOf(kind) == Role.Worker;
-        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy; }
+        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy || r == Role.Vanguard || r == Role.Pathfinder; } // AI-186: heroes fight
         public static bool IsHeadquarters(string kind) => RoleOf(kind) == Role.Headquarters;
         public static bool IsFarm(string kind) => RoleOf(kind) == Role.Farm;
         public static bool UsesPopulation(string kind) => Of(kind).IsUnit;

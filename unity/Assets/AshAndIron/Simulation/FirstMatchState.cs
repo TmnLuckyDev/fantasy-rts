@@ -10,6 +10,7 @@ namespace AshAndIron.Game
     public sealed class MatchUnit
     {
         public int id, team, hp, x, y, targetX, targetY, cargo, cargoType, work, cooldown, movement, queued, resource;
+        public int hero; // AI-186: a Hall queue's hero slot, (kind code << 6) | (slot + 1); 0 = none (old saves load as 0)
         public string kind, order;
         public bool selected;
         [NonSerialized] public bool walking;

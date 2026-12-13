@@ -21,16 +21,23 @@ namespace AshAndIron.Game.Rules
 
         public const string TrainEnded = "match_ended", TrainProducer = "no_producer", TrainUnfinished = "unfinished",
             TrainWrongProducer = "wrong_producer", TrainGold = "need_gold", TrainPopulation = "population", TrainQueueFull = "queue_full",
-            TrainEmpty = "empty_queue", TrainWood = "need_wood";
+            TrainEmpty = "empty_queue", TrainWood = "need_wood", TrainHeroLimit = "hero_limit", TrainTier = "hall_tier";
 
         // AI-093: every per-kind value below is a FirstMatchRaces row lookup (Ranged role: Archer and Spearman).
-        public static bool IsRanged(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Ranged || r == Role.Siege; } // AI-172: the Siege Engine fires projectiles
+        public static bool IsRanged(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Ranged || r == Role.Siege || r == Role.Pathfinder; } // AI-172: the Siege Engine fires projectiles
 
         public static int GoldCost(string kind) => FirstMatchRaces.GoldCost(kind);
 
         // AI-141: wood a unit costs (the Siege Engine 95; every earlier unit 0) and the population it takes (the Siege Engine 2, economy.ts:87).
         public static int UnitWood(string kind) { var r = FirstMatchRaces.Of(kind); return r.IsUnit ? r.Wood : 0; }
         public static int Pop(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Siege || FirstMatchRaces.RoleOf(kind) == Role.Heavy ? 2 : 1; // AI-141: Siege Engine, Knight, Ogre
+
+        // AI-186 (match.ts:1177): one active or queued hero per team.
+        public static bool HasHero(MatchState s, int team)
+        {
+            if (s.units.Exists(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind))) return true;
+            return s.units.Exists(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHeadquarters(u.kind) && HeroSlot(u) > 0 && HeroSlot(u) <= u.queued);
+        }
 
         // Population reserved by everything queued at a producer.
         public static int ReservedBy(MatchState s, MatchUnit producer) => producer.queued <= 0 ? 0 : producer.queued * Pop(KindAt(s, producer, 0));
@@ -70,7 +77,11 @@ namespace AshAndIron.Game.Rules
             if (role == Role.Elite) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Heavy : Role.Siege); // AI-141: a marked slot is the Knight / Ogre, a clear one the Siege Engine
             // AI-099: on the Headquarters bit i of `resource` marks slot i as a Worker; a clear bit is a Scout, which is exactly
             // what every pre-AI-099 Hall queue holds.
-            if (role == Role.Headquarters) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Worker : Role.Scout);
+            if (role == Role.Headquarters)
+            {
+                if (HeroSlot(producer) == index + 1) return FirstMatchRaces.Trained(s, producer.team, producer.hero >> 6 == 2 ? Role.Pathfinder : Role.Vanguard); // AI-186
+                return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Worker : Role.Scout);
+            }
             // AI-081: on a Barracks a marked slot is the Polearm, a clear one the Blade.
             return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Polearm : Role.Blade);
         }
@@ -79,7 +90,14 @@ namespace AshAndIron.Game.Rules
         public static string HeadKind(MatchState s, MatchUnit producer) => KindAt(s, producer, 0);
 
         // Called by ProductionTick after the head spawns: the next slot becomes the head.
-        internal static void PopHead(MatchUnit producer) => producer.resource = (producer.resource >> 1) & ((1 << QueueLimit) - 1);
+        internal static void PopHead(MatchUnit producer)
+        {
+            producer.resource = (producer.resource >> 1) & ((1 << QueueLimit) - 1);
+            int slot = HeroSlot(producer); if (slot > 0) producer.hero = slot == 1 ? 0 : (producer.hero & ~63) | (slot - 1); // AI-186: the hero slot moves up, and clears when the hero spawns
+        }
+
+        // AI-186: the Hall queue slot (1-based) holding a hero, or 0. One hero at a time, so one field is enough.
+        public static int HeroSlot(MatchUnit producer) => producer.hero & 63;
 
         // F-081-02: clears every bit at or beyond `queued`, so a slot freed by a cancel that does not know the bits (the
         // legacy Runtime flat-75 path) can never turn a later Footman into a Pikeman. Run each step and on every queue change.
@@ -87,6 +105,7 @@ namespace AshAndIron.Game.Rules
         {
             int n = Math.Max(0, producer.queued);
             producer.resource &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1;
+            if (HeroSlot(producer) > n) producer.hero = 0; // AI-186
         }
 
         static void SetSlot(MatchUnit producer, int index, bool marked)
@@ -99,7 +118,8 @@ namespace AshAndIron.Game.Rules
         internal static void Append(MatchUnit producer, string kind)
         {
             // AI-093: the marked role is Worker on a Headquarters, Polearm elsewhere.
-            MaskQueue(producer); SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : FirstMatchRaces.RoleOf(producer.kind) == Role.Elite ? Role.Heavy : Role.Polearm)); producer.queued++;
+            MaskQueue(producer); if (FirstMatchRaces.IsHero(kind)) producer.hero = (FirstMatchRaces.RoleOf(kind) == Role.Pathfinder ? 2 : 1) << 6 | (producer.queued + 1); // AI-186
+            SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : FirstMatchRaces.RoleOf(producer.kind) == Role.Elite ? Role.Heavy : Role.Polearm)); producer.queued++;
         }
 
         // A Barracks, Range or War Barracks from `buildings`, or the Headquarters unit (Town Hall or Great Hall).
@@ -120,6 +140,8 @@ namespace AshAndIron.Game.Rules
                 else if (!Trains(s, p, kind)) reason = TrainWrongProducer;
                 else if (!FirstMatchRaces.IsHeadquarters(p.kind) && p.order != "Ready") reason = TrainUnfinished;
                 else if (p.queued >= QueueLimit) reason = TrainQueueFull;
+                else if (FirstMatchRaces.IsHero(kind) && FirstMatchProgression.HallLevel(s, team) < FirstMatchProgression.MaxHallLevel) reason = TrainTier; // AI-186: unitTier 3 (economy.ts:186)
+                else if (FirstMatchRaces.IsHero(kind) && HasHero(s, team)) reason = TrainHeroLimit; // match.ts:1177
                 else if (s.bank[team * 3] < gold) reason = TrainGold;
                 else if (s.bank[team * 3 + 1] < UnitWood(kind)) reason = TrainWood;
                 else if (s.used[team] + s.reserved[team] + Pop(kind) > FirstMatchSimulation.PopulationLimit(s, team)) reason = TrainPopulation;
@@ -163,6 +185,8 @@ namespace AshAndIron.Game.Rules
             TrainGold => GoldCost(kind) + " gold required.",
             TrainPopulation => "Free population required. Build a " + FirstMatchRaces.Kind(race ?? FirstMatchRaces.OwnerRace(kind) ?? FirstMatchRaces.Human, Role.Farm) + ".", // F-093-07
             TrainWood => UnitWood(kind) + " wood required.",
+            TrainHeroLimit => "You can only have one active or queued hero.",
+            TrainTier => "Upgrade your Town Hall to level 3 to recruit a hero.",
             TrainQueueFull => "The queue is full.",
             TrainEmpty => "Nothing queued to cancel.",
             _ => ""
@@ -175,6 +199,7 @@ namespace AshAndIron.Game.Rules
             // An unknown kind, or another race's kind (a Human seat asking for a Grunt), has no producer on this side.
             if (row.Role == null || row.Producer == null || (owner != null && owner != race)) return "That building cannot train it.";
             string producer = FirstMatchRaces.Kind(race, row.Producer.Value);
+            if (FirstMatchRaces.IsHero(kind)) return kind + " trains at the " + producer + "."; // AI-186
             return Plural(kind) + " train at " + Article(producer) + producer + ".";
         }
 

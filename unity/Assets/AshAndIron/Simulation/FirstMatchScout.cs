@@ -33,7 +33,7 @@ namespace AshAndIron.Game.Rules
         {
             var hall = Hall(s, team);
             // AI-099: the newest slot may be a Peasant; refund by its own cost.
-            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], FirstMatchTroops.GoldCost(FirstMatchTroops.KindAt(s, hall, hall.queued - 1))))
+            if (hall == null || !FirstMatchRecruitment.TryCancelNewest(ref hall.queued, ref hall.cooldown, ref s.bank[team * 3], ref s.reserved[team], FirstMatchTroops.GoldCost(FirstMatchTroops.KindAt(s, hall, hall.queued - 1)), FirstMatchTroops.Pop(FirstMatchTroops.KindAt(s, hall, hall.queued - 1)), ref s.bank[team * 3 + 1], FirstMatchTroops.UnitWood(FirstMatchTroops.KindAt(s, hall, hall.queued - 1))))
                 return "No queued Scout to cancel.";
             FirstMatchTroops.MaskQueue(hall); return "";
         }
