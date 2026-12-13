@@ -352,7 +352,7 @@ namespace AshAndIron.Game.Rules
                 string kind = FirstMatchRaces.Kind(race, role); if (BuildingTier(kind) != level) continue;
                 list.Add(kind);
             }
-            foreach (Role role in new[] { Role.Worker, Role.Scout, Role.Blade, Role.Polearm, Role.Ranged })
+            foreach (Role role in new[] { Role.Worker, Role.Scout, Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman })
             {
                 string kind = FirstMatchRaces.Kind(race, role), producer = FirstMatchRaces.Kind(race, FirstMatchRaces.Of(kind).Producer ?? Role.Headquarters);
                 if (FirstMatchRaces.IsHeadquarters(producer) ? level == 1 : BuildingTier(producer) == level) list.Add(kind);

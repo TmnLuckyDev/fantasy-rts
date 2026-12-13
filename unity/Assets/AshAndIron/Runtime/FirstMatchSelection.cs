@@ -121,7 +121,7 @@ namespace AshAndIron.Game
         static string[] BuildCountOrder()
         {
             var order = new List<string>();
-            foreach (var race in FirstMatchRaces.Races) foreach (var role in new[] { Role.Blade, Role.Polearm, Role.Ranged }) order.Add(FirstMatchRaces.Kind(race, role));
+            foreach (var race in FirstMatchRaces.Races) foreach (var role in new[] { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman }) order.Add(FirstMatchRaces.Kind(race, role));
             foreach (var race in FirstMatchRaces.Races) order.Add(FirstMatchRaces.Kind(race, Role.Worker));
             order.Add(FirstMatchScout.Kind);
             return order.ToArray();

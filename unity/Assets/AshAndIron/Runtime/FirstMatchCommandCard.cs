@@ -57,7 +57,7 @@ namespace AshAndIron.Game
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
         // reads the player's own kinds. The Human ids above are unchanged.
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
-            TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
+            TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
@@ -119,7 +119,7 @@ namespace AshAndIron.Game
         // Train slot id -> unit kind, for both races.
         public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
             id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : id == TrainPeon ? FirstMatchRaces.Peon : id == TrainGrunt ? FirstMatchRaces.Grunt :
-            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : "";
+            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : id == TrainCrossbowman ? FirstMatchRaces.Crossbowman : id == TrainAxeThrower ? FirstMatchRaces.AxeThrower : "";
         public static bool IsTrainId(string id) => TrainKind(id).Length > 0;
 
         // AI-093 step 4: the slot id for the player's kind in a role. Human keeps the AI-087 ids ("RANGE" for the Archery Range).
@@ -173,7 +173,7 @@ namespace AshAndIron.Game
                 }
                 else if (role == Role.Smithy && producer.order == "Ready") { k.State = "smithy"; k.Slots[4] = Research; k.Hint = FirstMatchSheet.QueueText(s); }
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
-                else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + queue; }
+                else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[5] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + " " + (race == FirstMatchRaces.Orc ? "Thrower " : "Xbow ") + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Marksman)) + "g." + queue; } // AI-183: short name keeps the hint in 3 lines at 320 px: the Marksman slot
                 else if (role == Role.Elite) { k.State = "elite"; k.Slots[4] = TrainId(race, Role.Siege); k.Slots[5] = TrainId(race, Role.Heavy); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.SiegeEngine) + " " + Price(FirstMatchRaces.Kind(race, Role.Heavy)) + queue; } // AI-185: the Siege Engine slot; queue and cancel use the recruitment path
                 else if (FirstMatchWalls.IsFortification(producer.kind) && producer.order == "Ready")
                 {
@@ -228,6 +228,7 @@ namespace AshAndIron.Game
         // Button text. Two lines where a single line would clip at 14 CSS px in a 98-unit slot (AI-084 finding 1).
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
+            if (id == TrainCrossbowman) return "TRAIN\nXBOWMAN"; if (id == TrainAxeThrower) return "TRAIN\nTHROWER"; // AI-183: 11 letters overflow a slot at 360 px
             if (id.StartsWith("TRAIN ")) return "TRAIN\n" + id.Substring(6);
             if (id == Upgrade) { var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); return up.Upgrading ? "UPGRADING\n" + up.Percent + "%" : "UPGRADE\nLEVEL " + up.Next; }
             if (IsBuildId(id) && FirstMatchSheet.LockLabel(s, KindOf(id)).Length > 0) return FirstMatchSheet.LockLabel(s, KindOf(id));

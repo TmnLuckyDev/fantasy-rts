@@ -41,6 +41,8 @@ namespace AshAndIron.Game
             [Rules.FirstMatchRaces.Stables] = new Entry("stables", Frames.Static, "human", true), [Rules.FirstMatchRaces.OgreDen] = new Entry("ogreden", Frames.Static, "orc", true),
             [Rules.FirstMatchRaces.SiegeEngine] = new Entry("siege", Frames.Blade, null, true),
             [Rules.FirstMatchRaces.Knight] = new Entry("knight", Frames.Blade, "human", true), [Rules.FirstMatchRaces.Ogre] = new Entry("ogre", Frames.Blade, "orc", true),
+            // AI-183: the Marksman, one painted unit per race (the Orc one carries its race like the Spearman).
+            [Rules.FirstMatchRaces.Crossbowman] = new Entry("crossbow", Frames.Blade, "human", true), [Rules.FirstMatchRaces.AxeThrower] = new Entry("axethrower", Frames.Blade, "orc", true),
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
@@ -122,6 +124,8 @@ namespace AshAndIron.Game
                 case "siege": s = Siege(team, race, frame); break;
                 case "knight": s = Knight(team, frame); break;
                 case "ogre": s = Ogre(team, frame); break;
+                case "crossbow": s = Crossbowman(team, frame); break;
+                case "axethrower": s = AxeThrower(team, frame); break;
                 case "scout": s = Scout(team, race, frame); break;
                 default: s = Range(team, race); break;
             }
@@ -182,6 +186,55 @@ namespace AshAndIron.Game
             p.Shade(11, 3, 22, 12, t); p.Rect(16, 2, 18, 2, t.L); p.Rect(14, 7, 20, 11, Skin.M); p.Rect(14, 7, 20, 7, Skin.L); p.Rect(14, 7, 14, 8, t.D);
             p.Finish();
             return p.ToSprite(FootPivot(35), "ai095-archer-" + RaceName(race) + "-" + frame);
+        }
+
+        // AI-183 Crossbowman 36x35: kettle helm with a team plume, team tabard, a horizontal crossbow (wood stock, steel prod and string)
+        // held out to the left with a bolt loaded; frame 1 is the shot (string slack, bolt gone). Feet on the shared pivot.
+        static Sprite Crossbowman(Ramp t, int frame)
+        {
+            var p = new Px(36, 35);
+            int swing = frame == 1 ? 1 : 0;
+            // legs and boots
+            p.Shade(14, 27, 16, 31 - swing, Leather); p.Shade(18, 27, 20, 31 + swing, Leather);
+            p.Rect(13, 32 - swing, 16, 33 - swing, Leather.D); p.Rect(18, 32 + swing - 1, 21, 33, Leather.D);
+            // tabard over a steel mail shirt
+            p.Shade(11, 14, 23, 26, Steel); p.Shade(14, 14, 20, 26, t); p.Rect(12, 21, 22, 21, Leather.D); p.Rect(16, 21, 18, 21, Brass.M);
+            // crossbow: stock, prod across the front, string, bolt
+            p.Shade(3, 16, 15, 18, Wood); p.Rect(3, 15, 4, 15, Wood.D);
+            p.Line(5, 8, 5, 26, Steel.M); p.Line(4, 9, 4, 25, Steel.L); p.Rect(5, 7, 6, 8, Steel.D); p.Rect(5, 26, 6, 27, Steel.D);
+            if (frame == 0) { p.Line(6, 9, 11, 17, Bone.M); p.Line(11, 17, 6, 25, Bone.M); p.Rect(1, 16, 10, 16, Steel.L); p.Rect(0, 16, 1, 16, Iron.L); }
+            else p.Line(6, 9, 6, 25, Bone.M);
+            // arms to the stock
+            p.Rect(10, 15, 14, 17, Skin.M); p.Rect(10, 15, 14, 15, Skin.L); p.Rect(15, 14, 17, 18, Leather.M);
+            // head: round kettle helm with a brim, face, team plume
+            p.Rect(14, 8, 20, 11, Skin.M); p.Rect(14, 8, 20, 8, Skin.L); p.Rect(15, 9, 16, 9, Iron.D);
+            p.Shade(13, 3, 21, 7, Steel); p.Rect(12, 7, 22, 7, Steel.D); p.Rect(16, 1, 18, 2, t.M); p.Rect(16, 1, 18, 1, t.L);
+            p.Finish();
+            return p.ToSprite(FootPivot(35), "ai183-crossbow-" + frame);
+        }
+
+        // AI-183 Axe Thrower 36x35: green-skinned Orc with tusks, a team-colour sash over a leather harness and a hand axe raised to throw
+        // (frame 1: the arm is forward and the axe has left, a second axe still on the belt).
+        static Sprite AxeThrower(Ramp t, int frame)
+        {
+            var p = new Px(36, 35);
+            int swing = frame == 1 ? 1 : 0;
+            p.Shade(14, 27, 16, 31 - swing, Leather); p.Shade(18, 27, 20, 31 + swing, Leather);
+            p.Rect(13, 32 - swing, 16, 33 - swing, Leather.D); p.Rect(18, 32 + swing - 1, 21, 33, Leather.D);
+            // harness with a team sash, bare green arms
+            p.Shade(11, 14, 23, 26, Leather); p.Line(12, 14, 22, 26, t.M); p.Line(13, 14, 23, 26, t.L); p.Line(12, 15, 22, 27, t.D); p.Rect(12, 21, 22, 21, Leather.D);
+            p.Rect(24, 22, 26, 24, Iron.M); p.Rect(24, 21, 27, 21, Iron.L); p.Rect(24, 24, 25, 26, Wood.M); // belt axe
+            if (frame == 0)
+            {
+                p.Rect(8, 13, 11, 16, Orcish.M); p.Rect(7, 8, 9, 14, Orcish.M); p.Rect(7, 8, 7, 14, Orcish.L);
+                p.Line(6, 3, 6, 12, Wood.M); p.Line(5, 3, 5, 12, Wood.L); p.Shade(1, 1, 5, 6, Iron); p.Rect(1, 2, 2, 5, Steel.L); // raised axe
+            }
+            else { p.Rect(3, 14, 11, 16, Orcish.M); p.Rect(3, 14, 11, 14, Orcish.L); p.Rect(1, 13, 3, 17, Orcish.D); }
+            // head: heavy brow, tusks, top-knot in team colour
+            p.Rect(14, 6, 21, 12, Orcish.M); p.Rect(14, 6, 21, 6, Orcish.L); p.Rect(14, 7, 21, 7, Orcish.D); p.Rect(16, 8, 16, 8, Bone.L); p.Rect(19, 8, 19, 8, Bone.L);
+            p.Rect(15, 12, 15, 13, Bone.L); p.Rect(20, 12, 20, 13, Bone.L); p.Rect(16, 3, 19, 5, Iron.D); p.Rect(16, 1, 18, 3, t.M); p.Rect(16, 1, 18, 1, t.L);
+            p.Finish();
+            return p.ToSprite(FootPivot(35), "ai183-axethrower-" + frame);
         }
 
         // Archery Range 46x40: open-fronted timber lodge with a team-colour roof and pennant, a bow rack at the door and a
