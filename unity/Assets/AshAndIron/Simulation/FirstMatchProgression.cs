@@ -162,7 +162,7 @@ namespace AshAndIron.Game.Rules
         {
             var row = FirstMatchRaces.Of(attackerKind); if (!row.IsUnit) return 0;
             int bonus = Level(s, team, Weapons) * 2;
-            if (row.Role == Role.Ranged) bonus += Level(s, team, Precision) * 2;
+            if (row.Role == Role.Ranged || row.Role == Role.Marksman) bonus += Level(s, team, Precision) * 2;
             return bonus;
         }
 
@@ -172,7 +172,7 @@ namespace AshAndIron.Game.Rules
 
         // Reach bonus in simulation units (32 per cell): +12 per Range level for Ranged units and towers.
         public static int RangeBonus(MatchState s, int team, string kind)
-        { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Ranged || r == Role.Tower ? Level(s, team, Reach) * 12 : 0; }
+        { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Ranged || r == Role.Marksman || r == Role.Tower ? Level(s, team, Reach) * 12 : 0; }
 
         // +12 HP per Vitality level for units that are not workers or Scouts.
         public static int VitalityBonus(MatchState s, int team, string kind)

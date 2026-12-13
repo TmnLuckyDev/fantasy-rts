@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder } // AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder, Marksman } // AI-183: Marksman appended (Crossbowman / Axe Thrower, trained at the Range); AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -56,7 +56,7 @@ namespace AshAndIron.Game.Rules
                 BaseRange == o.BaseRange && Radius == o.Radius && CooldownTicks == o.CooldownTicks && Sight == o.Sight && Gold == o.Gold && Wood == o.Wood &&
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
-            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder); // AI-186
+            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder || Role == Rules.Role.Marksman); // AI-186
             public bool IsBuilding => Role == Rules.Role.Elite || Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
@@ -65,7 +65,7 @@ namespace AshAndIron.Game.Rules
 
         // Unit: hp, damage, armor, base range, radius, cooldown, sight, gold, train ticks. The producer role follows the role.
         static Stats Unit(Role role, int hp, int damage, int armor, int range, int radius, int cooldown, int sight, int gold, int ticks) =>
-            new Stats(role, role == Role.Ranged ? Role.Range : role == Role.Blade || role == Role.Polearm ? Role.Barracks : Role.Headquarters,
+            new Stats(role, role == Role.Ranged || role == Role.Marksman ? Role.Range : role == Role.Blade || role == Role.Polearm ? Role.Barracks : Role.Headquarters,
                 hp, damage, armor, range, radius, cooldown, sight, gold, 0, 0, ticks, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         // Structure: hp, armor, radius, sight, wood, stone, build ticks, foundation hp, placement radius.
@@ -121,7 +121,8 @@ namespace AshAndIron.Game.Rules
                 (Stables, EliteRow()),
                 (Knight, HeavyRow(12, 18)),
                 (AldrenTheWarden, VanguardRow()),
-                (NeraThePathfinder, PathfinderRow()));
+                (NeraThePathfinder, PathfinderRow()),
+                (Crossbowman, Unit(Role.Marksman, 82, 24, 2, 151, 10, 24, FirstMatchTroops.ArcherSight, 135, 145)));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -141,12 +142,16 @@ namespace AshAndIron.Game.Rules
                 (OgreDen, EliteRow()),
                 (Ogre, HeavyRow(13, 20)),
                 (GorakIronhand, VanguardRow()),
-                (VeshaEmberbow, PathfinderRow()));
+                (VeshaEmberbow, PathfinderRow()),
+                (AxeThrower, Unit(Role.Marksman, 82, 24, 1, 136, 10, 23, FirstMatchTroops.ArcherSight, 135, 145)));
         }
 
         // AI-172 (Phaser units.ts:17, economy.ts:87): the Siege Engine, one id and one row for Human and Orc. 165 HP, 28 damage, armor 3, range 185
         // (211 against structures, FirstMatchCombat), radius 13, cooldown 32, 245 gold 95 wood, 230 ticks. Its producer is the elite building
         // (AI-141), so Producer is null until that card; population 2 also waits for it.
+        // AI-183 (Phaser units.ts:40/50, economy.ts:95, protocol.ts:45/51): the marksman, trained at the Range (economy.ts:104). Crossbowman 82 HP, 24 damage, armor 2,
+        // range 151, cooldown 24; Axe Thrower armor 1, range 136, cooldown 23; both radius 10, 135 gold, 145 ticks, population 1. No tier above the Range (unitTier 1).
+        public const string Crossbowman = "Crossbowman", AxeThrower = "Axe Thrower";
         public const string SiegeEngine = "Siege Engine", Stables = "Stables", OgreDen = "Ogre Den";
         // AI-141 (Phaser units.ts:28, economy.ts:24, 183): the elite building, 690 HP, armor 4, radius 27, 135 wood 100 stone, 180 ticks, tier 3
         // (Town Hall Level 3). Foundation ceil(20%) = 138, placement round(27 * 0.78) = 21. It trains the Siege Engine (the Knight is the rest of AI-141).
@@ -293,7 +298,7 @@ namespace AshAndIron.Game.Rules
         public static Role? RoleOf(string kind) => Of(kind).Role;
 
         public static bool IsWorker(string kind) => RoleOf(kind) == Role.Worker;
-        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy || r == Role.Vanguard || r == Role.Pathfinder; } // AI-186: heroes fight
+        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy || r == Role.Vanguard || r == Role.Pathfinder || r == Role.Marksman; } // AI-186: heroes fight
         public static bool IsHeadquarters(string kind) => RoleOf(kind) == Role.Headquarters;
         public static bool IsFarm(string kind) => RoleOf(kind) == Role.Farm;
         public static bool UsesPopulation(string kind) => Of(kind).IsUnit;

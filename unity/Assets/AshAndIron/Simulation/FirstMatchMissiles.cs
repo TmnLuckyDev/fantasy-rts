@@ -48,7 +48,7 @@ namespace AshAndIron.Game.Rules
 
         // AI-130: 7 for a Ranged unit of a team without Ranged Reach (unchanged); 12 for a tower or once the team has Reach.
         static int MaxFlight(MatchState s, MatchMissile e) =>
-            FirstMatchRaces.RoleOf(e.kind) == Role.Tower || FirstMatchRaces.RoleOf(e.kind) == Role.Siege /* AI-172: 211 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Pathfinder /* AI-186: 158 reach */ || FirstMatchProgression.Level(s, e.team, FirstMatchProgression.Reach) > 0 ? MaxResearchedFlightTicks : MaxFlightTicks;
+            FirstMatchRaces.RoleOf(e.kind) == Role.Tower || FirstMatchRaces.RoleOf(e.kind) == Role.Siege /* AI-172: 211 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Pathfinder /* AI-186: 158 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Marksman /* AI-183: 151 reach */ || FirstMatchProgression.Level(s, e.team, FirstMatchProgression.Reach) > 0 ? MaxResearchedFlightTicks : MaxFlightTicks;
 
         // Launch (Phaser fight): the arrow is appended; no damage now.
         internal static void Launch(MatchState s, MatchUnit a, MatchUnit b) =>
