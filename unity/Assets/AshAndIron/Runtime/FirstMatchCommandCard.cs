@@ -57,7 +57,7 @@ namespace AshAndIron.Game
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
         // reads the player's own kinds. The Human ids above are unchanged.
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
-            WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
+            TrainSiegeEngine = "TRAIN SIEGE ENGINE", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
@@ -119,13 +119,13 @@ namespace AshAndIron.Game
         // Train slot id -> unit kind, for both races.
         public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
             id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : id == TrainPeon ? FirstMatchRaces.Peon : id == TrainGrunt ? FirstMatchRaces.Grunt :
-            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : "";
+            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : "";
         public static bool IsTrainId(string id) => TrainKind(id).Length > 0;
 
         // AI-093 step 4: the slot id for the player's kind in a role. Human keeps the AI-087 ids ("RANGE" for the Archery Range).
         public static string TrainId(string race, Role role) => role == Role.Scout ? TrainScout : "TRAIN " + FirstMatchRaces.Kind(race, role).ToUpperInvariant();
         public static string BuildId(string race, Role role) { var kind = FirstMatchRaces.Kind(race, role); return kind == FirstMatchTroops.Range ? Range : kind.ToUpperInvariant(); }
-        static string Price(string kind) => kind + " " + FirstMatchTroops.GoldCost(kind) + "g.";
+        static string Price(string kind) => kind + " " + FirstMatchTroops.GoldCost(kind) + "g" + (FirstMatchTroops.UnitWood(kind) > 0 ? " " + FirstMatchTroops.UnitWood(kind) + "w" : "") + ".";
 
         // Own workers with no living Build order: RESUME uses them when no worker is selected (Simulation picks the nearest).
         public static int[] FreeWorkers(MatchState s)
@@ -174,6 +174,7 @@ namespace AshAndIron.Game
                 else if (role == Role.Smithy && producer.order == "Ready") { k.State = "smithy"; k.Slots[4] = Research; k.Hint = FirstMatchSheet.QueueText(s); }
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
                 else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + queue; }
+                else if (role == Role.Elite) { k.State = "elite"; k.Slots[4] = TrainId(race, Role.Siege); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.SiegeEngine) + queue; } // AI-185: the Siege Engine slot; queue and cancel use the recruitment path
                 else if (FirstMatchWalls.IsFortification(producer.kind) && producer.order == "Ready")
                 {
                     k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);

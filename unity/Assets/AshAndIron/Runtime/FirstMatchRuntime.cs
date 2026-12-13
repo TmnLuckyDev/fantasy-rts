@@ -932,7 +932,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder("Retreat",0,0);break;
                 case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;
                 case FirstMatchCommandCard.TrainPeasant:case FirstMatchCommandCard.TrainScout:case FirstMatchCommandCard.TrainFootman:case FirstMatchCommandCard.TrainPikeman:case FirstMatchCommandCard.TrainArcher:Train(FirstMatchCommandCard.TrainKind(id));break;
-                case FirstMatchCommandCard.TrainPeon:case FirstMatchCommandCard.TrainGrunt:case FirstMatchCommandCard.TrainCleaver:case FirstMatchCommandCard.TrainSpearman:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-093 step 4
+                case FirstMatchCommandCard.TrainPeon:case FirstMatchCommandCard.TrainGrunt:case FirstMatchCommandCard.TrainCleaver:case FirstMatchCommandCard.TrainSpearman:Train(FirstMatchCommandCard.TrainKind(id));break;
+                case FirstMatchCommandCard.TrainSiegeEngine:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-185 // AI-093 step 4
                 case FirstMatchCommandCard.Cancel:if(st=="placing")CancelPlacement();else if(st=="foundation")CancelSite(CardSite());else if(st=="confirm"){confirm="";notice="Canceled. Nothing changed.";}else CancelQueue();break;
                 case FirstMatchCommandCard.Resume:if(st=="paused")TogglePause();else ResumeSite(CardSite());break;
                 case FirstMatchCommandCard.Confirm:ConfirmPlacement();break;

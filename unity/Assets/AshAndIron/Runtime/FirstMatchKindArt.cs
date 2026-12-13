@@ -37,6 +37,9 @@ namespace AshAndIron.Game
             ["Blacksmith"] = new Entry("forge", Frames.Static, "human", true), ["War Forge"] = new Entry("forge", Frames.Static, "orc", true),
             ["Guard Tower"] = new Entry("tower", Frames.Static, "human", true), ["Watch Tower"] = new Entry("tower", Frames.Static, "orc", true),
             [Rules.FirstMatchRaces.Wall] = new Entry("wall", Frames.Static, null, true),
+            // AI-185: the Elite buildings (one per race) and the shared Siege Engine (team colour follows the owner's race).
+            [Rules.FirstMatchRaces.Stables] = new Entry("stables", Frames.Static, "human", true), [Rules.FirstMatchRaces.OgreDen] = new Entry("ogreden", Frames.Static, "orc", true),
+            [Rules.FirstMatchRaces.SiegeEngine] = new Entry("siege", Frames.Blade, null, true),
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
@@ -113,6 +116,9 @@ namespace AshAndIron.Game
                 case "forge": s = Forge(team, race); break;
                 case "tower": s = Tower(team, race); break;
                 case "wall": s = Wall(team, race); break;
+                case "stables": s = Stables(team); break;
+                case "ogreden": s = OgreDen(team); break;
+                case "siege": s = Siege(team, race, frame); break;
                 case "scout": s = Scout(team, race, frame); break;
                 default: s = Range(team, race); break;
             }
@@ -208,6 +214,65 @@ namespace AshAndIron.Game
             return p.ToSprite(new Vector2(.5f, 24f / 44f), "ai095-range-" + RaceName(race)); // pivot keeps the art where the 40-row canvas had it
         }
 
+
+        // AI-185 Stables 46x42 (Human Elite): a stone-footed timber barn with a long team-colour roof, a wide open stall with hay,
+        // a horseshoe over the door and a hitching rail. Wider and lower than the Barracks keep.
+        static Sprite Stables(Ramp t)
+        {
+            var p = new Px(46, 42); Plinth(p, 46, 31, 41);
+            var dark = new Color32(40, 28, 32, 255); var hay = new Color32(222, 190, 96, 255); var hayD = new Color32(170, 136, 64, 255);
+            p.Shade(3, 20, 42, 38, Wood); for (var x = 7; x < 42; x += 5) p.Rect(x, 21, x, 38, Wood.D);
+            p.Shade(2, 33, 43, 38, Stone); for (var x = 6; x < 43; x += 6) p.Rect(x, 33, x, 38, Stone.D);
+            p.Rect(13, 25, 31, 38, dark); p.Rect(12, 24, 32, 24, Wood.D); p.Rect(12, 25, 12, 38, Wood.L); p.Rect(32, 25, 32, 38, Wood.D);
+            p.Rect(14, 34, 30, 38, hay); for (var x = 15; x < 30; x += 3) p.Rect(x, 35, x, 38, hayD); p.Rect(14, 34, 30, 34, hayD);
+            p.Rect(21, 27, 23, 29, Brass.L); p.Rect(20, 28, 20, 31, Brass.M); p.Rect(24, 28, 24, 31, Brass.M); p.Rect(20, 31, 20, 31, Brass.L); p.Rect(24, 31, 24, 31, Brass.L); // horseshoe
+            for (var r = 0; r < 11; r++) { var y = 9 + r; var hw = 6 + Mathf.RoundToInt(1.8f * r); for (var x = 23 - hw; x <= 22 + hw; x++) p.Set(x, y, x == 23 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
+            p.Rect(1, 19, 44, 20, t.D); p.Rect(1, 19, 44, 19, t.M);
+            p.Rect(23, 0, 23, 9, Wood.D); p.Pennant(24, 1, 8, 5, t);
+            p.Rect(2, 36, 2, 40, Wood.M); p.Rect(2, 37, 8, 37, Wood.L); p.Rect(38, 37, 44, 37, Wood.L); p.Rect(43, 36, 43, 40, Wood.M); // hitching rails
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai185-stables-human");
+        }
+
+        // AI-185 Ogre Den 46x42 (Orc Elite): a squat mound of earth and black iron plates under a hide roof, a wide dark mouth between
+        // two tusks, a skull over the entrance and a team-colour hide banner on a bone pole.
+        static Sprite OgreDen(Ramp t)
+        {
+            var p = new Px(46, 42); Plinth(p, 46, 31, 41);
+            var dark = new Color32(30, 18, 22, 255);
+            for (var y = 14; y <= 38; y++) { var dy = (y - 38) / 24f; var hw = 22f * Mathf.Sqrt(Mathf.Max(0f, 1f - dy * dy * .55f)); for (var x = 0; x < 46; x++) if (Mathf.Abs(x - 22.5f) <= hw) p.Set(x, y, ((x + y / 3) & 7) == 0 ? Dirt.D : y < 20 ? Dirt.L : Dirt.M); }
+            p.Shade(2, 28, 12, 38, Iron); p.Shade(33, 28, 43, 38, Iron); p.Rect(7, 28, 7, 38, Iron.D); p.Rect(38, 28, 38, 38, Iron.D);
+            for (var r = 0; r < 9; r++) { var y = 10 + r; var hw = 5 + Mathf.RoundToInt(2.2f * r); for (var x = 23 - hw; x <= 22 + hw; x++) p.Set(x, y, x == 23 - hw || r == 0 ? t.L : (r & 1) == 1 ? t.D : t.M); }
+            p.Rect(2, 19, 43, 20, t.D); p.Rect(2, 19, 43, 19, t.M);
+            p.Rect(14, 25, 31, 38, dark); p.Rect(13, 24, 32, 24, Iron.L);
+            for (var i = 0; i < 4; i++) { p.Rect(14 + i * 5, 24, 16 + i * 5, 24 + 3 - (i & 1), Bone.M); p.Set(14 + i * 5, 24, Bone.L); } // teeth
+            p.Rect(19, 12, 26, 17, Bone.M); p.Rect(19, 12, 26, 12, Bone.L); p.Rect(20, 18, 25, 19, Bone.D); p.Rect(20, 14, 21, 15, dark); p.Rect(24, 14, 25, 15, dark); p.Rect(22, 16, 23, 17, Bone.D); // skull
+            p.Rect(8, 0, 8, 12, Bone.D); p.Pennant(9, 1, 8, 6, t); p.Rect(37, 8, 37, 18, Bone.D); p.Rect(36, 7, 38, 7, Bone.L);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai185-ogreden-orc");
+        }
+
+        // AI-185 Siege Engine 44x36 (shared): a low timber carriage on two spoked wheels with a throwing arm and a sling basket, a team
+        // plate on the side and a team pennant. Frame 1 is the arm thrown forward (the strike).
+        static Sprite Siege(Ramp t, int race, int frame)
+        {
+            var p = new Px(44, 36); var dark = new Color32(40, 28, 32, 255);
+            p.Rect(6, 33, 38, 35, new Color32(24, 20, 26, 255));
+            p.Shade(8, 20, 36, 27, Wood); p.Rect(8, 24, 36, 24, Wood.D); p.Rect(12, 20, 12, 27, Wood.D); p.Rect(31, 20, 31, 27, Wood.D); // carriage and cross beams
+            p.Rect(15, 21, 28, 26, t.M); p.Rect(15, 21, 28, 21, t.L); p.Rect(15, 26, 28, 26, t.D); p.Rect(21, 22, 22, 25, Brass.M); // team plate
+            for (var w = 0; w < 2; w++)
+            {
+                var cx = w == 0 ? 11.5f : 32.5f; p.Disc(cx, 28.5f, 6f, Iron.D); p.Disc(cx, 28.5f, 5f, Wood.M); p.Disc(cx, 28.5f, 3f, Wood.D); p.Disc(cx, 28.5f, 1.2f, Brass.M);
+                p.Rect((int)cx - 6, 28, (int)cx + 6, 28, Wood.L); p.Rect((int)cx, 22, (int)cx, 34, Wood.L);
+            }
+            p.Rect(8, 18, 36, 19, Wood.L); p.Rect(18, 12, 20, 19, Wood.D); p.Rect(25, 12, 27, 19, Wood.D); p.Rect(17, 11, 28, 12, Wood.L); // upright A-frame with axle
+            if (frame == 0) { p.Line(22, 12, 6, 2, Wood.M); p.Line(23, 12, 7, 2, Wood.D); p.Line(22, 13, 6, 3, Wood.L); p.Shade(2, 2, 8, 6, Leather); p.Rect(3, 3, 7, 4, dark); p.Rect(3, 0, 7, 1, Steel.M); }
+            else { p.Line(23, 12, 36, 0, Wood.M); p.Line(24, 12, 37, 1, Wood.D); p.Line(23, 13, 36, 1, Wood.L); p.Shade(36, 0, 42, 4, Leather); p.Rect(37, 1, 41, 2, dark); p.Disc(40, 5, 1.6f, Stone.M); }
+            p.Rect(29, 2, 29, 11, Wood.D); p.Pennant(30, 3, 7, 4, t);
+            if (race == Orc) { p.Rect(9, 17, 10, 17, Iron.L); p.Rect(35, 17, 36, 17, Iron.L); p.Rect(9, 16, 9, 16, Iron.L); p.Rect(36, 16, 36, 16, Iron.L); } // spiked rail
+            p.Finish();
+            return p.ToSprite(FootPivot(36), "ai185-siege-" + RaceName(race) + "-" + frame);
+        }
 
         // ---- AI-095b: Orc units and buildings, and the AI-130 buildings (original pixel art, painted here) ----
         // Cleaver 36x44: green-skinned bruiser, tusks, team war paint and pauldrons, a broad cleaver blade on a haft.
