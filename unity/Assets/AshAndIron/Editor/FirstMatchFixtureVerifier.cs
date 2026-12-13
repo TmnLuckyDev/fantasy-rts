@@ -10052,6 +10052,8 @@ public static class FirstMatchFixtureVerifier
         Equal(used + 2, q.used[0], "heavy_spawns_after_180_pop2: it takes 2 population"); Equal(0, q.reserved[0], "heavy_spawns_after_180_pop2: the reservation is released");
         True(FirstMatchSimulation.IsCombat(made), "heavy_combat_unit: it takes combat orders");
         Equal(7, FirstMatchSimulation.Pace(made), "heavy_pace: the Knight steps every 7 ticks"); Equal(9, FirstMatchSimulation.Pace(new AshAndIron.Game.MatchUnit { kind = FirstMatchRaces.Ogre }), "heavy_pace: the Ogre keeps 9");
+    }
+
     // AI-186: Phaser units.ts:18-19 and 100-107 (heroes x1.12 HP, +2 damage), economy.ts:97-98, 186 and match.ts:1176-1179.
     private static void VerifyHeroTraining()
     {
