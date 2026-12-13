@@ -104,7 +104,7 @@ namespace AshAndIron.Game
         MatchState last;
         int[] vis; MatchState visState; // AI-144: the fog is sized by the match map
         GameObject root;
-        Sprite blob, flashArt, sparkArt, arrow, pixel, sword, axe, flameArt;
+        Sprite boulder, blob, flashArt, sparkArt, arrow, pixel, sword, axe, flameArt;
         readonly Item[] flames = new Item[FlameSlots * 3], smokes = new Item[FlameSlots * 3]; // built up front so a fire starting mid-match allocates nothing
 
         public int ActiveFlames { get { var n = 0; foreach (var i in flames) if (i != null && i.active) n++; return n; } }
@@ -123,7 +123,7 @@ namespace AshAndIron.Game
         {
             cam = camera; this.spriteFor = spriteFor; this.lookup = lookup;
             root = new GameObject("combat fx pool");
-            blob = MakeBlob(); flashArt = MakeFlash(); sparkArt = MakeSpark(); arrow = MakeArrow(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
+            blob = MakeBlob(); flashArt = MakeFlash(); sparkArt = MakeSpark(); arrow = MakeArrow(); boulder = MakeBoulder(); sword = MakeSword(); axe = MakeAxe(); flameArt = MakeFlame();
             for (var i = 0; i < flames.Length; i++)
             {
                 flames[i] = Create(); flames[i].sr.sprite = flameArt; flames[i].sr.sortingOrder = 12;
@@ -485,7 +485,7 @@ namespace AshAndIron.Game
             {
                 case Arrow:
                     tr.position = Vector3.Lerp(it.p0, it.p1, k) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * it.a, 0);
-                    tr.rotation = camRot * Quaternion.Euler(0, 0, it.rot);
+                    tr.rotation = camRot * Quaternion.Euler(0, 0, it.flag == 1 ? it.rot + k * 540f : it.rot); // AI-185c: the boulder tumbles
                     break;
                 case MeleeSwing:
                     UpdateMeleeSwing(it, age, camRot);
@@ -584,10 +584,12 @@ namespace AshAndIron.Game
 
         void SpawnArrow(Track st, Track v, float now, float delay)
         {
-            var it = Begin(items, ref cursor, Arrow, now, delay, arrow, 22);
+            bool siege = FirstMatchRaces.RoleOf(st.kind) == Role.Siege; // AI-185c: the Siege Engine throws a boulder in a high arc
+            var it = Begin(items, ref cursor, Arrow, now, delay, siege ? boulder : arrow, 22);
             it.p0 = World(st, 1.0f); it.p1 = World(v, .8f);
             var d = it.p1 - it.p0; d.y = 0;
-            it.a = Mathf.Min(1.4f, .25f + .1f * d.magnitude);
+            it.a = siege ? Mathf.Min(3.2f, .8f + .22f * d.magnitude) : Mathf.Min(1.4f, .25f + .1f * d.magnitude);
+            if (siege) { it.flag = 1; it.tr.localScale = Vector3.one * 1.1f; return; }
             if (cam != null)
             {
                 var sx = Vector3.Dot(d, cam.transform.right); var sy = Vector3.Dot(d, cam.transform.up);
@@ -739,6 +741,24 @@ namespace AshAndIron.Game
             for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (Mathf.Abs(x - 4) + Mathf.Abs(y - 4) <= 4) px[y * n + x] = new Color32(255, 255, 255, 255);
             tex.SetPixels32(px); tex.Apply(false, false);
             return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
+        // AI-185c: a 12x12 pixel boulder (point filtered, dark outline, lit upper left, two cracks) for the Siege Engine.
+        static Sprite MakeBoulder()
+        {
+            const int n = 12;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+            {
+                var dx = x - 5.5f; var dy = y - 5.5f; var r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (r > 5.8f) continue;
+                Color32 c = r > 4.8f ? new Color32(28, 23, 34, 255) : dx + dy > 3f ? new Color32(88, 92, 108, 255) : dx + dy < -2f ? new Color32(180, 184, 192, 255) : new Color32(134, 138, 150, 255);
+                if ((x == 6 && y >= 4 && y <= 7) || (y == 4 && x >= 3 && x <= 5)) c = new Color32(88, 92, 108, 255);
+                px[y * n + x] = c;
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), 16f);
         }
 
         static Sprite MakeArrow()
