@@ -21,7 +21,7 @@ namespace AshAndIron.Game
         public string MapId = FirstMatchSettings.FirstLand;
         public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : SkirmishWithTiers());
         MatchSettings SkirmishWithTiers() { var m = FirstMatchSetup.SkirmishFor(MapId); m.progression = Settings.progression; return m; } // AI-130j: the tiers toggle applies on every map
-        public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible;
+        public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible, HowVisible;
         public string ToastText = "";
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
         SaveInfo info; bool dirty = true;
@@ -44,7 +44,7 @@ namespace AshAndIron.Game
         public bool Blocking => SetupVisible || ResultVisible || Time.unscaledTime < lockUntil;
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
-        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -179,6 +179,7 @@ namespace AshAndIron.Game
         public bool Back(float now)
         {
             if (ConfirmVisible) { CancelConfirm(); return true; }
+            if (HowVisible) { HowVisible = false; return true; } // AI-182d
             if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE
             if (SetupVisible) { if (CanReturn) SetupVisible = false; return true; }
             if (ResultVisible) { Show(); return true; }
@@ -246,7 +247,7 @@ namespace AshAndIron.Game
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
             if (!(SetupVisible || ResultVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && HowVisible) DrawHow(h); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -328,6 +329,19 @@ namespace AshAndIron.Game
         }
         void Check(Rect r) { GUI.DrawTexture(r, Badge(), ScaleMode.StretchToFill); }
 
+        // AI-182d: HOW TO PLAY. A tap outside the panel or BACK closes it.
+        void DrawHow(HudLayout h)
+        {
+            Backdrop(h); var l = FirstMatchSetupScreen.ComputeHow(h); var p = l.Panel; var e = Event.current;
+            if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { HowVisible = false; e.Use(); return; }
+            for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
+            GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
+            Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
+            GUI.Label(l.Title, FirstMatchSetupScreen.HowTitle, lobbyHeader);
+            for (int i = 0; i < l.Lines.Length; i++) GUI.Label(l.Lines[i], FirstMatchSetupScreen.HowLines[i], cardBlurb);
+            if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) HowVisible = false;
+        }
+
         void DrawSetup(HudLayout h, float now)
         {
             Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn);
@@ -346,7 +360,7 @@ namespace AshAndIron.Game
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
-            GUI.Label(l.Header, "Game lobby", lobbyHeader);
+            GUI.Label(l.Header, "Game lobby", lobbyHeader); bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap);
             for (int i = 0; i < 2; i++)
             {
                 var r = l.Cards[i]; string race = i == 0 ? MatchSetup.Human : MatchSetup.Orc; bool on = Choice.playerRace == race, locked = race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable;
@@ -366,6 +380,7 @@ namespace AshAndIron.Game
                 if (locked) GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 18), "LOCKED  ·  SOON", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
             }
+            if (how) { HowVisible = true; GUI.enabled = en; return; }
             bool done = false;
             if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Resume(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }
             else if (Btn(l.Play, "PLAY NOW", lobbyPrimary, true)) { Play(now); done = true; }

@@ -5,7 +5,7 @@ namespace AshAndIron.Game
     // AI-182a: the lobby. Tag, TitleA/TitleB (the two title lines), Ornament, Header, Footer and Info are draw slots; Panel is the war table.
     public struct SetupLayout
     {
-        public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Map, Info, Play, Resume, Back, Settings, Footer;
+        public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Footer;
         public Rect[] Cards, Difficulty;
         public float Bottom, TitleFont; public bool Narrow;
     }
@@ -30,7 +30,7 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, cw = (w0 - g) / 2f;
             bool landscape = h.Width > h.Height, phone = inner * h.Scale <= 360.5f; l.Narrow = cw < 180;
-            float hdrH = fu * 2f, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
+            float hdrH = ctl, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
             float cardH = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
             cardH = Mathf.Max(72, cardH);
             float panelH = pad + hdrH + g + cardH + g + prim + g + ctl + g + ctl + (canReturn ? g + ctl : 0) + 5 + msgH + pad;
@@ -47,7 +47,7 @@ namespace AshAndIron.Game
             l.Ornament = new Rect(x, l.TitleB.yMax + 13, pw, 14);
             l.Panel = new Rect(x, py, pw, panelH);
             float x0 = x + pad, y = py + pad;
-            l.Header = new Rect(x0, y, w0, hdrH); y += hdrH + g;
+            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + g;
             l.Cards = new[] { new Rect(x0, y, cw, cardH), new Rect(x0 + cw + g, y, cw, cardH) }; y += cardH + g;
             if (hasSave) { l.Resume = new Rect(x0, y, cw, prim); l.Play = new Rect(x0 + cw + g, y, cw, prim); }
             else l.Play = new Rect(x0, y, w0, prim);
@@ -61,6 +61,27 @@ namespace AshAndIron.Game
             l.Footer = new Rect(x, py + panelH + 6, pw, footH);
             l.Bottom = l.Footer.yMax;
             return l;
+        }
+
+        // AI-182d: HOW TO PLAY, a sheet in the lobby panel style. Lines are two-line slots; Back is the only button.
+        public const string HowTitle = "How to play", HowBack = "BACK";
+        public static readonly string[] HowLines =
+        {
+            "Tap a unit to select it. Drag a box to select many.", "Tap the ground to move.", "Tap an enemy to attack.",
+            "BUILD: pick a building, then tap the ground to place it.", "Tap a mine, forest or quarry to gather with workers.",
+            "RALLY: tap the ground to set where new units walk.", "Queue mode: workers build waiting sites one after another.",
+            "DISMISS frees a worker. TEAR DOWN removes a building. Both ask twice.", "Train heroes at the Hall.",
+        };
+        public struct HowLayout { public Rect Panel, Title, Back; public Rect[] Lines; public float Bottom; }
+        public static HowLayout ComputeHow(HudLayout h)
+        {
+            var l = new HowLayout(); float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16;
+            float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, lineH = 2 * fu * 1.2f + 4, titleH = fu * 2f;
+            float panelH = pad + titleH + 8 + HowLines.Length * lineH + 6 + ctl + pad, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
+            l.Panel = new Rect(x, py, pw, panelH); float y = py + pad;
+            l.Title = new Rect(x + pad, y, w0, titleH); y += titleH + 8;
+            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { l.Lines[i] = new Rect(x + pad, y, w0, lineH); y += lineH; }
+            l.Back = new Rect(x + pad, y + 6, w0, ctl); l.Bottom = l.Panel.yMax; return l;
         }
 
         public static ConfirmLayout ComputeConfirm(HudLayout h)

@@ -3947,7 +3947,7 @@ public static class FirstMatchFixtureVerifier
             foreach (var save in new[] { false, true }) foreach (var back in new[] { false, true })
             {
                 var l = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, save, back); var tag = "lobby " + c.Item1 + "x" + c.Item2 + " save=" + save + " back=" + back + " ";
-                var t = new List<Rect>(l.Cards) { l.Play, l.Map, l.Settings }; t.AddRange(l.Difficulty); if (save) t.Add(l.Resume); if (back) t.Add(l.Back);
+                var t = new List<Rect>(l.Cards) { l.Play, l.Map, l.Settings, l.Help }; t.AddRange(l.Difficulty); if (save) t.Add(l.Resume); if (back) t.Add(l.Back);
                 foreach (var r in t)
                 {
                     True(r.height * h.Scale >= 47.99f && r.width * h.Scale >= 47.99f, tag + "target >= 48 dp");
@@ -3955,6 +3955,9 @@ public static class FirstMatchFixtureVerifier
                     True(r.x >= l.Panel.x && r.xMax <= l.Panel.xMax && r.y >= l.Panel.y && r.yMax <= l.Panel.yMax, tag + "target inside the panel");
                 }
                 True(l.Bottom <= h.Height - h.InsetB + .01f && l.Tag.y >= h.InsetT - .01f, tag + "the lobby fits");
+                var hw = AshAndIron.Game.FirstMatchSetupScreen.ComputeHow(h); var ht = new[] { hw.Back, hw.Panel };
+                True(hw.Back.height * h.Scale >= 47.99f && hw.Panel.y >= h.InsetT - .01f && hw.Bottom <= h.Height - h.InsetB + .01f && hw.Back.yMax <= hw.Panel.yMax && hw.Lines[hw.Lines.Length - 1].yMax <= hw.Back.y && hw.Panel.xMax <= h.Width - h.InsetR + .01f, tag + "the how-to-play sheet fits with a 48 dp Back");
+                True(!l.Help.Overlaps(l.Cards[0]) && l.Help.yMax <= l.Cards[0].y, tag + "HOW TO PLAY sits in the header row");
                 True(l.Ornament.yMax <= l.Panel.y && l.Panel.width <= 420.01f, tag + "the panel sits below the title and is at most 420 wide");
                 True(!l.Cards[0].Overlaps(l.Cards[1]) && !l.Map.Overlaps(l.Settings) && (!save || !l.Resume.Overlaps(l.Play)), tag + "no overlaps");
             }

@@ -5,7 +5,7 @@
 function lobby(w, h, hasSave) {
   const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
   const g = 10, pad = 16, pw = Math.min(W - 32, 420), x = (W - pw) / 2, w0 = pw - 2 * pad, cw = (w0 - g) / 2, landscape = W > H, phone = w <= 360.5, narrow = cw < 180;
-  const hdrH = fu * 2, prim = Math.max(56, ctl + 8), msgH = hasSave ? fu * 2.6 : fu * 1.4, lh = fu * 1.2;
+  const hdrH = ctl, prim = Math.max(56, ctl + 8), msgH = hasSave ? fu * 2.6 : fu * 1.4, lh = fu * 1.2;
   let cardH = narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15 + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Math.max(40, 2 * (fu + 3) * 1.15) + 4 + 2 * lh + 8; cardH = Math.max(72, cardH);
   const panelH = pad + hdrH + g + cardH + g + prim + g + ctl + g + ctl + 5 + msgH + pad;
   const tagH = fu * 1.3, ornH = 27, footH = fu * 1.5, top = 8, bottom = H - 8, desired = (landscape ? 72 : phone ? 40 : 56) / Math.min(1, scale);
