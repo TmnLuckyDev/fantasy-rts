@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-122 (producer part): a rally cell on an own finished producer (Phaser match.ts rally order and the trained-unit move at spawn).
+    // A unit trained there gets a Move order to the cell (Phaser sets assigned + move, no auto-gather). Army Group rallies are AI-139.
+    // The block is versioned and stays version 0 (empty) until the first rally is set. The computer never writes it.
+    [Serializable] public sealed class RallyEntry { public int building, x, y; }
+
+    [Serializable]
+    public sealed class MatchRally
+    {
+        public int version;                                        // FirstMatchRally.Version = 1; 0 = unused or missing
+        public List<RallyEntry> entries = new List<RallyEntry>();  // ascending building id
+    }
+
+    public static class FirstMatchRally
+    {
+        public const int Version = 1;
+        public const string NotProducer = "rally_not_producer", Blocked = "rally_blocked", Ended = FirstMatchSimulation.GroupEnded;
+
+        static MatchUnit Producer(MatchState s, int team, int id)
+        {
+            var p = s.units.Find(v => v.id == id && v.hp > 0 && FirstMatchSimulation.IsHeadquarters(v)) ?? s.buildings.Find(v => v.id == id && v.hp > 0 && v.order == "Ready");
+            if (p == null || p.team != team) return null;
+            var role = FirstMatchRaces.RoleOf(p.kind);
+            return role == Role.Headquarters || role == Role.Barracks || role == Role.Range ? p : null;
+        }
+
+        // The rally cell of a living producer, or false.
+        public static bool TryGet(MatchState s, int buildingId, out int x, out int y)
+        {
+            x = y = 0; var q = s.rally; if (q == null || q.version != Version || q.entries == null) return false;
+            var e = q.entries.Find(v => v.building == buildingId); if (e == null) return false;
+            if (!s.units.Exists(v => v.id == buildingId && v.hp > 0) && !s.buildings.Exists(v => v.id == buildingId && v.hp > 0)) return false;
+            x = e.x; y = e.y; return true;
+        }
+
+        public static string TrySet(MatchState s, int team, int buildingId, int x, int y, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = Ended; return "Match ended. Tap NEW to start another match."; }
+            var p = Producer(s, team, buildingId);
+            if (p == null) { reason = NotProducer; return "Select one of your finished producers."; }
+            if (!FirstMatchTerrain.IsPassable(s, x, y)) { reason = Blocked; return "Choose a clear rally point on land."; }
+            if (s.rally == null || s.rally.version != Version || s.rally.entries == null) s.rally = new MatchRally { version = Version };
+            s.rally.entries.RemoveAll(e => e.building == buildingId || (!s.units.Exists(v => v.id == e.building && v.hp > 0) && !s.buildings.Exists(v => v.id == e.building && v.hp > 0)));
+            s.rally.entries.Add(new RallyEntry { building = buildingId, x = x, y = y }); s.rally.entries.Sort((a, b) => a.building.CompareTo(b.building));
+            return "";
+        }
+
+        public static string Clear(MatchState s, int team, int buildingId, out string reason)
+        {
+            reason = "";
+            if (Producer(s, team, buildingId) == null) { reason = NotProducer; return "Select one of your finished producers."; }
+            if (s.rally != null && s.rally.entries != null) s.rally.entries.RemoveAll(e => e.building == buildingId);
+            return "";
+        }
+
+        // Called where a producer spawns a unit: the new unit walks to the rally cell.
+        public static void Apply(MatchState s, MatchUnit producer, MatchUnit trained)
+        {
+            if (s.rally == null || s.rally.version != Version || s.rally.entries == null || s.rally.entries.Count == 0) return;
+            if (!TryGet(s, producer.id, out int x, out int y)) return;
+            trained.order = "Move"; trained.targetX = x; trained.targetY = y; trained.work = 0;
+        }
+    }
+}

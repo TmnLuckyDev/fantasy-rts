@@ -37,5 +37,6 @@ namespace AshAndIron.Game
         public MatchDeposits deposits = new MatchDeposits(); // AI-118: optional, versioned (FirstMatchDeposits.Ensure); stock taken per deposit
         public MatchFortify fort = new MatchFortify(); // AI-123: optional, versioned (FirstMatchWalls.Ensure); wall and tower levels above 1 and running upgrade jobs
         public MatchBuildQueue buildQueue = new MatchBuildQueue(); // AI-170a: optional, versioned (FirstMatchBuildQueue.Ensure); version 0 = no queues
+        public MatchRally rally = new MatchRally(); // AI-122: optional, versioned (FirstMatchRally); producer rally cells, version 0 until first used
     }
 }

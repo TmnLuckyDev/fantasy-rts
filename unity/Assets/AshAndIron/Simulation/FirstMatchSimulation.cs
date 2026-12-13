@@ -690,7 +690,7 @@ namespace AshAndIron.Game.Rules
             if (s.used[team] + 1 > PopulationLimit(s, team)) return;
             if (!TrySpawnCell(s, building, out var cell)) return;
             var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchProgression.VitalityBonus(s, team, kind)); // AI-130: Vitality (match.ts:284)
-            FirstMatchStats.Trained(s, team, trained.kind);
+            FirstMatchStats.Trained(s, team, trained.kind); FirstMatchRally.Apply(s, building, trained); // AI-122
             building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
         }
 
