@@ -311,13 +311,22 @@ namespace AshAndIron.Game
             return GUI.Button(r, GUIContent.none, plain);
         }
 
-        void Check(Rect r)
+        static Texture2D badgeTex;
+        // AI-182c: a gold circle with a thick dark check, drawn once into a 48px texture.
+        static Texture2D Badge()
         {
-            var saved = GUI.matrix; Tint(r, Hex("#EFBD71")); var dark = Hex("#182326");
-            var pv = new Vector2(r.x + r.width * .38f, r.yMax - r.height * .22f);
-            GUIUtility.RotateAroundPivot(45, pv); Tint(new Rect(pv.x, pv.y - 4.5f, 2.5f, 4.5f), dark); GUI.matrix = saved;
-            GUIUtility.RotateAroundPivot(-45, pv); Tint(new Rect(pv.x, pv.y - 9, 2.5f, 9), dark); GUI.matrix = saved;
+            if (badgeTex != null) return badgeTex;
+            const int n = 48; badgeTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            Vector2 p0 = new Vector2(.27f, .5f) * n, p1 = new Vector2(.43f, .33f) * n, p2 = new Vector2(.75f, .7f) * n; Color gold = Hex("#EFBD71"), dark = Hex("#182326");
+            float Seg(Vector2 p, Vector2 a, Vector2 b) { var ab = b - a; float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude); return (p - (a + ab * t)).magnitude; }
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                var p = new Vector2(x + .5f, y + .5f); float d = (p - new Vector2(n / 2f, n / 2f)).magnitude, a = Mathf.Clamp01(n / 2f - d), ck = Mathf.Clamp01(3.2f - Mathf.Min(Seg(p, p0, p1), Seg(p, p1, p2)) * 1f);
+                var c = Color.Lerp(gold, dark, ck); c.a = a; badgeTex.SetPixel(x, y, c);
+            }
+            badgeTex.Apply(); return badgeTex;
         }
+        void Check(Rect r) { GUI.DrawTexture(r, Badge(), ScaleMode.StretchToFill); }
 
         void DrawSetup(HudLayout h, float now)
         {
@@ -352,7 +361,7 @@ namespace AshAndIron.Game
                 GUI.Label(nameR, FirstMatchSetupScreen.FactionNames[i], lobbyName);
                 GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), l.Narrow && l.Panel.width * h.Scale <= 330 ? FirstMatchSetupScreen.BlurbsShort[i] : FirstMatchSetupScreen.Blurbs[i], cardBlurb);
                 GUI.color = old;
-                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(new Rect(r.xMax - 24, r.y + 8, 16, 16)); }
+                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
                 else Outline(r, Hex("#886E4D"), 1);
                 if (locked) GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 18), "LOCKED  ·  SOON", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
@@ -369,8 +378,8 @@ namespace AshAndIron.Game
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
             if (!done && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
             if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
-            GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), "Solo vs computer · " + FirstMatchSetup.ShortName(MapId) + " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules", lobbyFootShadow);
-            GUI.Label(l.Footer, "Solo vs computer · " + FirstMatchSetup.ShortName(MapId) + " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules", lobbyFoot);
+            string foot = "Solo vs computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);
+            GUI.Label(l.Footer, foot, lobbyFoot);
             GUI.enabled = en;
             if (ConfirmVisible && !done) DrawConfirm(h, now);
         }

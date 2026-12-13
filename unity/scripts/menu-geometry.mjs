@@ -5,10 +5,10 @@
 function lobby(w, h, hasSave) {
   const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
   const g = 10, pad = 16, pw = Math.min(W - 32, 420), x = (W - pw) / 2, w0 = pw - 2 * pad, cw = (w0 - g) / 2, landscape = W > H, phone = w <= 360.5, narrow = cw < 180;
-  const hdrH = fu * 2, prim = Math.max(56, ctl + 8), msgH = fu * 2.6, lh = fu * 1.2;
+  const hdrH = fu * 2, prim = Math.max(56, ctl + 8), msgH = hasSave ? fu * 2.6 : fu * 1.4, lh = fu * 1.2;
   let cardH = narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15 + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Math.max(40, 2 * (fu + 3) * 1.15) + 4 + 2 * lh + 8; cardH = Math.max(72, cardH);
   const panelH = pad + hdrH + g + cardH + g + prim + g + ctl + g + ctl + 5 + msgH + pad;
-  const tagH = fu * 1.3, ornH = 14, footH = fu * 1.5, top = 8, bottom = H - 8, desired = (landscape ? 72 : phone ? 40 : 56) / Math.min(1, scale);
+  const tagH = fu * 1.3, ornH = 27, footH = fu * 1.5, top = 8, bottom = H - 8, desired = (landscape ? 72 : phone ? 40 : 56) / Math.min(1, scale);
   const fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH, tf = Math.min(Math.max(Math.min(desired, (bottom - top - fixedH) / 2.16), 22), desired), blockH = tagH + 4 + tf * 2.16 + ornH;
   const py = landscape ? Math.max(top, top + (bottom - top - (blockH + 12 + panelH + 6 + footH)) / 2) + blockH + 12 : bottom - footH - 6 - panelH;
   const x0 = x + pad; let y = py + pad + hdrH + g; const cardY = y; y += cardH + g; const primY = y; y += prim + g; const diffY = y; y += ctl + g;

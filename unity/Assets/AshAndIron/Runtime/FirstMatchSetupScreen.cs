@@ -30,11 +30,11 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, cw = (w0 - g) / 2f;
             bool landscape = h.Width > h.Height, phone = inner * h.Scale <= 360.5f; l.Narrow = cw < 180;
-            float hdrH = fu * 2f, prim = Mathf.Max(56, ctl + 8), msgH = fu * 2.6f, lh = fu * 1.2f;
+            float hdrH = fu * 2f, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
             float cardH = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
             cardH = Mathf.Max(72, cardH);
             float panelH = pad + hdrH + g + cardH + g + prim + g + ctl + g + ctl + (canReturn ? g + ctl : 0) + 5 + msgH + pad;
-            float tagH = fu * 1.3f, ornH = 14, footH = fu * 1.5f, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
+            float tagH = fu * 1.3f, ornH = 27, footH = fu * 1.5f, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
             float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
             l.TitleFont = Mathf.Clamp(Mathf.Min(desired, (bottom - top - fixedH) / 2.16f), 22f, desired);
@@ -44,7 +44,7 @@ namespace AshAndIron.Game
             l.Tag = new Rect(x, y0, pw, tagH);
             float ty = l.Tag.yMax + 4;
             l.TitleA = new Rect(x, ty, pw, l.TitleFont * 1.08f); l.TitleB = new Rect(x, l.TitleA.yMax, pw, l.TitleFont * 1.08f);
-            l.Ornament = new Rect(x, l.TitleB.yMax + 2, pw, ornH);
+            l.Ornament = new Rect(x, l.TitleB.yMax + 13, pw, 14);
             l.Panel = new Rect(x, py, pw, panelH);
             float x0 = x + pad, y = py + pad;
             l.Header = new Rect(x0, y, w0, hdrH); y += hdrH + g;
