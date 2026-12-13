@@ -417,6 +417,26 @@ namespace AshAndIron.Game.Rules
             return "";
         }
 
+        public const string DemolishNotAllowed = "not_demolishable", DemolishHall = "demolish_hall", DemolishFoundation = "demolish_foundation";
+
+        // AI-171b demolish (Phaser match.ts demolish): removes one finished own building that is not the headquarters, no refund.
+        // A foundation is rejected (use CancelFoundation). A producer's queue is dropped as for a razed one (gold stays spent,
+        // reservations released); housing falls with the building (PopulationLimit reads the living Farms). Not a loss in stats.
+        public static string TryDemolish(MatchState s, int team, int buildingId, out string reason)
+        {
+            reason = "";
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = GroupEnded; return "Match ended. Tap NEW to start another match."; }
+            var b = s.buildings.Find(v => v.id == buildingId && v.hp > 0);
+            var hq = s.units.Find(v => v.id == buildingId && v.team == team && v.hp > 0 && IsHeadquarters(v)); // the Halls live in the unit list
+            if (hq != null) { reason = DemolishHall; return "Your Hall cannot be demolished."; }
+            if (b == null || b.team != team) { reason = DemolishNotAllowed; return "Select one of your own buildings."; }
+            if (IsHeadquarters(b)) { reason = DemolishHall; return "Your Hall cannot be demolished."; }
+            if (b.order == "Building") { reason = DemolishFoundation; return "Cancel an unfinished building instead."; }
+            if (b.order == "Ready") s.reserved[team] = Math.Max(0, s.reserved[team] - b.queued);
+            s.buildings.Remove(b);
+            return "";
+        }
+
         // AI-077 cancel: removes an unfinished foundation of `team`, releases its builder and refunds
         // floor(cost * (duration - work) / duration) per resource (AI-009, Phaser match.ts cancelConstruction).
         public static string CancelFoundation(MatchState s, int team, int foundationId, out string reason)
