@@ -122,7 +122,7 @@ namespace AshAndIron.Game.Rules
                 (Knight, HeavyRow(12, 18)),
                 (AldrenTheWarden, VanguardRow()),
                 (NeraThePathfinder, PathfinderRow()),
-                (Crossbowman, Unit(Role.Marksman, 82, 24, 2, 151, 10, 24, FirstMatchTroops.ArcherSight, 135, 145))),
+                (Crossbowman, Unit(Role.Marksman, 82, 24, 2, 151, 10, 24, FirstMatchTroops.ArcherSight, 135, 145)),
                 (SettlementKind, SettlementRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
@@ -144,7 +144,7 @@ namespace AshAndIron.Game.Rules
                 (Ogre, HeavyRow(13, 20)),
                 (GorakIronhand, VanguardRow()),
                 (VeshaEmberbow, PathfinderRow()),
-                (AxeThrower, Unit(Role.Marksman, 82, 24, 1, 136, 10, 23, FirstMatchTroops.ArcherSight, 135, 145))),
+                (AxeThrower, Unit(Role.Marksman, 82, 24, 1, 136, 10, 23, FirstMatchTroops.ArcherSight, 135, 145)),
                 (SettlementKind, SettlementRow()));
         }
 
