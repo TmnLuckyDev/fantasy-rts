@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-13: build menu sheet (AI-181); AI-170a/b, AI-171a/b rules; milestone 6 on 4220
+- Codex's 8 local commits (AI-177..AI-180, art, worker retaliation, harvest timing re-pin) pushed as-is to branch and main.
+- Merged: 1d9606c AI-170a build queue block; dfb90d1 AI-171a TryDismiss; ccb7520 AI-170b queue save/old-save v0/PickIdleBuilder; 8e2e703 AI-171b TryDemolish; 65217a5 AI-181 BUILD opens a sheet of 6 picture tiles (name, wood/stone, dimmed with NEEDS LV2 / CANNOT AFFORD, tap reason toast; tap outside closes); 27360b9 merge brace fix.
+- Integrated run on 27360b9: 447 keys, `^AI` pins identical to the df6e1c6 baseline (545 lines).
+- Milestone 6 Web from 27360b9 frozen at `.tmp/playtest6-20261213`, served on http://localhost:4220/; check-web mobile PASS. Screenshots of the sheet: `.tmp/buildmenu-unity-20261213/buildmenu-{360x640,412x915}.png`.
+- Open: the old BUILD sub-card is unreachable but still computed; dimmed tiles at 40% read faint; `menu-geometry.mjs` PLAY y is off at 360x640.
+- Next action: AI-170c / AI-171c Runtime cards (queue taps, Dismiss/Demolish confirm); AI-122 producer rally Simulation is in progress in `.tmp/autorun-unity-20261211`.
+
 ### 2026-12-12 · AI-180 single worker pick and longer harvest cycles
 
 - **Implementation** `242485a`. Tool-free Unity worker bodies, one pick that moves between back and hand, and a separate hand axe for chopping. Wood takes 32 work ticks per load, stone 40 and gold 28. Both seats use the same timing.
