@@ -530,6 +530,7 @@ namespace AshAndIron.Game.Rules
             s.buildings.RemoveAll(b => b.hp <= 0);
             foreach (var b in s.buildings) { FirstMatchTroops.MaskQueue(b); if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b); } // F-081-02
             FirstMatchScout.ProductionTick(s);
+            FirstMatchHeroes.Tick(s); // AI-186: hero regeneration (nothing without a fought hero)
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
@@ -990,8 +991,9 @@ namespace AshAndIron.Game.Rules
         {
             bool alive = b.hp > 0;
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra); // AI-123: fortification levels
-            if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind)); // AI-123: fortification levels; AI-186: hero level damage
+            if (alive) FirstMatchHeroes.OnHit(s, team, kind, b); // AI-186: hero XP and the combat pause
+            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); } // AI-080; AI-186
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 

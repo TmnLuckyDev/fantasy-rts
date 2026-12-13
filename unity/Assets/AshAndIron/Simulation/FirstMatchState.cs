@@ -39,5 +39,6 @@ namespace AshAndIron.Game
         public MatchFortify fort = new MatchFortify(); // AI-123: optional, versioned (FirstMatchWalls.Ensure); wall and tower levels above 1 and running upgrade jobs
         public MatchBuildQueue buildQueue = new MatchBuildQueue(); // AI-170a: optional, versioned (FirstMatchBuildQueue.Ensure); version 0 = no queues
         public MatchRally rally = new MatchRally(); // AI-122: optional, versioned (FirstMatchRally); producer rally cells, version 0 until first used
+        public MatchHeroes heroes = new MatchHeroes(); // AI-186: optional, versioned (FirstMatchHeroes); XP per hero kind, version 0 until a hero fights
     }
 }
