@@ -17,8 +17,8 @@ namespace AshAndIron.Game
     public static class FirstMatchSheet
     {
         public const string Upgrade = "UPGRADE", Research = "RESEARCH";
-        public const int ResearchRows = 6, BuildTiles = 6, BuildCols = 2;
-        public static readonly Role[] BuildRoles = { Role.Barracks, Role.Farm, Role.Range, Role.Smithy, Role.Tower, Role.Wall };
+        public const int ResearchRows = 6, BuildTiles = 7;
+        public static readonly Role[] BuildRoles = { Role.Barracks, Role.Farm, Role.Range, Role.Smithy, Role.Tower, Role.Wall, Role.Elite }; // AI-182b: the Elite tile (Stables / Ogre Den, tier 3) is the seventh
 
         // AI-181: the build sheet. One tile per building the player's race can place, in the card's old slot order (Phaser sorts by
         // tier; here the order stays fixed so a thumb finds the same tile twice). Pure: the price, the lock reason and the tap verdict.
@@ -43,6 +43,20 @@ namespace AshAndIron.Game
             if (s.bank[1] < FirstMatchTroops.BuildWood(kind) || s.bank[2] < FirstMatchTroops.BuildStone(kind)) return "Need " + FirstMatchTroops.BuildWood(kind) + " wood and " + FirstMatchTroops.BuildStone(kind) + " stone.";
             return "";
         }
+        // AI-182b: the compact panel. The cost line "90 wood · 45 stone"; on an unlocked tile the missing resource is tinted #FFA78C (the number stays).
+        public const string Short = "#FFA78C";
+        public static string TileCostLine(MatchState s, string kind, bool tint)
+        {
+            var p = new List<string>(); int w = FirstMatchTroops.BuildWood(kind), st = FirstMatchTroops.BuildStone(kind);
+            if (w > 0) p.Add(tint && s.bank[1] < w ? "<color=" + Short + ">" + w + " wood</color>" : w + " wood");
+            if (st > 0) p.Add(tint && s.bank[2] < st ? "<color=" + Short + ">" + st + " stone</color>" : st + " stone");
+            return string.Join(" \u00b7 ", p);
+        }
+        // "Requires Town Hall Level 2" (no full stop) for a locked tile; "" when unlocked.
+        public static string TileLock(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "Requires Town Hall Level " + FirstMatchProgression.BuildingTier(kind) : "";
+        // The sprite kind for a tile: an Elite building without art of its own wears the Barracks sprite.
+        public static string ArtKind(string race, string kind) => FirstMatchKindArt.TryGet(kind, out _) ? kind : FirstMatchRaces.Kind(race, Role.Barracks);
+        public static int BuildCols(HudLayout h) => h.Width < h.Height ? 2 : 3;
         public static string TileShort(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "NEEDS LV" + FirstMatchProgression.BuildingTier(kind) : "";
 
         // A world tap, a right click or a box drag while a sheet is open only closes it: no order reaches any unit.
@@ -148,15 +162,16 @@ namespace AshAndIron.Game
             }
             else if (kind == SheetKind.Build)
             {
-                int rows = BuildTiles / BuildCols; float tw = (ih - gap) / BuildCols;
-                float rowH = Mathf.Max(c, Mathf.Min(c * 1.7f, (avail - pad * 2 - title - c - gap * (rows + 2)) / rows));
-                float full = pad + title + gap + rows * (rowH + gap) + c + pad, y = top;
-                l.Panel = new Rect(x, y, w, full); y += pad;
-                l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax + gap;
+                // AI-182b: docked on the command bar, no title, no CLOSE. Portrait: full width, 2 columns, at most 45% of the screen; landscape: 3 columns bottom-right.
+                bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (BuildTiles + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
+                float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
+                float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, avail);
+                float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, 64);
+                float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
+                l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
+                float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
                 l.Rows = new Rect[BuildTiles];
-                for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(x + pad + (i % BuildCols) * (tw + gap), y + (i / BuildCols) * (rowH + gap), tw, rowH);
-                y += rows * (rowH + gap);
-                l.Close = new Rect(x + pad, y, ih, c);
+                for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(px + p6 + (i % cols) * (tw + g6), l.Panel.y + p6 + (i / cols) * (rowH + g6), tw, rowH);
             }
             else
             {

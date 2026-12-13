@@ -9760,23 +9760,30 @@ public static class FirstMatchFixtureVerifier
     // target inside the land between the bars at 360x640 and 412x915, a tile tap enters the existing placement flow and a tap outside only closes it.
     private static void VerifyBuildMenuSheet()
     {
-        Equal("Barracks,Farm,Archery Range,Blacksmith,Guard Tower,Wall", string.Join(",", AshAndIron.Game.FirstMatchSheet.BuildKinds(FirstMatchRaces.Human)), "Human tiles");
-        Equal("War Barracks,Boar Farm,Hunting Grounds,War Forge,Watch Tower,Wall", string.Join(",", AshAndIron.Game.FirstMatchSheet.BuildKinds(FirstMatchRaces.Orc)), "Orc tiles");
+        Equal("Barracks,Farm,Archery Range,Blacksmith,Guard Tower,Wall,Stables", string.Join(",", AshAndIron.Game.FirstMatchSheet.BuildKinds(FirstMatchRaces.Human)), "Human tiles");
+        Equal("War Barracks,Boar Farm,Hunting Grounds,War Forge,Watch Tower,Wall,Ogre Den", string.Join(",", AshAndIron.Game.FirstMatchSheet.BuildKinds(FirstMatchRaces.Orc)), "Orc tiles");
         var s = ProgressionScene(true); s.bank[1] = 500; s.bank[2] = 500;
         Equal("", AshAndIron.Game.FirstMatchSheet.TileReason(s, "Barracks"), "an affordable tile can start");
         Equal("Requires Town Hall Level 2.", AshAndIron.Game.FirstMatchSheet.TileReason(s, "Guard Tower"), "a locked tile says why"); Equal("NEEDS LV2", AshAndIron.Game.FirstMatchSheet.TileShort(s, "Guard Tower"), "the tile badge");
         s.bank[1] = 0; True(AshAndIron.Game.FirstMatchSheet.TileReason(s, "Farm").StartsWith("Need "), "an unaffordable tile says why");
         True(AshAndIron.Game.FirstMatchSheet.TileCost("Barracks").Length >= 1 && AshAndIron.Game.FirstMatchSheet.TileCost("Barracks")[0].EndsWith("wood"), "the tile shows the price");
         True(AshAndIron.Game.FirstMatchSheet.ConsumesWorldTap(AshAndIron.Game.SheetKind.Build), "a tap outside the build sheet only closes it");
-        foreach (var c in new[] { (360, 640), (412, 915) })
+        // AI-182b: the compact panel. Elite tile (tier 3, 135 wood and 100 stone), the cost line with the missing resource tinted, the lock line, no CLOSE bar.
+        Equal(7, AshAndIron.Game.FirstMatchSheet.BuildTiles, "seven tiles"); Equal("135 wood · 100 stone", AshAndIron.Game.FirstMatchSheet.TileCostLine(s, "Stables", false), "Elite cost line"); Equal(3, FirstMatchProgression.BuildingTier("Ogre Den"), "Elite is tier 3");
+        Equal("Requires Town Hall Level 3", AshAndIron.Game.FirstMatchSheet.TileLock(s, "Stables"), "the Elite lock line"); Equal("", AshAndIron.Game.FirstMatchSheet.TileLock(s, "Barracks"), "an unlocked tile has no lock line");
+        s.bank[1] = 0; s.bank[2] = 500; True(AshAndIron.Game.FirstMatchSheet.TileCostLine(s, "Farm", true).Contains("<color=#FFA78C>") && !AshAndIron.Game.FirstMatchSheet.TileCostLine(s, "Farm", false).Contains("<color"), "only the missing resource is tinted, and not on a locked tile");
+        foreach (var c in new[] { (360, 640), (412, 915), (1280, 720) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, 0, c.Item1, c.Item2)); var l = AshAndIron.Game.FirstMatchSheet.Compute(h, AshAndIron.Game.SheetKind.Build);
-            True(l.Panel.y >= h.Top.yMax && l.Panel.yMax <= h.Bottom.y, "the sheet sits between the bars at " + c.Item1);
-            var all = new System.Collections.Generic.List<Rect>(l.Rows) { l.Close };
+            True(l.Panel.y >= h.Top.yMax && Mathf.Approximately(l.Panel.yMax, h.Bottom.y), "the panel docks on the command bar at " + c.Item1);
+            True(c.Item1 > c.Item2 || l.Panel.height <= h.Height * .45f + .01f, "portrait panel is at most 45% of the height at " + c.Item1); Equal(c.Item1 > c.Item2 ? 3 : 2, AshAndIron.Game.FirstMatchSheet.BuildCols(h), "columns at " + c.Item1);
+            True(c.Item1 > c.Item2 || l.Panel.width >= h.Width - 2 * 8 - h.InsetL - h.InsetR - .01f, "portrait panel is full width at " + c.Item1); True(c.Item1 < c.Item2 || l.Panel.xMax <= h.Width - h.InsetR && l.Panel.x > h.Width * .4f, "landscape panel is bottom-right at " + c.Item1);
+            var all = new System.Collections.Generic.List<Rect>(l.Rows);
             foreach (var r in all) True(r.width * h.Scale >= 47.5f && r.height * h.Scale >= 47.5f && r.x >= l.Panel.x && r.xMax <= l.Panel.xMax && r.yMax <= l.Panel.yMax, "48 dp target inside the panel at " + c.Item1);
         }
         var src = RuntimeSource();
-        True(Between(src, "case FirstMatchCommandCard.Build:", "case FirstMatchCommandCard.Back:").Contains("OpenSheet(SheetKind.Build,-1)"), "BUILD opens the sheet");
+        True(Between(src, "case FirstMatchCommandCard.Build:", "case FirstMatchCommandCard.Back:").Contains("OpenSheet(SheetKind.Build,-1)") && Between(src, "case FirstMatchCommandCard.Build:", "case FirstMatchCommandCard.Back:").Contains("if(wasBuildSheet)break;"), "BUILD opens the sheet and a second tap closes it");
+        True(!Between(src, "void DrawBuildSheet(", "GUIStyle tileName").Contains("CLOSE"), "the build panel has no CLOSE bar");
         var tap = Between(src, "void BuildTileTap(", "void ConfirmHallTap()"); True(tap.Contains("BuildKind(kind);if(placing.Active)CloseSheet();") && !tap.Contains("Order(") && !tap.Contains("Issue("), "a tile tap enters placement through BuildKind; the sheet closes only then");
     }
 

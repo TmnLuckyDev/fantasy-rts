@@ -888,6 +888,7 @@ namespace AshAndIron.Game
             {
                 case FirstMatchCommandCard.Stop:case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:case FirstMatchCommandCard.ConfirmDismiss:case FirstMatchCommandCard.ConfirmDemolish:return stopButtonStyle;
+                case FirstMatchCommandCard.Build:return sheet==SheetKind.Build?modeOnStyle:null;
                 case FirstMatchCommandCard.QueueToggle:return queueMode?modeOnStyle:null;
                 case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:null;
                 case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
@@ -908,6 +909,7 @@ namespace AshAndIron.Game
         {
             string st=card.State;
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
+            bool wasBuildSheet=sheet==SheetKind.Build; // AI-182b: BUILD toggles its panel
             if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
             switch(id)
             {
@@ -919,7 +921,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
-                case FirstMatchCommandCard.Build:Disarm();OpenSheet(SheetKind.Build,-1);notice="Pick a building, then tap the land to place it.";break; // AI-181: the build sheet with pictures
+                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();OpenSheet(SheetKind.Build,-1);notice="Pick a building, then tap the land to place it.";break; // AI-181: the build sheet with pictures
                 case FirstMatchCommandCard.Back:buildOpen=false;break;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
                 case FirstMatchCommandCard.ConfirmDismiss:DoDismiss();break;
@@ -1071,7 +1073,9 @@ namespace AshAndIron.Game
         // rule decision (cost, requirements, reason, payment) is the Simulation's through FirstMatchSheet.
         void DrawSheet(HudLayout h)
         {
-            var l=FirstMatchSheet.Compute(h,sheet);DrawFrame(l.Panel);
+            var l=FirstMatchSheet.Compute(h,sheet);
+            if(sheet==SheetKind.Build){DrawBuildSheet(h,l);return;} // AI-182b: the compact panel has its own frame and no CLOSE bar
+            DrawFrame(l.Panel);
             if(sheet==SheetKind.Hall)
             {
                 var i=FirstMatchProgression.HallUpgrade(state,0);var reason=FirstMatchSheet.HallReason(i);
@@ -1082,7 +1086,6 @@ namespace AshAndIron.Game
                 if(Btn(l.Confirm,FirstMatchSheet.ConfirmLabel(i),can?modeOnStyle:systemButtonStyle))ConfirmHallTap();
                 GUI.enabled=en;
             }
-            else if(sheet==SheetKind.Build)DrawBuildSheet(h,l);
             else
             {
                 GUI.Label(l.Title,Say("BLACKSMITH RESEARCH"),titleStyle);GUI.Label(l.Body,Say(FirstMatchSheet.QueueText(state)),hintStyle);
@@ -1098,32 +1101,36 @@ namespace AshAndIron.Game
             if(Btn(l.Close,"CLOSE",stopButtonStyle))CloseSheet();
         }
 
-        // AI-181: one tile per building: its picture (the map sprite), name and price; a locked or unaffordable tile is dimmed and a tap shows why.
+        // AI-182b: the compact build panel. One tile per building: 32 dp picture, bold name, "90 wood · 45 stone" (a missing resource tinted), a locked
+        // tile greyed with "Requires Town Hall Level N". A tap on any tile is the old slot tap (BuildKind toasts the need); no CLOSE bar.
+        Texture2D panelFillTex,panelEdgeTex,tileFillTex,tileEdgeTex;
         void DrawBuildSheet(HudLayout h,SheetLayout l)
         {
-            GUI.Label(l.Title,Say("BUILD"),titleStyle);
-            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.BuildKinds(race);
+            if(panelFillTex==null){panelFillTex=Solid(new Color(.106f,.153f,.169f,.96f));panelEdgeTex=Solid(new Color(.776f,.608f,.408f));tileFillTex=Solid(new Color(.145f,.2f,.215f));tileEdgeTex=Solid(new Color(.533f,.431f,.302f));}
+            var pr=l.Panel;GUI.DrawTexture(pr,panelEdgeTex);GUI.DrawTexture(new Rect(pr.x+1,pr.y+1,pr.width-2,pr.height-2),panelFillTex);
+            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.BuildKinds(race);var prev=GUI.color;
             for(int i=0;i<kinds.Length;i++)
             {
-                var kind=kinds[i];var r=l.Rows[i];var why=FirstMatchSheet.TileReason(state,kind);bool ok=why.Length==0&&!paused;
-                if(Btn(r,"",ok?buttonStyle:systemButtonStyle))BuildTileTap(kind);
-                var prev=GUI.color;GUI.color=ok?Color.white:new Color(1,1,1,.55f);
-                float ic=Mathf.Min(r.height-8,52);var ir=new Rect(r.x+5,r.y+(r.height-ic)*.5f,ic,ic);
-                var sp=FirstMatchKindArt.Build(kind,race==FirstMatchRaces.Orc?FirstMatchKindArt.Orc:FirstMatchKindArt.Human,0);
-                if(sp!=null&&sp.texture!=null){var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(ic/tr.width,ic/tr.height);var dr=new Rect(ir.center.x-tr.width*sc*.5f,ir.center.y-tr.height*sc*.5f,tr.width*sc,tr.height*sc);GUI.DrawTextureWithTexCoords(dr,t,new Rect(tr.x/t.width,tr.y/t.height,tr.width/t.width,tr.height/t.height));}
-                float tx=ir.xMax+5,tw=r.xMax-tx-3,lh=(r.height-6)/4f;
-                var cost=FirstMatchSheet.TileCost(kind);var lock_=FirstMatchSheet.TileShort(state,kind);
-                FitLabel(new Rect(tx,r.y+3,tw,lh),kind.ToUpperInvariant(),TileNameStyle());
-                for(int c=0;c<cost.Length&&c<2;c++)FitLabel(new Rect(tx,r.y+3+lh*(1+c),tw,lh),cost[c],TileCostStyle());
-                if(lock_.Length>0)FitLabel(new Rect(tx,r.y+3+lh*3,tw,lh),lock_,TileLockStyle());
-                else if(why.Length>0)FitLabel(new Rect(tx,r.y+3+lh*3,tw,lh),"CANNOT AFFORD",TileLockStyle());
+                var kind=kinds[i];var r=l.Rows[i];var lockText=FirstMatchSheet.TileLock(state,kind);bool locked=lockText.Length>0;
+                GUI.color=prev;GUI.DrawTexture(r,tileEdgeTex);GUI.DrawTexture(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),tileFillTex);
+                if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
+                GUI.color=locked?new Color(1,1,1,.55f):Color.white;
+                var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
+                var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),race==FirstMatchRaces.Orc?FirstMatchKindArt.Orc:FirstMatchKindArt.Human,0);
+                if(sp!=null&&sp.texture!=null){var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(32/tr.width,32/tr.height);var dr=new Rect(ir.center.x-tr.width*sc*.5f,ir.center.y-tr.height*sc*.5f,tr.width*sc,tr.height*sc);GUI.DrawTextureWithTexCoords(dr,t,new Rect(tr.x/t.width,tr.y/t.height,tr.width/t.width,tr.height/t.height));}
                 GUI.color=prev;
+                float tx=ir.xMax+6,tw=r.xMax-tx-4,lh=Mathf.Min(18,(r.height-4)/3f);int lines=locked?3:2;float y0=r.y+(r.height-lines*lh)*.5f;
+                var ns=TileNameStyle();ns.normal.textColor=locked?new Color(.663f,.635f,.561f):new Color(1f,.941f,.8f);
+                var cs=TileCostStyle();cs.normal.textColor=locked?new Color(.541f,.518f,.439f):new Color(.831f,.78f,.686f);
+                FitLabel(new Rect(tx,y0,tw,lh),kind,ns);
+                FitLabel(new Rect(tx,y0+lh,tw,lh),FirstMatchSheet.TileCostLine(state,kind,!locked),cs);
+                if(locked)FitLabel(new Rect(tx,y0+lh*2,tw,lh),lockText,TileLockStyle());
             }
         }
         GUIStyle tileName,tileCost,tileLock;
-        GUIStyle TileNameStyle()=>tileName??(tileName=new GUIStyle(resourceStyle));
-        GUIStyle TileCostStyle()=>tileCost??(tileCost=new GUIStyle(resourceStyle){fontStyle=FontStyle.Normal,normal={textColor=new Color(.88f,.92f,.86f)}});
-        GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){normal={textColor=new Color(1f,.55f,.45f)}});
+        GUIStyle TileNameStyle()=>tileName??(tileName=new GUIStyle(resourceStyle){fontSize=15});
+        GUIStyle TileCostStyle()=>tileCost??(tileCost=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,richText=true});
+        GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
         // A tile tap is the old slot tap: BuildKind toasts the reason and keeps the sheet; a started placement closes it (wall: the two-tap line follows).
         void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);BuildKind(kind);if(placing.Active)CloseSheet();}
 
