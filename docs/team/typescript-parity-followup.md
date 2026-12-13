@@ -88,6 +88,12 @@ Port trainable siege for races that field it, with reference costs, projectile r
 
 **Acceptance.** Train siege through normal production, spot a defended site and demonstrate that siege can threaten a researched tower and a wall while keeping its reference reach against troops. Verify the computer can account for the tower defense under its documented strategy.
 
+### Slice note (game-coder, 2026-12-13)
+
+Done (Simulation, 7 keys): `Role.Siege`, one shared kind id "Siege Engine" for Human and Orc (Phaser gives both the same row), stats 165 HP, 28 damage, armor 3, range 185, cooldown 32, radius 13, 245 gold 95 wood, 230 ticks; +16 against structures (walls and towers included), -4 against units, reach 211 against structures and 185 against units (`FirstMatchCombat.SiegeAdjust`, `InReach`, `ReachCells`); it counts as combat and ranged (projectiles, flight cap 12). The art coverage check skips it until AI-164.
+
+Left for later sessions: (1) the elite producer building (AI-141): `Stats.Producer` for the Siege row is null and training, the Heavy/Siege queue bits and population 2 (`used` counts 1 per unit today) wait for it; add the training fixture then (cost, 230 ticks, pop 2, refused without the building). (2) The pathfinder aura +12 (AI-130j). (3) Computer: train siege and the defensive-tower response (computer must stay off until pins are re-baselined). (4) Runtime: card, names ("Siege Engine"; dwarf, elf, undead names come with their races), art.
+
 Reference: [siege tests](../../tests/siege-races.test.ts), [race rules](../../src/shared/race-rules.ts), [computer strategy](../../src/server/computer.ts).
 
 ## AI-173 Configurable resource site counts

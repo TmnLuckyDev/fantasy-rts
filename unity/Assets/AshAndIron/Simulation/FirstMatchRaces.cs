@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall } // AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege } // AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -56,7 +56,7 @@ namespace AshAndIron.Game.Rules
                 BaseRange == o.BaseRange && Radius == o.Radius && CooldownTicks == o.CooldownTicks && Sight == o.Sight && Gold == o.Gold && Wood == o.Wood &&
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
-            public bool IsUnit => Role != null && Role <= Rules.Role.Scout;
+            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege);
             public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
@@ -116,7 +116,8 @@ namespace AshAndIron.Game.Rules
                 (Farm, FarmRow()),
                 (Blacksmith, SmithyRow()),
                 (GuardTower, TowerRow()),
-                (Wall, WallRow()));
+                (Wall, WallRow()),
+                (SiegeEngine, SiegeRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -131,8 +132,15 @@ namespace AshAndIron.Game.Rules
                 (BoarFarm, FarmRow()),
                 (WarForge, SmithyRow()),
                 (WatchTower, TowerRow()),
-                (Wall, WallRow()));
+                (Wall, WallRow()),
+                (SiegeEngine, SiegeRow()));
         }
+
+        // AI-172 (Phaser units.ts:17, economy.ts:87): the Siege Engine, one id and one row for Human and Orc. 165 HP, 28 damage, armor 3, range 185
+        // (211 against structures, FirstMatchCombat), radius 13, cooldown 32, 245 gold 95 wood, 230 ticks. Its producer is the elite building
+        // (AI-141), so Producer is null until that card; population 2 also waits for it.
+        public const string SiegeEngine = "Siege Engine";
+        static Stats SiegeRow() => new Stats(Role.Siege, null, 165, 28, 3, 185, 13, 32, FirstMatchTroops.ArcherSight, 245, 95, 0, 230, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
         static Stats HallRow() => Structure(Role.Headquarters, 1500, 5, 30, 6, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, 30);
@@ -262,7 +270,7 @@ namespace AshAndIron.Game.Rules
         public static Role? RoleOf(string kind) => Of(kind).Role;
 
         public static bool IsWorker(string kind) => RoleOf(kind) == Role.Worker;
-        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged; }
+        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege; }
         public static bool IsHeadquarters(string kind) => RoleOf(kind) == Role.Headquarters;
         public static bool IsFarm(string kind) => RoleOf(kind) == Role.Farm;
         public static bool UsesPopulation(string kind) => Of(kind).IsUnit;

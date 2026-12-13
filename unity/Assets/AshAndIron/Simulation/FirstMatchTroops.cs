@@ -24,7 +24,7 @@ namespace AshAndIron.Game.Rules
             TrainEmpty = "empty_queue";
 
         // AI-093: every per-kind value below is a FirstMatchRaces row lookup (Ranged role: Archer and Spearman).
-        public static bool IsRanged(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Ranged;
+        public static bool IsRanged(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Ranged || r == Role.Siege; } // AI-172: the Siege Engine fires projectiles
 
         public static int GoldCost(string kind) => FirstMatchRaces.GoldCost(kind);
 

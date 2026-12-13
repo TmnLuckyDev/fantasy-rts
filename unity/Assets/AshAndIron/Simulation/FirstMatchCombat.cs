@@ -17,7 +17,7 @@ namespace AshAndIron.Game.Rules
         // AI-130: `bonus` is attack research minus armor research (FirstMatchProgression); the floor stays 1 (match.ts:1925).
         public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints, int bonus)
         {
-            int damage = Math.Max(1, Damage(attackerKind) - Armor(targetKind) + bonus);
+            int damage = Math.Max(1, Damage(attackerKind) - Armor(targetKind) + bonus + SiegeAdjust(attackerKind, targetKind));
             targetHitPoints -= damage;
             return damage;
         }
@@ -39,6 +39,11 @@ namespace AshAndIron.Game.Rules
         // simulation units (32 per cell), compared on squared integers so no float enters the rule.
         public const int UnitsPerCell = 32;
 
+        // AI-172 (Phaser siegeBalance, units.ts:13): a Siege Engine reaches 211 against a structure, hits it for +16 and a unit for -4.
+        public const int SiegeStructureRange = 211, SiegeStructureBonus = 16, SiegeUnitPenalty = 4;
+        static bool IsSiege(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Siege;
+        public static int SiegeAdjust(string attackerKind, string targetKind) => !IsSiege(attackerKind) ? 0 : FirstMatchRaces.Of(targetKind).IsStructure ? SiegeStructureBonus : -SiegeUnitPenalty;
+
         // AI-093: per-kind combat values come from the FirstMatchRaces row.
         public static int BaseRange(string kind) => FirstMatchRaces.Of(kind).BaseRange;
 
@@ -47,7 +52,7 @@ namespace AshAndIron.Game.Rules
 
         // AI-081: the square window, in cells, in which a pursuer looks for a free in-reach approach cell (2 for melee).
         public static int ReachCells(string kind) => ReachCells(kind, 0);
-        public static int ReachCells(string kind, int rangeBonus) => Math.Max(2, (BaseRange(kind) + rangeBonus + 30) / UnitsPerCell); // AI-130: + Ranged Reach
+        public static int ReachCells(string kind, int rangeBonus) => Math.Max(2, (Math.Max(BaseRange(kind), FirstMatchRaces.RoleOf(kind) == Role.Siege ? SiegeStructureRange : 0) + rangeBonus + 30) / UnitsPerCell); // AI-130: + Ranged Reach
 
         // Halls 30, Barracks 25, Range 24 (F-081-01), Farm 21, Polearm 10, Blade and Ranged 9, others 8 (FirstMatchRaces).
         public static int Radius(string kind) => FirstMatchRaces.Of(kind).Radius;
@@ -58,6 +63,7 @@ namespace AshAndIron.Game.Rules
         public static bool InReach(string attackerKind, int ax, int ay, string targetKind, int tx, int ty, int rangeBonus)
         {
             int range = BaseRange(attackerKind);
+            if (IsSiege(attackerKind) && FirstMatchRaces.Of(targetKind).IsStructure) range = Math.Max(range, SiegeStructureRange); // AI-172: attackRange(structureTarget)
             if (range > 0) range += rangeBonus;
             if (range <= 0) return false;
             // D-094-01: an orthogonal neighbour is always in reach (cell quantization; Phaser closes to reach - 4 px). Diagonals (45.25) are not.
