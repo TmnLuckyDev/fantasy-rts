@@ -9742,6 +9742,7 @@ public static class FirstMatchFixtureVerifier
         Equal("", FirstMatchSimulation.PlacementError(s, FirstMatchRaces.Barracks, 9, 9), "demolish_frees_footprint: the cell is placeable again");
         Equal("", FirstMatchSimulation.TryDemolish(s, 0, farm.id, out why), "the Farm is demolished " + why); True(FirstMatchSimulation.PopulationLimit(s, 0) < cap, "demolish_producer_drops_queue_and_pop: the housing cap falls with the Farm");
         Equal(stats, JsonUtility.ToJson(s.stats), "stats_demolish_not_loss: no building or unit counted as lost");
+    }
 
     // build_menu_sheet (AI-181): the BUILD sheet lists the race's six buildings with price and lock reason, every tile and CLOSE is a 48 dp
     // target inside the land between the bars at 360x640 and 412x915, a tile tap enters the existing placement flow and a tap outside only closes it.
