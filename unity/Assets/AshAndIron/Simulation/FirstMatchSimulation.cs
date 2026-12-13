@@ -210,7 +210,7 @@ namespace AshAndIron.Game.Rules
         static bool Buildable(MatchState s, int team, string kind)
         {
             var role = FirstMatchRaces.RoleOf(kind);
-            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
+            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower || role == Role.Elite) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
         }
 
         // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
@@ -413,7 +413,7 @@ namespace AshAndIron.Game.Rules
                 if (u == null || u.team != team || !(IsWorker(u) || FirstMatchScout.IsScout(u)) || group.Contains(u)) { reason = DismissNotAllowed; return "Only your own Peasants, Peons and Scouts can be dismissed."; }
                 group.Add(u);
             }
-            foreach (var u in group) { s.units.Remove(u); if (FirstMatchCombat.UsesPopulation(u.kind)) s.used[team] = Math.Max(0, s.used[team] - 1); }
+            foreach (var u in group) { s.units.Remove(u); if (FirstMatchCombat.UsesPopulation(u.kind)) s.used[team] = Math.Max(0, s.used[team] - FirstMatchTroops.Pop(u.kind)); }
             return "";
         }
 
@@ -432,7 +432,7 @@ namespace AshAndIron.Game.Rules
             if (b == null || b.team != team) { reason = DemolishNotAllowed; return "Select one of your own buildings."; }
             if (IsHeadquarters(b)) { reason = DemolishHall; return "Your Hall cannot be demolished."; }
             if (b.order == "Building") { reason = DemolishFoundation; return "Cancel an unfinished building instead."; }
-            if (b.order == "Ready") s.reserved[team] = Math.Max(0, s.reserved[team] - b.queued);
+            if (b.order == "Ready") s.reserved[team] = Math.Max(0, s.reserved[team] - FirstMatchTroops.ReservedBy(s, b));
             s.buildings.Remove(b);
             return "";
         }
@@ -526,7 +526,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
             s.units.RemoveAll(u => u.hp <= 0);
-            foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - b.queued);
+            foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - FirstMatchTroops.ReservedBy(s, b));
             s.buildings.RemoveAll(b => b.hp <= 0);
             foreach (var b in s.buildings) { FirstMatchTroops.MaskQueue(b); if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b); } // F-081-02
             FirstMatchScout.ProductionTick(s);
@@ -687,11 +687,12 @@ namespace AshAndIron.Game.Rules
             if (building.cooldown < ticks) return;
             int team = building.team;
             // R17-A36-06 (AI-009): the head waits at full work until live capacity exists, so a lost Farm blocks spawning.
-            if (s.used[team] + 1 > PopulationLimit(s, team)) return;
+            int pop = FirstMatchTroops.Pop(kind); // AI-141: a Siege Engine takes 2
+            if (s.used[team] + pop > PopulationLimit(s, team)) return;
             if (!TrySpawnCell(s, building, out var cell)) return;
             var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchProgression.VitalityBonus(s, team, kind)); // AI-130: Vitality (match.ts:284)
             FirstMatchStats.Trained(s, team, trained.kind); FirstMatchRally.Apply(s, building, trained); // AI-122
-            building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team]++; s.reserved[team] = Math.Max(0, s.reserved[team] - 1);
+            building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team] += pop; s.reserved[team] = Math.Max(0, s.reserved[team] - pop);
         }
 
         // AI-009 spawn search: cells outside the producer, nearest first, ties by y then x, never on an occupied cell.
@@ -991,7 +992,7 @@ namespace AshAndIron.Game.Rules
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
             FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra); // AI-123: fortification levels
             if (alive && b.hp <= 0) FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); // AI-080
-            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - 1);
+            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
         // AI-091: an arrow lands on a live target. Damage and stats go to the launch team and kind; defenders are called only

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege } // AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite } // AI-141: Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -57,7 +57,7 @@ namespace AshAndIron.Game.Rules
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
             public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege);
-            public bool IsBuilding => Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
+            public bool IsBuilding => Role == Rules.Role.Elite || Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
 
@@ -117,7 +117,8 @@ namespace AshAndIron.Game.Rules
                 (Blacksmith, SmithyRow()),
                 (GuardTower, TowerRow()),
                 (Wall, WallRow()),
-                (SiegeEngine, SiegeRow()));
+                (SiegeEngine, SiegeRow()),
+                (Stables, EliteRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -133,14 +134,18 @@ namespace AshAndIron.Game.Rules
                 (WarForge, SmithyRow()),
                 (WatchTower, TowerRow()),
                 (Wall, WallRow()),
-                (SiegeEngine, SiegeRow()));
+                (SiegeEngine, SiegeRow()),
+                (OgreDen, EliteRow()));
         }
 
         // AI-172 (Phaser units.ts:17, economy.ts:87): the Siege Engine, one id and one row for Human and Orc. 165 HP, 28 damage, armor 3, range 185
         // (211 against structures, FirstMatchCombat), radius 13, cooldown 32, 245 gold 95 wood, 230 ticks. Its producer is the elite building
         // (AI-141), so Producer is null until that card; population 2 also waits for it.
-        public const string SiegeEngine = "Siege Engine";
-        static Stats SiegeRow() => new Stats(Role.Siege, null, 165, 28, 3, 185, 13, 32, FirstMatchTroops.ArcherSight, 245, 95, 0, 230, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        public const string SiegeEngine = "Siege Engine", Stables = "Stables", OgreDen = "Ogre Den";
+        // AI-141 (Phaser units.ts:28, economy.ts:24, 183): the elite building, 690 HP, armor 4, radius 27, 135 wood 100 stone, 180 ticks, tier 3
+        // (Town Hall Level 3). Foundation ceil(20%) = 138, placement round(27 * 0.78) = 21. It trains the Siege Engine (the Knight is the rest of AI-141).
+        static Stats EliteRow() => Structure(Role.Elite, 690, 4, 27, FirstMatchTroops.RangeSight, 135, 100, 180, 138, 21);
+        static Stats SiegeRow() => new Stats(Role.Siege, Role.Elite, 165, 28, 3, 185, 13, 32, FirstMatchTroops.ArcherSight, 245, 95, 0, 230, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
         static Stats HallRow() => Structure(Role.Headquarters, 1500, 5, 30, 6, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, 30);

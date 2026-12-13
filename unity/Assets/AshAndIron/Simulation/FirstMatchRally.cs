@@ -25,7 +25,7 @@ namespace AshAndIron.Game.Rules
             var p = s.units.Find(v => v.id == id && v.hp > 0 && FirstMatchSimulation.IsHeadquarters(v)) ?? s.buildings.Find(v => v.id == id && v.hp > 0 && v.order == "Ready");
             if (p == null || p.team != team) return null;
             var role = FirstMatchRaces.RoleOf(p.kind);
-            return role == Role.Headquarters || role == Role.Barracks || role == Role.Range ? p : null;
+            return role == Role.Headquarters || role == Role.Barracks || role == Role.Range || role == Role.Elite ? p : null;
         }
 
         // The rally cell of a living producer, or false.

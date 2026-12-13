@@ -21,12 +21,19 @@ namespace AshAndIron.Game.Rules
 
         public const string TrainEnded = "match_ended", TrainProducer = "no_producer", TrainUnfinished = "unfinished",
             TrainWrongProducer = "wrong_producer", TrainGold = "need_gold", TrainPopulation = "population", TrainQueueFull = "queue_full",
-            TrainEmpty = "empty_queue";
+            TrainEmpty = "empty_queue", TrainWood = "need_wood";
 
         // AI-093: every per-kind value below is a FirstMatchRaces row lookup (Ranged role: Archer and Spearman).
         public static bool IsRanged(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Ranged || r == Role.Siege; } // AI-172: the Siege Engine fires projectiles
 
         public static int GoldCost(string kind) => FirstMatchRaces.GoldCost(kind);
+
+        // AI-141: wood a unit costs (the Siege Engine 95; every earlier unit 0) and the population it takes (the Siege Engine 2, economy.ts:87).
+        public static int UnitWood(string kind) { var r = FirstMatchRaces.Of(kind); return r.IsUnit ? r.Wood : 0; }
+        public static int Pop(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Siege ? 2 : 1;
+
+        // Population reserved by everything queued at a producer.
+        public static int ReservedBy(MatchState s, MatchUnit producer) => producer.queued <= 0 ? 0 : producer.queued * Pop(KindAt(s, producer, 0));
 
         public static int TrainTicks(string kind) => FirstMatchRaces.TrainTicks(kind);
 
@@ -60,6 +67,7 @@ namespace AshAndIron.Game.Rules
             var role = FirstMatchRaces.RoleOf(producer.kind);
             bool marked = index >= 0 && index < QueueLimit && ((producer.resource >> index) & 1) == 1;
             if (role == Role.Range) return FirstMatchRaces.Trained(s, producer.team, Role.Ranged);
+            if (role == Role.Elite) return FirstMatchRaces.Trained(s, producer.team, Role.Siege); // AI-141: the Stables train only the Siege Engine so far
             // AI-099: on the Headquarters bit i of `resource` marks slot i as a Worker; a clear bit is a Scout, which is exactly
             // what every pre-AI-099 Hall queue holds.
             if (role == Role.Headquarters) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Worker : Role.Scout);
@@ -113,10 +121,11 @@ namespace AshAndIron.Game.Rules
                 else if (!FirstMatchRaces.IsHeadquarters(p.kind) && p.order != "Ready") reason = TrainUnfinished;
                 else if (p.queued >= QueueLimit) reason = TrainQueueFull;
                 else if (s.bank[team * 3] < gold) reason = TrainGold;
-                else if (s.used[team] + s.reserved[team] + 1 > FirstMatchSimulation.PopulationLimit(s, team)) reason = TrainPopulation;
+                else if (s.bank[team * 3 + 1] < UnitWood(kind)) reason = TrainWood;
+                else if (s.used[team] + s.reserved[team] + Pop(kind) > FirstMatchSimulation.PopulationLimit(s, team)) reason = TrainPopulation;
                 else
                 {
-                    s.bank[team * 3] -= gold; s.reserved[team]++;
+                    s.bank[team * 3] -= gold; s.bank[team * 3 + 1] -= UnitWood(kind); s.reserved[team] += Pop(kind);
                     Append(p, kind);
                     return "";
                 }
@@ -134,7 +143,7 @@ namespace AshAndIron.Game.Rules
             else
             {
                 int last = p.queued - 1; string kind = KindAt(s, p, last);
-                if (FirstMatchRecruitment.TryCancelNewest(ref p.queued, ref p.cooldown, ref s.bank[team * 3], ref s.reserved[team], GoldCost(kind)))
+                if (FirstMatchRecruitment.TryCancelNewest(ref p.queued, ref p.cooldown, ref s.bank[team * 3], ref s.reserved[team], GoldCost(kind), Pop(kind), ref s.bank[team * 3 + 1], UnitWood(kind)))
                 { MaskQueue(p); return ""; }
                 reason = TrainEmpty;
             }
@@ -153,6 +162,7 @@ namespace AshAndIron.Game.Rules
             TrainWrongProducer => WrongProducerNotice(kind, race),
             TrainGold => GoldCost(kind) + " gold required.",
             TrainPopulation => "Free population required. Build a " + FirstMatchRaces.Kind(race ?? FirstMatchRaces.OwnerRace(kind) ?? FirstMatchRaces.Human, Role.Farm) + ".", // F-093-07
+            TrainWood => UnitWood(kind) + " wood required.",
             TrainQueueFull => "The queue is full.",
             TrainEmpty => "Nothing queued to cancel.",
             _ => ""

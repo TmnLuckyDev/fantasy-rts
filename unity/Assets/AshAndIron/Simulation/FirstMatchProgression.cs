@@ -134,7 +134,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // economy.ts:182-184 buildingTier by role: Range and Tower need hall 2, the rest 1.
-        public static int BuildingTier(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Range || r == Role.Tower ? 2 : 1; }
+        public static int BuildingTier(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Elite ? 3 : r == Role.Range || r == Role.Tower ? 2 : 1; } // AI-141: economy.ts:183
         // economy.ts:187 researchTier: L1 hall 1, L2-3 hall 2, L4-5 hall 3.
         public static int ResearchTier(int level) => level >= 4 ? 3 : level >= 2 ? 2 : 1;
 
