@@ -143,6 +143,28 @@ namespace AshAndIron.Game
             return workerCount > 0 ? head + "Tap RESUME to send a worker, or CANCEL to refund." : head + "Select a " + WorkerName(s) + ", then RESUME. CANCEL refunds the rest.";
         }
 
+        // AI-170c: queue mode. Pays and founds one more site for the worker and appends it to the worker's list (cap 8). The caller keeps `sites`
+        // for the placement session; a rejection changes nothing.
+        public static string QueueSite(MatchState s, int wid, string kind, int x, int y, List<int> sites, out string reason)
+        {
+            sites.RemoveAll(id => !s.buildings.Exists(b => b.id == id && b.team == 0 && b.hp > 0 && b.order == "Building"));
+            if (sites.Count >= FirstMatchBuildQueue.MaxSites) { reason = FirstMatchBuildQueue.TooMany; return "A worker can queue at most 8 buildings."; }
+            var text = FirstMatchSimulation.TryBuild(s, 0, wid, kind, x, y, out reason);
+            if (text.Length > 0) return text;
+            var site = s.buildings.FindLast(b => b.team == 0 && b.kind == kind && b.x == x && b.y == y && b.order == "Building");
+            if (site == null) return "";
+            sites.Add(site.id);
+            return sites.Count > 1 ? FirstMatchBuildQueue.TryQueue(s, 0, wid, new List<int>(sites), out reason) : "";
+        }
+
+        // AI-170c: the builder readout. "BUILD Barracks 40%, +2 more" while building, "IDLE" once the list ended, "" for any other order.
+        public static string BuilderLine(MatchState s, MatchUnit w)
+        {
+            if (w == null || w.team != 0 || w.hp <= 0 || !FirstMatchSimulation.IsWorker(w)) return "";
+            if (w.order == "Build") { var b = s.buildings.Find(v => v.id == w.work && v.hp > 0); if (b != null) { int n = FirstMatchBuildQueue.Waiting(s, w.id); return "BUILD " + b.kind + " " + Progress(b) + "%" + (n > 0 ? ", +" + n + " more" : ""); } }
+            return w.order == "Idle" ? "IDLE" : "";
+        }
+
         // HUD Gather for two or more workers: one IssueGroup call, accepted as a whole. `resource` 0 gold, 1 wood, 2 stone.
         public static string GatherGroup(MatchState s, int[] workerIds, int resource, out string reason, int target = 0) =>
             FirstMatchSimulation.IssueGroup(s, 0, workerIds, "Gather", resource, 0, out reason, target);

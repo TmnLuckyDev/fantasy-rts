@@ -10,7 +10,9 @@ namespace AshAndIron.Game
     {
         public List<int> Selection = new List<int>();
         public int Site = -1, Enemy = -1;
-        public bool Paused, Placing, BuildOpen, SelectMode;
+        public bool Paused, Placing, BuildOpen, SelectMode, CanQueue, Queue; // AI-170c: CanQueue = a non-Wall ghost is up; Queue = queue mode on
+        public int Queued;
+        public string Confirm = ""; // AI-171c: "dismiss" or "demolish" after the first tap; presentation only
         public string Tab = "";
     }
 
@@ -48,6 +50,8 @@ namespace AshAndIron.Game
             TabScouts = "SCOUTS>", Confirm = "CONFIRM", New = "NEW";
         // AI-130j: the progression buildings (Human and Orc kinds) and the two sheet buttons.
         // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
+        // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm. AI-170c: QUEUE toggles queue mode while placing.
+        public const string Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", QueueToggle = "QUEUE";
         public const string Wall = "WALL", UpgradeOne = "UPGRADE STRUCTURE", UpgradeAll = "UPGRADE ALL";
         public const string Blacksmith = "BLACKSMITH", GuardTower = "GUARD TOWER", WarForge = "WAR FORGE", WatchTower = "WATCH TOWER", Upgrade = FirstMatchSheet.Upgrade, Research = FirstMatchSheet.Research;
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
@@ -137,7 +141,7 @@ namespace AshAndIron.Game
             var k = new CommandCard();
             if (s.outcome.Length > 0) { k.State = "terminal"; k.LowerCols = 1; k.Slots[4] = New; k.Hint = s.outcome + ". Tap NEW for another match."; k.HintSlots = 4; return k; }
             if (c.Paused) { k.State = "paused"; k.LowerCols = 1; k.Slots[4] = Resume; k.Hint = PausedHint; k.HintSlots = 4; return k; }
-            if (c.Placing) { k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.Hint = PlacingHint; k.HintSlots = 4; return k; }
+            if (c.Placing) { k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.Hint = PlacingHint; k.HintSlots = 4; if (c.CanQueue) k.Slots[5] = QueueToggle; return k; }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
             MatchUnit hall = null; string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
             // AI-093 step 4 (F-093-08): any own headquarters (Town Hall or Great Hall) gets the train card.
@@ -149,6 +153,11 @@ namespace AshAndIron.Game
                 k.Slots[4] = builder != null ? Building : Resume; k.Slots[6] = Cancel;
                 k.Hint = site.kind + " " + FirstMatchPlacement.Progress(site) + "%. " + (builder != null ? "Worker #" + builder.id + " building." : "No builder.");
                 return k;
+            }
+            if (site != null && c.Confirm == "demolish")
+            {
+                k.State = "confirm"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4; k.Slots[4] = ConfirmDemolish; k.Slots[6] = Cancel;
+                k.Hint = "Demolish " + site.kind + " #" + site.id + "? No refund. Tap CONFIRM DEMOLISH or CANCEL."; return k;
             }
             var producer = site ?? hall;
             if (producer != null)
@@ -170,6 +179,7 @@ namespace AshAndIron.Game
                     k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);
                 }
                 else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : "."); }
+                if (site != null) { k.Slots[3] = Demolish; k.HintSlots = Math.Min(k.HintSlots, 3); } // AI-171c: a finished own building (never the Hall, never a foundation)
                 return k;
             }
             k.Workers = Ids(s, c.Selection, TypeWorkers).Length; k.Combat = Ids(s, c.Selection, TypeArmy).Length; k.Scouts = Ids(s, c.Selection, TypeScouts).Length;
@@ -184,6 +194,12 @@ namespace AshAndIron.Game
             bool mixed = types > 1;
             string tab = c.Tab.Length > 0 && CountOf(c.Tab, k.Workers, k.Combat, k.Scouts) > 0 ? c.Tab : DefaultTab(k.Workers, k.Combat, k.Scouts);
             k.Tab = mixed ? tab : "n";
+            if (c.Confirm == "dismiss" && !mixed && tab != TypeArmy)
+            {
+                int n = tab == TypeWorkers ? k.Workers : k.Scouts;
+                k.State = "confirm"; k.LowerCols = 3; k.HintSlots = 4; k.Slots[4] = ConfirmDismiss; k.Slots[6] = Cancel;
+                k.Hint = "Dismiss " + n + (tab == TypeWorkers ? " worker" : " scout") + (n == 1 ? "" : "s") + " for good? No refund. Tap CONFIRM DISMISS or CANCEL."; return k;
+            }
             if (tab == TypeWorkers && c.BuildOpen)
             {
                 k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
@@ -195,11 +211,11 @@ namespace AshAndIron.Game
             if (mixed) k.Slots[2] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
             if (tab == TypeWorkers)
             {
-                k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed && RepairRelevant(s)) k.Slots[2] = Repair;
+                k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed) k.Slots[2] = RepairRelevant(s) ? Repair : Dismiss; // AI-171c: DISMISS takes the free slot (REPAIR wins while it is relevant)
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
             else if (tab == TypeArmy) { k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop; }
-            else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; }
+            else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; if (!mixed) k.Slots[7] = Dismiss; }
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
         }
@@ -223,6 +239,10 @@ namespace AshAndIron.Game
                 case TabArmy: return "ARMY\n> (" + k.Combat + ")";
                 case TabWorkers: return "WORKER\n> (" + k.Workers + ")";
                 case TabScouts: return "SCOUT\n> (" + k.Scouts + ")";
+                case Demolish: return "TEAR\nDOWN"; // 8 letters of DEMOLISH overflow a 98-unit slot at 320 px (AI-084 finding 1)
+                case ConfirmDismiss: return "CONFIRM\nDISMISS";
+                case ConfirmDemolish: return "CONFIRM\nDEMOLISH";
+                case QueueToggle: return c.Queue ? "QUEUE ON\n(" + c.Queued + ")" : "QUEUE\nOFF";
                 case Cancel:
                     if (k.Producer > 0) { var p = s.buildings.Find(b => b.id == k.Producer) ?? FirstMatchSimulation.Find(s, k.Producer); return "CANCEL\n(" + (p != null ? Math.Max(0, p.queued) : 0) + ")"; }
                     return Cancel;
