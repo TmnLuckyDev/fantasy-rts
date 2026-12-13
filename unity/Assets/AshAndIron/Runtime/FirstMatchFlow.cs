@@ -187,7 +187,7 @@ namespace AshAndIron.Game
 
         // ---- drawing (OnGUI) ----
         static Texture2D white, brassTex, panelFill, insetFill, activeTex, redTex, humanTex, orcTex, darkTex;
-        GUIStyle title, label, info2, button, buttonOn, buttonDanger, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
+        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
         int styleUnits = -1;
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -218,6 +218,21 @@ namespace AshAndIron.Game
             buttonDanger = new GUIStyle(button) { normal = { background = Solid(new Color(.45f, .14f, .1f)), textColor = Color.white }, hover = { background = Solid(new Color(.6f, .2f, .14f)), textColor = Color.white } };
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = fu, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { background = redTex, textColor = Color.white } };
             plain = new GUIStyle(GUI.skin.label);
+            // AI-182a lobby styles. No Cinzel in the repo: the title uses the OS serif (Georgia and friends) off the web, the default font in WebGL.
+            lobbyTitle = L(fu + 24, FontStyle.Bold, Hex("#FFF0CC"), TextAnchor.MiddleCenter); lobbyTitle.richText = true; lobbyTitle.clipping = TextClipping.Overflow;
+            lobbyShadow = new GUIStyle(lobbyTitle) { normal = { textColor = Hex("#223133") } };
+            lobbyTag = L(fu, FontStyle.Bold, Hex("#F1CB8C"), TextAnchor.MiddleCenter);
+            lobbyHeader = L(fu + 6, FontStyle.Bold, Hex("#FFF0CC"), TextAnchor.MiddleLeft);
+            lobbyName = L(fu + 3, FontStyle.Bold, Hex("#FFF0CC"), TextAnchor.MiddleLeft, true);
+            lobbyPrimary = L(fu + 4, FontStyle.Bold, Hex("#20190F"), TextAnchor.MiddleCenter);
+            lobbySecondary = L(fu + 2, FontStyle.Bold, Hex("#FCF0D3"), TextAnchor.MiddleCenter);
+            lobbySelected = L(fu + 2, FontStyle.Bold, Hex("#EFBD71"), TextAnchor.MiddleCenter);
+            lobbyWrap = L(fu + 2, FontStyle.Bold, Hex("#FCF0D3"), TextAnchor.MiddleCenter, true);
+            lobbyFoot = L(fu, FontStyle.Normal, Hex("#E0CFB0"), TextAnchor.MiddleCenter); lobbyFootShadow = new GUIStyle(lobbyFoot) { normal = { textColor = new Color(0, 0, 0, .7f) } };
+            cardBlurb.normal.textColor = Hex("#D4C7AF");
+#if !UNITY_WEBGL || UNITY_EDITOR
+            try { var serif2 = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Palatino Linotype", "Times New Roman" }, fu + 6); if (serif2 != null) { lobbyHeader.font = serif2; lobbyName.font = serif2; lobbyTitle.font = serif2; lobbyShadow.font = serif2; } } catch { }
+#endif
             // AI-106 settings screen: steppers, the value box, greyed LATER rows and the inline error line.
             stepStyle = new GUIStyle(button) { fontSize = fu + 8 };
             valueStyle = L(fu + 2, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
@@ -238,58 +253,124 @@ namespace AshAndIron.Game
         void Tint(Rect r, Color c) { var old = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = old; }
         void Frame(Rect r, Texture2D edge, Texture2D fill) { GUI.DrawTexture(r, edge); GUI.DrawTexture(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), fill); }
 
-        // Original backdrop: dusk sky bands, two ridge silhouettes and a blue and a red banner on the ridge line.
-        void Backdrop(HudLayout h)
+        // AI-182a: lobby art. The project's own diorama (Resources/AshAndIron/Lobby), a top-to-bottom shade and a corner vignette.
+        static Texture2D dioramaWide, dioramaTall, vignetteTex; static bool dioramaTried;
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> grads = new System.Collections.Generic.Dictionary<string, Texture2D>();
+        static Color Hex(string hex, float a = 1f) { ColorUtility.TryParseHtmlString(hex, out var c); c.a = a; return c; }
+        static Texture2D Grad(string top, string bottom, float a = 1f)
         {
-            int bands = 16;
-            for (int i = 0; i < bands; i++) Tint(new Rect(0, h.Height * i / bands, h.Width, h.Height / bands + 1), Color.Lerp(new Color(.04f, .07f, .09f), new Color(.24f, .13f, .09f), Mathf.Pow(i / (float)(bands - 1), 1.6f)));
-            Ridge(h, h.Height * .74f, 64, 1.3f, new Color(.07f, .1f, .09f)); Ridge(h, h.Height * .86f, 46, 4.1f, new Color(.04f, .06f, .06f));
-            float bx = h.Width * .16f, by = h.Height * .74f;
-            Tint(new Rect(bx, by - 54, 3, 54), new Color(.3f, .24f, .18f)); Tint(new Rect(bx + 3, by - 54, 22, 14), new Color(.25f, .45f, .7f));
-            bx = h.Width * .84f; Tint(new Rect(bx, by - 54, 3, 54), new Color(.3f, .24f, .18f)); Tint(new Rect(bx - 22, by - 54, 22, 14), new Color(.68f, .26f, .15f));
+            var key = top + bottom + a; if (grads.TryGetValue(key, out var t) && t != null) return t;
+            t = new Texture2D(1, 16, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int i = 0; i < 16; i++) t.SetPixel(0, 15 - i, Color.Lerp(Hex(top, a), Hex(bottom, a), i / 15f));
+            t.Apply(); return grads[key] = t;
+        }
+        static Texture2D shadeTex;
+        static Texture2D Shade() // #142523 at alpha .04 (top) rising to .70 (bottom)
+        {
+            if (shadeTex != null) return shadeTex;
+            shadeTex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int i = 0; i < 64; i++) shadeTex.SetPixel(0, 63 - i, Hex("#142523", Mathf.Lerp(.04f, .70f, i / 63f)));
+            shadeTex.Apply(); return shadeTex;
+        }
+        static Texture2D Vignette()
+        {
+            if (vignetteTex != null) return vignetteTex;
+            const int n = 32; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; var c = Hex("#142528");
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float dx = (x + .5f) / n * 2 - 1, dy = (y + .5f) / n * 2 - 1, d = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - .55f) / .9f); t.SetPixel(x, y, new Color(c.r, c.g, c.b, .58f * d * d)); }
+            t.Apply(); return vignetteTex = t;
+        }
+        static void Outline(Rect r, Color c, float t)
+        {
+            var old = GUI.color; GUI.color = c;
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, t), white); GUI.DrawTexture(new Rect(r.x, r.yMax - t, r.width, t), white);
+            GUI.DrawTexture(new Rect(r.x, r.y + t, t, r.height - 2 * t), white); GUI.DrawTexture(new Rect(r.xMax - t, r.y + t, t, r.height - 2 * t), white); GUI.color = old;
         }
 
-        void Ridge(HudLayout h, float baseY, float amp, float seed, Color c)
+        void Backdrop(HudLayout h)
         {
-            for (float x = 0; x < h.Width; x += 12)
+            if (!dioramaTried) { dioramaTried = true; dioramaWide = Resources.Load<Texture2D>("AshAndIron/Lobby/ashford-diorama"); dioramaTall = Resources.Load<Texture2D>("AshAndIron/Lobby/ashford-diorama-portrait"); }
+            Tint(new Rect(0, 0, h.Width, h.Height), Hex("#344B39"));
+            var tex = h.Height > h.Width && dioramaTall != null ? dioramaTall : dioramaWide;
+            if (tex != null)
             {
-                float k = x / 12f, top = baseY - amp * (.5f + .5f * Mathf.Sin(k * .7f + seed) * Mathf.Sin(k * .23f + seed * 2));
-                Tint(new Rect(x, top, 13, h.Height - top), c);
+                float s = Mathf.Max(h.Width / tex.width, h.Height / tex.height), w = tex.width * s, ih = tex.height * s, ay = h.Height > h.Width ? .5f : .42f;
+                GUI.DrawTexture(new Rect((h.Width - w) * .5f, (h.Height - ih) * ay, w, ih), tex, ScaleMode.StretchToFill);
             }
+            GUI.DrawTexture(new Rect(0, 0, h.Width, h.Height), Shade(), ScaleMode.StretchToFill);
+            GUI.DrawTexture(new Rect(0, 0, h.Width, h.Height), Vignette(), ScaleMode.StretchToFill);
+        }
+
+        // A lobby button: gradient fill, 1 unit border (gold while pressed), invisible hit area. Returns true on tap.
+        bool Btn(Rect r, string text, GUIStyle style, bool primary = false, bool selected = false)
+        {
+            var e = Event.current; bool down = e != null && e.type == EventType.Repaint && r.Contains(e.mousePosition) && Input.GetMouseButton(0);
+            Color edge = down || selected ? Hex("#EFBD71") : primary ? Hex("#E8BD76") : Hex("#886E4D"); float bw = selected ? 2 : 1;
+            GUI.DrawTexture(r, Grad(primary ? "#F8D894" : selected ? "#2A3A3E" : "#2A383C", primary ? "#CE9452" : selected ? "#2A3A3E" : "#1D282B"), ScaleMode.StretchToFill);
+            Outline(r, edge, bw);
+            GUI.Label(r, text, style);
+            return GUI.Button(r, GUIContent.none, plain);
+        }
+
+        void Check(Rect r)
+        {
+            var saved = GUI.matrix; Tint(r, Hex("#EFBD71")); var dark = Hex("#182326");
+            var pv = new Vector2(r.x + r.width * .38f, r.yMax - r.height * .22f);
+            GUIUtility.RotateAroundPivot(45, pv); Tint(new Rect(pv.x, pv.y - 4.5f, 2.5f, 4.5f), dark); GUI.matrix = saved;
+            GUIUtility.RotateAroundPivot(-45, pv); Tint(new Rect(pv.x, pv.y - 9, 2.5f, 9), dark); GUI.matrix = saved;
         }
 
         void DrawSetup(HudLayout h, float now)
         {
             Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn);
-            Frame(l.Panel, brassTex, panelFill);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
-            Tint(new Rect(l.Title.x + 30, l.Title.y + 1, l.Title.width - 60, 2), new Color(.67f, .43f, .18f));
-            GUI.Label(l.Title, "ASH & IRON", title);
-            GUI.Label(l.PlayerLabel, "YOUR RACE", label);
+            int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
+            GUI.Label(new Rect(l.Tag.x, l.Tag.y + 1, l.Tag.width, l.Tag.height), FirstMatchSetupScreen.Tag, lobbyFootShadow); GUI.Label(l.Tag, FirstMatchSetupScreen.Tag, lobbyTag);
+            string amp = "<size=" + Mathf.RoundToInt(tf * .75f) + ">&</size>";
+            foreach (var (r, a, b) in new[] { (l.TitleA, "Ash ", amp), (l.TitleB, "Iron", "") })
+            {
+                var sh = new Rect(r.x, r.y + 3, r.width, r.height); GUI.Label(sh, a + b, lobbyShadow); GUI.Label(r, a + (b.Length > 0 ? "<color=#EFBD71>" + b + "</color>" : ""), lobbyTitle);
+            }
+            float oy = l.Ornament.center.y, cx = l.Ornament.center.x; Tint(new Rect(cx - 90, oy, 72, 1), Hex("#D2A963")); Tint(new Rect(cx + 18, oy, 72, 1), Hex("#D2A963"));
+            { var sv = GUI.matrix; GUIUtility.RotateAroundPivot(45, new Vector2(cx, oy)); Tint(new Rect(cx - 4, oy - 4, 8, 8), Hex("#EFBD71")); GUI.matrix = sv; }
+            // The war table.
+            var p = l.Panel;
+            for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
+            GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
+            Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
+            GUI.Label(l.Header, "Game lobby", lobbyHeader);
             for (int i = 0; i < 2; i++)
             {
                 var r = l.Cards[i]; string race = i == 0 ? MatchSetup.Human : MatchSetup.Orc; bool on = Choice.playerRace == race, locked = race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable;
-                Frame(r, on ? activeTex : brassTex, insetFill);
-                var banner = new Rect(r.x + 3, r.y + 3, r.width - 6, 36); GUI.DrawTexture(banner, race == MatchSetup.Human ? humanTex : orcTex);
-                DrawCrest(banner, race == MatchSetup.Orc);
-                GUI.Label(banner, FirstMatchSetup.Name(race).ToUpperInvariant(), cardName);
-                GUI.Label(new Rect(r.x + 10, banner.yMax + 6, r.width - 20, r.height - 36 - 6 - 6 - 28), FirstMatchSetupScreen.Blurbs[i], cardBlurb);
-                GUI.Label(new Rect(r.x + 3, r.yMax - 28, r.width - 6, 24), on ? "SELECTED" : locked ? "LOCKED  ·  SOON" : "TAP TO SELECT", cardState);
+                var old = GUI.color; GUI.color = new Color(1, 1, 1, on ? 1f : .75f);
+                GUI.DrawTexture(r, i == 0 ? Grad("#2D547B", "#232F41") : Grad("#713C36", "#362B31"), ScaleMode.StretchToFill);
+                var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + (i == 0 ? "human" : "orc") + "-headquarters-0");
+                float ic = l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, r.y + 8, ic, ic);
+                if (art != null) GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
+                float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
+                Rect nameR = l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
+                float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
+                GUI.Label(nameR, FirstMatchSetupScreen.FactionNames[i], lobbyName);
+                GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), l.Narrow && l.Panel.width * h.Scale <= 330 ? FirstMatchSetupScreen.BlurbsShort[i] : FirstMatchSetupScreen.Blurbs[i], cardBlurb);
+                GUI.color = old;
+                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(new Rect(r.xMax - 24, r.y + 8, 16, 16)); }
+                else Outline(r, Hex("#886E4D"), 1);
+                if (locked) GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 18), "LOCKED  ·  SOON", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
             }
-            GUI.Label(l.ComputerLabel, "OPPONENT  ·  MAP (TAP TO CHANGE)", label);
-            var en0 = GUI.enabled; GUI.enabled = false;
-            GUI.Button(l.Computer, "VS " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), button);
-            GUI.enabled = en0;
-            if (GUI.Button(l.Map, FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), MapId == FirstMatchSettings.FirstLand ? button : buttonOn)) ToggleMap();
-            GUI.Label(l.DifficultyLabel, "DIFFICULTY", label); // AI-093 step 4: the row is live (AI-094)
-            for (int i = 0; i < 3; i++) if (GUI.Button(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", (Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1) == i ? buttonOn : button)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
-            if (ToastActive) GUI.Box(l.Info, ToastText, toastStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
             bool done = false;
-            if (HasSave) { if (GUI.Button(l.Resume, "RESUME", buttonOn)) { Resume(now); done = true; } if (!done && GUI.Button(l.Play, "NEW MATCH", button)) { Play(now); done = true; } }
-            else if (GUI.Button(l.Play, "PLAY", buttonOn)) { Play(now); done = true; }
-            if (!done && GUI.Button(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), button)) { OpenSettings(now); done = true; } // AI-106
-            if (!done && CanReturn && GUI.Button(l.Back, "BACK TO MATCH", button)) Back(now);
+            if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Resume(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }
+            else if (Btn(l.Play, "PLAY NOW", lobbyPrimary, true)) { Play(now); done = true; }
+            for (int i = 0; i < 3; i++)
+            {
+                int cur = Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1;
+                if (Btn(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", cur == i ? lobbySelected : lobbySecondary, false, cur == i)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
+            }
+            if (Btn(l.Map, "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), lobbyWrap)) ToggleMap();
+            if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
+            if (!done && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
+            if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
+            GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), "Solo vs computer · " + FirstMatchSetup.ShortName(MapId) + " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules", lobbyFootShadow);
+            GUI.Label(l.Footer, "Solo vs computer · " + FirstMatchSetup.ShortName(MapId) + " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules", lobbyFoot);
             GUI.enabled = en;
             if (ConfirmVisible && !done) DrawConfirm(h, now);
         }

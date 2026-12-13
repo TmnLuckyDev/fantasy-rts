@@ -130,7 +130,7 @@ namespace AshAndIron.Game
     public static class FirstMatchSettingsScreen
     {
         public const string Title = "MATCH SETTINGS";
-        public static string MenuLabel(bool custom, bool narrow) => custom ? (narrow ? "MATCH SETTINGS\nCUSTOM" : "MATCH SETTINGS  ·  CUSTOM") : "MATCH SETTINGS";
+        public static string MenuLabel(bool custom, bool narrow) => custom ? (narrow ? "SETTINGS\nCUSTOM" : "MATCH SETTINGS  ·  CUSTOM") : narrow ? "SETTINGS" : "MATCH SETTINGS"; // AI-182a: narrow = a half-width button
 
         public static SettingsLayout Compute(HudLayout h)
         {
