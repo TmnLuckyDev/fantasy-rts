@@ -43,6 +43,7 @@ namespace AshAndIron.Game
             [Rules.FirstMatchRaces.Knight] = new Entry("knight", Frames.Blade, "human", true), [Rules.FirstMatchRaces.Ogre] = new Entry("ogre", Frames.Blade, "orc", true),
             // AI-183: the Marksman, one painted unit per race (the Orc one carries its race like the Spearman).
             [Rules.FirstMatchRaces.Crossbowman] = new Entry("crossbow", Frames.Blade, "human", true), [Rules.FirstMatchRaces.AxeThrower] = new Entry("axethrower", Frames.Blade, "orc", true),
+            [Rules.FirstMatchRaces.SettlementKind] = new Entry("settlement", Frames.Static, null, true), // AI-169a: the shared expansion base (team colour follows the owner's race)
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
@@ -120,6 +121,7 @@ namespace AshAndIron.Game
                 case "tower": s = Tower(team, race); break;
                 case "wall": s = Wall(team, race); break;
                 case "stables": s = Stables(team); break;
+                case "settlement": s = Settlement(team); break;
                 case "ogreden": s = OgreDen(team); break;
                 case "siege": s = Siege(team, race, frame); break;
                 case "knight": s = Knight(team, frame); break;
@@ -288,6 +290,25 @@ namespace AshAndIron.Game
             p.Rect(2, 36, 2, 40, Wood.M); p.Rect(2, 37, 8, 37, Wood.L); p.Rect(38, 37, 44, 37, Wood.L); p.Rect(43, 36, 43, 40, Wood.M); // hitching rails
             p.Finish();
             return p.ToSprite(new Vector2(.5f, .5f), "ai185-stables-human");
+        }
+
+        // AI-169a Settlement 46x42 (shared): a small walled outpost. A stone yard wall with a plank gate, a timber hall with a steep
+        // team-colour roof and a smoke vent, a side storehouse with a brass-banded crate and sacks, and a team pennant on a tall mast.
+        static Sprite Settlement(Ramp t)
+        {
+            var p = new Px(46, 42); Plinth(p, 46, 31, 41);
+            var dark = new Color32(40, 28, 32, 255); var sack = new Color32(214, 188, 130, 255);
+            p.Shade(1, 31, 44, 38, Stone); for (var x = 5; x < 44; x += 6) p.Rect(x, 31, x, 38, Stone.D); for (var x = 1; x < 44; x += 4) p.Set(x, 30, Stone.L); // yard wall and crenels
+            p.Shade(11, 19, 34, 31, Wood); for (var x = 14; x < 34; x += 5) p.Rect(x, 19, x, 31, Wood.D); // hall walls
+            p.Rect(19, 24, 26, 31, dark); p.Rect(18, 23, 27, 23, Wood.L); p.Rect(22, 24, 22, 31, Wood.D); p.Rect(31, 22, 33, 25, dark); // gate door, window
+            for (var r = 0; r < 12; r++) { var y = 7 + r; var hw = 5 + Mathf.RoundToInt(1.5f * r); for (var x = 23 - hw; x <= 22 + hw; x++) p.Set(x, y, x == 23 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
+            p.Rect(9, 18, 36, 19, t.D); p.Rect(9, 18, 36, 18, t.M); p.Rect(29, 4, 31, 9, Stone.M); p.Rect(29, 4, 31, 4, Stone.L); // roof eave, chimney
+            p.Shade(2, 24, 9, 31, Wood); p.Rect(1, 22, 10, 23, t.D); p.Rect(1, 22, 10, 22, t.M); // storehouse
+            p.Rect(37, 26, 43, 31, Brass.M); p.Rect(37, 26, 43, 26, Brass.L); p.Rect(37, 28, 43, 28, Brass.D); p.Rect(40, 26, 40, 31, Brass.D); // crate
+            p.Disc(5.5f, 33.5f, 2.6f, sack); p.Rect(4, 31, 7, 31, Wood.D);
+            p.Rect(4, 0, 4, 22, Wood.D); p.Pennant(5, 1, 9, 6, t);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai169-settlement");
         }
 
         // AI-185 Ogre Den 46x42 (Orc Elite): a squat mound of earth and black iron plates under a hide roof, a wide dark mouth between

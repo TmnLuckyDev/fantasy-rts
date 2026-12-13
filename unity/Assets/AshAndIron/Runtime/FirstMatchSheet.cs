@@ -17,8 +17,8 @@ namespace AshAndIron.Game
     public static class FirstMatchSheet
     {
         public const string Upgrade = "UPGRADE", Research = "RESEARCH";
-        public const int ResearchRows = 6, BuildTiles = 7;
-        public static readonly Role[] BuildRoles = { Role.Barracks, Role.Farm, Role.Range, Role.Smithy, Role.Tower, Role.Wall, Role.Elite }; // AI-182b: the Elite tile (Stables / Ogre Den, tier 3) is the seventh
+        public const int ResearchRows = 6, BuildTiles = 8;
+        public static readonly Role[] BuildRoles = { Role.Barracks, Role.Farm, Role.Range, Role.Smithy, Role.Settlement, Role.Tower, Role.Wall, Role.Elite }; // AI-182b: the Elite tile (Stables / Ogre Den, tier 3); AI-169a: the Settlement tile sits between Blacksmith and Tower (as in Phaser)
 
         // AI-181: the build sheet. One tile per building the player's race can place, in the card's old slot order (Phaser sorts by
         // tier; here the order stays fixed so a thumb finds the same tile twice). Pure: the price, the lock reason and the tap verdict.

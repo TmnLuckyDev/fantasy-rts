@@ -179,7 +179,7 @@ namespace AshAndIron.Game
                 {
                     k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);
                 }
-                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : "."); }
+                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : role == Role.Settlement ? ". Gold, wood and stone drop-off." : "."); }
                 if (role == Role.Headquarters || role == Role.Barracks || role == Role.Range || role == Role.Elite) // AI-122b: RALLY on every producer card
                 {
                     int rs = site != null ? 2 : 3; k.Slots[rs] = Rally; k.HintSlots = Math.Min(k.HintSlots, rs); // upper row: the lower row keeps its wide TRAIN slots; TEAR DOWN keeps slot 3
