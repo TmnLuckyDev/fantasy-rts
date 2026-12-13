@@ -210,7 +210,7 @@ namespace AshAndIron.Game.Rules
         static bool Buildable(MatchState s, int team, string kind)
         {
             var role = FirstMatchRaces.RoleOf(kind);
-            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower || role == Role.Elite) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
+            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower || role == Role.Elite || role == Role.Settlement) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
         }
 
         // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
@@ -564,7 +564,7 @@ namespace AshAndIron.Game.Rules
                 u.work++; if (u.work < GatherWorkTicks[u.resource]) return;
                 u.cargo = limited ? FirstMatchDeposits.Take(s, u.resource, gx, gy, GatherAmount[u.resource]) : GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
             }
-            var hq = s.units.Find(v => v.team == u.team && IsHeadquarters(v));
+            var hq = DropOff(s, u);
             if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Resource delivered."); }
             else if (hq != null)
             {
@@ -572,6 +572,19 @@ namespace AshAndIron.Game.Rules
                 u.targetX = hq.x; u.targetY = hq.y; Walk(s, u);
                 if (stand) { u.targetX = sx; u.targetY = sy; }
             }
+        }
+
+        // AI-169a (match.ts:1341-1350): the nearest own drop-off by squared cell distance. The Hall is the first candidate and a finished Settlement
+        // replaces it only when strictly nearer, so a team without a Settlement gets the Hall exactly as before (same find, same ties).
+        public static MatchUnit DropOff(MatchState s, MatchUnit u)
+        {
+            var best = s.units.Find(v => v.team == u.team && IsHeadquarters(v)); int gap = best == null ? int.MaxValue : CellDistance2(u, best);
+            foreach (var b in s.buildings)
+            {
+                if (b.team != u.team || b.hp <= 0 || b.order != "Ready" || FirstMatchRaces.RoleOf(b.kind) != Role.Settlement) continue;
+                int d = CellDistance2(u, b); if (d < gap) { best = b; gap = d; }
+            }
+            return best;
         }
 
         // True when targetX/Y is a standing cell: a passable, unbuilt cell touching the deposit cell (not the deposit itself).
