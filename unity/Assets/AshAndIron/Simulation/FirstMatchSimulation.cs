@@ -720,7 +720,7 @@ namespace AshAndIron.Game.Rules
             return Math.Min(cap, FirstMatchSettings.Cap(s));
         }
 
-        public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : FirstMatchScout.IsScout(u) ? FirstMatchScout.Pace : 9;
+        public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : FirstMatchScout.IsScout(u) ? FirstMatchScout.Pace : u.kind == FirstMatchRaces.Knight ? 7 : 9; // AI-141: Knight speed 104 against Footman 77 (round(9 * 77 / 104)); the Ogre (81) keeps 9
 
         internal static void Walk(MatchState s, MatchUnit u)
         {

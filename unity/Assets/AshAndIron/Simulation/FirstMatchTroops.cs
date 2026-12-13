@@ -30,7 +30,7 @@ namespace AshAndIron.Game.Rules
 
         // AI-141: wood a unit costs (the Siege Engine 95; every earlier unit 0) and the population it takes (the Siege Engine 2, economy.ts:87).
         public static int UnitWood(string kind) { var r = FirstMatchRaces.Of(kind); return r.IsUnit ? r.Wood : 0; }
-        public static int Pop(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Siege ? 2 : 1;
+        public static int Pop(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Siege || FirstMatchRaces.RoleOf(kind) == Role.Heavy ? 2 : 1; // AI-141: Siege Engine, Knight, Ogre
 
         // Population reserved by everything queued at a producer.
         public static int ReservedBy(MatchState s, MatchUnit producer) => producer.queued <= 0 ? 0 : producer.queued * Pop(KindAt(s, producer, 0));
@@ -67,7 +67,7 @@ namespace AshAndIron.Game.Rules
             var role = FirstMatchRaces.RoleOf(producer.kind);
             bool marked = index >= 0 && index < QueueLimit && ((producer.resource >> index) & 1) == 1;
             if (role == Role.Range) return FirstMatchRaces.Trained(s, producer.team, Role.Ranged);
-            if (role == Role.Elite) return FirstMatchRaces.Trained(s, producer.team, Role.Siege); // AI-141: the Stables train only the Siege Engine so far
+            if (role == Role.Elite) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Heavy : Role.Siege); // AI-141: a marked slot is the Knight / Ogre, a clear one the Siege Engine
             // AI-099: on the Headquarters bit i of `resource` marks slot i as a Worker; a clear bit is a Scout, which is exactly
             // what every pre-AI-099 Hall queue holds.
             if (role == Role.Headquarters) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Worker : Role.Scout);
@@ -99,7 +99,7 @@ namespace AshAndIron.Game.Rules
         internal static void Append(MatchUnit producer, string kind)
         {
             // AI-093: the marked role is Worker on a Headquarters, Polearm elsewhere.
-            MaskQueue(producer); SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : Role.Polearm)); producer.queued++;
+            MaskQueue(producer); SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : FirstMatchRaces.RoleOf(producer.kind) == Role.Elite ? Role.Heavy : Role.Polearm)); producer.queued++;
         }
 
         // A Barracks, Range or War Barracks from `buildings`, or the Headquarters unit (Town Hall or Great Hall).
