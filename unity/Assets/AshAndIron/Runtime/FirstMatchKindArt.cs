@@ -40,6 +40,7 @@ namespace AshAndIron.Game
             // AI-185: the Elite buildings (one per race) and the shared Siege Engine (team colour follows the owner's race).
             [Rules.FirstMatchRaces.Stables] = new Entry("stables", Frames.Static, "human", true), [Rules.FirstMatchRaces.OgreDen] = new Entry("ogreden", Frames.Static, "orc", true),
             [Rules.FirstMatchRaces.SiegeEngine] = new Entry("siege", Frames.Blade, null, true),
+            [Rules.FirstMatchRaces.Knight] = new Entry("knight", Frames.Blade, "human", true), [Rules.FirstMatchRaces.Ogre] = new Entry("ogre", Frames.Blade, "orc", true),
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
@@ -119,6 +120,8 @@ namespace AshAndIron.Game
                 case "stables": s = Stables(team); break;
                 case "ogreden": s = OgreDen(team); break;
                 case "siege": s = Siege(team, race, frame); break;
+                case "knight": s = Knight(team, frame); break;
+                case "ogre": s = Ogre(team, frame); break;
                 case "scout": s = Scout(team, race, frame); break;
                 default: s = Range(team, race); break;
             }
@@ -272,6 +275,45 @@ namespace AshAndIron.Game
             if (race == Orc) { p.Rect(9, 17, 10, 17, Iron.L); p.Rect(35, 17, 36, 17, Iron.L); p.Rect(9, 16, 9, 16, Iron.L); p.Rect(36, 16, 36, 16, Iron.L); } // spiked rail
             p.Finish();
             return p.ToSprite(FootPivot(36), "ai185-siege-" + RaceName(race) + "-" + frame);
+        }
+
+        // AI-185b Knight 40x48 (Human heavy): full steel plate, a great helm with a team plume, a team-colour tabard and a kite shield on the left, a
+        // broadsword on the right. Frame 1 swings the sword across and leans in. Broader than the Footman.
+        static Sprite Knight(Ramp t, int frame)
+        {
+            var p = new Px(40, 48); int sw = frame == 1 ? 1 : 0; var dark = new Color32(30, 24, 34, 255);
+            p.Shade(12, 38, 17, 46, Steel); p.Shade(21, 38, 26, 46, Steel); p.Shade(11, 44, 18, 47, Iron); p.Shade(21, 44, 28, 47, Iron); // legs, sabatons
+            p.Shade(10, 20, 27, 40, t); p.Rect(18, 28, 18, 40, t.D); p.Rect(10, 33, 27, 34, Brass.M); p.Rect(17, 33, 19, 34, Brass.L); // tabard and belt
+            p.Shade(8, 15, 15, 22, Steel); p.Shade(22, 15, 29, 22, Steel); // pauldrons
+            p.Shade(4, 20, 14, 36, t); p.Rect(5, 22, 13, 22, Brass.M); p.Rect(8, 22, 9, 34, Brass.M); p.Rect(4, 36, 14, 36, t.D); p.Rect(7, 37, 11, 38, t.D); p.Rect(8, 39, 9, 39, t.D); // kite shield
+            p.Shade(28, 22 - sw * 2, 31, 28 - sw * 2, Steel); p.Rect(29, 29 - sw * 2, 30, 31 - sw * 2, Skin.M);
+            p.Rect(33 - sw * 3, 6 + sw * 4, 34 - sw * 3, 30 - sw * 2, Steel.L); p.Rect(34 - sw * 3, 6 + sw * 4, 34 - sw * 3, 30 - sw * 2, Steel.D); p.Rect(31 - sw * 3, 30 - sw * 2, 36 - sw * 3, 31 - sw * 2, Brass.M); p.Rect(33 - sw * 3, 4 + sw * 4, 34 - sw * 3, 5 + sw * 4, Steel.L); // sword
+            p.Shade(12, 4, 24, 16, Steel); p.Rect(14, 9, 22, 10, dark); p.Rect(17, 10, 19, 15, dark); p.Rect(12, 4, 24, 4, Steel.L); // great helm
+            p.Rect(16, 0, 20, 3, t.M); p.Rect(16, 0, 16, 3, t.L); p.Rect(20, 2, 20, 3, t.D);
+            p.Finish();
+            return p.ToSprite(FootPivot(48), "ai185b-knight-" + frame);
+        }
+
+        // AI-185b Ogre 46x50 (Orc heavy): a hulking green brute with a hunched shoulder mass, tusks, a hide kilt in the team colour, a spiked iron
+        // collar and a great spiked club. Frame 1 hauls the club overhead. The widest, heaviest silhouette on the field.
+        static Sprite Ogre(Ramp t, int frame)
+        {
+            var p = new Px(46, 50); int up = frame == 1 ? 1 : 0; var dark = new Color32(30, 18, 22, 255);
+            p.Shade(11, 40, 19, 49, Orcish); p.Shade(25, 40, 33, 49, Orcish); p.Shade(9, 46, 20, 49, Leather); p.Shade(24, 46, 35, 49, Leather); // legs, wraps
+            p.Shade(8, 16, 36, 40, Orcish); p.Rect(10, 18, 34, 19, Orcish.L); p.Rect(18, 24, 26, 26, Orcish.D); // belly and chest
+            p.Shade(9, 33, 35, 42, t); p.Rect(9, 33, 35, 33, Brass.M); p.Rect(22, 34, 22, 42, t.D); // team hide kilt
+            p.Shade(2, 18, 10, 30, Orcish); p.Shade(34, 18, 42, 30, Orcish); // shoulders
+            p.Shade(2, 30, 8, 38, Orcish); p.Rect(2, 36, 8, 38, Skin.D);
+            p.Shade(36, 28 - up * 6, 42, 36 - up * 6, Orcish);
+            // club
+            p.Shade(38, 10 - up * 8, 43, 30 - up * 6, Wood); p.Shade(35, 2 - up * 2, 45, 12 - up * 8, Iron); for (var i = 0; i < 3; i++) p.Rect(34 + i * 5, 1 - up * 2, 35 + i * 5, 2 - up * 2, Steel.M);
+            // head with tusks
+            p.Shade(14, 4, 30, 17, Orcish); p.Rect(16, 8, 19, 9, dark); p.Rect(25, 8, 28, 9, dark); p.Rect(17, 8, 18, 8, Brass.L); p.Rect(26, 8, 27, 8, Brass.L); p.Rect(17, 13, 27, 15, dark);
+            p.Rect(16, 11, 17, 14, Bone.M); p.Rect(27, 11, 28, 14, Bone.M); p.Rect(15, 12, 15, 13, Bone.L); p.Rect(29, 12, 29, 13, Bone.L);
+            p.Shade(12, 18, 32, 21, Iron); for (var x = 14; x < 32; x += 4) p.Rect(x, 16, x + 1, 17, Steel.M); // spiked collar
+            p.Rect(20, 1, 24, 3, t.M); p.Rect(20, 1, 20, 3, t.L); // team topknot
+            p.Finish();
+            return p.ToSprite(FootPivot(50), "ai185b-ogre-" + frame);
         }
 
         // ---- AI-095b: Orc units and buildings, and the AI-130 buildings (original pixel art, painted here) ----
