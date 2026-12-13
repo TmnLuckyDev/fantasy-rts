@@ -51,7 +51,7 @@ namespace AshAndIron.Game
         // AI-130j: the progression buildings (Human and Orc kinds) and the two sheet buttons.
         // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
         // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm. AI-170c: QUEUE toggles queue mode while placing.
-        public const string Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", QueueToggle = "QUEUE";
+        public const string Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", QueueToggle = "QUEUE", Rally = "RALLY"; // AI-122b: RALLY arms; the next map tap sets the cell, a tap on the producer clears it
         public const string Wall = "WALL", UpgradeOne = "UPGRADE STRUCTURE", UpgradeAll = "UPGRADE ALL";
         public const string Blacksmith = "BLACKSMITH", GuardTower = "GUARD TOWER", WarForge = "WAR FORGE", WatchTower = "WATCH TOWER", Upgrade = FirstMatchSheet.Upgrade, Research = FirstMatchSheet.Research;
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
@@ -59,7 +59,7 @@ namespace AshAndIron.Game
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
             TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
-        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair";
+        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
             EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM. Drag cancels.",
             FriendlyAttackNotice = "That is your unit. Tap an enemy. ATTACK stays armed.",
@@ -180,6 +180,10 @@ namespace AshAndIron.Game
                     k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);
                 }
                 else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : "."); }
+                if (role == Role.Headquarters || role == Role.Barracks || role == Role.Range || role == Role.Elite) // AI-122b: RALLY on every producer card
+                {
+                    int rs = site != null ? 2 : 3; k.Slots[rs] = Rally; k.HintSlots = Math.Min(k.HintSlots, rs); // upper row: the lower row keeps its wide TRAIN slots; TEAR DOWN keeps slot 3
+                }
                 if (site != null) { k.Slots[3] = Demolish; k.HintSlots = Math.Min(k.HintSlots, 3); } // AI-171c: a finished own building (never the Hall, never a foundation)
                 return k;
             }
@@ -269,7 +273,7 @@ namespace AshAndIron.Game
 
         public static string IdleLabel(int idle) => FirstMatchSelection.IdleLabel + "\n(" + idle + ")";
 
-        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : "";
+        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : "";
 
         public static string ArmNotice(string arm) => arm switch
         {
@@ -277,6 +281,7 @@ namespace AshAndIron.Game
             ArmAttack => "ATTACK armed: tap an enemy. Tap ATTACK again to cancel.",
             ArmAdvance => "ATTACK MOVE armed: tap the ground. Tap it again to cancel.",
             ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
+            ArmRally => "RALLY armed: tap the ground to set it, or tap the building to clear it.",
             _ => ""
         };
 
@@ -287,6 +292,7 @@ namespace AshAndIron.Game
             ArmAttack => "ATTACK ARMED: tap an enemy",
             ArmAdvance => "ATTACK MOVE ARMED: tap ground",
             ArmRepair => "REPAIR ARMED: tap a building",
+            ArmRally => "RALLY ARMED: tap ground (building clears)",
             _ => ""
         };
 

@@ -849,6 +849,7 @@ namespace AshAndIron.Game
             DrawSelection(h);
             DrawMinimap(h);
             DrawCard(h);
+            DrawRally(h);
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
             if(placing.Active)DrawGhostLabel(h);
@@ -929,7 +930,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.QueueToggle:queueMode=!queueMode;notice=queueMode?"Queue on: each CONFIRM adds a site for the same builder. CANCEL when done.":"Queue off.";break; // AI-170c
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-093 step 4: the Orc build menu
-                case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
+                case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:case FirstMatchCommandCard.Rally:ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
                 case FirstMatchCommandCard.Stop:Disarm();Issue("Stop",0,0,0);break;
                 case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder("Retreat",0,0);break;
                 case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;
@@ -964,10 +965,33 @@ namespace AshAndIron.Game
         // The armed command consumes the clean world tap: an accepted order disarms, a miss or a rejection keeps it armed.
         void ArmedTap(int x,int y,MatchUnit nearest)
         {
+            if(armed==FirstMatchCommandCard.ArmRally){RallyTap(x,y);return;}
             var miss=FirstMatchCommandCard.ArmedOrder(state,armed,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,out var order,out var ids,out var tx,out var ty,out var target);
             Debug.Log("AI087_ARMED_TAP armed="+armed+" x="+x+" y="+y+" order="+(order.Length>0?order:"-")+" miss="+(miss.Length>0?1:0)+" tick="+state.tick);
             if(miss.Length>0){Reject(miss,x,y,true);toast.Show(miss,Time.unscaledTime);return;}
             if(Order(order,ids,tx,ty,target))Disarm();
+        }
+
+        // AI-122b: the armed RALLY tap: on the producer clears, elsewhere sets; the Simulation validates (FirstMatchRally). A refusal toasts and stays armed.
+        void RallyTap(int x,int y)
+        {
+            var p=CardProducer();if(p==null){Disarm();return;}
+            bool onProducer=Mathf.Abs(x-(int)Mathf.Round(p.x))<=1&&Mathf.Abs(y-(int)Mathf.Round(p.y))<=1;
+            var text=onProducer?FirstMatchRally.Clear(state,FirstMatchRaces.PlayerTeam,p.id,out var why):FirstMatchRally.TrySet(state,FirstMatchRaces.PlayerTeam,p.id,x,y,out why);
+            Debug.Log("AI122B_RALLY producer="+p.id+" "+(onProducer?"clear":"set")+" x="+x+" y="+y+" reason="+(why.Length>0?why:"ok")+" tick="+state.tick);
+            if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
+            notice=onProducer?"Rally cleared.":"Rally set. New units walk there.";Disarm();orderSeq++;Save();
+        }
+
+        // AI-122b: a small flag at the rally cell and a thin line from the selected producer; presentation only.
+        void DrawRally(HudLayout h)
+        {
+            var p=CardProducer();if(p==null||gameCamera==null||!FirstMatchRally.TryGet(state,p.id,out int rx,out int ry))return;
+            var a=gameCamera.WorldToScreenPoint(new Vector3(p.x+.5f,.4f,p.y+.5f));var b=gameCamera.WorldToScreenPoint(new Vector3(rx+.5f,.4f,ry+.5f));if(a.z<0||b.z<0)return;
+            var pa=new Vector2(a.x/h.Scale,(Screen.height-a.y)/h.Scale);var pb=new Vector2(b.x/h.Scale,(Screen.height-b.y)/h.Scale);
+            var d=pb-pa;float len=d.magnitude;var keep=GUI.matrix;
+            if(len>2){GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,pa);GUI.DrawTexture(new Rect(pa.x,pa.y-1,len,2),armTexture);GUI.matrix=keep;}
+            GUI.DrawTexture(new Rect(pb.x-1,pb.y-22,3,22),blackTexture);GUI.DrawTexture(new Rect(pb.x+2,pb.y-22,14,9),armTexture);
         }
 
         // AI-087 order path for ATTACK MOVE, armed ATTACK and MOVE, REPAIR and EXPLORE (FirstMatchCommandCard.Execute).
