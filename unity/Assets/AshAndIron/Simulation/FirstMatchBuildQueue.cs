@@ -64,6 +64,24 @@ namespace AshAndIron.Game.Rules
             return "";
         }
 
+        public const string NoIdleWorker = "no_idle_worker";
+
+        // AI-170b: the nearest Idle worker of `team` by path distance to (x, y), ties lower id; null with reason no_idle_worker.
+        // A gathering, building or repairing worker is not idle. Called by the player path only, never by the computer.
+        public static MatchUnit PickIdleBuilder(MatchState s, int team, int x, int y, out string reason)
+        {
+            reason = ""; MatchUnit best = null; int bd = int.MaxValue;
+            foreach (var u in s.units)
+            {
+                if (u.hp <= 0 || u.team != team || u.order != "Idle" || !FirstMatchSimulation.IsWorker(u)) continue;
+                int d = FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
+                if (d < 0) continue;
+                if (d < bd || (d == bd && u.id < best.id)) { bd = d; best = u; }
+            }
+            if (best == null) reason = NoIdleWorker;
+            return best;
+        }
+
         // End of every step: moves each queued worker on when its active site is complete, cancelled or destroyed.
         public static void Advance(MatchState s)
         {
@@ -71,6 +89,7 @@ namespace AshAndIron.Game.Rules
             for (int i = q.entries.Count - 1; i >= 0; i--)
             {
                 var e = q.entries[i];
+                var owner = s.units.Find(v => v.id == e.worker && v.hp > 0); if (owner != null) e.sites.RemoveAll(id => !Open(s, owner.team, id)); // AI-170b: a damaged block loses dead and foreign sites
                 var u = s.units.Find(v => v.id == e.worker && v.hp > 0);
                 if (u == null) { q.entries.RemoveAt(i); continue; }
                 if (Open(s, u.team, e.active)) { if (u.order != "Build" || u.work != e.active) q.entries.RemoveAt(i); continue; } // reassigned by the player: the queue ends
