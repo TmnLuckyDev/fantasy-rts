@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum SheetKind { None, Hall, Research }
+    public enum SheetKind { None, Hall, Research, Build }
 
     public struct SheetLayout
     {
@@ -17,7 +17,33 @@ namespace AshAndIron.Game
     public static class FirstMatchSheet
     {
         public const string Upgrade = "UPGRADE", Research = "RESEARCH";
-        public const int ResearchRows = 6;
+        public const int ResearchRows = 6, BuildTiles = 6, BuildCols = 2;
+        public static readonly Role[] BuildRoles = { Role.Barracks, Role.Farm, Role.Range, Role.Smithy, Role.Tower, Role.Wall };
+
+        // AI-181: the build sheet. One tile per building the player's race can place, in the card's old slot order (Phaser sorts by
+        // tier; here the order stays fixed so a thumb finds the same tile twice). Pure: the price, the lock reason and the tap verdict.
+        public static string[] BuildKinds(string race)
+        {
+            var k = new string[BuildTiles];
+            for (int i = 0; i < BuildTiles; i++) k[i] = FirstMatchRaces.Kind(race, BuildRoles[i]);
+            return k;
+        }
+        // Wood and stone are what the Simulation charges for a building (TryBuild), so those are the price lines on a tile.
+        public static string[] TileCost(string kind)
+        {
+            var p = new List<string>();
+            if (FirstMatchTroops.BuildWood(kind) > 0) p.Add(FirstMatchTroops.BuildWood(kind) + " wood");
+            if (FirstMatchTroops.BuildStone(kind) > 0) p.Add(FirstMatchTroops.BuildStone(kind) + " stone");
+            return p.ToArray();
+        }
+        // "" when the tile can start placement; else the visible reason (the same text BuildKind toasts): tier first, then funds.
+        public static string TileReason(MatchState s, string kind)
+        {
+            if (FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0) return FirstMatchProgression.TierNotice(kind);
+            if (s.bank[1] < FirstMatchTroops.BuildWood(kind) || s.bank[2] < FirstMatchTroops.BuildStone(kind)) return "Need " + FirstMatchTroops.BuildWood(kind) + " wood and " + FirstMatchTroops.BuildStone(kind) + " stone.";
+            return "";
+        }
+        public static string TileShort(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "NEEDS LV" + FirstMatchProgression.BuildingTier(kind) : "";
 
         // A world tap, a right click or a box drag while a sheet is open only closes it: no order reaches any unit.
         public static bool ConsumesWorldTap(SheetKind open) => open != SheetKind.None;
@@ -118,6 +144,18 @@ namespace AshAndIron.Game
                 l.Body = new Rect(x + pad, y, ih, body); y = l.Body.yMax + gap;
                 l.Bar = new Rect(x + pad, y, ih, bar); y = l.Bar.yMax + gap;
                 l.Confirm = new Rect(x + pad, y, ih, c); y = l.Confirm.yMax + gap;
+                l.Close = new Rect(x + pad, y, ih, c);
+            }
+            else if (kind == SheetKind.Build)
+            {
+                int rows = BuildTiles / BuildCols; float tw = (ih - gap) / BuildCols;
+                float rowH = Mathf.Max(c, Mathf.Min(c * 1.7f, (avail - pad * 2 - title - c - gap * (rows + 2)) / rows));
+                float full = pad + title + gap + rows * (rowH + gap) + c + pad, y = top;
+                l.Panel = new Rect(x, y, w, full); y += pad;
+                l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax + gap;
+                l.Rows = new Rect[BuildTiles];
+                for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(x + pad + (i % BuildCols) * (tw + gap), y + (i / BuildCols) * (rowH + gap), tw, rowH);
+                y += rows * (rowH + gap);
                 l.Close = new Rect(x + pad, y, ih, c);
             }
             else
