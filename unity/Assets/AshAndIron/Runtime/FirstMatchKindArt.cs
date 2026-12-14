@@ -44,6 +44,9 @@ namespace AshAndIron.Game
             // AI-183: the Marksman, one painted unit per race (the Orc one carries its race like the Spearman).
             [Rules.FirstMatchRaces.Crossbowman] = new Entry("crossbow", Frames.Blade, "human", true), [Rules.FirstMatchRaces.AxeThrower] = new Entry("axethrower", Frames.Blade, "orc", true),
             [Rules.FirstMatchRaces.SettlementKind] = new Entry("settlement", Frames.Static, null, true), // AI-169a: the shared expansion base (team colour follows the owner's race)
+            // AI-186b: the four heroes, painted larger than any unit with a team cape and a gold glow outline.
+            [Rules.FirstMatchRaces.AldrenTheWarden] = new Entry("aldren", Frames.Blade, "human", true), [Rules.FirstMatchRaces.NeraThePathfinder] = new Entry("nera", Frames.Blade, "human", true),
+            [Rules.FirstMatchRaces.GorakIronhand] = new Entry("gorak", Frames.Blade, "orc", true), [Rules.FirstMatchRaces.VeshaEmberbow] = new Entry("vesha", Frames.Blade, "orc", true),
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
@@ -128,6 +131,10 @@ namespace AshAndIron.Game
                 case "ogre": s = Ogre(team, frame); break;
                 case "crossbow": s = Crossbowman(team, frame); break;
                 case "axethrower": s = AxeThrower(team, frame); break;
+                case "aldren": s = Aldren(team, frame); break;
+                case "nera": s = Nera(team, frame); break;
+                case "gorak": s = Gorak(team, frame); break;
+                case "vesha": s = Vesha(team, frame); break;
                 case "scout": s = Scout(team, race, frame); break;
                 default: s = Range(team, race); break;
             }
@@ -390,6 +397,80 @@ namespace AshAndIron.Game
             return p.ToSprite(FootPivot(50), "ai185b-ogre-" + frame);
         }
 
+        static readonly Color32 HeroGlow = new Color32(255, 206, 84, 255), HeroDark = new Color32(30, 22, 30, 255);
+
+        // AI-186b Aldren the Warden 46x56 (Human Vanguard): a plate champion in a long team-colour cape, a gold crown on the great helm, brass-trimmed
+        // pauldrons and a tall greatsword. Frame 1 sweeps the sword across.
+        static Sprite Aldren(Ramp t, int frame)
+        {
+            var p = new Px(46, 56); int sw = frame == 1 ? 1 : 0;
+            p.Shade(5, 16, 40, 50, t); p.Rect(5, 49, 40, 50, t.D); for (var x = 7; x < 40; x += 4) p.Rect(x, 44, x, 49, t.D); // cape and hem folds
+            p.Shade(16, 42, 21, 52, Steel); p.Shade(25, 42, 30, 52, Steel); p.Shade(14, 50, 22, 53, Iron); p.Shade(24, 50, 32, 53, Iron);
+            p.Shade(14, 22, 31, 44, Steel); p.Rect(14, 37, 31, 38, Brass.M); p.Rect(21, 22, 24, 44, t.M); p.Rect(21, 22, 21, 44, t.L); p.Rect(22, 36, 23, 39, Brass.L);
+            p.Shade(8, 17, 17, 27, Steel); p.Shade(28, 17, 37, 27, Steel); p.Rect(8, 17, 17, 18, Brass.M); p.Rect(28, 17, 37, 18, Brass.M);
+            p.Shade(7, 27, 12, 37, Steel); p.Rect(7, 38, 12, 39, Skin.M);
+            p.Shade(33 - sw * 2, 25 - sw * 2, 38 - sw * 2, 33 - sw * 2, Steel); p.Rect(34 - sw * 2, 34 - sw * 2, 36 - sw * 2, 35 - sw * 2, Skin.M);
+            var bx = 38 - sw * 5; p.Rect(bx, 4 + sw * 8, bx + 2, 34 - sw * 2, Steel.L); p.Rect(bx + 2, 4 + sw * 8, bx + 2, 34 - sw * 2, Steel.D); p.Rect(bx - 3, 34 - sw * 2, bx + 5, 36 - sw * 2, Brass.M);
+            p.Shade(15, 6, 30, 20, Steel); p.Rect(17, 12, 28, 13, HeroDark); p.Rect(22, 13, 23, 19, HeroDark);
+            p.Rect(15, 4, 30, 6, Brass.M); p.Rect(15, 4, 30, 4, Brass.L); for (var x = 16; x <= 29; x += 3) p.Rect(x, 1, x + 1, 3, Brass.L); p.Rect(22, 0, 23, 3, t.M); // crown
+            p.Glow(HeroGlow); p.Finish();
+            return p.ToSprite(FootPivot(56), "ai186b-aldren-" + frame);
+        }
+
+        // AI-186b Nera the Pathfinder 46x56 (Human Pathfinder): a hooded ranger in a long team-colour cloak with a gold circlet, a tall bow and a quiver.
+        // Frame 1 draws the string and shows the arrow.
+        static Sprite Nera(Ramp t, int frame)
+        {
+            var p = new Px(46, 56); int draw = frame == 1 ? 1 : 0;
+            p.Shade(9, 14, 36, 51, t); p.Rect(9, 50, 36, 51, t.D); for (var x = 12; x < 36; x += 5) p.Rect(x, 44, x, 50, t.D);
+            p.Shade(17, 43, 21, 52, Leather); p.Shade(25, 43, 29, 52, Leather); p.Shade(15, 50, 22, 53, Wood); p.Shade(24, 50, 31, 53, Wood);
+            p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Brass.M); p.Rect(21, 22, 24, 44, t.M);
+            p.Shade(33, 10, 37, 30, Leather); p.Rect(34, 7, 36, 10, t.L); p.Rect(33, 6, 33, 9, Steel.L); // quiver with feathers
+            for (var y = 4; y <= 46; y++) { var dd = (y - 25) / 21f; var x = 11 - Mathf.RoundToInt(5f * (1f - dd * dd)); p.Set(x, y, Wood.M); p.Set(x + 1, y, Wood.D); if (y < 8 || y > 42) p.Set(x - 1, y, Wood.L); }
+            p.Line(11, 4, 11 + draw * 9, 25, Steel.L); p.Line(11 + draw * 9, 25, 11, 46, Steel.L);
+            p.Rect(12, 24, 17, 28, Skin.M);
+            if (draw == 1) { p.Rect(12, 25, 40, 25, Wood.L); p.Rect(41, 24, 43, 26, Steel.L); p.Rect(10, 24, 12, 26, t.L); }
+            p.Shade(16, 5, 29, 20, t); p.Rect(18, 9, 27, 16, Skin.M); p.Rect(20, 11, 21, 12, HeroDark); p.Rect(24, 11, 25, 12, HeroDark); p.Rect(18, 8, 27, 8, Brass.L); p.Rect(22, 6, 23, 8, Brass.L); p.Rect(22, 7, 23, 7, new Color32(120, 220, 255, 255)); // circlet
+            p.Glow(HeroGlow); p.Finish();
+            return p.ToSprite(FootPivot(56), "ai186b-nera-" + frame);
+        }
+
+        // AI-186b Gorak Ironhand 50x58 (Orc Vanguard): a towering orc warlord in a team-colour hide cape, spiked iron shoulders, a horned gold crown and a
+        // great axe. Frame 1 hauls the axe overhead.
+        static Sprite Gorak(Ramp t, int frame)
+        {
+            var p = new Px(50, 58); int up = frame == 1 ? 1 : 0;
+            p.Shade(3, 16, 44, 52, t); p.Rect(3, 51, 44, 52, t.D); for (var x = 6; x < 44; x += 5) p.Rect(x, 46, x, 51, t.D);
+            p.Shade(14, 42, 22, 54, Orcish); p.Shade(26, 42, 34, 54, Orcish); p.Shade(13, 51, 23, 55, Leather); p.Shade(25, 51, 35, 55, Leather);
+            p.Shade(11, 19, 36, 44, Orcish); p.Shade(16, 23, 31, 36, Iron); p.Rect(16, 37, 31, 38, Brass.M); p.Rect(22, 24, 25, 35, Iron.D);
+            p.Shade(4, 17, 14, 27, Iron); p.Shade(33, 17, 43, 27, Iron); for (var x = 5; x <= 40; x += 35) { p.Rect(x, 12, x + 1, 17, Steel.M); p.Rect(x + 4, 13, x + 5, 17, Steel.M); }
+            p.Shade(3, 27, 9, 40, Orcish); p.Rect(3, 38, 9, 40, Skin.D);
+            p.Shade(36, 26 - up * 6, 42, 34 - up * 6, Orcish);
+            var hx = 44; p.Rect(hx, 12 - up * 8, hx + 1, 38 - up * 6, Wood.M); p.Shade(hx - 5, 4 - up * 8, hx + 4, 16 - up * 8, Steel); p.Rect(hx - 5, 4 - up * 8, hx - 5, 16 - up * 8, Steel.L);
+            p.Shade(16, 6, 31, 20, Orcish); p.Rect(18, 11, 21, 12, Brass.L); p.Rect(26, 11, 29, 12, Brass.L); p.Rect(19, 16, 28, 18, HeroDark); p.Rect(18, 15, 19, 19, Bone.M); p.Rect(28, 15, 29, 19, Bone.M);
+            p.Rect(16, 5, 31, 7, Brass.M); p.Rect(16, 5, 31, 5, Brass.L); p.Rect(12, 1, 15, 6, Bone.M); p.Rect(32, 1, 35, 6, Bone.M); for (var x = 19; x <= 28; x += 3) p.Rect(x, 1, x + 1, 4, Brass.L); // horned crown
+            p.Glow(HeroGlow); p.Finish();
+            return p.ToSprite(FootPivot(58), "ai186b-gorak-" + frame);
+        }
+
+        // AI-186b Vesha Emberbow 46x56 (Orc Pathfinder): a hooded orc archer in a flowing team-colour cloak, tusked, with a gold brow band, an ember-lit bow
+        // and a burning arrow. Frame 1 draws the bow.
+        static Sprite Vesha(Ramp t, int frame)
+        {
+            var p = new Px(46, 56); int draw = frame == 1 ? 1 : 0; var ember = new Color32(255, 150, 54, 255); var emberL = new Color32(255, 214, 120, 255);
+            p.Shade(8, 14, 37, 51, t); p.Rect(8, 50, 37, 51, t.D); for (var x = 11; x < 37; x += 5) p.Rect(x, 44, x, 50, t.D);
+            p.Shade(17, 43, 21, 52, Leather); p.Shade(25, 43, 29, 52, Leather); p.Shade(15, 50, 22, 53, Iron); p.Shade(24, 50, 31, 53, Iron);
+            p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Iron.L); p.Rect(21, 22, 24, 44, t.M); p.Shade(13, 18, 19, 25, Iron); p.Shade(26, 18, 32, 25, Iron);
+            for (var y = 4; y <= 46; y++) { var dd = (y - 25) / 21f; var x = 11 - Mathf.RoundToInt(5f * (1f - dd * dd)); p.Set(x, y, Iron.M); p.Set(x + 1, y, Iron.D); if (y % 6 == 0) p.Set(x - 1, y, ember); }
+            p.Line(11, 4, 11 + draw * 9, 25, emberL); p.Line(11 + draw * 9, 25, 11, 46, emberL);
+            p.Rect(12, 24, 17, 28, Orcish.M);
+            if (draw == 1) { p.Rect(12, 25, 38, 25, Wood.L); p.Rect(39, 23, 43, 27, ember); p.Rect(41, 24, 44, 26, emberL); }
+            p.Shade(16, 5, 29, 20, t); p.Rect(18, 9, 27, 17, Orcish.M); p.Rect(20, 11, 21, 12, ember); p.Rect(24, 11, 25, 12, ember); p.Rect(19, 15, 19, 17, Bone.L); p.Rect(26, 15, 26, 17, Bone.L);
+            p.Rect(17, 7, 28, 8, Brass.M); p.Rect(17, 7, 28, 7, Brass.L); p.Rect(22, 4, 23, 7, Brass.L);
+            p.Glow(HeroGlow); p.Finish();
+            return p.ToSprite(FootPivot(56), "ai186b-vesha-" + frame);
+        }
+
         // ---- AI-095b: Orc units and buildings, and the AI-130 buildings (original pixel art, painted here) ----
         // Cleaver 36x44: green-skinned bruiser, tusks, team war paint and pauldrons, a broad cleaver blade on a haft.
         static Sprite Cleaver(Ramp t, int frame)
@@ -590,6 +671,14 @@ namespace AshAndIron.Game
             public void Pennant(int x0, int y0, int wide, int tall, Ramp t)
             {
                 for (var r = 0; r < tall; r++) { var rw = Math.Max(1, wide - r * wide / tall); Rect(x0, y0 + r, x0 + rw - 1, y0 + r, r == 0 ? t.L : r == tall - 1 ? t.D : t.M); }
+            }
+            // AI-186b: a 1 px coloured halo around every opaque pixel (drawn before Finish, so the dark outline sits outside it): the hero glow.
+            public void Glow(Color32 c)
+            {
+                var add = new List<int>();
+                for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+                    if (!Solid(x, y) && (Solid(x - 1, y) || Solid(x + 1, y) || Solid(x, y - 1) || Solid(x, y + 1))) add.Add(y * w + x);
+                foreach (var i in add) d[(h - 1 - (i / w)) * w + i % w] = c;
             }
             // 1 px dark outline around every opaque pixel, as the AI-042 finish does.
             public void Finish()

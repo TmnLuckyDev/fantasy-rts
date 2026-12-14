@@ -57,7 +57,7 @@ namespace AshAndIron.Game
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
         // reads the player's own kinds. The Human ids above are unchanged.
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
-            TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
+            TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
@@ -119,7 +119,7 @@ namespace AshAndIron.Game
         // Train slot id -> unit kind, for both races.
         public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
             id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : id == TrainPeon ? FirstMatchRaces.Peon : id == TrainGrunt ? FirstMatchRaces.Grunt :
-            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : id == TrainCrossbowman ? FirstMatchRaces.Crossbowman : id == TrainAxeThrower ? FirstMatchRaces.AxeThrower : "";
+            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : id == TrainCrossbowman ? FirstMatchRaces.Crossbowman : id == TrainAxeThrower ? FirstMatchRaces.AxeThrower : id == TrainAldren ? FirstMatchRaces.AldrenTheWarden : id == TrainNera ? FirstMatchRaces.NeraThePathfinder : id == TrainGorak ? FirstMatchRaces.GorakIronhand : id == TrainVesha ? FirstMatchRaces.VeshaEmberbow : "";
         public static bool IsTrainId(string id) => TrainKind(id).Length > 0;
 
         // AI-093 step 4: the slot id for the player's kind in a role. Human keeps the AI-087 ids ("RANGE" for the Archery Range).
@@ -170,6 +170,11 @@ namespace AshAndIron.Game
                     k.State = "hall"; k.Slots[4] = TrainId(race, Role.Worker); k.Slots[5] = TrainScout; k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Worker)) + " " + Price(FirstMatchScout.Kind) + queue;
                     var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); // AI-130j: with tiers on, UPGRADE sits between TRAIN and CANCEL
                     if (up.Enabled && (up.Next > 0 || up.Upgrading)) { k.LowerCols = 4; k.Slots[6] = Upgrade; k.Slots[7] = Cancel; k.Hint += " " + FirstMatchSheet.HallStatus(s) + "."; }
+                    else if (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) >= FirstMatchProgression.MaxHallLevel) // AI-186b: Hall Level 3, both heroes beside TRAIN; CANCEL moves up and the hint gives way to two slots
+                    {
+                        k.LowerCols = 4; k.Slots[6] = TrainId(race, Role.Vanguard); k.Slots[7] = TrainId(race, Role.Pathfinder); k.Slots[2] = Cancel; k.HintSlots = 2;
+                        k.Hint = "Hero 460g 80w." + queue; // two upper slots: the unit prices give way to the hero price
+                    }
                 }
                 else if (role == Role.Smithy && producer.order == "Ready") { k.State = "smithy"; k.Slots[4] = Research; k.Hint = FirstMatchSheet.QueueText(s); }
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
@@ -229,7 +234,7 @@ namespace AshAndIron.Game
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
             if (id == TrainCrossbowman) return "TRAIN\nXBOWMAN"; if (id == TrainAxeThrower) return "TRAIN\nTHROWER"; // AI-183: 11 letters overflow a slot at 360 px
-            if (id.StartsWith("TRAIN ")) return "TRAIN\n" + id.Substring(6);
+            if (id.StartsWith("TRAIN ")) { var hk = TrainKind(id); if (FirstMatchRaces.IsHero(hk)) return "HERO\n" + hk.Split(' ')[0].ToUpperInvariant(); return "TRAIN\n" + id.Substring(6); } // AI-186b: heroes read "HERO / ALDREN"
             if (id == Upgrade) { var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); return up.Upgrading ? "UPGRADING\n" + up.Percent + "%" : "UPGRADE\nLEVEL " + up.Next; }
             if (IsBuildId(id) && FirstMatchSheet.LockLabel(s, KindOf(id)).Length > 0) return FirstMatchSheet.LockLabel(s, KindOf(id));
             if (id == Blacksmith) return "BLACK\nSMITH";
@@ -408,6 +413,15 @@ namespace AshAndIron.Game
 
         // Selection panel text. CARRY is shown for workers only (F-076-01: Defend borrows `cargo` on combat units).
         public static string PanelLine1(MatchUnit u) => u.kind.ToUpperInvariant() + " #" + u.id;
+        // AI-186b: "Lv N - XP x/y" for an own hero (y is the next level's threshold, the cap at the top level).
+        public static string HeroLine(MatchState s, MatchUnit u)
+        {
+            if (u == null || u.team != 0 || !FirstMatchRaces.IsHero(u.kind)) return "";
+            int xp = FirstMatchHeroes.Xp(s, u.team, u.kind), lv = FirstMatchHeroes.Level(xp), next = xp;
+            while (next < FirstMatchHeroes.MaxXp && FirstMatchHeroes.Level(next) == lv) next++;
+            return "Lv " + lv + " - XP " + xp + "/" + next;
+        }
+
         public static string PanelLine2(MatchUnit u, int maxHp) =>
             (u.team != 0 ? "ENEMY  " : "") + "HP " + Math.Max(0, u.hp) + " / " + maxHp + (u.team == 0 && FirstMatchSimulation.IsWorker(u) && u.cargo > 0 ? "  CARRY " + u.cargo : "");
 

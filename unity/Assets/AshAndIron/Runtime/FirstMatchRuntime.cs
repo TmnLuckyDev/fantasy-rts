@@ -937,6 +937,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.TrainPeasant:case FirstMatchCommandCard.TrainScout:case FirstMatchCommandCard.TrainFootman:case FirstMatchCommandCard.TrainPikeman:case FirstMatchCommandCard.TrainArcher:Train(FirstMatchCommandCard.TrainKind(id));break;
                 case FirstMatchCommandCard.TrainPeon:case FirstMatchCommandCard.TrainGrunt:case FirstMatchCommandCard.TrainCleaver:case FirstMatchCommandCard.TrainSpearman:Train(FirstMatchCommandCard.TrainKind(id));break;
                 case FirstMatchCommandCard.TrainCrossbowman:case FirstMatchCommandCard.TrainAxeThrower:case FirstMatchCommandCard.TrainSiegeEngine:case FirstMatchCommandCard.TrainKnight:case FirstMatchCommandCard.TrainOgre:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-185 // AI-093 step 4
+                case FirstMatchCommandCard.TrainAldren:case FirstMatchCommandCard.TrainNera:case FirstMatchCommandCard.TrainGorak:case FirstMatchCommandCard.TrainVesha:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-186b
                 case FirstMatchCommandCard.Cancel:if(st=="placing")CancelPlacement();else if(st=="foundation")CancelSite(CardSite());else if(st=="confirm"){confirm="";notice="Canceled. Nothing changed.";}else CancelQueue();break;
                 case FirstMatchCommandCard.Resume:if(st=="paused")TogglePause();else ResumeSite(CardSite());break;
                 case FirstMatchCommandCard.Confirm:ConfirmPlacement();break;
@@ -1277,6 +1278,7 @@ namespace AshAndIron.Game
             var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
             var builderLine=FirstMatchPlacement.BuilderLine(state,unit); // AI-170c: the active site and "+n more", or IDLE
             var line2=builderLine.StartsWith("BUILD")?builderLine:FirstMatchCommandCard.PanelLine2(unit,max)+(builderLine.Length>0?"  "+builderLine:"");
+            var heroLine=FirstMatchCommandCard.HeroLine(state,unit);if(heroLine.Length>0)line2+="  "+heroLine; // AI-186b
             FitLabel(h.SelLine2,line2+(hallLine.Length>0?"  "+hallLine:""),statusStyle,FirstMatchCommandCard.PanelLine2(unit,max));
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,greenTexture);
         }
