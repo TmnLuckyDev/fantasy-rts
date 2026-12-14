@@ -43,6 +43,9 @@ namespace AshAndIron.Game
             [Rules.FirstMatchRaces.Knight] = new Entry("knight", Frames.Blade, "human", true), [Rules.FirstMatchRaces.Ogre] = new Entry("ogre", Frames.Blade, "orc", true),
             // AI-183: the Marksman, one painted unit per race (the Orc one carries its race like the Spearman).
             [Rules.FirstMatchRaces.Crossbowman] = new Entry("crossbow", Frames.Blade, "human", true), [Rules.FirstMatchRaces.AxeThrower] = new Entry("axethrower", Frames.Blade, "orc", true),
+            // AI-163b: the Harbor (Human) and War Port (Orc) docks, the shared Transport Ship and Warship (team colour follows the owner's race; the Warship's frame 1 is the strike).
+            [Rules.FirstMatchRaces.Harbor] = new Entry("harbor", Frames.Static, "human", true), [Rules.FirstMatchRaces.WarPort] = new Entry("warport", Frames.Static, "orc", true),
+            [Rules.FirstMatchRaces.TransportShip] = new Entry("transport", Frames.Static, null, true), [Rules.FirstMatchRaces.WarshipKind] = new Entry("warship", Frames.Blade, null, true),
             [Rules.FirstMatchRaces.SettlementKind] = new Entry("settlement", Frames.Static, null, true), // AI-169a: the shared expansion base (team colour follows the owner's race)
             // AI-186b: the four heroes, painted larger than any unit with a team cape and a gold glow outline.
             [Rules.FirstMatchRaces.AldrenTheWarden] = new Entry("aldren", Frames.Blade, "human", true), [Rules.FirstMatchRaces.NeraThePathfinder] = new Entry("nera", Frames.Blade, "human", true),
@@ -124,6 +127,10 @@ namespace AshAndIron.Game
                 case "tower": s = Tower(team, race); break;
                 case "wall": s = Wall(team, race); break;
                 case "stables": s = Stables(team); break;
+                case "harbor": s = Harbor(team); break;
+                case "warport": s = WarPort(team); break;
+                case "transport": s = Transport(team, race); break;
+                case "warship": s = Warship(team, race, frame); break;
                 case "settlement": s = Settlement(team); break;
                 case "ogreden": s = OgreDen(team); break;
                 case "siege": s = Siege(team, race, frame); break;
@@ -297,6 +304,76 @@ namespace AshAndIron.Game
             p.Rect(2, 36, 2, 40, Wood.M); p.Rect(2, 37, 8, 37, Wood.L); p.Rect(38, 37, 44, 37, Wood.L); p.Rect(43, 36, 43, 40, Wood.M); // hitching rails
             p.Finish();
             return p.ToSprite(new Vector2(.5f, .5f), "ai185-stables-human");
+        }
+
+        // AI-163b Harbor 46x42 (Human): a timber dock on pilings with a plank deck, a warehouse under a team-colour roof, a tall crane with a jib,
+        // a rope, hook and hanging crate, a barrel and a team pennant on the mast.
+        static Sprite Harbor(Ramp t)
+        {
+            var p = new Px(46, 42); Plinth(p, 46, 31, 41); var dark = new Color32(40, 28, 32, 255);
+            for (var x = 3; x < 44; x += 9) { p.Rect(x, 33, x + 1, 41, Wood.D); p.Rect(x, 33, x, 41, Wood.M); }
+            p.Shade(1, 30, 44, 36, Wood); for (var x = 5; x < 44; x += 4) p.Rect(x, 30, x, 36, Wood.D); p.Rect(1, 30, 44, 30, Wood.L);
+            p.Shade(4, 19, 22, 30, Wood); for (var x = 8; x < 22; x += 5) p.Rect(x, 19, x, 30, Wood.D); p.Rect(10, 23, 16, 30, dark); p.Rect(9, 22, 17, 22, Wood.L);
+            for (var r = 0; r < 8; r++) { var y = 11 + r; var hw = 3 + Mathf.RoundToInt(1.2f * r); for (var x = 13 - hw; x <= 12 + hw; x++) p.Set(x, y, x == 13 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
+            p.Rect(2, 18, 24, 19, t.D); p.Rect(2, 18, 24, 18, t.M);
+            p.Shade(34, 6, 36, 30, Wood); p.Rect(24, 5, 44, 6, Wood.M); p.Rect(24, 5, 44, 5, Wood.L); p.Line(35, 14, 28, 6, Wood.D); p.Line(36, 14, 43, 6, Wood.D); // mast, jib and braces
+            p.Rect(27, 7, 27, 19, Steel.D); p.Rect(26, 20, 28, 21, Iron.M); p.Shade(24, 22, 30, 28, Leather); p.Rect(24, 24, 30, 24, Brass.M); p.Rect(27, 22, 27, 28, Brass.D); // rope, hook, crate
+            p.Rect(35, 0, 35, 5, Wood.D); p.Pennant(36, 0, 7, 4, t);
+            p.Disc(41.5f, 27.5f, 2.8f, Wood.M); p.Rect(39, 26, 44, 26, Iron.D); p.Rect(39, 29, 44, 29, Iron.D);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai163b-harbor-human");
+        }
+
+        // AI-163b War Port 46x42 (Orc): a black-iron-plated dock with a hide-roofed lean-to in team red, a row of tall bone-tipped stakes along the deck
+        // and iron spikes on the pilings, a skull totem with a team banner.
+        static Sprite WarPort(Ramp t)
+        {
+            var p = new Px(46, 42); Plinth(p, 46, 31, 41); var dark = new Color32(30, 18, 22, 255);
+            for (var x = 3; x < 44; x += 9) { p.Rect(x, 33, x + 1, 41, Iron.D); p.Rect(x, 33, x, 41, Iron.M); p.Set(x, 32, Steel.M); p.Set(x + 1, 31, Steel.L); } // spiked pilings
+            p.Shade(1, 30, 44, 36, Leather); for (var x = 5; x < 44; x += 4) p.Rect(x, 30, x, 36, Leather.D); p.Rect(1, 33, 44, 34, Iron.M); p.Rect(1, 33, 44, 33, Iron.L);
+            p.Shade(3, 20, 20, 30, Iron); p.Rect(8, 23, 15, 30, dark); p.Rect(7, 22, 16, 22, Iron.L);
+            for (var r = 0; r < 9; r++) { var y = 10 + r; var hw = 3 + Mathf.RoundToInt(1.2f * r); for (var x = 12 - hw; x <= 11 + hw; x++) p.Set(x, y, x == 12 - hw || r == 0 ? t.L : (r & 1) == 1 ? t.D : t.M); }
+            p.Rect(1, 19, 23, 20, t.D); p.Rect(1, 19, 23, 19, t.M);
+            for (var i = 0; i < 6; i++) { var x = 26 + i * 3; var top = 18 + (i & 1) * 3; p.Rect(x, top + 2, x + 1, 30, Wood.M); p.Rect(x, top + 2, x, 30, Wood.L); p.Rect(x, top, x + 1, top + 1, Bone.M); p.Set(x, top - 1, Bone.L); p.Set(x, top, Bone.L); } // bone-tipped stakes
+            p.Rect(22, 2, 22, 20, Bone.D); p.Disc(22, 3, 2.6f, Bone.M); p.Rect(20, 4, 24, 4, Bone.D); p.Set(21, 3, dark); p.Set(23, 3, dark); p.Pennant(23, 6, 8, 5, t);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai163b-warport-orc");
+        }
+
+        // AI-163b Transport Ship 44x30 (shared): a deep timber hull with a team-colour stripe, a square sail in the team colour on a single mast,
+        // deck crates and a curved prow over a white wake.
+        static Sprite Transport(Ramp t, int race)
+        {
+            var p = new Px(44, 30); var foam = new Color32(196, 224, 232, 255);
+            p.Rect(5, 28, 38, 29, foam); p.Rect(9, 29, 34, 29, new Color32(150, 190, 206, 255));
+            for (var y = 19; y <= 27; y++) { var inset = (y - 19) * 3 / 4; for (var x = 2 + inset; x <= 41 - inset; x++) p.Set(x, y, x == 2 + inset ? Wood.L : x == 41 - inset ? Wood.D : y == 27 ? Wood.D : Wood.M); }
+            p.Rect(2, 18, 41, 18, Wood.L); p.Rect(3, 22, 40, 22, Wood.D); p.Rect(5, 23, 38, 24, t.M); p.Rect(5, 23, 38, 23, t.L); p.Rect(5, 24, 38, 24, t.D);
+            p.Rect(41, 14, 43, 17, Wood.D); p.Rect(42, 12, 43, 14, Wood.M); p.Set(43, 11, Wood.L); p.Rect(1, 15, 3, 18, Wood.D); // prow and stern post
+            p.Shade(5, 14, 9, 18, Leather); p.Rect(5, 16, 9, 16, Brass.M); p.Shade(11, 15, 14, 18, Leather);
+            p.Rect(21, 3, 22, 17, Wood.D); p.Rect(21, 3, 21, 17, Wood.M); p.Shade(12, 4, 31, 12, t); p.Rect(21, 5, 22, 12, t.D); p.Rect(11, 13, 32, 13, Wood.D);
+            p.Rect(21, 0, 21, 3, Wood.D); p.Pennant(22, 0, 6, 3, Bone);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai163b-transport-" + RaceName(race));
+        }
+
+        // AI-163b Warship 46x32 (shared): a long dark hull with an iron band, a row of team-colour shields along the rail, a furled sail on one mast with
+        // a team pennant, a steel ram and a bow ballista. Frame 1 is the strike: the ballista recoils and a bolt leaves in a flash.
+        static Sprite Warship(Ramp t, int race, int frame)
+        {
+            var p = new Px(46, 32); var foam = new Color32(196, 224, 232, 255); var dark = new Color32(30, 22, 30, 255);
+            p.Rect(4, 30, 40, 31, foam); p.Rect(9, 31, 36, 31, new Color32(150, 190, 206, 255));
+            for (var y = 18; y <= 29; y++) { var inset = (y - 18) * 3 / 5; for (var x = 1 + inset; x <= 41 - inset; x++) p.Set(x, y, x == 1 + inset ? Wood.M : x == 41 - inset ? Wood.D : y == 29 ? Wood.D : Wood.D); }
+            p.Rect(2, 17, 41, 17, Wood.M); p.Rect(2, 17, 41, 17, Wood.M); p.Rect(3, 24, 39, 25, Iron.M); p.Rect(3, 24, 39, 24, Iron.L); p.Rect(3, 25, 39, 25, Iron.D);
+            for (var x = 6; x < 40; x += 6) p.Set(x, 25, Brass.M);
+            for (var x = 5; x < 39; x += 6) { p.Disc(x + 1.5f, 20.5f, 2.6f, t.M); p.Rect(x + 1, 19, x + 1, 19, t.L); p.Rect(x + 1, 22, x + 2, 22, t.D); } // shields
+            p.Rect(41, 22, 45, 24, Steel.M); p.Rect(41, 22, 45, 22, Steel.L); p.Rect(41, 24, 45, 24, Steel.D); p.Set(45, 23, Steel.L); // ram
+            p.Rect(0, 14, 2, 17, Wood.D); p.Rect(0, 12, 1, 14, Wood.M);
+            p.Rect(18, 3, 19, 16, Wood.D); p.Rect(18, 3, 18, 16, Wood.M); p.Rect(10, 5, 28, 6, Bone.M); p.Rect(10, 5, 28, 5, Bone.L); p.Rect(10, 7, 28, 7, Bone.D);
+            p.Rect(18, 0, 18, 3, Wood.D); p.Pennant(19, 0, 8, 4, t);
+            if (frame == 0) { p.Shade(30, 13, 38, 16, Wood); p.Line(30, 14, 38, 11, Steel.M); p.Line(31, 14, 39, 11, Steel.L); }
+            else { p.Shade(28, 13, 36, 16, Wood); p.Line(28, 14, 36, 11, Steel.M); p.Disc(39, 11, 2.3f, Brass.L); p.Line(38, 10, 45, 7, Steel.L); p.Set(44, 8, Brass.M); }
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai163b-warship-" + RaceName(race) + "-" + frame);
         }
 
         // AI-169a Settlement 46x42 (shared): a small walled outpost. A stone yard wall with a plank gate, a timber hall with a steep

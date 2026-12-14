@@ -29,7 +29,7 @@ namespace AshAndIron.Game
 
         public static int[] IdleWorkers(MatchState s) => Sorted(s, IsIdleWorker);
         public static int[] Workers(MatchState s) => Sorted(s, u => u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsWorker(u));
-        public static int[] Own(MatchState s) => Sorted(s, u => u.team == 0 && u.hp > 0 && (FirstMatchSimulation.IsWorker(u) || FirstMatchSimulation.IsCombat(u)));
+        public static int[] Own(MatchState s) => Sorted(s, u => u.team == 0 && u.hp > 0 && (FirstMatchSimulation.IsWorker(u) || FirstMatchSimulation.IsCombat(u) || FirstMatchRaces.IsShip(u.kind)));
 
         static int[] Sorted(MatchState s, Func<MatchUnit, bool> keep)
         {
@@ -51,7 +51,7 @@ namespace AshAndIron.Game
         {
             var ids = new List<int>();
             foreach (var u in s.units)
-                if (u.team == 0 && u.hp > 0 && (FirstMatchSimulation.IsWorker(u) || FirstMatchSimulation.IsCombat(u)) && box.Contains(screenPoint(u))) ids.Add(u.id);
+                if (u.team == 0 && u.hp > 0 && (FirstMatchSimulation.IsWorker(u) || FirstMatchSimulation.IsCombat(u) || FirstMatchRaces.IsShip(u.kind)) && box.Contains(screenPoint(u))) ids.Add(u.id);
             ids.Sort();
             return ids.ToArray();
         }

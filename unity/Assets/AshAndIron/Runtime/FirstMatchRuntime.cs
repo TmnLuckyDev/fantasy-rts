@@ -436,7 +436,8 @@ namespace AshAndIron.Game
 
         void Reject(string message,int x,int y,bool world)
         {
-            notice=message;rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
+            notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
+            rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world)presentation?.ShowMarker(x,y,MarkerKind.Reject);
         }
@@ -939,6 +940,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.TrainPeasant:case FirstMatchCommandCard.TrainScout:case FirstMatchCommandCard.TrainFootman:case FirstMatchCommandCard.TrainPikeman:case FirstMatchCommandCard.TrainArcher:Train(FirstMatchCommandCard.TrainKind(id));break;
                 case FirstMatchCommandCard.TrainPeon:case FirstMatchCommandCard.TrainGrunt:case FirstMatchCommandCard.TrainCleaver:case FirstMatchCommandCard.TrainSpearman:Train(FirstMatchCommandCard.TrainKind(id));break;
                 case FirstMatchCommandCard.TrainCrossbowman:case FirstMatchCommandCard.TrainAxeThrower:case FirstMatchCommandCard.TrainSiegeEngine:case FirstMatchCommandCard.TrainKnight:case FirstMatchCommandCard.TrainOgre:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-185 // AI-093 step 4
+                case FirstMatchCommandCard.TrainTransport:case FirstMatchCommandCard.TrainWarship:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-163b
                 case FirstMatchCommandCard.TrainAldren:case FirstMatchCommandCard.TrainNera:case FirstMatchCommandCard.TrainGorak:case FirstMatchCommandCard.TrainVesha:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-186b
                 case FirstMatchCommandCard.Cancel:if(st=="placing")CancelPlacement();else if(st=="foundation")CancelSite(CardSite());else if(st=="confirm"){confirm="";notice="Canceled. Nothing changed.";}else CancelQueue();break;
                 case FirstMatchCommandCard.Resume:if(st=="paused")TogglePause();else ResumeSite(CardSite());break;

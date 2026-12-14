@@ -58,7 +58,7 @@ namespace AshAndIron.Game
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
         // reads the player's own kinds. The Human ids above are unchanged.
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
-            TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
+            TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", TrainTransport = "TRAIN TRANSPORT SHIP", TrainWarship = "TRAIN WARSHIP", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally";
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
@@ -69,7 +69,7 @@ namespace AshAndIron.Game
         // Default tab on a tie: Army, then Workers, then Scouts. The tab button flips through the present types in this order.
         public static readonly string[] TypeOrder = { TypeArmy, TypeWorkers, TypeScouts };
 
-        public static string TypeOf(MatchUnit u) => FirstMatchSimulation.IsWorker(u) ? TypeWorkers : FirstMatchSimulation.IsCombat(u) ? TypeArmy : FirstMatchScout.IsScout(u) ? TypeScouts : "";
+        public static string TypeOf(MatchUnit u) => FirstMatchSimulation.IsWorker(u) ? TypeWorkers : FirstMatchSimulation.IsCombat(u) || FirstMatchRaces.IsShip(u.kind) ? TypeArmy : FirstMatchScout.IsScout(u) ? TypeScouts : "";
 
         // Living own units of one type in the selection, sorted. The type filter is how a mixed group sends GOLD to its workers
         // only, ATTACK and ATTACK MOVE to its combat units only and EXPLORE to its Scouts only.
@@ -118,7 +118,7 @@ namespace AshAndIron.Game
         public static bool IsBuildId(string id) => KindOf(id).Length > 0;
 
         // Train slot id -> unit kind, for both races.
-        public static string TrainKind(string id) => id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
+        public static string TrainKind(string id) => id == TrainTransport ? FirstMatchRaces.TransportShip : id == TrainWarship ? FirstMatchRaces.WarshipKind : id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
             id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : id == TrainPeon ? FirstMatchRaces.Peon : id == TrainGrunt ? FirstMatchRaces.Grunt :
             id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : id == TrainCrossbowman ? FirstMatchRaces.Crossbowman : id == TrainAxeThrower ? FirstMatchRaces.AxeThrower : id == TrainAldren ? FirstMatchRaces.AldrenTheWarden : id == TrainNera ? FirstMatchRaces.NeraThePathfinder : id == TrainGorak ? FirstMatchRaces.GorakIronhand : id == TrainVesha ? FirstMatchRaces.VeshaEmberbow : "";
         public static bool IsTrainId(string id) => TrainKind(id).Length > 0;
@@ -181,6 +181,7 @@ namespace AshAndIron.Game
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
                 else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[5] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + " " + (race == FirstMatchRaces.Orc ? "Thrower " : "Xbow ") + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Marksman)) + "g." + queue; } // AI-183: short name keeps the hint in 3 lines at 320 px: the Marksman slot
                 else if (role == Role.Elite) { k.State = "elite"; k.Slots[4] = TrainId(race, Role.Siege); k.Slots[5] = TrainId(race, Role.Heavy); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.SiegeEngine) + " " + Price(FirstMatchRaces.Kind(race, Role.Heavy)) + queue; } // AI-185: the Siege Engine slot; queue and cancel use the recruitment path
+                else if (role == Role.Port) { k.State = "port"; k.Slots[4] = TrainId(race, Role.Transport); k.Slots[5] = TrainId(race, Role.Warship); k.Slots[6] = Cancel; k.Hint = "Transport " + FirstMatchTroops.GoldCost(FirstMatchRaces.TransportShip) + "g " + FirstMatchTroops.UnitWood(FirstMatchRaces.TransportShip) + "w. Warship " + FirstMatchTroops.GoldCost(FirstMatchRaces.WarshipKind) + "g " + FirstMatchTroops.UnitWood(FirstMatchRaces.WarshipKind) + "w." + queue; } // AI-163b: the prices are the race rows; RALLY is skipped (a rally cell is land, a ship spawns on water)
                 else if (FirstMatchWalls.IsFortification(producer.kind) && producer.order == "Ready")
                 {
                     k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);
@@ -225,6 +226,7 @@ namespace AshAndIron.Game
                 k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed) k.Slots[2] = RepairRelevant(s) ? Repair : Dismiss; // AI-171c: DISMISS takes the free slot (REPAIR wins while it is relevant)
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
+            else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; } // AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
             else if (tab == TypeArmy)
             {
                 k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop;
@@ -235,10 +237,14 @@ namespace AshAndIron.Game
             return k;
         }
 
+        static bool ShipsOnly(MatchState s, List<int> sel) { var ids = Ids(s, sel, TypeArmy); if (ids.Length == 0) return false; foreach (var id in ids) if (!FirstMatchRaces.IsShip(FirstMatchSimulation.Find(s, id).kind)) return false; return true; }
+        static bool HasWarship(MatchState s, List<int> sel) { foreach (var id in Ids(s, sel, TypeArmy)) if (FirstMatchRaces.RoleOf(FirstMatchSimulation.Find(s, id).kind) == Role.Warship) return true; return false; }
+
         // Button text. Two lines where a single line would clip at 14 CSS px in a 98-unit slot (AI-084 finding 1).
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
             if (id == TrainCrossbowman) return "TRAIN\nXBOWMAN"; if (id == TrainAxeThrower) return "TRAIN\nTHROWER"; // AI-183: 11 letters overflow a slot at 360 px
+            if (id == TrainTransport) return "TRAIN\nTRANSPORT"; // AI-163b: SHIP does not fit a slot at 320 px
             if (id.StartsWith("TRAIN ")) { var hk = TrainKind(id); if (FirstMatchRaces.IsHero(hk)) return "HERO\n" + hk.Split(' ')[0].ToUpperInvariant(); return "TRAIN\n" + id.Substring(6); } // AI-186b: heroes read "HERO / ALDREN"
             if (id == Upgrade) { var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); return up.Upgrading ? "UPGRADING\n" + up.Percent + "%" : "UPGRADE\nLEVEL " + up.Next; }
             if (IsBuildId(id) && FirstMatchSheet.LockLabel(s, KindOf(id)).Length > 0) return FirstMatchSheet.LockLabel(s, KindOf(id));
