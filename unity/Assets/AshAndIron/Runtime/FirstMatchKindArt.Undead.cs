@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // AI-161c: the Undead (Hollow Legion) art, original procedural pixel art in the house style (1 px dark outline, three-tone ramps, team colour
     // on cloth). WC3 only as a readability reference: bone-white skeletons, sickly flesh, violet cloth (the Undead team ramp), a soul-green glow
     // in eyes and on casters. Every sprite carries a large team-colour area (robes, tabards, banners) so it reads in grayscale by value too.
-    // Grave Wisp, Bone Catapult and Dread Warship keep the shared scout, siege and warship stems in the violet ramp (spec 5.3, first pass).
+    // AI-202: Grave Wisp, Bone Catapult and Dread Warship have their own painters (a spectral wisp, a bone catapult, a ghost ship) instead of the shared stems.
     public static partial class FirstMatchKindArt
     {
         static readonly Ramp Rot = new Ramp(172, 184, 150, 126, 140, 108, 80, 92, 70), Basalt = new Ramp(122, 114, 134, 84, 78, 98, 52, 48, 64);
@@ -25,9 +25,9 @@ namespace AshAndIron.Game
             table[FirstMatchRaces.Necromancer] = new Entry("ud-necromancer", Frames.Blade, U, true);
             table[FirstMatchRaces.Vorrak] = new Entry("ud-vorrak", Frames.Blade, U, true);
             table[FirstMatchRaces.Malachar] = new Entry("ud-malachar", Frames.Blade, U, true);
-            table[FirstMatchRaces.GraveWisp] = new Entry("scout", Frames.Worker, U, true);
-            table[FirstMatchRaces.BoneCatapult] = new Entry("siege", Frames.Blade, U, true);
-            table[FirstMatchRaces.DreadWarship] = new Entry("warship", Frames.Blade, U, true);
+            table[FirstMatchRaces.GraveWisp] = new Entry("ud-wisp", Frames.Worker, U, true);
+            table[FirstMatchRaces.BoneCatapult] = new Entry("ud-catapult", Frames.Blade, U, true);
+            table[FirstMatchRaces.DreadWarship] = new Entry("ud-warship", Frames.Blade, U, true);
             table[FirstMatchRaces.Necropolis] = new Entry("ud-necropolis", Frames.Static, U, true);
             table[FirstMatchRaces.Crypt] = new Entry("ud-crypt", Frames.Static, U, true);
             table[FirstMatchRaces.BoneArsenal] = new Entry("ud-arsenal", Frames.Static, U, true);
@@ -41,7 +41,7 @@ namespace AshAndIron.Game
 
         // The painted Undead stems, for the art fixture and the preview sheet.
         public static readonly string[] UndeadStems = { "ud-thrall", "ud-skeleton", "ud-ghoul", "ud-bonearcher", "ud-marksman", "ud-abomination", "ud-necromancer", "ud-vorrak", "ud-malachar",
-            "ud-necropolis", "ud-crypt", "ud-arsenal", "ud-graveyard", "ud-sanctum", "ud-spire", "ud-ossuary", "ud-fleshworks", "ud-pier" };
+            "ud-wisp", "ud-catapult", "ud-warship", "ud-necropolis", "ud-crypt", "ud-arsenal", "ud-graveyard", "ud-sanctum", "ud-spire", "ud-ossuary", "ud-fleshworks", "ud-pier" };
 
         static partial void PaintUndead(string stem, Ramp t, int race, int frame, ref Sprite sprite)
         {
@@ -56,6 +56,9 @@ namespace AshAndIron.Game
                 case "ud-necromancer": sprite = NecromancerArt(t, frame); break;
                 case "ud-vorrak": sprite = VorrakArt(t, frame); break;
                 case "ud-malachar": sprite = MalacharArt(t, frame); break;
+                case "ud-wisp": sprite = WispArt(t, frame); break;
+                case "ud-catapult": sprite = CatapultArt(t, frame); break;
+                case "ud-warship": sprite = GhostShipArt(t, frame); break;
                 case "ud-necropolis": sprite = NecropolisArt(t); break;
                 case "ud-crypt": sprite = CryptArt(t); break;
                 case "ud-arsenal": sprite = ArsenalArt(t); break;
@@ -216,6 +219,87 @@ namespace AshAndIron.Game
             p.Shade(17, 5, 18, 16, t); p.Shade(26, 5, 27, 16, t);
             p.Glow(HeroGlow, HeadOrFeet); p.Finish();
             return p.ToSprite(FootPivot(56), "ai161c-malachar-" + frame);
+        }
+
+        // AI-202 Grave Wisp 34x38 (scout): a floating spectral flame, a violet teardrop body with a wavering tail and a soul-green core, flickering
+        // spikes and orbiting soul sparks; no face. It hovers over a faint ground shadow. Frame 1 bobs up and flickers the other way.
+        static Sprite WispArt(Ramp t, int frame)
+        {
+            var p = new Px(34, 38); int b = frame == 1 ? 1 : 0; const int cx = 17; int cy = 12 + b;
+            p.Rect(10, 35, 24, 36, new Color32(27, 31, 26, 120));
+            for (var y = cy + 6; y <= 33; y++)
+            {
+                var k = (y - cy - 6) / (33f - cy - 6); var hw = Mathf.Max(1, Mathf.RoundToInt(8f * (1f - k) * (1f - k * .3f))); var wx = Mathf.RoundToInt(2.4f * Mathf.Sin(y * .55f + frame * Mathf.PI) * k);
+                p.Rect(cx + wx - hw, y, cx + wx + hw, y, k > .55f ? t.D : t.M); p.Set(cx + wx - hw, y, t.L); p.Set(cx + wx + hw, y, t.D);
+            }
+            p.Disc(cx, cy, 9.5f, t.D); p.Disc(cx - .5f, cy - .5f, 8.5f, t.M); p.Disc(cx - 2.5f, cy - 3f, 5.5f, t.L);
+            p.Disc(cx, cy + 1.5f, 4.2f, SoulD); p.Disc(cx, cy + 1.5f, 2.8f, Soul); p.Set(cx - 1, cy, Bone.L);
+            p.Line(12, cy - 8, 10, 1 + b, t.M); p.Line(17, cy - 9, 18, b, t.L); p.Line(22, cy - 8, 24, 2 - b, t.M);
+            p.Rect(28, 9 + b * 2, 29, 10 + b * 2, Soul); p.Rect(4, 17 - b * 2, 5, 18 - b * 2, Soul); p.Set(30, 21 - b, SoulD); p.Set(3, 11 + b, SoulD); p.Set(26, 27 - b, SoulD);
+            p.Glow(SoulD); p.Finish();
+            return p.ToSprite(FootPivot(38), "ai202-wisp-" + frame);
+        }
+
+        // AI-202 Bone Catapult 52x38 (siege): a bone beam on two skull-hubbed bone wheels, a ribcage A-frame holding a long bone throwing arm with an iron
+        // counterweight, a team strip along the beam and a team banner on a bone pole. Frame 0 is cocked with a skull in the cup, frame 1 has thrown it.
+        static Sprite CatapultArt(Ramp t, int frame)
+        {
+            var p = new Px(52, 38); int th = frame == 1 ? 1 : 0;
+            p.Rect(8, 36, 46, 37, new Color32(24, 20, 26, 150));
+            foreach (var wx in new[] { 14, 38 })
+            {
+                p.Disc(wx + .5f, 31f, 6.5f, Bone.D); p.Disc(wx + .5f, 31f, 5.4f, Bone.M); p.Disc(wx + .5f, 31f, 3.4f, Void);
+                p.Line(wx - 5, 31, wx + 6, 31, Bone.D); p.Line(wx, 26, wx + 1, 37, Bone.D); p.Line(wx - 4, 27, wx + 5, 36, Bone.D); p.Line(wx + 5, 27, wx - 4, 36, Bone.D);
+                p.Disc(wx + .5f, 31f, 1.5f, Soul);
+            }
+            p.Shade(6, 25, 46, 29, Bone); p.Rect(6, 29, 46, 29, Bone.D); p.Rect(9, 27, 43, 28, t.M); p.Rect(9, 27, 43, 27, t.L); p.Rect(9, 28, 43, 28, t.D);
+            for (var x = 10; x <= 44; x += 6) p.Rect(x, 25, x, 29, Bone.D);
+            Skull(p, 40, 21); // a skull on the front of the beam
+            Ribs(p, 21, 13, 31, 24); p.Rect(21, 12, 31, 12, Bone.D); p.Rect(20, 13, 20, 25, Bone.L); p.Rect(32, 13, 32, 25, Bone.D);
+            if (th == 0)
+            {
+                for (var o = -1; o <= 1; o++) p.Line(26, 13 + o, 13, 21 + o, o == -1 ? Bone.L : o == 0 ? Bone.M : Bone.D);
+                p.Line(26, 13, 33, 17, Bone.M); p.Shade(31, 16, 36, 21, Iron); p.Rect(32, 17, 35, 17, Brass.M);
+                Skull(p, 7, 19); p.Rect(7, 25, 13, 25, Bone.D);
+            }
+            else
+            {
+                for (var o = -1; o <= 1; o++) p.Line(26, 13 + o, 38, 4 + o, o == -1 ? Bone.L : o == 0 ? Bone.M : Bone.D);
+                p.Line(26, 13, 21, 18, Bone.M); p.Shade(16, 17, 22, 22, Iron); p.Rect(17, 18, 21, 18, Brass.M); p.Rect(37, 2, 39, 4, Bone.D);
+                Skull(p, 42, 0); p.Set(40, 3, SoulD); p.Set(39, 5, SoulD); p.Set(38, 7, Soul);
+            }
+            p.Disc(26.5f, 13f, 2.2f, Iron.M); p.Set(26, 12, Iron.L);
+            p.Rect(4, 4, 4, 26, Bone.M); p.Rect(4, 4, 4, 26, Bone.L); p.Rect(3, 3, 5, 3, Bone.L); p.Pennant(5, 5, 9, 8, t); p.Rect(5, 5, 13, 5, t.L);
+            p.Finish();
+            return p.ToSprite(FootPivot(38), "ai202-catapult-" + frame);
+        }
+
+        // AI-202 Dread Warship 46x32: a ghost ship, a dark basalt hull with exposed bone ribs and gaps of void, a team gunwale band, a tall mast with a
+        // torn violet sail (ragged hem and holes, a skull on it), a skull figurehead and a bone ram at the bow, a soul lantern at the stern and a
+        // soul-green glow on everything above the waterline. Frame 1 flutters the sail and flares the figurehead's bolt.
+        static Sprite GhostShipArt(Ramp t, int frame)
+        {
+            var p = new Px(46, 32); int f = frame == 1 ? 1 : 0; var clear = new Color32(0, 0, 0, 0);
+            p.Rect(4, 30, 40, 31, new Color32(150, 214, 196, 255)); p.Rect(9, 31, 36, 31, new Color32(110, 170, 160, 255));
+            for (var y = 18; y <= 29; y++) { var inset = (y - 18) * 3 / 5; for (var x = 1 + inset; x <= 41 - inset; x++) p.Set(x, y, x == 1 + inset ? Basalt.L : y == 29 ? Basalt.D : Basalt.M); }
+            for (var x = 6; x < 40; x += 6) p.Rect(x, 20, x, 28, Basalt.D);
+            foreach (var gx in new[] { 8, 18, 29 }) { p.Rect(gx, 21, gx + 4, 27, Void); p.Rect(gx, 21, gx, 27, Bone.M); p.Rect(gx + 2, 21, gx + 2, 27, Bone.M); p.Rect(gx + 4, 21, gx + 4, 27, Bone.D); p.Set(gx + 1, 24, SoulD); }
+            p.Rect(2, 17, 41, 17, Bone.D); p.Rect(2, 18, 41, 19, t.M); p.Rect(2, 18, 41, 18, t.L); p.Rect(2, 19, 41, 19, t.D);
+            p.Rect(41, 22, 45, 24, Bone.M); p.Rect(41, 22, 45, 22, Bone.L); p.Rect(41, 24, 45, 24, Bone.D); p.Set(45, 23, Bone.L);
+            p.Rect(22, 2, 22, 17, Bone.D); p.Rect(23, 2, 23, 17, Bone.M); p.Rect(10, 2, 35, 3, Bone.M); p.Rect(10, 2, 35, 2, Bone.L);
+            for (var x = 12; x <= 33; x++)
+            {
+                var hem = 14 - ((x * 7 + f * 3) % 5); p.Rect(x, 4, x, hem, x == 12 ? t.L : x == 33 ? t.D : t.M);
+                if (((x + f) & 3) == 0) p.Rect(x, 4, x, 4, t.L);
+            }
+            p.Rect(14, 8, 15, 10, clear); p.Rect(30, 6, 31, 8, clear); p.Rect(26, 11, 27, 13, clear); p.Rect(17, 12, 18, 14, clear);
+            Skull(p, 19, 5);
+            p.Shade(36, 9, 42, 16, Bone); p.Rect(37, 11, 38, 12, Void); p.Rect(40, 11, 41, 12, Void); p.Set(37, 11, f == 1 ? Soul : SoulD); p.Set(40, 11, f == 1 ? Soul : SoulD); p.Rect(38, 14, 40, 15, Void);
+            p.Rect(36, 17, 42, 17, Bone.D);
+            if (f == 1) { p.Rect(43, 10, 45, 12, SoulD); p.Rect(44, 11, 45, 11, Soul); }
+            p.Rect(3, 9, 3, 17, Bone.D); p.Rect(2, 5, 4, 8, SoulD); p.Rect(3, 6, 3, 7, Soul);
+            p.Glow(SoulD, y => y < 18); p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai202-ghostship-" + frame);
         }
 
         // ---- buildings ----
