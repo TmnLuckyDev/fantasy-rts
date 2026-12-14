@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-14: computer Marksman/Settlement, stats line fix, BOARD/UNLOAD; milestone 11 on 4220 (544406a)
+- d40c2b5 AI-192: Normal/Hard computer trains Archer, Archer, Marksman at the Range; builds one Settlement when a worker's deposit is >12 cells from a drop-off (only after a home deposit empties). Deviations D-192-01 (Easy skips Marksman) and D-192-02 (TS computer never builds a Settlement) await the Architect. Re-pins: AI143_SKIRMISH_RUN, AI135_SKIRMISH_PASSIVE normal (3rd wave 2621->2661), AI187_COMPUTER_PASSIVE normal; new AI192_SETTLEMENT line.
+- 544406a AI-191: selection panel third line (HP on line 2, "DMG n - ARM n"/Lv XP/"Cargo n / 30" on line 3); Transport UNLOAD (cargo > 0); BOARD armed button for land army/scouts (tap a Transport within 4 cells). Re-pins: AI087_BOTTOM 320x568 165->169 px (share 0.297).
+- Integrated run on 544406a: only the declared re-pins. Baselines: `.tmp/pins-current.txt` (544406a), older `pins-d40c2b5.txt`, `pins-e7ad2ae.txt`.
+- Milestone 11 Web at `.tmp/playtest11-20261214`, served on http://localhost:4220/; check-web mobile PASS.
+- Next action: playtester checks BOARD/UNLOAD on a coastal map and the panel at 412 px; then Port rally on water and the AI-190 deferred items.
+
 ### 2026-12-14: slower gathering, DMG/ARM, ships, ferry, bottom HUD restyle; milestone 10 on 4220 (e7ad2ae)
 - Landed since 0f3bab6 (pushed to branch and main): AI-189 DMG/ARM in the selection panel + hero ability button; AI-163b Harbor/War Port tile, Port card, ship orders, art; AI-188 slower worker gathering 42/48/60 ticks (D-188-01, economy re-pins); AI-163c transports board/carry/unload/sink with cargo (sim, `FirstMatchFerry`); AI-190 bottom HUD restyle (rounded button tiers, calm red destructive buttons, gold top rule, portrait plate, HP colour, grey close cross; doc `ai-190-bottom-hud-polish.md`).
 - Integrated run on e7ad2ae: `^AI` pins identical to `.tmp/pins-current.txt` (the post-AI-188 baseline).
