@@ -300,10 +300,10 @@ namespace AshAndIron.Game.Rules
                 if (u == null || u.team != team || u.hp <= 0 || IsHeadquarters(u)) { reason = GroupActor; return "Only your living units can take that order."; }
                 group.Add(u);
             }
+            if (order == FirstMatchFerry.BoardOrder) return FirstMatchFerry.TryBoard(s, team, group, target, out reason); // AI-198: ships in a boarding group are skipped, never boarded
             bool ships = group.Exists(g => FirstMatchRaces.IsShip(g.kind)); // AI-163a: a ship group moves on water; a mixed group is refused (Phaser splits it, a later slice)
             if (ships && (!group.TrueForAll(g => FirstMatchRaces.IsShip(g.kind)) || order == "Retreat")) { reason = GroupBlocked; return ShipMixedNotice; }
-            if (order == FirstMatchFerry.BoardOrder) return FirstMatchFerry.TryBoard(s, team, group, target, out reason); // AI-163c: land units board the Transport `target`
-            if (order == FirstMatchFerry.UnloadOrder) return FirstMatchFerry.TryUnload(s, team, group, out reason); // AI-163c: Transports land their cargo
+            if (order == FirstMatchFerry.UnloadOrder) return FirstMatchFerry.TryUnload(s, team, group, out reason, target > 0, x, y); // AI-163c: Transports land their cargo
             if (order == "Gather") return GroupGather(s, group, x, target, out reason);
             if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")

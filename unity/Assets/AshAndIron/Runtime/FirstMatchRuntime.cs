@@ -939,7 +939,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-093 step 4: the Orc build menu
                 case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:case FirstMatchCommandCard.Rally:ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
                 case FirstMatchCommandCard.BoardBtn:ToggleArm(FirstMatchCommandCard.ArmBoard);break; // AI-191: the next tap on an own Transport boards the selected land units
-                case FirstMatchCommandCard.UnloadBtn:Disarm();Order(FirstMatchFerry.UnloadOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeArmy),0,0,0);break; // AI-191
+                case FirstMatchCommandCard.UnloadBtn:ToggleArm(FirstMatchCommandCard.ArmUnload);break; // AI-198: UNLOAD arms; the next tap picks the shore cell (Phaser unload at)
                 case FirstMatchCommandCard.Stop:Disarm();Issue("Stop",0,0,0);break;
                 case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder("Retreat",0,0);break;
                 case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;
@@ -1008,7 +1008,7 @@ namespace AshAndIron.Game
         // AI-087 order path for ATTACK MOVE, armed ATTACK and MOVE, REPAIR and EXPLORE (FirstMatchCommandCard.Execute).
         bool Order(string order,int[] ids,int x,int y,int target)
         {
-            bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"&&order!=FirstMatchFerry.UnloadOrder; // AI-127: a right-click Gather marks the deposit itself
+            bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"&&!(order==FirstMatchFerry.UnloadOrder&&target==0); // AI-127: a right-click Gather marks the deposit itself
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,world);return false;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return false;}
             var text=FirstMatchCommandCard.Execute(state,order,ids,x,y,target,out int accepted);
@@ -1018,6 +1018,7 @@ namespace AshAndIron.Game
             if(world)presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);
             if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
             notice=FirstMatchCommandCard.OrderNotice(order,accepted);
+            if(order==FirstMatchFerry.BoardOrder&&accepted<ids.Length){notice=accepted+" boarding. "+(ids.Length-accepted)+" stay: the Transport is full.";toast.Show(notice,Time.unscaledTime);} // AI-198
             orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" units="+accepted);
             Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+ids[0]+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
             Save();return true;
@@ -1355,7 +1356,8 @@ namespace AshAndIron.Game
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
                 string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;
                 string w2=combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput);
-                MatchUnit rep=null;int best=0;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;int n=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;tally[gu.kind]=n;if(n>best){best=n;rep=gu;}}
+                MatchUnit rep=null;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;tally[gu.kind]=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;}
+                foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchSimulation.IsCombat(gu)&&!FirstMatchSimulation.IsCombat(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
                 if(rep!=null&&h.Portrait.width>0&&FitSize(w1,statusStyle,fs,h.SelLine1.width)==fs&&FitSize(w2,statusStyle,fs,h.SelLine2.width)==fs) // AI-196: the plate only where both lines still fit at full size
                 {DrawGroupPlate(h.Portrait,rep,group.Count);GUI.Label(h.SelLine1,w1,statusStyle);GUI.Label(h.SelLine2,w2,statusStyle);return;}statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
             }

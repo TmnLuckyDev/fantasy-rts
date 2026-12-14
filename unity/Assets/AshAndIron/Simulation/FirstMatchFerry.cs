@@ -87,7 +87,8 @@ namespace AshAndIron.Game.Rules
             reason = "";
             var ship = FirstMatchSimulation.Find(s, shipId);
             if (ship == null || ship.team != team || ship.hp <= 0 || !IsTransport(ship)) { reason = NotShip; return "Choose one of your Transports."; }
-            foreach (var u in group) if (FirstMatchRaces.IsShip(u.kind)) { reason = NotShip; return FirstMatchSimulation.ShipMixedNotice; }
+            group = group.FindAll(g => !FirstMatchRaces.IsShip(g.kind)); // AI-198: ships are never boarded
+            if (group.Count == 0) { reason = NotShip; return FirstMatchSimulation.ShipMixedNotice; }
             int remaining = Capacity - Load(s, ship.id);
             foreach (var v in s.units) if (v.hp > 0 && v.order == BoardOrder && v.work == ship.id && !group.Contains(v)) remaining -= FirstMatchTroops.Pop(v.kind);
             var order = new List<MatchUnit>(group); order.Sort((a, b) => a.id.CompareTo(b.id));
@@ -107,7 +108,7 @@ namespace AshAndIron.Game.Rules
                 remaining -= size; accepted = true;
                 u.order = BoardOrder; u.work = ship.id; u.targetX = lx; u.targetY = ly; FirstMatchSimulation.ClearHold(u);
             }
-            if (accepted) return "";
+            if (accepted) { if (full) reason = Full; return ""; } // AI-198: a partial boarding says why the rest stay
             reason = full ? Full : NoLanding; return full ? "That Transport is full." : "No shore to board from. Move closer to the coast.";
         }
 
@@ -137,7 +138,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // Unload: every selected Transport lands its cargo at once on the nearest free land cells within 7 cells (Phaser unload sites, nearest first).
-        public static string TryUnload(MatchState s, int team, List<MatchUnit> ships, out string reason)
+        public static string TryUnload(MatchState s, int team, List<MatchUnit> ships, out string reason, bool targeted = false, int tx = 0, int ty = 0)
         {
             reason = "";
             foreach (var ship in ships) if (!IsTransport(ship) || ship.team != team) { reason = NotShip; return "Choose one of your Transports."; }
@@ -151,8 +152,9 @@ namespace AshAndIron.Game.Rules
                 {
                     int d = Sq(ship.x, ship.y, x, y);
                     if (d > UnloadReach2 || !FirstMatchTerrain.IsPassable(s, x, y) || Built(s, x, y)) continue;
+                    if (targeted && (Sq(tx, ty, x, y) > 36 || (FirstMatchTerrain.IsPassable(s, tx, ty) && FirstMatchTerrain.Distance(s, tx, ty, x, y) < 0))) continue; // AI-198: within 6 cells of the tapped shore, same landmass (Phaser unload at)
                     if (s.units.Exists(v => v.hp > 0 && ((v.x == x && v.y == y) || ((v.order == "Move" || v.order == "Advance") && v.team == team && v.targetX == x && v.targetY == y)))) continue;
-                    sites.Add((d, x, y));
+                    sites.Add((targeted ? Sq(tx, ty, x, y) : d, x, y));
                 }
                 sites.Sort((a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
                 int next = 0;

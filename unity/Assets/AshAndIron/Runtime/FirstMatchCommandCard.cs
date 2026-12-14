@@ -60,7 +60,7 @@ namespace AshAndIron.Game
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
             TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", TrainTransport = "TRAIN TRANSPORT SHIP", TrainWarship = "TRAIN WARSHIP", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
-        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board";
+        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board", ArmUnload = "unload";
         public const string BoardBtn = "BOARD", UnloadBtn = "UNLOAD"; // AI-191: transports; BOARD arms and the next tap on an own Transport boards, UNLOAD lands the cargo
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
             EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM. Drag cancels.",
@@ -296,7 +296,7 @@ namespace AshAndIron.Game
 
         public static string IdleLabel(int idle) => FirstMatchSelection.IdleLabel + "\n(" + idle + ")";
 
-        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : id == BoardBtn ? ArmBoard : "";
+        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : id == BoardBtn ? ArmBoard : id == UnloadBtn ? ArmUnload : "";
 
         public static string ArmNotice(string arm) => arm switch
         {
@@ -306,6 +306,7 @@ namespace AshAndIron.Game
             ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
             ArmRally => "RALLY armed: tap the ground to set it, or tap the building to clear it.",
             ArmBoard => "BOARD armed: tap one of your Transports. Tap BOARD again to cancel.",
+            ArmUnload => "UNLOAD armed: tap the shore to land the cargo. Tap UNLOAD again to cancel.",
             _ => ""
         };
 
@@ -318,6 +319,7 @@ namespace AshAndIron.Game
             ArmRepair => "REPAIR ARMED: tap a building",
             ArmRally => "RALLY ARMED: tap ground (building clears)",
             ArmBoard => "BOARD ARMED: tap a Transport",
+            ArmUnload => "UNLOAD ARMED: tap the shore",
             _ => ""
         };
 
@@ -364,6 +366,9 @@ namespace AshAndIron.Game
                     order = FirstMatchFerry.BoardOrder; target = ship.id; tx = ship.x; ty = ship.y;
                     foreach (var id in Ids(s, selection, "")) if (!FirstMatchRaces.IsShip(FirstMatchSimulation.Find(s, id).kind)) { var l = new List<int>(ids); l.Add(id); ids = l.ToArray(); }
                     break;
+                case ArmUnload:
+                    var sh = new List<int>(); foreach (var id in Ids(s, selection, "")) if (FirstMatchFerry.IsTransport(FirstMatchSimulation.Find(s, id))) sh.Add(id);
+                    ids = sh.ToArray(); order = FirstMatchFerry.UnloadOrder; target = 1; break; // AI-198: target 1 = unload at the tapped cell (tx, ty)
                 case ArmRepair:
                     var site = RepairSiteAt(s, x, y);
                     if (site == null) return ArmMissNotice(arm);
@@ -382,7 +387,11 @@ namespace AshAndIron.Game
             if (ids.Length > 1 && order != "Attack" && order != "Stop")
             {
                 var text = FirstMatchSimulation.IssueGroup(s, 0, ids, order, x, y, out _, target);
-                if (text.Length == 0) accepted = ids.Length;
+                if (text.Length == 0)
+                {
+                    accepted = ids.Length;
+                    if (order == FirstMatchFerry.BoardOrder) foreach (var id in ids) { var u = s.units.Find(v => v.id == id); if (u != null && u.hp > 0 && u.order != FirstMatchFerry.BoardOrder) accepted--; } // AI-198: the units that did not fit stay
+                }
                 return text;
             }
             string rejection = "";
