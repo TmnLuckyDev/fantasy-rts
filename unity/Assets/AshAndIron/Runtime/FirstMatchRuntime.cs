@@ -175,7 +175,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
-            if(placing.Active){presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
+            if(placing.Active){presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
@@ -907,6 +907,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:return FirstMatchHeroes.CooldownLeft(state,0)>0?systemButtonStyle:FirstMatchHeroes.WarCryActive(state,0)?modeOnStyle:null; // AI-189
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
+                default:if(FirstMatchCommandCard.IsBuildId(id))return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;break; // AI-161a
             }
             return null;
         }
@@ -956,6 +957,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Workers:SelectWorkers();break;
                 case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:Disarm();buildOpen=false;cardTab=FirstMatchCommandCard.TabType(id);Debug.Log("AI087_TAB tab="+cardTab);break;
                 case FirstMatchCommandCard.New:RequestNewMatch();break;
+                default:if(FirstMatchCommandCard.IsTrainId(id))Train(FirstMatchCommandCard.TrainKind(id));else if(FirstMatchCommandCard.IsBuildId(id))BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-161a: a later race's TRAIN / BUILD slot ids are its kind names
             }
             RefreshCard();
         }

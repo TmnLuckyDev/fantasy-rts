@@ -576,7 +576,7 @@ namespace AshAndIron.Game.Rules
                 }
                 u.harvestSite = FirstMatchDeposits.Key(gx, gy) + 1;
                 u.work++; if (u.work < GatherWorkTicks[u.resource]) return;
-                u.cargo = limited ? FirstMatchDeposits.Take(s, u.resource, gx, gy, GatherAmount[u.resource]) : GatherAmount[u.resource]; u.cargoType = u.resource; u.work = 0;
+                int load = FirstMatchRaces.LoadAmount(s, u.team, u.resource, GatherAmount[u.resource]); u.cargo = limited ? FirstMatchDeposits.Take(s, u.resource, gx, gy, load) : load; u.cargoType = u.resource; u.work = 0;
             }
             var hq = DropOff(s, u);
             if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Resource delivered."); }

@@ -115,17 +115,29 @@ namespace AshAndIron.Game
         // Build slot id -> building kind, for both races (ids are unique across races; the Simulation rejects the other race's kind).
         public static string KindOf(string id) => id == Barracks ? FirstMatchRaces.Barracks : id == Farm ? FirstMatchRaces.Farm : id == Range ? FirstMatchTroops.Range :
             id == WarBarracks ? FirstMatchRaces.WarBarracks : id == BoarFarm ? FirstMatchRaces.BoarFarm : id == HuntingGrounds ? FirstMatchRaces.HuntingGrounds :
-            id == Blacksmith ? FirstMatchRaces.Blacksmith : id == GuardTower ? FirstMatchRaces.GuardTower : id == WarForge ? FirstMatchRaces.WarForge : id == WatchTower ? FirstMatchRaces.WatchTower : id == Wall ? FirstMatchRaces.Wall : "";
+            id == Blacksmith ? FirstMatchRaces.Blacksmith : id == GuardTower ? FirstMatchRaces.GuardTower : id == WarForge ? FirstMatchRaces.WarForge : id == WatchTower ? FirstMatchRaces.WatchTower : id == Wall ? FirstMatchRaces.Wall : RaceKind(id, false);
         public static bool IsBuildId(string id) => KindOf(id).Length > 0;
 
         // Train slot id -> unit kind, for both races.
         public static string TrainKind(string id) => id == TrainTransport ? FirstMatchRaces.TransportShip : id == TrainWarship ? FirstMatchRaces.WarshipKind : id == TrainPeasant ? FirstMatchTroops.Peasant : id == TrainScout ? FirstMatchScout.Kind : id == TrainFootman ? FirstMatchRaces.Footman :
             id == TrainPikeman ? FirstMatchTroops.Pikeman : id == TrainArcher ? FirstMatchTroops.Archer : id == TrainPeon ? FirstMatchRaces.Peon : id == TrainGrunt ? FirstMatchRaces.Grunt :
-            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : id == TrainCrossbowman ? FirstMatchRaces.Crossbowman : id == TrainAxeThrower ? FirstMatchRaces.AxeThrower : id == TrainAldren ? FirstMatchRaces.AldrenTheWarden : id == TrainNera ? FirstMatchRaces.NeraThePathfinder : id == TrainGorak ? FirstMatchRaces.GorakIronhand : id == TrainVesha ? FirstMatchRaces.VeshaEmberbow : "";
+            id == TrainCleaver ? FirstMatchRaces.Cleaver : id == TrainSpearman ? FirstMatchRaces.Spearman : id == TrainSiegeEngine ? FirstMatchRaces.SiegeEngine : id == TrainKnight ? FirstMatchRaces.Knight : id == TrainOgre ? FirstMatchRaces.Ogre : id == TrainCrossbowman ? FirstMatchRaces.Crossbowman : id == TrainAxeThrower ? FirstMatchRaces.AxeThrower : id == TrainAldren ? FirstMatchRaces.AldrenTheWarden : id == TrainNera ? FirstMatchRaces.NeraThePathfinder : id == TrainGorak ? FirstMatchRaces.GorakIronhand : id == TrainVesha ? FirstMatchRaces.VeshaEmberbow : RaceKind(id, true);
         public static bool IsTrainId(string id) => TrainKind(id).Length > 0;
+        // AI-161a: the slot ids of a later race are its kind names upper-cased ("TRAIN IRONBREAKER", "IRON BARRACKS"), so one registry lookup maps
+        // them back; the Human and Orc ids above are matched first and never reach it.
+        static string RaceKind(string id, bool train)
+        {
+            if (train != id.StartsWith("TRAIN ")) return "";
+            foreach (var kind in FirstMatchRaces.Kinds)
+            {
+                var row = FirstMatchRaces.Of(kind);
+                if ((train ? row.IsTrainable : row.IsBuilding) && (train ? "TRAIN " : "") + kind.ToUpperInvariant() == id) return kind;
+            }
+            return "";
+        }
 
         // AI-093 step 4: the slot id for the player's kind in a role. Human keeps the AI-087 ids ("RANGE" for the Archery Range).
-        public static string TrainId(string race, Role role) => role == Role.Scout ? TrainScout : "TRAIN " + FirstMatchRaces.Kind(race, role).ToUpperInvariant();
+        public static string TrainId(string race, Role role) => role == Role.Scout && FirstMatchRaces.Kind(race, role) == FirstMatchScout.Kind ? TrainScout : "TRAIN " + FirstMatchRaces.Kind(race, role).ToUpperInvariant();
         public static string BuildId(string race, Role role) { var kind = FirstMatchRaces.Kind(race, role); return kind == FirstMatchTroops.Range ? Range : kind.ToUpperInvariant(); }
         static string Price(string kind) => kind + " " + FirstMatchTroops.GoldCost(kind) + "g" + (FirstMatchTroops.UnitWood(kind) > 0 ? " " + FirstMatchTroops.UnitWood(kind) + "w" : "") + ".";
 
@@ -169,7 +181,7 @@ namespace AshAndIron.Game
                 var role = FirstMatchRaces.RoleOf(producer.kind);
                 if (role == Role.Headquarters)
                 {
-                    k.State = "hall"; k.Slots[4] = TrainId(race, Role.Worker); k.Slots[5] = TrainScout; k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Worker)) + " " + Price(FirstMatchRaces.Kind(race, Role.Scout)) + queue;
+                    k.State = "hall"; k.Slots[4] = TrainId(race, Role.Worker); k.Slots[5] = TrainId(race, Role.Scout); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Worker)) + " " + Price(FirstMatchRaces.Kind(race, Role.Scout)) + queue;
                     var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); // AI-130j: with tiers on, UPGRADE sits between TRAIN and CANCEL
                     if (up.Enabled && (up.Next > 0 || up.Upgrading)) { k.LowerCols = 4; k.Slots[6] = Upgrade; k.Slots[7] = Cancel; k.Hint += " " + FirstMatchSheet.HallStatus(s) + "."; }
                     else if (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) >= FirstMatchProgression.MaxHallLevel) // AI-186b: Hall Level 3, both heroes beside TRAIN; CANCEL moves up and the hint gives way to two slots
@@ -217,7 +229,7 @@ namespace AshAndIron.Game
             {
                 k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
                 k.Slots[4] = BuildId(race, Role.Barracks); k.Slots[5] = BuildId(race, Role.Farm); k.Slots[6] = BuildId(race, Role.Range);
-                k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); k.Slots[2] = Wall; // AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
+                k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); k.Slots[2] = FirstMatchRaces.Kind(race, Role.Wall) == FirstMatchRaces.Wall ? Wall : BuildId(race, Role.Wall); // AI-161a: a later race's own Wall kind; AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
                 return k;
             }
             k.Slots[3] = Select;

@@ -4866,7 +4866,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // races_role_lookup_total: Kind and RoleOf invert each other for every registered race; Scout is one id for both.
     private static void VerifyRacesRoleLookupTotal()
     {
-        Equal("human,orc", string.Join(",", FirstMatchRaces.Races), "two races registered (dwarf, elf, undead come later as Define blocks)");
+        True(string.Join(",", FirstMatchRaces.Races).StartsWith("human,orc"), "Human and Orc are registered first (dwarf, elf, undead are further Define blocks)");
         var roles = (Role[])Enum.GetValues(typeof(Role)); Equal(23, roles.Length, "23 roles (AI-161p appends Support; AI-163a adds the Port, Transport and Warship, AI-186 adds Vanguard and Pathfinder, AI-130 adds Smithy and Tower, AI-123 the Wall, AI-172 the Siege, AI-141 the Elite and the Heavy, AI-183 the Marksman, AI-169a the Settlement)");
         foreach (var race in FirstMatchRaces.Races)
         {
@@ -4879,14 +4879,15 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 Equal(kind, FirstMatchRaces.Kind(race, FirstMatchRaces.RoleOf(kind).Value), race + " Kind(RoleOf(" + kind + "))");
             }
         }
-        Equal(39, FirstMatchRaces.Kinds.Count, "39 kind ids: AI-161p adds the shared untrainable Support; AI-163a adds Harbor, War Port and the shared Transport Ship and Warship; the shared Settlement (AI-169a), 18 Human, 15 Orc-only (AI-186 adds the four heroes; Scout, Wall and Siege Engine are shared; AI-130 adds Blacksmith, Guard Tower, War Forge, Watch Tower; AI-183 the Crossbowman and Axe Thrower)");
+        Equal(39, HumanOrcKindCount(), "39 Human, Orc and shared kind ids (a later race adds its own, AI-161a): AI-161p adds the shared untrainable Support; AI-163a adds Harbor, War Port and the shared Transport Ship and Warship; the shared Settlement (AI-169a), 18 Human, 15 Orc-only (AI-186 adds the four heroes; Scout, Wall and Siege Engine are shared; AI-130 adds Blacksmith, Guard Tower, War Forge, Watch Tower; AI-183 the Crossbowman and Axe Thrower)");
         foreach (var kind in FirstMatchRaces.Kinds)
         {
             int owners = 0; foreach (var race in FirstMatchRaces.Races) if (FirstMatchRaces.Kind(race, FirstMatchRaces.RoleOf(kind).Value) == kind) owners++;
             // AI-161p: the role view. A kind is shared when its role is one the Human and Orc rows share (Scout, Wall, Siege, Settlement,
             // Transport, Warship, Support); a later race brings its own Scout, Wall, Siege and Warship ids (D-161-01), so the count is by race list.
             var role = FirstMatchRaces.RoleOf(kind).Value; bool shared = role == Role.Scout || role == Role.Wall || role == Role.Siege || role == Role.Settlement || role == Role.Transport || role == Role.Warship || role == Role.Support;
-            Equal(shared ? FirstMatchRaces.Races.Count : 1, owners, kind + " belongs to " + (shared ? "every registered race" : "one race"));
+            var ownerRace = FirstMatchRaces.OwnerRace(kind); // AI-161a: a later race's own Scout, Wall, Siege and Warship ids have one owner; a shared id has several
+            if (ownerRace == null) True(owners >= 2, kind + " is shared by several races"); else Equal(1, owners, kind + " belongs to one race");
         }
         Equal((Role?)Role.Scout, FirstMatchRaces.RoleOf("Scout"), "Scout is the Scout role"); Equal("Scout", FirstMatchRaces.Kind(FirstMatchRaces.Orc, Role.Scout), "the Orc Scout id");
         Equal((Role?)null, FirstMatchRaces.RoleOf("Dragon"), "an unknown kind has no role"); Equal((Role?)null, FirstMatchRaces.RoleOf(null), "null has no role");
@@ -5568,7 +5569,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(null)), "null setup: defaults");
         Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = null, opponentRace = null, difficulty = null })), "null fields: defaults");
         Equal("human/orc/hard", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "elf", opponentRace = "orc", difficulty = "hard" })), "unknown player only falls back");
-        Equal("orc/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "dwarf", difficulty = "nightmare" })), "unknown opponent and difficulty fall back");
+        Equal("orc/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "dragon", difficulty = "nightmare" })), "unknown opponent and difficulty fall back");
         Equal("orc/human/easy", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = null, difficulty = "easy" })), "null opponent: the opposite race");
         Equal("orc/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "orc" })), "mirror orc vs orc is accepted");
         Equal("human/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "human", opponentRace = "human" })), "mirror human vs human is accepted");
@@ -5831,7 +5832,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyRacesSharedRowGuard()
     {
         var define = typeof(FirstMatchRaces).GetMethod("Define", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-        True(define != null, "Define found");
+        True(define != null, "Define found"); int racesBefore = FirstMatchRaces.Races.Count, kindsBefore = FirstMatchRaces.Kinds.Count;
         FirstMatchRaces.Stats Copy(string kind, int hpDelta)
         {
             var r = FirstMatchRaces.Of(kind);
@@ -5847,7 +5848,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             catch (System.Reflection.TargetInvocationException e) { threw = e.InnerException is InvalidOperationException; }
             True(threw, "Define throws for " + label);
         }
-        Equal("human,orc", string.Join(",", FirstMatchRaces.Races), "a rejected Define registers no race"); Equal(39, FirstMatchRaces.Kinds.Count, "and no kind");
+        Equal(racesBefore, FirstMatchRaces.Races.Count, "a rejected Define registers no race"); Equal(kindsBefore, FirstMatchRaces.Kinds.Count, "and no kind");
         True(FirstMatchRaces.Of("Scout").SameAs(Copy("Scout", 0)), "SameAs holds for an equal row"); False(FirstMatchRaces.Of("Scout").SameAs(Copy("Scout", 1)), "SameAs fails for a different row");
     }
 
@@ -7024,7 +7025,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         // reach_floor_no_change_at_32: against the parent table, every cell in -6..6 is unchanged except the orthogonal neighbours of the pairs whose
         // range + radius < 32, which now reach. Range-0 kinds (workers, Scouts, structures) never reach anything, even an adjacent cell.
         {
-            Equal(ReachTableParent.Length + 22, FirstMatchRaces.Kinds.Count, "reach table covers every pre-AI-130 kind (AI-161p the shared Support, range 0; AI-130 adds four structures, the towers with range 205; AI-123 the shared Wall, range 0; AI-172 the shared Siege Engine; AI-141 Stables, Ogre Den, Knight, Ogre; AI-186 the four heroes; AI-183 the Crossbowman and Axe Thrower)");
+            Equal(ReachTableParent.Length + 22, HumanOrcKindCount(), "reach table covers every pre-AI-130 kind (AI-161p the shared Support, range 0; AI-130 adds four structures, the towers with range 205; AI-123 the shared Wall, range 0; AI-172 the shared Siege Engine; AI-141 Stables, Ogre Den, Knight, Ogre; AI-186 the four heroes; AI-183 the Crossbowman and Axe Thrower)");
             var changed = new List<string>();
             foreach (var row in ReachTableParent)
             {

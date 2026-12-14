@@ -586,10 +586,11 @@ namespace AshAndIron.Game
 
         // Per-cell wall ghosts: every previewed cell of the line gets its own tinted sprite and footprint (presentation only).
         readonly List<GameObject> wallGhosts = new List<GameObject>();
-        public void ShowWallLine(WallCell[] cells)
+        public void ShowWallLine(WallCell[] cells, string wallKind = null)
         {
+            wallKind = wallKind ?? FirstMatchRaces.Wall; // AI-161a: the placing seat's own Wall kind (Runestone Wall for the Dwarf)
             if (cells == null || cells.Length == 0) { HideWallLine(0); return; }
-            if (!ghostKinds.TryGetValue(FirstMatchRaces.Wall, out var proxy)) ghostKinds[FirstMatchRaces.Wall] = proxy = new MatchUnit { kind = FirstMatchRaces.Wall, team = 0 };
+            if (!ghostKinds.TryGetValue(wallKind, out var proxy)) ghostKinds[wallKind] = proxy = new MatchUnit { kind = wallKind, team = 0 };
             for (var i = 0; i < cells.Length; i++)
             {
                 if (i == wallGhosts.Count)

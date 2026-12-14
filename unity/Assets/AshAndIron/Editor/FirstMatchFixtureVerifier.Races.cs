@@ -51,7 +51,7 @@ public static partial class FirstMatchFixtureVerifier
         // Per-row Pace: the pre-AI-161p expression for every kind (FirstMatchSimulation.Pace at b6e53e0).
         foreach (var kind in FirstMatchRaces.Kinds)
         {
-            var r = FirstMatchRaces.RoleOf(kind);
+            var r = FirstMatchRaces.RoleOf(kind); var own = FirstMatchRaces.OwnerRace(kind); if (own != null && own != FirstMatchRaces.Human && own != FirstMatchRaces.Orc) continue; // AI-161a: a later race's rows carry their own Pace
             int legacy = r == Role.Worker ? 8 : r == Role.Scout ? 5 : kind == FirstMatchRaces.Knight ? 7 : r == Role.Transport ? 7 : r == Role.Warship ? 8 : 9;
             Equal(legacy, FirstMatchRaces.PaceOf(kind), kind + " Pace from the table");
             Equal(legacy, FirstMatchSimulation.Pace(new AshAndIron.Game.MatchUnit { kind = kind }), kind + " FirstMatchSimulation.Pace reads the table");
@@ -66,7 +66,7 @@ public static partial class FirstMatchFixtureVerifier
 
         // Five known race ids; the stubs register nothing yet.
         Equal("human,orc,dwarf,elf,undead", string.Join(",", FirstMatchRaces.AllRaceIds), "Phaser race order");
-        Equal("human,orc", string.Join(",", FirstMatchRaces.Races), "only Human and Orc are registered until AI-161a/b/c");
+        True(string.Join(",", FirstMatchRaces.Races).StartsWith("human,orc"), "Human and Orc are registered first, a later race once its card lands");
         Equal("Valorian Crown|Bloodfang Horde|Ironbound Clans|Sylvan Covenant|Hollow Legion", string.Join("|", Array.ConvertAll(FirstMatchRaces.AllRaceIds, FirstMatchRaces.FactionName)), "protocol.ts factionNames");
         for (int i = 0; i < 5; i++) { Equal(i, FirstMatchRaces.RaceIndex(FirstMatchRaces.AllRaceIds[i]), "race index " + i); Equal(FirstMatchRaces.AllRaceIds[i], AshAndIron.Game.FirstMatchKindArt.RaceName(i), "art race name " + i); }
         Equal(0, FirstMatchRaces.RaceIndex("dragon"), "an unknown race answers Human");
@@ -75,9 +75,10 @@ public static partial class FirstMatchFixtureVerifier
         Equal(5, tones.Count, "five distinct team ramps");
 
         // Setup: five choices, Human and Orc offered; a race without rows is refused and never stored.
-        Equal("human,orc", string.Join(",", AshAndIron.Game.FirstMatchSetup.Offered()), "the lobby offers the registered races");
+        True(string.Join(",", AshAndIron.Game.FirstMatchSetup.Offered()).StartsWith("human,orc"), "the lobby offers the registered races");
         foreach (var race in new[] { FirstMatchRaces.Dwarf, FirstMatchRaces.Elf, FirstMatchRaces.Undead })
         {
+            if (FirstMatchRaces.IsRace(race)) continue; // AI-161a/b/c: a landed race is playable (its own card fixtures)
             True(AshAndIron.Game.FirstMatchSetup.Soon(race) && !AshAndIron.Game.FirstMatchSetup.Selectable(race), race + " is coming soon");
             True(AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup { playerRace = race }, out var toast) == null && toast == AshAndIron.Game.FirstMatchSetup.RaceSoonToast, race + " player does not start");
             True(AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup { opponentRace = race }, out toast) == null && toast == AshAndIron.Game.FirstMatchSetup.RaceSoonToast, race + " opponent does not start");
