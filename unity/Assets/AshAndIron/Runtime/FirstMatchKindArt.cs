@@ -318,7 +318,10 @@ namespace AshAndIron.Game
             for (var r = 0; r < 11; r++) { var y = 9 + r; var hw = 6 + Mathf.RoundToInt(1.8f * r); for (var x = 23 - hw; x <= 22 + hw; x++) p.Set(x, y, x == 23 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
             p.Rect(1, 19, 44, 20, t.D); p.Rect(1, 19, 44, 19, t.M);
             p.Rect(23, 0, 23, 9, Wood.D); p.Pennant(24, 1, 8, 5, t);
-            p.Rect(2, 36, 2, 40, Wood.M); p.Rect(2, 37, 8, 37, Wood.L); p.Rect(38, 37, 44, 37, Wood.L); p.Rect(43, 36, 43, 40, Wood.M); // hitching rails
+            // AI-201: a large bone-white horse head (14 x 11 px, facing left, dark mane) on the gable, and a paddock fence (three posts, two rails) on each side
+            p.Rect(24, 9, 25, 11, Bone.M); p.Rect(24, 9, 24, 9, Bone.L); p.Rect(21, 11, 25, 15, Bone.M); p.Rect(21, 11, 25, 11, Bone.L); p.Rect(24, 12, 28, 19, Bone.M); p.Rect(17, 14, 21, 17, Bone.M); p.Rect(17, 14, 21, 14, Bone.L); p.Rect(17, 17, 21, 17, Bone.D); p.Rect(28, 12, 28, 19, Bone.D);
+            p.Rect(26, 11, 27, 19, Wood.D); p.Rect(26, 11, 26, 14, Wood.M); p.Set(22, 12, HeroDark); p.Set(17, 15, HeroDark); p.Set(18, 15, HeroDark);
+            for (var s = 0; s < 2; s++) { var fx = s == 0 ? 0 : 36; for (var k = 0; k < 3; k++) p.Rect(fx + 1 + k * 4, 31, fx + 2 + k * 4, 40, Wood.M); p.Rect(fx + 1, 33, fx + 10, 34, Wood.L); p.Rect(fx + 1, 37, fx + 10, 38, Wood.L); }
             p.Finish();
             return p.ToSprite(new Vector2(.5f, .5f), "ai185-stables-human");
         }
@@ -405,7 +408,11 @@ namespace AshAndIron.Game
             for (var r = 0; r < 12; r++) { var y = 7 + r; var hw = 5 + Mathf.RoundToInt(1.5f * r); for (var x = 23 - hw; x <= 22 + hw; x++) p.Set(x, y, x == 23 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
             p.Rect(9, 18, 36, 19, t.D); p.Rect(9, 18, 36, 18, t.M); p.Rect(29, 4, 31, 9, Stone.M); p.Rect(29, 4, 31, 4, Stone.L); // roof eave, chimney
             p.Shade(2, 24, 9, 31, Wood); p.Rect(1, 22, 10, 23, t.D); p.Rect(1, 22, 10, 22, t.M); // storehouse
-            p.Rect(37, 26, 43, 31, Brass.M); p.Rect(37, 26, 43, 26, Brass.L); p.Rect(37, 28, 43, 28, Brass.D); p.Rect(40, 26, 40, 31, Brass.D); // crate
+            // AI-201: a tall stone watch tower (8 px wide, 26 rows) with a battlement, an arrow slit, a team band and its own pennant, so the base is findable from afar
+            p.Shade(36, 12, 43, 38, Stone); for (var y = 16; y < 38; y += 4) p.Rect(36, y, 43, y, Stone.D);
+            p.Rect(35, 8, 44, 12, Stone.M); p.Rect(35, 8, 36, 8, Stone.L); p.Rect(39, 8, 40, 8, Stone.L); p.Rect(43, 8, 44, 8, Stone.L); p.Rect(37, 8, 38, 9, dark); p.Rect(41, 8, 42, 9, dark); p.Rect(35, 12, 44, 12, Stone.D);
+            p.Rect(39, 16, 40, 21, dark); p.Rect(36, 24, 43, 27, t.M); p.Rect(36, 24, 43, 24, t.L); p.Rect(36, 27, 43, 27, t.D);
+            p.Rect(40, 0, 40, 7, Wood.D); p.Pennant(41, 0, 6, 4, t);
             p.Disc(5.5f, 33.5f, 2.6f, sack); p.Rect(4, 31, 7, 31, Wood.D);
             p.Rect(4, 0, 4, 22, Wood.D); p.Pennant(5, 1, 9, 6, t);
             p.Finish();
@@ -434,22 +441,23 @@ namespace AshAndIron.Game
         // plate on the side and a team pennant. Frame 1 is the arm thrown forward (the strike).
         static Sprite Siege(Ramp t, int race, int frame)
         {
-            var p = new Px(44, 36); var dark = new Color32(40, 28, 32, 255);
-            p.Rect(6, 33, 38, 35, new Color32(24, 20, 26, 255));
-            p.Shade(8, 20, 36, 27, Wood); p.Rect(8, 24, 36, 24, Wood.D); p.Rect(12, 20, 12, 27, Wood.D); p.Rect(31, 20, 31, 27, Wood.D); // carriage and cross beams
-            p.Rect(14, 20, 29, 27, Brass.D); p.Rect(15, 21, 28, 26, t.M); p.Rect(15, 21, 28, 22, t.L); p.Rect(15, 26, 28, 26, t.D); p.Rect(21, 22, 22, 25, Brass.M); // AI-199: framed team plate (14 x 6 px, light top)
+            // AI-201: redrawn at 52x42 (was 44x36, +20 percent, no scaling) with heavier timbers, bigger wheels, a 20 x 10 px framed team plate and a 13 x 10 px banner
+            var p = new Px(52, 42); var dark = new Color32(40, 28, 32, 255);
+            p.Rect(7, 39, 45, 41, new Color32(24, 20, 26, 255));
+            p.Shade(9, 23, 43, 32, Wood); p.Rect(9, 28, 43, 28, Wood.D); p.Rect(14, 23, 14, 32, Wood.D); p.Rect(37, 23, 37, 32, Wood.D);
+            p.Rect(16, 23, 35, 32, Brass.D); p.Rect(17, 24, 34, 31, t.M); p.Rect(17, 24, 34, 25, t.L); p.Rect(17, 31, 34, 31, t.D); p.Rect(25, 25, 26, 30, Brass.M);
             for (var w = 0; w < 2; w++)
             {
-                var cx = w == 0 ? 11.5f : 32.5f; p.Disc(cx, 28.5f, 6f, Iron.D); p.Disc(cx, 28.5f, 5f, Wood.M); p.Disc(cx, 28.5f, 3f, Wood.D); p.Disc(cx, 28.5f, 1.2f, Brass.M);
-                p.Rect((int)cx - 6, 28, (int)cx + 6, 28, Wood.L); p.Rect((int)cx, 22, (int)cx, 34, Wood.L);
+                var cx = w == 0 ? 13.5f : 38.5f; p.Disc(cx, 33.5f, 7f, Iron.D); p.Disc(cx, 33.5f, 6f, Wood.M); p.Disc(cx, 33.5f, 3.6f, Wood.D); p.Disc(cx, 33.5f, 1.4f, Brass.M);
+                p.Rect((int)cx - 7, 33, (int)cx + 7, 33, Wood.L); p.Rect((int)cx, 26, (int)cx, 40, Wood.L);
             }
-            p.Rect(8, 18, 36, 19, Wood.L); p.Rect(18, 12, 20, 19, Wood.D); p.Rect(25, 12, 27, 19, Wood.D); p.Rect(17, 11, 28, 12, Wood.L); // upright A-frame with axle
-            if (frame == 0) { p.Line(22, 12, 6, 2, Wood.M); p.Line(23, 12, 7, 2, Wood.D); p.Line(22, 13, 6, 3, Wood.L); p.Shade(2, 2, 8, 6, Leather); p.Rect(3, 3, 7, 4, dark); p.Rect(3, 0, 7, 1, Steel.M); }
-            else { p.Line(23, 12, 36, 0, Wood.M); p.Line(24, 12, 37, 1, Wood.D); p.Line(23, 13, 36, 1, Wood.L); p.Shade(36, 0, 42, 4, Leather); p.Rect(37, 1, 41, 2, dark); p.Disc(40, 5, 1.6f, Stone.M); }
-            p.Rect(29, 0, 29, 11, Wood.D); p.Pennant(30, 1, 11, 9, t); p.Rect(30, 1, 40, 1, t.L); // AI-199: a larger team banner
-            if (race == Orc) { p.Rect(9, 17, 10, 17, Iron.L); p.Rect(35, 17, 36, 17, Iron.L); p.Rect(9, 16, 9, 16, Iron.L); p.Rect(36, 16, 36, 16, Iron.L); } // spiked rail
+            p.Rect(9, 21, 43, 22, Wood.L); p.Rect(21, 13, 23, 21, Wood.D); p.Rect(29, 13, 31, 21, Wood.D); p.Rect(20, 12, 32, 13, Wood.L);
+            if (frame == 0) { p.Line(26, 13, 7, 2, Wood.M); p.Line(27, 13, 8, 2, Wood.D); p.Line(26, 14, 7, 3, Wood.L); p.Shade(2, 2, 9, 7, Leather); p.Rect(3, 3, 8, 4, dark); p.Rect(3, 0, 8, 1, Steel.M); }
+            else { p.Line(27, 13, 43, 0, Wood.M); p.Line(28, 13, 44, 1, Wood.D); p.Line(27, 14, 43, 1, Wood.L); p.Shade(43, 0, 50, 5, Leather); p.Rect(44, 1, 49, 2, dark); p.Disc(48, 8, 1.8f, Stone.M); }
+            p.Rect(34, 0, 34, 12, Wood.D); p.Pennant(35, 1, 13, 10, t); p.Rect(35, 1, 47, 1, t.L);
+            if (race == Orc) { p.Rect(10, 20, 11, 20, Iron.L); p.Rect(41, 20, 42, 20, Iron.L); p.Rect(10, 19, 10, 19, Iron.L); p.Rect(42, 19, 42, 19, Iron.L); } // spiked rail
             p.Finish();
-            return p.ToSprite(FootPivot(36), "ai185-siege-" + RaceName(race) + "-" + frame);
+            return p.ToSprite(FootPivot(42), "ai185-siege-" + RaceName(race) + "-" + frame);
         }
 
         // AI-185b Knight 40x48 (Human heavy): full steel plate, a great helm with a team plume, a team-colour tabard and a kite shield on the left, a
@@ -525,6 +533,7 @@ namespace AshAndIron.Game
             var bx = 38 - sw * 5; p.Rect(bx, 4 + sw * 8, bx + 2, 34 - sw * 2, Steel.L); p.Rect(bx + 2, 4 + sw * 8, bx + 2, 34 - sw * 2, Steel.D); p.Rect(bx - 3, 34 - sw * 2, bx + 5, 36 - sw * 2, Brass.M);
             p.Shade(15, 6, 30, 20, Steel); p.Rect(17, 12, 28, 13, HeroDark); p.Rect(22, 13, 23, 19, HeroDark);
             p.Rect(15, 4, 30, 6, Brass.M); p.Rect(15, 4, 30, 4, Brass.L); for (var x = 16; x <= 29; x += 3) p.Rect(x, 1, x + 1, 3, Brass.L); p.Rect(22, 0, 23, 3, t.M); // crown
+            p.Rect(2, 0, 2, 40, Wood.D); p.Rect(2, 0, 2, 3, Brass.L); p.Pennant(3, 2, 10, 14, t); p.Rect(3, 2, 12, 2, t.L); p.Rect(5, 7, 8, 9, Brass.M); // AI-201: a tall warden banner on a pole (the Knight has none) breaks the profile
             p.Glow(HeroGlow, HeadOrFeet); p.Finish();
             return p.ToSprite(FootPivot(56), "ai186b-aldren-" + frame);
         }

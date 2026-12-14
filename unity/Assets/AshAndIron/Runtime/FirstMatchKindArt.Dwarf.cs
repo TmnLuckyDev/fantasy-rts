@@ -5,8 +5,8 @@ namespace AshAndIron.Game
 {
     // AI-161a: the Dwarf (Ironbound Clans) painted art, original procedural pixel art in the style of the existing kinds. Warcraft III is only a
     // style reference (readable silhouettes, one strong team colour, dark outline). The team colour is the Dwarf bronze ramp; bodies are dark iron
-    // and steel so the bronze keeps a clearly different grey value (readable in grayscale). Scout, Wall, Siege Cannon and Iron Warship reuse the
-    // shared painters with the Dwarf ramp (their own kind ids, own table entries); the Settlement and Transport Ship are the shared Entries.
+    // and steel so the bronze keeps a clearly different grey value (readable in grayscale). Scout, Wall, Siege Cannon and Iron Warship (AI-201) have their own
+    // painters below; the Settlement and Transport Ship are the shared Entries.
     public static partial class FirstMatchKindArt
     {
         static readonly Ramp Hair = new Ramp(96, 84, 90, 62, 52, 60, 36, 30, 38);
@@ -31,11 +31,11 @@ namespace AshAndIron.Game
             table[Rules.FirstMatchRaces.StoneBastion] = new Entry("dwbastion", Frames.Static, d, true);
             table[Rules.FirstMatchRaces.Foundry] = new Entry("dwfoundry", Frames.Static, d, true);
             table[Rules.FirstMatchRaces.IronDock] = new Entry("dwdock", Frames.Static, d, true);
-            // own kind ids (D-161-01), shared painters with the Dwarf bronze ramp
-            table[Rules.FirstMatchRaces.TunnelPathfinder] = new Entry("scout", Frames.Worker, d, true);
-            table[Rules.FirstMatchRaces.RunestoneWall] = new Entry("wall", Frames.Static, d, true);
-            table[Rules.FirstMatchRaces.SiegeCannon] = new Entry("siege", Frames.Blade, d, true);
-            table[Rules.FirstMatchRaces.IronWarship] = new Entry("warship", Frames.Blade, d, true);
+            // own kind ids (D-161-01); AI-201: each has its own Dwarf painter
+            table[Rules.FirstMatchRaces.TunnelPathfinder] = new Entry("dwscout", Frames.Worker, d, true);
+            table[Rules.FirstMatchRaces.RunestoneWall] = new Entry("dwwall", Frames.Static, d, true);
+            table[Rules.FirstMatchRaces.SiegeCannon] = new Entry("dwcannon", Frames.Blade, d, true);
+            table[Rules.FirstMatchRaces.IronWarship] = new Entry("dwwarship", Frames.Blade, d, true);
         }
 
         static partial void PaintDwarf(string stem, Ramp t, int race, int frame, ref Sprite sprite)
@@ -58,6 +58,10 @@ namespace AshAndIron.Game
                 case "dwbastion": sprite = DwBastion(t); break;
                 case "dwfoundry": sprite = DwFoundry(t); break;
                 case "dwdock": sprite = DwDock(t); break;
+                case "dwscout": sprite = DwScout(t, frame); break;
+                case "dwwall": sprite = DwWall(t); break;
+                case "dwcannon": sprite = DwCannon(t, frame); break;
+                case "dwwarship": sprite = DwWarship(t, frame); break;
             }
         }
 
@@ -334,6 +338,88 @@ namespace AshAndIron.Game
             p.Disc(41.5f, 27.5f, 2.8f, Iron.M); p.Rect(39, 26, 44, 26, Iron.D); p.Rect(39, 29, 44, 29, Iron.D);
             p.Finish();
             return p.ToSprite(new Vector2(.5f, .5f), "ai161a-dock-dwarf");
+        }
+
+        // AI-201 Tunnel Pathfinder 34x36: a lean dwarf scout, a steel helm with a team crest, a long braided beard, a team cloak behind, a brass spyglass
+        // held out and a rope coil on the belt. Frame 1 is the other stride.
+        static Sprite DwScout(Ramp t, int frame)
+        {
+            var p = new Px(34, 36); int st = frame == 1 ? 1 : 0;
+            p.Shade(12, 27, 15, 33 - st, Leather); p.Shade(19, 27, 22, 32 + st, Leather);
+            p.Rect(11 - st, 33 - st, 15, 35 - st, Iron.D); p.Rect(19, 32 + st, 23 + st, 34 + st, Iron.D);
+            p.Shade(5, 16, 12, 32, t); p.Rect(5, 32, 12, 32, t.D); p.Rect(12, 24, 12, 32, t.D);
+            p.Shade(10, 17, 23, 28, Iron); p.Rect(10, 25, 23, 26, Leather.D); p.Rect(15, 25, 18, 26, Brass.M); p.Rect(20, 26, 22, 28, Wood.M); p.Rect(20, 27, 22, 27, Wood.D);
+            p.Rect(10, 16, 23, 17, t.M); p.Rect(10, 16, 23, 16, t.L);
+            p.Shade(8, 18, 10, 24, Iron); p.Rect(8, 25, 10, 26, Skin.M);
+            p.Shade(24, 17, 27, 21, Iron); p.Rect(27, 18, 28, 21, Skin.M);
+            p.Rect(26, 14, 33, 17, Brass.M); p.Rect(26, 14, 33, 14, Brass.L); p.Rect(32, 13, 33, 18, Brass.D); p.Set(33, 15, RuneGlow);
+            DwHead(p, t, 10, 4, 14, 6);
+            p.Finish();
+            return p.ToSprite(FootPivot(36), "ai201-dwscout-" + frame);
+        }
+
+        // AI-201 Siege Cannon 52x38: a long dark iron cannon (thick breech, brass bands, runes, a bore) on a stout timber carriage with one iron wheel, a
+        // bronze shield plate and a team banner on the trail. Frame 1 fires: the barrel recoils and the muzzle flashes.
+        static Sprite DwCannon(Ramp t, int frame)
+        {
+            var p = new Px(52, 38); int rc = frame == 1 ? -2 : 0; var dark = new Color32(20, 16, 22, 255);
+            p.Rect(6, 36, 44, 37, new Color32(24, 20, 26, 255));
+            p.Shade(12, 22, 38, 29, Wood); p.Shade(4, 27, 14, 30, Wood); p.Rect(4, 29, 14, 30, Wood.D);
+            p.Rect(5, 8, 5, 27, Wood.D); p.Pennant(6, 8, 10, 8, t); p.Rect(6, 8, 15, 8, t.L);
+            p.Shade(6 + rc, 12, 14 + rc, 22, Iron); p.Shade(12 + rc, 13, 44 + rc, 21, Iron); p.Rect(12 + rc, 13, 44 + rc, 13, Steel.M); p.Shade(41 + rc, 11, 46 + rc, 23, Iron); p.Rect(41 + rc, 11, 46 + rc, 11, Steel.L);
+            p.Rect(45 + rc, 15, 46 + rc, 19, dark); p.Rect(20 + rc, 12, 21 + rc, 22, Brass.M); p.Rect(33 + rc, 12, 34 + rc, 22, Brass.M); p.Rect(12 + rc, 10, 13 + rc, 12, Brass.M);
+            for (var x = 24; x <= 30; x += 3) p.Rect(x + rc, 16, x + rc, 18, RuneGlow); p.Rect(37 + rc, 16, 38 + rc, 17, RuneGlow);
+            p.Rect(22, 21, 28, 24, Iron.D);
+            p.Rect(27, 22, 40, 30, Iron.D); p.Rect(28, 23, 39, 29, t.M); p.Rect(28, 23, 39, 24, t.L); p.Rect(28, 29, 39, 29, t.D); p.Rect(33, 25, 34, 28, Brass.M);
+            p.Disc(24.5f, 30.5f, 6.5f, Iron.D); p.Disc(24.5f, 30.5f, 5.5f, Iron.M); p.Disc(24.5f, 30.5f, 3.4f, Iron.D); p.Disc(24.5f, 30.5f, 1.4f, Brass.M);
+            p.Rect(18, 30, 31, 30, Steel.D); p.Rect(24, 24, 24, 36, Steel.D);
+            if (frame == 1) { p.Rect(47 + rc, 13, 51, 21, Ember); p.Rect(48 + rc, 15, 51, 19, EmberHot); p.Rect(49, 9, 51, 11, Hair.L); }
+            p.Finish();
+            return p.ToSprite(FootPivot(38), "ai201-dwcannon-" + frame);
+        }
+
+        // AI-201 Iron Warship 46x32: an iron-plated hull (riveted plates, a bronze team stripe), an armoured casemate with a smokestack and a team band,
+        // a steel ram and a bow cannon, a team banner at the stern. Frame 1 fires the bow cannon (recoil, flash).
+        static Sprite DwWarship(Ramp t, int frame)
+        {
+            var p = new Px(46, 32); var foam = new Color32(196, 224, 232, 255); var dark = new Color32(20, 16, 22, 255);
+            p.Rect(4, 30, 40, 31, foam); p.Rect(9, 31, 36, 31, new Color32(150, 190, 206, 255));
+            for (var y = 18; y <= 29; y++) { var inset = (y - 18) * 3 / 5; for (var x = 1 + inset; x <= 41 - inset; x++) p.Set(x, y, x == 1 + inset ? Iron.L : y == 29 ? Iron.D : Iron.M); }
+            for (var x = 6; x < 40; x += 6) p.Rect(x, 19, x, 28, Iron.D); for (var x = 4; x < 40; x += 3) { p.Set(x, 20, Steel.M); p.Set(x, 27, Steel.M); }
+            p.Rect(2, 17, 41, 17, Steel.D); p.Rect(3, 22, 39, 24, t.M); p.Rect(3, 22, 39, 22, t.L); p.Rect(3, 24, 39, 24, t.D);
+            p.Rect(41, 21, 45, 24, Steel.M); p.Rect(41, 21, 45, 21, Steel.L); p.Rect(41, 24, 45, 24, Steel.D); p.Set(45, 22, Steel.L);
+            p.Rect(0, 14, 2, 17, Iron.D);
+            p.Shade(11, 10, 28, 17, Iron); p.Rect(11, 10, 28, 10, Steel.M); p.Rect(11, 13, 28, 13, t.M); p.Rect(11, 13, 28, 13, t.M); p.Rect(14, 14, 15, 16, dark); p.Rect(19, 14, 20, 16, dark); p.Rect(24, 14, 25, 16, dark);
+            p.Shade(24, 1, 28, 9, Iron); p.Rect(23, 0, 29, 1, Iron.D); p.Rect(24, 4, 28, 5, t.M); p.Rect(24, 4, 28, 4, t.L); p.Set(26, 0, Hair.L);
+            p.Rect(5, 2, 5, 17, Wood.D); p.Pennant(6, 2, 9, 6, t);
+            if (frame == 0) { p.Rect(30, 14, 38, 16, Iron.D); p.Rect(30, 14, 38, 14, Steel.M); p.Rect(37, 13, 39, 17, Iron.M); }
+            else { p.Rect(28, 14, 36, 16, Iron.D); p.Rect(28, 14, 36, 14, Steel.M); p.Rect(35, 13, 37, 17, Iron.M); p.Rect(38, 12, 43, 18, Ember); p.Rect(39, 13, 43, 17, EmberHot); }
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .5f), "ai201-dwwarship-" + frame);
+        }
+
+        // AI-201 Runestone Wall 40x28: dark quarried blocks with a glowing teal rune cut into the face of each, runed merlons and a bronze plaque in an
+        // iron frame at the centre.
+        static Sprite DwWall(Ramp t)
+        {
+            var p = new Px(40, 28); var mortar = new Color32(30, 28, 36, 255);
+            p.Rect(2, 22, 38, 25, new Color32(27, 31, 26, 160));
+            p.Rect(3, 12, 36, 23, mortar);
+            for (int row = 0; row < 3; row++)
+                for (int x = 3 - (row & 1) * 4; x < 36; x += 8)
+                {
+                    int left = Mathf.Max(3, x), right = Mathf.Min(35, x + 6), y = 12 + row * 4;
+                    p.Rect(left, y, right, y + 2, ((x + row) & 1) == 0 ? Stone.D : Iron.M); p.Rect(left, y, right, y, ((x + row) & 1) == 0 ? Stone.M : Iron.L);
+                    if (right - left >= 6) { var gx = left + 2; var k = (x / 8 + row) % 3; if (k == 0) { p.Rect(gx, y + 1, gx + 2, y + 1, RuneGlow); p.Set(gx + 1, y + 2, RuneGlow); } else if (k == 1) { p.Set(gx, y + 1, RuneGlow); p.Set(gx + 2, y + 1, RuneGlow); p.Rect(gx + 1, y + 1, gx + 1, y + 2, RuneGlow); } else { p.Rect(gx, y + 2, gx + 2, y + 2, RuneGlow); p.Set(gx + 1, y + 1, RuneGlow); } }
+                }
+            p.Rect(2, 10, 36, 12, Iron.D); p.Rect(2, 9, 36, 10, Iron.L);
+            for (int x = 3; x <= 30; x += 9)
+            {
+                p.Rect(x, 6, x + 5, 10, Stone.D); p.Rect(x, 5, x + 5, 6, Stone.M); p.Rect(x + 5, 7, x + 6, 10, Iron.D); p.Rect(x + 2, 7, x + 3, 8, RuneGlow);
+            }
+            p.Rect(16, 11, 23, 19, Iron.D); p.Rect(17, 12, 22, 18, t.M); p.Rect(17, 12, 22, 13, t.L); p.Rect(17, 18, 22, 18, t.D); p.Rect(19, 15, 20, 16, RuneGlow);
+            p.Finish();
+            return p.ToSprite(new Vector2(.5f, .43f), "ai201-dwwall");
         }
     }
 }
