@@ -26,10 +26,17 @@ namespace AshAndIron.Game.Rules
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
         static readonly int[] Assignments = { 0, 1, 2, 0 }; // computer.ts:11 gold, wood, stone, gold; the rest gold
-        static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }; // D-133-06a: no marksman
-        static readonly (Role role, int ox, int oy)[] BuildOrder = { (Role.Barracks, 6, 2), (Role.Farm, 4, 4), (Role.Range, 6, -3) }; // computer.ts:21-28, :247-258
+        static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // D-133-06a: no marksman (computer.ts:32 ranged, ranged, marksman once it lands); :33 elite heavy
+        // AI-187 (computer.ts:27, :257): the Elite building (Stables / Ogre Den) closes both orders, at offset (3, -2), once the match
+        // reaches 90 s (Human and Orc) and the hall is at tier 3; one at a time like every other kind.
+        static readonly (Role role, int ox, int oy)[] BuildOrder = { (Role.Barracks, 6, 2), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Elite, 3, -2) }; // computer.ts:21-28, :247-258
         // AI-130i (computer.ts:247-256 with progression on): Barracks, Blacksmith, Farm, Range, tower; each gated by its hall tier.
-        static readonly (Role role, int ox, int oy)[] TierOrder = { (Role.Barracks, 6, 2), (Role.Smithy, 2, 5), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Tower, 8, 0) };
+        static readonly (Role role, int ox, int oy)[] TierOrder = { (Role.Barracks, 6, 2), (Role.Smithy, 2, 5), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Tower, 8, 0), (Role.Elite, 3, -2) };
+        // AI-187: computer.ts:257 elite at 90 s (Human / Orc); :210 elite training from an army of 8; :187 hero from an army of 8 and 4 workers;
+        // :215-217 siege once 2 enemy towers are seen (at most 2); :345-350 towers within 12 cells of the enemy start hold or widen a wave.
+        public const int EliteTick = 1800, EliteArmy = 8, HeroArmy = 8, SiegeTowers = 2, SiegeCap = 2, TowerBaseCells = 12;
+        // Phaser advancing siege acquisition (match.ts:1533-1535): max(180, 211 + 30) px = 241 px against a structure, here in cells squared.
+        public const int BombardCells2 = (FirstMatchCombat.SiegeStructureRange + 30) * (FirstMatchCombat.SiegeStructureRange + 30) / (FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell);
 
         public static MatchUnit Hall(MatchState s) => s.units.Find(u => u.team == FirstMatchRaces.ComputerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
         public static int NextAssault(MatchState s) { var h = Hall(s); return h == null || h.work <= 0 ? Of(s).FirstWaveTick : h.work; }
@@ -57,7 +64,12 @@ namespace AshAndIron.Game.Rules
             }
             var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((a, b) => a.id.CompareTo(b.id));
             if (FirstMatchProgression.Enabled(s) && !saving) Research(s, team);
+            // AI-187 (computer.ts:187-189): a hero (Vanguard; Pathfinder is the counter strategy, which Unity has not) once the army is 8
+            // and the hall is idle; the rules keep it to one live or queued hero. Hero abilities are a later hook (computer.ts:192-197).
+            if (army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
+                FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Vanguard), out _);
             if (!saving) TrainArmy(s, hall, army, race, plan);
+            Bombard(s, terrain, hall, army);
             Maneuver(s, terrain, hall, army, plan);
         }
 
@@ -82,6 +94,7 @@ namespace AshAndIron.Game.Rules
             foreach (var (role, ox, oy) in FirstMatchProgression.Enabled(s) ? TierOrder : BuildOrder)
             {
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
+                if (role == Role.Elite && s.tick < EliteTick) continue; // AI-187
                 bool needed = role == Role.Farm ? needsFarm : !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role);
                 string kind = FirstMatchRaces.Kind(race, role); int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (!needed || s.bank[team * 3 + 1] < wood || s.bank[team * 3 + 2] < stone) continue;
@@ -114,17 +127,25 @@ namespace AshAndIron.Game.Rules
 
         // computer.ts:203-227: a Range while ranged * 3 < army, else a Barracks, else any producer; the queue stays under the
         // plan depth (Hard 2). The recruit counter walks the mix and moves on each accepted order.
+        // AI-187 (computer.ts:206-224): the Elite building joins the producers. Priority siege (2+ enemy towers seen, fewer than 2
+        // engines), then Range, then a heavy while the army is 8+ and has none, then Barracks. Only Archers / Spearmen count as
+        // ranged (Phaser ranged + marksman: add the Marksman role here when it lands). Hard (Phaser counter) asks for one ranged in
+        // four and a Polearm at the Barracks while it sees an enemy heavy.
         static void TrainArmy(MatchState s, MatchUnit hall, List<MatchUnit> army, string race, Plan plan)
         {
             const int team = FirstMatchRaces.ComputerTeam;
             var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth &&
-                (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range));
+                (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite));
             if (open.Count == 0) return;
-            int ranged = army.FindAll(u => FirstMatchTroops.IsRanged(u.kind)).Count;
-            MatchUnit at = ranged * 3 < army.Count ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null;
+            int ranged = army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Ranged).Count;
+            bool heavySeen = s.seats != null && s.seats.difficulty == MatchSetup.Hard && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
+            var elite = open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Elite);
+            MatchUnit mortar = elite != null && SeenTowers(s, team, false) >= SiegeTowers && army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege).Count < SiegeCap ? elite : null;
+            MatchUnit at = mortar ?? (ranged * (heavySeen ? 4 : 3) < army.Count ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null);
+            at = at ?? (army.Count >= EliteArmy && !army.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Heavy) ? elite : null);
             at = at ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
-            var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? RangeMix : BarracksMix;
-            var role = mix[Math.Max(0, hall.cargo) % mix.Length];
+            var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? RangeMix : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : BarracksMix;
+            var role = at == mortar ? Role.Siege : heavySeen && mix == BarracksMix ? Role.Polearm : mix[Math.Max(0, hall.cargo) % mix.Length];
             if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
                 (role != mix[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, mix[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
         }
@@ -134,7 +155,7 @@ namespace AshAndIron.Game.Rules
         static void Maneuver(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> army, Plan plan)
         {
             const int team = FirstMatchRaces.ComputerTeam;
-            var reserve = army.FindAll(u => u.order != "Raid");
+            var reserve = army.FindAll(u => u.order != "Raid" && !(u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege)); // AI-187: a bombarding engine is on the wave
             MatchUnit intruder = null;
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
@@ -150,7 +171,16 @@ namespace AshAndIron.Game.Rules
             }
             if (s.tick < NextAssault(s) || reserve.Count < plan.Guard + 4) return;
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
-            int n = Math.Min(plan.Wave, reserve.Count - plan.Guard);
+            // AI-187 (computer.ts:345-350): 2+ seen towers near the enemy start hold the wave until an engine is ready or the reserve
+            // covers guard + wave + 2 per tower; then engines lead and the wave grows by one per tower.
+            int towers = 0;
+            foreach (var b in s.buildings)
+                if (b.team != team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchSimulation.TeamSees(s, team, b) &&
+                    (b.x - bx) * (b.x - bx) + (b.y - by) * (b.y - by) < TowerBaseCells * TowerBaseCells) towers++;
+            bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
+            if (towers >= SiegeTowers && !siegeReady && reserve.Count < plan.Guard + plan.Wave + towers * 2) return;
+            if (towers >= SiegeTowers) { var engines = reserve.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.RemoveAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.InsertRange(0, engines); } // stable, as the JS sort
+            int n = Math.Min(plan.Wave + (towers >= SiegeTowers ? towers : 0), reserve.Count - plan.Guard);
             for (int i = 0; i < n; i++)
             {
                 var u = reserve[i];
@@ -158,6 +188,44 @@ namespace AshAndIron.Game.Rules
                 u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by;
             }
             hall.work = s.tick + plan.IntervalTicks;
+        }
+
+        // Completed enemy towers the computer sees now (computer.ts:215); `walls` adds Walls (the bombard targets).
+        static int SeenTowers(MatchState s, int team, bool walls)
+        {
+            int n = 0;
+            foreach (var b in s.buildings) if (IsBombardTarget(s, team, b, walls)) n++;
+            return n;
+        }
+
+        static bool IsBombardTarget(MatchState s, int team, MatchUnit b, bool walls) =>
+            b.team != team && b.hp > 0 && b.order == "Ready" && (FirstMatchRaces.RoleOf(b.kind) == Role.Tower || walls && FirstMatchRaces.RoleOf(b.kind) == Role.Wall) && FirstMatchSimulation.TeamSees(s, team, b);
+
+        // AI-187 (match.ts:1533-1563): an advancing Phaser siege engine takes the nearest structure within 241 px; a Unity Raid
+        // ignores structures, so the computer points each raiding engine at the nearest seen enemy tower or wall within that reach
+        // (ties by lower id). When the target falls the engine rejoins the raid on the enemy start (Idle beyond 14 cells of its Hall
+        // only happens to an engine whose target fell in sight).
+        static void Bombard(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> army)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
+            foreach (var u in army)
+            {
+                if (FirstMatchRaces.RoleOf(u.kind) != Role.Siege) continue;
+                var t = u.order == "Attack" ? FirstMatchSimulation.AttackTarget(s, u.work) : null;
+                if (u.order == "Attack" ? t == null || t.hp <= 0 : u.order == "Idle" && Dist2(u, hall) > 4 * HomeDefenseCells * HomeDefenseCells) // the target fell (an engine that saw it fall is Idle far from home)
+                { u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; continue; }
+                if (u.order == "Attack") continue;
+                if (u.order != "Raid") continue;
+                MatchUnit target = null; int best = BombardCells2 + 1;
+                foreach (var b in s.buildings)
+                {
+                    if (!IsBombardTarget(s, team, b, true)) continue;
+                    int d = Dist2(u, b);
+                    if (d < best || (d == best && b.id < target.id)) { best = d; target = b; }
+                }
+                if (target != null) FirstMatchSimulation.Issue(s, team, u.id, "Attack", 0, 0, target.id);
+            }
         }
 
         static int Dist2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
