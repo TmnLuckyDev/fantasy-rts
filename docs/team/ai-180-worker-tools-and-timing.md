@@ -15,3 +15,16 @@ The strict Unity 6000.6.5f1 batch at `242485a` passed all 420 keys and the worke
 WebGL from `242485a` passed a First Land replay in Chromium at 412×839 with emulated touch. All three Gather taps reached harvest, cargo and delivery. Captures are under `unity/Logs/ai180/`. Preview: `http://127.0.0.1:4224/`. Restart with `node .tmp/ai180-serve/scripts/serve-web.mjs 4224`. Compressed WASM SHA-256 `6A25FE463C7149AA90E3A59FC3475D65D5D944DDD123F357F45FCFDB122CF373`.
 
 Exact next action: review the same tool transition with Orc Peons at phone zoom in a loaded skirmish.
+
+## AI-188 · Slower worker gathering
+
+2026-12-14, Game Coder, base `6aa63e6`. The user playtested and asked for slower gathering. `FirstMatchSimulation.GatherWorkTicks` is now gold 42, wood 48, stone 60 work ticks per load (2.1 s, 2.4 s, 3.0 s), up from 28, 32, 40. Both seats use the same values. Load sizes and walking speeds are unchanged. See D-188-01 in the deviation register.
+
+The harvest stroke still lasts 10 ticks, with the impact at 62% of the cycle. A wood load now shows five axe impacts, and the last impact lands on the tick the load fills. A stone load shows six pick impacts and ends in the same recovery phase as before. The gold mine entry and exit are unchanged. The Phaser timing check now applies the AI-180 and AI-188 offsets (+14, +24, +28).
+
+The computer opens later: first loads land on ticks 66, 72 and 100 (were 52, 56 and 80). The Normal War Barracks is ready at 272 (was 252), and the Easy one at 304. Raid and wave ticks are unchanged (first raid 1601; Classic waves 1501, 2061 and 2621). The third Classic wave is smaller (4 instead of 6), and the passive defeat ticks are unchanged. The re-pinned groups are AI027/036/093 milestones, AI080 stats, AI097 rates, AI093 state hashes, AI094 Easy and Hard, and the AI117B hard Hall hits. AI143, AI135, AI130, AI162 and AI187 lines moved but are not asserted.
+
+Verification: the strict Unity 6000.6.5f1 batch passed twice in `.tmp/support-unity-20261213` with all 544 keys. The two runs had identical `^AI` lines (540 lines, timing lines excluded).
+
+Exact next action: playtest the slower opening on the next milestone build.
+
