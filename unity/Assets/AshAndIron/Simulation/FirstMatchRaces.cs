@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder, Marksman, Settlement } // AI-169a: Settlement appended (one kind id for both races, like Wall); AI-183: Marksman appended (Crossbowman / Axe Thrower, trained at the Range); AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder, Marksman, Settlement, Port, Transport, Warship } // AI-163a: Port (Harbor / War Port), Transport and Warship appended (trained at the Port); AI-169a: Settlement appended (one kind id for both races, like Wall); AI-183: Marksman appended (Crossbowman / Axe Thrower, trained at the Range); AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -56,8 +56,8 @@ namespace AshAndIron.Game.Rules
                 BaseRange == o.BaseRange && Radius == o.Radius && CooldownTicks == o.CooldownTicks && Sight == o.Sight && Gold == o.Gold && Wood == o.Wood &&
                 Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
 
-            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder || Role == Rules.Role.Marksman); // AI-186
-            public bool IsBuilding => Role == Rules.Role.Settlement || Role == Rules.Role.Elite || Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall;
+            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder || Role == Rules.Role.Marksman || Role == Rules.Role.Transport || Role == Rules.Role.Warship); // AI-163a // AI-186
+            public bool IsBuilding => Role == Rules.Role.Settlement || Role == Rules.Role.Elite || Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall || Role == Rules.Role.Port;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
 
@@ -65,7 +65,7 @@ namespace AshAndIron.Game.Rules
 
         // Unit: hp, damage, armor, base range, radius, cooldown, sight, gold, train ticks. The producer role follows the role.
         static Stats Unit(Role role, int hp, int damage, int armor, int range, int radius, int cooldown, int sight, int gold, int ticks) =>
-            new Stats(role, role == Role.Ranged || role == Role.Marksman ? Role.Range : role == Role.Blade || role == Role.Polearm ? Role.Barracks : Role.Headquarters,
+            new Stats(role, role == Role.Ranged || role == Role.Marksman ? Role.Range : role == Role.Blade || role == Role.Polearm ? Role.Barracks : role == Role.Transport || role == Role.Warship ? Role.Port : Role.Headquarters,
                 hp, damage, armor, range, radius, cooldown, sight, gold, 0, 0, ticks, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         // Structure: hp, armor, radius, sight, wood, stone, build ticks, foundation hp, placement radius.
@@ -123,7 +123,8 @@ namespace AshAndIron.Game.Rules
                 (AldrenTheWarden, VanguardRow()),
                 (NeraThePathfinder, PathfinderRow()),
                 (Crossbowman, Unit(Role.Marksman, 82, 24, 2, 151, 10, 24, FirstMatchTroops.ArcherSight, 135, 145)),
-                (SettlementKind, SettlementRow()));
+                (SettlementKind, SettlementRow()),
+                (Harbor, PortRow()), (TransportShip, TransportRow()), (WarshipKind, WarshipRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -145,7 +146,8 @@ namespace AshAndIron.Game.Rules
                 (GorakIronhand, VanguardRow()),
                 (VeshaEmberbow, PathfinderRow()),
                 (AxeThrower, Unit(Role.Marksman, 82, 24, 1, 136, 10, 23, FirstMatchTroops.ArcherSight, 135, 145)),
-                (SettlementKind, SettlementRow()));
+                (SettlementKind, SettlementRow()),
+                (WarPort, PortRow()), (TransportShip, TransportRow()), (WarshipKind, WarshipRow()));
         }
 
         // AI-172 (Phaser units.ts:17, economy.ts:87): the Siege Engine, one id and one row for Human and Orc. 165 HP, 28 damage, armor 3, range 185
@@ -164,6 +166,16 @@ namespace AshAndIron.Game.Rules
         static Stats VanguardRow() => new Stats(Role.Vanguard, Role.Headquarters, 403, 41, 7, 30, 15, 18, FirstMatchTroops.PikemanSight, 460, 80, 0, 480, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
         static Stats PathfinderRow() => new Stats(Role.Pathfinder, Role.Headquarters, 297, 32, 4, 158, 13, 18, FirstMatchTroops.ArcherSight, 460, 80, 0, 480, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
         public static bool IsHero(string kind) { var r = RoleOf(kind); return r == Role.Vanguard || r == Role.Pathfinder; }
+
+        // AI-163a (Phaser units.ts:20-21, 26 economy stats; economy.ts:30, 88-89, 106, 183; protocol.ts entityNames): the Port (Harbor / War Port) 750 HP, armor 3,
+        // radius 28, 145 wood 80 stone, 170 ticks, tier 3, foundation ceil(20%) = 150, placement round(28 * 0.78) = 22; it must touch water (FirstMatchSimulation.PlacementError).
+        // Transport Ship 550 HP, armor 4, radius 18, 160 gold 130 wood, 220 ticks, population 1. Warship 650 HP, damage 35, armor 5, range 120, radius 19, cooldown 28,
+        // 230 gold 185 wood, 270 ticks, population 2. The ship kinds are shared by both races (same row), like the Scout.
+        public const string Harbor = "Harbor", WarPort = "War Port", TransportShip = "Transport Ship", WarshipKind = "Warship";
+        static Stats PortRow() => Structure(Role.Port, 750, 3, 28, FirstMatchTroops.RangeSight, 145, 80, 170, 150, 22);
+        static Stats TransportRow() => new Stats(Role.Transport, Role.Port, 550, 0, 4, 0, 18, 0, FirstMatchTroops.ArcherSight, 160, 130, 0, 220, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        static Stats WarshipRow() => new Stats(Role.Warship, Role.Port, 650, 35, 5, 120, 19, 28, FirstMatchTroops.ArcherSight, 230, 185, 0, 270, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        public static bool IsShip(string kind) { var r = RoleOf(kind); return r == Role.Transport || r == Role.Warship; }
 
         static Stats EliteRow() => Structure(Role.Elite, 690, 4, 27, FirstMatchTroops.RangeSight, 135, 100, 180, 138, 21);
         // AI-141 slice 2 (Phaser units.ts:41 human, :51 orc; economy.ts:96): the Knight (Human) and the Ogre (Orc), 240 HP, 34 damage, armor 7, range 28,
@@ -305,7 +317,7 @@ namespace AshAndIron.Game.Rules
         public static Role? RoleOf(string kind) => Of(kind).Role;
 
         public static bool IsWorker(string kind) => RoleOf(kind) == Role.Worker;
-        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy || r == Role.Vanguard || r == Role.Pathfinder || r == Role.Marksman; } // AI-186: heroes fight
+        public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy || r == Role.Vanguard || r == Role.Pathfinder || r == Role.Marksman || r == Role.Warship; } // AI-186: heroes fight; AI-163a: the Warship fights
         public static bool IsHeadquarters(string kind) => RoleOf(kind) == Role.Headquarters;
         public static bool IsFarm(string kind) => RoleOf(kind) == Role.Farm;
         public static bool UsesPopulation(string kind) => Of(kind).IsUnit;

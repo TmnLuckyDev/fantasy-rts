@@ -9,7 +9,7 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchSimulation
     {
         public const int ThinkInterval = 20, RaidStartTick = 1600, RaidAcquireCells = 3, ProductionTicks = 95;
-        const int SpawnSearchCells = 4;
+        const int SpawnSearchCells = 4, ShipSpawnCells = 6;
 
         // AI-093 step 2: the default setup (Human vs Orc, Normal); the same state as before the seats block existed.
         public static MatchState NewMatch() => NewMatch(new MatchSetup());
@@ -166,7 +166,7 @@ namespace AshAndIron.Game.Rules
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
             if (order != "Move" && order != "Advance") return "Unknown order.";
             // R17-U09: only open land inside the map; rock and resource cells are static, public terrain.
-            if (!FirstMatchTerrain.IsPassable(s, x, y)) return "That ground is blocked. Tap open land.";
+            if (FirstMatchRaces.IsShip(u.kind) ? !FirstMatchTerrain.IsWater(s, x, y) : !FirstMatchTerrain.IsPassable(s, x, y)) return FirstMatchRaces.IsShip(u.kind) ? ShipWaterNotice : "That ground is blocked. Tap open land."; // AI-163a: ships sail on water only
             ClearDefend(u); u.order = order; u.targetX = x; u.targetY = y; u.work = 0; ClearHold(u); return "";
         }
 
@@ -176,7 +176,7 @@ namespace AshAndIron.Game.Rules
         // state unchanged and sets a stable `reason` code. The computer keeps its own fixed site (ThinkOrcs) and does not use this path.
         public const string BuildEnded = "match_ended", BuildTeam = "team", BuildKind = "unknown_kind", BuildWorker = "worker",
             BuildOutside = "outside_map", BuildUnexplored = "unexplored", BuildTerrain = "terrain", BuildBlocked = "blocked_site",
-            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable", BuildTier = "tier", BuildShore = "shoreline";
+            BuildTooClose = "too_close", BuildUnit = "unit_in_way", BuildWood = "need_wood", BuildStone = "need_stone", BuildUnreachable = "unreachable", BuildTier = "tier", BuildShore = "shoreline", BuildCoast = "coast";
         public const int CheckpointBarracksX = 9, CheckpointBarracksY = 9, CheckpointFarmX = 9, CheckpointFarmY = 16;
 
         public static string TryBuild(MatchState s, int team, int workerId, string kind, int x, int y, out string reason)
@@ -210,7 +210,7 @@ namespace AshAndIron.Game.Rules
         static bool Buildable(MatchState s, int team, string kind)
         {
             var role = FirstMatchRaces.RoleOf(kind);
-            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower || role == Role.Elite || role == Role.Settlement) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
+            return (role == Role.Barracks || role == Role.Range || role == Role.Farm || role == Role.Smithy || role == Role.Tower || role == Role.Elite || role == Role.Settlement || role == Role.Port) && kind == FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value);
         }
 
         // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
@@ -221,6 +221,7 @@ namespace AshAndIron.Game.Rules
             if (x < 0 || y < 0 || x >= FirstMatchTerrain.Width(s) || y >= FirstMatchTerrain.Height(s)) return BuildOutside;
             if (FirstMatchTerrain.Fog(s, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
             if (!FirstMatchTerrain.IsPassable(s, x, y)) return BuildTerrain;
+            if (FirstMatchRaces.RoleOf(kind) == Role.Port && !TouchesWater(s, x, y)) return BuildCoast; // AI-163a (economy.ts:149-152)
             if (FirstMatchWalls.IsWall(kind)) { string site = FirstMatchWalls.SiteError(s, x, y); if (site != "") return site; } // AI-123
             int radius = BuildRadius(kind); bool hidden = false; string seen = "";
             foreach (var list in new[] { s.units, s.buildings })
@@ -256,6 +257,7 @@ namespace AshAndIron.Game.Rules
             BuildUnexplored => "Explore that ground first.",
             BuildTerrain => "Blocked by terrain.",
             BuildShore => "Walls need clearance from the shoreline.",
+            BuildCoast => HarborCoastNotice,
             BuildBlocked => "That site is blocked.",
             BuildTooClose => "Too close to another building.",
             BuildUnit => "Blocked by a unit.",
@@ -281,6 +283,7 @@ namespace AshAndIron.Game.Rules
         public const string GroupEnded = "match_ended", GroupEmpty = "empty", GroupDuplicate = "duplicate", GroupActor = "actor",
             GroupOrder = "unknown_order", GroupBlocked = "blocked_destination", GroupNoRoom = "no_room", GroupNoHome = "no_headquarters";
         public const int GroupSlotSteps = 4;
+        public const string ShipWaterNotice = "Ships sail on water. Tap open water.", ShipMixedNotice = "Order ships and land troops separately.", HarborCoastNotice = "A harbor needs a navigable coastline."; // AI-163a
 
         public static string IssueGroup(MatchState s, int team, int[] unitIds, string order, int x, int y, out string reason, int target = 0)
         {
@@ -296,6 +299,8 @@ namespace AshAndIron.Game.Rules
                 if (u == null || u.team != team || u.hp <= 0 || IsHeadquarters(u)) { reason = GroupActor; return "Only your living units can take that order."; }
                 group.Add(u);
             }
+            bool ships = group.Exists(g => FirstMatchRaces.IsShip(g.kind)); // AI-163a: a ship group moves on water; a mixed group is refused (Phaser splits it, a later slice)
+            if (ships && (!group.TrueForAll(g => FirstMatchRaces.IsShip(g.kind)) || order == "Retreat")) { reason = GroupBlocked; return ShipMixedNotice; }
             if (order == "Gather") return GroupGather(s, group, x, target, out reason);
             if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")
@@ -313,11 +318,11 @@ namespace AshAndIron.Game.Rules
                 return "";
             }
             else if (order != "Move" && order != "Advance") { reason = GroupOrder; return "Unknown order."; }
-            else if (!FirstMatchTerrain.IsPassable(s, x, y)) { reason = GroupBlocked; return "That ground is blocked. Tap open land."; }
+            else if (ships ? !FirstMatchTerrain.IsWater(s, x, y) : !FirstMatchTerrain.IsPassable(s, x, y)) { reason = GroupBlocked; return ships ? ShipWaterNotice : "That ground is blocked. Tap open land."; }
             var slots = GroupSlots(s, team, group, x, y);
             if (slots.Count < group.Count) { reason = GroupNoRoom; return "No room for the group there. Tap open land."; }
             // Nearest unit (path distance to the destination, ties by lower ID) takes the nearest slot.
-            group.Sort((a, b) => { int c = FirstMatchTerrain.Distance(s, a.x, a.y, x, y).CompareTo(FirstMatchTerrain.Distance(s, b.x, b.y, x, y)); return c != 0 ? c : a.id.CompareTo(b.id); });
+            group.Sort((a, b) => { int c = (ships ? FirstMatchTerrain.ShipDistance(s, a.x, a.y, x, y) : FirstMatchTerrain.Distance(s, a.x, a.y, x, y)).CompareTo(ships ? FirstMatchTerrain.ShipDistance(s, b.x, b.y, x, y) : FirstMatchTerrain.Distance(s, b.x, b.y, x, y)); return c != 0 ? c : a.id.CompareTo(b.id); });
             for (int i = 0; i < group.Count; i++)
             {
                 var u = group[i];
@@ -458,12 +463,12 @@ namespace AshAndIron.Game.Rules
         // other friendly Moves; a Human group ignores hostiles it cannot see, so the choice leaks nothing.
         static List<Vector2Int> GroupSlots(MatchState s, int team, List<MatchUnit> group, int cx, int cy)
         {
-            var cells = new List<Vector2Int>(); var keys = new List<long>();
+            var cells = new List<Vector2Int>(); var keys = new List<long>(); bool ships = group.Exists(g => FirstMatchRaces.IsShip(g.kind));
             for (int y = cy - GroupSlotSteps; y <= cy + GroupSlotSteps; y++)
             for (int x = cx - GroupSlotSteps; x <= cx + GroupSlotSteps; x++)
             {
-                if (!FirstMatchTerrain.IsPassable(s, x, y)) continue;
-                int d = FirstMatchTerrain.Distance(s, x, y, cx, cy);
+                if (ships ? !FirstMatchTerrain.IsWater(s, x, y) : !FirstMatchTerrain.IsPassable(s, x, y)) continue;
+                int d = ships ? FirstMatchTerrain.ShipDistance(s, x, y, cx, cy) : FirstMatchTerrain.Distance(s, x, y, cx, cy);
                 if (d < 0 || d > GroupSlotSteps || !SlotFree(s, team, group, x, y)) continue;
                 long key = ((long)d << 40) | ((long)((x - cx) * (x - cx) + (y - cy) * (y - cy)) << 20) | ((long)y << 10) | (long)x;
                 int at = 0; while (at < keys.Count && keys[at] < key) at++;
@@ -713,14 +718,22 @@ namespace AshAndIron.Game.Rules
         public static bool TrySpawnCell(MatchState s, MatchUnit producer, out Vector2Int cell)
         {
             cell = default; int best = int.MaxValue;
-            for (int y = producer.y - SpawnSearchCells; y <= producer.y + SpawnSearchCells; y++)
-            for (int x = producer.x - SpawnSearchCells; x <= producer.x + SpawnSearchCells; x++)
+            bool ship = FirstMatchRaces.RoleOf(producer.kind) == Role.Port && FirstMatchRaces.IsShip(FirstMatchTroops.HeadKind(s, producer)); int reach = ship ? ShipSpawnCells : SpawnSearchCells; // AI-163a: a ship launches on the nearest free water (match.ts:1249-1257, within 6 cells)
+            for (int y = producer.y - reach; y <= producer.y + reach; y++)
+            for (int x = producer.x - reach; x <= producer.x + reach; x++)
             {
                 int d = (x - producer.x) * (x - producer.x) + (y - producer.y) * (y - producer.y);
-                if (d == 0 || d >= best || !FirstMatchTerrain.IsPassable(s, x, y) || Occupied(s, x, y)) continue;
+                if (d == 0 || d >= best || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y)) || Occupied(s, x, y)) continue;
                 best = d; cell = new Vector2Int(x, y);
             }
             return best != int.MaxValue;
+        }
+
+        // AI-163a (economy.ts:149-152): a Port stands on land with water 1 to 3 cells away in a straight line (E, W, S or N).
+        static bool TouchesWater(MatchState s, int x, int y)
+        {
+            for (int d = 1; d <= 3; d++) if (FirstMatchTerrain.IsWater(s, x + d, y) || FirstMatchTerrain.IsWater(s, x - d, y) || FirstMatchTerrain.IsWater(s, x, y + d) || FirstMatchTerrain.IsWater(s, x, y - d)) return true;
+            return false;
         }
 
         static bool Occupied(MatchState s, int x, int y) =>
@@ -734,7 +747,7 @@ namespace AshAndIron.Game.Rules
             return Math.Min(cap, FirstMatchSettings.Cap(s));
         }
 
-        public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : FirstMatchScout.IsScout(u) ? FirstMatchScout.Pace : u.kind == FirstMatchRaces.Knight ? 7 : 9; // AI-141: Knight speed 104 against Footman 77 (round(9 * 77 / 104)); the Ogre (81) keeps 9
+        public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : FirstMatchScout.IsScout(u) ? FirstMatchScout.Pace : u.kind == FirstMatchRaces.Knight ? 7 : FirstMatchRaces.RoleOf(u.kind) == Role.Transport ? 7 : FirstMatchRaces.RoleOf(u.kind) == Role.Warship ? 8 : 9; // AI-163a: Transport speed 100 -> 7, Warship 82 -> 8 (round(9 * 77 / speed)) // AI-141: Knight speed 104 against Footman 77 (round(9 * 77 / 104)); the Ogre (81) keeps 9
 
         internal static void Walk(MatchState s, MatchUnit u)
         {
@@ -787,6 +800,7 @@ namespace AshAndIron.Game.Rules
             int gx = u.targetX, gy = u.targetY;
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
             bool avoid = pursuing || u.order == "Attack" || u.order == "Defend";
+            if (FirstMatchRaces.IsShip(u.kind)) return FirstMatchTerrain.ShipStep(s, u.x, u.y, gx, gy, (x, y) => avoid && HostileUnitAt(s, u.team, x, y)); // AI-163a: water cells only
             return FirstMatchTerrain.NextStep(s, u.team, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
@@ -799,9 +813,10 @@ namespace AshAndIron.Game.Rules
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
-                if ((x == target.x && y == target.y) || !FirstMatchTerrain.IsPassable(s, x, y)) continue;
+                bool ship = FirstMatchRaces.IsShip(u.kind);
+                if ((x == target.x && y == target.y) || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y))) continue;
                 if (!Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
-                int d = FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
+                int d = ship ? FirstMatchTerrain.ShipDistance(s, u.x, u.y, x, y) : FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
                 if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
             }
             return best != int.MaxValue;

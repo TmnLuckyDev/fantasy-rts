@@ -137,3 +137,6 @@ Extend AI-135's landed economy and wave planner to use the faction-appropriate a
 ## Checkpoint
 
 AI-118, AI-121–AI-124, AI-167e and AI-169–AI-176 are Backlog. Unity already has a contextual Repair command. Next action for the coordinator: scope AI-118 against the map and settings branches when the Simulation writer is available.
+
+## AI-163a slice 2 (not started): transport load and unload
+Slice 1 (Harbor, Transport Ship, Warship rows, coast placement, water-only movement, Warship range strike) is in. Still open under AI-163: board and unload orders with a 30 population cargo (match.ts:28, 594-720), auto-pickup, Transfer, water rally for the Port, mixed land and ship group orders split by kind (match.ts:494-529), ship Retreat, Shattered Isles, the computer using ships, and the Runtime card for Harbor and ship art, build tile and train buttons. Role.Port, Role.Transport and Role.Warship were appended after Role.Marksman and may need re-ordering at merge.

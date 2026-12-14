@@ -27,6 +27,12 @@ namespace AshAndIron.Game.Rules
         public static Vector2Int NextStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
         { var t = Of(s); return t == null ? FirstMatchPath.NextStep(x, y, tx, ty, blocked) : t.NextStep(x, y, tx, ty, blocked); }
 
+        // AI-163a (Phaser match.ts sail, isWater): ships move on water cells only. A water view of the map answers the same
+        // questions as land (route, distance, step); first-land has no water, so nothing there is water.
+        public static bool IsWater(MatchState s, int x, int y) { var t = Of(s); return t != null && t.InBounds(x, y) && t.Map.TileAt(x, y) == MapTile.Water; }
+        public static int ShipDistance(MatchState s, int x, int y, int tx, int ty) { var t = Of(s); return t == null ? -1 : t.Water.Distance(x, y, tx, ty); }
+        public static Vector2Int ShipStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked) { var t = Of(s); return t == null ? new Vector2Int(x, y) : t.Water.NextStep(x, y, tx, ty, blocked); }
+
         // AI-123: the step of a `team` walker, which hostile walls close. No hostile wall: exactly the answer above.
         public static Vector2Int NextStep(MatchState s, int team, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
         { var v = FirstMatchWalls.View(s, team); return v != null ? v.NextStep(x, y, tx, ty, blocked) : NextStep(s, x, y, tx, ty, blocked); }
@@ -137,6 +143,19 @@ namespace AshAndIron.Game.Rules
             foreach (var c in cells) Grid.open[c] = false;
             fields.Clear(); steps.Clear(); depositLists.Clear(); buildSites.Clear();
             for (int i = 0; i < deposits.Length; i++) deposits[i] = -2;
+        }
+
+        // AI-163a: the same map with only Water cells open (the ships' view). Built once, on first use.
+        MapTerrain water;
+        public MapTerrain Water
+        {
+            get
+            {
+                if (water != null) return water;
+                var grid = new NavGrid(Width, Height);
+                for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) grid.open[y * Width + x] = Map.TileAt(x, y) == MapTile.Water;
+                return water = new MapTerrain(Map, grid);
+            }
         }
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
