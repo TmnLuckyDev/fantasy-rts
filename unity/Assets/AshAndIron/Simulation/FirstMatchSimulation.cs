@@ -142,6 +142,7 @@ namespace AshAndIron.Game.Rules
             if (u == null || u.team != team || u.hp <= 0) return "Select a unit first.";
             if (IsHeadquarters(u)) return "Headquarters cannot take that order.";
             if (order == RepairOrder) return TryRepair(s, team, new[] { unitId }, target, out _);
+            if (order == FirstMatchFerry.BoardOrder || order == FirstMatchFerry.UnloadOrder) return IssueGroup(s, team, new[] { unitId }, order, x, y, out _, target); // AI-163c
             if (order == "Gather")
             {
                 if (!IsWorker(u)) return "Only Peasants and Peons can gather.";
@@ -301,6 +302,8 @@ namespace AshAndIron.Game.Rules
             }
             bool ships = group.Exists(g => FirstMatchRaces.IsShip(g.kind)); // AI-163a: a ship group moves on water; a mixed group is refused (Phaser splits it, a later slice)
             if (ships && (!group.TrueForAll(g => FirstMatchRaces.IsShip(g.kind)) || order == "Retreat")) { reason = GroupBlocked; return ShipMixedNotice; }
+            if (order == FirstMatchFerry.BoardOrder) return FirstMatchFerry.TryBoard(s, team, group, target, out reason); // AI-163c: land units board the Transport `target`
+            if (order == FirstMatchFerry.UnloadOrder) return FirstMatchFerry.TryUnload(s, team, group, out reason); // AI-163c: Transports land their cargo
             if (order == "Gather") return GroupGather(s, group, x, target, out reason);
             if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")
@@ -501,6 +504,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchProgression.Ensure(s); // AI-130: a missing block means halls 1, no research, tiers off
             FirstMatchWalls.Ensure(s); // AI-123: a missing block means every wall and tower is level 1 with no upgrade running
             FirstMatchDeposits.Ensure(s); // AI-118: a missing block means every deposit is untouched
+            FirstMatchFerry.Ensure(s); // AI-163c: a missing block means nobody is aboard
             if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
             s.tick++;
             FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
@@ -527,7 +531,10 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Defend") DefendTick(s, u, strike);
                 else if (u.order == "Raid") RaidTick(s, u, strike);
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
+                else if (u.order == FirstMatchFerry.BoardOrder) FirstMatchFerry.BoardTick(s, u); // AI-163c
+                else if (u.order == FirstMatchFerry.PickupOrder) FirstMatchFerry.PickupTick(s, u);
             }
+            FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
             s.units.RemoveAll(u => u.hp <= 0);
