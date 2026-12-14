@@ -24,7 +24,7 @@ namespace AshAndIron.Game
 
     public static class FirstMatchHud
     {
-        public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 62f, BottomMargin = 12f,
+        public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 62f, BottomMargin = 8f,
             IdleW = 76f, MinimapW = 96f, SheetW = 168f, PortraitSize = 40f;
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
@@ -68,8 +68,8 @@ namespace AshAndIron.Game
             l.Scale = scale; l.Width = screenW / scale; l.Height = screenH / scale;
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
-            l.ControlH = FirstMatchGesture.ControlHeight(scale); float font = FontUnits(scale), lineH = Mathf.Max(18.15f, font * 1.15f + 2.05f);
-            l.StripH = Mathf.Max(StripMin, Mathf.Max(l.ControlH, 2 * lineH + font * 1.05f)); // AI-191: the strip holds three status lines (name, HP, DMG / ARM / cargo)
+            l.ControlH = FirstMatchGesture.ControlHeight(scale); float font = FontUnits(scale), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
+            l.StripH = Mathf.Max(StripMin, Mathf.Max(l.ControlH, 2 * lineH + t3 + 1f)); // AI-191: the strip holds three status lines (name, HP, DMG / ARM / cargo)
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             l.Top = new Rect(0, 0, l.Width, TopBarH + l.InsetT);
             float ty = l.InsetT;
@@ -98,7 +98,7 @@ namespace AshAndIron.Game
             l.SelLine1 = new Rect(tx, sy, textR - tx, lineH);
             l.SelLine2 = new Rect(tx, sy + lineH, textR - tx, lineH);
             l.SelBar = new Rect(tx, sy + l.StripH - 5, Mathf.Max(20, textR - tx), 4);
-            l.SelLine3 = new Rect(tx, l.SelLine2.yMax, textR - tx, font * 1.05f); // AI-191: the HP bar overlays the last 4 px of this row (below the glyphs)
+            l.SelLine3 = new Rect(tx, l.SelLine2.yMax, textR - tx, t3); // AI-191: the HP bar overlays the last 4 px of this row (below the glyphs)
             // A group drops the portrait and uses the full text width.
             l.SelWide1 = new Rect(textL, l.SelLine1.y, textR - textL, lineH); l.SelWide2 = new Rect(textL, l.SelLine2.y, textR - textL, lineH);
 

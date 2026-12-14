@@ -5372,7 +5372,7 @@ public static class FirstMatchFixtureVerifier
                 foreach (var r in AshAndIron.Game.FirstMatchCommandCard.Rects(h, k)) if (r.width > 0) True(r.yMin >= h.Bottom.y && r.yMax <= h.Bottom.yMax - h.InsetB, tag + st.tag + " slot inside the constant bottom block");
             }
         }
-        var w = ViewHud(CardViews[0]); True(Mathf.Abs(w.Bottom.height - 186f) < .01f, "186 layout units at 420x740 (" + w.Bottom.height + ")");
+        var w = ViewHud(CardViews[0]); True(Mathf.Abs(w.Bottom.height - 182f) < .01f, "182 layout units (AI-194: bottom margin 12 to 8) at 420x740 (" + w.Bottom.height + ")");
     }
 
     private static void VerifyCardTargetsNoClip()

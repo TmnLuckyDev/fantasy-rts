@@ -106,7 +106,7 @@ namespace AshAndIron.Game
         // The choice is stored apart from the settings preference and only a map that Validate accepts can be chosen or loaded.
         public const string MapKey = "AshAndIron.Setup.Map";
         public static readonly string[] Maps = FirstMatchMaps.Selectable; // AI-162: the six selectable maps
-        public static string ShortName(string map) => map == FirstMatchSettings.AshfordOriginal ? "Ashford Classic" : FirstMatchSettings.MapName(map);
+        public static string ShortName(string map) => map == FirstMatchSettings.AshfordOriginal ? "Ashford Classic" : map == FirstMatchSettings.AshfordExpanded ? "Ashford Expanded" : FirstMatchSettings.MapName(map);
         public static MatchSettings SkirmishFor(string map) { var m = FirstMatchSettings.SkirmishDefaults(); m.map = map; return m; }
         public static string MapError(string map) => map == FirstMatchSettings.FirstLand ? "" : FirstMatchSettings.Validate(SkirmishFor(map), out _);
         public static string LoadMap(ISetupStore store)
