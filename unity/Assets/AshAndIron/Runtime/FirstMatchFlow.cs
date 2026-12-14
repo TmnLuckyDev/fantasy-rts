@@ -188,7 +188,7 @@ namespace AshAndIron.Game
 
         // ---- drawing (OnGUI) ----
         static Texture2D white, brassTex, panelFill, insetFill, activeTex, redTex, humanTex, orcTex, darkTex;
-        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
+        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, lobbyTagShadow, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
         int styleUnits = -1;
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -230,6 +230,7 @@ namespace AshAndIron.Game
             lobbySelected = L(fu + 2, FontStyle.Bold, Hex("#EFBD71"), TextAnchor.MiddleCenter);
             lobbyWrap = L(fu + 2, FontStyle.Bold, Hex("#FCF0D3"), TextAnchor.MiddleCenter, true);
             lobbyFoot = L(fu, FontStyle.Normal, Hex("#E0CFB0"), TextAnchor.MiddleCenter); lobbyFootShadow = new GUIStyle(lobbyFoot) { normal = { textColor = new Color(0, 0, 0, .7f) } };
+            lobbyTagShadow = new GUIStyle(lobbyTag) { normal = { textColor = new Color(0, 0, 0, .7f) } }; // AI-196: same weight as the tag, so the shadow no longer ghosts it
             cardBlurb.normal.textColor = Hex("#D4C7AF");
 #if !UNITY_WEBGL || UNITY_EDITOR
             try { var serif2 = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Palatino Linotype", "Times New Roman" }, fu + 6); if (serif2 != null) { lobbyHeader.font = serif2; lobbyName.font = serif2; lobbyTitle.font = serif2; lobbyShadow.font = serif2; } } catch { }
@@ -347,14 +348,14 @@ namespace AshAndIron.Game
             Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
             int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
-            GUI.Label(new Rect(l.Tag.x, l.Tag.y + 1, l.Tag.width, l.Tag.height), FirstMatchSetupScreen.Tag, lobbyFootShadow); GUI.Label(l.Tag, FirstMatchSetupScreen.Tag, lobbyTag);
+            GUI.Label(new Rect(l.Tag.x, l.Tag.y + 1, l.Tag.width, l.Tag.height), FirstMatchSetupScreen.Tag, lobbyTagShadow); GUI.Label(l.Tag, FirstMatchSetupScreen.Tag, lobbyTag);
             string amp = "<size=" + Mathf.RoundToInt(tf * .75f) + ">&</size>";
             foreach (var (r, a, b) in new[] { (l.TitleA, "Ash ", amp), (l.TitleB, "Iron", "") })
             {
                 var sh = new Rect(r.x, r.y + 3, r.width, r.height); GUI.Label(sh, a + b, lobbyShadow); GUI.Label(r, a + (b.Length > 0 ? "<color=#EFBD71>" + b + "</color>" : ""), lobbyTitle);
             }
             float oy = l.Ornament.center.y, cx = l.Ornament.center.x; Tint(new Rect(cx - 90, oy, 72, 1), Hex("#D2A963")); Tint(new Rect(cx + 18, oy, 72, 1), Hex("#D2A963"));
-            { var sv = GUI.matrix; GUIUtility.RotateAroundPivot(45, new Vector2(cx, oy)); Tint(new Rect(cx - 4, oy - 4, 8, 8), Hex("#EFBD71")); GUI.matrix = sv; }
+            { var sv = GUI.matrix; GUIUtility.RotateAroundPivot(45, sv.MultiplyPoint3x4(new Vector3(cx, oy, 0))); Tint(new Rect(cx - 4, oy - 4, 8, 8), Hex("#EFBD71")); GUI.matrix = sv; }
             // The war table.
             var p = l.Panel;
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));

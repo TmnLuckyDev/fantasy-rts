@@ -846,7 +846,9 @@ namespace AshAndIron.Game
             DrawBottomFrame(h.Bottom);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchSelection.IdleWorkers(state).Length;
-            if(live&&Btn(h.Idle,FirstMatchCommandCard.IdleLabel(idleCount),idleCount>0?null:systemButtonStyle))SelectIdleWorker();
+            var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
+            if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
+            DrawIdleChip(h.Idle,idleCount);
             DrawSelection(h);
             DrawMinimap(h);
             DrawCard(h);
@@ -1196,6 +1198,23 @@ namespace AshAndIron.Game
 
         int fontUnits=14;
         void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{hintStyle,armedStyle,bannerStyle,ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle,p2Style,confirmStyle})if(st!=null)st.fontSize=u;if(buttonStyle!=null)buttonStyle.fontSize=u+1;if(closeStyle!=null)closeStyle.fontSize=u+8;}
+        // AI-196: IDLE chip = large count numeral over a small IDLE caption; both dim to grey at 0. Fonts stay >= 14.
+        void DrawIdleChip(Rect r,int count)
+        {
+            bool on=count>0;idleNumStyle.fontSize=fontUnits+10;idleCapStyle.fontSize=fontUnits;
+            idleNumStyle.normal.textColor=on?Hex(0xEFBD71):Hex(0x8A8470);idleCapStyle.normal.textColor=on?Hex(0xD4C7AF):Hex(0x8A8470);
+            float capH=fontUnits+4;
+            GUI.Label(new Rect(r.x,r.y+2,r.width,r.height-capH-4),count.ToString(),idleNumStyle);
+            GUI.Label(new Rect(r.x,r.yMax-capH-2,r.width,capH),FirstMatchSelection.IdleLabel,idleCapStyle);
+        }
+        // AI-196: group plate = the most common kind's portrait with a gold "xN" badge.
+        void DrawGroupPlate(Rect r,MatchUnit rep,int count)
+        {
+            GUI.DrawTexture(r,insetTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-4,r.width,4),FirstMatchRaces.RaceOf(state,rep.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());
+            var portrait=presentation?.Portrait(rep);if(portrait!=null)GUI.DrawTexture(r,portrait,ScaleMode.ScaleToFit,true);
+            badgeStyle.fontSize=fontUnits;var br=new Rect(r.x,r.yMax-fontUnits-6,r.width,fontUnits+4);var tc=badgeStyle.normal.textColor;
+            badgeStyle.normal.textColor=Color.black;GUI.Label(new Rect(br.x+1,br.y+1,br.width,br.height),"x"+count,badgeStyle);badgeStyle.normal.textColor=tc;GUI.Label(br,"x"+count,badgeStyle);
+        }
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
         string Say(string text)=>FirstMatchHud.Say(text,desktopInput); // AI-110 (AI-127 finding 2): "Tap" reads "Click" on PC
         void EnsureHudStyles()
@@ -1238,7 +1257,7 @@ namespace AshAndIron.Game
         }
 
         // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).
-        GUIStyle p2Style,confirmStyle,closeStyle,chipStyle;Texture2D bottomFillTex,bottomRuleTex,bottomLineTex,pieceFillTex,pieceEdgeTex;
+        GUIStyle p2Style,confirmStyle,closeStyle,chipStyle,idleNumStyle,idleCapStyle,badgeStyle;Texture2D bottomFillTex,bottomRuleTex,bottomLineTex,pieceFillTex,pieceEdgeTex;
         static Color Hex(int rgb,float a=1f)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
         static Texture2D Tile(int top,int bottom,int border,float lift=0f)
         {
@@ -1271,6 +1290,9 @@ namespace AshAndIron.Game
             systemButtonStyle=TierStyle(0x182326,0x182326,0x3B3326,0x8A8470,14,.04f,0x886E4D);
             stopButtonStyle=TierStyle(0x241F21,0x241F21,0x7A4036,0xF0B3A3,14,.05f,0xD9705F);
             confirmStyle=TierStyle(0x7A2E27,0x5A211C,0xD9705F,0xFFFFFF,14,.08f,0xFFF0CC);
+            idleNumStyle=new GUIStyle(GUI.skin.label){fontSize=24,fontStyle=FontStyle.Bold,alignment=TextAnchor.LowerCenter,clipping=TextClipping.Clip,normal={textColor=Hex(0xEFBD71)},padding=new RectOffset(0,0,0,0)};
+            idleCapStyle=new GUIStyle(GUI.skin.label){fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.UpperCenter,clipping=TextClipping.Clip,normal={textColor=Hex(0xD4C7AF)},padding=new RectOffset(0,0,0,0)};
+            badgeStyle=new GUIStyle(GUI.skin.label){fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.LowerRight,clipping=TextClipping.Clip,normal={textColor=Hex(0xEFBD71)},padding=new RectOffset(0,3,0,1)};
             closeStyle=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=Hex(0xA9A28F)}};
             bottomFillTex=Solid(Hex(0x182326,.97f));bottomRuleTex=Solid(Hex(0xC69B68));bottomLineTex=Solid(Hex(0x64543C));
             pieceFillTex=Tile(0x263237,0x182326,0xC69B68);
@@ -1331,7 +1353,11 @@ namespace AshAndIron.Game
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
-                string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
+                string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;
+                string w2=combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput);
+                MatchUnit rep=null;int best=0;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;int n=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;tally[gu.kind]=n;if(n>best){best=n;rep=gu;}}
+                if(rep!=null&&h.Portrait.width>0&&FitSize(w1,statusStyle,fs,h.SelLine1.width)==fs&&FitSize(w2,statusStyle,fs,h.SelLine2.width)==fs) // AI-196: the plate only where both lines still fit at full size
+                {DrawGroupPlate(h.Portrait,rep,group.Count);GUI.Label(h.SelLine1,w1,statusStyle);GUI.Label(h.SelLine2,w2,statusStyle);return;}statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
             }
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);GUI.DrawTexture(new Rect(h.Portrait.x,h.Portrait.yMax-4,h.Portrait.width,4),FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
