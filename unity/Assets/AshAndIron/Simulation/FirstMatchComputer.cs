@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AshAndIron.Game;
+using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -26,14 +27,18 @@ namespace AshAndIron.Game.Rules
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
         static readonly int[] Assignments = { 0, 1, 2, 0 }; // computer.ts:11 gold, wood, stone, gold; the rest gold
-        static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // D-133-06a: no marksman (computer.ts:32 ranged, ranged, marksman once it lands); :33 elite heavy
+        static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Marksman }, EasyRangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // computer.ts:32-33; AI-192: the Marksman (Crossbowman / Axe Thrower) takes the third Range slot on Normal and Hard (D-192-01: Easy keeps Archers only); :33 elite heavy
         // AI-187 (computer.ts:27, :257): the Elite building (Stables / Ogre Den) closes both orders, at offset (3, -2), once the match
         // reaches 90 s (Human and Orc) and the hall is at tier 3; one at a time like every other kind.
-        static readonly (Role role, int ox, int oy)[] BuildOrder = { (Role.Barracks, 6, 2), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Elite, 3, -2) }; // computer.ts:21-28, :247-258
+        // AI-192 (D-192-02, no Phaser counterpart: computer.ts never builds a Settlement): after the Range, Normal and Hard place one Settlement
+        // beside a deposit a gathering worker hauls from at least SettlementHaulCells from its nearest drop-off (in practice a finite-stock
+        // home deposit ran dry and Choose moved the workers on). Offsets are unused for it (SettlementSites).
+        static readonly (Role role, int ox, int oy)[] BuildOrder = { (Role.Barracks, 6, 2), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Settlement, 0, 0), (Role.Elite, 3, -2) }; // computer.ts:21-28, :247-258
         // AI-130i (computer.ts:247-256 with progression on): Barracks, Blacksmith, Farm, Range, tower; each gated by its hall tier.
-        static readonly (Role role, int ox, int oy)[] TierOrder = { (Role.Barracks, 6, 2), (Role.Smithy, 2, 5), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Tower, 8, 0), (Role.Elite, 3, -2) };
+        static readonly (Role role, int ox, int oy)[] TierOrder = { (Role.Barracks, 6, 2), (Role.Smithy, 2, 5), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Settlement, 0, 0), (Role.Tower, 8, 0), (Role.Elite, 3, -2) };
         // AI-187: computer.ts:257 elite at 90 s (Human / Orc); :210 elite training from an army of 8; :187 hero from an army of 8 and 4 workers;
         // :215-217 siege once 2 enemy towers are seen (at most 2); :345-350 towers within 12 cells of the enemy start hold or widen a wave.
+        public const int SettlementHaulCells = 12, SettlementMinCells = 2, SettlementMaxCells = 4; // AI-192
         public const int EliteTick = 1800, EliteArmy = 8, HeroArmy = 8, SiegeTowers = 2, SiegeCap = 2, TowerBaseCells = 12;
         // Phaser advancing siege acquisition (match.ts:1533-1535): max(180, 211 + 30) px = 241 px against a structure, here in cells squared.
         public const int BombardCells2 = (FirstMatchCombat.SiegeStructureRange + 30) * (FirstMatchCombat.SiegeStructureRange + 30) / (FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell);
@@ -91,14 +96,15 @@ namespace AshAndIron.Game.Rules
             if (unfinished != null) { builder.order = "Build"; builder.work = unfinished.id; return; }
             int limit = FirstMatchSimulation.PopulationLimit(s, team);
             bool needsFarm = limit - s.used[team] - s.reserved[team] <= plan.FarmSlack && limit < FirstMatchSettings.Cap(s);
+            int fx = 0, fy = 0; bool settle = plan.AdvancedEconomy && !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement) && FarDeposit(s, out fx, out fy); // AI-192
             foreach (var (role, ox, oy) in FirstMatchProgression.Enabled(s) ? TierOrder : BuildOrder)
             {
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
                 if (role == Role.Elite && s.tick < EliteTick) continue; // AI-187
-                bool needed = role == Role.Farm ? needsFarm : !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role);
+                bool needed = role == Role.Farm ? needsFarm : role == Role.Settlement ? settle : !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role);
                 string kind = FirstMatchRaces.Kind(race, role); int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (!needed || s.bank[team * 3 + 1] < wood || s.bank[team * 3 + 2] < stone) continue;
-                foreach (var c in terrain.BuildSites(team, ox, oy))
+                foreach (var c in role == Role.Settlement ? SettlementSites(s, fx, fy) : terrain.BuildSites(team, ox, oy))
                 {
                     if (!SiteFree(s, kind, c.x, c.y) || FirstMatchTerrain.Distance(s, builder.x, builder.y, c.x, c.y) < 0) continue;
                     s.bank[team * 3 + 1] -= wood; s.bank[team * 3 + 2] -= stone;
@@ -106,6 +112,43 @@ namespace AshAndIron.Game.Rules
                     s.buildings.Add(b); builder.order = "Build"; builder.work = b.id; return;
                 }
             }
+        }
+
+        // AI-192: the farthest deposit (squared cells, > SettlementHaulCells^2; ties keep the lower worker id) a computer worker on Gather works,
+        // measured to its nearest own drop-off (the Hall or a finished Settlement, as FirstMatchSimulation.DropOff). The deposit is the one an
+        // empty-handed worker would walk to (FirstMatchSimulation.DepositCell: tapped, else Choose under finite stock or limits, else the seat's).
+        public static bool FarDeposit(MatchState s, out int fx, out int fy)
+        {
+            const int team = FirstMatchRaces.ComputerTeam; fx = fy = 0; int best = SettlementHaulCells * SettlementHaulCells;
+            foreach (var w in s.units)
+            {
+                if (w.team != team || w.hp <= 0 || w.order != "Gather" || !FirstMatchSimulation.IsWorker(w)) continue;
+                if (!FirstMatchDeposits.Tapped(s, w, out int gx, out int gy) && !(FirstMatchDeposits.Limited(s, w.resource) && FirstMatchDeposits.Choose(s, w, out gx, out gy)))
+                    FirstMatchSimulation.DepositFor(s, team, w.resource, out gx, out gy);
+                int near = int.MaxValue;
+                foreach (var list in new[] { s.units, s.buildings })
+                foreach (var d in list)
+                    if (d.team == team && d.hp > 0 && (FirstMatchSimulation.IsHeadquarters(d) || (list == s.buildings && d.order == "Ready" && FirstMatchRaces.RoleOf(d.kind) == Role.Settlement)))
+                        near = Math.Min(near, (d.x - gx) * (d.x - gx) + (d.y - gy) * (d.y - gy));
+                if (near > best && near != int.MaxValue) { best = near; fx = gx; fy = gy; }
+            }
+            return best > SettlementHaulCells * SettlementHaulCells;
+        }
+
+        // AI-192: Settlement sites 2..4 cells (squared) from the deposit, nearest first, ties by lower y then x. Build checks each is free and reachable.
+        static List<Vector2Int> SettlementSites(MatchState s, int fx, int fy)
+        {
+            var keys = new List<long>();
+            for (int y = fy - SettlementMaxCells; y <= fy + SettlementMaxCells; y++)
+            for (int x = fx - SettlementMaxCells; x <= fx + SettlementMaxCells; x++)
+            {
+                int d = (x - fx) * (x - fx) + (y - fy) * (y - fy);
+                if (x < 0 || y < 0 || d < SettlementMinCells * SettlementMinCells || d > SettlementMaxCells * SettlementMaxCells) continue;
+                keys.Add(((long)d << 40) | ((long)y << 20) | (long)x);
+            }
+            keys.Sort(); var cells = new List<Vector2Int>(keys.Count);
+            foreach (var k in keys) cells.Add(new Vector2Int((int)(k & 0xFFFFF), (int)((k >> 20) & 0xFFFFF)));
+            return cells;
         }
 
         // Phaser validPlacement with full knowledge (the computer reads no player fog): open ground, clear of every live structure
@@ -129,7 +172,7 @@ namespace AshAndIron.Game.Rules
         // plan depth (Hard 2). The recruit counter walks the mix and moves on each accepted order.
         // AI-187 (computer.ts:206-224): the Elite building joins the producers. Priority siege (2+ enemy towers seen, fewer than 2
         // engines), then Range, then a heavy while the army is 8+ and has none, then Barracks. Only Archers / Spearmen count as
-        // ranged (Phaser ranged + marksman: add the Marksman role here when it lands). Hard (Phaser counter) asks for one ranged in
+        // ranged (Phaser ranged + marksman; AI-192 counts the Marksman). Hard (Phaser counter) asks for one ranged in
         // four and a Polearm at the Barracks while it sees an enemy heavy.
         static void TrainArmy(MatchState s, MatchUnit hall, List<MatchUnit> army, string race, Plan plan)
         {
@@ -137,14 +180,14 @@ namespace AshAndIron.Game.Rules
             var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth &&
                 (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite));
             if (open.Count == 0) return;
-            int ranged = army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Ranged).Count;
+            int ranged = army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Ranged || FirstMatchRaces.RoleOf(u.kind) == Role.Marksman).Count; // computer.ts:206 (AI-192: the Marksman counts)
             bool heavySeen = s.seats != null && s.seats.difficulty == MatchSetup.Hard && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
             var elite = open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Elite);
             MatchUnit mortar = elite != null && SeenTowers(s, team, false) >= SiegeTowers && army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege).Count < SiegeCap ? elite : null;
             MatchUnit at = mortar ?? (ranged * (heavySeen ? 4 : 3) < army.Count ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null);
             at = at ?? (army.Count >= EliteArmy && !army.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Heavy) ? elite : null);
             at = at ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
-            var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? RangeMix : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : BarracksMix;
+            var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? (plan.AdvancedEconomy ? RangeMix : EasyRangeMix) : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : BarracksMix;
             var role = at == mortar ? Role.Siege : heavySeen && mix == BarracksMix ? Role.Polearm : mix[Math.Max(0, hall.cargo) % mix.Length];
             if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
                 (role != mix[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, mix[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
