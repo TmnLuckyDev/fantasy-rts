@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-14: selection panel and lobby label fixed; milestone 12 on 4220 (a19b704)
+- AI-193 playtest of milestone 11 (`docs/team/ai-193-playtest-m11.md`): BOARD/UNLOAD flow passes on Twinmere Basin; HUD restyle coherent; third panel line clipped (F1), lobby map label clipped (F2); F3 income per worker still high (load size 35 unchanged by AI-188), open question to the user.
+- a19b704 AI-194: F1/F2 fixed (full line boxes, HP bar below text, bottom margin 12->8, "Ashford Expanded" short name). Re-pins: AI087_BOTTOM only (320x568 share 0.298, about 1 px headroom). Baseline `.tmp/pins-current.txt` = a19b704 (fixture log `.tmp/ai194/fix.log`); previous `pins-544406a.txt`.
+- Milestone 12 Web at `.tmp/playtest12-20261214`, served on http://localhost:4220/; check-web mobile PASS.
+- Next action: user decision on gather load size (35 -> e.g. 20); then Port rally on water, AI-190 deferred items, lobby title/tagline overlap check.
+
 ### 2026-12-14: computer Marksman/Settlement, stats line fix, BOARD/UNLOAD; milestone 11 on 4220 (544406a)
 - d40c2b5 AI-192: Normal/Hard computer trains Archer, Archer, Marksman at the Range; builds one Settlement when a worker's deposit is >12 cells from a drop-off (only after a home deposit empties). Deviations D-192-01 (Easy skips Marksman) and D-192-02 (TS computer never builds a Settlement) await the Architect. Re-pins: AI143_SKIRMISH_RUN, AI135_SKIRMISH_PASSIVE normal (3rd wave 2621->2661), AI187_COMPUTER_PASSIVE normal; new AI192_SETTLEMENT line.
 - 544406a AI-191: selection panel third line (HP on line 2, "DMG n - ARM n"/Lv XP/"Cargo n / 30" on line 3); Transport UNLOAD (cargo > 0); BOARD armed button for land army/scouts (tap a Transport within 4 cells). Re-pins: AI087_BOTTOM 320x568 165->169 px (share 0.297).
