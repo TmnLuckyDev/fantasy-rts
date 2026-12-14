@@ -123,7 +123,7 @@ namespace AshAndIron.Game
             var order = new List<string>();
             foreach (var race in FirstMatchRaces.Races) foreach (var role in new[] { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman }) order.Add(FirstMatchRaces.Kind(race, role));
             foreach (var race in FirstMatchRaces.Races) order.Add(FirstMatchRaces.Kind(race, Role.Worker));
-            order.Add(FirstMatchScout.Kind);
+            foreach (var race in FirstMatchRaces.Races) { var scout = FirstMatchRaces.Kind(race, Role.Scout); if (!order.Contains(scout)) order.Add(scout); } // AI-161p: each race's Scout kind once ("Scout" for Human and Orc)
             return order.ToArray();
         }
 

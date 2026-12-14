@@ -543,6 +543,7 @@ namespace AshAndIron.Game.Rules
             foreach (var b in s.buildings) { FirstMatchTroops.MaskQueue(b); if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b); } // F-081-02
             FirstMatchScout.ProductionTick(s);
             FirstMatchHeroes.Tick(s); // AI-186: hero regeneration (nothing without a fought hero)
+            FirstMatchAbilities.Tick(s); // AI-161p: drops the timers of fallen units (nothing while no unit ability was cast)
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
@@ -755,7 +756,7 @@ namespace AshAndIron.Game.Rules
             return Math.Min(cap, FirstMatchSettings.Cap(s));
         }
 
-        public static int Pace(MatchUnit u) => IsWorker(u) ? 8 : FirstMatchScout.IsScout(u) ? FirstMatchScout.Pace : u.kind == FirstMatchRaces.Knight ? 7 : FirstMatchRaces.RoleOf(u.kind) == Role.Transport ? 7 : FirstMatchRaces.RoleOf(u.kind) == Role.Warship ? 8 : 9; // AI-163a: Transport speed 100 -> 7, Warship 82 -> 8 (round(9 * 77 / speed)) // AI-141: Knight speed 104 against Footman 77 (round(9 * 77 / 104)); the Ogre (81) keeps 9
+        public static int Pace(MatchUnit u) => FirstMatchRaces.PaceOf(u.kind); // AI-161p: the per-row table (FirstMatchRaces.Stats.Pace); every pre-AI-161p kind keeps its value (Worker 8, Scout 5, Knight 7, Transport 7, Warship 8, else 9)
 
         internal static void Walk(MatchState s, MatchUnit u)
         {

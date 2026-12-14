@@ -63,7 +63,8 @@ namespace AshAndIron.Game.Rules
         public const string BuildShore = FirstMatchSimulation.BuildShore, NotFortification = "not_fortification";
 
         public static bool IsFortification(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r == Role.Wall || r == Role.Tower; }
-        public static bool IsWall(string kind) => kind == FirstMatchRaces.Wall;
+        public static bool IsWall(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Wall; // AI-161p: by role (each race may field its own wall kind)
+        static string WallKind(MatchState s, int team) => FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), Role.Wall);
 
         // ---- the save block ----
 
@@ -297,11 +298,11 @@ namespace AshAndIron.Game.Rules
         public static WallPreview Preview(MatchState s, int team, int workerId, int x0, int y0, int x1, int y1)
         {
             var line = Line(s, x0, y0, x1, y1); var cells = new WallCell[line.Count];
-            int cost = FirstMatchRaces.BuildStone(FirstMatchRaces.Wall), left = team >= 0 && team <= 1 ? s.bank[team * 3 + 2] : 0, valid = 0; string last = "";
+            string wall = WallKind(s, team); int cost = FirstMatchRaces.BuildStone(wall), left = team >= 0 && team <= 1 ? s.bank[team * 3 + 2] : 0, valid = 0; string last = "";
             var w = workerId == 0 ? null : FirstMatchSimulation.Find(s, workerId);
             for (int i = 0; i < cells.Length; i++)
             {
-                string e = FirstMatchSimulation.PlacementError(s, FirstMatchRaces.Wall, line[i].x, line[i].y);
+                string e = FirstMatchSimulation.PlacementError(s, wall, line[i].x, line[i].y);
                 if (e == "" && left < cost) e = FirstMatchSimulation.BuildStone;
                 if (e == "" && w != null && FirstMatchTerrain.Distance(s, w.x, w.y, line[i].x, line[i].y) < 0) e = FirstMatchSimulation.BuildUnreachable;
                 if (e == "") { left -= cost; valid++; } else last = e;
@@ -327,15 +328,15 @@ namespace AshAndIron.Game.Rules
             if (w == null || w.team != team || w.hp <= 0 || !FirstMatchSimulation.IsWorker(w)) { reason = FirstMatchSimulation.BuildWorker; return FirstMatchSimulation.PlacementNotice(reason, race); }
             var line = Line(s, x0, y0, x1, y1);
             if (line.Count == 0) { reason = FirstMatchSimulation.BuildOutside; return FirstMatchSimulation.PlacementNotice(reason, race); }
-            int stone = FirstMatchRaces.BuildStone(FirstMatchRaces.Wall); string last = ""; MatchUnit first = null;
+            string wall = WallKind(s, team); int stone = FirstMatchRaces.BuildStone(wall); string last = ""; MatchUnit first = null;
             foreach (var c in line)
             {
-                string e = FirstMatchSimulation.PlacementError(s, FirstMatchRaces.Wall, c.x, c.y);
+                string e = FirstMatchSimulation.PlacementError(s, wall, c.x, c.y);
                 if (e == "" && s.bank[team * 3 + 2] < stone) e = FirstMatchSimulation.BuildStone;
                 if (e == "" && FirstMatchTerrain.Distance(s, w.x, w.y, c.x, c.y) < 0) e = FirstMatchSimulation.BuildUnreachable;
                 if (e != "") { last = e; continue; }
                 s.bank[team * 3 + 2] -= stone;
-                var b = new MatchUnit { id = s.nextId++, team = team, kind = FirstMatchRaces.Wall, x = c.x, y = c.y, hp = FirstMatchRaces.FoundationHp(FirstMatchRaces.Wall), order = "Building" };
+                var b = new MatchUnit { id = s.nextId++, team = team, kind = wall, x = c.x, y = c.y, hp = FirstMatchRaces.FoundationHp(wall), order = "Building" };
                 s.buildings.Add(b); placed++; if (first == null) first = b;
             }
             if (first == null) { reason = last; return FirstMatchSimulation.PlacementNotice(last, race); }
@@ -380,7 +381,7 @@ namespace AshAndIron.Game.Rules
             var baseTerrain = FirstMatchTerrain.Of(s); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
             Scratch.Clear();
             foreach (var b in s.buildings)
-                if (b.hp > 0 && b.team != team && b.kind == FirstMatchRaces.Wall && b.x >= 0 && b.y >= 0 && b.x < w && b.y < h) Scratch.Add(b.y * w + b.x);
+                if (b.hp > 0 && b.team != team && IsWall(b.kind) && b.x >= 0 && b.y >= 0 && b.x < w && b.y < h) Scratch.Add(b.y * w + b.x);
             if (Scratch.Count == 0) return null;
             var view = Views.GetOrCreateValue(s); var known = view.Cells[team];
             if (known != null && view.Terrain[team] != null && known.Length == Scratch.Count)

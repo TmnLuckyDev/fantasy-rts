@@ -49,7 +49,8 @@ namespace AshAndIron.Game
         public bool SelectPlayer(string race)
         {
             if (race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable) { Toast(FirstMatchSetup.OrcSoonToast); return false; }
-            if (race != MatchSetup.Human && race != MatchSetup.Orc) return false;
+            if (FirstMatchSetup.Soon(race)) { Toast(FirstMatchSetup.RaceSoonToast); return false; } // AI-161p: a race whose rows have not landed
+            if (!FirstMatchRaces.IsRace(race)) return false;
             Choice.playerRace = race; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=player value=" + race); return true;
         }
 
@@ -345,7 +346,8 @@ namespace AshAndIron.Game
 
         void DrawSetup(HudLayout h, float now)
         {
-            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn);
+            var offered = FirstMatchSetup.Offered(); // AI-161p: one card per registered race, Phaser order
+            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
             int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
             GUI.Label(new Rect(l.Tag.x, l.Tag.y + 1, l.Tag.width, l.Tag.height), FirstMatchSetupScreen.Tag, lobbyTagShadow); GUI.Label(l.Tag, FirstMatchSetupScreen.Tag, lobbyTag);
@@ -362,19 +364,19 @@ namespace AshAndIron.Game
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
             GUI.Label(l.Header, "Game lobby", lobbyHeader); bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < offered.Count; i++)
             {
-                var r = l.Cards[i]; string race = i == 0 ? MatchSetup.Human : MatchSetup.Orc; bool on = Choice.playerRace == race, locked = race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable;
+                var r = l.Cards[i]; string race = offered[i]; int ri = FirstMatchRaces.RaceIndex(race); bool on = Choice.playerRace == race, locked = race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable;
                 var old = GUI.color; GUI.color = new Color(1, 1, 1, on ? 1f : .75f);
-                GUI.DrawTexture(r, i == 0 ? Grad("#2D547B", "#232F41") : Grad("#713C36", "#362B31"), ScaleMode.StretchToFill);
-                var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + (i == 0 ? "human" : "orc") + "-headquarters-0");
+                GUI.DrawTexture(r, ri == 0 ? Grad("#2D547B", "#232F41") : ri == 1 ? Grad("#713C36", "#362B31") : ri == 2 ? Grad("#6B5130", "#2F2A26") : ri == 3 ? Grad("#2F6347", "#22302A") : Grad("#4E3A6B", "#2A2533"), ScaleMode.StretchToFill);
+                var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + race + "-headquarters-0"); // a race without the sprite draws no icon
                 float ic = l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, r.y + 8, ic, ic);
                 if (art != null) GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
                 Rect nameR = l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
                 float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
-                GUI.Label(nameR, FirstMatchSetupScreen.FactionNames[i], lobbyName);
-                GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), l.Narrow && l.Panel.width * h.Scale <= 330 ? FirstMatchSetupScreen.BlurbsShort[i] : FirstMatchSetupScreen.Blurbs[i], cardBlurb);
+                GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName);
+                GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
                 if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
                 else Outline(r, Hex("#886E4D"), 1);

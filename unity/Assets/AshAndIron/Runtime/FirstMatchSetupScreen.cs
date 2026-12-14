@@ -18,13 +18,21 @@ namespace AshAndIron.Game
         public const string ComingSoon = "coming soon", ConfirmTitle = "Replace your saved match?", ConfirmBody = "Starting a new match deletes the saved one.", MapName = "First Land";
         public static readonly string[] Blurbs = { "Flexible infantry. Moderate mobility.", "Fast attacks. Shorter ranged reach." };
         public static readonly string[] BlurbsShort = { "Flexible infantry", "Fast attacks" }, FactionNames = { "Valorian Crown", "Bloodfang Horde" };
+        // AI-161p: the card text by race id (Phaser race-rules.ts descriptions, shortened); Human and Orc keep the AI-182a lines.
+        public static string Blurb(string race, bool shortText)
+        {
+            int i = race == AshAndIron.Game.Rules.MatchSetup.Orc ? 1 : race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf ? 2 : race == AshAndIron.Game.Rules.FirstMatchRaces.Elf ? 3 : race == AshAndIron.Game.Rules.FirstMatchRaces.Undead ? 4 : 0;
+            if (i < 2) return shortText ? BlurbsShort[i] : Blurbs[i];
+            return i == 2 ? (shortText ? "Armor and siege" : "Armored infantry, fortress defenses and siege.") : i == 3 ? (shortText ? "Archers and healing" : "Mobile archers, forest ambush and healing.") : (shortText ? "Skeletons, corpse magic" : "Cheap skeletons and corpse magic.");
+        }
         public const string Tag = "TWO FACTIONS. ONE BATTLEFIELD.";
         // AI-093 step 4: the difficulty buttons, left to right.
         public static readonly string[] Difficulties = { AshAndIron.Game.Rules.MatchSetup.Easy, AshAndIron.Game.Rules.MatchSetup.Normal, AshAndIron.Game.Rules.MatchSetup.Hard };
 
         // AI-182a: Play now, or Resume and New match side by side with a save. Portrait anchors the panel to the bottom and centres the
         // title above it; landscape centres the whole stack. Layout units are about dp (Scale 1 = 420x740).
-        public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false)
+        // AI-161p: `cards` race cards, two per row (Human and Orc today: one row, the AI-182a layout unchanged).
+        public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2)
         {
             var l = new SetupLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
@@ -33,7 +41,8 @@ namespace AshAndIron.Game
             float hdrH = ctl, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
             float cardH = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
             cardH = Mathf.Max(72, cardH);
-            float panelH = pad + hdrH + g + cardH + g + prim + g + ctl + g + ctl + (canReturn ? g + ctl : 0) + 5 + msgH + pad;
+            int rows = Mathf.Max(1, (cards + 1) / 2);
+            float panelH = pad + hdrH + g + cardH + g + (rows - 1) * (cardH + g) + prim + g + ctl + g + ctl + (canReturn ? g + ctl : 0) + 5 + msgH + pad;
             float tagH = fu * 1.3f, ornH = 27, footH = fu * 1.5f, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
             float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
@@ -48,7 +57,9 @@ namespace AshAndIron.Game
             l.Panel = new Rect(x, py, pw, panelH);
             float x0 = x + pad, y = py + pad;
             l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + g;
-            l.Cards = new[] { new Rect(x0, y, cw, cardH), new Rect(x0 + cw + g, y, cw, cardH) }; y += cardH + g;
+            l.Cards = new Rect[Mathf.Max(2, cards)];
+            for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(i % 2 == 0 ? x0 : x0 + cw + g, y + (i / 2) * (cardH + g), cw, cardH);
+            y += cardH + g; y += (rows - 1) * (cardH + g);
             if (hasSave) { l.Resume = new Rect(x0, y, cw, prim); l.Play = new Rect(x0 + cw + g, y, cw, prim); }
             else l.Play = new Rect(x0, y, w0, prim);
             y += prim + g;

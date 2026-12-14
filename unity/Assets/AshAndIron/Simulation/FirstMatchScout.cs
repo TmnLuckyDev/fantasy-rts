@@ -12,7 +12,7 @@ namespace AshAndIron.Game.Rules
         public const int GoldCost = 85, TrainTicks = 110, Hp = 48, Pace = 5, Sight = 9, SpreadCells = 6, Radius = 7; // AI-138a / D-138-01: Phaser units.ts scout radius 7 (the AI-009 default is 8)
         public const string Kind = FirstMatchRaces.Scout, ExploreOrder = "Explore"; // AI-093: one id in both races
 
-        public static bool IsScout(MatchUnit u) => u != null && u.kind == Kind;
+        public static bool IsScout(MatchUnit u) => u != null && FirstMatchRaces.IsScout(u.kind); // AI-161p: by role (a later race fields its own Scout kind)
 
         // AI-093: the team's headquarters (Headquarters role), so a Great Hall trains Scouts and Peons too.
         public static MatchUnit Hall(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
@@ -25,7 +25,7 @@ namespace AshAndIron.Game.Rules
             if (hall == null) return "A Town Hall is required to train a Scout.";
             if (s.bank[team * 3] < GoldCost || s.used[team] + s.reserved[team] + 1 > FirstMatchSimulation.PopulationLimit(s, team))
                 return "Town Hall, 85 gold and free population required.";
-            s.bank[team * 3] -= GoldCost; s.reserved[team]++; FirstMatchTroops.Append(hall, Kind);
+            s.bank[team * 3] -= GoldCost; s.reserved[team]++; FirstMatchTroops.Append(hall, FirstMatchRaces.Trained(s, team, Role.Scout)); // AI-161p: the team's own Scout kind ("Scout" for Human and Orc)
             return "";
         }
 
@@ -99,7 +99,7 @@ namespace AshAndIron.Game.Rules
         {
             foreach (var v in s.units)
             {
-                if (v == self || v.hp <= 0 || v.team != self.team || v.kind != Kind || v.order != ExploreOrder) continue;
+                if (v == self || v.hp <= 0 || v.team != self.team || !IsScout(v) || v.order != ExploreOrder) continue;
                 int dx = v.targetX - x, dy = v.targetY - y;
                 if (dx * dx + dy * dy < SpreadCells * SpreadCells) return true;
             }

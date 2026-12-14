@@ -67,7 +67,7 @@ namespace AshAndIron.Game.Rules
         public static bool Trains(MatchState s, MatchUnit producer, string kind)
         {
             var role = FirstMatchRaces.RoleOf(kind);
-            return role != null && FirstMatchRaces.Of(kind).Producer == FirstMatchRaces.RoleOf(producer.kind) &&
+            return role != null && FirstMatchRaces.Of(kind).Producer != null && FirstMatchRaces.Of(kind).Producer == FirstMatchRaces.RoleOf(producer.kind) && // AI-161p: a row without a producer (Support for Human / Orc) is never trained
                 kind == FirstMatchRaces.Trained(s, producer.team, role.Value);
         }
 

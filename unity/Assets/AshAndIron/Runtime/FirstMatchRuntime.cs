@@ -175,7 +175,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
-            if(placing.Active){presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);if(placing.Kind==FirstMatchRaces.Wall&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
+            if(placing.Active){presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
@@ -597,7 +597,7 @@ namespace AshAndIron.Game
                 var m=(Vector2)Input.mousePosition;
                 if(m!=lastHover&&desktopInput){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
             }
-            if(placing.Kind==FirstMatchRaces.Wall) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
+            if(FirstMatchWalls.IsWall(placing.Kind)) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
             {
                 var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],wallAnchored,wallAx,wallAy,placing.X,placing.Y);ghostReason=FirstMatchPlacement.WallReason(pv);wallCells=pv.Cells;
                 var wkey="W"+wallAnchored+wallAx+","+wallAy+">"+placing.X+","+placing.Y+pv.Valid+ghostReason;
@@ -622,13 +622,13 @@ namespace AshAndIron.Game
             if(paused){Reject("Resume before building.",0,0,false);return;}
             var workers=SelectedWorkers();if(workers.Length==0){CancelPlacement();return;}
             int x=placing.X,y=placing.Y,wid=FirstMatchPlacement.PickWorker(state,workers,x,y);string kind=placing.Kind;
-            if(kind==FirstMatchRaces.Wall&&!wallAnchored) // AI-123: the first CONFIRM fixes the start cell, the second builds the line
+            if(FirstMatchWalls.IsWall(kind)&&!wallAnchored) // AI-123: the first CONFIRM fixes the start cell, the second builds the line
             {
                 var pv=FirstMatchPlacement.WallPreviewOf(state,wid,false,x,y,x,y);
                 if(pv.Valid==0){var m=FirstMatchPlacement.WallNotice(pv,false);Reject(m,x,y,true);toast.Show(m,Time.unscaledTime);return;}
                 wallAnchored=true;wallAx=x;wallAy=y;ghostKey="";notice="Wall start set. Tap the end of the line, then CONFIRM.";Debug.Log("AI123_WALL_START x="+x+" y="+y);return;
             }
-            if(kind==FirstMatchRaces.Wall){ConfirmWallLine(wid,x,y);return;}
+            if(FirstMatchWalls.IsWall(kind)){ConfirmWallLine(wid,x,y);return;}
             if(queueMode){ConfirmQueued(workers,wid,x,y,kind);return;} // AI-170c
             var text=FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason);
             Debug.Log("AI075_PLACE kind="+kind+" x="+x+" y="+y+" reason="+(reason.Length>0?reason:"ok")+" worker="+wid+" tick="+state.tick);
@@ -865,7 +865,7 @@ namespace AshAndIron.Game
         // AI-087: the card for the current selection, recomputed every frame; the AI087_CARD line is logged on every change.
         void RefreshCard()
         {
-            cardCtx=new CardContext{Selection=FirstMatchSelection.Current(selectedGroup,selected),Site=siteSel,Enemy=enemySel,Paused=paused,Placing=placing.Active,BuildOpen=buildOpen,SelectMode=selectMode,Tab=cardTab,Confirm=confirm,CanQueue=placing.Active&&placing.Kind!=FirstMatchRaces.Wall,Queue=queueMode,Queued=queueSites.Count};
+            cardCtx=new CardContext{Selection=FirstMatchSelection.Current(selectedGroup,selected),Site=siteSel,Enemy=enemySel,Paused=paused,Placing=placing.Active,BuildOpen=buildOpen,SelectMode=selectMode,Tab=cardTab,Confirm=confirm,CanQueue=placing.Active&&!FirstMatchWalls.IsWall(placing.Kind),Queue=queueMode,Queued=queueSites.Count};
             card=FirstMatchCommandCard.Compute(state,cardCtx);
             var line=FirstMatchCommandCard.LogLine(card,armed,Hud().BottomPixels,Screen.width,Screen.height);
             if(line!=cardLog){cardLog=line;Debug.Log(line);}
@@ -902,7 +902,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle; // AI-130j
                 case FirstMatchCommandCard.Upgrade:return FirstMatchProgression.HallUpgrade(state,0).CanStart?modeOnStyle:null;
-                case FirstMatchCommandCard.Wall:return FirstMatchCommandCard.CanAfford(state,FirstMatchRaces.Wall)?null:systemButtonStyle;
+                case FirstMatchCommandCard.Wall:return FirstMatchCommandCard.CanAfford(state,FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Wall))?null:systemButtonStyle; // AI-161p: the seat's own wall row
                 case FirstMatchCommandCard.UpgradeOne:{var f=state.buildings.Find(v=>v.id==card.Site);return f!=null&&FirstMatchWalls.Upgrade(state,f).CanStart?modeOnStyle:systemButtonStyle;}
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:return FirstMatchHeroes.CooldownLeft(state,0)>0?systemButtonStyle:FirstMatchHeroes.WarCryActive(state,0)?modeOnStyle:null; // AI-189
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;

@@ -49,12 +49,21 @@ namespace AshAndIron.Game
         public static bool MirrorPlayable = false;
         const string Key = "AshAndIron.Setup.MatchSetup";
 
-        public static string Name(string race) => race == MatchSetup.Orc ? "Orc" : "Human";
-        public static string Opposite(string race) => race == MatchSetup.Orc ? MatchSetup.Human : MatchSetup.Orc;
+        // AI-161p: the five races in Phaser's order. A race is offered on the lobby only while Selectable: its Define block is registered
+        // (Dwarf, Elf and Undead stay hidden until AI-161a / b / c land their rows) and, for Orc, OrcPlayable.
+        public const string RaceSoonToast = "That race arrives in a later update";
+        public static System.Collections.Generic.IReadOnlyList<string> Choices => FirstMatchRaces.AllRaceIds;
+        public static bool Soon(string race) => System.Array.IndexOf(FirstMatchRaces.AllRaceIds, race) >= 0 && !FirstMatchRaces.IsRace(race);
+        public static bool Selectable(string race) => FirstMatchRaces.IsRace(race) && (race != MatchSetup.Orc || OrcPlayable);
+        public static System.Collections.Generic.List<string> Offered() { var l = new System.Collections.Generic.List<string>(); foreach (var r in Choices) if (FirstMatchRaces.IsRace(r)) l.Add(r); return l; } // the lobby cards (a locked Orc still shows)
+
+        public static string Name(string race) => race == MatchSetup.Orc ? "Orc" : race == FirstMatchRaces.Dwarf ? "Dwarf" : race == FirstMatchRaces.Elf ? "Elf" : race == FirstMatchRaces.Undead ? "Undead" : "Human";
+        public static string Opposite(string race) => FirstMatchRaces.Opposite(race); // AI-161p: Human plays Orc, every other race plays Human (unchanged for the two)
         public static string Opponent(MatchSetup s) => s.opponentRace.Length > 0 ? s.opponentRace : Opposite(s.playerRace);
 
         // Empty when the simulation can start this setup today, otherwise the toast shown instead.
-        public static string Support(MatchSetup s) => s.playerRace == MatchSetup.Orc && !OrcPlayable ? OrcSoonToast : Opponent(s) == s.playerRace && !MirrorPlayable ? MirrorSoonToast : "";
+        public static string Support(MatchSetup s) => Soon(s.playerRace) || Soon(s.opponentRace) ? RaceSoonToast : // AI-161p: a Phaser race without rows yet never starts (other unknown ids resolve as before)
+            s.playerRace == MatchSetup.Orc && !OrcPlayable ? OrcSoonToast : Opponent(s) == s.playerRace && !MirrorPlayable ? MirrorSoonToast : "";
 
         // The one place a match start passes through. AI-093 step 4: the Simulation starts the chosen setup (races and difficulty).
         // AI-106 (D-105-06): the settings travel as a separate argument; NewMatch stores Resolve(settings). Null = Defaults().
@@ -80,8 +89,8 @@ namespace AshAndIron.Game
         {
             var s = new MatchSetup();
             try { JsonUtility.FromJsonOverwrite(store.Get(Key, "{}"), s); } catch { s = new MatchSetup(); }
-            if (s.playerRace != MatchSetup.Human && s.playerRace != MatchSetup.Orc) s.playerRace = MatchSetup.Human;
-            if (s.opponentRace != "" && s.opponentRace != MatchSetup.Human && s.opponentRace != MatchSetup.Orc) s.opponentRace = "";
+            if (!FirstMatchRaces.IsRace(s.playerRace)) s.playerRace = MatchSetup.Human; // AI-161p: any registered race (Human and Orc until the race cards land)
+            if (s.opponentRace != "" && !FirstMatchRaces.IsRace(s.opponentRace)) s.opponentRace = "";
             if (s.difficulty != MatchSetup.Easy && s.difficulty != MatchSetup.Normal && s.difficulty != MatchSetup.Hard) s.difficulty = MatchSetup.Normal;
             if (s.playerRace == MatchSetup.Orc && !OrcPlayable) s.playerRace = MatchSetup.Human;
             return s;

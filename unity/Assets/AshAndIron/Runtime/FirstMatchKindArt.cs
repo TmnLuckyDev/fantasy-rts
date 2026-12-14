@@ -10,10 +10,10 @@ namespace AshAndIron.Game
     /// art (no third-party or Blizzard assets); every other kind keeps its Resources sprite. An unknown kind logs once and
     /// gets a labelled placeholder, never the blade. Nothing here reads or writes the simulation.
     /// </summary>
-    public static class FirstMatchKindArt
+    public static partial class FirstMatchKindArt // AI-161p: partial; each race art card adds FirstMatchKindArt.<Race>.cs (RegisterDwarf / PaintDwarf, ...)
     {
         public const string ArtRoot = "AshAndIron/ReferenceArt/";
-        public const int Human = 0, Orc = 1;
+        public const int Human = 0, Orc = 1, Dwarf = 2, Elf = 3, Undead = 4; // AI-161p: FirstMatchRaces.RaceIndex order
         public enum Frames { Static, Worker, Blade }
 
         public sealed class Entry
@@ -53,9 +53,19 @@ namespace AshAndIron.Game
         };
         static readonly HashSet<string> Warned = new HashSet<string>();
 
+        // AI-161p: the race art cards' hooks. Register adds the race's Table entries (stems unique to the race); Paint draws a stem the shared
+        // switch does not know and leaves `sprite` null for any other stem. Without a race file the hooks compile away.
+        static FirstMatchKindArt() { RegisterDwarf(Table); RegisterElf(Table); RegisterUndead(Table); }
+        static partial void RegisterDwarf(Dictionary<string, Entry> table);
+        static partial void RegisterElf(Dictionary<string, Entry> table);
+        static partial void RegisterUndead(Dictionary<string, Entry> table);
+        static partial void PaintDwarf(string stem, Ramp team, int race, int frame, ref Sprite sprite);
+        static partial void PaintElf(string stem, Ramp team, int race, int frame, ref Sprite sprite);
+        static partial void PaintUndead(string stem, Ramp team, int race, int frame, ref Sprite sprite);
+
         // AI-095b (F-093-05): the race of an entity's seat, read from the seats block; without a state the seat default (team 0 Human).
-        public static int RaceOf(MatchUnit e, MatchState s = null) => Rules.FirstMatchRaces.RaceOf(s, e.team) == Rules.FirstMatchRaces.Orc ? Orc : Human;
-        public static string RaceName(int race) => race == Orc ? "orc" : "human";
+        public static int RaceOf(MatchUnit e, MatchState s = null) => Rules.FirstMatchRaces.RaceIndex(Rules.FirstMatchRaces.RaceOf(s, e.team)); // AI-161p: 0-4
+        public static string RaceName(int race) => race > 0 && race < Rules.FirstMatchRaces.AllRaceIds.Length ? Rules.FirstMatchRaces.AllRaceIds[race] : "human";
 
         public static bool TryGet(string kind, out Entry entry)
         {
@@ -76,7 +86,7 @@ namespace AshAndIron.Game
         public static Sprite Build(string kind, int race, int frame)
         {
             if (!TryGet(kind, out var entry)) return Placeholder(kind);
-            if (entry.FixedRace != null && entry.Painted) race = entry.FixedRace == "orc" ? Orc : Human;
+            if (entry.FixedRace != null && entry.Painted) race = Rules.FirstMatchRaces.RaceIndex(entry.FixedRace); // AI-161p: any of the five
             if (entry.Painted) return Painted(entry.Stem, race, frame);
             var r = entry.FixedRace ?? RaceName(race);
             var sprite = Resources.Load<Sprite>(ArtRoot + r + "-" + entry.Stem + "-" + (entry.Mode == Frames.Static ? 0 : frame));
@@ -103,7 +113,9 @@ namespace AshAndIron.Game
             Orcish = new Ramp(150, 192, 96, 104, 150, 66, 64, 100, 48), Bone = new Ramp(244, 236, 210, 214, 200, 168, 150, 138, 112), Stone = new Ramp(180, 184, 192, 134, 138, 150, 88, 92, 108),
             Iron = new Ramp(120, 120, 136, 70, 70, 86, 38, 38, 50), Dirt = new Ramp(150, 118, 78, 112, 86, 56, 76, 58, 40), Leather = new Ramp(150, 104, 62, 108, 72, 44, 66, 42, 28), Skin = new Ramp(240, 196, 150, 214, 160, 118, 160, 108, 84), Brass = new Ramp(255, 231, 151, 227, 170, 87, 167, 118, 66);
 
-        static Ramp TeamRamp(int race) => race == Orc ? Vermilion : Cobalt;
+        // AI-161p: Dwarf bronze, Elf green with silver light, Undead violet; Human cobalt and Orc vermilion unchanged.
+        static readonly Ramp Bronze = new Ramp(232, 178, 104, 184, 128, 60, 116, 76, 36), Sylvan = new Ramp(196, 232, 200, 86, 164, 104, 40, 100, 64), Violet = new Ramp(190, 146, 232, 132, 86, 182, 78, 46, 116);
+        static Ramp TeamRamp(int race) => race == Orc ? Vermilion : race == Dwarf ? Bronze : race == Elf ? Sylvan : race == Undead ? Violet : Cobalt;
         // The three tones painted as team colour, for the readability fixtures.
         public static Color32[] TeamTones(int race) { var r = TeamRamp(race); return new[] { r.L, r.M, r.D }; }
 
@@ -114,8 +126,9 @@ namespace AshAndIron.Game
             var key = (stem, race, frame);
             if (painted.TryGetValue(key, out var cached) && cached != null) return cached;
             var team = TeamRamp(race);
-            Sprite s;
-            switch (stem)
+            Sprite s = null;
+            PaintDwarf(stem, team, race, frame, ref s); if (s == null) PaintElf(stem, team, race, frame, ref s); if (s == null) PaintUndead(stem, team, race, frame, ref s); // AI-161p
+            if (s == null) switch (stem)
             {
                 case "pike": s = Pikeman(team, frame, race); break;
                 case "archer": s = Archer(team, frame, race); break;

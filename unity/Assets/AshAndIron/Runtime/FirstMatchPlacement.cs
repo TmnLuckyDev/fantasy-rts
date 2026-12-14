@@ -69,7 +69,7 @@ namespace AshAndIron.Game
             p.Valid == 0 ? (p.Notice.Length > 0 ? p.Notice : "No wall segment fits here.")
             : (anchored ? "Wall line: " + p.Valid + " of " + p.Cells.Length + " segments, " + p.Stone + " stone. Tap the end again or CONFIRM to build." : "Wall start is clear. Tap again or CONFIRM, then pick the end.") + (p.Notice.Length > 0 && p.Valid < p.Cells.Length ? " " + p.Notice : "");
 
-        public static string StartNotice(string kind) => kind == FirstMatchRaces.Wall ? "Tap the ground to place the WALL start, then CONFIRM. Then pick the end of the line and CONFIRM (" + StoneCost(kind) + " stone each)." :
+        public static string StartNotice(string kind) => FirstMatchWalls.IsWall(kind) ? "Tap the ground to place the WALL start, then CONFIRM. Then pick the end of the line and CONFIRM (" + StoneCost(kind) + " stone each)." :
             "Tap the ground to move the " + Label(kind) + " ghost. Tap it again or CONFIRM to build (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone).";
 
         // Living own workers in the id list, sorted.

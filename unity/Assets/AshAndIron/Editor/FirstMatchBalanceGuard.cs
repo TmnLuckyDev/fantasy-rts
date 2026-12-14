@@ -136,5 +136,5 @@ public static class FirstMatchBalanceGuard
 
     // A copy of a row with Damage + delta (the row type is immutable).
     static FirstMatchRaces.Stats Bump(FirstMatchRaces.Stats s, int delta) =>
-        new FirstMatchRaces.Stats(s.Role, s.Producer, s.Hp, s.Damage + delta, s.Armor, s.BaseRange, s.Radius, s.CooldownTicks, s.Sight, s.Gold, s.Wood, s.Stone, s.Ticks, s.FoundationHp, s.BuildRadius);
+        new FirstMatchRaces.Stats(s.Role, s.Producer, s.Hp, s.Damage + delta, s.Armor, s.BaseRange, s.Radius, s.CooldownTicks, s.Sight, s.Gold, s.Wood, s.Stone, s.Ticks, s.FoundationHp, s.BuildRadius, s.Pace);
 }

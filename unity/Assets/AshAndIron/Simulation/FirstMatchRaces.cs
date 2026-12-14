@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-093 (D3): race-neutral roles. Code only, never serialised (saves keep the kind display strings).
-    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder, Marksman, Settlement, Port, Transport, Warship } // AI-163a: Port (Harbor / War Port), Transport and Warship appended (trained at the Port); AI-169a: Settlement appended (one kind id for both races, like Wall); AI-183: Marksman appended (Crossbowman / Axe Thrower, trained at the Range); AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
+    public enum Role { Worker, Blade, Polearm, Ranged, Scout, Headquarters, Barracks, Range, Farm, Smithy, Tower, Wall, Siege, Elite, Heavy, Vanguard, Pathfinder, Marksman, Settlement, Port, Transport, Warship, Support } // AI-161p: Support appended (Elf Druid, Undead Necromancer; Human, Orc and Dwarf share one untrainable row); AI-163a: Port (Harbor / War Port), Transport and Warship appended (trained at the Port); AI-169a: Settlement appended (one kind id for both races, like Wall); AI-183: Marksman appended (Crossbowman / Axe Thrower, trained at the Range); AI-186: Vanguard, Pathfinder (heroes) appended; AI-141: Heavy appended (Knight / Ogre, trained at the Elite building);  Elite appended (Stables / Ogre Den); AI-172: Siege appended (one kind id for both races, like Scout and Wall); AI-130: Smithy, Tower appended; AI-123: Wall appended (one kind id for both races, like Scout)
 
     // AI-093 step 1: the race table. Each kind display string (the stored id) maps to one role and one stats row, and
     // every rule asks by role or reads the row. An entity's race always comes from its team (RaceOf), never from its
@@ -24,9 +24,14 @@ namespace AshAndIron.Game.Rules
         public string difficulty = MatchSetup.Normal;                 // computer seat: "easy" | "normal" | "hard" (used from AI-094)
     }
 
-    public static class FirstMatchRaces
+    // AI-161p: partial, one file per new race (FirstMatchRaces.Dwarf.cs, .Elf.cs, .Undead.cs) so the race cards touch disjoint files.
+    public static partial class FirstMatchRaces
     {
         public const string Human = "human", Orc = "orc";
+        // AI-161p: the Phaser race ids of the three later races (protocol.ts Race). Registered only once their Define block lands.
+        public const string Dwarf = "dwarf", Elf = "elf", Undead = "undead";
+        // Phaser's race order (protocol.ts races), the setup screen's order; a race is playable only when IsRace answers true.
+        public static readonly string[] AllRaceIds = { Human, Orc, Dwarf, Elf, Undead };
         // D1 (A): the player always holds seat 0 (west), the computer seat 1 (east). Constants, not stored fields.
         public const int PlayerTeam = 0, ComputerTeam = 1;
         public const int SeatsVersion = 1;
@@ -43,20 +48,26 @@ namespace AshAndIron.Game.Rules
         {
             public readonly Role? Role, Producer;
             public readonly int Hp, Damage, Armor, BaseRange, Radius, CooldownTicks, Sight, Gold, Wood, Stone, Ticks, FoundationHp, BuildRadius;
+            // AI-161p: ticks per cell step (FirstMatchSimulation.Pace; higher is slower), round(9 * 77 / Phaser speed) with the Footman 9.
+            // 0 in the constructor takes the role default (DefaultPace), the values every pre-AI-161p kind had.
+            public readonly int Pace;
 
             public Stats(Role? role, Role? producer, int hp, int damage, int armor, int baseRange, int radius, int cooldown, int sight,
-                int gold, int wood, int stone, int ticks, int foundationHp, int buildRadius)
+                int gold, int wood, int stone, int ticks, int foundationHp, int buildRadius, int pace = 0)
             {
                 Role = role; Producer = producer; Hp = hp; Damage = damage; Armor = armor; BaseRange = baseRange; Radius = radius;
                 CooldownTicks = cooldown; Sight = sight; Gold = gold; Wood = wood; Stone = stone; Ticks = ticks; FoundationHp = foundationHp; BuildRadius = buildRadius;
+                Pace = pace > 0 ? pace : DefaultPace(role);
             }
 
             // Every value equal (F-093-04: a kind id shared by races must carry one row).
             public bool SameAs(Stats o) => o != null && Role == o.Role && Producer == o.Producer && Hp == o.Hp && Damage == o.Damage && Armor == o.Armor &&
                 BaseRange == o.BaseRange && Radius == o.Radius && CooldownTicks == o.CooldownTicks && Sight == o.Sight && Gold == o.Gold && Wood == o.Wood &&
-                Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius;
+                Stone == o.Stone && Ticks == o.Ticks && FoundationHp == o.FoundationHp && BuildRadius == o.BuildRadius && Pace == o.Pace;
 
-            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder || Role == Rules.Role.Marksman || Role == Rules.Role.Transport || Role == Rules.Role.Warship); // AI-163a // AI-186
+            public bool IsUnit => Role != null && (Role <= Rules.Role.Scout || Role == Rules.Role.Siege || Role == Rules.Role.Heavy || Role == Rules.Role.Vanguard || Role == Rules.Role.Pathfinder || Role == Rules.Role.Marksman || Role == Rules.Role.Transport || Role == Rules.Role.Warship || Role == Rules.Role.Support); // AI-163a // AI-186 // AI-161p
+            // AI-161p: a unit row some producer can train (the shared Human / Orc / Dwarf Support row has no producer).
+            public bool IsTrainable => IsUnit && Producer != null;
             public bool IsBuilding => Role == Rules.Role.Settlement || Role == Rules.Role.Elite || Role == Rules.Role.Barracks || Role == Rules.Role.Range || Role == Rules.Role.Farm || Role == Rules.Role.Smithy || Role == Rules.Role.Tower || Role == Rules.Role.Wall || Role == Rules.Role.Port;
             public bool IsStructure => IsBuilding || Role == Rules.Role.Headquarters;
         }
@@ -64,9 +75,19 @@ namespace AshAndIron.Game.Rules
         const int Cd = FirstMatchCombat.StrikeCooldownTicks;
 
         // Unit: hp, damage, armor, base range, radius, cooldown, sight, gold, train ticks. The producer role follows the role.
-        static Stats Unit(Role role, int hp, int damage, int armor, int range, int radius, int cooldown, int sight, int gold, int ticks) =>
-            new Stats(role, role == Role.Ranged || role == Role.Marksman ? Role.Range : role == Role.Blade || role == Role.Polearm ? Role.Barracks : role == Role.Transport || role == Role.Warship ? Role.Port : Role.Headquarters,
-                hp, damage, armor, range, radius, cooldown, sight, gold, 0, 0, ticks, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        static Stats Unit(Role role, int hp, int damage, int armor, int range, int radius, int cooldown, int sight, int gold, int ticks, int pace = 0) =>
+            Unit(role, DefaultProducer(role), hp, damage, armor, range, radius, cooldown, sight, gold, ticks, pace);
+
+        // AI-161p: the producer override (Undead Bone Archer at the Crypt = Barracks, Druid at the Elite, Necromancer at the Smithy; null = untrainable).
+        static Stats Unit(Role role, Role? producer, int hp, int damage, int armor, int range, int radius, int cooldown, int sight, int gold, int ticks, int pace = 0, int wood = 0) =>
+            new Stats(role, producer, hp, damage, armor, range, radius, cooldown, sight, gold, wood, 0, ticks, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius, pace);
+
+        static Role? DefaultProducer(Role role) => role == Role.Support ? (Role?)null : role == Role.Ranged || role == Role.Marksman ? Role.Range : role == Role.Blade || role == Role.Polearm ? Role.Barracks :
+            role == Role.Transport || role == Role.Warship ? Role.Port : role == Role.Siege || role == Role.Heavy ? Role.Elite : Role.Headquarters;
+
+        // AI-161p: the Pace each role had before the per-row table (FirstMatchSimulation.Pace up to b6e53e0): Worker 8, Scout 5 (Phaser 148),
+        // Transport 7 (100), Warship 8 (82), everything else 9 (Footman 77). The Knight row carries its own 7 (104).
+        public static int DefaultPace(Role? role) => role == Role.Worker ? 8 : role == Role.Scout ? FirstMatchScout.Pace : role == Role.Transport ? 7 : role == Role.Warship ? 8 : 9;
 
         // Structure: hp, armor, radius, sight, wood, stone, build ticks, foundation hp, placement radius.
         static Stats Structure(Role role, int hp, int armor, int radius, int sight, int wood, int stone, int ticks, int foundation, int buildRadius) =>
@@ -119,12 +140,12 @@ namespace AshAndIron.Game.Rules
                 (Wall, WallRow()),
                 (SiegeEngine, SiegeRow()),
                 (Stables, EliteRow()),
-                (Knight, HeavyRow(12, 18)),
+                (Knight, HeavyRow(12, 18, 7)),
                 (AldrenTheWarden, VanguardRow()),
                 (NeraThePathfinder, PathfinderRow()),
                 (Crossbowman, Unit(Role.Marksman, 82, 24, 2, 151, 10, 24, FirstMatchTroops.ArcherSight, 135, 145)),
                 (SettlementKind, SettlementRow()),
-                (Harbor, PortRow()), (TransportShip, TransportRow()), (WarshipKind, WarshipRow()));
+                (Harbor, PortRow()), (TransportShip, TransportRow()), (WarshipKind, WarshipRow()), (SupportKind, SupportRow()));
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
@@ -142,13 +163,26 @@ namespace AshAndIron.Game.Rules
                 (Wall, WallRow()),
                 (SiegeEngine, SiegeRow()),
                 (OgreDen, EliteRow()),
-                (Ogre, HeavyRow(13, 20)),
+                (Ogre, HeavyRow(13, 20, 9)),
                 (GorakIronhand, VanguardRow()),
                 (VeshaEmberbow, PathfinderRow()),
                 (AxeThrower, Unit(Role.Marksman, 82, 24, 1, 136, 10, 23, FirstMatchTroops.ArcherSight, 135, 145)),
                 (SettlementKind, SettlementRow()),
-                (WarPort, PortRow()), (TransportShip, TransportRow()), (WarshipKind, WarshipRow()));
+                (WarPort, PortRow()), (TransportShip, TransportRow()), (WarshipKind, WarshipRow()), (SupportKind, SupportRow()));
+            // AI-161p: the later races, each in its own file and called once here after Orc. A stub defines nothing, so the race stays
+            // unregistered (IsRace false) and the setup screen keeps it out of reach until its card lands the rows.
+            DefineDwarf(); DefineElf(); DefineUndead();
         }
+
+        static partial void DefineDwarf();
+        static partial void DefineElf();
+        static partial void DefineUndead();
+
+        // AI-161p (Phaser units.ts:16, economy.ts:86, protocol.ts:45/51/58): the Support kind. Human, Orc and Dwarf name it "Support" and nothing
+        // trains it (production tables give support only to the Elf elite and the Undead smithy, race-rules.ts:24/29), so it is one shared row
+        // with no producer: 88 HP, armor 1, radius 9, 130 gold, 155 ticks, speed 75 -> Pace round(9 * 77 / 75) = 9. Define needs one kind per role.
+        public const string SupportKind = "Support";
+        static Stats SupportRow() => Unit(Role.Support, null, 88, 0, 1, 0, 9, Cd, FirstMatchTroops.ArcherSight, 130, 155, 9);
 
         // AI-172 (Phaser units.ts:17, economy.ts:87): the Siege Engine, one id and one row for Human and Orc. 165 HP, 28 damage, armor 3, range 185
         // (211 against structures, FirstMatchCombat), radius 13, cooldown 32, 245 gold 95 wood, 230 ticks. Its producer is the elite building
@@ -181,7 +215,7 @@ namespace AshAndIron.Game.Rules
         // AI-141 slice 2 (Phaser units.ts:41 human, :51 orc; economy.ts:96): the Knight (Human) and the Ogre (Orc), 240 HP, 34 damage, armor 7, range 28,
         // radius 12 / 13, cooldown 18 / 20 ticks, 220 gold no wood, 180 ticks, population 2, trained at the Elite building. Speed is Pace (104 / 81). No special rule (Shield Wall is Dwarf only).
         public const string Knight = "Knight", Ogre = "Ogre";
-        static Stats HeavyRow(int radius, int cooldown) => new Stats(Role.Heavy, Role.Elite, 240, 34, 7, 28, radius, cooldown, FirstMatchTroops.ArcherSight, 220, 0, 0, 180, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
+        static Stats HeavyRow(int radius, int cooldown, int pace) => new Stats(Role.Heavy, Role.Elite, 240, 34, 7, 28, radius, cooldown, FirstMatchTroops.ArcherSight, 220, 0, 0, 180, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius, pace); // AI-161p: Pace 7 Knight (104), 9 Ogre (81)
         // AI-169a (Phaser units.ts:22, economy.ts:29, visibility.ts:10, match.ts:1479): the Settlement, one id and one row for both races. 580 HP, armor 3,
         // radius 25, 150 wood 75 stone, 160 ticks, tier 1 (no Hall lock). Foundation ceil(20%) = 116, placement round(25 * 0.78) = 20. Sight 6 cells in
         // Phaser, 5 here (the scale of the other structures). A finished one is a gold, wood and stone drop-off; it trains nothing.
@@ -265,8 +299,11 @@ namespace AshAndIron.Game.Rules
             return new MatchSetup { playerRace = seats.races[PlayerTeam], opponentRace = seats.races[ComputerTeam], difficulty = seats.difficulty };
         }
 
-        // Phaser protocol.ts:42 factionNames. An unknown id answers the Human name.
-        public static string FactionName(string race) => race == Orc ? "Bloodfang Horde" : "Valorian Crown";
+        // Phaser protocol.ts:42 factionNames. An unknown id answers the Human name. AI-161p: all five, registered or not.
+        public static string FactionName(string race) => race == Orc ? "Bloodfang Horde" : race == Dwarf ? "Ironbound Clans" : race == Elf ? "Sylvan Covenant" : race == Undead ? "Hollow Legion" : "Valorian Crown";
+
+        // AI-161p: the race's place in AllRaceIds (Human 0, Orc 1, Dwarf 2, Elf 3, Undead 4); an unknown id answers 0 (Human), as Kind does.
+        public static int RaceIndex(string race) { int i = Array.IndexOf(AllRaceIds, race); return i < 0 ? 0 : i; }
 
         // Normalises the seats block (D2). Pure and never throws; touches only `s.seats`. A well-formed block of version 1 or
         // later is kept unchanged (mirror pairs included). A missing (version 0) or damaged block becomes version 1 with each
@@ -320,6 +357,12 @@ namespace AshAndIron.Game.Rules
         public static bool IsCombat(string kind) { var r = RoleOf(kind); return r == Role.Blade || r == Role.Polearm || r == Role.Ranged || r == Role.Siege || r == Role.Heavy || r == Role.Vanguard || r == Role.Pathfinder || r == Role.Marksman || r == Role.Warship; } // AI-186: heroes fight; AI-163a: the Warship fights
         public static bool IsHeadquarters(string kind) => RoleOf(kind) == Role.Headquarters;
         public static bool IsFarm(string kind) => RoleOf(kind) == Role.Farm;
+        // AI-161p: role checks for the kinds that were one shared id (each later race fields its own Scout, Wall, Siege and Warship).
+        public static bool IsScout(string kind) => RoleOf(kind) == Role.Scout;
+        public static bool IsWall(string kind) => RoleOf(kind) == Role.Wall;
+        public static bool IsSiege(string kind) => RoleOf(kind) == Role.Siege;
+        // AI-161p: ticks per cell step from the row (Stats.Pace); an unknown kind answers 9, as before.
+        public static int PaceOf(string kind) => Of(kind).Pace;
         public static bool UsesPopulation(string kind) => Of(kind).IsUnit;
 
         // Per-kind rule values, with the AI-009 answer for a field that does not apply to the row.
