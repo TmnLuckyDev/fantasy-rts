@@ -25,7 +25,7 @@ namespace AshAndIron.Game.Rules
             var p = s.units.Find(v => v.id == id && v.hp > 0 && FirstMatchSimulation.IsHeadquarters(v)) ?? s.buildings.Find(v => v.id == id && v.hp > 0 && v.order == "Ready");
             if (p == null || p.team != team) return null;
             var role = FirstMatchRaces.RoleOf(p.kind);
-            return role == Role.Headquarters || role == Role.Barracks || role == Role.Range || role == Role.Elite ? p : null;
+            return role == Role.Headquarters || role == Role.Barracks || role == Role.Range || role == Role.Elite || role == Role.Port ? p : null; // AI-195: a Port rallies its ships on water
         }
 
         // The rally cell of a living producer, or false.
@@ -43,7 +43,8 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = Ended; return "Match ended. Tap NEW to start another match."; }
             var p = Producer(s, team, buildingId);
             if (p == null) { reason = NotProducer; return "Select one of your finished producers."; }
-            if (!FirstMatchTerrain.IsPassable(s, x, y)) { reason = Blocked; return "Choose a clear rally point on land."; }
+            if (FirstMatchRaces.RoleOf(p.kind) == Role.Port) { if (!FirstMatchTerrain.IsWater(s, x, y)) { reason = Blocked; return FirstMatchSimulation.ShipWaterNotice; } }
+            else if (!FirstMatchTerrain.IsPassable(s, x, y)) { reason = Blocked; return "Choose a clear rally point on land."; }
             if (s.rally == null || s.rally.version != Version || s.rally.entries == null) s.rally = new MatchRally { version = Version };
             s.rally.entries.RemoveAll(e => e.building == buildingId || (!s.units.Exists(v => v.id == e.building && v.hp > 0) && !s.buildings.Exists(v => v.id == e.building && v.hp > 0)));
             s.rally.entries.Add(new RallyEntry { building = buildingId, x = x, y = y }); s.rally.entries.Sort((a, b) => a.building.CompareTo(b.building));
