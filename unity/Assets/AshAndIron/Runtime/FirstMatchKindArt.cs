@@ -214,17 +214,19 @@ namespace AshAndIron.Game
             p.Shade(14, 27, 16, 31 - swing, Leather); p.Shade(18, 27, 20, 31 + swing, Leather);
             p.Rect(13, 32 - swing, 16, 33 - swing, Leather.D); p.Rect(18, 32 + swing - 1, 21, 33, Leather.D);
             // tabard over a steel mail shirt
-            p.Shade(11, 14, 23, 26, Steel); p.Shade(14, 14, 20, 26, t); p.Rect(12, 21, 22, 21, Leather.D); p.Rect(16, 21, 18, 21, Brass.M);
-            // crossbow: stock, prod across the front, string, bolt
-            p.Shade(3, 16, 15, 18, Wood); p.Rect(3, 15, 4, 15, Wood.D);
-            p.Line(5, 8, 5, 26, Steel.M); p.Line(4, 9, 4, 25, Steel.L); p.Rect(5, 7, 6, 8, Steel.D); p.Rect(5, 26, 6, 27, Steel.D);
-            if (frame == 0) { p.Line(6, 9, 11, 17, Bone.M); p.Line(11, 17, 6, 25, Bone.M); p.Rect(1, 16, 10, 16, Steel.L); p.Rect(0, 16, 1, 16, Iron.L); }
-            else p.Line(6, 9, 6, 25, Bone.M);
+            // AI-199: a dark iron mail shirt (a lower value than the Archer's hood) under a narrow team tabard, a leather bolt case on the back
+            p.Shade(11, 14, 23, 26, Iron); p.Rect(12, 15, 22, 15, Steel.M); p.Shade(15, 14, 19, 26, t); p.Rect(12, 21, 22, 21, Leather.D); p.Rect(16, 21, 18, 21, Brass.M);
+            p.Shade(24, 13, 27, 25, Leather); p.Rect(24, 11, 24, 13, Bone.L); p.Rect(26, 10, 26, 13, Bone.L); p.Rect(24, 10, 24, 10, Steel.L); p.Rect(26, 9, 26, 9, Steel.L);
+            // crossbow: a long thick stock held level at the chest, a short stiff prod across its front, string, bolt on the rail
+            p.Shade(0, 15, 15, 18, Wood); p.Rect(0, 14, 15, 14, Wood.D); p.Rect(7, 15, 9, 15, Brass.M); p.Rect(1, 16, 6, 16, Wood.L);
+            p.Rect(2, 10, 3, 23, Steel.M); p.Rect(2, 10, 2, 23, Steel.L); p.Rect(3, 10, 3, 23, Steel.D); p.Rect(4, 9, 5, 10, Steel.D); p.Rect(4, 23, 5, 24, Steel.D);
+            if (frame == 0) { p.Line(5, 10, 12, 16, Bone.M); p.Line(12, 16, 5, 23, Bone.M); p.Rect(0, 13, 9, 13, Steel.L); p.Rect(0, 13, 0, 13, Iron.L); p.Rect(7, 12, 9, 12, Bone.L); }
+            else p.Line(5, 10, 5, 23, Bone.M);
             // arms to the stock
             p.Rect(10, 15, 14, 17, Skin.M); p.Rect(10, 15, 14, 15, Skin.L); p.Rect(15, 14, 17, 18, Leather.M);
             // head: round kettle helm with a brim, face, team plume
             p.Rect(14, 8, 20, 11, Skin.M); p.Rect(14, 8, 20, 8, Skin.L); p.Rect(15, 9, 16, 9, Iron.D);
-            p.Shade(13, 3, 21, 7, Steel); p.Rect(12, 7, 22, 7, Steel.D); p.Rect(16, 1, 18, 2, t.M); p.Rect(16, 1, 18, 1, t.L);
+            p.Shade(13, 3, 21, 7, Steel); p.Rect(11, 7, 23, 7, Steel.D); p.Rect(16, 0, 18, 2, t.M); p.Rect(16, 0, 18, 0, t.L); p.Rect(19, 1, 19, 3, t.D);
             p.Finish();
             return p.ToSprite(FootPivot(35), "ai183-crossbow-" + frame);
         }
@@ -239,6 +241,8 @@ namespace AshAndIron.Game
             p.Rect(13, 32 - swing, 16, 33 - swing, Leather.D); p.Rect(18, 32 + swing - 1, 21, 33, Leather.D);
             // harness with a team sash, bare green arms
             p.Shade(11, 14, 23, 26, Leather); p.Line(12, 14, 22, 26, t.M); p.Line(13, 14, 23, 26, t.L); p.Line(12, 15, 22, 27, t.D); p.Rect(12, 21, 22, 21, Leather.D);
+            // AI-199: a team-colour shoulder cloth (13 x 5 px) and a hanging loin cloth (7 x 7 px), light against the dark leather so they read in grayscale
+            p.Shade(11, 14, 23, 18, t); p.Rect(11, 14, 23, 14, t.L); p.Rect(14, 18, 20, 18, t.D); p.Shade(14, 24, 20, 30, t); p.Rect(14, 24, 20, 24, t.L); p.Rect(17, 29, 17, 30, t.D);
             p.Rect(24, 22, 26, 24, Iron.M); p.Rect(24, 21, 27, 21, Iron.L); p.Rect(24, 24, 25, 26, Wood.M); // belt axe
             if (frame == 0)
             {
@@ -368,7 +372,7 @@ namespace AshAndIron.Game
             for (var x = 5; x < 39; x += 6) { p.Disc(x + 1.5f, 20.5f, 2.6f, t.M); p.Rect(x + 1, 19, x + 1, 19, t.L); p.Rect(x + 1, 22, x + 2, 22, t.D); } // shields
             p.Rect(41, 22, 45, 24, Steel.M); p.Rect(41, 22, 45, 22, Steel.L); p.Rect(41, 24, 45, 24, Steel.D); p.Set(45, 23, Steel.L); // ram
             p.Rect(0, 14, 2, 17, Wood.D); p.Rect(0, 12, 1, 14, Wood.M);
-            p.Rect(18, 3, 19, 16, Wood.D); p.Rect(18, 3, 18, 16, Wood.M); p.Rect(10, 5, 28, 6, Bone.M); p.Rect(10, 5, 28, 5, Bone.L); p.Rect(10, 7, 28, 7, Bone.D);
+            p.Rect(18, 3, 19, 16, Wood.D); p.Rect(18, 3, 18, 16, Wood.M); p.Rect(10, 5, 28, 9, t.M); p.Rect(10, 5, 28, 5, t.L); p.Rect(10, 9, 28, 9, t.D); p.Rect(10, 7, 28, 7, Bone.L); // AI-199: team sail with a light stripe
             p.Rect(18, 0, 18, 3, Wood.D); p.Pennant(19, 0, 8, 4, t);
             if (frame == 0) { p.Shade(30, 13, 38, 16, Wood); p.Line(30, 14, 38, 11, Steel.M); p.Line(31, 14, 39, 11, Steel.L); }
             else { p.Shade(28, 13, 36, 16, Wood); p.Line(28, 14, 36, 11, Steel.M); p.Disc(39, 11, 2.3f, Brass.L); p.Line(38, 10, 45, 7, Steel.L); p.Set(44, 8, Brass.M); }
@@ -420,7 +424,7 @@ namespace AshAndIron.Game
             var p = new Px(44, 36); var dark = new Color32(40, 28, 32, 255);
             p.Rect(6, 33, 38, 35, new Color32(24, 20, 26, 255));
             p.Shade(8, 20, 36, 27, Wood); p.Rect(8, 24, 36, 24, Wood.D); p.Rect(12, 20, 12, 27, Wood.D); p.Rect(31, 20, 31, 27, Wood.D); // carriage and cross beams
-            p.Rect(15, 21, 28, 26, t.M); p.Rect(15, 21, 28, 21, t.L); p.Rect(15, 26, 28, 26, t.D); p.Rect(21, 22, 22, 25, Brass.M); // team plate
+            p.Rect(14, 20, 29, 27, Brass.D); p.Rect(15, 21, 28, 26, t.M); p.Rect(15, 21, 28, 22, t.L); p.Rect(15, 26, 28, 26, t.D); p.Rect(21, 22, 22, 25, Brass.M); // AI-199: framed team plate (14 x 6 px, light top)
             for (var w = 0; w < 2; w++)
             {
                 var cx = w == 0 ? 11.5f : 32.5f; p.Disc(cx, 28.5f, 6f, Iron.D); p.Disc(cx, 28.5f, 5f, Wood.M); p.Disc(cx, 28.5f, 3f, Wood.D); p.Disc(cx, 28.5f, 1.2f, Brass.M);
@@ -429,7 +433,7 @@ namespace AshAndIron.Game
             p.Rect(8, 18, 36, 19, Wood.L); p.Rect(18, 12, 20, 19, Wood.D); p.Rect(25, 12, 27, 19, Wood.D); p.Rect(17, 11, 28, 12, Wood.L); // upright A-frame with axle
             if (frame == 0) { p.Line(22, 12, 6, 2, Wood.M); p.Line(23, 12, 7, 2, Wood.D); p.Line(22, 13, 6, 3, Wood.L); p.Shade(2, 2, 8, 6, Leather); p.Rect(3, 3, 7, 4, dark); p.Rect(3, 0, 7, 1, Steel.M); }
             else { p.Line(23, 12, 36, 0, Wood.M); p.Line(24, 12, 37, 1, Wood.D); p.Line(23, 13, 36, 1, Wood.L); p.Shade(36, 0, 42, 4, Leather); p.Rect(37, 1, 41, 2, dark); p.Disc(40, 5, 1.6f, Stone.M); }
-            p.Rect(29, 2, 29, 11, Wood.D); p.Pennant(30, 3, 7, 4, t);
+            p.Rect(29, 0, 29, 11, Wood.D); p.Pennant(30, 1, 11, 9, t); p.Rect(30, 1, 40, 1, t.L); // AI-199: a larger team banner
             if (race == Orc) { p.Rect(9, 17, 10, 17, Iron.L); p.Rect(35, 17, 36, 17, Iron.L); p.Rect(9, 16, 9, 16, Iron.L); p.Rect(36, 16, 36, 16, Iron.L); } // spiked rail
             p.Finish();
             return p.ToSprite(FootPivot(36), "ai185-siege-" + RaceName(race) + "-" + frame);
@@ -459,8 +463,9 @@ namespace AshAndIron.Game
             var p = new Px(46, 50); int up = frame == 1 ? 1 : 0; var dark = new Color32(30, 18, 22, 255);
             p.Shade(11, 40, 19, 49, Orcish); p.Shade(25, 40, 33, 49, Orcish); p.Shade(9, 46, 20, 49, Leather); p.Shade(24, 46, 35, 49, Leather); // legs, wraps
             p.Shade(8, 16, 36, 40, Orcish); p.Rect(10, 18, 34, 19, Orcish.L); p.Rect(18, 24, 26, 26, Orcish.D); // belly and chest
-            p.Shade(9, 33, 35, 42, t); p.Rect(9, 33, 35, 33, Brass.M); p.Rect(22, 34, 22, 42, t.D); // team hide kilt
+            p.Shade(9, 33, 35, 42, t); p.Rect(9, 33, 35, 33, Brass.M); p.Rect(9, 34, 35, 35, t.L); p.Rect(22, 34, 22, 42, t.D); // team hide kilt, light top band
             p.Shade(2, 18, 10, 30, Orcish); p.Shade(34, 18, 42, 30, Orcish); // shoulders
+            for (var i = 0; i < 22; i++) { p.Rect(10 + i, 20 + i * 12 / 22, 13 + i, 22 + i * 12 / 22, t.M); p.Set(10 + i, 20 + i * 12 / 22, t.L); } // AI-199: a team war sash across the chest (3 px wide, 22 px long)
             p.Shade(2, 30, 8, 38, Orcish); p.Rect(2, 36, 8, 38, Skin.D);
             p.Shade(36, 28 - up * 6, 42, 36 - up * 6, Orcish);
             // club
@@ -476,12 +481,29 @@ namespace AshAndIron.Game
 
         static readonly Color32 HeroGlow = new Color32(255, 206, 84, 255), HeroDark = new Color32(30, 22, 30, 255);
 
+        // AI-199: a tapered cloak (narrow at the shoulders, wide at the hem, a diagonal hem rising to the right) instead of a full rectangle; the
+        // hero glow is kept to the head and feet rows so the figure no longer reads as a framed board.
+        static void Cloak(Px p, Ramp t, int top, int hem, int sx0, int sx1, int hx0, int hx1)
+        {
+            for (var y = top; y <= hem; y++)
+            {
+                var f = (y - top) / (float)(hem - top); var x0 = Mathf.RoundToInt(Mathf.Lerp(sx0, hx0, f)); var x1 = Mathf.RoundToInt(Mathf.Lerp(sx1, hx1, f));
+                for (var x = x0; x <= x1; x++)
+                {
+                    var b = hem - Mathf.RoundToInt(2f * (x - hx0) / (hx1 - hx0));
+                    if (y > b) continue;
+                    p.Set(x, y, y == b ? t.D : x == x0 ? t.L : x == x1 ? t.D : y >= 44 && (x - hx0) % 5 == 0 ? t.D : t.M);
+                }
+            }
+        }
+        static bool HeadOrFeet(int y) => y < 22 || y > 48;
+
         // AI-186b Aldren the Warden 46x56 (Human Vanguard): a plate champion in a long team-colour cape, a gold crown on the great helm, brass-trimmed
         // pauldrons and a tall greatsword. Frame 1 sweeps the sword across.
         static Sprite Aldren(Ramp t, int frame)
         {
             var p = new Px(46, 56); int sw = frame == 1 ? 1 : 0;
-            p.Shade(5, 16, 40, 50, t); p.Rect(5, 49, 40, 50, t.D); for (var x = 7; x < 40; x += 4) p.Rect(x, 44, x, 49, t.D); // cape and hem folds
+            Cloak(p, t, 17, 50, 11, 34, 5, 40); // tapered cape
             p.Shade(16, 42, 21, 52, Steel); p.Shade(25, 42, 30, 52, Steel); p.Shade(14, 50, 22, 53, Iron); p.Shade(24, 50, 32, 53, Iron);
             p.Shade(14, 22, 31, 44, Steel); p.Rect(14, 37, 31, 38, Brass.M); p.Rect(21, 22, 24, 44, t.M); p.Rect(21, 22, 21, 44, t.L); p.Rect(22, 36, 23, 39, Brass.L);
             p.Shade(8, 17, 17, 27, Steel); p.Shade(28, 17, 37, 27, Steel); p.Rect(8, 17, 17, 18, Brass.M); p.Rect(28, 17, 37, 18, Brass.M);
@@ -490,7 +512,7 @@ namespace AshAndIron.Game
             var bx = 38 - sw * 5; p.Rect(bx, 4 + sw * 8, bx + 2, 34 - sw * 2, Steel.L); p.Rect(bx + 2, 4 + sw * 8, bx + 2, 34 - sw * 2, Steel.D); p.Rect(bx - 3, 34 - sw * 2, bx + 5, 36 - sw * 2, Brass.M);
             p.Shade(15, 6, 30, 20, Steel); p.Rect(17, 12, 28, 13, HeroDark); p.Rect(22, 13, 23, 19, HeroDark);
             p.Rect(15, 4, 30, 6, Brass.M); p.Rect(15, 4, 30, 4, Brass.L); for (var x = 16; x <= 29; x += 3) p.Rect(x, 1, x + 1, 3, Brass.L); p.Rect(22, 0, 23, 3, t.M); // crown
-            p.Glow(HeroGlow); p.Finish();
+            p.Glow(HeroGlow, HeadOrFeet); p.Finish();
             return p.ToSprite(FootPivot(56), "ai186b-aldren-" + frame);
         }
 
@@ -499,7 +521,7 @@ namespace AshAndIron.Game
         static Sprite Nera(Ramp t, int frame)
         {
             var p = new Px(46, 56); int draw = frame == 1 ? 1 : 0;
-            p.Shade(9, 14, 36, 51, t); p.Rect(9, 50, 36, 51, t.D); for (var x = 12; x < 36; x += 5) p.Rect(x, 44, x, 50, t.D);
+            Cloak(p, t, 14, 51, 15, 30, 9, 36);
             p.Shade(17, 43, 21, 52, Leather); p.Shade(25, 43, 29, 52, Leather); p.Shade(15, 50, 22, 53, Wood); p.Shade(24, 50, 31, 53, Wood);
             p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Brass.M); p.Rect(21, 22, 24, 44, t.M);
             p.Shade(33, 10, 37, 30, Leather); p.Rect(34, 7, 36, 10, t.L); p.Rect(33, 6, 33, 9, Steel.L); // quiver with feathers
@@ -508,7 +530,7 @@ namespace AshAndIron.Game
             p.Rect(12, 24, 17, 28, Skin.M);
             if (draw == 1) { p.Rect(12, 25, 40, 25, Wood.L); p.Rect(41, 24, 43, 26, Steel.L); p.Rect(10, 24, 12, 26, t.L); }
             p.Shade(16, 5, 29, 20, t); p.Rect(18, 9, 27, 16, Skin.M); p.Rect(20, 11, 21, 12, HeroDark); p.Rect(24, 11, 25, 12, HeroDark); p.Rect(18, 8, 27, 8, Brass.L); p.Rect(22, 6, 23, 8, Brass.L); p.Rect(22, 7, 23, 7, new Color32(120, 220, 255, 255)); // circlet
-            p.Glow(HeroGlow); p.Finish();
+            p.Glow(HeroGlow, HeadOrFeet); p.Finish();
             return p.ToSprite(FootPivot(56), "ai186b-nera-" + frame);
         }
 
@@ -535,7 +557,7 @@ namespace AshAndIron.Game
         static Sprite Vesha(Ramp t, int frame)
         {
             var p = new Px(46, 56); int draw = frame == 1 ? 1 : 0; var ember = new Color32(255, 150, 54, 255); var emberL = new Color32(255, 214, 120, 255);
-            p.Shade(8, 14, 37, 51, t); p.Rect(8, 50, 37, 51, t.D); for (var x = 11; x < 37; x += 5) p.Rect(x, 44, x, 50, t.D);
+            Cloak(p, t, 14, 51, 15, 30, 8, 37);
             p.Shade(17, 43, 21, 52, Leather); p.Shade(25, 43, 29, 52, Leather); p.Shade(15, 50, 22, 53, Iron); p.Shade(24, 50, 31, 53, Iron);
             p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Iron.L); p.Rect(21, 22, 24, 44, t.M); p.Shade(13, 18, 19, 25, Iron); p.Shade(26, 18, 32, 25, Iron);
             for (var y = 4; y <= 46; y++) { var dd = (y - 25) / 21f; var x = 11 - Mathf.RoundToInt(5f * (1f - dd * dd)); p.Set(x, y, Iron.M); p.Set(x + 1, y, Iron.D); if (y % 6 == 0) p.Set(x - 1, y, ember); }
@@ -544,7 +566,7 @@ namespace AshAndIron.Game
             if (draw == 1) { p.Rect(12, 25, 38, 25, Wood.L); p.Rect(39, 23, 43, 27, ember); p.Rect(41, 24, 44, 26, emberL); }
             p.Shade(16, 5, 29, 20, t); p.Rect(18, 9, 27, 17, Orcish.M); p.Rect(20, 11, 21, 12, ember); p.Rect(24, 11, 25, 12, ember); p.Rect(19, 15, 19, 17, Bone.L); p.Rect(26, 15, 26, 17, Bone.L);
             p.Rect(17, 7, 28, 8, Brass.M); p.Rect(17, 7, 28, 7, Brass.L); p.Rect(22, 4, 23, 7, Brass.L);
-            p.Glow(HeroGlow); p.Finish();
+            p.Glow(HeroGlow, HeadOrFeet); p.Finish();
             return p.ToSprite(FootPivot(56), "ai186b-vesha-" + frame);
         }
 
@@ -750,11 +772,11 @@ namespace AshAndIron.Game
                 for (var r = 0; r < tall; r++) { var rw = Math.Max(1, wide - r * wide / tall); Rect(x0, y0 + r, x0 + rw - 1, y0 + r, r == 0 ? t.L : r == tall - 1 ? t.D : t.M); }
             }
             // AI-186b: a 1 px coloured halo around every opaque pixel (drawn before Finish, so the dark outline sits outside it): the hero glow.
-            public void Glow(Color32 c)
+            public void Glow(Color32 c, Func<int, bool> rows = null)
             {
                 var add = new List<int>();
                 for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
-                    if (!Solid(x, y) && (Solid(x - 1, y) || Solid(x + 1, y) || Solid(x, y - 1) || Solid(x, y + 1))) add.Add(y * w + x);
+                    if ((rows == null || rows(y)) && !Solid(x, y) && (Solid(x - 1, y) || Solid(x + 1, y) || Solid(x, y - 1) || Solid(x, y + 1))) add.Add(y * w + x);
                 foreach (var i in add) d[(h - 1 - (i / w)) * w + i % w] = c;
             }
             // 1 px dark outline around every opaque pixel, as the AI-042 finish does.
