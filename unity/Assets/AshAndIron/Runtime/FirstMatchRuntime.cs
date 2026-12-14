@@ -834,10 +834,10 @@ namespace AshAndIron.Game
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
             if(card==null)RefreshCard();
-            DrawFrame(h.Top);
+            DrawTopFrame(h.Top);
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
-            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:systemButtonStyle)){menuOpen=!menuOpen;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
+            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
             DrawResource(h.Resources[0],goldIconTexture,"GOLD",state.bank[0]);
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",state.bank[1]);
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
@@ -1101,7 +1101,7 @@ namespace AshAndIron.Game
             for(int i=0;i<items.Length;i++)
             {
                 var it=items[i];var label=it=="NEW"?FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil):it;
-                if(Btn(h.Sheet[i],label,it=="NEW"?stopButtonStyle:systemButtonStyle))MenuItem(it);
+                if(Btn(h.Sheet[i],label,it=="NEW"?stopButtonStyle:p2Style))MenuItem(it);
             }
         }
 
@@ -1268,7 +1268,7 @@ namespace AshAndIron.Game
                 bool cut=(x<2&&y<2&&x+y<1)||(x>13&&y<2&&(15-x)+y<1)||(x<2&&y>13&&x+(15-y)<1)||(x>13&&y>13&&(15-x)+(15-y)<1);
                 bool edge=x==0||y==0||x==15||y==15;
                 var c=Color.Lerp(Hex(top),Hex(bottom),y/15f);if(lift>0)c=Color.Lerp(c,Color.white,lift);
-                if(edge)c=Hex(border);else if(y==1)c=Color.Lerp(c,Hex(0x34464B),.5f);
+                if(edge)c=Hex(border);else if(y==1||x==1)c=Color.Lerp(c,Hex(0x4A5E62),.55f);else if(y==14||x==14)c=Color.Lerp(c,Color.black,.28f); // AI-200: inner bevel, light top-left and dark bottom-right
                 if(cut)c=new Color(0,0,0,0);
                 t.SetPixel(x,15-y,c);
             }
@@ -1284,8 +1284,8 @@ namespace AshAndIron.Game
         }
         void BuildButtonStyles()
         {
-            buttonStyle=TierStyle(0x2A383C,0x1D282B,0x886E4D,0xFFF0CC,15);
-            p2Style=TierStyle(0x222F33,0x192326,0x5C4A33,0xE6D8B8,14);
+            buttonStyle=TierStyle(0x2A383C,0x1D282B,0xC69B68,0xFFF0CC,15); // AI-200: primary tier = gold trim, same gold as the panel rules
+            p2Style=TierStyle(0x222F33,0x192326,0x7C6644,0xFFF0CC,14,.08f,0xC69B68); // AI-200: secondary tier = darker fill and dim trim, SAME label brightness as primary
             modeOnStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFFFFF,14,.06f,0xFFF0CC);
             armedStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFFFFF,14,.06f,0xFFF0CC);
             systemButtonStyle=TierStyle(0x182326,0x182326,0x3B3326,0x8A8470,14,.04f,0x886E4D);
@@ -1319,6 +1319,8 @@ namespace AshAndIron.Game
         }
         void DrawFrame(Rect rect)
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}
+        // AI-200: the top bar is the bottom block mirrored: the same dark fill and a 2 px gold rule with a 1 px dark line, on its lower edge only.
+        void DrawTopFrame(Rect r){GUI.DrawTexture(r,bottomFillTex);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),bottomRuleTex);GUI.DrawTexture(new Rect(r.x,r.yMax-3,r.width,1),bottomLineTex);}
         void DrawResource(Rect rect,Texture2D icon,string label,int value,int limit=-1)
         {
             GUI.DrawTexture(new Rect(rect.x,rect.y+10,14,14),brassTexture);GUI.DrawTexture(new Rect(rect.x+2,rect.y+12,10,10),icon);
@@ -1336,6 +1338,14 @@ namespace AshAndIron.Game
             int size=FitSize(text,style,full,r.width);
             if(size<0&&shorter!=null&&shorter.Length>0){use=shorter;size=FitSize(shorter,style,full,r.width);}
             style.fontSize=size<0?MinFit:size;GUI.Label(r,use,style);style.fontSize=full;
+        }
+        // AI-200: the first wording that fits at the full (>= 14 px) size; if none does, the last one, clipped. No shrinking below the policy font.
+        static string FirstWord(string t){int i=t.IndexOf(' ');return i>0?t.Substring(0,i):t;}
+        void FitFixed(Rect r,GUIStyle style,params string[] options)
+        {
+            string use=options[options.Length-1];
+            foreach(var o in options){if(!string.IsNullOrEmpty(o)&&style.CalcSize(new GUIContent(o)).x<=r.width){use=o;break;}}
+            GUI.Label(r,use,style);
         }
         static int FitSize(string text,GUIStyle style,int from,float width)
         {
@@ -1364,20 +1374,20 @@ namespace AshAndIron.Game
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);GUI.DrawTexture(new Rect(h.Portrait.x,h.Portrait.yMax-4,h.Portrait.width,4),FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
-            FitLabel(h.SelLine1,line1,statusStyle,NoId(line1));
+            FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),FirstWord(NoId(line1))); // AI-200: the panel never shrinks below 14, it picks a shorter wording
             var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
             var builderLine=FirstMatchPlacement.BuilderLine(state,unit); // AI-170c: the active site and "+n more", or IDLE
             var line2=builderLine.StartsWith("BUILD")?builderLine:FirstMatchCommandCard.PanelLine2(unit,max)+(builderLine.Length>0?"  "+builderLine:"");
             var statsLine=FirstMatchCommandCard.StatsLine(state,unit);var shortLine2=FirstMatchCommandCard.PanelLine2(unit,max);var cargoLine=FirstMatchCommandCard.CargoLine(state,unit);
             if(h.SelLine3.width>0&&builderLine.Length==0&&!(unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit))){ // AI-191: HP on line 2, DMG / ARM and the Transport cargo on line 3
                 var heroTxt=FirstMatchCommandCard.HeroLine(state,unit);var third=(cargoLine.Length>0?cargoLine+(statsLine.Length>0?"  ":""):"")+statsLine;if(heroTxt.Length>0)third+=(third.Length>0?"  ":"")+heroTxt;
-                FitLabel(h.SelLine2,shortLine2,statusStyle);if(third.Length>0)FitLabel(h.SelLine3,third,statusStyle);
+                FitFixed(h.SelLine2,statusStyle,shortLine2,shortLine2.Replace(" / ","/"));if(third.Length>0)FitFixed(h.SelLine3,statusStyle,third,statsLine.Length>0?(cargoLine.Length>0?cargoLine.Replace(" / ","/")+"  ":"")+statsLine:third,statsLine.Replace(" - "," "),statsLine.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," "));
                 var hp3=h.SelBar;GUI.DrawTexture(hp3,blackTexture);hp3.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(hp3,HpTex(unit.hp/(float)Mathf.Max(1,max)));return;
             }
             if(cargoLine.Length>0)statsLine=cargoLine+(statsLine.Length>0?"  ":"")+statsLine;
             if(statsLine.Length>0){line2=builderLine.StartsWith("BUILD")?line2:line2.Replace(shortLine2,shortLine2+" - "+statsLine);shortLine2+=" - "+statsLine;} // AI-189: DMG and ARM next to HP
             var heroLine=FirstMatchCommandCard.HeroLine(state,unit);if(heroLine.Length>0)line2+="  "+heroLine; // AI-186b
-            FitLabel(h.SelLine2,line2+(hallLine.Length>0?"  "+hallLine:""),statusStyle,shortLine2);
+            FitFixed(h.SelLine2,statusStyle,line2+(hallLine.Length>0?"  "+hallLine:""),shortLine2,shortLine2.Replace(" / ","/"));
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D humanStrip,orcStrip,hpAmber,hpRed;Texture2D humanStripTex()=>humanStrip??(humanStrip=Solid(Hex(0x2D547B)));Texture2D orcStripTex()=>orcStrip??(orcStrip=Solid(Hex(0x713C36)));

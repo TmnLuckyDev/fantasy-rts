@@ -95,8 +95,9 @@ namespace AshAndIron.Game
             bool portrait = textR - textL - PortraitSize - 6 >= 6.6f * font;
             l.Portrait = portrait ? new Rect(textL, sy + (l.StripH - PortraitSize) * .5f, PortraitSize, PortraitSize) : new Rect(textL, sy, 0, 0);
             float tx = portrait ? l.Portrait.xMax + 6 : textL;
-            l.SelLine1 = new Rect(tx, sy, textR - tx, lineH);
-            l.SelLine2 = new Rect(tx, sy + lineH, textR - tx, lineH);
+            float pad = Mathf.Clamp(l.StripH - (2 * lineH + t3 + 1f), 0f, 2f); // AI-200: the name line sits off the top border by the slack the strip already has (never grows it)
+            l.SelLine1 = new Rect(tx, sy + pad, textR - tx, lineH);
+            l.SelLine2 = new Rect(tx, sy + pad + lineH, textR - tx, lineH);
             l.SelBar = new Rect(tx, sy + l.StripH - 5, Mathf.Max(20, textR - tx), 4);
             l.SelLine3 = new Rect(tx, l.SelLine2.yMax, textR - tx, t3); // AI-191: the HP bar overlays the last 4 px of this row (below the glyphs)
             // A group drops the portrait and uses the full text width.
