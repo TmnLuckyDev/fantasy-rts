@@ -899,6 +899,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Upgrade:return FirstMatchProgression.HallUpgrade(state,0).CanStart?modeOnStyle:null;
                 case FirstMatchCommandCard.Wall:return FirstMatchCommandCard.CanAfford(state,FirstMatchRaces.Wall)?null:systemButtonStyle;
                 case FirstMatchCommandCard.UpgradeOne:{var f=state.buildings.Find(v=>v.id==card.Site);return f!=null&&FirstMatchWalls.Upgrade(state,f).CanStart?modeOnStyle:systemButtonStyle;}
+                case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:return FirstMatchHeroes.CooldownLeft(state,0)>0?systemButtonStyle:FirstMatchHeroes.WarCryActive(state,0)?modeOnStyle:null; // AI-189
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
             }
@@ -919,6 +920,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-130j
                 case FirstMatchCommandCard.Wall:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-123
                 case FirstMatchCommandCard.UpgradeOne:case FirstMatchCommandCard.UpgradeAll:UpgradeFort(id==FirstMatchCommandCard.UpgradeAll);break;
+                case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:{var text=SelectGate()?FirstMatchCommandCard.CastAbility(state,card.Hero):"";Debug.Log("AI189_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}break;} // AI-189
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
@@ -1278,8 +1280,9 @@ namespace AshAndIron.Game
             var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
             var builderLine=FirstMatchPlacement.BuilderLine(state,unit); // AI-170c: the active site and "+n more", or IDLE
             var line2=builderLine.StartsWith("BUILD")?builderLine:FirstMatchCommandCard.PanelLine2(unit,max)+(builderLine.Length>0?"  "+builderLine:"");
+            var statsLine=FirstMatchCommandCard.StatsLine(state,unit);var shortLine2=FirstMatchCommandCard.PanelLine2(unit,max);if(statsLine.Length>0){line2=builderLine.StartsWith("BUILD")?line2:line2.Replace(shortLine2,shortLine2+" - "+statsLine);shortLine2+=" - "+statsLine;} // AI-189: DMG and ARM next to HP
             var heroLine=FirstMatchCommandCard.HeroLine(state,unit);if(heroLine.Length>0)line2+="  "+heroLine; // AI-186b
-            FitLabel(h.SelLine2,line2+(hallLine.Length>0?"  "+hallLine:""),statusStyle,FirstMatchCommandCard.PanelLine2(unit,max));
+            FitLabel(h.SelLine2,line2+(hallLine.Length>0?"  "+hallLine:""),statusStyle,shortLine2);
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,greenTexture);
         }
         void DrawMinimap(HudLayout h)

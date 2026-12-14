@@ -22,7 +22,7 @@ namespace AshAndIron.Game
     {
         public string State = "empty", Tab = "n", Hint = "";
         public readonly string[] Slots = { "", "", "", "", "", "", "", "" };
-        public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts;
+        public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts, Hero = -1; // AI-189: Hero = the selected own live hero the ability button casts for
         public bool Has(string id) => Array.IndexOf(Slots, id) >= 0;
         public int IndexOf(string id) => Array.IndexOf(Slots, id);
         public string SlotList() { var parts = new string[Slots.Length]; for (int i = 0; i < Slots.Length; i++) parts[i] = Slots[i].Length > 0 ? Slots[i].Replace(' ', '_') : "-"; return string.Join(",", parts); }
@@ -42,6 +42,7 @@ namespace AshAndIron.Game
     public static class FirstMatchCommandCard
     {
         public const int Rows = 2, Cols = 4, SlotCount = 8;
+        public const string WarCry = "WAR CRY", ArrowStorm = "ARROW STORM";
         public const string Gold = "GOLD", Wood = "WOOD", Stone = "STONE", Build = "BUILD", Move = "MOVE", Stop = "STOP", Repair = "REPAIR",
             Select = "SELECT", Attack = "ATTACK", AttackMove = "ATTACK MOVE", Retreat = "RETREAT", Explore = "EXPLORE",
             TrainPeasant = "TRAIN PEASANT", TrainScout = "TRAIN SCOUT", TrainFootman = "TRAIN FOOTMAN", TrainPikeman = "TRAIN PIKEMAN",
@@ -224,7 +225,11 @@ namespace AshAndIron.Game
                 k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed) k.Slots[2] = RepairRelevant(s) ? Repair : Dismiss; // AI-171c: DISMISS takes the free slot (REPAIR wins while it is relevant)
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
-            else if (tab == TypeArmy) { k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop; }
+            else if (tab == TypeArmy)
+            {
+                k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop;
+                foreach (var hid in Ids(s, c.Selection, TypeArmy)) { var hu = FirstMatchSimulation.Find(s, hid); if (FirstMatchRaces.IsHero(hu.kind)) { k.Hero = hid; k.Slots[1] = AbilityId(hu.kind); break; } } // AI-189
+            }
             else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; if (!mixed) k.Slots[7] = Dismiss; }
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
@@ -420,6 +425,38 @@ namespace AshAndIron.Game
             int xp = FirstMatchHeroes.Xp(s, u.team, u.kind), lv = FirstMatchHeroes.Level(xp), next = xp;
             while (next < FirstMatchHeroes.MaxXp && FirstMatchHeroes.Level(next) == lv) next++;
             return "Lv " + lv + " - XP " + xp + "/" + next;
+        }
+
+        // AI-189: the hero ability button. WAR CRY for the Vanguard, ARROW STORM for the Pathfinder; seconds left while on cooldown.
+        public static string AbilityId(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Vanguard ? WarCry : ArrowStorm;
+        public static string AbilityLabel(MatchState s, string id)
+        {
+            int left = FirstMatchHeroes.CooldownLeft(s, FirstMatchRaces.PlayerTeam), secs = (left + 19) / 20;
+            string head = id == WarCry ? "WAR CRY" : "ARROW\nSTORM";
+            if (left > 0) return (id == WarCry ? "WAR CRY" : "ARROW") + "\n" + secs + "s";
+            return id == WarCry && FirstMatchHeroes.WarCryActive(s, FirstMatchRaces.PlayerTeam) ? "WAR CRY\nACTIVE" : head;
+        }
+        // One tap casts at the hero's own cell; "" on success, else the refusal text.
+        public static string CastAbility(MatchState s, int heroId)
+        {
+            var h = FirstMatchSimulation.Find(s, heroId); if (h == null) return "Select your hero first.";
+            return FirstMatchHeroes.TryCast(s, FirstMatchRaces.PlayerTeam, heroId, h.x, h.y, out _);
+        }
+
+        // AI-189: "DMG n" and "ARM n" from the live Simulation numbers (kind row + attack research + hero level + tower level; armor research + fort level).
+        // Target-dependent bonuses (siege, Deadeye, War Cry, Iron Will) are left out. "" for a unit or building with no attack.
+        public static int Damage(MatchState s, MatchUnit u)
+        {
+            int d = FirstMatchRaces.Of(u.kind).Damage; if (d <= 0) return 0;
+            int b = FirstMatchProgression.AttackBonus(s, u.team, u.kind) + FirstMatchHeroes.DamageBonus(s, u.team, u.kind);
+            if (FirstMatchRaces.RoleOf(u.kind) == Role.Tower) b += FirstMatchWalls.TowerDamageBonus(s, u.id);
+            return Math.Max(1, d + b);
+        }
+        public static int Armor(MatchState s, MatchUnit u) => FirstMatchCombat.Armor(u.kind) + FirstMatchProgression.ArmorBonus(s, u.team, u.kind) + FirstMatchWalls.ArmorBonus(s, u);
+        public static string StatsLine(MatchState s, MatchUnit u)
+        {
+            var r = FirstMatchRaces.Of(u.kind); if (r.Damage <= 0 && !(r.IsUnit && Armor(s, u) > 0)) return "";
+            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : "");
         }
 
         public static string PanelLine2(MatchUnit u, int maxHp) =>
