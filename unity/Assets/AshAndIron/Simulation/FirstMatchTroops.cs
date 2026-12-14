@@ -88,6 +88,9 @@ namespace AshAndIron.Game.Rules
                 if (HeroSlot(producer) == index + 1) return FirstMatchRaces.Trained(s, producer.team, producer.hero >> 6 == 2 ? Role.Pathfinder : Role.Vanguard); // AI-186
                 return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Worker : Role.Scout);
             }
+            if (role == Role.Smithy) return FirstMatchRaces.Trained(s, producer.team, Role.Support); // AI-161c: the Dark Sanctum trains the Necromancer
+            // AI-161c: on a Barracks bit i of `cargo` marks slot i as the Ranged (the Undead Crypt's Bone Archer); always clear for Human and Orc.
+            if (role == Role.Barracks && index >= 0 && index < QueueLimit && ((producer.cargo >> index) & 1) == 1) return FirstMatchRaces.Trained(s, producer.team, Role.Ranged);
             // AI-081: on a Barracks a marked slot is the Polearm, a clear one the Blade.
             return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Polearm : Role.Blade);
         }
@@ -99,6 +102,7 @@ namespace AshAndIron.Game.Rules
         internal static void PopHead(MatchUnit producer)
         {
             producer.resource = (producer.resource >> 1) & ((1 << QueueLimit) - 1);
+            if (FirstMatchRaces.RoleOf(producer.kind) == Role.Barracks) producer.cargo = (producer.cargo >> 1) & ((1 << QueueLimit) - 1); // AI-161c
             int slot = HeroSlot(producer); if (slot > 0) producer.hero = slot == 1 ? 0 : (producer.hero & ~63) | (slot - 1); // AI-186: the hero slot moves up, and clears when the hero spawns
         }
 
@@ -111,6 +115,7 @@ namespace AshAndIron.Game.Rules
         {
             int n = Math.Max(0, producer.queued);
             producer.resource &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1;
+            if (FirstMatchRaces.RoleOf(producer.kind) == Role.Barracks) producer.cargo &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1; // AI-161c: the Ranged bits
             if (HeroSlot(producer) > n) producer.hero = 0; // AI-186
         }
 
@@ -125,7 +130,9 @@ namespace AshAndIron.Game.Rules
         {
             // AI-093: the marked role is Worker on a Headquarters, Polearm elsewhere.
             MaskQueue(producer); if (FirstMatchRaces.IsHero(kind)) producer.hero = (FirstMatchRaces.RoleOf(kind) == Role.Pathfinder ? 2 : 1) << 6 | (producer.queued + 1); // AI-186
-            SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : FirstMatchRaces.RoleOf(producer.kind) == Role.Elite ? Role.Heavy : FirstMatchRaces.RoleOf(producer.kind) == Role.Range ? Role.Marksman : FirstMatchRaces.RoleOf(producer.kind) == Role.Port ? Role.Warship : Role.Polearm)); producer.queued++;
+            SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : FirstMatchRaces.RoleOf(producer.kind) == Role.Elite ? Role.Heavy : FirstMatchRaces.RoleOf(producer.kind) == Role.Range ? Role.Marksman : FirstMatchRaces.RoleOf(producer.kind) == Role.Port ? Role.Warship : Role.Polearm));
+            if (FirstMatchRaces.RoleOf(producer.kind) == Role.Barracks && producer.queued >= 0 && producer.queued < QueueLimit) { if (FirstMatchRaces.RoleOf(kind) == Role.Ranged) producer.cargo |= 1 << producer.queued; else producer.cargo &= ~(1 << producer.queued); } // AI-161c
+            producer.queued++;
         }
 
         // A Barracks, Range or War Barracks from `buildings`, or the Headquarters unit (Town Hall or Great Hall).

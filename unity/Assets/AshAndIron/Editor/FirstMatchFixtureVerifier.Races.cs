@@ -12,6 +12,9 @@ public static partial class FirstMatchFixtureVerifier
     static partial void VerifyElfCard(System.Text.StringBuilder keys);
     static partial void VerifyUndeadCard(System.Text.StringBuilder keys);
 
+    // AI-161c: a kind the Human or the Orc table fields (shared ids included); later races' kinds are checked by their own cards.
+    private static bool HumanOrcKind(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r != null && (FirstMatchRaces.Kind(FirstMatchRaces.Human, r.Value) == kind || FirstMatchRaces.Kind(FirstMatchRaces.Orc, r.Value) == kind); }
+
     // Runs the race cards' fixtures; returns their marker keys (empty until a card lands).
     private static string RaceCardKeys()
     {
@@ -106,7 +109,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         True(File.ReadAllText("../src/shared/match-settings.ts").Contains("export const TICKS_PER_SECOND = 20"), "D-161-04: Phaser steps at 20 Hz");
         True(RuntimeSource().Contains("const float Step=0.05f;"), "D-161-04: Unity steps at 20 Hz (0.05 s)");
-        foreach (var kind in FirstMatchRaces.Kinds) False(FirstMatchAbilities.Has(kind), kind + " has no unit ability (Human and Orc heroes keep FirstMatchHeroes)");
+        foreach (var kind in FirstMatchRaces.Kinds) if (HumanOrcKind(kind)) False(FirstMatchAbilities.Has(kind), kind + " has no unit ability (Human and Orc heroes keep FirstMatchHeroes)");
         const string Probe = "AI161p Probe", Refuser = "AI161p Refuser";
         FirstMatchAbilities.Register(Probe, new FirstMatchAbilities.Ability("probe", "Probe", 300, 100, 0, 3));
         FirstMatchAbilities.Register(Refuser, new FirstMatchAbilities.Ability("refuser", "Refuser", 280, 0, 112, 25, (st, u, a) => "no_target"));
@@ -137,7 +140,7 @@ public static partial class FirstMatchFixtureVerifier
             p.hp = 0; FirstMatchAbilities.Tick(s); Equal(0, s.abilities.timers.Count, "a fallen unit's timer is dropped");
             // A match where no unit ability is cast never writes the block (the default JSON tail fixtures pin it).
             var n = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(n);
-            True(JsonUtility.ToJson(n).EndsWith(Ai161DefaultAbilities + "}"), "an unused block stays the default, last member");
+            True(JsonUtility.ToJson(n).EndsWith(Ai161DefaultAbilities + Ai161cDefaultCorpses + "}"), "an unused block stays the default, last member");
         }
         finally { FirstMatchAbilities.Unregister(Probe); FirstMatchAbilities.Unregister(Refuser); }
         False(FirstMatchAbilities.Has(Probe), "the probe is removed");

@@ -30,7 +30,8 @@ namespace AshAndIron.Game
 
         public FirstMatchCombatFx CombatFx => fx;
         // AI-089: called once per sim tick; reads the state only.
-        public void ObserveCombat(MatchState state) { seats = state; fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); }
+        public void ObserveCombat(MatchState state) { seats = state; fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); } // AI-161c: corpses from the state
+        readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
 
         // Destroy outside play mode is an error; the fixtures build the world in the editor.

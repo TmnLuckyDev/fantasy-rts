@@ -42,5 +42,6 @@ namespace AshAndIron.Game
         public MatchHeroes heroes = new MatchHeroes(); // AI-186: optional, versioned (FirstMatchHeroes); XP per hero kind, version 0 until a hero fights
         public MatchFerry ferry = new MatchFerry(); // AI-163c: optional, versioned (FirstMatchFerry); embarked units, version 0 until first used
         public MatchAbilities abilities = new MatchAbilities(); // AI-161p: optional, versioned (FirstMatchAbilities); unit ability timers, version 0 until a unit ability is cast
+        public MatchCorpses corpses = new MatchCorpses(); // AI-161c: optional, versioned (FirstMatchCorpses); corpses and summoned skeletons, version 0 until an Undead match drops a corpse
     }
 }

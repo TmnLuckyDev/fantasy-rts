@@ -905,6 +905,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Wall:return FirstMatchCommandCard.CanAfford(state,FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Wall))?null:systemButtonStyle; // AI-161p: the seat's own wall row
                 case FirstMatchCommandCard.UpgradeOne:{var f=state.buildings.Find(v=>v.id==card.Site);return f!=null&&FirstMatchWalls.Upgrade(state,f).CanStart?modeOnStyle:systemButtonStyle;}
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:return FirstMatchHeroes.CooldownLeft(state,0)>0?systemButtonStyle:FirstMatchHeroes.WarCryActive(state,0)?modeOnStyle:null; // AI-189
+                case FirstMatchCommandCard.UnitAbility:{var cu=Find(card.Caster);return cu!=null&&FirstMatchAbilities.CooldownLeft(state,cu)>0?systemButtonStyle:cu!=null&&FirstMatchAbilities.IsActive(state,cu)?modeOnStyle:null;} // AI-161c
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
                 default:if(FirstMatchCommandCard.IsBuildId(id))return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;break; // AI-161a
@@ -924,7 +925,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Upgrade:if(SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
                 case FirstMatchCommandCard.Research:if(SelectGate())OpenSheet(SheetKind.Research,card.Producer);break;
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-130j
-                case FirstMatchCommandCard.Wall:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-123
+                case FirstMatchCommandCard.Wall:BuildKind(FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Wall));break; // AI-123; AI-161c: the seat's own wall kind
                 case FirstMatchCommandCard.UpgradeOne:case FirstMatchCommandCard.UpgradeAll:UpgradeFort(id==FirstMatchCommandCard.UpgradeAll);break;
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:{var text=SelectGate()?FirstMatchCommandCard.CastAbility(state,card.Hero):"";Debug.Log("AI189_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}break;} // AI-189
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
@@ -957,6 +958,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Workers:SelectWorkers();break;
                 case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:Disarm();buildOpen=false;cardTab=FirstMatchCommandCard.TabType(id);Debug.Log("AI087_TAB tab="+cardTab);break;
                 case FirstMatchCommandCard.New:RequestNewMatch();break;
+                case FirstMatchCommandCard.UnitAbility:{var text=SelectGate()?FirstMatchCommandCard.CastUnitAbility(state,card.Caster):"";Debug.Log("AI161_CAST caster="+card.Caster+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice="Ability cast.";orderSeq++;Save();}break;} // AI-161c
                 default:if(FirstMatchCommandCard.IsTrainId(id))Train(FirstMatchCommandCard.TrainKind(id));else if(FirstMatchCommandCard.IsBuildId(id))BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-161a: a later race's TRAIN / BUILD slot ids are its kind names
             }
             RefreshCard();
@@ -1054,6 +1056,7 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
+            if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
             var text=FirstMatchTroops.Train(state,0,id,kind,out var reason);
             Debug.Log("AI087_TRAIN kind="+kind+" producer="+id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
             if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}

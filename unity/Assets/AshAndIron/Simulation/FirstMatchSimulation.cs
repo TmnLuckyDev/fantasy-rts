@@ -537,6 +537,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
+            FirstMatchCorpses.Step(s); // AI-161c: raised skeletons expire, corpses expire and drop (nothing without an Undead seat)
             s.units.RemoveAll(u => u.hp <= 0);
             foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - FirstMatchTroops.ReservedBy(s, b));
             s.buildings.RemoveAll(b => b.hp <= 0);

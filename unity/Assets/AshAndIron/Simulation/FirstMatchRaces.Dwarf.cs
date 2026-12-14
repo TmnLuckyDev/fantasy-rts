@@ -45,6 +45,6 @@ namespace AshAndIron.Game.Rules
         // AI-161a (race-rules.ts:19, match.ts:1425): the load a worker takes from a deposit. A Dwarf stone load is round(25 * 1.15) = 29; every other
         // seat and resource takes the base load unchanged (Human and Orc pins). The Undead x0.9 and any later modifier extend this one place.
         public static int LoadAmount(MatchState s, int team, int resource, int baseAmount) =>
-            resource == 2 && RaceOf(s, team) == Dwarf ? (int)System.Math.Round(baseAmount * 1.15, System.MidpointRounding.AwayFromZero) : baseAmount;
+            resource == 2 && RaceOf(s, team) == Dwarf ? (int)System.Math.Round(baseAmount * 1.15, System.MidpointRounding.AwayFromZero) : UndeadLoad(s, team, baseAmount); // AI-161c: Undead x0.9
     }
 }
