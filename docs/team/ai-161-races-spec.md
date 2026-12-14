@@ -262,3 +262,21 @@ All Phaser behaviour above is **from code reading** at this commit; nothing was 
 - D-161-03: Elf forest ambush ships as follow-up AI-161g after AI-161b.
 - D-161-04: AI-161p confirms the Unity tick rate against Phaser's before any cooldown is ported and records the conversion factor in this doc.
 - AI-161p must not move existing code out of `FirstMatchFixtureVerifier.cs` (other cards merge into it daily); it may add new partial files for new verifiers only.
+
+## D-161-04 finding (AI-161p, 2026-12-14)
+- Phaser: `src/shared/match-settings.ts:7` `TICKS_PER_SECOND = 20`, used as `TICK_HZ` by `src/server/match.ts:27`. Unity: the simulation steps at 20 Hz (`FirstMatchSimulation.cs:7`, `FirstMatchRuntime.cs:13` `Step=0.05f`; `FirstMatchSetupScreen.InfoLine` divides ticks by 20).
+- **Conversion factor 1:1.** Every Phaser tick value in this spec (cooldowns, active windows, train and build ticks, corpse 34 s = 680 ticks, skeleton 30 s = 600 ticks) is used unchanged in Unity. The `unit_abilities` fixture asserts both 20 Hz sources.
+
+## AI-161p hand-off notes for the race cards
+- Rows: fill `Simulation/FirstMatchRaces.<Race>.cs` (`DefineDwarf` / `DefineElf` / `DefineUndead`, already called after Orc). `Unit(role, producer, ...)` takes the producer override (null = untrainable) and optional `pace` and `wood`; `new Stats(..., pace)` for other rows. The Support row of Human/Orc is `FirstMatchRaces.SupportKind` ("Support"); Dwarf reuses it.
+- Abilities: `FirstMatchAbilities.Register(kind, new Ability(id, name, cooldown, duration, radius, bonus, effect))` from the Define file. Lasting effects read `FirstMatchAbilities.Active(s, unit)` in the rule that applies them (combat damage, armor, speed); instant effects (Mend, Raise, Grave Chill) are the `effect` delegate, which refuses with a reason code and no cooldown. Save block `MatchState.abilities` (version 0 = unused, stripped in the pinned JSON). The command-card button and the combat hooks are not wired yet: the first card that needs them (AI-161b Steady Aim) adds them.
+- Fixtures: implement `VerifyDwarfCard` / `VerifyElfCard` / `VerifyUndeadCard(StringBuilder keys)` in `Editor/FirstMatchFixtureVerifier.<Race>.cs`; append the card's keys to `keys`, they reach the marker through `RaceCardKeys()`.
+- Art: implement `RegisterDwarf(Dictionary<string, Entry>)` and `PaintDwarf(stem, team, race, frame, ref sprite)` (and Elf, Undead) in `Runtime/FirstMatchKindArt.<Race>.cs`. Race ints 2-4 and ramps (bronze, green/silver, violet) exist.
+- Lobby: `FirstMatchSetup.Offered()` lists registered races, so a Define block alone puts the race card on the lobby (two per row); unregistered Dwarf/Elf/Undead stay hidden and any stored or started choice of them is refused with `RaceSoonToast`.
+- Still kind-based for Human/Orc only (race cards extend them): the command card's TRAIN/BUILD button ids (`FirstMatchCommandCard.TrainKind` / `KindOf`), the wall line ghost (`AshAndIronPresentation.ShowWallLine` uses the shared Wall art), `FirstMatchBalanceGuard.Races`.
+
+## Checkpoint AI-161p (2026-12-14)
+- Status: Done (pending coordinator merge). Code commit d45ab06 on b6e53e0 in `.tmp/settlement-unity-20261213`.
+- Validation: one `FirstMatchFixtureVerifier.RunOpeningEconomy` run, exit 0, marker `AI004_OPENING_FIXTURES_SUCCEEDED ... port_rally=1 race_foundation=1 unit_abilities=1`; `^AI\d+` lines (minus NAV_BUDGET and the marker) identical to `.tmp/pins-current.txt` (540 = 540, 0 diff lines).
+- Existing fixture assertions adjusted for the appended role (not pins): role count 22 -> 23, kind count 38 -> 39 (+ reach table +22), the "belongs to both races" check now by role, the art-for-every-kind check skips the untrainable Support row, row copies carry Pace, and the default-JSON tail checks and StripMissiles include the empty `abilities` block.
+- Next: AI-161a, AI-161b, AI-161c and AI-161e can start in parallel (see hand-off notes above).
