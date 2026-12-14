@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-14: slower gathering, DMG/ARM, ships, ferry, bottom HUD restyle; milestone 10 on 4220 (e7ad2ae)
+- Landed since 0f3bab6 (pushed to branch and main): AI-189 DMG/ARM in the selection panel + hero ability button; AI-163b Harbor/War Port tile, Port card, ship orders, art; AI-188 slower worker gathering 42/48/60 ticks (D-188-01, economy re-pins); AI-163c transports board/carry/unload/sink with cargo (sim, `FirstMatchFerry`); AI-190 bottom HUD restyle (rounded button tiers, calm red destructive buttons, gold top rule, portrait plate, HP colour, grey close cross; doc `ai-190-bottom-hud-polish.md`).
+- Integrated run on e7ad2ae: `^AI` pins identical to `.tmp/pins-current.txt` (the post-AI-188 baseline).
+- Milestone 10 Web from e7ad2ae at `.tmp/playtest10-20261214`, served on http://localhost:4220/; check-web mobile PASS.
+- Open: selection stats line clips at 412 px ("DMG 15 - AR..." under the X); Board/Unload buttons + cargo readout in Runtime; Port rally; ferry mixed-group split/auto-pickup; computer Marksman/Settlement/ships; AI-190 deferred items (idle count chip, group badge/portrait, button gap); "Right-click: move" hint wording on touch; art-director review of new sprites at game zoom.
+- Next action: fix the stats-line clip and add Board/Unload buttons (one coder card), then playtest milestone 10.
+
 ### 2026-12-14: TS content wave landed; milestone 9 on 4220 (0f3bab6)
 - Landed since c3f93a6 (all integrated-tested, pushed to branch and main): AI-171c/170c Dismiss, Tear Down, build queue UI; AI-122 rally (sim + UI); AI-172 Siege Engine; AI-141 Elite (Stables/Ogre Den), Knight/Ogre; AI-185/185b/185c elite card, art, boulder; AI-182a-d TS-style lobby (Ashford diorama), compact build panel, HOW TO PLAY; AI-183 Marksman (Crossbowman/Axe Thrower); AI-169a Settlement + drop-off; AI-186/186b/186c heroes (Hall training, XP/levels/regen, Hall card + art + Lv/XP line, War Cry/Arrow Storm/Iron Will/Deadeye in sim); AI-187 computer builds Elite, trains heavy/siege/one hero, bombards towers; AI-163a Harbor/War Port, Transport, Warship, coast placement, water-only movement.
 - 0f3bab6: 544 keys. Intended re-pins (AI-187): AI143_SKIRMISH_RUN units 32->29, AI135_SKIRMISH_PASSIVE wave_sizes 7,7,6 army 21 (both races). AI138_NOT_PORTED lines for marksman, port, transport, warship removed (ported). New baseline `.tmp/pins-0f3bab6.txt`.
