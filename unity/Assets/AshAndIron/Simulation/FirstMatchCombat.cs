@@ -92,6 +92,6 @@ namespace AshAndIron.Game.Rules
         static int Damage(string kind) => FirstMatchRaces.Of(kind).Damage;
 
         // R17-A36-05 (AI-009 and units.ts) and AI-081 armor, per FirstMatchRaces row.
-        static int Armor(string kind) => FirstMatchRaces.Of(kind).Armor;
+        public static int Armor(string kind) => FirstMatchRaces.Of(kind).Armor;
     }
 }

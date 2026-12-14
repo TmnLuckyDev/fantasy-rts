@@ -14,6 +14,8 @@ namespace AshAndIron.Game.Rules
         public int version;                                    // FirstMatchHeroes.Version = 1; 0 = unused
         public int[] xp = new int[4];                          // team * 2 + (0 Vanguard, 1 Pathfinder)
         public int[] recover = new int[2];                     // by team: the tick from which the hero heals
+        public int[] ready = new int[2];                       // AI-186c, by team: the tick from which the ability can be cast again
+        public int[] cry = new int[2];                         // AI-186c, by team: War Cry bonus holds while tick < this
     }
 
     public static class FirstMatchHeroes
@@ -30,6 +32,8 @@ namespace AshAndIron.Game.Rules
             var h = s.heroes ?? (s.heroes = new MatchHeroes());
             if (h.xp == null || h.xp.Length != 4) { var x = new int[4]; if (h.xp != null) Array.Copy(h.xp, x, Math.Min(4, h.xp.Length)); h.xp = x; }
             if (h.recover == null || h.recover.Length != 2) { var r = new int[2]; if (h.recover != null) Array.Copy(h.recover, r, Math.Min(2, h.recover.Length)); h.recover = r; }
+            if (h.ready == null || h.ready.Length != 2) h.ready = new int[2];
+            if (h.cry == null || h.cry.Length != 2) h.cry = new int[2];
             return h;
         }
 
@@ -75,6 +79,7 @@ namespace AshAndIron.Game.Rules
         {
             if (s.heroes == null || s.heroes.version == 0 || s.tick % RegenEvery != 0) return;
             var h = Block(s);
+            for (int t = 0; t < 2; t++) if ((h.ready[t] != 0 || h.cry[t] != 0) && HeroOf(s, t) == null) { h.ready[t] = 0; h.cry[t] = 0; } // match.ts keeps the timers on the unit: a replacement starts fresh
             foreach (var u in s.units)
             {
                 if (u.hp <= 0 || !FirstMatchRaces.IsHero(u.kind) || s.tick < h.recover[u.team]) continue;
@@ -82,5 +87,46 @@ namespace AshAndIron.Game.Rules
                 u.hp = Math.Min(max, u.hp + Math.Max(1, (max * 15 + 500) / 1000));
             }
         }
+
+        // AI-186c (Phaser heroes.ts:9-10, match.ts:388-413, 1960-1970): abilities and passives.
+        // War Cry (Vanguard): cooldown 260, 120 ticks of +8 damage on the hero's own attacks (match.ts:1967). Arrow Storm (Pathfinder):
+        // cooldown 220, 24 power to up to 6 enemies the team can see within 108 px of the hero, nearest first, ties by id.
+        // Deadeye +5 attack and Iron Will -2 damage taken (Vanguard target) apply to ordinary hits only (not Arrow Storm).
+        public const int WarCryCooldown = 260, WarCryTicks = 120, WarCryRadius = 112, WarCryBonus = 8, ArrowCooldown = 220, ArrowRadius = 108, ArrowPower = 24, ArrowTargets = 6, DeadeyeBonus = 5, IronWillReduction = 2;
+        public const string CastOk = "", CastNotHero = "not_hero", CastDead = "hero_dead", CastCooldown = "ability_cooldown", CastRange = "out_of_range", CastEnded = "match_ended";
+
+        // Hit bonus for the attacker kind against the target: Deadeye, War Cry, minus Iron Will. Zero unless a hero is involved.
+        public static int PassiveBonus(MatchState s, int team, string kind, MatchUnit target)
+        {
+            int bonus = 0; var role = FirstMatchRaces.RoleOf(kind);
+            if (role == Role.Pathfinder) bonus += DeadeyeBonus;
+            else if (role == Role.Vanguard && s.heroes != null && s.heroes.cry != null && s.heroes.cry.Length == 2 && team >= 0 && team < 2 && s.tick < s.heroes.cry[team]) bonus += WarCryBonus;
+            if (FirstMatchRaces.RoleOf(target.kind) == Role.Vanguard) bonus -= IronWillReduction;
+            return bonus;
+        }
+
+        public static int CooldownLeft(MatchState s, int team) => s.heroes == null || s.heroes.ready == null || s.heroes.ready.Length != 2 || team < 0 || team > 1 ? 0 : Math.Max(0, s.heroes.ready[team] - s.tick);
+        public static bool WarCryActive(MatchState s, int team) => s.heroes != null && s.heroes.cry != null && s.heroes.cry.Length == 2 && team >= 0 && team < 2 && s.tick < s.heroes.cry[team];
+
+        // Player-ordered cast. (x, y) is the aim cell and must lie within the ability radius of the hero (the effect is centred on the hero, as in
+        // Phaser); a Runtime button passes the hero's own cell. A rejection leaves the state unchanged. Returns "" and a reason code of "" on success.
+        public static string TryCast(MatchState s, int team, int heroId, int x, int y, out string reason)
+        {
+            reason = CastNotHero; var hero = FirstMatchSimulation.Find(s, heroId);
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = CastEnded; return "Match ended. Tap NEW to start another match."; }
+            if (hero == null || hero.team != team || !FirstMatchRaces.IsHero(hero.kind)) return "Select your hero first.";
+            if (hero.hp <= 0) { reason = CastDead; return "The hero has fallen."; }
+            bool vanguard = FirstMatchRaces.RoleOf(hero.kind) == Role.Vanguard; int radius = vanguard ? WarCryRadius : ArrowRadius;
+            long dx = x - hero.x, dy = y - hero.y; if ((dx * dx + dy * dy) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell > (long)radius * radius) { reason = CastRange; return "Out of range."; }
+            var h = Block(s); if (s.tick < h.ready[team]) { reason = CastCooldown; return "Ability is on cooldown."; }
+            h.version = Version; reason = CastOk; h.ready[team] = s.tick + (vanguard ? WarCryCooldown : ArrowCooldown);
+            if (vanguard) { h.cry[team] = s.tick + WarCryTicks; return ""; }
+            var targets = s.units.FindAll(u => u.team != team && u.hp > 0 && FirstMatchSimulation.CanSee(s, hero, u) && CellD2(hero, u) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell <= ArrowRadius * ArrowRadius);
+            targets.Sort((a, b) => { int c = CellD2(hero, a).CompareTo(CellD2(hero, b)); return c != 0 ? c : a.id.CompareTo(b.id); });
+            for (int i = 0; i < targets.Count && i < ArrowTargets; i++) FirstMatchSimulation.SkillHit(s, team, hero.kind, targets[i], ArrowPower);
+            return "";
+        }
+
+        static long CellD2(MatchUnit a, MatchUnit b) { long dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
     }
 }

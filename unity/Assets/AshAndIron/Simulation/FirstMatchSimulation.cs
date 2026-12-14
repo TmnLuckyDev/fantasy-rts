@@ -1004,9 +1004,18 @@ namespace AshAndIron.Game.Rules
         {
             bool alive = b.hp > 0;
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind)); // AI-123: fortification levels; AI-186: hero level damage
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b)); // AI-123: fortification levels; AI-186: hero level damage
             if (alive) FirstMatchHeroes.OnHit(s, team, kind, b); // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); } // AI-080; AI-186
+            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
+        }
+
+        // AI-186c (match.ts:1928 heroSkillHit): an ability hit ignores research and passives; power minus armor and wall level, at least 1.
+        public static void SkillHit(MatchState s, int team, string kind, MatchUnit b, int power)
+        {
+            bool alive = b.hp > 0; b.hp -= Math.Max(1, power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b));
+            if (alive) FirstMatchHeroes.OnHit(s, team, kind, b);
+            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); }
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
