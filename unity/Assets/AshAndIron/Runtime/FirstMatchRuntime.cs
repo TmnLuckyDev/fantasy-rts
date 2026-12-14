@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
@@ -843,7 +843,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
             GUI.Label(h.Notice,Say(notice),noticeStyle);
-            DrawFrame(h.Bottom);
+            DrawBottomFrame(h.Bottom);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchSelection.IdleWorkers(state).Length;
             if(live&&Btn(h.Idle,FirstMatchCommandCard.IdleLabel(idleCount),idleCount>0?null:systemButtonStyle))SelectIdleWorker();
@@ -879,8 +879,8 @@ namespace AshAndIron.Game
                 var label=FirstMatchCommandCard.Label(state,cardCtx,k,id);
                 if(id==FirstMatchCommandCard.Building){GUI.Box(rects[i],label,systemButtonStyle);continue;}
                 bool isArmed=armed.Length>0&&FirstMatchCommandCard.ArmOf(id)==armed;
-                if(Btn(rects[i],label,isArmed?armedStyle:SlotStyle(id)))CardTap(id);
-                if(isArmed){var r=rects[i];GUI.DrawTexture(new Rect(r.x,r.y,r.width,3),armTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-3,r.width,3),armTexture);GUI.DrawTexture(new Rect(r.x,r.y,3,r.height),armTexture);GUI.DrawTexture(new Rect(r.xMax-3,r.y,3,r.height),armTexture);}
+                var cardStyle=isArmed?armedStyle:SlotStyle(id)??buttonStyle;
+                if(Btn(rects[i],CardText(id,label,rects[i],cardStyle),cardStyle))CardTap(id);
             }
         }
 
@@ -889,10 +889,12 @@ namespace AshAndIron.Game
             switch(id)
             {
                 case FirstMatchCommandCard.Stop:case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;
-                case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:case FirstMatchCommandCard.ConfirmDismiss:case FirstMatchCommandCard.ConfirmDemolish:return stopButtonStyle;
+                case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:return stopButtonStyle;
+                case FirstMatchCommandCard.ConfirmDismiss:case FirstMatchCommandCard.ConfirmDemolish:return confirmStyle; // AI-190: strong red only while a destroy is one tap away
                 case FirstMatchCommandCard.Build:return sheet==SheetKind.Build?modeOnStyle:null;
-                case FirstMatchCommandCard.QueueToggle:return queueMode?modeOnStyle:null;
-                case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:null;
+                case FirstMatchCommandCard.QueueToggle:return queueMode?modeOnStyle:p2Style;
+                case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:p2Style;
+                case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
                 case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
@@ -1191,19 +1193,16 @@ namespace AshAndIron.Game
         }
 
         int fontUnits=14;
-        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{hintStyle,armedStyle,bannerStyle,ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle})if(st!=null)st.fontSize=u;}
+        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{hintStyle,armedStyle,bannerStyle,ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle,p2Style,confirmStyle})if(st!=null)st.fontSize=u;if(buttonStyle!=null)buttonStyle.fontSize=u+1;if(closeStyle!=null)closeStyle.fontSize=u+8;}
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
         string Say(string text)=>FirstMatchHud.Say(text,desktopInput); // AI-110 (AI-127 finding 2): "Tap" reads "Click" on PC
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
             panelStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.07f,.13f,.14f,.97f)),textColor=new Color(.94f,.78f,.48f)},fontSize=22,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3)};
-            buttonStyle=new GUIStyle(GUI.skin.button){normal={background=Solid(new Color(.12f,.21f,.22f,1)),textColor=new Color(.96f,.86f,.68f)},hover={background=Solid(new Color(.19f,.31f,.31f,1)),textColor=Color.white},active={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,border=new RectOffset(3,3,3,3),padding=new RectOffset(2,2,0,0)};
+            BuildButtonStyles(); // AI-190: rounded 9-slice tiers (primary, secondary, armed, destructive, confirm, disabled)
             ghostOkStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.1f,.34f,.16f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};
             ghostBadStyle=new GUIStyle(ghostOkStyle){normal={background=Solid(new Color(.4f,.09f,.08f,.95f)),textColor=Color.white}};
-            modeOnStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.72f,.48f,.19f,1)),textColor=Color.white}};
-            systemButtonStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.09f,.15f,.16f,1)),textColor=new Color(.72f,.68f,.58f)}};
-            stopButtonStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.33f,.14f,.11f,1)),textColor=new Color(1f,.84f,.72f)}};
             toastStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.3f,.09f,.08f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
             titleStyle=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold,normal={textColor=new Color(.94f,.74f,.42f)}};
             noticeStyle=new GUIStyle(GUI.skin.label){fontSize=14,normal={textColor=new Color(.88f,.92f,.86f)},wordWrap=true};
@@ -1214,7 +1213,6 @@ namespace AshAndIron.Game
             goldIconTexture=Solid(new Color(.93f,.68f,.18f));woodIconTexture=Solid(new Color(.42f,.27f,.12f));stoneIconTexture=Solid(new Color(.58f,.63f,.60f));foodIconTexture=Solid(new Color(.35f,.57f,.72f));
             greenTexture=Solid(new Color(.25f,.68f,.32f));blackTexture=Solid(Color.black);humanDotTexture=Solid(new Color(.25f,.62f,.9f));orcDotTexture=Solid(new Color(.85f,.25f,.12f));
             hintStyle=new GUIStyle(statusStyle){wordWrap=true,alignment=TextAnchor.MiddleLeft,normal={textColor=new Color(.88f,.92f,.86f)}};
-            armedStyle=new GUIStyle(buttonStyle){normal={background=Solid(new Color(.85f,.6f,.2f,1)),textColor=Color.white},hover={background=Solid(new Color(.9f,.66f,.25f,1)),textColor=Color.white}};
             bannerStyle=new GUIStyle(toastStyle){normal={background=Solid(new Color(.55f,.36f,.12f,.95f)),textColor=Color.white}};
             armTexture=Solid(new Color(1f,.93f,.62f));
         }
@@ -1235,6 +1233,64 @@ namespace AshAndIron.Game
             GUI.DrawTexture(r,boxFillTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),brassTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,2,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-2,r.y,2,r.height),brassTexture);
+        }
+
+        // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).
+        GUIStyle p2Style,confirmStyle,closeStyle,chipStyle;Texture2D bottomFillTex,bottomRuleTex,bottomLineTex,pieceFillTex,pieceEdgeTex;
+        static Color Hex(int rgb,float a=1f)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
+        static Texture2D Tile(int top,int bottom,int border,float lift=0f)
+        {
+            var t=new Texture2D(16,16,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            for(int y=0;y<16;y++)for(int x=0;x<16;x++)
+            {
+                bool cut=(x<2&&y<2&&x+y<1)||(x>13&&y<2&&(15-x)+y<1)||(x<2&&y>13&&x+(15-y)<1)||(x>13&&y>13&&(15-x)+(15-y)<1);
+                bool edge=x==0||y==0||x==15||y==15;
+                var c=Color.Lerp(Hex(top),Hex(bottom),y/15f);if(lift>0)c=Color.Lerp(c,Color.white,lift);
+                if(edge)c=Hex(border);else if(y==1)c=Color.Lerp(c,Hex(0x34464B),.5f);
+                if(cut)c=new Color(0,0,0,0);
+                t.SetPixel(x,15-y,c);
+            }
+            t.Apply();return t;
+        }
+        GUIStyle TierStyle(int top,int bottom,int border,int text,int size,float liftHover=.08f,int activeBorder=0xEFBD71)
+        {
+            var n=Tile(top,bottom,border);var h=Tile(top,bottom,border,liftHover);var a=Tile(top,bottom,activeBorder,.04f);
+            var st=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,border=new RectOffset(4,4,4,4),padding=new RectOffset(2,2,0,0),richText=true};
+            st.normal.background=n;st.focused.background=n;st.hover.background=h;st.active.background=a;st.onNormal.background=n;st.onHover.background=h;st.onActive.background=a;st.onFocused.background=n;
+            var col=Hex(text);st.normal.textColor=col;st.focused.textColor=col;st.onNormal.textColor=col;st.onFocused.textColor=col;st.hover.textColor=Color.white;st.onHover.textColor=Color.white;st.active.textColor=Color.white;st.onActive.textColor=Color.white;
+            return st;
+        }
+        void BuildButtonStyles()
+        {
+            buttonStyle=TierStyle(0x2A383C,0x1D282B,0x886E4D,0xFFF0CC,15);
+            p2Style=TierStyle(0x222F33,0x192326,0x5C4A33,0xE6D8B8,14);
+            modeOnStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFFFFF,14,.06f,0xFFF0CC);
+            armedStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFFFFF,14,.06f,0xFFF0CC);
+            systemButtonStyle=TierStyle(0x182326,0x182326,0x3B3326,0x8A8470,14,.04f,0x886E4D);
+            stopButtonStyle=TierStyle(0x241F21,0x241F21,0x7A4036,0xF0B3A3,14,.05f,0xD9705F);
+            confirmStyle=TierStyle(0x7A2E27,0x5A211C,0xD9705F,0xFFFFFF,14,.08f,0xFFF0CC);
+            closeStyle=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=Hex(0xA9A28F)}};
+            bottomFillTex=Solid(Hex(0x182326,.97f));bottomRuleTex=Solid(Hex(0xC69B68));bottomLineTex=Solid(Hex(0x64543C));
+            pieceFillTex=Tile(0x263237,0x182326,0xC69B68);
+        }
+        // AI-190: one gold top rule over a dark fill (the other sides touch the screen edge), and the gold-bordered rounded panels for the selection and minimap.
+        void DrawBottomFrame(Rect r){GUI.DrawTexture(r,bottomFillTex);GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),bottomRuleTex);GUI.DrawTexture(new Rect(r.x,r.y+2,r.width,1),bottomLineTex);}
+        void DrawPiece(Rect r){GUI.Box(r,GUIContent.none,pieceBox());}
+        GUIStyle pieceStyle;GUIStyle pieceBox(){if(pieceStyle==null){pieceStyle=new GUIStyle(){border=new RectOffset(4,4,4,4)};pieceStyle.normal.background=pieceFillTex;}return pieceStyle;}
+        // AI-190: title case at draw time only (the Label and the AI087_CARD log stay upper case). Two words that fit on one line are joined.
+        static string Title(string s){var sb=new System.Text.StringBuilder(s.Length);bool start=true;foreach(var ch in s){sb.Append(start?char.ToUpperInvariant(ch):char.ToLowerInvariant(ch));start=ch==' '||ch=='\n'||ch=='(';}return sb.ToString();}
+        string CardText(string id,string label,Rect r,GUIStyle style)
+        {
+            if(FirstMatchCommandCard.IsTrainId(id))
+            {
+                var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
+                string name=label.Contains("\n")?label.Substring(label.IndexOf('\n')+1):label;
+                string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=state.bank[0]<g||state.bank[1]<w;
+                return Title(name)+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
+            }
+            var t=Title(label);
+            if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8)return one;}
+            return t;
         }
         void DrawFrame(Rect rect)
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}
@@ -1266,16 +1322,16 @@ namespace AshAndIron.Game
 
         void DrawSelection(HudLayout h)
         {
-            var rect=h.Selection;DrawFrame(rect);var group=selectedGroup;
+            var rect=h.Selection;DrawPiece(rect);var group=selectedGroup;
             var unit=enemySel>0?Find(enemySel):Find(selected)??(siteSel>0?state.buildings.Find(b=>b.id==siteSel):null);
             if(unit==null){GUI.Label(h.SelEmpty,FirstMatchHud.EmptySelection(desktopInput,selectMode),statusStyle);return;}
-            if(Btn(h.Deselect,"X",stopButtonStyle))Deselect();
+            if(GUI.Button(h.Deselect,GUIContent.none,GUIStyle.none))Deselect();GUI.Label(new Rect(h.Deselect.x,h.Deselect.y,h.Deselect.width,26),"x",closeStyle); // AI-190: a calm grey cross; the hit rect stays ControlH
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
                 string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
             }
-            if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
+            if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);GUI.DrawTexture(new Rect(h.Portrait.x,h.Portrait.yMax-4,h.Portrait.width,4),FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
             FitLabel(h.SelLine1,line1,statusStyle,NoId(line1));
@@ -1285,16 +1341,17 @@ namespace AshAndIron.Game
             var statsLine=FirstMatchCommandCard.StatsLine(state,unit);var shortLine2=FirstMatchCommandCard.PanelLine2(unit,max);if(statsLine.Length>0){line2=builderLine.StartsWith("BUILD")?line2:line2.Replace(shortLine2,shortLine2+" - "+statsLine);shortLine2+=" - "+statsLine;} // AI-189: DMG and ARM next to HP
             var heroLine=FirstMatchCommandCard.HeroLine(state,unit);if(heroLine.Length>0)line2+="  "+heroLine; // AI-186b
             FitLabel(h.SelLine2,line2+(hallLine.Length>0?"  "+hallLine:""),statusStyle,shortLine2);
-            var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,greenTexture);
+            var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
+        Texture2D humanStrip,orcStrip,hpAmber,hpRed;Texture2D humanStripTex()=>humanStrip??(humanStrip=Solid(Hex(0x2D547B)));Texture2D orcStripTex()=>orcStrip??(orcStrip=Solid(Hex(0x713C36)));
+        Texture2D HpTex(float f){if(hpAmber==null){hpAmber=Solid(Hex(0xE0B040));hpRed=Solid(Hex(0xD9705F));}return f>.5f?greenTexture:f>.25f?hpAmber:hpRed;}
         void DrawMinimap(HudLayout h)
         {
-            var rect=h.Minimap;DrawFrame(rect);var map=MiniRect(h.MinimapMap);GUI.DrawTexture(map,MiniTexture()??greenTexture);
+            var rect=h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);
             foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
             var cameraDot=new Rect(map.x+cameraTarget.x/W*map.width-2,map.y+(1-cameraTarget.y/H)*map.height-2,4,4);GUI.DrawTexture(cameraDot,brassTexture);
-            GUI.Label(h.MinimapLabel,"MAP",miniLabelStyle);
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&map.Contains(Event.current.mousePosition))
             {
                 float targetX=Mathf.Clamp((Event.current.mousePosition.x-map.x)/map.width*W,0,W-1);

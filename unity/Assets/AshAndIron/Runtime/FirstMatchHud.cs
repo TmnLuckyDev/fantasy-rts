@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace AshAndIron.Game
 {
@@ -25,7 +25,7 @@ namespace AshAndIron.Game
     public static class FirstMatchHud
     {
         public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 62f, BottomMargin = 12f,
-            IdleW = 76f, MinimapW = 96f, SheetW = 168f, PortraitSize = 48f;
+            IdleW = 76f, MinimapW = 96f, SheetW = 168f, PortraitSize = 40f;
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
         public static string EmptySelection(bool desktop, bool selectMode) =>
@@ -91,7 +91,7 @@ namespace AshAndIron.Game
             l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
             // The portrait is drawn only where the text beside it still fits "PIKEMAN #99" (about 6.6 em) at the policy font.
             float textL = l.Selection.x + 6, textR = l.Deselect.x - 4, lineH = Mathf.Max(20f, Mathf.Ceil(font * 1.25f));
-            bool portrait = textR - textL - PortraitSize - 6 >= 7.6f * font;
+            bool portrait = textR - textL - PortraitSize - 6 >= 6.6f * font;
             l.Portrait = portrait ? new Rect(textL, sy + (l.StripH - PortraitSize) * .5f, PortraitSize, PortraitSize) : new Rect(textL, sy, 0, 0);
             float tx = portrait ? l.Portrait.xMax + 6 : textL;
             l.SelLine1 = new Rect(tx, sy + 3, textR - tx, lineH);

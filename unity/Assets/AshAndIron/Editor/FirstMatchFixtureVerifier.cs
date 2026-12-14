@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
@@ -3119,7 +3119,7 @@ public static class FirstMatchFixtureVerifier
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && src.Contains("if(Btn(h.Deselect,\"X\",stopButtonStyle))Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the panel X clear the selection; the X shows only with a selection");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && src.Contains("if(GUI.Button(h.Deselect,GUIContent.none,GUIStyle.none))Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the panel X clear the selection; the X shows only with a selection");
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
