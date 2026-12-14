@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-14: art and HUD fixes, ferry split, race foundation; milestone 14 on 4220 (8fe7890)
+- User decision: gathering pace is fine for now (load size 35 kept).
+- Landed: 5cc3411 AI-198 ferry split/targeted UNLOAD/group tie; 2217702 AI-197 art review; 901aded AI-199 sprite fixes (Crossbowman, hero cloaks, team colour); 8fe7890 AI-200 HUD (tiers by trim, no sub-14 shrink, top rule, bevel); 42dd1ea + 8bd2a57 AI-161p race foundation (Role.Support, per-race partial files, Pace per row, role checks, FirstMatchAbilities + save block, five race ids/colours, hidden Dwarf/Elf/Undead in lobby; tick rate 1:1 with Phaser). Spec + decisions: `docs/team/ai-161-races-spec.md`.
+- Integrated runs on 8fe7890 and 8bd2a57: pins identical to `.tmp/pins-current.txt` (540 lines).
+- Milestone 14 Web from 8fe7890 at `.tmp/playtest14-20261214`, served on http://localhost:4220/; check-web mobile PASS. (161p has no visible change.)
+- Next: AI-161a Dwarf, AI-161b Elf (+ ability button, combat hooks), AI-161c Undead (corpses, Raise), each with its own art file, in parallel; then 161d, 161f. Open from AI-197: Stables/Settlement identity, Siege size, race-independent owner tab for mirror matches.
+
 ### 2026-12-14: Port rally on water, HUD deferred items; milestone 13 on 4220 (5e861be)
 - 6eeec7a AI-195: Harbor/War Port RALLY (slot 2), water only ("Ships sail on water. Tap open water."), new ships sail to it; rally save block unchanged (v1). Port hint shortened to gold prices. Open: no reachability check for cut-off water; computer never sets a Port rally; TS port rally behaviour not checked.
 - 5e861be AI-196: idle chip big numeral over IDLE (grey at 0); group portrait plate with xN badge (most common kind; drops out below ~360 px); lobby tagline shadow and ornament diamond fixed. "Right-click: move" already switches to tap wording on real touch.
