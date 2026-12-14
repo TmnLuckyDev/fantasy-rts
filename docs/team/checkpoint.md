@@ -21,6 +21,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-14: Port rally on water, HUD deferred items; milestone 13 on 4220 (5e861be)
+- 6eeec7a AI-195: Harbor/War Port RALLY (slot 2), water only ("Ships sail on water. Tap open water."), new ships sail to it; rally save block unchanged (v1). Port hint shortened to gold prices. Open: no reachability check for cut-off water; computer never sets a Port rally; TS port rally behaviour not checked.
+- 5e861be AI-196: idle chip big numeral over IDLE (grey at 0); group portrait plate with xN badge (most common kind; drops out below ~360 px); lobby tagline shadow and ornament diamond fixed. "Right-click: move" already switches to tap wording on real touch.
+- Both pins identical to `.tmp/pins-current.txt` (a19b704 baseline).
+- Milestone 13 Web at `.tmp/playtest13-20261214`, served on http://localhost:4220/; check-web mobile PASS.
+- Next action: user decision on gather load size (35 -> e.g. 20); small follow-up: group portrait prefers a combat kind on ties.
+
 ### 2026-12-14: selection panel and lobby label fixed; milestone 12 on 4220 (a19b704)
 - AI-193 playtest of milestone 11 (`docs/team/ai-193-playtest-m11.md`): BOARD/UNLOAD flow passes on Twinmere Basin; HUD restyle coherent; third panel line clipped (F1), lobby map label clipped (F2); F3 income per worker still high (load size 35 unchanged by AI-188), open question to the user.
 - a19b704 AI-194: F1/F2 fixed (full line boxes, HP bar below text, bottom margin 12->8, "Ashford Expanded" short name). Re-pins: AI087_BOTTOM only (320x568 share 0.298, about 1 px headroom). Baseline `.tmp/pins-current.txt` = a19b704 (fixture log `.tmp/ai194/fix.log`); previous `pins-544406a.txt`.
