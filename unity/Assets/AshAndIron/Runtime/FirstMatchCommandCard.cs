@@ -60,7 +60,8 @@ namespace AshAndIron.Game
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
             TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", TrainTransport = "TRAIN TRANSPORT SHIP", TrainWarship = "TRAIN WARSHIP", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
-        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally";
+        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board";
+        public const string BoardBtn = "BOARD", UnloadBtn = "UNLOAD"; // AI-191: transports; BOARD arms and the next tap on an own Transport boards, UNLOAD lands the cargo
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
             EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM. Drag cancels.",
             FriendlyAttackNotice = "That is your unit. Tap an enemy. ATTACK stays armed.",
@@ -226,18 +227,23 @@ namespace AshAndIron.Game
                 k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed) k.Slots[2] = RepairRelevant(s) ? Repair : Dismiss; // AI-171c: DISMISS takes the free slot (REPAIR wins while it is relevant)
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
-            else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; } // AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
+            else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
             else if (tab == TypeArmy)
             {
                 k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop;
                 foreach (var hid in Ids(s, c.Selection, TypeArmy)) { var hu = FirstMatchSimulation.Find(s, hid); if (FirstMatchRaces.IsHero(hu.kind)) { k.Hero = hid; k.Slots[1] = AbilityId(hu.kind); break; } } // AI-189
             }
             else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; if (!mixed) k.Slots[7] = Dismiss; }
+            if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
         }
 
         static bool ShipsOnly(MatchState s, List<int> sel) { var ids = Ids(s, sel, TypeArmy); if (ids.Length == 0) return false; foreach (var id in ids) if (!FirstMatchRaces.IsShip(FirstMatchSimulation.Find(s, id).kind)) return false; return true; }
+        public static bool HasOwnTransport(MatchState s) { foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchFerry.IsTransport(u)) return true; return false; }
+        static bool HasCargo(MatchState s, List<int> sel) { foreach (var id in Ids(s, sel, TypeArmy)) { var u = FirstMatchSimulation.Find(s, id); if (FirstMatchFerry.IsTransport(u) && FirstMatchFerry.Aboard(s, id) > 0) return true; } return false; }
+        // AI-191: "Cargo n / 30" for a selected own Transport (population aboard).
+        public static string CargoLine(MatchState s, MatchUnit u) => u != null && u.team == 0 && FirstMatchFerry.IsTransport(u) ? "Cargo " + FirstMatchFerry.Load(s, u.id) + " / " + FirstMatchFerry.Capacity : "";
         static bool HasWarship(MatchState s, List<int> sel) { foreach (var id in Ids(s, sel, TypeArmy)) if (FirstMatchRaces.RoleOf(FirstMatchSimulation.Find(s, id).kind) == Role.Warship) return true; return false; }
 
         // Button text. Two lines where a single line would clip at 14 CSS px in a 98-unit slot (AI-084 finding 1).
@@ -290,7 +296,7 @@ namespace AshAndIron.Game
 
         public static string IdleLabel(int idle) => FirstMatchSelection.IdleLabel + "\n(" + idle + ")";
 
-        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : "";
+        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : id == BoardBtn ? ArmBoard : "";
 
         public static string ArmNotice(string arm) => arm switch
         {
@@ -299,6 +305,7 @@ namespace AshAndIron.Game
             ArmAdvance => "ATTACK MOVE armed: tap the ground. Tap it again to cancel.",
             ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
             ArmRally => "RALLY armed: tap the ground to set it, or tap the building to clear it.",
+            ArmBoard => "BOARD armed: tap one of your Transports. Tap BOARD again to cancel.",
             _ => ""
         };
 
@@ -310,10 +317,11 @@ namespace AshAndIron.Game
             ArmAdvance => "ATTACK MOVE ARMED: tap ground",
             ArmRepair => "REPAIR ARMED: tap a building",
             ArmRally => "RALLY ARMED: tap ground (building clears)",
+            ArmBoard => "BOARD ARMED: tap a Transport",
             _ => ""
         };
 
-        public static string ArmMissNotice(string arm) => arm == ArmAttack ? "Tap an enemy to attack. ATTACK stays armed." : arm == ArmRepair ? "Tap one of your damaged buildings. REPAIR stays armed." : "Tap open land. The command stays armed.";
+        public static string ArmMissNotice(string arm) => arm == ArmAttack ? "Tap an enemy to attack. ATTACK stays armed." : arm == ArmBoard ? "Tap one of your Transports. BOARD stays armed." : arm == ArmRepair ? "Tap one of your damaged buildings. REPAIR stays armed." : "Tap open land. The command stays armed.";
 
         // An own building (finished or not) or the own Hall under a ground point.
         public static MatchUnit RepairSiteAt(MatchState s, int x, int y)
@@ -349,6 +357,13 @@ namespace AshAndIron.Game
                     if (nearest == null) nearest = FirstMatchPointer.EnemyBuildingAt(s, x, y); // AI-148: a visible enemy building is a target too
                     if (nearest == null || nearest.hp <= 0) return ArmMissNotice(arm);
                     order = "Attack"; ids = Ids(s, selection, TypeArmy); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
+                case ArmBoard:
+                    MatchUnit ship = null; int bd = 5;
+                    foreach (var v in s.units) { int d = Math.Max(Math.Abs(v.x - x), Math.Abs(v.y - y)); if (v.team == 0 && v.hp > 0 && FirstMatchFerry.IsTransport(v) && d < bd) { bd = d; ship = v; } }
+                    if (ship == null) return ArmMissNotice(arm);
+                    order = FirstMatchFerry.BoardOrder; target = ship.id; tx = ship.x; ty = ship.y;
+                    foreach (var id in Ids(s, selection, "")) if (!FirstMatchRaces.IsShip(FirstMatchSimulation.Find(s, id).kind)) { var l = new List<int>(ids); l.Add(id); ids = l.ToArray(); }
+                    break;
                 case ArmRepair:
                     var site = RepairSiteAt(s, x, y);
                     if (site == null) return ArmMissNotice(arm);
@@ -385,6 +400,8 @@ namespace AshAndIron.Game
                 case "Attack": return group ? accepted + " units attacking." : "Attack order accepted.";
                 case "Repair": return "Repair order accepted. A worker is on the way.";
                 case "Explore": return group ? accepted + " Scouts exploring." : "Scout exploring.";
+                case "Board": return group ? accepted + " units boarding." : "Boarding the Transport.";
+                case "Unload": return "Cargo landed.";
                 case "Gather": return group ? accepted + " workers assigned. They will gather and deliver." : "Worker assigned. It will gather and deliver.";
             }
             return order + " order accepted.";
@@ -462,7 +479,7 @@ namespace AshAndIron.Game
         public static string StatsLine(MatchState s, MatchUnit u)
         {
             var r = FirstMatchRaces.Of(u.kind); if (r.Damage <= 0 && !(r.IsUnit && Armor(s, u) > 0)) return "";
-            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : "");
+            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : ""); // AI-191: its own line under HP
         }
 
         public static string PanelLine2(MatchUnit u, int maxHp) =>

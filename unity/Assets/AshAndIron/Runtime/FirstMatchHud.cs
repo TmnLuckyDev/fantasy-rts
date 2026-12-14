@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
+        public Rect Top, Bottom, Menu, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -68,8 +68,9 @@ namespace AshAndIron.Game
             l.Scale = scale; l.Width = screenW / scale; l.Height = screenH / scale;
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
-            l.ControlH = FirstMatchGesture.ControlHeight(scale); l.StripH = Mathf.Max(StripMin, l.ControlH);
-            float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left, font = FontUnits(scale);
+            l.ControlH = FirstMatchGesture.ControlHeight(scale); float font = FontUnits(scale), lineH = Mathf.Max(18.15f, font * 1.15f + 2.05f);
+            l.StripH = Mathf.Max(StripMin, Mathf.Max(l.ControlH, 2 * lineH + font * 1.05f)); // AI-191: the strip holds three status lines (name, HP, DMG / ARM / cargo)
+            float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             l.Top = new Rect(0, 0, l.Width, TopBarH + l.InsetT);
             float ty = l.InsetT;
             l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
@@ -79,7 +80,7 @@ namespace AshAndIron.Game
             float nx = l.Menu.xMax + Margin;
             l.Notice = new Rect(nx, ty + 42, right - 12 - nx, 56);
 
-            float contentH = BottomContent(l.ControlH);
+            float contentH = BottomContent(l.ControlH) + l.StripH - Mathf.Max(StripMin, l.ControlH);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
             float sy = l.Bottom.y + Margin;
             l.Idle = new Rect(left + Margin, sy, IdleW, l.StripH);
@@ -87,16 +88,17 @@ namespace AshAndIron.Game
             l.MinimapLabel = new Rect(l.Minimap.x, l.Minimap.y + 1, l.Minimap.width, 18);
             l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.StripH - 24);
             l.Selection = Rect.MinMaxRect(l.Idle.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
-            l.Deselect = new Rect(l.Selection.xMax - l.ControlH, sy + (l.StripH - l.ControlH) * .5f, l.ControlH, l.ControlH);
+            l.Deselect = new Rect(l.Selection.xMax - l.ControlH, sy + (Mathf.Max(StripMin, l.ControlH) - l.ControlH) * .5f, l.ControlH, l.ControlH); // AI-191: the 48 dp rect keeps its place when the strip grows
             l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
             // The portrait is drawn only where the text beside it still fits "PIKEMAN #99" (about 6.6 em) at the policy font.
-            float textL = l.Selection.x + 6, textR = l.Deselect.x - 4, lineH = Mathf.Max(20f, Mathf.Ceil(font * 1.25f));
+            float textL = l.Selection.x + 6, textR = l.Deselect.x - 4; // AI-191: 18.15 px lines (14 px text) so a third line (DMG / ARM / cargo) fits the strip
             bool portrait = textR - textL - PortraitSize - 6 >= 6.6f * font;
             l.Portrait = portrait ? new Rect(textL, sy + (l.StripH - PortraitSize) * .5f, PortraitSize, PortraitSize) : new Rect(textL, sy, 0, 0);
             float tx = portrait ? l.Portrait.xMax + 6 : textL;
-            l.SelLine1 = new Rect(tx, sy + 3, textR - tx, lineH);
-            l.SelLine2 = new Rect(tx, sy + 3 + lineH, textR - tx, lineH);
-            l.SelBar = new Rect(tx, sy + l.StripH - 10, Mathf.Max(20, textR - tx), 6);
+            l.SelLine1 = new Rect(tx, sy, textR - tx, lineH);
+            l.SelLine2 = new Rect(tx, sy + lineH, textR - tx, lineH);
+            l.SelBar = new Rect(tx, sy + l.StripH - 5, Mathf.Max(20, textR - tx), 4);
+            l.SelLine3 = new Rect(tx, l.SelLine2.yMax, textR - tx, font * 1.05f); // AI-191: the HP bar overlays the last 4 px of this row (below the glyphs)
             // A group drops the portrait and uses the full text width.
             l.SelWide1 = new Rect(textL, l.SelLine1.y, textR - textL, lineH); l.SelWide2 = new Rect(textL, l.SelLine2.y, textR - textL, lineH);
 

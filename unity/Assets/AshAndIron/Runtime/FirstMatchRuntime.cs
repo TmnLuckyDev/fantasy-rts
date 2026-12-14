@@ -936,6 +936,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-093 step 4: the Orc build menu
                 case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:case FirstMatchCommandCard.Rally:ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
+                case FirstMatchCommandCard.BoardBtn:ToggleArm(FirstMatchCommandCard.ArmBoard);break; // AI-191: the next tap on an own Transport boards the selected land units
+                case FirstMatchCommandCard.UnloadBtn:Disarm();Order(FirstMatchFerry.UnloadOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeArmy),0,0,0);break; // AI-191
                 case FirstMatchCommandCard.Stop:Disarm();Issue("Stop",0,0,0);break;
                 case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder("Retreat",0,0);break;
                 case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;
@@ -1004,7 +1006,7 @@ namespace AshAndIron.Game
         // AI-087 order path for ATTACK MOVE, armed ATTACK and MOVE, REPAIR and EXPLORE (FirstMatchCommandCard.Execute).
         bool Order(string order,int[] ids,int x,int y,int target)
         {
-            bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"; // AI-127: a right-click Gather marks the deposit itself
+            bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"&&order!=FirstMatchFerry.UnloadOrder; // AI-127: a right-click Gather marks the deposit itself
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,world);return false;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return false;}
             var text=FirstMatchCommandCard.Execute(state,order,ids,x,y,target,out int accepted);
@@ -1338,7 +1340,14 @@ namespace AshAndIron.Game
             var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
             var builderLine=FirstMatchPlacement.BuilderLine(state,unit); // AI-170c: the active site and "+n more", or IDLE
             var line2=builderLine.StartsWith("BUILD")?builderLine:FirstMatchCommandCard.PanelLine2(unit,max)+(builderLine.Length>0?"  "+builderLine:"");
-            var statsLine=FirstMatchCommandCard.StatsLine(state,unit);var shortLine2=FirstMatchCommandCard.PanelLine2(unit,max);if(statsLine.Length>0){line2=builderLine.StartsWith("BUILD")?line2:line2.Replace(shortLine2,shortLine2+" - "+statsLine);shortLine2+=" - "+statsLine;} // AI-189: DMG and ARM next to HP
+            var statsLine=FirstMatchCommandCard.StatsLine(state,unit);var shortLine2=FirstMatchCommandCard.PanelLine2(unit,max);var cargoLine=FirstMatchCommandCard.CargoLine(state,unit);
+            if(h.SelLine3.width>0&&builderLine.Length==0&&!(unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit))){ // AI-191: HP on line 2, DMG / ARM and the Transport cargo on line 3
+                var heroTxt=FirstMatchCommandCard.HeroLine(state,unit);var third=(cargoLine.Length>0?cargoLine+(statsLine.Length>0?"  ":""):"")+statsLine;if(heroTxt.Length>0)third+=(third.Length>0?"  ":"")+heroTxt;
+                FitLabel(h.SelLine2,shortLine2,statusStyle);if(third.Length>0)FitLabel(h.SelLine3,third,statusStyle);
+                var hp3=h.SelBar;GUI.DrawTexture(hp3,blackTexture);hp3.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(hp3,HpTex(unit.hp/(float)Mathf.Max(1,max)));return;
+            }
+            if(cargoLine.Length>0)statsLine=cargoLine+(statsLine.Length>0?"  ":"")+statsLine;
+            if(statsLine.Length>0){line2=builderLine.StartsWith("BUILD")?line2:line2.Replace(shortLine2,shortLine2+" - "+statsLine);shortLine2+=" - "+statsLine;} // AI-189: DMG and ARM next to HP
             var heroLine=FirstMatchCommandCard.HeroLine(state,unit);if(heroLine.Length>0)line2+="  "+heroLine; // AI-186b
             FitLabel(h.SelLine2,line2+(hallLine.Length>0?"  "+hallLine:""),statusStyle,shortLine2);
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
