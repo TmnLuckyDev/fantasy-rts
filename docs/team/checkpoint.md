@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-14: TS content wave landed; milestone 9 on 4220 (0f3bab6)
+- Landed since c3f93a6 (all integrated-tested, pushed to branch and main): AI-171c/170c Dismiss, Tear Down, build queue UI; AI-122 rally (sim + UI); AI-172 Siege Engine; AI-141 Elite (Stables/Ogre Den), Knight/Ogre; AI-185/185b/185c elite card, art, boulder; AI-182a-d TS-style lobby (Ashford diorama), compact build panel, HOW TO PLAY; AI-183 Marksman (Crossbowman/Axe Thrower); AI-169a Settlement + drop-off; AI-186/186b/186c heroes (Hall training, XP/levels/regen, Hall card + art + Lv/XP line, War Cry/Arrow Storm/Iron Will/Deadeye in sim); AI-187 computer builds Elite, trains heavy/siege/one hero, bombards towers; AI-163a Harbor/War Port, Transport, Warship, coast placement, water-only movement.
+- 0f3bab6: 544 keys. Intended re-pins (AI-187): AI143_SKIRMISH_RUN units 32->29, AI135_SKIRMISH_PASSIVE wave_sizes 7,7,6 army 21 (both races). AI138_NOT_PORTED lines for marksman, port, transport, warship removed (ported). New baseline `.tmp/pins-0f3bab6.txt`.
+- AI-184 Support skipped: TS has it only for Elf/Undead.
+- Milestone 9 Web from 0f3bab6 at `.tmp/playtest9-20261214`, served on http://localhost:4220/; check-web mobile PASS.
+- Open/next: hero ability button (Runtime; API `FirstMatchHeroes.TryCast`, `CooldownLeft`); Harbor/ship Runtime card + art + build tile; AI-163a slice 2 (transport load/unload, note in typescript-parity-followup.md); computer Marksman/Settlement hooks; art-director review of the new sprites at game zoom; playtest of milestone 9.
+- Agents: all stopped on the user's order after finishing their cards.
+
 ### 2026-12-13: build menu sheet (AI-181); AI-170a/b, AI-171a/b rules; milestone 6 on 4220
 - Codex's 8 local commits (AI-177..AI-180, art, worker retaliation, harvest timing re-pin) pushed as-is to branch and main.
 - Merged: 1d9606c AI-170a build queue block; dfb90d1 AI-171a TryDismiss; ccb7520 AI-170b queue save/old-save v0/PickIdleBuilder; 8e2e703 AI-171b TryDemolish; 65217a5 AI-181 BUILD opens a sheet of 6 picture tiles (name, wood/stone, dimmed with NEEDS LV2 / CANNOT AFFORD, tap reason toast; tap outside closes); 27360b9 merge brace fix.
