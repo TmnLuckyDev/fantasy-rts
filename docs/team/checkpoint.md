@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-15: computer plays new races, build info, opponent picker, attack alert; milestone 17 on 4220 (826df39)
+- Landed: cfd86a9 AI-161f computer plays Dwarf/Elf/Undead (+25 AI161F_MATRIX lines); 5c5fc54 AI-207 build panel info strip (first tap describes, second places); 7316561 AI-206 playtest vs TS; e0f0a90 AI-210 opening targets; a48a952 AI-208 OPPONENT picker + compact race cards on short screens (+6 lines); 826df39 AI-209 base-under-attack alert (banner, minimap ping, LAST ATTACK).
+- Pins: baseline `.tmp/pins-current.txt` = 573 lines (826df39); every merge identical apart from the listed new lines.
+- Milestone 17 Web from 826df39 at `.tmp/playtest17-20261215`, served on http://localhost:4220/; check-web mobile PASS after updating `unity/scripts/menu-geometry.mjs` to the five-card + OPPONENT lobby (the old 2-card geometry missed PLAY NOW).
+- User decisions 2026-12-15: First Land opening per AI-210 (180/110/60, raids Easy 4:30 / Normal 3:00 / Hard 2:00); NO "Raiders approaching" banner (the game is headed for PvP); no Build-a-Farm hint, no auto-gather for now.
+- In progress: AI-211 (settlement worktree, base 826df39) stopped on the usage limit (reset 13:50); on resume it must drop the raid banner and do only the First Land opening + deviation + re-pins.
+- Next action: resume AI-211 without the banner; then ask the user which open cards matter most (phone QOL, HUD text fit, Human/Orc computer casting, Elf ambush, device gate, PvP groundwork).
+
 ### 2026-12-15: race abilities, return cargo, mine-exit fix, slower gathering; milestone 16 on 4220 (63249f4)
 - Landed: a842ab2/2481ff7 AI-203/203b lobby (Hall icons, fitting blurbs, FIVE FACTIONS, title hidden when it does not fit); 6205f23 AI-204 new-race workers painted without a held tool; ef09bbd/76d91fa AI-161d race hero skills, Shield Wall, Mend, Fortress Engineering, Ghoul +5 vs workers, summons out of army score (hero XP from summons kept, as Phaser); 63249f4 AI-205 return cargo at own Hall/Settlement, mine-exit speed burst fixed (presentation-only: NextCell preview + exit pose), base load 25/25/25 (user decision, D-205-01).
 - Pins: 76d91fa identical to the old baseline; 63249f4 re-pinned economy/computer lines (AI027/036/080/093/094/097/117B/130/135/143/187) as declared; new baseline `.tmp/pins-current.txt` (542 lines), previous `pins-76d91fa.txt`. Note AI130 hall3 is no longer reached by the passive computer in the run window.

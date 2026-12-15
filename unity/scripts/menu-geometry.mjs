@@ -2,20 +2,28 @@
 // ComputeConfirm and FirstMatchResultScreen.Compute (no safe-area insets in a desktop or emulated browser). Keep in sync with those.
 // Mirrors FirstMatchSetupScreen.Compute / ComputeConfirm / FirstMatchResultScreen.Compute (no safe-area insets in the browser).
 // AI-182a: lobby geometry mirrors FirstMatchSetupScreen.Compute (no Back button, no safe-area insets).
-function lobby(w, h, hasSave) {
+// AI-208: five race cards (3 rows), the OPPONENT row and the compact-card mode on short screens.
+function lobby(w, h, hasSave, cards = 5) {
   const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
-  const g = 10, pad = 16, pw = Math.min(W - 32, 420), x = (W - pw) / 2, w0 = pw - 2 * pad, cw = (w0 - g) / 2, landscape = W > H, phone = w <= 360.5, narrow = cw < 180;
+  const g = 10, pw = Math.min(W - 32, 420), x = (W - pw) / 2, landscape = W > H, phone = w <= 360.5;
+  let pad = 16, w0 = pw - 2 * pad, cw = (w0 - g) / 2; const narrow = cw < 180;
   const hdrH = ctl, prim = Math.max(56, ctl + 8), msgH = hasSave ? fu * 2.6 : fu * 1.4, lh = fu * 1.2;
-  let cardH = narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15 + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Math.max(40, 2 * (fu + 3) * 1.15) + 4 + 2 * lh + 8; cardH = Math.max(72, cardH);
-  const panelH = pad + hdrH + g + cardH + g + prim + g + ctl + g + ctl + 5 + msgH + pad;
-  const tagH = fu * 1.3, ornH = 27, footH = fu * 1.5, top = 8, bottom = H - 8, desired = (landscape ? 72 : phone ? 40 : 56) / Math.min(1, scale);
+  let cardFull = narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15 + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Math.max(40, 2 * (fu + 3) * 1.15) + 4 + 2 * lh + 8; cardFull = Math.max(72, cardFull);
+  const rows = Math.max(1, Math.floor((cards + 1) / 2)), footH = fu * 1.5;
+  let avail = H - 8 - 8 - footH - 6; if (landscape) avail -= fu * 1.3 + 4 + 27 + 12 + 22 * 2.16;
+  const panelOf = (card, vgap, p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + 5 + msgH + p;
+  const compact = cards > 2 && panelOf(cardFull, g, pad) > avail;
+  const vg = compact ? 6 : g, cardH = compact ? 8 + Math.max(36, 2 * (fu + 3) * 1.15) + 8 : cardFull; if (compact) pad = 12;
+  w0 = pw - 2 * pad; cw = (w0 - g) / 2;
+  const panelH = panelOf(cardH, vg, pad);
+  const tagH = fu * 1.3, ornH = 27, top = 8, bottom = H - 8, desired = (landscape ? 72 : phone ? 40 : 56) / Math.min(1, scale);
   const fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH, tf = Math.min(Math.max(Math.min(desired, (bottom - top - fixedH) / 2.16), 22), desired), blockH = tagH + 4 + tf * 2.16 + ornH;
   const py = landscape ? Math.max(top, top + (bottom - top - (blockH + 12 + panelH + 6 + footH)) / 2) + blockH + 12 : bottom - footH - 6 - panelH;
-  const x0 = x + pad; let y = py + pad + hdrH + g; const cardY = y; y += cardH + g; const primY = y; y += prim + g; const diffY = y; y += ctl + g;
+  const x0 = x + pad; let y = py + pad + hdrH + vg; const cardY = y; y += cardH + vg + (rows - 1) * (cardH + vg); const primY = y; y += prim + vg; const diffY = y; y += ctl + vg;
   const px = v => v * scale, c = (rx, ry, rw, rh) => [px(rx + rw / 2), px(ry + rh / 2)];
   const dw = (w0 - 12) / 3, difficulty = { easy: c(x0, diffY, dw, ctl), normal: c(x0 + dw + 6, diffY, dw, ctl), hard: c(x0 + 2 * (dw + 6), diffY, dw, ctl) };
-  const settings = c(x0 + cw + g, y, cw, ctl);
-  return { W, H, scale, fu, ctl, resume: hasSave ? c(x0, primY, cw, prim) : null, play: hasSave ? c(x0 + cw + g, primY, cw, prim) : c(x0, primY, w0, prim), settings, human: c(x0, cardY, cw, cardH), orc: c(x0 + cw + g, cardY, cw, cardH), difficulty };
+  const settings = c(x0 + cw + g, y, cw, ctl), map = c(x0, y, cw, ctl), opponent = c(x0, y + ctl + vg, w0, ctl);
+  return { W, H, scale, fu, ctl, resume: hasSave ? c(x0, primY, cw, prim) : null, play: hasSave ? c(x0 + cw + g, primY, cw, prim) : c(x0, primY, w0, prim), settings, map, opponent, human: c(x0, cardY, cw, cardH), orc: c(x0 + cw + g, cardY, cw, cardH), difficulty };
 }
 
 export function geo(w, h) {
