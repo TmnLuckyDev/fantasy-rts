@@ -270,7 +270,7 @@ namespace AshAndIron.Game
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p)); // AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         bool SheetTap(){if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;CloseSheet();return true;}
@@ -934,7 +934,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
-                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();OpenSheet(SheetKind.Build,-1);notice="Pick a building, then tap the land to place it.";break; // AI-181: the build sheet with pictures
+                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind="";OpenSheet(SheetKind.Build,-1);notice="Pick a building, then tap the land to place it.";break; // AI-181: the build sheet with pictures
                 case FirstMatchCommandCard.Back:buildOpen=false;break;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
                 case FirstMatchCommandCard.ConfirmDismiss:DoDismiss();break;
@@ -1155,10 +1155,11 @@ namespace AshAndIron.Game
             if(panelFillTex==null){panelFillTex=Solid(new Color(.106f,.153f,.169f,.96f));panelEdgeTex=Solid(new Color(.776f,.608f,.408f));tileFillTex=Solid(new Color(.145f,.2f,.215f));tileEdgeTex=Solid(new Color(.533f,.431f,.302f));}
             var pr=l.Panel;GUI.DrawTexture(pr,panelEdgeTex);GUI.DrawTexture(new Rect(pr.x+1,pr.y+1,pr.width-2,pr.height-2),panelFillTex);
             var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.BuildKinds(race);var prev=GUI.color;
+            if(l.Info.height>0){var ir0=l.Info;GUI.DrawTexture(ir0,panelEdgeTex);GUI.DrawTexture(new Rect(ir0.x+1,ir0.y+1,ir0.width-2,ir0.height-2),panelFillTex);var st=TileCostStyle();st.wordWrap=true;st.alignment=TextAnchor.MiddleLeft;st.normal.textColor=new Color(1f,.941f,.8f);GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),buildInfoKind.Length>0?FirstMatchSheet.TileInfo(state,buildInfoKind):FirstMatchSheet.InfoHint,st);}
             for(int i=0;i<kinds.Length;i++)
             {
                 var kind=kinds[i];var r=l.Rows[i];var lockText=FirstMatchSheet.TileLock(state,kind);bool locked=lockText.Length>0;
-                GUI.color=prev;GUI.DrawTexture(r,tileEdgeTex);GUI.DrawTexture(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),tileFillTex);
+                GUI.color=prev;GUI.DrawTexture(r,kind==buildInfoKind?panelEdgeTex:tileEdgeTex);GUI.DrawTexture(new Rect(r.x+(kind==buildInfoKind?2:1),r.y+(kind==buildInfoKind?2:1),r.width-(kind==buildInfoKind?4:2),r.height-(kind==buildInfoKind?4:2)),tileFillTex);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
                 GUI.color=locked?new Color(1,1,1,.55f):Color.white;
                 var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
@@ -1178,7 +1179,8 @@ namespace AshAndIron.Game
         GUIStyle TileCostStyle()=>tileCost??(tileCost=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,richText=true});
         GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
         // A tile tap is the old slot tap: BuildKind toasts the reason and keeps the sheet; a started placement closes it (wall: the two-tap line follows).
-        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);BuildKind(kind);if(placing.Active)CloseSheet();}
+        string buildInfoKind=""; // AI-207: the tile whose description the strip shows; a second tap on it places
+        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(buildInfoKind!=kind){buildInfoKind=kind;Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));return;}BuildKind(kind);if(placing.Active)CloseSheet();}
 
         void ConfirmHallTap()
         {

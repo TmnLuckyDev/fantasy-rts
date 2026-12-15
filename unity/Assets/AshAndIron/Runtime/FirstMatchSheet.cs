@@ -8,7 +8,7 @@ namespace AshAndIron.Game
 
     public struct SheetLayout
     {
-        public Rect Panel, Title, Body, Bar, Confirm, Close;
+        public Rect Panel, Title, Body, Bar, Confirm, Close, Info; // AI-207: Info = the build panel's description strip (above the panel)
         public Rect[] Rows, Starts;
     }
 
@@ -56,6 +56,31 @@ namespace AshAndIron.Game
         public static string TileLock(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "Requires Town Hall Level " + FirstMatchProgression.BuildingTier(kind) : "";
         // The sprite kind for a tile: an Elite building without art of its own wears the Barracks sprite.
         public static string ArtKind(string race, string kind) => FirstMatchKindArt.TryGet(kind, out _) ? kind : FirstMatchRaces.Kind(race, Role.Barracks);
+        // AI-207: what a building does, by role, so it works for every race ("Farm" is a Boar Farm, a Crypt ...). One or two short lines for the info strip.
+        public static string RoleText(Role? role)
+        {
+            switch (role)
+            {
+                case Role.Farm: return "Farm: +10 population, so you can train more units.";
+                case Role.Barracks: return "Barracks: trains your basic infantry.";
+                case Role.Range: return "Range: trains archers and marksmen.";
+                case Role.Smithy: return "Smithy: researches weapon and armor upgrades.";
+                case Role.Settlement: return "Settlement: a drop-off for gold, wood and stone near far deposits.";
+                case Role.Tower: return "Tower: shoots arrows to defend your base.";
+                case Role.Wall: return "Wall: blocks the way until enemies break it.";
+                case Role.Elite: return "Elite: trains heavy units.";
+                case Role.Port: return "Port: trains ships that ferry troops over water.";
+                default: return "";
+            }
+        }
+        public const string InfoHint = "Tap a building to see what it does. Tap it again to place it.";
+        // The strip text for the last tapped tile: its name, the role line, then the lock reason or the price when it is not buildable now.
+        public static string TileInfo(MatchState s, string kind)
+        {
+            var t = kind + " - " + RoleText(FirstMatchRaces.RoleOf(kind));
+            var lk = TileLock(s, kind); if (lk.Length > 0) return t + " " + lk + ".";
+            return t;
+        }
         public static int BuildCols(HudLayout h) => h.Width < h.Height ? 2 : 3;
         public static string TileShort(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "NEEDS LV" + FirstMatchProgression.BuildingTier(kind) : "";
 
@@ -170,6 +195,8 @@ namespace AshAndIron.Game
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
                 l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
+                float ih2 = Mathf.Min(fu * 2.6f + 4, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207: two 14 px lines, drawn just above the panel (the panel keeps AI-182b's 45%)
+                l.Info = new Rect(px, l.Panel.y - 4 - ih2, pw, ih2);
                 l.Rows = new Rect[BuildTiles];
                 for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(px + p6 + (i % cols) * (tw + g6), l.Panel.y + p6 + (i / cols) * (rowH + g6), tw, rowH);
             }
