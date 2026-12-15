@@ -179,3 +179,11 @@ About 38 cards plus the 11 prep cards, against 15 cards for AI-214. These are es
 - Remaining work or blockers: user actions in section 4; developer-seat terms unclear; Pixel 3 evidence blocked on AI-011.
 - Recommended effort for next assignment: medium for Q-P1, Q-P2, Q-P6, Q-P7, Q-P9; high for Q-P4 (runtime writer) and Q-3 (spike gate).
 - Exact next action: coordinator adds Q-P1..Q-P9 to the backlog and dispatches Q-P1 (command as data) and Q-P2 (state hash) in parallel; asks the user once for the section 4 actions.
+
+### AI-217 checkpoint (2026-12-15, Q-P2 state hash)
+
+- Status: done on branch `ai-217-state-hash` (worktree `.tmp/lobby-unity-20261213`); API `AshAndIron.Game.Rules.MatchHash.Compute(MatchState) -> ulong`, file `unity/Assets/AshAndIron/Simulation/MatchHash.cs`.
+- Algorithm: FNV-1a 64 over little-endian int32 values, fixed order, no JsonUtility, no reflection. A string enters as `MatchHash.Code(text)` (FNV-1a 32 over its UTF-16 chars; null and empty are 0), so no table needs maintaining. Lists are length-prefixed; a null section hashes as -1 (or empty).
+- Field list, in order: state (revision, tick, nextId, bank[6], used[2], reserved[2], humanVisibility[], outcome, outcomeReason); units and buildings (id team hp x y targetX targetY cargo cargoType work cooldown movement queued resource hero kind order); stats; seats (version, both races, difficulty); settings (version, mode, map, randomStarts, populationCap, starting, minutes, sites, stock, workers, progression); missiles; progression (hall, hallLeft, hallTotal, research, jobs); deposits (keys, taken); fort (levels, jobs); buildQueue; rally; heroes (xp, recover, ready, cry); ferry (cargo units, ship ids); abilities (timers, fortress); corpses (list, summoned). Not hashed: `selected`, `walking`, `retaliationTarget`, `harvestSite` (presentation or transient, never serialized).
+- Gate: `state_hash=1` in the success marker; two runs of three scripts hash equal every 1000 ticks (`AI217_QHASH` lines); one hp +1 changes the hash and restoring it restores the hash; presentation fields do not change it; a state loaded through `MatchSaveStore` hashes like the saved one.
+- Exact next action: Q-P3 (recorder and replayer) uses `MatchHash.Compute` for `hash@tick`.
