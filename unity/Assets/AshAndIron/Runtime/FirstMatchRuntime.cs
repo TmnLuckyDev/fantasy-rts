@@ -1377,6 +1377,8 @@ namespace AshAndIron.Game
         }
         // AI-200: the first wording that fits at the full (>= 14 px) size; if none does, the last one, clipped. No shrinking below the policy font.
         static string FirstWord(string t){int i=t.IndexOf(' ');return i>0?t.Substring(0,i):t;}
+        static string LastWord(string t){int i=t.LastIndexOf(' ');return i>0?t.Substring(i+1):t;}
+        static string Initial(string t){int i=t.IndexOf(' ');return i>0?t.Substring(0,1)+". "+t.Substring(i+1):t;}
         void FitFixed(Rect r,GUIStyle style,params string[] options)
         {
             string use=options[options.Length-1];
@@ -1410,7 +1412,7 @@ namespace AshAndIron.Game
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);GUI.DrawTexture(new Rect(h.Portrait.x,h.Portrait.yMax-4,h.Portrait.width,4),FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
-            FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),FirstWord(NoId(line1))); // AI-200: the panel never shrinks below 14, it picks a shorter wording
+            FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),Initial(NoId(line1)),LastWord(NoId(line1)),FirstWord(NoId(line1))); // AI-213: "ANCIENT GROVE" -> "A. GROVE" -> "GROVE", not just "ANCIENT" // AI-200: the panel never shrinks below 14, it picks a shorter wording
             var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
             var builderLine=FirstMatchPlacement.BuilderLine(state,unit); // AI-170c: the active site and "+n more", or IDLE
             var line2=builderLine.StartsWith("BUILD")?builderLine:FirstMatchCommandCard.PanelLine2(unit,max)+(builderLine.Length>0?"  "+builderLine:"");

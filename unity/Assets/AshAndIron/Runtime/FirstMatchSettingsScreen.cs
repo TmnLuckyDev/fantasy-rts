@@ -19,7 +19,7 @@ namespace AshAndIron.Game
     {
         public const float LongPress = .45f, Repeat = .25f, ReleaseGrace = .1f;
         public const int Cap = 0, Gold = 1, Wood = 2, Stone = 3, Stock = 4, Workers = 5, Rows = 6, BigStep = 100; // AI-130j: Stock and Workers apply to all three resources; 0 = unlimited
-        public const string Hint = "Tap - or + to change a value. Hold for steps of 100.", LaterTitle = "COMING LATER  ·  FIRST LAND";
+        public const string Hint = "Tap - or + to change a value. Hold for steps of 100.", LaterTitle = "NOT IN THIS BUILD YET";
         public static readonly string[] Names = { "POPULATION CAP", "STARTING GOLD", "STARTING WOOD", "STARTING STONE", "DEPOSIT STOCK", "WORKERS" };
         public static readonly string[] Fields = { "populationCap", "gold", "wood", "stone", "stock", "workers" };
         // D-105-05 greyed rows, two per line. The toast is FirstMatchSettings.Validate's message for that field, except MORE MAPS:
