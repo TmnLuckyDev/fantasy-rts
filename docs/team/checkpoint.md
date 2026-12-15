@@ -21,6 +21,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-15: five playable races; milestone 15 on 4220 (e0e18d2)
+- Landed: 98811fb AI-161a Dwarf (20 kinds, stone x1.15, art); 22ff06d AI-201 art (Stables, Settlement tower, Aldren banner, larger Siege, Dwarf Scout/Cannon/Warship/Wall); be902ce AI-161c Undead (rows, x0.9 gathering, corpses save block, Raise the Fallen, art); f7c656c AI-202 Undead Wisp/Catapult/Warship art; e0e18d2 AI-161b Elf (rows, Steady Aim, shared unit-ability button and hit hooks; Raise uses the same button). Woodland Scout Pace 4 confirmed.
+- Each race card was rebased by its own agent; every run: pins identical to `.tmp/pins-current.txt` (540 lines), marker carries dwarf_*, elf_*, undead_* keys.
+- Milestone 15 Web from e0e18d2 at `.tmp/playtest15-20261215`, served on http://localhost:4220/; check-web mobile PASS; lobby capture `.tmp/m15/lobby-412.jpg` shows all five race cards.
+- Housekeeping: 19 stale preview servers (ports 4191-4228, Dec 6-14) stopped; Scale Lab LAN server on 4210 kept for the user's phone test.
+- Open: lobby polish (new race cards lack icons, Dwarf description clipped, tagline "TWO FACTIONS"); AI-161d race hero abilities, Dwarf/Elf/Undead skills, Fortress research, Mend; AI-161f computer plays new races; AI-161g Elf ambush; skeletons excluded from army score/hero XP; Ghoul +5 vs workers; BalanceGuard race list.
+- Next action: AI-161d and a lobby polish card in parallel.
+
 ### 2026-12-14: art and HUD fixes, ferry split, race foundation; milestone 14 on 4220 (8fe7890)
 - User decision: gathering pace is fine for now (load size 35 kept).
 - Landed: 5cc3411 AI-198 ferry split/targeted UNLOAD/group tie; 2217702 AI-197 art review; 901aded AI-199 sprite fixes (Crossbowman, hero cloaks, team colour); 8fe7890 AI-200 HUD (tiers by trim, no sub-14 shrink, top rule, bevel); 42dd1ea + 8bd2a57 AI-161p race foundation (Role.Support, per-race partial files, Pace per row, role checks, FirstMatchAbilities + save block, five race ids/colours, hidden Dwarf/Elf/Undead in lobby; tick rate 1:1 with Phaser). Spec + decisions: `docs/team/ai-161-races-spec.md`.
