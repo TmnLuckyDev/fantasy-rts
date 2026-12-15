@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-15: First Land rebalance, one-finger pan, HUD names, PvP plans; milestone 18 on 4220 (7109951)
+- Landed: 7e6cdd7 AI-211 First Land opening (180/110/60 both seats, no computer head start, raids 4:30/3:00/2:00, sizes 2/2/3, 90 s rest after a wave dies on Easy/Normal; D-211-01; no raid banner); bb37ec4 AI-212 one-finger drag on empty ground pans, BASE button jumps to the Town Hall; 7109951 AI-213 selection names fit ("A. GROVE"), Settings heading "NOT IN THIS BUILD YET".
+- Pins: AI-211 re-pinned as declared (573 → 557 lines, new key `first_land_opening=1`); AI-212/213 pin-neutral. New baseline `.tmp/pins-current.txt` (7109951); previous `pins-826df39.txt`.
+- Milestone 18 Web from 7109951 at `.tmp/playtest18-20261215`, served on http://localhost:4220/; check-web mobile PASS.
+- Docs: AI-214 [PvP transport plan](ai-214-pvp-transport-plan.md) (Unity renders the authoritative TS Node server; AI-167 re-cut into 15 cards); AI-215 [Quantum 3 plan](ai-215-quantum3-plan.md) (fit, cost, ~38 cards, SDK-free prep cards Q-P1..Q-P11, user actions).
+- User decisions 2026-12-15: priorities are polish/content, phone QOL, PvP groundwork; PvP is 1v1 first; tool scripts, NativeWebSocket and Newtonsoft approved for the TS route; First Land may be added to the TS server; prepare Photon Quantum 3 as far as possible and put cards needing the user's Photon account/SDK On Hold. The user has created a Photon account (credentials are never stored or used by agents).
+- Open: hero sprite drawn over the Hall at spawn (needs a spawn-cell ruling); start notice still says "Two fingers pan"; slop is 24 px, not dp.
+- Next action: dispatch Q-P1 (command as data) and Q-P2 (runtime state hash) as AI-216/AI-217; ask the user for the Quantum AppId (existence only), the developer-seat answer and SDK 3.1.0 placed outside the repo.
+
 ### 2026-12-15: computer plays new races, build info, opponent picker, attack alert; milestone 17 on 4220 (826df39)
 - Landed: cfd86a9 AI-161f computer plays Dwarf/Elf/Undead (+25 AI161F_MATRIX lines); 5c5fc54 AI-207 build panel info strip (first tap describes, second places); 7316561 AI-206 playtest vs TS; e0f0a90 AI-210 opening targets; a48a952 AI-208 OPPONENT picker + compact race cards on short screens (+6 lines); 826df39 AI-209 base-under-attack alert (banner, minimap ping, LAST ATTACK).
 - Pins: baseline `.tmp/pins-current.txt` = 573 lines (826df39); every merge identical apart from the listed new lines.
