@@ -95,7 +95,7 @@ namespace AshAndIron.Game
 
         // ---- units ----
 
-        // Grove Tender 32x35 (worker): a slim gardener in a team tunic with a seed pouch and a curved pruning sickle. Two walk frames.
+        // Grove Tender 32x35 (worker): a slim gardener in a team tunic with a seed pouch and empty hands (the gather overlay supplies the axe). Two walk frames.
         static Sprite ElfTender(Ramp t, int frame)
         {
             var p = new Px(32, 35); int step = frame == 0 ? 1 : 0;
@@ -105,7 +105,6 @@ namespace AshAndIron.Game
             p.Shade(19, 21, 23, 25, Leather); p.Rect(20, 22, 22, 22, ElfHair.M);
             p.Rect(8, 15, 10, 21, t.D); p.Rect(8, 22, 10, 23, Skin.M);
             p.Rect(21, 15, 23, 18, t.D); p.Rect(22, 18, 24, 20, Skin.M);
-            p.Line(24, 20, 26, 11, ElfBark.M); p.Line(26, 11, 29, 9, Steel.L); p.Line(29, 9, 30, 12, Steel.M); p.Set(30, 13, Steel.D);
             ElfHead(p, t, 11, 3, 10);
             p.Finish();
             return p.ToSprite(FootPivot(35), "ai161b-elf-tender-" + frame);

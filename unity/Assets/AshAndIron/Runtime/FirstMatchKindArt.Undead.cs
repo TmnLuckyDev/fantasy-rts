@@ -80,7 +80,7 @@ namespace AshAndIron.Game
 
         static void Ribs(Px p, int x0, int y0, int x1, int y1) { p.Rect(x0, y0, x1, y1, Void); for (var y = y0; y <= y1; y += 2) p.Rect(x0, y, x1, y, Bone.M); p.Rect((x0 + x1) / 2, y0 - 1, (x0 + x1) / 2, y1 + 1, Bone.L); }
 
-        // Thrall 36x35 (worker): a hunched grey labourer in a team hood and rag robe with a rope belt, a pick on the shoulder. Walk frames.
+        // Thrall 36x35 (worker): a hunched grey labourer in a team hood and rag robe with a rope belt, empty hands (the gather overlay supplies the tool). Walk frames.
         static Sprite Thrall(Ramp t, int frame)
         {
             var p = new Px(36, 35); int st = frame == 0 ? 1 : 0;
@@ -88,7 +88,6 @@ namespace AshAndIron.Game
             p.Shade(10, 14, 22, 28, t); p.Rect(16, 18, 16, 28, t.D); p.Rect(10, 21, 22, 21, Leather.M); p.Rect(10, 27, 22, 28, t.D);
             p.Shade(10, 5, 21, 14, t); p.Rect(13, 8, 19, 13, Rot.M); p.Rect(13, 8, 19, 8, Rot.D); p.Set(14, 10, Soul); p.Set(18, 10, Soul); p.Rect(15, 12, 17, 12, Void);
             p.Shade(22, 15, 24, 21, Rot); p.Rect(23, 21, 25, 22, Rot.D);
-            p.Line(23, 21, 29, 7, Wood.M); p.Line(24, 21, 30, 7, Wood.D); p.Line(25, 5, 32, 9, Iron.M); p.Line(25, 6, 32, 10, Iron.D); p.Set(33, 10, Steel.L);
             p.Finish();
             return p.ToSprite(FootPivot(35), "ai161c-thrall-" + frame);
         }

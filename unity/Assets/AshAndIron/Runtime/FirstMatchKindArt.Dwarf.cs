@@ -77,7 +77,7 @@ namespace AshAndIron.Game
             if (crest) { p.Rect(x0 + w / 2 - 3, y0 - 3, x0 + w / 2 + 2, y0 - 1, t.M); p.Rect(x0 + w / 2 - 3, y0 - 3, x0 + w / 2 - 3, y0 - 1, t.L); p.Rect(x0 + w / 2 + 2, y0 - 2, x0 + w / 2 + 2, y0 - 1, t.D); }
         }
 
-        // Delver 34x36: a miner with a steel cap and a lamp, a team tunic, a beard and a pickaxe; frame 1 is the other stride with the pick raised.
+        // Delver 34x36: a miner with a steel cap and a lamp, a team tunic, a beard, empty hands (the gather overlay supplies the pick); frame 1 is the other stride.
         static Sprite DwDelver(Ramp t, int frame)
         {
             var p = new Px(34, 36); int st = frame == 1 ? 1 : 0;
@@ -87,9 +87,6 @@ namespace AshAndIron.Game
             p.Rect(12, 19, 21, 23, Leather.M); p.Rect(12, 19, 21, 19, Leather.L);
             p.Shade(6, 16, 9, 22, Iron); p.Rect(6, 23, 8, 25, Skin.M);
             p.Shade(24, 16, 27, 21, Iron); p.Rect(25, 22, 27, 24, Skin.M);
-            int ph = st * 3;
-            p.Rect(26, 6 + ph, 27, 28 + ph, Wood.M); p.Rect(26, 6 + ph, 26, 28 + ph, Wood.L);
-            p.Rect(21, 6 + ph, 32, 7 + ph, Steel.M); p.Rect(21, 6 + ph, 32, 6 + ph, Steel.L); p.Rect(21, 8 + ph, 22, 9 + ph, Steel.D); p.Rect(31, 8 + ph, 32, 9 + ph, Steel.D);
             DwHead(p, t, 10, 4, 14, 6, false);
             p.Rect(15, 1, 18, 3, Brass.M); p.Rect(16, 0, 17, 0, Brass.L); // lamp
             p.Rect(10, 8, 23, 8, t.M); p.Rect(10, 8, 10, 8, t.L); p.Rect(23, 8, 23, 8, t.D);
