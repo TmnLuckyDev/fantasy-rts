@@ -1,0 +1,20 @@
+# Unity
+Library/
+Temp/
+Logs/
+Builds/
+UserSettings/
+obj/
+*.csproj
+*.sln
+# Vendor SDK (Photon Quantum 3.1.0 unitypackage, imported locally) and generated user files
+Assets/Photon/
+Assets/Photon.meta
+Assets/QuantumUser/
+Assets/QuantumUser.meta
+Assets/Resources/
+Assets/Resources.meta
+# Server settings assets holding the AppId (never commit)
+**/PhotonServerSettings.asset
+**/PhotonServerSettings.asset.meta
+Assets/Documentation~/

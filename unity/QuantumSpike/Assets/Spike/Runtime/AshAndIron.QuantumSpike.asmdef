@@ -1,0 +1,14 @@
+{
+    "name": "AshAndIron.QuantumSpike",
+    "rootNamespace": "AshAndIron.QuantumSpike",
+    "references": [ "Quantum.Unity", "Quantum.Simulation", "Quantum.Realtime" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [ "Quantum.Engine.dll", "Quantum.Log.dll" ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
