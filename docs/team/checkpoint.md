@@ -21,6 +21,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-15: Quantum 3 prep line landed; milestone 19 on 4220 (ed94bd2)
+- User decision: PvP goes on Photon Quantum 3 (TS-server route AI-214 parked as fallback); 1v1 first. The user created the Photon account and a 100 CCU Quantum app; AppId kept at `C:\projects\_sdk\quantum-appid.txt` (outside the repo, never committed); SDK 3.1.0 b2313 at `.tmp/quantum sdk/`. `.tmp/` added to `.git/info/exclude`.
+- Landed (Quantum prep, all pin-neutral except new lines): 484183b AI-216 MatchCommand + FirstMatchCommands.Apply; 22fa03c AI-217 MatchHash; ce34b7f AI-219 Simulation free of UnityEngine/float, Cell struct, map text seam; b01b95c AI-220 rules-export.json (3158 values) + `.gitattributes` LF; 8d8c7c5 AI-221 MatchRecorder/MatchReplayer (second-process replay byte-identical, tamper detected); fa76313 AI-218 `unity/QuantumSpike/` (two headless clients on Photon EU, 330 s, 665 equal checksums; no SDK/AppId committed); 78df91f AI-222 two human seats (computerSeat1=false, per-seat fog, HQ outcome from state); ed94bd2 AI-223 tick-boundary command queue for every HUD order (≤50 ms feedback delay).
+- Pins: baseline `.tmp/pins-current.txt` = 566 lines (ed94bd2); new lines AI216/AI217×4/AI220/AI221/AI222/AI223 only.
+- Milestone 19 Web from ed94bd2 at `.tmp/playtest19-20261215`, served on http://localhost:4220/; check-web mobile PASS.
+- In progress: AI-224 Quantum spike sim slice (Q-2) in `.tmp/quantum-spike-20261215`; AI-225 playtest of the one-tick order delay on milestone 19.
+- Open: HUD drives seat 0 only; seat-1 notices not emitted; hero over Hall at spawn; "Two fingers pan" start text; Q-P8 determinism lint not started.
+- Next action: on AI-224 return, merge and dispatch Q-3 (spike gate: WebGL + Android emulator, rollback at 30/200/1000 units).
+
 ### 2026-12-15: First Land rebalance, one-finger pan, HUD names, PvP plans; milestone 18 on 4220 (7109951)
 - Landed: 7e6cdd7 AI-211 First Land opening (180/110/60 both seats, no computer head start, raids 4:30/3:00/2:00, sizes 2/2/3, 90 s rest after a wave dies on Easy/Normal; D-211-01; no raid banner); bb37ec4 AI-212 one-finger drag on empty ground pans, BASE button jumps to the Town Hall; 7109951 AI-213 selection names fit ("A. GROVE"), Settings heading "NOT IN THIS BUILD YET".
 - Pins: AI-211 re-pinned as declared (573 → 557 lines, new key `first_land_opening=1`); AI-212/213 pin-neutral. New baseline `.tmp/pins-current.txt` (7109951); previous `pins-826df39.txt`.
