@@ -4,6 +4,8 @@
 
 **D-188-01** · At the user's playtest request (gathering felt too fast), both Unity seats take about 50% more work ticks per load: gold 42, wood 48, stone 60 (were 28, 32, 40 after D-180-01; Phaser 28, 24, 32). Load sizes keep reference values. Revisit alongside the next economy balance pass. [AI-188](ai-180-worker-tools-and-timing.md#ai-188-slower-worker-gathering)
 
+**D-205-01** · By user decision (2026-12-15, gathering still felt too fast), every Unity base load is 25 for gold, wood and stone (Phaser `economy.ts` GATHERING: 30, 35, 25), so the Unity economy is slower than Phaser. The AI-188 work ticks (42, 48, 60) stay. Race modifiers apply on top through `FirstMatchRaces.LoadAmount`: Dwarf stone 29, Undead 23. Amends the D-188-01 note that load sizes keep reference values. Revisit alongside the next economy balance pass. [AI-205](ai-205-return-cargo-mine-exit-load.md)
+
 This register lists every accepted difference between the Unity build and the TypeScript/Phaser reference. Each row gives the deviation, who accepted it, and the condition that reopens it. The full wording is in the source document named in each row. If a source document and this register disagree, the source document wins. Update this register in the same commit as any new deviation. Rows whose "Accepted by" cell starts with **Proposed (lab-only until AI-159)** apply only in the scale lab (`unity/ScaleLab/`). They are not accepted for the game until AI-159 applies them to the skirmish ruleset. They never apply to first-land.
 
 | ID | Deviation | Source | Accepted by | Reopen when |

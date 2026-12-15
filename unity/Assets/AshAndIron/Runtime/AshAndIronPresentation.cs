@@ -297,16 +297,13 @@ namespace AshAndIron.Game
 
                 if (unit.cargo > 0)
                 {
-                    if (unit.cargoType == 0 && unit.order == "Gather")
-                    {
-                        if (working) mineMouth = MineEntrance(siteX, siteY);
-                        if (working || mining) exitTick = Mathf.Floor(tick);
-                    }
+                    if (unit.cargoType == 0 && unit.order == "Gather" && (working || mining)) exitTick = Mathf.Floor(tick);
                     mining = false;
+                    // AI-205: the worker fades in where its logical walk already is. The old lerp from the mine mouth to that moving
+                    // spot added the mouth-to-stand gap (1-1.4 cells) to the first 7 ticks of the walk: about 3x walk speed at its peak.
                     if (unit.cargoType == 0 && unit.order == "Gather" && tick - exitTick < ExitTicks)
                     {
                         alpha = Mathf.SmoothStep(0f, 1f, (tick - exitTick) / ExitTicks);
-                        body.position = Vector3.Lerp(mineMouth, body.position, alpha);
                         body.localScale *= Mathf.Lerp(.8f, 1f, alpha);
                     }
                     else exitTick = float.NegativeInfinity;

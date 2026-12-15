@@ -447,6 +447,7 @@ namespace AshAndIron.Game
                 case "Advance": return group ? "Group attack-move accepted (" + accepted + " units)." : "Attack-move accepted. It fights on the way.";
                 case "Attack": return group ? accepted + " units attacking." : "Attack order accepted.";
                 case "Repair": return "Repair order accepted. A worker is on the way.";
+                case "Return": return group ? accepted + " workers returning their loads." : "Returning the load. It will gather again after."; // AI-205
                 case "Explore": return group ? accepted + " Scouts exploring." : "Scout exploring.";
                 case "Board": return group ? accepted + " units boarding." : "Boarding the Transport.";
                 case "Unload": return "Cargo landed.";

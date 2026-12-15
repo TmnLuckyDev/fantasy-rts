@@ -363,7 +363,7 @@ namespace AshAndIron.Game
         {
             if(SelectedWorkers().Length==0)return false;
             var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);
-            if(o.Kind!=PointerOrderKind.Gather&&o.Kind!=PointerOrderKind.Resume&&o.Kind!=PointerOrderKind.Repair)return false;
+            if(o.Kind!=PointerOrderKind.Gather&&o.Kind!=PointerOrderKind.Resume&&o.Kind!=PointerOrderKind.Repair&&o.Kind!=PointerOrderKind.Return)return false; // AI-205: Return delivers the cargo
             if(o.Kind!=PointerOrderKind.Gather&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&unitDist<Vector2.Distance(new Vector2(o.X,o.Y),new Vector2(x,y)))return false;
             Debug.Log("AI110_TAP kind="+o.Kind+" x="+x+" y="+y+" units="+o.Ids.Length+" target="+o.Target+" tick="+state.tick);
             ExecutePointer(o);return true;

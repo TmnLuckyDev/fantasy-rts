@@ -143,6 +143,7 @@ namespace AshAndIron.Game.Rules
             if (IsHeadquarters(u)) return "Headquarters cannot take that order.";
             if (order == RepairOrder) return TryRepair(s, team, new[] { unitId }, target, out _);
             if (order == FirstMatchFerry.BoardOrder || order == FirstMatchFerry.UnloadOrder) return IssueGroup(s, team, new[] { unitId }, order, x, y, out _, target); // AI-163c
+            if (order == ReturnOrder) return IssueGroup(s, team, new[] { unitId }, order, x, y, out _); // AI-205
             if (order == "Gather")
             {
                 if (!IsWorker(u)) return "Only Peasants and Peons can gather.";
@@ -305,6 +306,7 @@ namespace AshAndIron.Game.Rules
             if (ships && (!group.TrueForAll(g => FirstMatchRaces.IsShip(g.kind)) || order == "Retreat")) { reason = GroupBlocked; return ShipMixedNotice; }
             if (order == FirstMatchFerry.UnloadOrder) return FirstMatchFerry.TryUnload(s, team, group, out reason, target > 0, x, y); // AI-163c: Transports land their cargo
             if (order == "Gather") return GroupGather(s, group, x, target, out reason);
+            if (order == ReturnOrder) return GroupReturn(s, group, out reason); // AI-205
             if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")
             {
@@ -372,6 +374,27 @@ namespace AshAndIron.Game.Rules
                 if (!any) { reason = GroupUnreachable; return "The group cannot reach that resource."; }
             }
             foreach (var (u, c) in plan) { u.order = "Gather"; u.resource = resource; u.work = 0; u.cooldown = tap ? tapped : 0; u.targetX = c.x; u.targetY = c.y; ClearHold(u); }
+            return "";
+        }
+
+        // AI-205 return cargo (a tap or right click on an own drop-off). Every worker that carries a load takes the standing
+        // Gather order for its cargo kind: GatherTick walks it to the nearest drop-off (DropOff), delivers, then goes back to
+        // that resource (the deposit it tapped last when still valid). Workers without cargo keep their orders. Rejected as a
+        // whole when a unit is no worker or nobody carries anything. No new state: the save format is unchanged.
+        public const string ReturnOrder = "Return", GroupNoCargo = "no_cargo", NoCargoNotice = "Nothing to deliver. Gather first.";
+
+        static string GroupReturn(MatchState s, List<MatchUnit> group, out string reason)
+        {
+            reason = "";
+            foreach (var u in group) if (!IsWorker(u)) { reason = GroupNotWorker; return "Only Peasants and Peons can gather."; }
+            if (!group.Exists(u => u.cargo > 0)) { reason = GroupNoCargo; return NoCargoNotice; }
+            foreach (var u in group)
+            {
+                if (u.cargo <= 0) continue;
+                ClearDefend(u); int kind = Math.Clamp(u.cargoType, 0, 2);
+                if (!(u.order == "Gather" && u.resource == kind)) { u.cooldown = FirstMatchDeposits.Valid(s, kind, u.cooldown) ? u.cooldown : 0; u.targetX = u.x; u.targetY = u.y; }
+                u.order = "Gather"; u.resource = kind; u.work = 0; ClearHold(u);
+            }
             return "";
         }
 
@@ -556,7 +579,8 @@ namespace AshAndIron.Game.Rules
         // AI-097 (AI-009 / Phaser src/shared/economy.ts:9-13 GATHERING): work ticks and one load per resource 0 gold, 1 wood, 2 stone.
         // AI-180: one extra tool stroke per wood and stone load. Gold uses its existing mine-entry cycle.
         // AI-188 (D-188-01, user playtest): every load takes about 50% longer, gold 28 -> 42, wood 32 -> 48, stone 40 -> 60, both seats.
-        public static readonly int[] GatherWorkTicks = { 42, 48, 60 }, GatherAmount = { 30, 35, 25 };
+        // AI-205 (D-205-01, user decision 2026-12-15): every base load is 25 (Phaser 30, 35, 25); race modifiers apply on top (LoadAmount).
+        public static readonly int[] GatherWorkTicks = { 42, 48, 60 }, GatherAmount = { 25, 25, 25 };
 
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)
         {
@@ -784,6 +808,15 @@ namespace AshAndIron.Game.Rules
         // The step Walk would take next; presentation previews the same cell (a queued unit previews its own cell).
         public static Vector2Int NextCell(MatchState s, MatchUnit u)
         {
+            // AI-205: a loaded gatherer walks to its drop-off while targetX/Y keeps its standing cell (GatherTick restores it), so the
+            // preview aims where GatherTick's Walk does. Aiming at the stand made the render lerp back toward the deposit, then snap
+            // about two cells forward on every step: the "zoom" out of the mine. Read-only; no state is changed.
+            if (u.order == "Gather" && u.cargo > 0)
+            {
+                var drop = DropOff(s, u); if (drop == null) return new Vector2Int(u.x, u.y);
+                int sx = u.targetX, sy = u.targetY; u.targetX = drop.x; u.targetY = drop.y;
+                var step = Next(s, u, out _); u.targetX = sx; u.targetY = sy; return step;
+            }
             var next = Next(s, u, out _);
             return (next.x != u.x || next.y != u.y) && Queues(u) ? Next(s, u, out _, true) : next;
         }

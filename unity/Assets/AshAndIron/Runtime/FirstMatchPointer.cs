@@ -11,7 +11,7 @@ namespace AshAndIron.Game
     //          battle.ts orderAt; a right drag does nothing. Nothing selected is a no-op.
     //   Middle drag pans. Arrow keys pan, the wheel zooms.
     // Touch keeps its own rules (FirstMatchRuntime.TryWorldTap); AI-110 maps one-finger drag onto the same Box intent.
-    public enum PointerOrderKind { None, Move, Advance, Attack, Gather, Resume, Repair }
+    public enum PointerOrderKind { None, Move, Advance, Attack, Gather, Resume, Repair, Return }
 
     public struct PointerOrder
     {
@@ -108,9 +108,20 @@ namespace AshAndIron.Game
             return 0;
         }
 
+        // AI-205: the selected workers that carry a load, and the own drop-offs (the Hall, a finished Settlement).
+        public static int[] Carriers(MatchState s, int[] workers)
+        {
+            var list = new List<int>();
+            foreach (var id in workers) { var u = FirstMatchSimulation.Find(s, id); if (u != null && u.cargo > 0) list.Add(id); }
+            return list.ToArray();
+        }
+
+        public static bool IsDropOff(MatchUnit b) => b != null && b.team == 0 && b.hp > 0 &&
+            (FirstMatchSimulation.IsHeadquarters(b) || (b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement));
+
         // Right click. `nearest` is the visible unit the Runtime found under the cursor (fog-filtered, rendered feet), or null.
         // Order of checks follows Phaser orderAt: own deposit with workers (gather), own foundation or damaged own building
-        // with workers (resume or repair), a visible enemy unit or building (attack), else the ground (move, or attack-move
+        // with workers (resume or repair; AI-205: an own Hall or finished Settlement with loaded workers returns the cargo first), a visible enemy unit or building (attack), else the ground (move, or attack-move
         // while ATTACK MOVE is armed). Each unit type takes what fits it: gather, resume and repair go to the workers only,
         // attack and attack-move to the combat units only, move to everyone selected.
         public static PointerOrder Resolve(MatchState s, List<int> selection, int x, int y, MatchUnit nearest, bool advance)
@@ -130,6 +141,9 @@ namespace AshAndIron.Game
                 {
                     if (FirstMatchPlacement.IsFoundation(site))
                     { o.Kind = PointerOrderKind.Resume; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
+                    var carriers = Carriers(s, workers); // AI-205: workers with a load deliver it at an own drop-off, then go back to gathering
+                    if (carriers.Length > 0 && IsDropOff(site))
+                    { o.Kind = PointerOrderKind.Return; o.Order = FirstMatchSimulation.ReturnOrder; o.Ids = carriers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
                     if (site.hp < FirstMatchSimulation.RepairMaxHp(s, site))
                     { o.Kind = PointerOrderKind.Repair; o.Order = FirstMatchSimulation.RepairOrder; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
                 }
