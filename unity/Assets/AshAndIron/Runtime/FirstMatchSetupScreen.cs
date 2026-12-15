@@ -23,9 +23,11 @@ namespace AshAndIron.Game
         {
             int i = race == AshAndIron.Game.Rules.MatchSetup.Orc ? 1 : race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf ? 2 : race == AshAndIron.Game.Rules.FirstMatchRaces.Elf ? 3 : race == AshAndIron.Game.Rules.FirstMatchRaces.Undead ? 4 : 0;
             if (i < 2) return shortText ? BlurbsShort[i] : Blurbs[i];
-            return i == 2 ? (shortText ? "Armor and siege" : "Armored infantry, fortress defenses and siege.") : i == 3 ? (shortText ? "Archers and healing" : "Mobile archers, forest ambush and healing.") : (shortText ? "Skeletons, corpse magic" : "Cheap skeletons and corpse magic.");
+            return i == 2 ? (shortText ? "Armor and siege" : "Armored infantry and siege.") : i == 3 ? (shortText ? "Archers and healing" : "Mobile archers and healing.") : (shortText ? "Skeletons, corpse magic" : "Cheap skeletons, corpse magic.");
         }
-        public const string Tag = "TWO FACTIONS. ONE BATTLEFIELD.";
+        // AI-203: the Hall kind whose art is the card icon for the races without a headquarters-0 sprite (null for Human and Orc, which keep it).
+        public static string HallKind(string race) => race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf ? AshAndIron.Game.Rules.FirstMatchRaces.MountainHall : race == AshAndIron.Game.Rules.FirstMatchRaces.Elf ? AshAndIron.Game.Rules.FirstMatchRaces.AncientGrove : race == AshAndIron.Game.Rules.FirstMatchRaces.Undead ? AshAndIron.Game.Rules.FirstMatchRaces.Necropolis : null;
+        public const string Tag = "FIVE FACTIONS. ONE BATTLEFIELD.";
         // AI-093 step 4: the difficulty buttons, left to right.
         public static readonly string[] Difficulties = { AshAndIron.Game.Rules.MatchSetup.Easy, AshAndIron.Game.Rules.MatchSetup.Normal, AshAndIron.Game.Rules.MatchSetup.Hard };
 
