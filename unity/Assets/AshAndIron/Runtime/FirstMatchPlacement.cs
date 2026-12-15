@@ -157,6 +157,21 @@ namespace AshAndIron.Game
             return sites.Count > 1 ? FirstMatchBuildQueue.TryQueue(s, 0, wid, new List<int>(sites), out reason) : "";
         }
 
+        // AI-223: the same two steps through the order queue: the Build command, then (from the second site on) QueueBuild in the same drain. `done` gets the last notice.
+        public static void QueueSiteVia(FirstMatchCommandQueue q, MatchState s, int wid, string kind, int x, int y, List<int> sites, System.Action<string, string> done)
+        {
+            sites.RemoveAll(id => !s.buildings.Exists(b => b.id == id && b.team == 0 && b.hp > 0 && b.order == "Building"));
+            if (sites.Count >= FirstMatchBuildQueue.MaxSites) { done("A worker can queue at most 8 buildings.", FirstMatchBuildQueue.TooMany); return; }
+            q.Submit(FirstMatchOrders.Of(MatchCommandKind.Build, new[] { wid }, x, y, 0, kind), (text, reason) =>
+            {
+                if (text.Length > 0) { done(text, reason); return; }
+                var site = s.buildings.FindLast(b => b.team == 0 && b.kind == kind && b.x == x && b.y == y && b.order == "Building");
+                if (site == null) { done("", reason); return; }
+                sites.Add(site.id);
+                if (sites.Count > 1) { var ids = new List<int> { wid }; ids.AddRange(sites); q.Submit(FirstMatchOrders.Of(MatchCommandKind.QueueBuild, ids.ToArray()), done); } else done("", reason);
+            });
+        }
+
         // AI-170c: the builder readout. "BUILD Barracks 40%, +2 more" while building, "IDLE" once the list ended, "" for any other order.
         public static string BuilderLine(MatchState s, MatchUnit w)
         {

@@ -2041,7 +2041,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("", FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), 40), "Retreat", 0, 0, out reason), "RETREAT works for one selected unit");
         Equal(FirstMatchSimulation.GroupEmpty, FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), -1), "Retreat", 0, 0, out reason) == "" ? "" : reason, "RETREAT with nothing selected is rejected as empty");
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
-        True(src.Contains("FirstMatchSimulation.IssueGroup(state,0,ids,order,x,y,out var reason)") && src.Contains("AI029_GROUP_ORDER reason=") && src.Contains("case GroundRoute.Group:IssueGroupOrder(\"Move\",x,y)"), "the Runtime routes group taps through IssueGroup and logs AI029_GROUP_ORDER");
+        True(src.Contains("queue.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,y,0,order),(rejection,reason)=>") && src.Contains("AI029_GROUP_ORDER reason=") && src.Contains("case GroundRoute.Group:IssueGroupOrder(\"Move\",x,y)"), "the Runtime routes group taps through IssueGroup and logs AI029_GROUP_ORDER");
     }
 
     private static void VerifyTerminalHud()
@@ -4104,7 +4104,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(rg.bank[1] == 0 && rg.bank[2] == 0 && rg.buildings.Exists(b => b.kind == "Archery Range" && b.hp == 98), "the Range costs 100/40 and starts at 98 HP");
         Equal(FirstMatchSimulation.BuildWood, AshAndIron.Game.FirstMatchPlacement.Check(BuildArena(99, 40), "Archery Range", 12, 16), "99 wood is short for the Range");
         var src = RuntimeSource(); var body = Between(src, "void ConfirmPlacement()", "void CancelPlacement()");
-        True(body.Contains("FirstMatchSimulation.TryBuild(state,0,wid,kind,x,y,out var reason)") && body.Contains("Save();") && body.Contains("if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}"), "CONFIRM calls TryBuild and Save; a reject keeps placement open and shows the notice");
+        True(body.Contains("queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Build,new[]{wid},x,y,0,kind),(text,reason)=>") && body.Contains("Save();") && body.Contains("if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}"), "CONFIRM calls TryBuild and Save; a reject keeps placement open and shows the notice");
         True(body.IndexOf("return;}", body.IndexOf("text.Length>0")) < body.IndexOf("placing.Cancel()"), "placement only ends after an accepted build");
         True(src.Contains("case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;") && src.Contains("buildOpen=false;BeginPlacement(kind);") && CountOf(src, "BeginPlacement(") == 2, "AI-087: the build buttons exist only in the worker BUILD sub-card and only begin placement");
         True(!src.Contains("BuildHuman") && !src.Contains("BuildFarm") && !src.Contains("state.bank[1]-=") && !src.Contains("A Farm already exists") && !src.Contains("no existing Barracks"), "the fixed-cell buttons, their duplicated costs and the one-of-each limit are gone");
@@ -4142,7 +4142,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var src = RuntimeSource();
         Equal(3, CountOf(src, "ConfirmPlacement()"), "ConfirmPlacement has one definition, one tap caller and the CONFIRM button");
         Equal(2, CountOf(src, "PlacementTap("), "PlacementTap is defined once and called only from TryWorldTap");
-        Equal(1, CountOf(src, "FirstMatchSimulation.TryBuild("), "TryBuild has a single call site");
+        Equal(1, CountOf(src, "MatchCommandKind.Build,"), "TryBuild has a single call site");
         True(src.Contains("else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);") && src.Contains("if(placing.Active){PlacementTap(x,y);return;}"), "only a clean tap reaches PlacementTap");
         True(src.Contains("!IsHud(m)&&!mouseGesture.Dragging"), "a mouse pan never moves the ghost");
         True(src.Contains("gameCamera.orthographicSize=Mathf.Clamp(") && src.Contains("Pan(new Vector2(px,py))"), "pan and pinch still run during placement");
@@ -4166,7 +4166,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("20,21,20,", picks, "unselected training balances the two queues");
         True(AshAndIron.Game.FirstMatchPlacement.CancelBarracks(BuildArena(0, 0), -1) == null && AshAndIron.Game.FirstMatchPlacement.TrainBarracks(BuildArena(0, 0), -1) == null, "no Barracks gives none");
         var src = RuntimeSource();
-        True(src.Contains("var text=FirstMatchTroops.Train(state,0,id,kind,out var reason);") && src.Contains("var text=FirstMatchTroops.CancelNewest(state,0,id,out var reason);") && src.Contains("MatchUnit CardProducer()=>card!=null&&card.Producer>0"), "AI-087: TRAIN and the queue CANCEL act on the selected producer through FirstMatchTroops");
+        True(src.Contains("queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Train,new[]{id},0,0,0,kind),(text,reason)=>") && src.Contains("FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})") && src.Contains("MatchUnit CardProducer()=>card!=null&&card.Producer>0"), "AI-087: TRAIN and the queue CANCEL act on the selected producer through FirstMatchTroops");
     }
     private static void Add2(AshAndIron.Game.MatchState s, int id, int queued) => s.buildings.Add(new AshAndIron.Game.MatchUnit { id = id, team = 0, kind = "Barracks", x = 10 + id, y = 9, hp = 550, order = "Ready", queued = queued });
 
@@ -4184,7 +4184,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(0, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(5, 6), 5).Length, "a group with no worker sends nothing");
         Equal(1, AshAndIron.Game.FirstMatchSelection.OrderIds(s, "Gather", L(), 2).Length, "one worker keeps the single Gather route");
         var src = RuntimeSource();
-        True(src.Contains("if(order==\"Gather\"&&ids.Length>1)") && src.Contains("FirstMatchPlacement.GatherGroup(state,ids,x,out var greason,target)") && src.Contains("case FirstMatchCommandCard.Wood:Issue(\"Gather\",1,1,0);break;"), "GOLD, WOOD and STONE reach IssueGroup(\"Gather\") for two or more workers");
+        True(src.Contains("if(order==\"Gather\"&&ids.Length>1)") && src.Contains("FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,0,target,\"Gather\")") && src.Contains("case FirstMatchCommandCard.Wood:Issue(\"Gather\",1,1,0);break;"), "GOLD, WOOD and STONE reach IssueGroup(\"Gather\") for two or more workers");
     }
 
     private static void VerifyFoundationResumeCancelHud()
@@ -4227,7 +4227,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         }
         var src = RuntimeSource();
         True(src.Contains("case FirstMatchCommandCard.Resume:if(st==\"paused\")TogglePause();else ResumeSite(CardSite());") && src.Contains("else if(st==\"foundation\")CancelSite(CardSite());"), "RESUME and CANCEL live in the foundation card");
-        True(Between(src, "void ResumeSite(", "void CancelSite(").Contains("FirstMatchPlacement.Resume(state,ids,site,out var reason)") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchSimulation.CancelFoundation(state,0,site.id,out var reason)"), "they call IssueGroup Build and CancelFoundation");
+        True(Between(src, "void ResumeSite(", "void CancelSite(").Contains("FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,site.x,site.y,0,\"Build\")") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchOrders.Of(MatchCommandKind.CancelFoundation,new[]{site.id})"), "they call IssueGroup Build and CancelFoundation");
     }
 
     // AI-090 ------------------------------------------------------------------------------------------------------
@@ -5495,7 +5495,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         // Clearing rules in the Runtime.
         var src = RuntimeSource();
         True(src.Contains("if(armed.Length>0){ArmedTap(x,y,nearest);return;}") && src.IndexOf("if(armed.Length>0){ArmedTap(") < src.IndexOf("if(!append&&TrySelectSite(") && src.IndexOf("if(placing.Active){PlacementTap(x,y);return;}") < src.IndexOf("if(armed.Length>0){ArmedTap("), "placement, then the armed command, then site selection and the default tap rules");
-        True(src.Contains("if(Order(order,ids,tx,ty,target))Disarm();") && src.Contains("if(miss.Length>0){Reject(miss,x,y,true);toast.Show(miss,Time.unscaledTime);return;}"), "a valid order disarms; a miss keeps the arm");
+        True(src.Contains("Order(order,ids,tx,ty,target,Disarm);") && src.Contains("if(miss.Length>0){Reject(miss,x,y,true);toast.Show(miss,Time.unscaledTime);return;}"), "a valid order disarms; a miss keeps the arm");
         True(src.Contains("if(armed==arm){Disarm();notice=\"Command canceled.\";return;}") && src.Contains("case FirstMatchCommandCard.Stop:Disarm();Issue(\"Stop\",0,0,0);break;"), "the same button and STOP clear the arm");
         True(src.Contains("if(sk!=selKey){selKey=sk;Disarm();") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();") && src.Contains("paused=!paused;accumulator=0;Disarm();"), "a selection change, DESELECT and pause clear the arm");
         True(src.Contains("if(armed.Length>0){Disarm();notice=\"Command canceled.\";return;}") && src.Contains("if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove);") && src.Contains("if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);"), "Escape disarms first; A and S are the desktop shortcuts");
@@ -5521,7 +5521,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Same("TRAIN ARCHER", a => FirstMatchTroops.Train(a, 0, 41, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainArcher), out _), b => FirstMatchTroops.Train(b, 0, 41, FirstMatchTroops.Archer, out _));
         Same("CANCEL Hall", a => { FirstMatchTroops.Train(a, 0, 1, FirstMatchScout.Kind, out _); FirstMatchTroops.CancelNewest(a, 0, 1, out _); }, b => { FirstMatchScout.Train(b, 0); FirstMatchScout.CancelNewest(b, 0); });
         var src = RuntimeSource();
-        True(src.Contains("case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;") && src.Contains("var text=FirstMatchCommandCard.Execute(state,order,ids,x,y,target,out int accepted);"), "EXPLORE and the armed orders go through Execute");
+        True(src.Contains("case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;") && src.Contains("FirstMatchOrders.Plan(order,ids,x,y,target)"), "EXPLORE and the armed orders go through Execute");
         True(src.Contains("case FirstMatchCommandCard.Gold:Issue(\"Gather\",0,1,0);break;") && src.Contains("case FirstMatchCommandCard.Stone:Issue(\"Gather\",2,1,0);break;"), "GOLD and STONE keep the AI-077 Gather route");
     }
 
@@ -6340,8 +6340,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         }
         public void Set(string field, object value) => T.GetField(field, F).SetValue(rt, value);
         public TV Get<TV>(string field) => (TV)T.GetField(field, F).GetValue(rt);
-        public void Call(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
-        public object Ret(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args); // AI-106
+        public void Call(string method, params object[] args) { T.GetMethod(method, F).Invoke(rt, args); Flush(); }
+        public object Ret(string method, params object[] args) { var r = T.GetMethod(method, F).Invoke(rt, args); Flush(); return r; } // AI-106
+        public void Flush() { var q = Get<AshAndIron.Game.FirstMatchCommandQueue>("queue"); q.Drain(Get<AshAndIron.Game.MatchState>("state")); } // AI-223: the queued order applies at the start of the next tick
         public float Clock;
         // Each tap advances the tap clock by 1 s unless a test sets Clock, so two calls are never a double-tap by accident (AI-110).
         public void Left(int x, int y, bool append = false) { Set("tapClock", Clock += 1f); Call("WorldTapAt", x, y, append, true); }
@@ -10081,7 +10082,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(AshAndIron.Game.FirstMatchCommandCard.ArmRally, AshAndIron.Game.FirstMatchCommandCard.ArmOf(AshAndIron.Game.FirstMatchCommandCard.Rally), "RALLY arms the rally mode"); True(AshAndIron.Game.FirstMatchCommandCard.ArmBanner(AshAndIron.Game.FirstMatchCommandCard.ArmRally).Length > 0, "the armed banner");
         var hall = AshAndIron.Game.FirstMatchCommandCard.Compute(s, new AshAndIron.Game.CardContext { Selection = L(1) }); True(hall.Has(AshAndIron.Game.FirstMatchCommandCard.Rally), "the Hall card shows RALLY");
         var src = RuntimeSource(); var tap = Between(src, "void RallyTap(", "void DrawRally(");
-        True(tap.Contains("FirstMatchRally.Clear(") && tap.Contains("FirstMatchRally.TrySet(") && tap.Contains("toast.Show(text"), "the rally tap sets, clears and toasts a refusal through the Simulation");
+        True(tap.Contains("MatchCommandKind.RallyClear") && tap.Contains("MatchCommandKind.RallySet") && tap.Contains("toast.Show(text"), "the rally tap sets, clears and toasts a refusal through the Simulation");
         True(Between(src, "void ArmedTap(", "void RallyTap(").Contains("RallyTap(x,y)"), "an armed rally tap goes to RallyTap");
         True(src.Contains("void DrawRally(") && Between(src, "void DrawRally(", "// AI-087 order path").Contains("FirstMatchRally.TryGet"), "the flag and line draw from the stored cell");
     }
@@ -10125,13 +10126,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         string before = JsonUtility.ToJson(s); CardOf(s, new AshAndIron.Game.CardContext { Selection = L(2), Confirm = "" }); Equal(before, JsonUtility.ToJson(s), "confirm_dismiss_cancel_unchanged: arming and cancelling change no state");
         int used = s.used[0]; Equal("", FirstMatchSimulation.TryDismiss(s, 0, new[] { 50 }, out _), "the confirmed dismiss is the Simulation's"); Equal(used - 1, s.used[0], "population falls with the scout");
         var src = RuntimeSource();
-        True(!Between(src, "case FirstMatchCommandCard.Dismiss:", "case FirstMatchCommandCard.ConfirmDismiss:").Contains("TryDismiss") && Between(src, "void DoDismiss()", "void DoDemolish()").Contains("TryDismiss(state,0,ids,out var reason)") && Between(src, "void DoDismiss()", "void DoDemolish()").Contains("toast.Show(text"), "one tap never dismisses; the confirm calls TryDismiss and toasts a refusal");
+        True(!Between(src, "case FirstMatchCommandCard.Dismiss:", "case FirstMatchCommandCard.ConfirmDismiss:").Contains("TryDismiss") && Between(src, "void DoDismiss()", "void DoDemolish()").Contains("MatchCommandKind.Dismiss,ids.ToArray()") && Between(src, "void DoDismiss()", "void DoDemolish()").Contains("toast.Show(text"), "one tap never dismisses; the confirm calls TryDismiss and toasts a refusal");
         var t = BuildArena(500, 500); var bar = ReadyBuilding(t, 0, Role.Barracks, 9, 9); var fnd = new AshAndIron.Game.MatchUnit { id = t.nextId++, team = 0, kind = FirstMatchRaces.Farm, x = 12, y = 16, hp = FirstMatchTroops.FoundationHp(FirstMatchRaces.Farm), order = "Building" }; t.buildings.Add(fnd);
         True(CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id }).Has("DEMOLISH"), "a finished building shows DEMOLISH");
         var fc = CardOf(t, new AshAndIron.Game.CardContext { Site = fnd.id }); True(fc.Has("CANCEL") && !fc.Has("DEMOLISH"), "confirm_distinct_from_cancel_foundation: a foundation shows CANCEL, never DEMOLISH");
         False(CardOf(t, Ctx(1)).Has("DEMOLISH"), "confirm_hall_has_no_demolish");
         var dc = CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id, Confirm = "demolish" }); Equal("CONFIRM DEMOLISH", dc.Slots[4], "CONFIRM DEMOLISH on the lower row"); Equal("CANCEL", dc.Slots[6], "CANCEL beside it");
-        True(!Between(src, "case FirstMatchCommandCard.Dismiss:", "case FirstMatchCommandCard.ConfirmDismiss:").Contains("TryDemolish") && Between(src, "void DoDemolish()", "void CancelPlacement()").Contains("TryDemolish(state,0,id,out var reason)"), "one tap never demolishes; the confirm calls TryDemolish");
+        True(!Between(src, "case FirstMatchCommandCard.Dismiss:", "case FirstMatchCommandCard.ConfirmDismiss:").Contains("TryDemolish") && Between(src, "void DoDemolish()", "void CancelPlacement()").Contains("MatchCommandKind.Demolish,new[]{id}"), "one tap never demolishes; the confirm calls TryDemolish");
         Equal("", FirstMatchSimulation.TryDemolish(t, 0, bar.id, out _), "confirm_demolish_ok"); False(t.buildings.Exists(b => b.id == bar.id), "the building is gone");
     }
 

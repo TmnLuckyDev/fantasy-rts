@@ -423,9 +423,18 @@ namespace AshAndIron.Game
         {
             accepted = 0;
             if (ids == null || ids.Length == 0) return "Select a unit first.";
+            var cmds = FirstMatchOrders.Plan(order, ids, x, y, target); var texts = new string[cmds.Length]; // AI-223: the same plan the queue applies
+            for (int i = 0; i < cmds.Length; i++) texts[i] = FirstMatchCommands.Apply(s, cmds[i]);
+            return Summarize(s, order, ids, texts, out accepted);
+        }
+
+        // The accepted count and the first rejection of a planned order's results ("" when at least one unit took it).
+        public static string Summarize(MatchState s, string order, int[] ids, string[] texts, out int accepted)
+        {
+            accepted = 0;
             if (ids.Length > 1 && order != "Attack" && order != "Stop")
             {
-                var text = FirstMatchSimulation.IssueGroup(s, 0, ids, order, x, y, out _, target);
+                var text = texts[0];
                 if (text.Length == 0)
                 {
                     accepted = ids.Length;
@@ -434,7 +443,7 @@ namespace AshAndIron.Game
                 return text;
             }
             string rejection = "";
-            foreach (var id in ids) { var r = FirstMatchSimulation.Issue(s, 0, id, order, x, y, target); if (r.Length == 0) accepted++; else if (rejection.Length == 0) rejection = r; }
+            foreach (var r in texts) { if (r.Length == 0) accepted++; else if (rejection.Length == 0) rejection = r; }
             return accepted > 0 ? "" : rejection;
         }
 
@@ -530,6 +539,10 @@ namespace AshAndIron.Game
         public static string CastUnitAbility(MatchState s, int casterId)
         {
             var text = FirstMatchAbilities.TryCast(s, FirstMatchRaces.PlayerTeam, casterId, out var reason);
+            return AbilityText(text, reason);
+        }
+        public static string AbilityText(string text, string reason)
+        {
             var detail = FirstMatchCorpses.Notice(reason); if (detail.Length == 0) detail = FirstMatchAbilities.Notice(reason); // AI-161d: Mend, Grave Chill
             return text.Length > 0 && detail.Length > 0 ? detail : text;
         }
