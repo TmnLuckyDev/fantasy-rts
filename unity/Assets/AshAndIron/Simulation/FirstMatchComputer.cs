@@ -54,13 +54,15 @@ namespace AshAndIron.Game.Rules
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
-            int target = plan.Workers + (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick ? 1 : 0);
+            bool later = Later(race); // AI-161f: every race branch below is gated on a Dwarf / Elf / Undead computer, so Human and Orc play byte for byte as before
+            int target = plan.Workers + ((later && race == FirstMatchRaces.Undead) || (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick) ? 1 : 0); // computer.ts:132
             if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
             // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
             // level's buildings stand, and saves for it (no army, no research) until it is paid; then Weapons L1 and Armor L1.
             bool saving = FirstMatchProgression.Enabled(s) && FirstMatchProgression.HallUpgrade(s, team) is var up && up.Next > 0 && !up.Upgrading && Array.TrueForAll(up.Requirements, r => r.Ready);
             if (saving) FirstMatchProgression.UpgradeHall(s, team, out _);
             if (workers.Count >= 4) Build(s, terrain, workers[workers.Count - 1], race, plan);
+            if (later) Scout(s, terrain, hall, race, workers.Count);
             for (int i = 0; i < workers.Count; i++)
             {
                 var w = workers[i]; int r = i < Assignments.Length ? Assignments[i] : 0;
@@ -69,11 +71,13 @@ namespace AshAndIron.Game.Rules
             }
             var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((a, b) => a.id.CompareTo(b.id));
             if (FirstMatchProgression.Enabled(s) && !saving) Research(s, team);
+            if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
             // AI-187 (computer.ts:187-189): a hero (Vanguard; Pathfinder is the counter strategy, which Unity has not) once the army is 8
             // and the hall is idle; the rules keep it to one live or queued hero. Hero abilities are a later hook (computer.ts:192-197).
             if (army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
                 FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Vanguard), out _);
-            if (!saving) TrainArmy(s, hall, army, race, plan);
+            if (!saving) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
+            if (later) { Cast(s, army); Escort(s, army); }
             Bombard(s, terrain, hall, army);
             Maneuver(s, terrain, hall, army, plan);
         }
@@ -97,11 +101,12 @@ namespace AshAndIron.Game.Rules
             int limit = FirstMatchSimulation.PopulationLimit(s, team);
             bool needsFarm = limit - s.used[team] - s.reserved[team] <= plan.FarmSlack && limit < FirstMatchSettings.Cap(s);
             int fx = 0, fy = 0; bool settle = plan.AdvancedEconomy && !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement) && FarDeposit(s, out fx, out fy); // AI-192
-            foreach (var (role, ox, oy) in FirstMatchProgression.Enabled(s) ? TierOrder : BuildOrder)
+            bool later = Later(race);
+            foreach (var (role, ox, oy, count, start) in later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder) : Classic(BuildOrder))
             {
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
-                if (role == Role.Elite && s.tick < EliteTick) continue; // AI-187
-                bool needed = role == Role.Farm ? needsFarm : role == Role.Settlement ? settle : !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role);
+                if (s.tick < start || (!later && role == Role.Elite && s.tick < EliteTick)) continue; // AI-187; AI-161f: the race order carries its own start tick
+                bool needed = role == Role.Farm ? needsFarm : role == Role.Settlement ? settle : s.buildings.FindAll(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role).Count < count;
                 string kind = FirstMatchRaces.Kind(race, role); int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (!needed || s.bank[team * 3 + 1] < wood || s.bank[team * 3 + 2] < stone) continue;
                 foreach (var c in role == Role.Settlement ? SettlementSites(s, fx, fy) : terrain.BuildSites(team, ox, oy))
@@ -112,6 +117,119 @@ namespace AshAndIron.Game.Rules
                     s.buildings.Add(b); builder.order = "Build"; builder.work = b.id; return;
                 }
             }
+        }
+
+        static IEnumerable<(Role, int, int, int, int)> Classic((Role role, int ox, int oy)[] order) { foreach (var (r, x, y) in order) yield return (r, x, y, 1, 0); }
+
+        // ---- AI-161f: the Dwarf, Elf and Undead computer (Phaser computer.ts race branches :132, :144, :181-185, :192-198, :203-234, :247-258) ----
+        public static bool Later(string race) => race != FirstMatchRaces.Human && race != FirstMatchRaces.Orc;
+        public const int DwarfEliteTick = 1000, ElfEliteTick = 1300, SecondCryptTick = 600, UndeadSmithyTick = 1100, SmithyTick = 2000, CastReachPx = 144, UndeadSecondSupportArmy = 14;
+
+        // computer.ts:247-258 (desired) for a later race: (role, offset, how many must stand or rise, first tick). Phaser's generic second
+        // `tower` entry is kept (the Human / Orc off path left it out for AI-135); the AI-192 Settlement follows the Range as for Human / Orc.
+        static IEnumerable<(Role, int, int, int, int)> RaceOrder(MatchState s, string race, Plan plan)
+        {
+            bool dwarf = race == FirstMatchRaces.Dwarf, undead = race == FirstMatchRaces.Undead;
+            yield return (Role.Barracks, 6, 2, 1, 0);
+            if (FirstMatchProgression.Enabled(s)) yield return (Role.Smithy, 2, 5, 1, 0);
+            yield return (Role.Farm, 4, 4, 1, 0);
+            if (dwarf) yield return (Role.Tower, 8, 0, 1, 0);                       // :252 Tower first
+            if (undead) yield return (Role.Barracks, 6, 2, 2, SecondCryptTick);    // :253 a second Crypt at 30 s
+            yield return (Role.Range, 6, -3, 1, 0);
+            yield return (Role.Settlement, 0, 0, 1, 0);
+            yield return (Role.Tower, 8, 0, 1, 0);
+            yield return (Role.Elite, 3, -2, 1, dwarf ? DwarfEliteTick : race == FirstMatchRaces.Elf ? ElfEliteTick : EliteTick); // :257
+            if (undead || plan.AdvancedEconomy) yield return (Role.Smithy, 2, 5, 1, undead ? UndeadSmithyTick : SmithyTick); // :258 (Easy is the plan without advanced economy)
+        }
+
+        // computer.ts:141-145: an Elf computer with 4 workers and an idle Hall trains one Scout; an idle later-race Scout walks to the enemy start
+        // (Unity's Explore reads the player's fog only, so the computer scout takes the public start cell instead of Phaser's explore).
+        static void Scout(MatchState s, MapTerrain terrain, MatchUnit hall, string race, int workers)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            var scout = s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchScout.IsScout(u));
+            if (scout != null && scout.order == "Idle") { terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by); if (scout.x != bx || scout.y != by) FirstMatchSimulation.Issue(s, team, scout.id, "Move", bx, by, 0); }
+            if (race == FirstMatchRaces.Elf && scout == null && hall.queued <= 0 && workers >= 4) FirstMatchScout.Train(s, team);
+        }
+
+        // computer.ts:181-185: a Dwarf computer starts Fortress Engineering at a finished Foundry when it can pay (with or without tiers).
+        static void Fortress(MatchState s, int team)
+        {
+            if (FirstMatchProgression.FortressDone(s, team)) return;
+            var foundry = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Elite);
+            if (foundry != null && !Array.Exists(FirstMatchProgression.ResearchQueue(s, team), j => j.kind == FirstMatchProgression.Fortress)) FirstMatchProgression.StartResearch(s, team, foundry.id, FirstMatchProgression.Fortress, out _);
+        }
+
+        static readonly Role[] ArmyRoles = { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman, Role.Heavy, Role.Support, Role.Siege };
+        static readonly Role[] CryptMix = { Role.Blade, Role.Ranged, Role.Blade, Role.Ranged, Role.Polearm }; // computer.ts:224
+
+        // Phaser trainedAt(building, race) in its production order (race-rules.ts:15-29: Elf elite heavy, support, siege; Undead barracks blade,
+        // polearm, ranged): the army roles whose row names this building's role as producer.
+        static List<Role> TrainedAt(string race, MatchUnit b)
+        {
+            var list = new List<Role>(); var at = FirstMatchRaces.RoleOf(b.kind);
+            foreach (var r in race == FirstMatchRaces.Elf && at == Role.Elite ? new[] { Role.Heavy, Role.Support, Role.Siege } : ArmyRoles)
+            { var row = FirstMatchRaces.Of(FirstMatchRaces.Kind(race, r)); if (row != null && row.Producer != null && row.Producer == at) list.Add(r); }
+            return list;
+        }
+
+        static int Count(List<MatchUnit> army, Role role) => army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == role).Count;
+
+        // computer.ts:203-234 for a later race. Producers are every finished building that trains an army role (the Undead Dark Sanctum trains
+        // the Necromancer, the Elf Moon Sanctuary the Druid). Priority: support (Elf one, Undead one then two from an army of 14), siege
+        // (Dwarf always one; two seen towers two), Range while ranged * (Elf 2, else 3 or the Hard counter 4) < army, the Elite heavy from 8,
+        // then the Undead Crypt order blade, ranged, blade, ranged, polearm, then any Barracks. A second open Crypt alternates skeleton / archer.
+        // The army count adds the support units (Phaser army is every non-worker unit; Unity IsCombat leaves Support out).
+        static void TrainRaceArmy(MatchState s, MatchUnit hall, List<MatchUnit> combat, string race, Plan plan)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth && FirstMatchRaces.RoleOf(b.kind) != Role.Port && TrainedAt(race, b).Count > 0);
+            if (open.Count == 0) return;
+            var army = new List<MatchUnit>(combat); army.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support));
+            bool elf = race == FirstMatchRaces.Elf, undead = race == FirstMatchRaces.Undead, dwarf = race == FirstMatchRaces.Dwarf;
+            int ranged = Count(army, Role.Ranged) + Count(army, Role.Marksman);
+            bool heavySeen = s.seats != null && s.seats.difficulty == MatchSetup.Hard && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
+            int towers = SeenTowers(s, team, false);
+            MatchUnit support = (elf || undead) && Count(army, Role.Support) < (undead && army.Count >= UndeadSecondSupportArmy ? 2 : 1) ? open.Find(b => TrainedAt(race, b).Contains(Role.Support)) : null;
+            MatchUnit mortar = (dwarf || towers >= SiegeTowers) && Count(army, Role.Siege) < (towers >= SiegeTowers ? SiegeCap : 1) ? open.Find(b => TrainedAt(race, b).Contains(Role.Siege)) : null;
+            MatchUnit range = ranged * (elf ? 2 : heavySeen ? 4 : 3) < army.Count ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null;
+            MatchUnit elite = army.Count >= EliteArmy && Count(army, Role.Heavy) == 0 ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Elite) : null;
+            MatchUnit crypt = undead ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) : null;
+            var at = support ?? mortar ?? range ?? elite ?? crypt ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
+            var choices = at == crypt ? new List<Role>(CryptMix) : TrainedAt(race, at);
+            var role = at == support ? Role.Support : at == mortar ? Role.Siege : heavySeen && FirstMatchRaces.RoleOf(at.kind) == Role.Barracks ? Role.Polearm : choices[Math.Max(0, hall.cargo) % choices.Count];
+            if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
+                (role != choices[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, choices[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
+            if (!undead) return;
+            var other = open.Find(b => b != at && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks && b.queued < plan.QueueDepth);
+            if (other != null && FirstMatchTroops.Train(s, team, other.id, FirstMatchRaces.Kind(race, hall.cargo % 2 != 0 ? Role.Blade : Role.Ranged), out _) == "") hall.cargo = Math.Max(0, hall.cargo) + 1;
+        }
+
+        // computer.ts:192-198: every ready unit or hero ability is cast when a seen enemy is within max(radius, 144) px, a Support's always
+        // (Mend with nobody wounded and Raise without a corpse refuse with no cooldown spent, so they wait for a wounded ally or a corpse).
+        static void Cast(MatchState s, List<MatchUnit> combat)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            var casters = new List<MatchUnit>(combat); casters.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support));
+            foreach (var u in casters)
+            {
+                var a = FirstMatchAbilities.Of(u.kind); if (a == null || FirstMatchAbilities.ReadyAt(s, u) > s.tick) continue;
+                long reach = Math.Max(a.Radius, CastReachPx); bool near = FirstMatchRaces.RoleOf(u.kind) == Role.Support;
+                foreach (var list in new[] { s.units, s.buildings })
+                foreach (var e in list) if (!near && e.team != team && e.hp > 0 && FirstMatchSimulation.TeamSees(s, team, e) && FirstMatchAbilities.Px2(u, e) <= reach * reach) near = true;
+                if (near) FirstMatchAbilities.TryCast(s, team, u.id, out _);
+            }
+        }
+
+        // Phaser sends the Support with the army (Druid, Necromancer are in `army`); Unity's Support cannot take Raid or Advance, so an idle or
+        // moving Support walks to the lowest-id raider's cell when that is more than 2 cells away (Mend and Raise need the fight within 112 / 125 px).
+        static void Escort(MatchState s, List<MatchUnit> combat)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            var lead = combat.Find(u => u.order == "Raid"); if (lead == null) return;
+            foreach (var u in s.units)
+                if (u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support && (u.order == "Idle" || u.order == "Move") && Dist2(u, lead) > 4)
+                    FirstMatchSimulation.Issue(s, team, u.id, "Move", lead.x, lead.y, 0);
         }
 
         // AI-192: the farthest deposit (squared cells, > SettlementHaulCells^2; ties keep the lower worker id) a computer worker on Gather works,

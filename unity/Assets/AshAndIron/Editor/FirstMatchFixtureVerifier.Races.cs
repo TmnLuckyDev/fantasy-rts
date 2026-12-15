@@ -21,6 +21,7 @@ public static partial class FirstMatchFixtureVerifier
         var keys = new System.Text.StringBuilder();
         VerifyDwarfCard(keys); VerifyElfCard(keys); VerifyUndeadCard(keys);
         VerifyAi161dRaceHeroAbilities(); keys.Append(" race_hero_abilities=1"); // AI-161d
+        VerifyAi161fComputer(keys); // AI-161f
         return keys.ToString();
     }
 
