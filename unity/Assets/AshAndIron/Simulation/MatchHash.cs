@@ -23,6 +23,7 @@ namespace AshAndIron.Game.Rules
     //   ferry    version, cargo count, each unit as above, ship count + ids
     //   abilities version, timers count (unit readyAt activeUntil), fortress
     //   corpses  version, list count (id x y expiresAt), summoned count (unit until)
+    //   twoSeats (AI-222, only when seat 1 is a human: otherwise nothing is added, so every earlier hash is unchanged)  version, humanSeat1, fog1[] (length + cells)
     // Left out on purpose (presentation or transient, never serialized): MatchUnit.selected, walking, retaliationTarget, harvestSite.
     public static class MatchHash
     {
@@ -83,6 +84,7 @@ namespace AshAndIron.Game.Rules
             if (c?.list != null) foreach (var x in c.list) { h = Add(h, x.id); h = Add(h, x.x); h = Add(h, x.y); h = Add(h, x.expiresAt); }
             h = Add(h, c?.summoned == null ? 0 : c.summoned.Count);
             if (c?.summoned != null) foreach (var x in c.summoned) { h = Add(h, x.unit); h = Add(h, x.until); }
+            if (FirstMatchTwoSeats.Human1(s)) { h = Add(h, s.twoSeats.version); h = Add(h, s.twoSeats.humanSeat1); h = Ints(h, s.twoSeats.fog1); } // AI-222: only in no-computer mode
             return h;
         }
 

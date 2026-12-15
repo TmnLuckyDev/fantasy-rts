@@ -93,7 +93,7 @@ public static partial class FirstMatchFixtureVerifier
                     if (r1.Length == 0) accepted++; else rejected++;
                 }
             FirstMatchSimulation.Step(direct); FirstMatchSimulation.Step(viaApply);
-            string h1 = Sha256Hex(JsonUtility.ToJson(direct)), h2 = Sha256Hex(JsonUtility.ToJson(viaApply));
+            string h1 = Sha256Hex(JsonUtility.ToJson(direct).Replace(Ai222DefaultTwoSeats, "")), h2 = Sha256Hex(JsonUtility.ToJson(viaApply).Replace(Ai222DefaultTwoSeats, "")); // AI-222: the pin hashes the pre-AI-222 bytes
             if (h1 != h2) { True(false, "command_data " + label + ": per-tick SHA-256 differs at tick " + (tick + 1)); break; }
             chain = Sha256Hex(chain + h1);
         }

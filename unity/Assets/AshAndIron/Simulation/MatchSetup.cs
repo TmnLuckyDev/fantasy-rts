@@ -12,5 +12,6 @@ namespace AshAndIron.Game.Rules
         public string playerRace = Human;          // "human" | "orc"
         public string opponentRace = DefaultOpponent; // "" = the opposite race; "human" | "orc"
         public string difficulty = Normal;         // "easy" | "normal" | "hard"
+        public bool computerSeat1 = true;          // AI-222 (Q-P5): false = seat 1 is a second human; Step then never thinks for it
     }
 }

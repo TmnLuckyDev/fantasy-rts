@@ -9,7 +9,7 @@ namespace AshAndIron.Game.Rules
     // NewMatch reads, the tick count, the hash interval and the (tick, MatchCommand) list. The replayer starts that match, applies the commands
     // of tick N at the START of tick N (before the Step that leaves tick N) and prints MatchHash after every `every` ticks. No computer think.
     //   AIREPLAY 1
-    //   setup <playerRace|-> <opponentRace|-> <difficulty|->
+    //   setup <playerRace|-> <opponentRace|-> <difficulty|-> [nocomputer]   (AI-222: seat 1 is a second human; absent = the computer seat, as before)
     //   settings <map> <populationCap> <gold,wood,stone> <stock a,b,c> <workers a,b,c> <progression 0|1>
     //   ticks <n>
     //   every <n>
@@ -25,7 +25,7 @@ namespace AshAndIron.Game.Rules
         {
             var b = new StringBuilder(); var ic = CultureInfo.InvariantCulture;
             b.Append("AIREPLAY 1\n");
-            b.Append("setup ").Append(Dash(setup.playerRace)).Append(' ').Append(Dash(setup.opponentRace)).Append(' ').Append(Dash(setup.difficulty)).Append('\n');
+            b.Append("setup ").Append(Dash(setup.playerRace)).Append(' ').Append(Dash(setup.opponentRace)).Append(' ').Append(Dash(setup.difficulty)).Append(setup.computerSeat1 ? "" : " nocomputer").Append('\n');
             b.Append("settings ").Append(Dash(settings.map)).Append(' ').Append(settings.populationCap.ToString(ic)).Append(' ').Append(Join(settings.starting)).Append(' ')
                 .Append(Join(settings.stock)).Append(' ').Append(Join(settings.workers)).Append(' ').Append(settings.progression ? '1' : '0').Append('\n');
             b.Append("ticks ").Append(ticks.ToString(ic)).Append('\n').Append("every ").Append(every.ToString(ic)).Append('\n');
@@ -51,9 +51,9 @@ namespace AshAndIron.Game.Rules
             var rows = text.Replace("\r", "").Split('\n'); var ic = CultureInfo.InvariantCulture;
             if (rows.Length < 5 || rows[0] != "AIREPLAY 1") return "bad header";
             var su = rows[1].Split(' '); var st = rows[2].Split(' ');
-            if (su.Length != 4 || su[0] != "setup" || st.Length != 7 || st[0] != "settings" || !rows[3].StartsWith("ticks ") || !rows[4].StartsWith("every ")) return "bad head lines";
+            if ((su.Length != 4 && !(su.Length == 5 && su[4] == "nocomputer")) || su[0] != "setup" || st.Length != 7 || st[0] != "settings" || !rows[3].StartsWith("ticks ") || !rows[4].StartsWith("every ")) return "bad head lines";
             if (!int.TryParse(rows[3].Substring(6), NumberStyles.Integer, ic, out int ticks) || !int.TryParse(rows[4].Substring(6), NumberStyles.Integer, ic, out int every) || every < 1 || ticks < 0) return "bad counts";
-            var setup = new MatchSetup { playerRace = Undash(su[1]), opponentRace = Undash(su[2]), difficulty = Undash(su[3]) };
+            var setup = new MatchSetup { playerRace = Undash(su[1]), opponentRace = Undash(su[2]), difficulty = Undash(su[3]), computerSeat1 = su.Length == 4 };
             var set = FirstMatchSettings.Defaults(); set.map = Undash(st[1]);
             if (!int.TryParse(st[2], NumberStyles.Integer, ic, out set.populationCap)) return "bad cap";
             set.starting = Ints(st[3]); set.stock = Ints(st[4]); set.workers = Ints(st[5]); set.progression = st[6] == "1";

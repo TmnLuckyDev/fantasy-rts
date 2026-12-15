@@ -12,16 +12,16 @@ using UnityEngine;
 public static class MatchReplayBatch
 {
     public const int Ticks = 3000, Every = 100;
-    public sealed class Result { public string text; public List<string> live = new List<string>(); public Dictionary<string, int> accepted = new Dictionary<string, int>(); public int total, rejected, lateIndex = -1, lateTick; public List<string> notes = new List<string>(); }
+    public sealed class Result { public string text; public List<string> live = new List<string>(); public Dictionary<string, int> accepted = new Dictionary<string, int>(); public int total, rejected, lateIndex = -1, lateTick; public List<string> notes = new List<string>(); public MatchState state; }
 
-    public static MatchSetup Setup() => new MatchSetup { playerRace = FirstMatchRaces.Human, opponentRace = FirstMatchRaces.Orc, difficulty = MatchSetup.Normal };
+    public static MatchSetup Setup(bool noComputer = false) => new MatchSetup { playerRace = FirstMatchRaces.Human, opponentRace = FirstMatchRaces.Orc, difficulty = MatchSetup.Normal, computerSeat1 = !noComputer }; // AI-222: noComputer = seat 1 is a second human
     public static MatchSettings Settings() { var m = FirstMatchSettings.SkirmishDefaults(); m.map = FirstMatchSettings.TwinmereBasin; m.starting = new[] { 30000, 30000, 30000 }; m.progression = true; return m; }
 
-    public static Result Script()
+    public static Result Script(bool noComputer = false)
     {
-        var setup = Setup(); var set = Settings(); var s = FirstMatchSimulation.NewMatch(setup, set);
+        var setup = Setup(noComputer); var set = Settings(); var s = FirstMatchSimulation.NewMatch(setup, set);
         var rec = new MatchRecorder(setup, set, Every); var res = new Result();
-        done = new HashSet<string>[] { new HashSet<string>(), new HashSet<string>() }; var next = new Dictionary<string, int>(); var tries = new Dictionary<string, int>();
+        done = new HashSet<string>[] { new HashSet<string>(), new HashSet<string>() }; boarders = new int[2][]; var next = new Dictionary<string, int>(); var tries = new Dictionary<string, int>();
         for (int t = 0; t < Ticks; t++)
         {
             for (int seat = 0; seat < 2; seat++)
@@ -41,16 +41,31 @@ public static class MatchReplayBatch
             if ((t + 1) % Every == 0) res.live.Add((t + 1) + ":" + MatchHash.Compute(s).ToString("x16"));
         }
         res.live.Add("final:" + s.tick + ":" + MatchHash.Compute(s).ToString("x16"));
-        res.text = rec.ToText(Ticks); return res;
+        res.text = rec.ToText(Ticks); res.state = s; return res;
     }
 
-    static HashSet<string>[] done;
+    static HashSet<string>[] done; static int[][] boarders = new int[2][];
+
+    static int Dist2(MatchUnit a, MatchUnit b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
+
+    // The land cell (not water, passable) nearest to the ship, ties by y then x: where seat 1's Blades wait to board.
+    static bool ShoreCell(MatchState s, MatchUnit ship, out int bx, out int by)
+    {
+        int best = int.MaxValue; bx = by = 0;
+        for (int y = ship.y - 4; y <= ship.y + 4; y++) for (int x = ship.x - 4; x <= ship.x + 4; x++)
+        {
+            if (!FirstMatchTerrain.IsPassable(s, x, y) || FirstMatchTerrain.IsWater(s, x, y)) continue;
+            int d = (x - ship.x) * (x - ship.x) + (y - ship.y) * (y - ship.y); if (d >= best) continue;
+            best = d; bx = x; by = y;
+        }
+        return best != int.MaxValue;
+    }
     delegate void DoFn(string key, MatchCommandKind kind, int[] ids = null, int x = 0, int y = 0, int target = 0, string extra = "", int x2 = 0, int y2 = 0);
 
     static void Plan(MatchState s, int t, int seat, DoFn Do)
     {
         var hall = FirstMatchScout.Hall(s, seat); if (hall == null || (t != 1 && t % 10 != seat * 5)) return;
-        string race = FirstMatchRaces.RaceOf(s, seat);
+        string race = FirstMatchRaces.RaceOf(s, seat); int pt = FirstMatchTwoSeats.Human1(s) ? seat : 0; // AI-222: a human seat 1 reads its own fog; the computer-seat script keeps the seat-0 reads
         var workers = s.units.FindAll(u => u.team == seat && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
         if (workers.Count < 3) return;
         bool Ready(Role r) => s.buildings.Exists(b => b.team == seat && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == r);
@@ -61,7 +76,7 @@ public static class MatchReplayBatch
         if (t >= 2) { Do("w1", MatchCommandKind.Train, new[] { hall.id }, 0, 0, 0, peasant); Do("w2", MatchCommandKind.Train, new[] { hall.id }, 0, 0, 0, peasant); }
         if (t >= 30) { Do("w3", MatchCommandKind.Train, new[] { hall.id }, 0, 0, 0, peasant); Do("scout", MatchCommandKind.ScoutTrain); }
         var plan = new (string key, Role role, int at)[] { ("farm1", Role.Farm, 10), ("barracks", Role.Barracks, 12), ("smithy", Role.Smithy, 14), ("farm2", Role.Farm, 60), ("range", Role.Range, 120), ("tower", Role.Tower, 130) };
-        foreach (var p in plan) if (t >= p.at && !done[seat].Contains(p.key) && FindSite(s, FirstMatchRaces.Kind(race, p.role), hall, out int bx, out int by)) Do(p.key, MatchCommandKind.Build, new[] { W(p.at % 7) }, bx, by, 0, FirstMatchRaces.Kind(race, p.role));
+        foreach (var p in plan) if (t >= p.at && !done[seat].Contains(p.key) && FindSite(s, pt, FirstMatchRaces.Kind(race, p.role), hall, out int bx, out int by)) Do(p.key, MatchCommandKind.Build, new[] { W(p.at % 7) }, bx, by, 0, FirstMatchRaces.Kind(race, p.role));
         if (done[seat].Contains("smithy") && Ready(Role.Barracks) && Ready(Role.Smithy)) Do("hall2", MatchCommandKind.UpgradeHall);
         if (done[seat].Contains("hall2") && FirstMatchProgression.HallLevel(s, seat) >= 2 && Ready(Role.Range) && Ready(Role.Tower)) Do("hall3", MatchCommandKind.UpgradeHall);
         var scout = s.units.Find(u => u.team == seat && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Scout); if (scout != null && t >= 200) Do("explore", MatchCommandKind.Issue, new[] { scout.id }, 0, 0, 0, FirstMatchScout.ExploreOrder);
@@ -77,35 +92,41 @@ public static class MatchReplayBatch
         {
             string hero = race == FirstMatchRaces.Orc ? FirstMatchRaces.GorakIronhand : FirstMatchRaces.AldrenTheWarden;
             Do("hero", MatchCommandKind.Train, new[] { hall.id }, 0, 0, 0, hero);
-            if (FindCoast(s, hall, out int cx, out int cy)) Do("harbor", MatchCommandKind.Build, new[] { W(2) }, cx, cy, 0, FirstMatchRaces.Kind(race, Role.Port));
+            if (FindCoast(s, pt, hall, out int cx, out int cy)) Do("harbor", MatchCommandKind.Build, new[] { W(2) }, cx, cy, 0, FirstMatchRaces.Kind(race, Role.Port));
             var port = Bld(Role.Port); if (port != null) { Do("ship", MatchCommandKind.Train, new[] { port.id }, 0, 0, 0, FirstMatchRaces.TransportShip); Do("ship2", MatchCommandKind.Train, new[] { port.id }, 0, 0, 0, FirstMatchRaces.WarshipKind); }
         }
         var ship = s.units.Find(u => u.team == seat && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Transport);
         var foot = s.units.FindAll(u => u.team == seat && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Blade); foot.Sort((a, b) => a.id.CompareTo(b.id));
-        if (ship != null && foot.Count >= 2) Do("board", MatchCommandKind.IssueGroup, new[] { foot[0].id, foot[1].id }, 0, 0, ship.id, FirstMatchFerry.BoardOrder);
+        if (ship != null && pt != 0 && foot.Count >= 2) // AI-222: seat 1 walks two Blades to the shore beside its ship first (seat 0 keeps the AI-221 pick)
+        {
+            if (boarders[seat] == null) { foot.Sort((a, b) => Dist2(a, ship).CompareTo(Dist2(b, ship)) != 0 ? Dist2(a, ship).CompareTo(Dist2(b, ship)) : a.id.CompareTo(b.id)); boarders[seat] = new[] { foot[0].id, foot[1].id }; }
+            if (ShoreCell(s, ship, out int sx, out int sy)) Do("approach", MatchCommandKind.IssueGroup, boarders[seat], sx, sy, 0, "Move");
+            if (done[seat].Contains("approach")) Do("board", MatchCommandKind.IssueGroup, boarders[seat], 0, 0, ship.id, FirstMatchFerry.BoardOrder);
+        }
+        else if (ship != null && foot.Count >= 2) Do("board", MatchCommandKind.IssueGroup, new[] { foot[0].id, foot[1].id }, 0, 0, ship.id, FirstMatchFerry.BoardOrder);
         if (ship != null && done[seat].Contains("board") && FirstMatchFerry.Aboard(s, ship.id) > 0) Do("unload", MatchCommandKind.IssueGroup, new[] { ship.id }, 0, 0, 0, FirstMatchFerry.UnloadOrder);
         var hu = s.units.Find(u => u.team == seat && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
         if (hu != null) { Do("cast", MatchCommandKind.HeroCast, new[] { hu.id }, hu.x, hu.y); if (t > 2500) Do("cast2", MatchCommandKind.AbilityCast, new[] { hu.id }); }
         if (t == 2000 && foot.Count > 2) Do("advance", MatchCommandKind.IssueGroup, foot.ConvertAll(u => u.id).ToArray(), seat == 0 ? 20 : 12, 13, 0, "Advance");
     }
 
-    static bool FindSite(MatchState s, string kind, MatchUnit hall, out int bx, out int by)
+    static bool FindSite(MatchState s, int pt, string kind, MatchUnit hall, out int bx, out int by)
     {
         for (int r = 4; r <= 24; r += 1) for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++)
         {
             if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r || ((dx + 100) % 4 != 0) || ((dy + 100) % 4 != 0)) continue;
-            if (FirstMatchSimulation.PlacementError(s, kind, hall.x + dx, hall.y + dy) == "") { bx = hall.x + dx; by = hall.y + dy; return true; }
+            if (FirstMatchSimulation.PlacementError(s, pt, kind, hall.x + dx, hall.y + dy) == "") { bx = hall.x + dx; by = hall.y + dy; return true; }
         }
         bx = by = 0; return false;
     }
 
-    static bool FindCoast(MatchState s, MatchUnit hall, out int bx, out int by)
+    static bool FindCoast(MatchState s, int pt, MatchUnit hall, out int bx, out int by)
     {
         var tr = FirstMatchTerrain.Of(s); int best = int.MaxValue; bx = by = 0;
         for (int y = 0; y < tr.Height; y++) for (int x = 0; x < tr.Width; x++)
         {
             int d = (x - hall.x) * (x - hall.x) + (y - hall.y) * (y - hall.y); if (d >= best) continue;
-            if (FirstMatchSimulation.PlacementError(s, FirstMatchRaces.Harbor, x, y) == "") { best = d; bx = x; by = y; }
+            if (FirstMatchSimulation.PlacementError(s, pt, FirstMatchRaces.Harbor, x, y) == "") { best = d; bx = x; by = y; }
         }
         return best != int.MaxValue;
     }
@@ -114,7 +135,7 @@ public static class MatchReplayBatch
 
     public static void Record()
     {
-        string path = Arg("-replayOut"); var r = Script();
+        string path = Arg("-replayOut"); var r = Script(Arg("-replayNoComputer") == "1");
         File.WriteAllText(path, r.text, new UTF8Encoding(false)); File.WriteAllText(path + ".live", string.Join("\n", r.live) + "\n", new UTF8Encoding(false));
         Debug.Log("AI221_RECORDED path=" + path + " commands=" + r.total + " accepted=" + Summary(r) + " last=" + r.live[r.live.Count - 1]); foreach (var n in r.notes) Debug.Log("AI221_NOTE " + n);
         EditorApplication.Exit(0);

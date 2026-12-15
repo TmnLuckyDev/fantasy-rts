@@ -206,8 +206,8 @@ public static partial class FirstMatchFixtureVerifier
         Equal(240, FirstMatchCorpses.Count(s), "at most 240 corpses"); Equal(1001, s.corpses.list[0].id, "the oldest went"); Equal(43, s.corpses.list[239].id, "the newest is last");
         // No Undead seat: nothing is written.
         var h = Arena(); UdUnit(h, 41, 1, "Footman", 12, 13).hp = 0; FirstMatchSimulation.Step(h, NoThink);
-        True(h.corpses.version == 0 && h.corpses.list.Count == 0 && JsonUtility.ToJson(h).EndsWith(Ai161cDefaultCorpses + "}"), "a Human / Orc match never writes the corpse block");
-        var n = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 400; i++) FirstMatchSimulation.Step(n); True(JsonUtility.ToJson(n).EndsWith(Ai161cDefaultCorpses + "}"), "the default match keeps the default block");
+        True(h.corpses.version == 0 && h.corpses.list.Count == 0 && JsonUtility.ToJson(h).EndsWith(Ai161cDefaultCorpses + Ai222DefaultTwoSeats + "}"), "a Human / Orc match never writes the corpse block");
+        var n = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 400; i++) FirstMatchSimulation.Step(n); True(JsonUtility.ToJson(n).EndsWith(Ai161cDefaultCorpses + Ai222DefaultTwoSeats + "}"), "the default match keeps the default block");
         // An old save without the key loads as an empty block and plays on.
         var oldJson = JsonUtility.ToJson(UndeadArena()).Replace(Ai161cDefaultCorpses, ""); True(!oldJson.Contains("\"corpses\""), "old save has no corpse key");
         var old = JsonUtility.FromJson<MatchState>(oldJson); True(MatchSaveStore.IsValid(old) && old.corpses != null && old.corpses.version == 0 && old.corpses.list.Count == 0, "an old save loads with an empty block");

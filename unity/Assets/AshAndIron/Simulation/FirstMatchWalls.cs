@@ -307,14 +307,14 @@ namespace AshAndIron.Game.Rules
             var w = workerId == 0 ? null : FirstMatchSimulation.Find(s, workerId);
             for (int i = 0; i < cells.Length; i++)
             {
-                string e = FirstMatchSimulation.PlacementError(s, wall, line[i].x, line[i].y);
+                string e = FirstMatchSimulation.PlacementError(s, team, wall, line[i].x, line[i].y);
                 if (e == "" && left < cost) e = FirstMatchSimulation.BuildStone;
                 if (e == "" && w != null && FirstMatchTerrain.Distance(s, w.x, w.y, line[i].x, line[i].y) < 0) e = FirstMatchSimulation.BuildUnreachable;
                 if (e == "") { left -= cost; valid++; } else last = e;
                 cells[i] = new WallCell(line[i].x, line[i].y, e);
             }
             if (cells.Length == 0) last = FirstMatchSimulation.BuildOutside;
-            return new WallPreview(cells, valid, valid * cost, last == "" ? "" : FirstMatchSimulation.PlacementNotice(last, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)));
+            return new WallPreview(cells, valid, valid * cost, last == "" ? "" : FirstMatchSimulation.PlacementNotice(last, FirstMatchRaces.RaceOf(s, FirstMatchTwoSeats.HumanSeat(s, team) ? team : FirstMatchRaces.PlayerTeam)));
         }
 
         // One segment: a line of one cell.
@@ -328,7 +328,8 @@ namespace AshAndIron.Game.Rules
             reason = ""; placed = 0;
             string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = FirstMatchSimulation.BuildEnded; return FirstMatchSimulation.PlacementNotice(reason); }
-            if (team != FirstMatchRaces.PlayerTeam) { reason = FirstMatchSimulation.BuildTeam; return FirstMatchSimulation.PlacementNotice(reason, race); }
+            if (!FirstMatchTwoSeats.HumanSeat(s, team)) { reason = FirstMatchSimulation.BuildTeam; return FirstMatchSimulation.PlacementNotice(reason, race); } // AI-222
+            race = FirstMatchRaces.RaceOf(s, team);
             var w = FirstMatchSimulation.Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !FirstMatchSimulation.IsWorker(w)) { reason = FirstMatchSimulation.BuildWorker; return FirstMatchSimulation.PlacementNotice(reason, race); }
             var line = Line(s, x0, y0, x1, y1);
@@ -336,7 +337,7 @@ namespace AshAndIron.Game.Rules
             string wall = WallKind(s, team); int stone = FirstMatchRaces.BuildStone(wall); string last = ""; MatchUnit first = null;
             foreach (var c in line)
             {
-                string e = FirstMatchSimulation.PlacementError(s, wall, c.x, c.y);
+                string e = FirstMatchSimulation.PlacementError(s, team, wall, c.x, c.y);
                 if (e == "" && s.bank[team * 3 + 2] < stone) e = FirstMatchSimulation.BuildStone;
                 if (e == "" && FirstMatchTerrain.Distance(s, w.x, w.y, c.x, c.y) < 0) e = FirstMatchSimulation.BuildUnreachable;
                 if (e != "") { last = e; continue; }

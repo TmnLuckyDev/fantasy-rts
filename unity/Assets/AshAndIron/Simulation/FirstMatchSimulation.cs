@@ -20,6 +20,13 @@ namespace AshAndIron.Game.Rules
         // (null or unknown fields fall back field by field); never throws. Defaults give the AI-009 start byte for byte.
         public static MatchState NewMatch(MatchSetup setup, MatchSettings settings)
         {
+            var s = NewMatchCore(setup, settings);
+            if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222 (Q-P5): seat 1 is a second human
+            return s;
+        }
+
+        static MatchState NewMatchCore(MatchSetup setup, MatchSettings settings)
+        {
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
             s.seats = FirstMatchRaces.SeatsFor(setup); // before Spawn: names and HP come from the seat races
             s.settings = FirstMatchSettings.ResolveForStart(settings);
@@ -66,6 +73,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchMissiles.Ensure(s);
             FirstMatchProgression.Start(s);
             FirstMatchDeposits.Ensure(s); // AI-118
+            if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222
             return s;
         }
 
@@ -185,12 +193,13 @@ namespace AshAndIron.Game.Rules
             reason = "";
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = BuildEnded; return PlacementNotice(reason); }
             string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam); // F-093-07: the player's race names the notices
-            if (team != FirstMatchRaces.PlayerTeam) { reason = BuildTeam; return PlacementNotice(reason, race); }
+            if (!FirstMatchTwoSeats.HumanSeat(s, team)) { reason = BuildTeam; return PlacementNotice(reason, race); } // AI-222: seat 1 builds too in no-computer mode
+            race = FirstMatchRaces.RaceOf(s, team);
             if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason, race); } // AI-081: Archery Range; AI-093: by role
             if (FirstMatchProgression.BuildError(s, team, kind) != "") { reason = BuildTier; return FirstMatchProgression.TierNotice(kind); } // AI-130 (match.ts:758-759)
             var w = Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason, race); }
-            reason = PlacementError(s, kind, x, y);
+            reason = PlacementError(s, team, kind, x, y);
             if (reason == "")
             {
                 int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
@@ -217,10 +226,13 @@ namespace AshAndIron.Game.Rules
         // Placement checks without cost or builder: "" when legal, else a reason code. Presentation (AI-075 ghost) uses it.
         // Terrain, explored ground and visible entities report their own code; a hidden obstruction reports the same
         // generic BuildBlocked as terrain-free "blocked", so a rejection leaks no fogged entity.
-        public static string PlacementError(MatchState s, string kind, int x, int y)
+        public static string PlacementError(MatchState s, string kind, int x, int y) => PlacementError(s, FirstMatchRaces.PlayerTeam, kind, x, y);
+
+        // AI-222: the same checks for a human seat, read through that seat's own fog (seat 0 = humanVisibility, the old behavior).
+        public static string PlacementError(MatchState s, int team, string kind, int x, int y)
         {
             if (x < 0 || y < 0 || x >= FirstMatchTerrain.Width(s) || y >= FirstMatchTerrain.Height(s)) return BuildOutside;
-            if (FirstMatchTerrain.Fog(s, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
+            if (FirstMatchTerrain.Fog(s, team, x, y) < 1) return BuildUnexplored; // AI-093: player seat (placement is a player-only path)
             if (!FirstMatchTerrain.IsPassable(s, x, y)) return BuildTerrain;
             if (FirstMatchRaces.RoleOf(kind) == Role.Port && !TouchesWater(s, x, y)) return BuildCoast; // AI-163a (economy.ts:149-152)
             if (FirstMatchWalls.IsWall(kind)) { string site = FirstMatchWalls.SiteError(s, x, y); if (site != "") return site; } // AI-123
@@ -232,8 +244,8 @@ namespace AshAndIron.Game.Rules
                 bool structure = IsHeadquarters(e) || list == s.buildings;
                 int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
                 if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
-                int fog = FirstMatchTerrain.Fog(s, e.x, e.y);
-                if (e.team != FirstMatchRaces.PlayerTeam && fog < (structure ? 1 : 2)) { hidden = true; continue; } // AI-093: player seat
+                int fog = FirstMatchTerrain.Fog(s, team, e.x, e.y);
+                if (e.team != team && fog < (structure ? 1 : 2)) { hidden = true; continue; } // AI-093: player seat
                 if (seen == "") seen = structure ? BuildTooClose : BuildUnit;
                 else if (structure) seen = BuildTooClose;
             }
@@ -527,7 +539,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchWalls.Ensure(s); // AI-123: a missing block means every wall and tower is level 1 with no upgrade running
             FirstMatchDeposits.Ensure(s); // AI-118: a missing block means every deposit is untouched
             FirstMatchFerry.Ensure(s); // AI-163c: a missing block means nobody is aboard
-            if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s);
+            if (!FirstMatchTwoSeats.Human1(s) && s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s); // AI-222: a human seat 1 gets no computer orders
             s.tick++;
             FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
             FirstMatchWalls.Tick(s, notice); // AI-123: wall and tower upgrade jobs complete in the same phase
@@ -570,9 +582,15 @@ namespace AshAndIron.Game.Rules
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
-            var human = Find(s, 1); var orc = Find(s, 7);
-            s.outcome = FirstMatchCombat.ResolveOutcome(human != null && human.hp > 0, orc != null && orc.hp > 0);
+            s.outcome = FirstMatchCombat.ResolveOutcome(HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), HeadquartersAlive(s, FirstMatchRaces.ComputerTeam)); // AI-222: the HQs come from the state, not ids 1 and 7
             if (s.outcome.Length > 0) s.outcomeReason = "headquarters";
+        }
+
+        // AI-222 (Q-P5): a seat is alive while one of its Headquarters units has hp. NewMatch gives them ids 1 and 7, but nothing reads the ids.
+        public static bool HeadquartersAlive(MatchState s, int team)
+        {
+            foreach (var u in s.units) if (u.team == team && u.hp > 0 && IsHeadquarters(u)) return true;
+            return false;
         }
 
         // AI-097 (AI-009 / Phaser src/shared/economy.ts:9-13 GATHERING): work ticks and one load per resource 0 gold, 1 wood, 2 stone.
@@ -1107,7 +1125,7 @@ namespace AshAndIron.Game.Rules
             {
                 // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
                 // AI-093: the computer seat's Blade kind (Grunt for the Orc seat), named by the seat's race.
-                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
+                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
                 if (u.order == "Defend" && u.work != attacker.id)
                 {
                     var current = DefenseTarget(s, u);
@@ -1122,12 +1140,12 @@ namespace AshAndIron.Game.Rules
         // so the player's fog never leaks into a computer decision. `viewer` is tested first (the usual attacker); the
         // answer does not depend on it.
         public static bool TeamSees(MatchState s, int team, MatchUnit target, MatchUnit viewer = null) =>
-            target != null && (team == FirstMatchRaces.PlayerTeam ? FirstMatchTerrain.Fog(s, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings));
+            target != null && (FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings));
 
         // Occupancy (SlotFree, Taken, HostileUnitAt, the dead-target check): the player seat knows a cell it sees now; the
         // computer seat treats every cell as known (AI-009/AI-027 pathing, unchanged).
         public static bool TeamSeesCell(MatchState s, int team, int x, int y) =>
-            team != FirstMatchRaces.PlayerTeam || FirstMatchTerrain.Fog(s, x, y) == 2;
+            !FirstMatchTwoSeats.HumanSeat(s, team) || FirstMatchTerrain.Fog(s, team, x, y) == 2;
 
         // The attacker a Defend unit still fights, or null when the response is over.
         static MatchUnit DefenseTarget(MatchState s, MatchUnit u)

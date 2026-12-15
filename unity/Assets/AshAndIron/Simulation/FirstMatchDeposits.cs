@@ -125,7 +125,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (Exhausted(s, u.resource, xs[i], ys[i])) continue;
                 if (first < 0) first = i;
-                else if (u.team == FirstMatchRaces.PlayerTeam && FirstMatchTerrain.Fog(s, xs[i], ys[i]) == 0) continue;
+                else if (FirstMatchTwoSeats.HumanSeat(s, u.team) && FirstMatchTerrain.Fog(s, u.team, xs[i], ys[i]) == 0) continue;
                 if (limit == 0 || Rank(s, u, xs[i], ys[i]) < limit) { gx = xs[i]; gy = ys[i]; return true; }
             }
             if (first < 0) return false;

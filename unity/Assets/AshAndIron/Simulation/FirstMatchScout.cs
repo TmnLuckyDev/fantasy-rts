@@ -61,9 +61,9 @@ namespace AshAndIron.Game.Rules
         // One step of Explore: pick the nearest unexplored reachable cell when needed, then walk toward it.
         public static void Tick(MatchState s, MatchUnit u)
         {
-            if (u.team != FirstMatchRaces.PlayerTeam) { u.order = "Idle"; return; } // AI-093: player seat (reads the seat-0 fog)
+            if (!FirstMatchTwoSeats.HumanSeat(s, u.team)) { u.order = "Idle"; return; } // AI-093: player seat (reads the seat-0 fog)
             bool arrived = u.x == u.targetX && u.y == u.targetY;
-            if (arrived || FirstMatchTerrain.Fog(s, u.targetX, u.targetY) != 0)
+            if (arrived || FirstMatchTerrain.Fog(s, u.team, u.targetX, u.targetY) != 0)
             {
                 if (!Pick(s, u, out var cell)) { u.order = "Idle"; u.walking = false; u.movement = 0; return; }
                 u.targetX = cell.x; u.targetY = cell.y;
@@ -84,7 +84,7 @@ namespace AshAndIron.Game.Rules
                 for (int y = 1; y < h - 1; y++)
                 for (int x = 1; x < w - 1; x++)
                 {
-                    if (!FirstMatchTerrain.IsPassable(s, x, y) || FirstMatchTerrain.Fog(s, x, y) != 0) continue;
+                    if (!FirstMatchTerrain.IsPassable(s, x, y) || FirstMatchTerrain.Fog(s, u.team, x, y) != 0) continue;
                     int d = FirstMatchTerrain.Distance(s, x, y, u.x, u.y);
                     if (d < 0 || d >= best || (pass == 0 && Reserved(s, u, x, y))) continue;
                     best = d; cell = new Cell(x, y);

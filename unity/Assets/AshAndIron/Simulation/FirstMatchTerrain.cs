@@ -37,18 +37,26 @@ namespace AshAndIron.Game.Rules
         { var v = FirstMatchWalls.View(s, team); return v != null ? v.NextStep(x, y, tx, ty, blocked) : NextStep(s, x, y, tx, ty, blocked); }
 
         // The seat-0 fog sized for the match's grid.
+        // AI-222: in no-computer mode the seat-1 fog (twoSeats.fog1) is sized and recomputed alongside it.
         public static int[] EnsureFog(MatchState s)
-        { var t = Of(s); return t == null ? FirstMatchVisibility.Ensure(s.humanVisibility) : FirstMatchVisibility.Ensure(s.humanVisibility, t.Width, t.Height); }
+        {
+            var t = Of(s); int w = t == null ? FirstMatchVisibility.Width : t.Width, h = t == null ? FirstMatchVisibility.Height : t.Height;
+            if (FirstMatchTwoSeats.Human1(s)) s.twoSeats.fog1 = FirstMatchVisibility.Ensure(s.twoSeats.fog1, w, h);
+            return FirstMatchVisibility.Ensure(s.humanVisibility, w, h);
+        }
 
         public static void RecomputeFog(MatchState s)
         {
-            var t = Of(s);
-            if (t == null) FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
-            else FirstMatchVisibility.Recompute(s.humanVisibility, t.Width, t.Height, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
+            var t = Of(s); int w = t == null ? FirstMatchVisibility.Width : t.Width, h = t == null ? FirstMatchVisibility.Height : t.Height;
+            FirstMatchVisibility.Recompute(s.humanVisibility, w, h, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
+            if (FirstMatchTwoSeats.Human1(s)) FirstMatchVisibility.Recompute(s.twoSeats.fog1, w, h, FirstMatchRaces.ComputerTeam, s.units, s.buildings);
         }
 
-        public static int Fog(MatchState s, int x, int y)
-        { var t = Of(s); return t == null ? FirstMatchVisibility.At(s.humanVisibility, x, y) : FirstMatchVisibility.At(s.humanVisibility, t.Width, t.Height, x, y); }
+        public static int Fog(MatchState s, int x, int y) => Fog(s, FirstMatchRaces.PlayerTeam, x, y);
+
+        // AI-222: the fog of a human seat (seat 0 = humanVisibility, seat 1 in no-computer mode = twoSeats.fog1).
+        public static int Fog(MatchState s, int team, int x, int y)
+        { var t = Of(s); var cells = FirstMatchTwoSeats.FogOf(s, team); return t == null ? FirstMatchVisibility.At(cells, x, y) : FirstMatchVisibility.At(cells, t.Width, t.Height, x, y); }
 
         // Defend keeps its anchor cell in `cargo` as y * stride + x: 64 on first-land (unchanged), 1024 on a map (sides <= 512).
         public static int AnchorStride(MatchState s) => Of(s) == null ? 64 : 1024;
