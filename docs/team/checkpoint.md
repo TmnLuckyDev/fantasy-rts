@@ -21,6 +21,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-15: race abilities, return cargo, mine-exit fix, slower gathering; milestone 16 on 4220 (63249f4)
+- Landed: a842ab2/2481ff7 AI-203/203b lobby (Hall icons, fitting blurbs, FIVE FACTIONS, title hidden when it does not fit); 6205f23 AI-204 new-race workers painted without a held tool; ef09bbd/76d91fa AI-161d race hero skills, Shield Wall, Mend, Fortress Engineering, Ghoul +5 vs workers, summons out of army score (hero XP from summons kept, as Phaser); 63249f4 AI-205 return cargo at own Hall/Settlement, mine-exit speed burst fixed (presentation-only: NextCell preview + exit pose), base load 25/25/25 (user decision, D-205-01).
+- Pins: 76d91fa identical to the old baseline; 63249f4 re-pinned economy/computer lines (AI027/036/080/093/094/097/117B/130/135/143/187) as declared; new baseline `.tmp/pins-current.txt` (542 lines), previous `pins-76d91fa.txt`. Note AI130 hall3 is no longer reached by the passive computer in the run window.
+- Milestone 16 Web from 63249f4 at `.tmp/playtest16-20261215`, served on http://localhost:4220/; check-web mobile PASS.
+- Next action: AI-206 playtester compares milestone 16 with the TS reference (ash-and-iron.onrender.com, no login, no online matches, one browser session) and gives critique, strengths and a mobile-play assessment (user request 2026-12-15). Then AI-161f computer plays the new races.
+
 ### 2026-12-15: five playable races; milestone 15 on 4220 (e0e18d2)
 - Landed: 98811fb AI-161a Dwarf (20 kinds, stone x1.15, art); 22ff06d AI-201 art (Stables, Settlement tower, Aldren banner, larger Siege, Dwarf Scout/Cannon/Warship/Wall); be902ce AI-161c Undead (rows, x0.9 gathering, corpses save block, Raise the Fallen, art); f7c656c AI-202 Undead Wisp/Catapult/Warship art; e0e18d2 AI-161b Elf (rows, Steady Aim, shared unit-ability button and hit hooks; Raise uses the same button). Woodland Scout Pace 4 confirmed.
 - Each race card was rebased by its own agent; every run: pins identical to `.tmp/pins-current.txt` (540 lines), marker carries dwarf_*, elf_*, undead_* keys.
