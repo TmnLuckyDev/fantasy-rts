@@ -76,8 +76,9 @@ namespace AshAndIron.Game
 
     // AI-110 mobile touch contract (docs/team/ai-110-mobile-touch-controls.md), after Phaser src/client/input.ts. Pure and
     // presentation-only. A contact sequence runs from the first finger down until every finger is up.
-    //   One finger only: a clean tap is a world tap (select or order); a drag past the 24 px slop is a selection box (the
-    //   Runtime turns it into a placement cancel while the ghost is up). It never pans.
+    //   One finger only: a clean tap is a world tap (select or order); a drag past the 24 px slop is a selection box when it began
+    //   on an own unit or building, in SELECT mode or with the placement ghost up (AI-212: boxStart); a drag that began on empty
+    //   ground pans the camera one-to-one and never taps.
     //   A second finger at any time makes the sequence a camera gesture: two fingers pan by their midpoint and pinch-zoom by
     //   their span (zoom starts only once the span changed by 9 px or 7%, so a pan does not jitter the zoom). Nothing in that
     //   sequence ever taps, boxes, selects or orders, including when one finger lifts first; a finger left down does nothing.
@@ -97,7 +98,7 @@ namespace AshAndIron.Game
 
         public static float Zoom(float size, float ratio) => Mathf.Clamp(size * ratio, MinZoom, MaxZoom);
 
-        public void Frame(IList<TouchSample> touches, float time, Func<Vector2, bool> onHud)
+        public void Frame(IList<TouchSample> touches, float time, Func<Vector2, bool> onHud, Func<Vector2, bool> boxStart = null)
         {
             Tapped = Boxed = false; PanPixels = Vector2.zero; ZoomRatio = 1f;
             // 1. The lone primary finger moves or lifts first, so a fast second tap that begins in the frame the first one ends
@@ -106,7 +107,7 @@ namespace AshAndIron.Game
                 foreach (var t in touches)
                 {
                     if (t.Id != primary) continue;
-                    if (t.Phase == TouchPhase.Moved || t.Phase == TouchPhase.Stationary) one.Move(t.Pos.x, t.Pos.y, out _, out _);
+                    if (t.Phase == TouchPhase.Moved || t.Phase == TouchPhase.Stationary) { if (one.Move(t.Pos.x, t.Pos.y, out var px, out var py)) PanPixels += new Vector2(px, py); }
                     else if (t.Phase == TouchPhase.Ended) { if (one.UpBox(t.Pos.x, t.Pos.y, out var box)) { Boxed = true; BoxPixels = box; } else if (one.Up(t.Pos.x, t.Pos.y, time)) { Tapped = true; TapPoint = t.Pos; } }
                     else if (t.Phase == TouchPhase.Canceled) one.Cancel();
                 }
@@ -117,7 +118,7 @@ namespace AshAndIron.Game
             {
                 if (t.Phase != TouchPhase.Began) continue;
                 bool hud = onHud(t.Pos); if (hud) hudFinger = true;
-                if (fingers.Count == 0 && !multi) { primary = t.Id; hudFinger = hud; one.Down(t.Pos.x, t.Pos.y, time, hud, true); }
+                if (fingers.Count == 0 && !multi) { primary = t.Id; hudFinger = hud; one.Down(t.Pos.x, t.Pos.y, time, hud, boxStart == null || boxStart(t.Pos)); }
                 else { multi = true; one.Invalidate(); }
                 fingers[t.Id] = t.Pos;
             }

@@ -220,12 +220,33 @@ namespace AshAndIron.Game
         // and never select or order. SELECT on makes a tap toggle and a box add.
         void TouchFrame()
         {
-            touch.Frame(touchFrame,Time.unscaledTime,IsHud);
+            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f)gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);
             if(touch.Boxed)TouchBox(touch.BoxPixels);
             else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);
+        }
+
+        // AI-212: a one-finger drag begins as a box only in SELECT mode, with the placement ghost up, or on an own unit or building;
+        // on empty ground (or an enemy) it pans the camera, like the Phaser touch drag. Presentation only.
+        bool TouchBoxStart(Vector2 p)
+        {
+            if(state==null||selectMode||placing.Active)return true;
+            if(!GroundHit(gameCamera.ScreenPointToRay(p),out var hit))return false;
+            int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
+            var u=NearestAt(x,y,out _);
+            return (u!=null&&u.team==0)||FirstMatchPlacement.OwnBuildingAt(state,x,y)!=null;
+        }
+
+        // AI-212: BASE centres the camera on the player's Town Hall (the first live own headquarters).
+        void JumpToBase()
+        {
+            var hall=state.units.Find(u=>u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchSimulation.IsHeadquarters(u));
+            if(hall==null)return;
+            gameCamera.transform.position=new Vector3(hall.x,gameCamera.transform.position.y,hall.y-CameraGroundForward);
+            presentation?.ShowMarker(hall.x,hall.y,MarkerKind.Select);
+            Debug.Log("AI212_BASE_JUMP x="+hall.x+" y="+hall.y+" tick="+state.tick);
         }
 
         // A one-finger drag: a selection box, or while the placement ghost is up a cancel at no cost (Phaser "Drag to cancel").
@@ -845,6 +866,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
             DrawAttackAlert(h);
+            if(Btn(h.Base,"BASE",p2Style))JumpToBase();
             DrawBottomFrame(h.Bottom);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchSelection.IdleWorkers(state).Length;

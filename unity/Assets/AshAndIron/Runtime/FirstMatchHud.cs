@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -74,6 +74,7 @@ namespace AshAndIron.Game
             l.Top = new Rect(0, 0, l.Width, TopBarH + l.InsetT);
             float ty = l.InsetT;
             l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
+            l.Base = new Rect(l.Menu.xMax + 6, ty + 6, l.ControlH + 4, l.ControlH); // AI-212
             l.Resources = new Rect[4];
             float rx = right - Margin - 4 * 72 + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * 72, ty + 6, 70, 34);
