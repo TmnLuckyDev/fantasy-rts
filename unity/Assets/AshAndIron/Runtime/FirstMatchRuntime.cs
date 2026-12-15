@@ -12,6 +12,7 @@ namespace AshAndIron.Game
         Texture2D miniTexture;string miniMap=""; // AI-144: presentation-only terrain colours of a map minimap
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
+        readonly FirstMatchAttackAlert attackAlert=new FirstMatchAttackAlert(); // AI-209: transient, read-only view of own hp losses
         static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
         MatchState state;
         readonly Dictionary<int,GameObject> views = new Dictionary<int,GameObject>();
@@ -734,6 +735,7 @@ namespace AshAndIron.Game
         {
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),text=>notice=text);
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
+            attackAlert.Observe(state); // AI-209
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
             if(state.tick%20==0||state.outcome.Length>0)Save();
@@ -842,7 +844,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",state.bank[1]);
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
-            GUI.Label(h.Notice,Say(notice),noticeStyle);
+            DrawAttackAlert(h);
             DrawBottomFrame(h.Bottom);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchSelection.IdleWorkers(state).Length;
@@ -1404,11 +1406,36 @@ namespace AshAndIron.Game
         }
         Texture2D humanStrip,orcStrip,hpAmber,hpRed;Texture2D humanStripTex()=>humanStrip??(humanStrip=Solid(Hex(0x2D547B)));Texture2D orcStripTex()=>orcStrip??(orcStrip=Solid(Hex(0x713C36)));
         Texture2D HpTex(float f){if(hpAmber==null){hpAmber=Solid(Hex(0xE0B040));hpRed=Solid(Hex(0xD9705F));}return f>.5f?greenTexture:f>.25f?hpAmber:hpRed;}
+        // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
+        void DrawAttackAlert(HudLayout h)
+        {
+            var top=attackAlert.Top;var n=h.Notice;
+            if(top.HasValue&&state.outcome.Length==0){if(Btn(n,FirstMatchAttackAlert.Text(top.Value.Kind),bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);return;}
+            if(attackAlert.HasLast&&state.outcome.Length==0)
+            {
+                var chip=new Rect(n.xMax-124,n.y,124,h.ControlH);n.width-=128;
+                GUI.Label(n,Say(notice),noticeStyle);
+                if(Btn(chip,FirstMatchAttackAlert.JumpLabel,systemButtonStyle))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
+                return;
+            }
+            GUI.Label(h.Notice,Say(notice),noticeStyle);
+        }
+        void JumpToAttack(int x,int y)
+        {
+            gameCamera.transform.position=new Vector3(x,gameCamera.transform.position.y,y-CameraGroundForward);
+            presentation?.ShowMarker(x,y,MarkerKind.Select);
+            Debug.Log("AI209_JUMP x="+x+" y="+y+" tick="+state.tick);
+        }
         void DrawMinimap(HudLayout h)
         {
             var rect=h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);
             foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
+            foreach(var a in attackAlert.Visible) // AI-209: a pulsing red ping at each live attack
+            {
+                float pulse=6+3*Mathf.Abs(Mathf.Sin(Time.unscaledTime*6f));
+                GUI.DrawTexture(new Rect(map.x+a.X/(float)W*map.width-pulse*.5f,map.y+(1-a.Y/(float)H)*map.height-pulse*.5f,pulse,pulse),HpTex(0));
+            }
             var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
             var cameraDot=new Rect(map.x+cameraTarget.x/W*map.width-2,map.y+(1-cameraTarget.y/H)*map.height-2,4,4);GUI.DrawTexture(cameraDot,brassTexture);
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&map.Contains(Event.current.mousePosition))
