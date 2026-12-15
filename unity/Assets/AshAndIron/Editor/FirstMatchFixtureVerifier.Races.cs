@@ -24,6 +24,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyAi161fComputer(keys); // AI-161f
         VerifyStateHash(keys); // AI-217
         VerifyAi219Portable(keys); // AI-219
+        VerifyTableExport(keys); // AI-220
         return keys.ToString();
     }
 
