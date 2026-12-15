@@ -16,6 +16,7 @@ namespace AshAndIron.Game.Rules
     {
         public int version;                                                       // FirstMatchAbilities.Version = 1; 0 = unused
         public List<MatchAbilityTimer> timers = new List<MatchAbilityTimer>();    // one per unit that has cast, in cast order
+        public int fortress;                                                      // AI-161d: bit (1 << team) once that team completed Fortress Engineering (FirstMatchProgression)
     }
 
     // AI-161p: the race-neutral unit-ability layer the race cards plug into (Phaser race-rules.ts raceSkills :35-52, match.ts castRaceSkill
@@ -126,7 +127,98 @@ namespace AshAndIron.Game.Rules
         public static int HitBonus(MatchState s, int attackerId, string attackerKind, MatchUnit target)
         {
             var a = ActiveById(s, attackerId, attackerKind);
-            return a != null && a.Lasts == LastsOwnHits ? a.Bonus : 0;
+            return a != null && (a.Lasts == LastsOwnHits || a.Lasts == LastsOwnHitsReach || a.Lasts == LastsOwnHitsKillHeal) ? a.Bonus : 0;
         }
+
+        // ---- AI-161d: the remaining lasting effects (Phaser race-rules.ts:35-52, match.ts:1805-1808 hasAura, 1891-1896, 1922-1926, 1955-1986) ----
+        //   LastsOwnHitsReach    Moonshot: +Bonus on own hits (HitBonus) and +24 attack range (ReachBonus, economy.ts:57)
+        //   LastsOwnHitsKillHeal Grave Might: +Bonus on own hits (HitBonus); a unit killed by an ordinary hit restores 18 HP (KillHeal)
+        //   LastsShield          Shield Wall: incoming damage x(100 - Bonus)% rounded, floor 1, on every hit and skill hit (IncomingPercent)
+        //   LastsArmorAura       Stoneheart Aura: allied land non-worker troops within Radius of the caster take Bonus less per ordinary hit (ArmorAura)
+        //   LastsSiegeAura       Siege Command: allied Siege within Radius of the caster deal +Bonus to structures (SiegeAura)
+        //   LastsSpeedAura       Windstride: allied land non-worker troops within Radius of the caster move Bonus% faster (SpeedStep)
+        // An aura is read from the caster's live position each hit or step, as Phaser hasAura reads the hero; every read answers the neutral value at
+        // once while no window is open (every Human / Orc match).
+        public const string LastsOwnHitsReach = "own-hits-reach", LastsOwnHitsKillHeal = "own-hits-kill-heal", LastsShield = "shield", LastsArmorAura = "armor-aura",
+            LastsSiegeAura = "siege-aura", LastsSpeedAura = "speed-aura";
+        public const int MoonshotReach = 24, GraveMightHeal = 18, MaxTargets = 3;
+        public const string NoWounded = "no_wounded", NoTarget = "no_target";
+
+        static bool AnyOpen(MatchState s)
+        {
+            var block = s.abilities; if (block == null || block.version == 0 || block.timers == null) return false;
+            foreach (var t in block.timers) if (t != null && s.tick < t.activeUntil) return true;
+            return false;
+        }
+
+        public static long Px2(MatchUnit a, MatchUnit b) { long dx = a.x - b.x, dy = a.y - b.y; return (dx * dx + dy * dy) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell; }
+
+        // The Bonus of an open aura window of `lasts` cast by a live unit of `team` within its Radius of `at`, else 0.
+        static int Aura(MatchState s, int team, MatchUnit at, string lasts)
+        {
+            if (!AnyOpen(s)) return 0;
+            foreach (var t in s.abilities.timers)
+            {
+                if (t == null || s.tick >= t.activeUntil) continue;
+                var c = FirstMatchSimulation.Find(s, t.unit); if (c == null || c.hp <= 0 || c.team != team) continue;
+                var a = Of(c.kind); if (a == null || a.Lasts != lasts) continue;
+                if (Px2(c, at) <= (long)a.Radius * a.Radius) return a.Bonus;
+            }
+            return 0;
+        }
+
+        // A land troop an ally aura reaches (match.ts:1892, :1954: a unit kind, not the worker, not a ship).
+        static bool Troop(MatchUnit u) { var r = FirstMatchRaces.Of(u.kind); return r.IsUnit && r.Role != Role.Worker && !FirstMatchRaces.IsShip(u.kind); }
+
+        public static int ReachBonus(MatchState s, MatchUnit u) { var a = Active(s, u); return a != null && a.Lasts == LastsOwnHitsReach ? MoonshotReach : 0; }
+        public static int IncomingPercent(MatchState s, MatchUnit target) { var a = AnyOpen(s) ? Active(s, target) : null; return a != null && a.Lasts == LastsShield ? 100 - a.Bonus : 100; }
+        public static int ArmorAura(MatchState s, MatchUnit target) => target != null && AnyOpen(s) && Troop(target) ? Aura(s, target.team, target, LastsArmorAura) : 0;
+        public static int SiegeAura(MatchState s, int attackerId, string attackerKind, MatchUnit target)
+        {
+            if (target == null || !AnyOpen(s) || FirstMatchRaces.RoleOf(attackerKind) != Role.Siege || !FirstMatchRaces.Of(target.kind).IsStructure) return 0;
+            var u = FirstMatchSimulation.Find(s, attackerId); return u == null || u.hp <= 0 ? 0 : Aura(s, u.team, u, LastsSiegeAura);
+        }
+        // Windstride: one extra movement tick whenever floor(tick * Bonus / 100) advances, so the pace averages (1 + Bonus / 100) of the base.
+        public static int SpeedStep(MatchState s, MatchUnit u)
+        {
+            if (!AnyOpen(s) || !Troop(u)) return 0;
+            int b = Aura(s, u.team, u, LastsSpeedAura); if (b == 0) return 0;
+            long t = s.tick; return (t * b) / 100 != ((t - 1) * b) / 100 ? 1 : 0;
+        }
+        // Grave Might: the HP a kill by an ordinary hit of unit `attackerId` restores (match.ts:1984-1986: a unit victim, the attacker alive).
+        public static void OnKill(MatchState s, int attackerId, string attackerKind, MatchUnit victim)
+        {
+            var a = ActiveById(s, attackerId, attackerKind); if (a == null || a.Lasts != LastsOwnHitsKillHeal || !FirstMatchRaces.Of(victim.kind).IsUnit) return;
+            var u = FirstMatchSimulation.Find(s, attackerId); if (u == null || u.hp <= 0) return;
+            u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + GraveMightHeal);
+        }
+
+        // ---- AI-161d: instant effects (match.ts castRaceSkill :1843-1854) ----
+
+        // Mend: up to three wounded own land units within Radius (ships excluded), lowest HP fraction first (ties by id), each +Bonus up to max HP.
+        // Nobody wounded refuses the cast (no cooldown).
+        public static string Mend(MatchState s, MatchUnit caster, Ability a)
+        {
+            long r2 = (long)a.Radius * a.Radius;
+            var wounded = s.units.FindAll(u => u.team == caster.team && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsShip(u.kind) && u.hp < FirstMatchProgression.MaxHp(s, u) && Px2(caster, u) <= r2);
+            if (wounded.Count == 0) return NoWounded;
+            wounded.Sort((x, y) => { int c = ((long)x.hp * FirstMatchProgression.MaxHp(s, y)).CompareTo((long)y.hp * FirstMatchProgression.MaxHp(s, x)); return c != 0 ? c : x.id.CompareTo(y.id); });
+            for (int i = 0; i < wounded.Count && i < MaxTargets; i++) { var u = wounded[i]; u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + a.Bonus); }
+            return "";
+        }
+
+        // Grave Chill: up to three enemies the caster's team sees within Radius, nearest first (ties by id), each a skill hit of Bonus power.
+        // No target refuses the cast (no cooldown).
+        public static string GraveChill(MatchState s, MatchUnit caster, Ability a)
+        {
+            long r2 = (long)a.Radius * a.Radius;
+            var victims = s.units.FindAll(u => u.team != caster.team && u.hp > 0 && FirstMatchSimulation.CanSee(s, caster, u) && Px2(caster, u) <= r2);
+            if (victims.Count == 0) return NoTarget;
+            victims.Sort((x, y) => { int c = Px2(caster, x).CompareTo(Px2(caster, y)); return c != 0 ? c : x.id.CompareTo(y.id); });
+            for (int i = 0; i < victims.Count && i < MaxTargets; i++) FirstMatchSimulation.SkillHit(s, caster.team, caster.kind, victims[i], a.Bonus);
+            return "";
+        }
+
+        public static string Notice(string reason) => reason == NoWounded ? "No wounded ally within reach." : reason == NoTarget ? "No visible enemy within reach." : "";
     }
 }

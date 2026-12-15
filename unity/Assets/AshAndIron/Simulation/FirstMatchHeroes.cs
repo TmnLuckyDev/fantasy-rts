@@ -98,10 +98,10 @@ namespace AshAndIron.Game.Rules
         // Hit bonus for the attacker kind against the target: Deadeye, War Cry, minus Iron Will. Zero unless a hero is involved.
         public static int PassiveBonus(MatchState s, int team, string kind, MatchUnit target)
         {
-            int bonus = 0; var role = FirstMatchRaces.RoleOf(kind);
-            if (role == Role.Pathfinder) bonus += DeadeyeBonus;
-            else if (role == Role.Vanguard && s.heroes != null && s.heroes.cry != null && s.heroes.cry.Length == 2 && team >= 0 && team < 2 && s.tick < s.heroes.cry[team]) bonus += WarCryBonus;
-            if (FirstMatchRaces.RoleOf(target.kind) == Role.Vanguard) bonus -= IronWillReduction;
+            int bonus = 0; var role = FirstMatchRaces.RoleOf(kind); bool classic = !FirstMatchAbilities.Has(kind); // AI-161d: match.ts:1963-1970 classic = Human / Orc, whose heroes register no race skill
+            if (role == Role.Pathfinder && classic) bonus += DeadeyeBonus;
+            else if (role == Role.Vanguard && classic && s.heroes != null && s.heroes.cry != null && s.heroes.cry.Length == 2 && team >= 0 && team < 2 && s.tick < s.heroes.cry[team]) bonus += WarCryBonus;
+            if (FirstMatchRaces.RoleOf(target.kind) == Role.Vanguard && !FirstMatchAbilities.Has(target.kind)) bonus -= IronWillReduction; // match.ts:1972: Iron Will for a Human / Orc Vanguard only
             return bonus;
         }
 
@@ -116,6 +116,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = CastEnded; return "Match ended. Tap NEW to start another match."; }
             if (hero == null || hero.team != team || !FirstMatchRaces.IsHero(hero.kind)) return "Select your hero first.";
             if (hero.hp <= 0) { reason = CastDead; return "The hero has fallen."; }
+            if (FirstMatchAbilities.Has(hero.kind)) return FirstMatchAbilities.TryCast(s, team, heroId, out reason); // AI-161d (match.ts:393-394): a later race's hero casts its race skill, centred on itself
             bool vanguard = FirstMatchRaces.RoleOf(hero.kind) == Role.Vanguard; int radius = vanguard ? WarCryRadius : ArrowRadius;
             long dx = x - hero.x, dy = y - hero.y; if ((dx * dx + dy * dy) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell > (long)radius * radius) { reason = CastRange; return "Out of range."; }
             var h = Block(s); if (s.tick < h.ready[team]) { reason = CastCooldown; return "Ability is on cooldown."; }

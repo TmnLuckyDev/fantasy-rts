@@ -6,6 +6,7 @@ namespace AshAndIron.Game.Rules
     // the Bone Arsenal (Range) trains only the Grave Marksman. Skeleton Warrior 60 gold 76 ticks, Bone Archer 72 gold 96 ticks, Dread Warship
     // 207 gold 167 wood. Pace round(9 * 77 / Phaser speed); the Bone Catapult 9 * 47 / 52 = 8 (D-161-02). Radius and sight copy the Human row of
     // the same role. Gathering x0.9 on every resource. Raise the Fallen (cooldown 240, radius 125) is the Necromancer's ability (FirstMatchCorpses).
+    // AI-161d: Ghoul +5 vs workers, Grave Chill (Malachar) and Grave Might (Vorrak).
     public static partial class FirstMatchRaces
     {
         public const string Thrall = "Thrall", SkeletonWarrior = "Skeleton Warrior", Ghoul = "Ghoul", BoneArcher = "Bone Archer", GraveWisp = "Grave Wisp",
@@ -16,6 +17,10 @@ namespace AshAndIron.Game.Rules
         // Gathering x0.9 (race-rules.ts gathering, match.ts:1424-1426 Math.round): a load of an Undead team, any other team unchanged. Called by the
         // shared race load hook LoadAmount (FirstMatchRaces.Dwarf.cs) from GatherTick.
         public static int UndeadLoad(MatchState s, int team, int baseAmount) => RaceOf(s, team) == Undead ? (baseAmount * 90 + 50) / 100 : baseAmount;
+
+        // AI-161d (match.ts:1959): a Ghoul's ordinary hit deals +5 to a worker.
+        public const int GhoulWorkerBonus = 5;
+        public static int GhoulBonus(string attackerKind, MatchUnit target) => attackerKind == Ghoul && target != null && IsWorker(target.kind) ? GhoulWorkerBonus : 0;
 
         static partial void DefineUndead()
         {
@@ -44,6 +49,9 @@ namespace AshAndIron.Game.Rules
                 (DreadWarship, new Stats(Role.Warship, Role.Port, 615, 31, 5, 120, 19, 28, FirstMatchTroops.ArcherSight, 207, 167, 0, 270, B, DefaultBuildRadius)),
                 (Necromancer, Unit(Role.Support, Role.Smithy, 94, 0, 1, 0, 9, Cd, FirstMatchTroops.ArcherSight, 130, 155, 9)));
             FirstMatchAbilities.Register(Necromancer, new FirstMatchAbilities.Ability("raise", "Raise the Fallen", 240, 0, 125, 1, FirstMatchCorpses.Raise));
+            // AI-161d (race-rules.ts:49-50, match.ts:1849-1854, :1960-1962, :1984-1986): the heroes' skills replace War Cry / Arrow Storm.
+            FirstMatchAbilities.Register(Malachar, new FirstMatchAbilities.Ability("grave-chill", "Grave Chill", 260, 0, 115, 28, FirstMatchAbilities.GraveChill));
+            FirstMatchAbilities.Register(Vorrak, new FirstMatchAbilities.Ability("grave-might", "Grave Might", 280, 100, 0, 5, null, FirstMatchAbilities.LastsOwnHitsKillHeal));
         }
     }
 }

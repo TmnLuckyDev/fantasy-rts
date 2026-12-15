@@ -6,7 +6,7 @@ namespace AshAndIron.Game.Rules
     // Human 5 although 693 / 128 rounds to 5) and the Siege Cannon uses D-161-02 (9 * 47 / 36 = 12). Own kind ids for Scout, Wall, Siege and Warship
     // (D-161-01); the Settlement, the Transport Ship and the untrainable Support row are the shared ones.
     // Race rules that are rows: Hall 1725 HP armor 6, Stone Bastion 552 / armor 4, Runestone Wall 432 / armor 5 (before Fortress Engineering, AI-161d).
-    // Race rule that is a modifier: stone loads x1.15 (LoadAmount). Shield Wall, Stoneheart Aura, Siege Command and Fortress Engineering are AI-161d.
+    // Race rule that is a modifier: stone loads x1.15 (LoadAmount). AI-161d: Shield Wall, Stoneheart Aura, Siege Command (below) and Fortress Engineering (FirstMatchProgression).
     public static partial class FirstMatchRaces
     {
         public const string Delver = "Delver", Ironbreaker = "Ironbreaker", Hammerguard = "Hammerguard", Thunderer = "Thunderer", RuneboltGunner = "Runebolt Gunner",
@@ -40,6 +40,10 @@ namespace AshAndIron.Game.Rules
                 (IronDock, PortRow()), (TransportShip, TransportRow()),
                 (IronWarship, new Stats(Role.Warship, Role.Port, 665, 35, 5, 120, 19, 29, Sight, 230, 185, 0, 270, Init, DefaultBuildRadius, 9)),
                 (SupportKind, SupportRow()));
+            // AI-161d (race-rules.ts:37-39, match.ts:1922-1926, 1955-1958): Shield Wall on the Stoneguard; Stoneheart Aura and Siege Command replace War Cry / Arrow Storm.
+            FirstMatchAbilities.Register(Stoneguard, new FirstMatchAbilities.Ability("shield-wall", "Shield Wall", 300, 100, 0, 30, null, FirstMatchAbilities.LastsShield));
+            FirstMatchAbilities.Register(ThorinStoneheart, new FirstMatchAbilities.Ability("stoneheart-aura", "Stoneheart Aura", 300, 120, 128, 3, null, FirstMatchAbilities.LastsArmorAura));
+            FirstMatchAbilities.Register(BrommThunderforge, new FirstMatchAbilities.Ability("siege-command", "Siege Command", 320, 140, 152, 12, null, FirstMatchAbilities.LastsSiegeAura));
         }
 
         // AI-161a (race-rules.ts:19, match.ts:1425): the load a worker takes from a deposit. A Dwarf stone load is round(25 * 1.15) = 29; every other

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
 using UnityEngine;
@@ -15,6 +16,75 @@ public static partial class FirstMatchFixtureVerifier
         VerifyDwarfCardIds(); keys.Append(" dwarf_card_ids=1");
         VerifyDwarfArt(); keys.Append(" dwarf_art=1");
         VerifyDwarfPlayable(); keys.Append(" dwarf_playable=1");
+        VerifyAi161dShieldWall(); keys.Append(" shield_wall=1"); // AI-161d
+        VerifyAi161dFortress(); keys.Append(" fortress_engineering=1"); // AI-161d
+    }
+
+    // shield_wall (race-rules.ts:37, match.ts:1922-1929): the Stoneguard's unit ability, cooldown 300, 100 ticks in which every hit on it, ordinary
+    // or skill, deals round(x 0.7) (floor 1); full damage again afterwards. The button sits on the Stoneguard card.
+    private static void VerifyAi161dShieldWall()
+    {
+        True(File.ReadAllText("../src/shared/race-rules.ts").Contains("heavy: { name: 'Shield Wall', description: 'Reduce incoming damage by 30% for 5 seconds.', cooldown: 300, radius: 0, duration: 100, bonus: 0.3 }"), "race-rules.ts Shield Wall");
+        var a = FirstMatchAbilities.Of(FirstMatchRaces.Stoneguard);
+        Equal("Shield Wall 300 100 30 " + FirstMatchAbilities.LastsShield, a.Name + " " + a.Cooldown + " " + a.Duration + " " + a.Bonus + " " + a.Lasts, "Shield Wall row");
+        var s = RaceArena(FirstMatchRaces.Dwarf, MatchSetup.Human); var sg = D161Unit(s, 60, 0, FirstMatchRaces.Stoneguard, 10, 13, "Stop"); D161Unit(s, 61, 1, FirstMatchRaces.Knight, 11, 13, "Stop"); Refog(s);
+        var plain = Clone(s); int full = D161Strike(plain, 1, 61, 60); { int q = 1000; Equal(FirstMatchCombat.ApplyHit(FirstMatchRaces.Knight, FirstMatchRaces.Stoneguard, ref q, 0), full, "baseline Knight hit on a Stoneguard"); }
+        var card = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(60) }); Equal("SHIELD WALL", card.Slots[1], "the Stoneguard card carries SHIELD WALL");
+        Equal("", AshAndIron.Game.FirstMatchCommandCard.CastUnitAbility(s, L(60)), "one tap casts"); int cast = s.tick;
+        Equal(300, FirstMatchAbilities.CooldownLeft(s, sg), "cooldown 300"); Equal(70, FirstMatchAbilities.IncomingPercent(s, sg), "x0.7 while active");
+        Equal((full * 70 + 50) / 100, D161Strike(s, 1, 61, 60), "a Knight hit deals round(" + full + " x 0.7)");
+        int before = sg.hp; FirstMatchSimulation.SkillHit(s, 1, FirstMatchRaces.Malachar, sg, 28); Equal(Math.Max(1, ((28 - 8) * 70 + 50) / 100), before - sg.hp, "a skill hit is reduced too (28 - 8 armor -> 14)");
+        Equal(1, FirstMatchCombat.Scaled(1, 70), "the floor stays 1"); Equal(11, FirstMatchCombat.Scaled(15, 70), "15 x 0.7 = 10.5 rounds up to 11 (Math.round)");
+        var copy = Clone(s); Equal(70, FirstMatchAbilities.IncomingPercent(copy, FirstMatchSimulation.Find(copy, 60)), "the window survives a save");
+        while (s.tick < cast + 100) FirstMatchSimulation.Step(s, NoThink);
+        Equal(100, FirstMatchAbilities.IncomingPercent(s, sg), "ends after 100 ticks"); Equal(full, D161Strike(s, 1, 61, 60), "full damage afterwards");
+        Equal(100, FirstMatchAbilities.IncomingPercent(plain, FirstMatchSimulation.Find(plain, 60)), "never cast, never reduced");
+    }
+
+    // fortress_engineering (economy.ts:48, :67-79, :167-170; match.ts:1078-1089, :1105-1106, :1130-1137): Dwarf only, at the Foundry (not the
+    // Rune Forge), one level, 150 gold 115 stone, 280 ticks; afterwards walls and towers hold round(HP x 1.12) (current HP keeps its fraction)
+    // and a repair pulse restores 22. The Foundry card carries the button. Old saves (no `fortress` key) load as not researched.
+    private static void VerifyAi161dFortress()
+    {
+        var economy = File.ReadAllText("../src/shared/economy.ts");
+        True(economy.Contains("fortress: { name: 'Fortress Engineering +12% defensive HP', cost: { gold: 150, stone: 115 }, ticks: 280, bonus: 12 }") &&
+             economy.Contains("export const researchSite = (kind: UpgradeKind): BuildingKind => kind === 'fortress' ? 'elite' : 'smithy'"), "economy.ts Fortress Engineering");
+        // Another race cannot research it.
+        var h = RaceArena(MatchSetup.Human, MatchSetup.Orc); h.bank[0] = 5000; h.bank[2] = 5000; Producer(h, 42, 0, FirstMatchRaces.Stables, 16, 12); string hb = JsonUtility.ToJson(h);
+        FirstMatchProgression.StartResearch(h, 0, 42, FirstMatchProgression.Fortress, out var why); Equal(FirstMatchProgression.NotRace, why, "a Human seat cannot research it"); Equal(hb, JsonUtility.ToJson(h), "refusal is a no-op");
+        Equal("TRAIN SIEGE ENGINE|TRAIN KNIGHT|CANCEL", string.Join("|", CardOf(h, new AshAndIron.Game.CardContext { Site = 42 }).Slots[4], CardOf(h, new AshAndIron.Game.CardContext { Site = 42 }).Slots[5], CardOf(h, new AshAndIron.Game.CardContext { Site = 42 }).Slots[6]), "the Stables card is unchanged");
+
+        var s = RaceArena(FirstMatchRaces.Dwarf, MatchSetup.Orc); s.bank[0] = 1000; s.bank[1] = 1000; s.bank[2] = 1000;
+        Producer(s, 41, 0, FirstMatchRaces.RuneForge, 12, 9); Producer(s, 42, 0, FirstMatchRaces.Foundry, 16, 12);
+        var tower = Producer(s, 43, 0, FirstMatchRaces.StoneBastion, 9, 17); var wall = Producer(s, 44, 0, FirstMatchRaces.RunestoneWall, 11, 17); var forge = s.buildings.Find(b => b.id == 41);
+        var enemyTower = Producer(s, 45, 1, "Watch Tower", 28, 8); tower.hp = 276;
+        FirstMatchProgression.StartResearch(s, 0, 41, FirstMatchProgression.Fortress, out why); Equal(FirstMatchProgression.NoSite, why, "not at the Rune Forge (researchSite elite)");
+        var card = CardOf(s, new AshAndIron.Game.CardContext { Site = 42 });
+        Equal("TRAIN SIEGE CANNON|TRAIN STONEGUARD|FORTRESS|CANCEL", card.Slots[4] + "|" + card.Slots[5] + "|" + card.Slots[6] + "|" + card.Slots[7], "the Foundry card carries FORTRESS");
+        Equal("FORTRESS\n150g 115s", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Site = 42 }, card, "FORTRESS"), "price label");
+        Equal(552 + " " + 432 + " " + FirstMatchSimulation.RepairHealth, FirstMatchWalls.MaxHp(s, tower) + " " + FirstMatchWalls.MaxHp(s, wall) + " " + FirstMatchWalls.RepairPulse(s, tower), "before: row HP, pulse 20");
+        Equal("", AshAndIron.Game.FirstMatchCommandCard.StartFortress(s, 42), "the Foundry starts it");
+        Equal("850,1000,885", s.bank[0] + "," + s.bank[1] + "," + s.bank[2], "150 gold and 115 stone paid");
+        var job = FirstMatchProgression.ResearchQueue(s, 0); Equal(1, job.Length, "one job"); Equal(FirstMatchProgression.Fortress + " 42 280", job[0].kind + " " + job[0].building + " " + job[0].total, "at the Foundry, 280 ticks");
+        string sb = JsonUtility.ToJson(s); FirstMatchProgression.StartResearch(s, 0, 42, FirstMatchProgression.Fortress, out why); Equal(FirstMatchProgression.Busy, why, "the Foundry is busy"); Equal(sb, JsonUtility.ToJson(s), "no-op");
+        var copy = Clone(s); FirstMatchProgression.Ensure(copy); Equal(1, FirstMatchProgression.ResearchQueue(copy, 0).Length, "the running job survives a save and Ensure");
+        for (int i = 0; i < 279; i++) FirstMatchSimulation.Step(s, NoThink);
+        False(FirstMatchProgression.FortressDone(s, 0), "not done at 279 ticks"); True(AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Site = 42 }, card, "FORTRESS").EndsWith("99%"), "running label shows percent");
+        FirstMatchSimulation.Step(s, NoThink); True(FirstMatchProgression.FortressDone(s, 0) && !FirstMatchProgression.FortressDone(s, 1), "done at 280 ticks, for the Dwarf team only");
+        Equal("618 484 309 484", FirstMatchWalls.MaxHp(s, tower) + " " + FirstMatchWalls.MaxHp(s, wall) + " " + tower.hp + " " + wall.hp, "tower 552 -> 618, wall 432 -> 484; HP keeps its fraction (276 -> 309, full -> 484)");
+        Equal(FirstMatchRaces.RepairMaxHp(FirstMatchRaces.Foundry), FirstMatchWalls.MaxHp(s, s.buildings.Find(b => b.id == 42)), "other buildings unchanged");
+        Equal(FirstMatchRaces.RepairMaxHp("Watch Tower"), FirstMatchWalls.MaxHp(s, enemyTower), "the other team's towers unchanged");
+        Equal("22 20 20", FirstMatchWalls.RepairPulse(s, tower) + " " + FirstMatchWalls.RepairPulse(s, forge) + " " + FirstMatchWalls.RepairPulse(s, enemyTower), "repair pulse 22 on a fortified wall or tower only");
+        Equal("FORTRESS\nDONE", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Site = 42 }, card, "FORTRESS"), "done label");
+        FirstMatchProgression.StartResearch(s, 0, 42, FirstMatchProgression.Fortress, out why); Equal(FirstMatchProgression.Full, why, "one level only");
+        // A real repair pulse on the tower: +22.
+        var d = D161Unit(s, 70, 0, FirstMatchRaces.Delver, 9, 16); Refog(s); int th = tower.hp;
+        Equal("", FirstMatchSimulation.TryRepair(s, 0, new[] { 70 }, 43, out why), "a Delver repairs the Stone Bastion (" + why + ")");
+        for (int i = 0; i < 60 && tower.hp == th; i++) FirstMatchSimulation.Step(s, NoThink); Equal(22, tower.hp - th, "one repair pulse restores 22");
+        // Save: the bit round-trips; an old save without the key loads as not researched.
+        True(FirstMatchProgression.FortressDone(Clone(s), 0), "the research survives a save");
+        var old = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(FirstMatchSimulation.NewMatch()).Replace(",\"fortress\":0", ""));
+        True(old.abilities != null && old.abilities.fortress == 0 && !FirstMatchProgression.FortressDone(old, 0), "an old save without the key loads unresearched");
     }
 
     // dwarf_rows_match_ts: every Dwarf row equals the values recomputed from Phaser units.ts (roster over Human, hero rule HP x1.12 and +2 damage),

@@ -64,7 +64,7 @@ namespace AshAndIron.Game.Rules
             var m = Ensure(s); int army = 0, military = 0;
             foreach (var u in s.units)
             {
-                if (u.team != team || u.hp <= 0 || !FirstMatchCombat.UsesPopulation(u.kind) || FirstMatchSimulation.IsWorker(u)) continue;
+                if (u.team != team || u.hp <= 0 || !FirstMatchCombat.UsesPopulation(u.kind) || FirstMatchSimulation.IsWorker(u) || FirstMatchCorpses.IsSummoned(s, u.id)) continue; // AI-161d: match-scoring.ts:52 skips summoned skeletons
                 army++; military += TrainingGold(u.kind);
             }
             return new TeamStats(m, team, army, military);

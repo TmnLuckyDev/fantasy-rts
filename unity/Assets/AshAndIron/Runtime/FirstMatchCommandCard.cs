@@ -44,6 +44,7 @@ namespace AshAndIron.Game
     {
         public const int Rows = 2, Cols = 4, SlotCount = 8;
         public const string WarCry = "WAR CRY", ArrowStorm = "ARROW STORM";
+        public const string FortressBtn = "FORTRESS"; // AI-161d: Fortress Engineering on the Dwarf Foundry card
         public const string Gold = "GOLD", Wood = "WOOD", Stone = "STONE", Build = "BUILD", Move = "MOVE", Stop = "STOP", Repair = "REPAIR",
             Select = "SELECT", Attack = "ATTACK", AttackMove = "ATTACK MOVE", Retreat = "RETREAT", Explore = "EXPLORE",
             TrainPeasant = "TRAIN PEASANT", TrainScout = "TRAIN SCOUT", TrainFootman = "TRAIN FOOTMAN", TrainPikeman = "TRAIN PIKEMAN",
@@ -206,6 +207,7 @@ namespace AshAndIron.Game
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
                 else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[5] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + " " + (race == FirstMatchRaces.Orc ? "Thrower " : race == FirstMatchRaces.Human ? "Xbow " : ShortName(FirstMatchRaces.Kind(race, Role.Marksman)) + " ") + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Marksman)) + "g." + queue; } // AI-183: short name keeps the hint in 3 lines at 320 px: the Marksman slot
                 else if (role == Role.Elite) { k.State = "elite"; k.Slots[4] = TrainId(race, Role.Siege); k.Slots[5] = TrainId(race, Role.Heavy); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Siege)) + " " + Price(FirstMatchRaces.Kind(race, Role.Heavy)) + queue; // AI-185: the Siege Engine slot; queue and cancel use the recruitment path
+                    if (race == FirstMatchRaces.Dwarf && producer.order == "Ready") { k.LowerCols = 4; k.Slots[6] = FortressBtn; k.Slots[7] = Cancel; } // AI-161d: the Foundry researches Fortress Engineering (economy.ts:79); CANCEL moves right
                     if (FirstMatchRaces.Of(FirstMatchRaces.Kind(race, Role.Support)).Producer == Role.Elite) // AI-161b: the Elf Moon Sanctuary also trains the Druid; CANCEL moves right, short names keep the hint
                     {
                         string sg = FirstMatchRaces.Kind(race, Role.Siege), hv = FirstMatchRaces.Kind(race, Role.Heavy), sp = FirstMatchRaces.Kind(race, Role.Support);
@@ -262,7 +264,7 @@ namespace AshAndIron.Game
             else if (tab == TypeArmy)
             {
                 k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop;
-                foreach (var hid in Ids(s, c.Selection, TypeArmy)) { var hu = FirstMatchSimulation.Find(s, hid); if (FirstMatchRaces.IsHero(hu.kind)) { k.Hero = hid; k.Slots[1] = AbilityId(hu.kind); break; } } // AI-189
+                foreach (var hid in Ids(s, c.Selection, TypeArmy)) { var hu = FirstMatchSimulation.Find(s, hid); if (FirstMatchRaces.IsHero(hu.kind)) { k.Hero = hid; if (!FirstMatchAbilities.Has(hu.kind)) k.Slots[1] = AbilityId(hu.kind); break; } } // AI-189; AI-161d: a later race's hero casts its race skill through the unit-ability button
                 var au = AbilityCaster(s, c.Selection); // AI-161b: the unit-ability button takes the first free upper slot (1, then 2); the pinned slots never move
                 if (au != null) foreach (int ai in new[] { 1, 2 }) if (k.Slots[ai].Length == 0) { k.Slots[ai] = k.UnitAbility = UnitAbilityId(au.kind); k.Caster = au.id; break; }
             }
@@ -283,6 +285,7 @@ namespace AshAndIron.Game
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
             if (id.Length > 0 && id == k.UnitAbility) return UnitAbilityLabel(s, c.Selection.Count > 0 ? c.Selection : new List<int> { k.Caster }); // AI-161b (AI-161c: a bare context reads the card caster)
+            if (id == FortressBtn) return FortressLabel(s, k.Producer); // AI-161d
             if (id.StartsWith("TRAIN ") && IsLaterRaceKind(TrainKind(id)) && FirstMatchRaces.OwnerRace(TrainKind(id)) == FirstMatchRaces.Elf && !FirstMatchRaces.IsHero(TrainKind(id))) return "TRAIN\n" + ShortName(TrainKind(id)).ToUpperInvariant(); // AI-161b: one short word fits a slot at 320 px
             if (id == TrainCrossbowman) return "TRAIN\nXBOWMAN"; if (id == TrainAxeThrower) return "TRAIN\nTHROWER"; // AI-183: 11 letters overflow a slot at 360 px
             if (id == TrainTransport) return "TRAIN\nTRANSPORT"; // AI-163b: SHIP does not fit a slot at 320 px
@@ -504,6 +507,15 @@ namespace AshAndIron.Game
             if (left > 0) return (id == WarCry ? "WAR CRY" : "ARROW") + "\n" + secs + "s";
             return id == WarCry && FirstMatchHeroes.WarCryActive(s, FirstMatchRaces.PlayerTeam) ? "WAR CRY\nACTIVE" : head;
         }
+        // AI-161d: the Foundry's Fortress Engineering button: price while startable, percent while running, DONE once researched.
+        public static string FortressLabel(MatchState s, int building)
+        {
+            var r = FirstMatchProgression.Research(s, FirstMatchRaces.PlayerTeam, FirstMatchProgression.Fortress, building);
+            return r.Running ? "FORTRESS\n" + (r.Total - r.Left) * 100 / Math.Max(1, r.Total) + "%" : r.Next == 0 ? "FORTRESS\nDONE" : "FORTRESS\n" + r.Gold + "g " + r.Stone + "s";
+        }
+        // One tap starts it at the selected Foundry; "" on success, else the refusal text (state unchanged).
+        public static string StartFortress(MatchState s, int building) => FirstMatchProgression.StartResearch(s, FirstMatchRaces.PlayerTeam, building, FirstMatchProgression.Fortress, out _);
+
         // AI-161c: a later-race unit name over nine letters: two words on two lines (SKELETON / WARRIOR), one long word hyphenated (NECRO- / MANCER).
         public static string ShortTrain(string name)
         {
@@ -517,7 +529,8 @@ namespace AshAndIron.Game
         public static string CastUnitAbility(MatchState s, int casterId)
         {
             var text = FirstMatchAbilities.TryCast(s, FirstMatchRaces.PlayerTeam, casterId, out var reason);
-            var detail = FirstMatchCorpses.Notice(reason); return text.Length > 0 && detail.Length > 0 ? detail : text;
+            var detail = FirstMatchCorpses.Notice(reason); if (detail.Length == 0) detail = FirstMatchAbilities.Notice(reason); // AI-161d: Mend, Grave Chill
+            return text.Length > 0 && detail.Length > 0 ? detail : text;
         }
 
         // One tap casts at the hero's own cell; "" on success, else the refusal text.
@@ -537,7 +550,7 @@ namespace AshAndIron.Game
             var list = new List<MatchUnit>(); string id = null;
             foreach (var uid in Ids(s, selection, TypeArmy))
             {
-                var u = FirstMatchSimulation.Find(s, uid); if (FirstMatchRaces.IsHero(u.kind) || !FirstMatchAbilities.Has(u.kind)) continue;
+                var u = FirstMatchSimulation.Find(s, uid); if (!FirstMatchAbilities.Has(u.kind)) continue; // AI-161d: a later race's hero too (Human / Orc heroes register none)
                 var aid = UnitAbilityId(u.kind); if (id == null) id = aid; if (aid == id) list.Add(u);
             }
             return list;

@@ -120,8 +120,14 @@ namespace AshAndIron.Game.Rules
         public static int MaxHp(MatchState s, MatchUnit b)
         {
             int baseHp = FirstMatchRaces.RepairMaxHp(b.kind), level = Level(s, b);
-            return level <= 1 ? baseHp : baseHp + (level - 1) * (IsWall(b.kind) ? WallHpPerLevel : TowerHpPerLevel);
+            return Fortified(s, b, level <= 1 ? baseHp : baseHp + (level - 1) * (IsWall(b.kind) ? WallHpPerLevel : TowerHpPerLevel));
         }
+
+        // AI-161d (match.ts:1078-1089, economy.ts:167-170): after Fortress Engineering a wall or tower holds round(HP x 1.12), its level tiers included,
+        // and a repair pulse restores round(20 x 1.12) = 22. Every other building, and every team without the research, is unchanged.
+        public const int FortressPercent = 112;
+        public static int Fortified(MatchState s, MatchUnit b, int hp) => b != null && IsFortification(b.kind) && FirstMatchProgression.FortressDone(s, b.team) ? (hp * FortressPercent + 50) / 100 : hp;
+        public static int RepairPulse(MatchState s, MatchUnit site) => Fortified(s, site, FirstMatchSimulation.RepairHealth);
 
         // Extra armor of a Wall or Tower target: +2 per level above 1 (match.ts:1969).
         public static int ArmorBonus(MatchState s, MatchUnit target) => target == null || !IsFortification(target.kind) ? 0 : (Level(s, target) - 1) * ArmorPerLevel;

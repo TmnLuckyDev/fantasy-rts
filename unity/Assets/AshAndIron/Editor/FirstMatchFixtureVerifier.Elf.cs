@@ -14,6 +14,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         VerifyElfRowsMatchTs(); VerifyElfPlayable(); VerifySteadyAim();
         keys.Append(" elf_rows_match_ts=1 elf_playable=1 steady_aim=1");
+        VerifyAi161dMend(); keys.Append(" mend_heals_three_lowest_25hp=1"); // AI-161d
     }
 
     static int ElfRound(double v) => (int)Math.Floor(v + 0.5); // JavaScript Math.round for positive values
@@ -140,11 +141,35 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
+    // mend_heals_three_lowest_25hp (race-rules.ts:43, match.ts:1843-1848): the Druid heals up to three wounded own land units within 112 px, lowest HP
+    // fraction first (ties by id), 25 HP each capped at max HP; ships, enemies and units beyond 112 px are skipped; nobody wounded refuses with no cooldown.
+    private static void VerifyAi161dMend()
+    {
+        True(File.ReadAllText("../src/shared/race-rules.ts").Contains("support: { name: 'Mend', description: 'Restore up to 25 HP to each of three wounded allies.', cooldown: 280, radius: 112, bonus: 25 }"), "race-rules.ts Mend");
+        var a = FirstMatchAbilities.Of(FirstMatchRaces.Druid); Equal("Mend 280 0 112 25", a.Name + " " + a.Cooldown + " " + a.Duration + " " + a.Radius + " " + a.Bonus, "Mend row");
+        var s = RaceArena(FirstMatchRaces.Elf, MatchSetup.Orc); var druid = D161Unit(s, 50, 0, FirstMatchRaces.Druid, 10, 13, "Stop");
+        // id: kind, cell, hp -> fraction. 51 .24, 52 .29, 53 .18, 54 .85, 55 (128 px, out) .09, 56 enemy, 57 Grove Tender .55 (4th lowest), 58 full.
+        var plan = new (int id, int team, string kind, int x, int y, int hp)[] { (51, 0, FirstMatchRaces.Bladedancer, 11, 13, 20), (52, 0, FirstMatchRaces.ThornGuard, 12, 13, 30), (53, 0, FirstMatchRaces.SylvanArcher, 10, 15, 10),
+            (54, 0, FirstMatchRaces.Bladedancer, 11, 14, 70), (55, 0, FirstMatchRaces.SylvanArcher, 14, 13, 5), (56, 1, "Grunt", 9, 12, 5), (57, 0, FirstMatchRaces.GroveTender, 9, 14, 30), (58, 0, FirstMatchRaces.ThornGuard, 9, 13, 102) };
+        foreach (var p in plan) { var u = D161Unit(s, p.id, p.team, p.kind, p.x, p.y, "Stop"); u.hp = p.hp; } Refog(s);
+        var card = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(50) }); Equal("MEND", card.Slots[1], "the Druid card carries MEND"); Equal("MEND", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Selection = L(50) }, card, "MEND"), "one-word label");
+        Equal("", AshAndIron.Game.FirstMatchCommandCard.CastUnitAbility(s, L(50)), "one tap mends"); Equal(280, FirstMatchAbilities.CooldownLeft(s, druid), "cooldown 280"); False(FirstMatchAbilities.IsActive(s, druid), "an instant: no window");
+        var hp = new List<string>(); foreach (var p in plan) hp.Add(p.id + ":" + FirstMatchSimulation.Find(s, p.id).hp);
+        Equal("51:45,52:55,53:35,54:70,55:5,56:5,57:30,58:102", string.Join(",", hp), "the three lowest fractions in reach (53, 51, 52) gain 25; the rest are untouched");
+        // Capped at max HP; the Druid itself counts as an ally.
+        var c = RaceArena(FirstMatchRaces.Elf, MatchSetup.Orc); var d2 = D161Unit(c, 50, 0, FirstMatchRaces.Druid, 10, 13, "Stop"); var bd = D161Unit(c, 51, 0, FirstMatchRaces.Bladedancer, 11, 13, "Stop"); bd.hp -= 10; d2.hp -= 4; Refog(c);
+        Equal("", FirstMatchAbilities.TryCast(c, 0, 50, out _), "mend near-full allies"); Equal(FirstMatchRaces.MaxHp(FirstMatchRaces.Bladedancer) + " " + FirstMatchRaces.MaxHp(FirstMatchRaces.Druid), bd.hp + " " + d2.hp, "capped at max HP, the caster included");
+        // Nobody wounded: refused, no cooldown, state unchanged, the notice names it.
+        var n = RaceArena(FirstMatchRaces.Elf, MatchSetup.Orc); D161Unit(n, 50, 0, FirstMatchRaces.Druid, 10, 13, "Stop"); D161Unit(n, 51, 0, FirstMatchRaces.Bladedancer, 11, 13, "Stop"); var far = D161Unit(n, 52, 0, FirstMatchRaces.Bladedancer, 14, 13, "Stop"); far.hp = 1; Refog(n);
+        string before = JsonUtility.ToJson(n); FirstMatchAbilities.TryCast(n, 0, 50, out var why); Equal(FirstMatchAbilities.NoWounded, why, "nobody wounded within 112 px"); Equal(before, JsonUtility.ToJson(n), "the refusal spends nothing");
+        Equal("No wounded ally within reach.", AshAndIron.Game.FirstMatchCommandCard.CastUnitAbility(n, 50), "the refusal names it");
+    }
+
     private static void VerifySteadyAim()
     {
         var a = FirstMatchAbilities.Of(FirstMatchRaces.ForestSentinel);
         True(a != null && a.Name == "Steady Aim" && a.Cooldown == 300 && a.Duration == 100 && a.Bonus == 3 && a.Lasts == FirstMatchAbilities.LastsOwnHits, "Steady Aim: Phaser cooldown 300, 100 ticks, +3 on own hits (1:1 ticks)");
-        foreach (Role role in Enum.GetValues(typeof(Role))) { var k = FirstMatchRaces.Kind(FirstMatchRaces.Elf, role); if (k != FirstMatchRaces.ForestSentinel) False(FirstMatchAbilities.Has(k), k + " has no unit ability yet (Mend, Moonshot, Windstride are AI-161d)"); }
+        foreach (Role role in Enum.GetValues(typeof(Role))) { var k = FirstMatchRaces.Kind(FirstMatchRaces.Elf, role); bool has = k == FirstMatchRaces.ForestSentinel || k == FirstMatchRaces.Druid || k == FirstMatchRaces.FaelarSwiftwind || k == FirstMatchRaces.AelindraMoonwhisper; Equal(has, FirstMatchAbilities.Has(k), k + (has ? " has" : " has no") + " ability (AI-161d: Mend, Windstride, Moonshot)"); }
 
         // A Forest Sentinel shoots a Footman (armor 3) four cells away: 27 - 3 = 24 per arrow, 27 while Steady Aim holds.
         AshAndIron.Game.MatchState Range(out AshAndIron.Game.MatchUnit target)

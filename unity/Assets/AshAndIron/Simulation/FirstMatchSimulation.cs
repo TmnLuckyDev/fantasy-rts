@@ -693,7 +693,7 @@ namespace AshAndIron.Game.Rules
             if (CellDistance2(u, site) > RepairReach(site)) { u.targetX = site.x; u.targetY = site.y; Walk(s, u); return; }
             if (++u.cooldown < RepairTicks) return;
             u.cooldown = 0; s.bank[u.team * 3 + 1] -= RepairWood(site); s.bank[u.team * 3 + 2] -= RepairStoneCost;
-            site.hp = Math.Min(RepairMaxHp(s, site), site.hp + RepairHealth);
+            site.hp = Math.Min(RepairMaxHp(s, site), site.hp + FirstMatchWalls.RepairPulse(s, site)); // AI-161d: 22 on a fortified wall or tower
             if (site.hp >= RepairMaxHp(s, site)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(site.kind + " repaired."); }
         }
 
@@ -703,7 +703,7 @@ namespace AshAndIron.Game.Rules
         {
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building" && v.hp > 0); // AI-127a: a site razed earlier this step is gone (Phaser destroy)
             if (b == null) { u.order = "Idle"; return; }
-            int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchTroops.BuildMaxHp(b.kind), start = FirstMatchTroops.FoundationHp(b.kind);
+            int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchWalls.Fortified(s, b, FirstMatchTroops.BuildMaxHp(b.kind)), start = FirstMatchTroops.FoundationHp(b.kind);
             if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else u.order = "Gather"; /* AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
             else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
         }
@@ -762,7 +762,7 @@ namespace AshAndIron.Game.Rules
         internal static void Walk(MatchState s, MatchUnit u)
         {
             u.walking = true;
-            u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team); if (u.movement < Pace(u)) return; // AI-130: Troop Speed
+            u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team) + FirstMatchAbilities.SpeedStep(s, u); if (u.movement < Pace(u)) return; // AI-130: Troop Speed; AI-161d: Windstride
             if (u.x == u.targetX && u.y == u.targetY && !(u.order == "Advance" && AdvanceTarget(s, u) != null)) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
             var next = Next(s, u, out bool pursuing);
             if (next.x == u.x && next.y == u.y)
@@ -819,7 +819,7 @@ namespace AshAndIron.Game.Rules
         // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
-            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind)); // AI-081: 4 for an Archer, 2 for melee
+            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
@@ -925,7 +925,7 @@ namespace AshAndIron.Game.Rules
         // general guard (a worker walled in by terrain). Static geometry, no occupancy.
         static bool CanEverStrike(MatchState s, MatchUnit u, MatchUnit e)
         {
-            int w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind));
+            int w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u));
             for (int y = e.y - w; y <= e.y + w; y++)
             for (int x = e.x - w; x <= e.x + w; x++)
                 if ((x != e.x || y != e.y) && FirstMatchTerrain.IsPassable(s, x, y) && Reaches(s, u, x, y, e)) return true;
@@ -976,7 +976,7 @@ namespace AshAndIron.Game.Rules
 
         // AI-130: the reach test of a unit's own strikes, with its team's Ranged Reach research (Ranged units only).
         static bool Reaches(MatchState s, MatchUnit u, int x, int y, MatchUnit t) =>
-            FirstMatchCombat.InReach(u.kind, x, y, t.kind, t.x, t.y, FirstMatchProgression.RangeBonus(s, u.team, u.kind));
+            FirstMatchCombat.InReach(u.kind, x, y, t.kind, t.x, t.y, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u));
 
         // AI-130 (AI-130d; Phaser match.ts:1531-1568, 1911): a completed tower is a static attacker. Its cooldown (the building's
         // `cooldown`, unused by a non-producer) elapses every step; when ready it fires an arrow at the enemy unit it can see in reach
@@ -1029,16 +1029,17 @@ namespace AshAndIron.Game.Rules
         {
             bool alive = b.hp > 0;
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b)); // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
+                - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers, Shield Wall
             if (alive) FirstMatchHeroes.OnHit(s, team, kind, b); // AI-186: hero XP and the combat pause
-            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); } // AI-080; AI-186
+            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); } // AI-080; AI-186; AI-161d: Grave Might
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
         // AI-186c (match.ts:1928 heroSkillHit): an ability hit ignores research and passives; power minus armor and wall level, at least 1.
         public static void SkillHit(MatchState s, int team, string kind, MatchUnit b, int power)
         {
-            bool alive = b.hp > 0; b.hp -= Math.Max(1, power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b));
+            bool alive = b.hp > 0; b.hp -= FirstMatchCombat.Scaled(power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Shield Wall (match.ts:1929)
             if (alive) FirstMatchHeroes.OnHit(s, team, kind, b);
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); }
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));

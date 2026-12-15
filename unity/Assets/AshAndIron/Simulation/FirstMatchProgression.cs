@@ -62,7 +62,18 @@ namespace AshAndIron.Game.Rules
 
         public const string Ended = "match_ended", Off = "tiers_off", AtMax = "max_level", Busy = "busy", Missing = "missing", NoHall = "no_hall",
             NeedGold = "need_gold", NeedWood = "need_wood", NeedStone = "need_stone", Tier = "tier", NoSite = "no_site", Unfinished = "unfinished",
-            Unknown = "unknown_line", SameLine = "same_line", Full = "fully_researched";
+            Unknown = "unknown_line", SameLine = "same_line", Full = "fully_researched", NotRace = "other_race";
+
+        // AI-161d (economy.ts:48, :67, :70, :79; match.ts:1105-1106, :1130-1137): Fortress Engineering, the Dwarf-only seventh line. Researched at the
+        // Elite building (the Foundry), one level, 150 gold 115 stone, 280 ticks either way (researchTicks of level 1 is the base). Its job is an
+        // ordinary research job (kind "fortress"); completion is a bit per team in the abilities block (MatchAbilities.fortress), so the research
+        // array and every pinned Human / Orc save keep their shape. Effect: FirstMatchWalls.Fortified (wall / tower HP x1.12, repair pulse 22).
+        public const string Fortress = "fortress";
+        public const int FortressGold = 150, FortressStone = 115, FortressTicks = 280, FortressBonus = 12;
+        public static bool FortressDone(MatchState s, int team) => s?.abilities != null && team >= 0 && team < 2 && (s.abilities.fortress & (1 << team)) != 0;
+        static bool IsLine(string line) => line == Fortress || Array.IndexOf(LineIds, line) >= 0;
+        static int MaxOf(string line) => line == Fortress ? 1 : MaxResearchLevel;
+        static Role SiteRole(string line) => line == Fortress ? Role.Elite : Role.Smithy;
 
         // ---- the save block ----
 
@@ -92,10 +103,9 @@ namespace AshAndIron.Game.Rules
             foreach (var j in p.jobs)
             {
                 var b = j == null ? null : s.buildings.Find(v => v.id == j.building && v.hp > 0);
-                int line = j == null ? -1 : Array.IndexOf(LineIds, j.kind);
-                if (b == null || b.order != "Ready" || FirstMatchRaces.RoleOf(b.kind) != Role.Smithy || line < 0 || j.left < 1 || j.left > j.total) continue;
+                if (b == null || b.order != "Ready" || !IsLine(j.kind) || FirstMatchRaces.RoleOf(b.kind) != SiteRole(j.kind) || j.left < 1 || j.left > j.total) continue;
                 if (kept.Exists(k => k.building == j.building || (k.kind == j.kind && TeamOf(s, k.building) == b.team))) continue;
-                if (p.research[b.team * Lines + line] >= MaxResearchLevel) continue;
+                if (j.kind == Fortress ? FirstMatchRaces.RaceOf(s, b.team) != FirstMatchRaces.Dwarf || FortressDone(s, b.team) : p.research[b.team * Lines + Array.IndexOf(LineIds, j.kind)] >= MaxResearchLevel) continue; // AI-161d
                 kept.Add(j);
             }
             kept.Sort((a, c) => a.building.CompareTo(c.building));
@@ -129,6 +139,7 @@ namespace AshAndIron.Game.Rules
         // Completed research levels of a line (0..5) for a team; 0 for an unknown line.
         public static int Level(MatchState s, int team, string line)
         {
+            if (line == Fortress) return FortressDone(s, team) ? 1 : 0; // AI-161d
             int i = Array.IndexOf(LineIds, line);
             return i < 0 || team < 0 || team > 1 ? 0 : Math.Clamp(Read(s).research[team * Lines + i], 0, MaxResearchLevel);
         }
@@ -141,6 +152,7 @@ namespace AshAndIron.Game.Rules
         // Cost of level L: ceil(base/2) * 3^(L-1) per resource (economy.ts:68-77).
         public static int ResearchCost(string line, int level, int resource)
         {
+            if (line == Fortress) return level != 1 ? 0 : resource == 0 ? FortressGold : resource == 2 ? FortressStone : 0; // AI-161d: economy.ts:70 one flat level
             int i = Array.IndexOf(LineIds, line); if (i < 0 || level < 1 || resource < 0 || resource > 2) return 0;
             int c = (Base[i, resource] + 1) / 2; for (int l = 1; l < level; l++) c *= 3; return c;
         }
@@ -148,12 +160,13 @@ namespace AshAndIron.Game.Rules
         // Time of level L: flag on ceil(base * (100 + 35 (L-1)) / 100) (economy.ts:188-189 in integers); flag off the flat base (match.ts:1115).
         public static int ResearchTicks(string line, int level, bool progression)
         {
+            if (line == Fortress) return FortressTicks;
             int i = Array.IndexOf(LineIds, line); if (i < 0) return 0;
             int b = Base[i, 3]; return progression ? (b * (100 + 35 * (Math.Max(1, level) - 1)) + 99) / 100 : b;
         }
 
-        public static int BonusPerLevel(string line) { int i = Array.IndexOf(LineIds, line); return i < 0 ? 0 : Base[i, 4]; }
-        public static string ResearchName(string line) { int i = Array.IndexOf(LineIds, line); return i < 0 ? "" : Names[i]; }
+        public static int BonusPerLevel(string line) { if (line == Fortress) return FortressBonus; int i = Array.IndexOf(LineIds, line); return i < 0 ? 0 : Base[i, 4]; }
+        public static string ResearchName(string line) { if (line == Fortress) return "Fortress Engineering +12% defensive HP"; int i = Array.IndexOf(LineIds, line); return i < 0 ? "" : Names[i]; }
 
         // ---- research effects (match.ts:1123-1128, 1895, 1951-1953, 284, economy.ts:52-58) ----
 
@@ -245,14 +258,15 @@ namespace AshAndIron.Game.Rules
         static string ResearchError(MatchState s, int team, int buildingId, string line)
         {
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return Ended;
-            if (Array.IndexOf(LineIds, line) < 0) return Unknown;
+            if (!IsLine(line)) return Unknown;
+            if (line == Fortress && FirstMatchRaces.RaceOf(s, team) != FirstMatchRaces.Dwarf) return NotRace; // AI-161d: match.ts:1106
             var b = s.buildings.Find(v => v.id == buildingId && v.team == team && v.hp > 0);
-            if (b == null || FirstMatchRaces.RoleOf(b.kind) != Role.Smithy) return NoSite;
+            if (b == null || FirstMatchRaces.RoleOf(b.kind) != SiteRole(line)) return NoSite;
             if (b.order != "Ready") return Unfinished;
             var p = Read(s);
             if (p.jobs.Exists(j => j.building == buildingId)) return Busy;
             int level = Level(s, team, line) + 1;
-            if (level > MaxResearchLevel) return Full;
+            if (level > MaxOf(line)) return Full;
             if (p.jobs.Exists(j => j.kind == line && TeamOf(s, j.building) == team)) return SameLine;
             if (ResearchTier(level) > HallLevel(s, team)) return Tier;
             for (int r = 0; r < 3; r++) if (s.bank[team * 3 + r] < ResearchCost(line, level, r)) return r == 0 ? NeedGold : r == 1 ? NeedWood : NeedStone;
@@ -264,7 +278,7 @@ namespace AshAndIron.Game.Rules
 
         public static string Notice(string reason, MatchState s, int team, string line)
         {
-            string race = FirstMatchRaces.RaceOf(s, team), hall = FirstMatchRaces.Kind(race, Role.Headquarters), smithy = FirstMatchRaces.Kind(race, Role.Smithy);
+            string race = FirstMatchRaces.RaceOf(s, team), hall = FirstMatchRaces.Kind(race, Role.Headquarters), smithy = FirstMatchRaces.Kind(race, line == Fortress ? Role.Elite : Role.Smithy);
             int level = HallLevel(s, team);
             switch (reason)
             {
@@ -283,6 +297,7 @@ namespace AshAndIron.Game.Rules
                 case Unknown: return "Unknown research.";
                 case SameLine: return ResearchName(line) + " is already being researched.";
                 case Full: return ResearchName(line) + " is fully researched.";
+                case NotRace: return "Only the Ironbound Clans can research Fortress Engineering.";
                 default: return "";
             }
         }
@@ -318,6 +333,7 @@ namespace AshAndIron.Game.Rules
                 if (b == null) { p.jobs.RemoveAt(i--); continue; } // lost with its building, no refund (Phaser)
                 if (--j.left > 0) continue;
                 p.jobs.RemoveAt(i--);
+                if (j.kind == Fortress) { CompleteFortress(s, b.team); if (b.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Fortress Engineering complete."); continue; } // AI-161d
                 int line = Array.IndexOf(LineIds, j.kind), slot = b.team * Lines + line;
                 p.research[slot] = Math.Min(MaxResearchLevel, p.research[slot] + 1);
                 if (j.kind == Vitality)
@@ -327,6 +343,15 @@ namespace AshAndIron.Game.Rules
                 }
                 if (b.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(ResearchName(j.kind) + " level " + p.research[slot] + " complete.");
             }
+        }
+
+        // match.ts:1130-1137: the team's standing walls and towers keep their HP fraction at the new maximum, round(hp / old x new).
+        static void CompleteFortress(MatchState s, int team)
+        {
+            var forts = s.buildings.FindAll(v => v.team == team && v.hp > 0 && FirstMatchWalls.IsFortification(v.kind)); var old = forts.ConvertAll(v => FirstMatchWalls.MaxHp(s, v));
+            var a = s.abilities ?? (s.abilities = new MatchAbilities()); if (a.timers == null) a.timers = new List<MatchAbilityTimer>();
+            a.version = FirstMatchAbilities.Version; a.fortress |= 1 << team;
+            for (int i = 0; i < forts.Count; i++) { int max = FirstMatchWalls.MaxHp(s, forts[i]); forts[i].hp = Math.Min(max, (int)((2L * forts[i].hp * max + old[i]) / (2L * old[i]))); }
         }
 
         // ---- queries for the Runtime (AI-130j) ----
@@ -368,9 +393,9 @@ namespace AshAndIron.Game.Rules
         // running job (any Blacksmith of the team) and whether `buildingId` (0 = any completed Blacksmith) can start it now.
         public static ResearchInfo Research(MatchState s, int team, string line, int buildingId = 0)
         {
-            int level = Level(s, team, line), next = level >= MaxResearchLevel ? 0 : level + 1, per = BonusPerLevel(line);
+            int level = Level(s, team, line), next = level >= MaxOf(line) ? 0 : level + 1, per = BonusPerLevel(line);
             var job = Read(s).jobs.Find(j => j.kind == line && TeamOf(s, j.building) == team);
-            if (buildingId == 0) { var b = s.buildings.Find(v => v.team == team && v.hp > 0 && v.order == "Ready" && FirstMatchRaces.RoleOf(v.kind) == Role.Smithy && !Read(s).jobs.Exists(j => j.building == v.id)); buildingId = b?.id ?? -1; }
+            if (buildingId == 0) { var b = s.buildings.Find(v => v.team == team && v.hp > 0 && v.order == "Ready" && FirstMatchRaces.RoleOf(v.kind) == SiteRole(line) && !Read(s).jobs.Exists(j => j.building == v.id)); buildingId = b?.id ?? -1; }
             string why = ResearchError(s, team, buildingId, line);
             return new ResearchInfo(line, ResearchName(line), level, next, level * per, next * per, next > 0 ? ResearchCost(line, next, 0) : 0, next > 0 ? ResearchCost(line, next, 1) : 0,
                 next > 0 ? ResearchCost(line, next, 2) : 0, next > 0 ? ResearchTicks(line, next, Enabled(s)) : 0, next > 0 ? ResearchTier(next) : 0,

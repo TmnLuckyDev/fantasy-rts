@@ -15,12 +15,17 @@ namespace AshAndIron.Game.Rules
         public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints) => ApplyHit(attackerKind, targetKind, ref targetHitPoints, 0);
 
         // AI-130: `bonus` is attack research minus armor research (FirstMatchProgression); the floor stays 1 (match.ts:1925).
-        public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints, int bonus)
+        public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints, int bonus) => ApplyHit(attackerKind, targetKind, ref targetHitPoints, bonus, 100);
+
+        // AI-161d (match.ts:1922-1926 incomingDamage): `percent` scales the damage before the floor (Shield Wall 70), rounded as Math.round.
+        public static int ApplyHit(string attackerKind, string targetKind, ref int targetHitPoints, int bonus, int percent)
         {
-            int damage = Math.Max(1, Damage(attackerKind) - Armor(targetKind) + bonus + SiegeAdjust(attackerKind, targetKind));
+            int damage = Scaled(Damage(attackerKind) - Armor(targetKind) + bonus + SiegeAdjust(attackerKind, targetKind), percent);
             targetHitPoints -= damage;
             return damage;
         }
+
+        public static int Scaled(int raw, int percent) => Math.Max(1, percent == 100 || raw <= 0 ? raw : (raw * percent + 50) / 100);
 
         // AI-093: every unit role uses population (FirstMatchRaces).
         public static bool UsesPopulation(string kind) => FirstMatchRaces.UsesPopulation(kind);

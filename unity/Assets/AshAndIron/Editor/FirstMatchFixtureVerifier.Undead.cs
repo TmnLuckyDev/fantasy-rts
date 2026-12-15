@@ -14,10 +14,41 @@ public static partial class FirstMatchFixtureVerifier
         VerifyAi161cUndeadPlayable(); keys.Append(" undead_playable=1");
         VerifyAi161cCorpses(); keys.Append(" corpse_dropped_for_land_unit_expires_34s=1");
         VerifyAi161cRaise(); keys.Append(" raise_the_fallen=1");
+        VerifyAi161dUndeadSummonsExcluded(); keys.Append(" undead_summons_excluded=1"); // AI-161d
+        VerifyAi161dGhoulWorkerBonus(); keys.Append(" ghoul_worker_bonus=1"); // AI-161d
         RenderAi161cPreview();
     }
 
     const string UD = FirstMatchRaces.Undead;
+
+    // undead_summons_excluded (Phaser match-scoring.ts:52): a raised skeleton is not part of the army score (Army count, Military gold); a trained
+    // one is. (Phaser keeps hero XP for kills near the hero regardless of who killed; no Unity analogue of templates or control sites exists.)
+    private static void VerifyAi161dUndeadSummonsExcluded()
+    {
+        True(File.ReadAllText("../src/server/match-scoring.ts").Contains("unit.kind === 'worker' || unit.summonedUntil) continue"), "match-scoring.ts skips summoned units");
+        var s = RaceArena(UD, MatchSetup.Orc); FirstMatchStats.Ensure(s); var before = FirstMatchStats.Read(s, 0);
+        var raised = D161Unit(s, 60, 0, FirstMatchRaces.SkeletonWarrior, 10, 13); s.corpses.version = FirstMatchCorpses.Version; s.corpses.summoned.Add(new MatchSummon { unit = 60, until = s.tick + FirstMatchCorpses.SummonTicks });
+        var mid = FirstMatchStats.Read(s, 0); Equal(before.Army + " " + before.Military, mid.Army + " " + mid.Military, "a raised skeleton adds nothing to the army score");
+        D161Unit(s, 61, 0, FirstMatchRaces.SkeletonWarrior, 11, 13); var after = FirstMatchStats.Read(s, 0);
+        Equal((before.Army + 1) + " " + (before.Military + 60), after.Army + " " + after.Military, "a trained Skeleton Warrior counts (60 gold)");
+        True(FirstMatchCorpses.IsSummoned(Clone(s), 60), "the summoned mark survives a save");
+    }
+
+    // ghoul_worker_bonus (match.ts:1959): a Ghoul's ordinary hit deals +5 to a worker, nothing extra to a soldier; other Undead units get none.
+    private static void VerifyAi161dGhoulWorkerBonus()
+    {
+        True(File.ReadAllText("../src/server/match.ts").Contains("const ghoulBonus = race === 'undead' && attacker.kind === 'polearm' && target.kind === 'worker' ? 5 : 0"), "match.ts ghoulBonus");
+        int Hit(string attacker, string victimKind)
+        {
+            var s = RaceArena(UD, MatchSetup.Orc); D161Unit(s, 60, 0, attacker, 10, 13, "Stop"); D161Unit(s, 61, 1, victimKind, 11, 13, "Stop"); Refog(s);
+            return D161Strike(s, 0, 60, 61);
+        }
+        int Base(string a, string v) { int q = 1000; return FirstMatchCombat.ApplyHit(a, v, ref q, 0); }
+        Equal(Base(FirstMatchRaces.Ghoul, "Peon") + 5, Hit(FirstMatchRaces.Ghoul, "Peon"), "a Ghoul hits a Peon 5 harder");
+        Equal(Base(FirstMatchRaces.Ghoul, "Grunt"), Hit(FirstMatchRaces.Ghoul, "Grunt"), "a Ghoul hits a Grunt normally");
+        Equal(Base(FirstMatchRaces.SkeletonWarrior, "Peon"), Hit(FirstMatchRaces.SkeletonWarrior, "Peon"), "a Skeleton Warrior gets no worker bonus");
+        Equal(0, FirstMatchRaces.GhoulBonus("Pikeman", new AshAndIron.Game.MatchUnit { kind = "Peasant" }), "a Human Pikeman gets none");
+    }
 
     // An Arena whose seat 0 is Undead (Necropolis #1) against Human; the player fog is recomputed.
     private static MatchState UndeadArena()

@@ -8623,7 +8623,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private const string Ai163DefaultFerry = ",\"ferry\":{\"version\":0,\"cargo\":[],\"ship\":[]}"; // AI-163c: the unused ferry block, last member
     private const string Ai161cDefaultCorpses = ",\"corpses\":{\"version\":0,\"list\":[],\"summoned\":[]}"; // AI-161c: the unused corpse block, appended after the abilities block
-    private const string Ai161DefaultAbilities = ",\"abilities\":{\"version\":0,\"timers\":[]}"; // AI-161p: the unused unit-ability block, appended after the ferry block
+    private const string Ai161DefaultAbilities = ",\"abilities\":{\"version\":0,\"timers\":[],\"fortress\":0}"; // AI-161p: the unused unit-ability block, appended after the ferry block
 
     private static string StripMissiles(string json)
     {

@@ -8,7 +8,7 @@ namespace AshAndIron.Game.Rules
     // Phaser visibility): Unity's Scout sees 9 cells, the Woodland Scout round(9.9) = 10. Foundations are ceil(20% HP) (match.ts:287) and the
     // other columns (radius, sight, build radius) copy the Human row of the same role. Settlement and Transport Ship are the shared rows.
     // Steady Aim (race-rules.ts:42, match.ts:1960-1962): the Forest Sentinel's unit ability, cooldown 300, 100 ticks of +3 on its own hits
-    // (D-161-04: 1:1 ticks). Mend (Druid, AI-161d), Moonshot and Windstride (heroes, AI-161d) and the forest ambush (AI-161g) come later.
+    // (D-161-04: 1:1 ticks). AI-161d: Mend (Druid), Moonshot and Windstride (heroes). The forest ambush (AI-161g) comes later.
     public static partial class FirstMatchRaces
     {
         public const string GroveTender = "Grove Tender", Bladedancer = "Bladedancer", ThornGuard = "Thorn Guard", SylvanArcher = "Sylvan Archer", WoodlandScout = "Woodland Scout",
@@ -42,8 +42,12 @@ namespace AshAndIron.Game.Rules
                 (SettlementKind, SettlementRow()),
                 (WillowHarbor, PortRow()), (TransportShip, TransportRow()),
                 (GroveWarship, new Stats(Role.Warship, Role.Port, 645, 35, 5, 120, 19, 28, FirstMatchTroops.ArcherSight, 230, 185, 0, 270, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius, 8)), // 90.2
-                (Druid, Unit(Role.Support, Role.Elite, 66, 0, 1, 0, 9, Cd, FirstMatchTroops.ArcherSight, 130, 155, 7)));                                                              // 78 x0.85, 94.6; Mend is AI-161d
+                (Druid, Unit(Role.Support, Role.Elite, 66, 0, 1, 0, 9, Cd, FirstMatchTroops.ArcherSight, 130, 155, 7)));                                                              // 78 x0.85, 94.6
             FirstMatchAbilities.Register(ForestSentinel, new FirstMatchAbilities.Ability("steady-aim", "Steady Aim", 300, 100, 0, 3, null, FirstMatchAbilities.LastsOwnHits));
+            // AI-161d (race-rules.ts:43-45, match.ts:1843-1848, 1891-1896, economy.ts:57): Mend on the Druid; Moonshot and Windstride replace the heroes' War Cry / Arrow Storm.
+            FirstMatchAbilities.Register(Druid, new FirstMatchAbilities.Ability("mend", "Mend", 280, 0, 112, 25, FirstMatchAbilities.Mend));
+            FirstMatchAbilities.Register(AelindraMoonwhisper, new FirstMatchAbilities.Ability("moonshot", "Moonshot", 300, 120, 0, 5, null, FirstMatchAbilities.LastsOwnHitsReach));
+            FirstMatchAbilities.Register(FaelarSwiftwind, new FirstMatchAbilities.Ability("windstride", "Windstride", 280, 100, 128, 20, null, FirstMatchAbilities.LastsSpeedAura));
         }
     }
 }
