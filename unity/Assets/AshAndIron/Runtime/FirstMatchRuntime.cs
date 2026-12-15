@@ -888,6 +888,7 @@ namespace AshAndIron.Game
 
         GUIStyle SlotStyle(string id)
         {
+            if(card!=null&&id.Length>0&&id==card.UnitAbility){int ua=FirstMatchCommandCard.UnitAbilityState(state,FirstMatchSelection.Current(selectedGroup,selected));return ua==2?systemButtonStyle:ua==1?modeOnStyle:null;} // AI-161b: the unit-ability button, tiers as the hero button
             switch(id)
             {
                 case FirstMatchCommandCard.Stop:case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;
@@ -905,7 +906,6 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Wall:return FirstMatchCommandCard.CanAfford(state,FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Wall))?null:systemButtonStyle; // AI-161p: the seat's own wall row
                 case FirstMatchCommandCard.UpgradeOne:{var f=state.buildings.Find(v=>v.id==card.Site);return f!=null&&FirstMatchWalls.Upgrade(state,f).CanStart?modeOnStyle:systemButtonStyle;}
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:return FirstMatchHeroes.CooldownLeft(state,0)>0?systemButtonStyle:FirstMatchHeroes.WarCryActive(state,0)?modeOnStyle:null; // AI-189
-                case FirstMatchCommandCard.UnitAbility:{var cu=Find(card.Caster);return cu!=null&&FirstMatchAbilities.CooldownLeft(state,cu)>0?systemButtonStyle:cu!=null&&FirstMatchAbilities.IsActive(state,cu)?modeOnStyle:null;} // AI-161c
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
                 case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
                 default:if(FirstMatchCommandCard.IsBuildId(id))return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;break; // AI-161a
@@ -920,6 +920,7 @@ namespace AshAndIron.Game
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
             bool wasBuildSheet=sheet==SheetKind.Build; // AI-182b: BUILD toggles its panel
             if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
+            if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
             switch(id)
             {
                 case FirstMatchCommandCard.Upgrade:if(SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
@@ -958,11 +959,13 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Workers:SelectWorkers();break;
                 case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:Disarm();buildOpen=false;cardTab=FirstMatchCommandCard.TabType(id);Debug.Log("AI087_TAB tab="+cardTab);break;
                 case FirstMatchCommandCard.New:RequestNewMatch();break;
-                case FirstMatchCommandCard.UnitAbility:{var text=SelectGate()?FirstMatchCommandCard.CastUnitAbility(state,card.Caster):"";Debug.Log("AI161_CAST caster="+card.Caster+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice="Ability cast.";orderSeq++;Save();}break;} // AI-161c
                 default:if(FirstMatchCommandCard.IsTrainId(id))Train(FirstMatchCommandCard.TrainKind(id));else if(FirstMatchCommandCard.IsBuildId(id))BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-161a: a later race's TRAIN / BUILD slot ids are its kind names
             }
             RefreshCard();
         }
+
+        // AI-161b: one tap casts the selection's unit ability (FirstMatchCommandCard.CastUnitAbility); a refusal toasts, as the hero button does.
+        void CastUnitAbilityTap(string id){var text=SelectGate()?FirstMatchCommandCard.CastUnitAbility(state,FirstMatchSelection.Current(selectedGroup,selected)):"";Debug.Log("AI161B_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}}
 
         // Desktop shortcut: acts only when the current card shows the command.
         void CardKey(string id){if(card!=null&&card.Has(id)&&state.outcome.Length==0&&!paused)CardTap(id);}
@@ -1157,7 +1160,7 @@ namespace AshAndIron.Game
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
                 GUI.color=locked?new Color(1,1,1,.55f):Color.white;
                 var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
-                var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),race==FirstMatchRaces.Orc?FirstMatchKindArt.Orc:FirstMatchKindArt.Human,0);
+                var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),FirstMatchRaces.RaceIndex(race),0); // AI-161b: any of the five races
                 if(sp!=null&&sp.texture!=null){var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(32/tr.width,32/tr.height);var dr=new Rect(ir.center.x-tr.width*sc*.5f,ir.center.y-tr.height*sc*.5f,tr.width*sc,tr.height*sc);GUI.DrawTextureWithTexCoords(dr,t,new Rect(tr.x/t.width,tr.y/t.height,tr.width/t.width,tr.height/t.height));}
                 GUI.color=prev;
                 float tx=ir.xMax+6,tw=r.xMax-tx-4,lh=Mathf.Min(18,(r.height-4)/3f);int lines=locked?3:2;float y0=r.y+(r.height-lines*lh)*.5f;

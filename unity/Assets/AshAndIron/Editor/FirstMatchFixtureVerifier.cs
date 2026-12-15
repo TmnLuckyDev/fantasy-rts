@@ -3840,7 +3840,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var a = MakeFlow(store, false); True(a.SelectPlayer(O), "orc selectable once unlocked");
             var b = MakeFlow(store, false);
             True(b.Choice.playerRace == O && b.Choice.opponentRace == "" && AshAndIron.Game.FirstMatchSetup.Opponent(b.Choice) == H, "orc choice persists");
-            store.Set("AshAndIron.Setup.MatchSetup", "{\"playerRace\":\"elf\",\"difficulty\":\"x\"}");
+            store.Set("AshAndIron.Setup.MatchSetup", "{\"playerRace\":\"dragon\",\"difficulty\":\"x\"}"); // AI-161b: elf is a race now
             True(MakeFlow(store, false).Choice.playerRace == H, "invalid stored value falls back");
         }
         finally { AshAndIron.Game.FirstMatchSetup.OrcPlayable = true; }
@@ -4891,7 +4891,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         }
         Equal((Role?)Role.Scout, FirstMatchRaces.RoleOf("Scout"), "Scout is the Scout role"); Equal("Scout", FirstMatchRaces.Kind(FirstMatchRaces.Orc, Role.Scout), "the Orc Scout id");
         Equal((Role?)null, FirstMatchRaces.RoleOf("Dragon"), "an unknown kind has no role"); Equal((Role?)null, FirstMatchRaces.RoleOf(null), "null has no role");
-        Equal("Barracks", FirstMatchRaces.Kind("elf", Role.Barracks), "an unregistered race id answers the Human kind and never throws");
+        Equal("Barracks", FirstMatchRaces.Kind("dragon", Role.Barracks), "an unregistered race id answers the Human kind and never throws");
         Equal(FirstMatchRaces.Human, FirstMatchRaces.RaceOf(FirstMatchSimulation.NewMatch(), FirstMatchRaces.PlayerTeam), "step 1: the player seat is Human");
         Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(FirstMatchSimulation.NewMatch(), FirstMatchRaces.ComputerTeam), "step 1: the computer seat is Orc");
         Equal("Town Hall,Peasant,Peasant,Peasant,Footman,Footman,Great Hall,Peon,Peon,Peon,Grunt", string.Join(",", FirstMatchSimulation.NewMatch().units.ConvertAll(u => u.kind)), "NewMatch names by seat race");
@@ -5568,16 +5568,16 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("orc/human/normal", SetupText(FirstMatchRaces.Resolve(OrcPlayer())), "empty opponent: Orc plays Human");
         Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(null)), "null setup: defaults");
         Equal("human/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = null, opponentRace = null, difficulty = null })), "null fields: defaults");
-        Equal("human/orc/hard", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "elf", opponentRace = "orc", difficulty = "hard" })), "unknown player only falls back");
+        Equal("human/orc/hard", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "dragon", opponentRace = "orc", difficulty = "hard" })), "unknown player only falls back");
         Equal("orc/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "dragon", difficulty = "nightmare" })), "unknown opponent and difficulty fall back");
         Equal("orc/human/easy", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = null, difficulty = "easy" })), "null opponent: the opposite race");
         Equal("orc/orc/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "orc", opponentRace = "orc" })), "mirror orc vs orc is accepted");
         Equal("human/human/normal", SetupText(FirstMatchRaces.Resolve(new MatchSetup { playerRace = "human", opponentRace = "human" })), "mirror human vs human is accepted");
-        var input = new MatchSetup { playerRace = "elf", opponentRace = "", difficulty = "x" }; FirstMatchRaces.Resolve(input);
-        Equal("elf//x", SetupText(input), "Resolve never edits its argument");
+        var input = new MatchSetup { playerRace = "dragon", opponentRace = "", difficulty = "x" }; FirstMatchRaces.Resolve(input);
+        Equal("dragon//x", SetupText(input), "Resolve never edits its argument");
         True(FirstMatchRaces.IsValid(new MatchSetup()) && FirstMatchRaces.IsValid(OrcPlayer(MatchSetup.Hard)), "known ids are valid ('' opponent allowed)");
         True(FirstMatchRaces.IsValid(new MatchSetup { opponentRace = "orc" }) && FirstMatchRaces.IsValid(new MatchSetup { playerRace = "orc", opponentRace = "orc" }), "explicit and mirror opponents are valid");
-        False(FirstMatchRaces.IsValid(null), "null setup is invalid"); False(FirstMatchRaces.IsValid(new MatchSetup { playerRace = "elf" }), "unknown race invalid");
+        False(FirstMatchRaces.IsValid(null), "null setup is invalid"); False(FirstMatchRaces.IsValid(new MatchSetup { playerRace = "dragon" }), "unknown race invalid");
         False(FirstMatchRaces.IsValid(new MatchSetup { opponentRace = null }), "null opponent invalid"); False(FirstMatchRaces.IsValid(new MatchSetup { difficulty = "nightmare" }), "unknown difficulty invalid");
         Equal("Valorian Crown", FirstMatchRaces.FactionName("human"), "Human faction"); Equal("Bloodfang Horde", FirstMatchRaces.FactionName("orc"), "Orc faction");
         // Mirror smoke: 600 ticks of the default computer think and no exception.
@@ -5761,7 +5761,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             string path = Path.Combine(directory, "bad.json");
             var cases = new (string label, Action<AshAndIron.Game.MatchState> damage, string expected)[]
             {
-                ("races [elf, orc]", m => m.seats.races = new[] { "elf", "orc" }, "1:orc,human:normal"),
+                ("races [elf, orc]", m => m.seats.races = new[] { "dragon", "orc" }, "1:orc,human:normal"),
                 ("races of length 1", m => m.seats.races = new[] { "orc" }, "1:orc,human:normal"),
                 ("races null", m => m.seats.races = null, "1:orc,human:normal"),
                 ("version 0", m => m.seats.version = 0, "1:orc,human:normal"),
@@ -8469,7 +8469,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 if (maxD2 < 0) continue; pairs++;
                 True(maxD2 < 12 * 12, shooter + " vs " + target + ": the scan window covers the reach (d2 " + maxD2 + ")");
                 int flight = FirstMatchCombat.FlightTicks(maxD2);
-                True(flight <= ((FirstMatchRaces.RoleOf(shooter) == Role.Siege || FirstMatchRaces.RoleOf(shooter) == Role.Pathfinder || FirstMatchRaces.RoleOf(shooter) == Role.Marksman) ? FirstMatchMissiles.MaxResearchedFlightTicks : FirstMatchMissiles.MaxFlightTicks), shooter + " vs " + target + ": flight " + flight + " at d2 " + maxD2 + " is within MaxFlightTicks " + FirstMatchMissiles.MaxFlightTicks);
+                True(flight <= ((FirstMatchRaces.RoleOf(shooter) == Role.Siege || FirstMatchRaces.RoleOf(shooter) == Role.Pathfinder || FirstMatchRaces.RoleOf(shooter) == Role.Marksman || FirstMatchCombat.BaseRange(shooter) > FirstMatchMissiles.LongReach) ? FirstMatchMissiles.MaxResearchedFlightTicks : FirstMatchMissiles.MaxFlightTicks), shooter + " vs " + target + ": flight " + flight + " at d2 " + maxD2 + " is within MaxFlightTicks " + FirstMatchMissiles.MaxFlightTicks);
             }
         }
         True(ranged >= 2 && pairs >= 2 * 9, "the loop covers both ranged kinds and every target (ranged " + ranged + ", pairs " + pairs + ")");

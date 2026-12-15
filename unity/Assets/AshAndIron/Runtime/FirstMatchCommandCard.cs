@@ -23,7 +23,7 @@ namespace AshAndIron.Game
         public string State = "empty", Tab = "n", Hint = "";
         public readonly string[] Slots = { "", "", "", "", "", "", "", "" };
         public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts, Hero = -1; // AI-189: Hero = the selected own live hero the ability button casts for
-        public int Caster = -1; // AI-161c: the selected own unit the generic unit-ability button (UnitAbility) casts for
+        public string UnitAbility = ""; public int Caster = -1; // AI-161c: the unit a tap would cast for when the card was built; // AI-161b: the unit-ability slot id on this card (the ability name in capitals), "" when none
         public bool Has(string id) => Array.IndexOf(Slots, id) >= 0;
         public int IndexOf(string id) => Array.IndexOf(Slots, id);
         public string SlotList() { var parts = new string[Slots.Length]; for (int i = 0; i < Slots.Length; i++) parts[i] = Slots[i].Length > 0 ? Slots[i].Replace(' ', '_') : "-"; return string.Join(",", parts); }
@@ -44,7 +44,6 @@ namespace AshAndIron.Game
     {
         public const int Rows = 2, Cols = 4, SlotCount = 8;
         public const string WarCry = "WAR CRY", ArrowStorm = "ARROW STORM";
-        public const string UnitAbility = "UNIT ABILITY"; // AI-161c: the generic FirstMatchAbilities button (Raise the Fallen on the Necromancer); AI-161b may replace it
         public const string Gold = "GOLD", Wood = "WOOD", Stone = "STONE", Build = "BUILD", Move = "MOVE", Stop = "STOP", Repair = "REPAIR",
             Select = "SELECT", Attack = "ATTACK", AttackMove = "ATTACK MOVE", Retreat = "RETREAT", Explore = "EXPLORE",
             TrainPeasant = "TRAIN PEASANT", TrainScout = "TRAIN SCOUT", TrainFootman = "TRAIN FOOTMAN", TrainPikeman = "TRAIN PIKEMAN",
@@ -140,6 +139,9 @@ namespace AshAndIron.Game
 
         // AI-093 step 4: the slot id for the player's kind in a role. Human keeps the AI-087 ids ("RANGE" for the Archery Range).
         public static string TrainId(string race, Role role) => role == Role.Scout && FirstMatchRaces.Kind(race, role) == FirstMatchScout.Kind ? TrainScout : "TRAIN " + FirstMatchRaces.Kind(race, role).ToUpperInvariant();
+        // AI-161b: a later race's kind (no Human or Orc row uses it) and its short button / hint word, the last word of the kind ("Forest Sentinel" -> "Sentinel"); a long single word keeps its tail.
+        static bool IsLaterRaceKind(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r != null && FirstMatchRaces.Kind(FirstMatchRaces.Human, r.Value) != kind && FirstMatchRaces.Kind(FirstMatchRaces.Orc, r.Value) != kind; }
+        public static string ShortName(string kind) { var w = kind.Substring(kind.LastIndexOf(' ') + 1); return w.Length > 9 ? w.Substring(w.Length - 6) : w; }
         public static string BuildId(string race, Role role) { var kind = FirstMatchRaces.Kind(race, role); return kind == FirstMatchTroops.Range ? Range : kind.ToUpperInvariant(); }
         static string Price(string kind) => kind + " " + FirstMatchTroops.GoldCost(kind) + "g" + (FirstMatchTroops.UnitWood(kind) > 0 ? " " + FirstMatchTroops.UnitWood(kind) + "w" : "") + ".";
 
@@ -202,8 +204,15 @@ namespace AshAndIron.Game
                 }
                 else if (role == Role.Range && FirstMatchRaces.Of(FirstMatchRaces.Kind(race, Role.Ranged)).Producer != Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Marksman)) + queue; } // AI-161c: the Bone Arsenal trains only the Marksman
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
-                else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[5] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + " " + (race == FirstMatchRaces.Orc ? "Thrower " : "Xbow ") + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Marksman)) + "g." + queue; } // AI-183: short name keeps the hint in 3 lines at 320 px: the Marksman slot
-                else if (role == Role.Elite) { k.State = "elite"; k.Slots[4] = TrainId(race, Role.Siege); k.Slots[5] = TrainId(race, Role.Heavy); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Siege)) + " " + Price(FirstMatchRaces.Kind(race, Role.Heavy)) + queue; } // AI-185: the Siege Engine slot; queue and cancel use the recruitment path
+                else if (role == Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Ranged); k.Slots[5] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Ranged)) + " " + (race == FirstMatchRaces.Orc ? "Thrower " : race == FirstMatchRaces.Human ? "Xbow " : ShortName(FirstMatchRaces.Kind(race, Role.Marksman)) + " ") + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Marksman)) + "g." + queue; } // AI-183: short name keeps the hint in 3 lines at 320 px: the Marksman slot
+                else if (role == Role.Elite) { k.State = "elite"; k.Slots[4] = TrainId(race, Role.Siege); k.Slots[5] = TrainId(race, Role.Heavy); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Siege)) + " " + Price(FirstMatchRaces.Kind(race, Role.Heavy)) + queue; // AI-185: the Siege Engine slot; queue and cancel use the recruitment path
+                    if (FirstMatchRaces.Of(FirstMatchRaces.Kind(race, Role.Support)).Producer == Role.Elite) // AI-161b: the Elf Moon Sanctuary also trains the Druid; CANCEL moves right, short names keep the hint
+                    {
+                        string sg = FirstMatchRaces.Kind(race, Role.Siege), hv = FirstMatchRaces.Kind(race, Role.Heavy), sp = FirstMatchRaces.Kind(race, Role.Support);
+                        k.LowerCols = 4; k.Slots[6] = TrainId(race, Role.Support); k.Slots[7] = Cancel;
+                        k.Hint = ShortName(sg) + " " + FirstMatchTroops.GoldCost(sg) + "g " + FirstMatchTroops.UnitWood(sg) + "w. " + ShortName(hv) + " " + FirstMatchTroops.GoldCost(hv) + "g. " + ShortName(sp) + " " + FirstMatchTroops.GoldCost(sp) + "g." + queue;
+                    }
+                }
                 else if (role == Role.Port) { k.State = "port"; k.Slots[4] = TrainId(race, Role.Transport); k.Slots[5] = TrainId(race, Role.Warship); k.Slots[6] = Cancel; k.Hint = "Boat " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Transport)) + "g. War " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Warship)) + "g." + queue; } // AI-163b: the prices are the race rows; RALLY (AI-195) is a water cell; the hint is short for the two upper slots
                 else if (FirstMatchWalls.IsFortification(producer.kind) && producer.order == "Ready")
                 {
@@ -254,7 +263,8 @@ namespace AshAndIron.Game
             {
                 k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop;
                 foreach (var hid in Ids(s, c.Selection, TypeArmy)) { var hu = FirstMatchSimulation.Find(s, hid); if (FirstMatchRaces.IsHero(hu.kind)) { k.Hero = hid; k.Slots[1] = AbilityId(hu.kind); break; } } // AI-189
-                if (k.Hero < 0) foreach (var cid in Ids(s, c.Selection, TypeArmy)) if (FirstMatchAbilities.Has(FirstMatchSimulation.Find(s, cid).kind)) { k.Caster = cid; k.Slots[1] = UnitAbility; break; } // AI-161c: the first selected unit with a unit ability
+                var au = AbilityCaster(s, c.Selection); // AI-161b: the unit-ability button takes the first free upper slot (1, then 2); the pinned slots never move
+                if (au != null) foreach (int ai in new[] { 1, 2 }) if (k.Slots[ai].Length == 0) { k.Slots[ai] = k.UnitAbility = UnitAbilityId(au.kind); k.Caster = au.id; break; }
             }
             else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; if (!mixed) k.Slots[7] = Dismiss; }
             if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
@@ -272,6 +282,8 @@ namespace AshAndIron.Game
         // Button text. Two lines where a single line would clip at 14 CSS px in a 98-unit slot (AI-084 finding 1).
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
+            if (id.Length > 0 && id == k.UnitAbility) return UnitAbilityLabel(s, c.Selection.Count > 0 ? c.Selection : new List<int> { k.Caster }); // AI-161b (AI-161c: a bare context reads the card caster)
+            if (id.StartsWith("TRAIN ") && IsLaterRaceKind(TrainKind(id)) && FirstMatchRaces.OwnerRace(TrainKind(id)) == FirstMatchRaces.Elf && !FirstMatchRaces.IsHero(TrainKind(id))) return "TRAIN\n" + ShortName(TrainKind(id)).ToUpperInvariant(); // AI-161b: one short word fits a slot at 320 px
             if (id == TrainCrossbowman) return "TRAIN\nXBOWMAN"; if (id == TrainAxeThrower) return "TRAIN\nTHROWER"; // AI-183: 11 letters overflow a slot at 360 px
             if (id == TrainTransport) return "TRAIN\nTRANSPORT"; // AI-163b: SHIP does not fit a slot at 320 px
             if (id.StartsWith("TRAIN ") && FirstMatchRaces.OwnerRace(TrainKind(id)) == FirstMatchRaces.Undead && !FirstMatchRaces.IsHero(TrainKind(id)) && id.Length > 15) return ShortTrain(id.Substring(6)); // AI-161c: a long later-race name
@@ -281,7 +293,6 @@ namespace AshAndIron.Game
             if (id == Blacksmith) return "BLACK\nSMITH";
             if (id == UpgradeOne) { var u = FirstMatchWalls.Upgrade(s, s.buildings.Find(b => b.id == k.Site)); return u.Running ? "UPGRADING\n" + (u.Total - u.Left) * 100 / u.Total + "%" : u.Next == 0 ? "MAX\nLEVEL" : "UPGRADE\nLEVEL " + u.Next; }
             if (id == UpgradeAll) { var site = s.buildings.Find(b => b.id == k.Site); return "UPGRADE\nALL (" + (site == null ? 0 : FirstMatchWalls.BulkUpgrade(s, FirstMatchRaces.PlayerTeam, FirstMatchRaces.RoleOf(site.kind).Value).Count) + ")"; }
-            if (id == UnitAbility) return UnitAbilityLabel(s, k.Caster);
             if (IsBuildId(id) && id.IndexOf(' ') > 0) return id.Replace(' ', '\n'); // AI-093 step 4: WAR / BARRACKS, BOAR / FARM, HUNTING / GROUNDS
             switch (id)
             {
@@ -502,16 +513,7 @@ namespace AshAndIron.Game
             return "TRAIN\n" + w[w.Length - 1];
         }
 
-        // AI-161c: the generic unit-ability button. The ability name without "the" on two lines (RAISE / FALLEN), or its first word and the seconds
-        // left while on cooldown.
-        public static string UnitAbilityLabel(MatchState s, int casterId)
-        {
-            var u = FirstMatchSimulation.Find(s, casterId); var a = u == null ? null : FirstMatchAbilities.Of(u.kind); if (a == null) return "ABILITY";
-            var words = new List<string>(); foreach (var w in a.Name.ToUpperInvariant().Split(' ')) if (w != "THE") words.Add(w);
-            int left = FirstMatchAbilities.CooldownLeft(s, u);
-            if (left > 0) return words[0] + "\n" + (left + 19) / 20 + "s";
-            return words.Count > 1 ? words[0] + "\n" + words[words.Count - 1] : words[0];
-        }
+        // AI-161c: one cast for one caster; a refusal names its reason (Raise the Fallen without a corpse). AI-161b's selection button calls it.
         public static string CastUnitAbility(MatchState s, int casterId)
         {
             var text = FirstMatchAbilities.TryCast(s, FirstMatchRaces.PlayerTeam, casterId, out var reason);
@@ -523,6 +525,51 @@ namespace AshAndIron.Game
         {
             var h = FirstMatchSimulation.Find(s, heroId); if (h == null) return "Select your hero first.";
             return FirstMatchHeroes.TryCast(s, FirstMatchRaces.PlayerTeam, heroId, h.x, h.y, out _);
+        }
+
+        // ---- AI-161b: the unit-ability button (Phaser 'unit-ability', main.ts:1126; FirstMatchAbilities) ----
+        // Shown when the army selection holds an own live unit with a registered ability (heroes keep the hero button). The slot id is the ability
+        // name in capitals ("STEADY AIM"). One tap casts for one unit, as Phaser's order has one caster: the first selected unit of that ability that
+        // is ready (lowest id), else the refusal. The label shows the name, "ACTIVE" while a window is open and none is ready, or the seconds left.
+        public static string UnitAbilityId(string kind) { var a = FirstMatchAbilities.Of(kind); return a == null ? "" : a.Name.ToUpperInvariant(); }
+        static List<MatchUnit> AbilityUnits(MatchState s, IEnumerable<int> selection)
+        {
+            var list = new List<MatchUnit>(); string id = null;
+            foreach (var uid in Ids(s, selection, TypeArmy))
+            {
+                var u = FirstMatchSimulation.Find(s, uid); if (FirstMatchRaces.IsHero(u.kind) || !FirstMatchAbilities.Has(u.kind)) continue;
+                var aid = UnitAbilityId(u.kind); if (id == null) id = aid; if (aid == id) list.Add(u);
+            }
+            return list;
+        }
+        // The unit a tap casts for: the first ready one, else the first (its refusal names the cooldown); null when the selection has none.
+        public static MatchUnit AbilityCaster(MatchState s, IEnumerable<int> selection)
+        {
+            var list = AbilityUnits(s, selection); if (list.Count == 0) return null;
+            foreach (var u in list) if (FirstMatchAbilities.CooldownLeft(s, u) == 0) return u;
+            return list[0];
+        }
+        public static string UnitAbilityLabel(MatchState s, IEnumerable<int> selection)
+        {
+            var list = AbilityUnits(s, selection); if (list.Count == 0) return "";
+            var words = new List<string>(); foreach (var w in FirstMatchAbilities.Of(list[0].kind).Name.ToUpperInvariant().Split(' ')) if (w != "THE") words.Add(w); // AI-161c: RAISE / FALLEN
+            int left = int.MaxValue; bool active = false;
+            foreach (var u in list) { left = Math.Min(left, FirstMatchAbilities.CooldownLeft(s, u)); active |= FirstMatchAbilities.IsActive(s, u); }
+            if (left == 0) return words.Count > 1 ? words[0] + "\n" + words[words.Count - 1] : words[0];
+            return words[0] + "\n" + (active ? "ACTIVE" : (left + 19) / 20 + "s");
+        }
+        // 0 = a selected caster is ready, 1 = a window is open, 2 = all cooling down (the Runtime's button tier).
+        public static int UnitAbilityState(MatchState s, IEnumerable<int> selection)
+        {
+            var list = AbilityUnits(s, selection); bool active = false;
+            foreach (var u in list) { if (FirstMatchAbilities.CooldownLeft(s, u) == 0) return 0; active |= FirstMatchAbilities.IsActive(s, u); }
+            return active ? 1 : 2;
+        }
+        // One tap: "" on success, else the refusal text (state unchanged).
+        public static string CastUnitAbility(MatchState s, IEnumerable<int> selection)
+        {
+            var u = AbilityCaster(s, selection); if (u == null) return "Select a unit with an ability first.";
+            return CastUnitAbility(s, u.id);
         }
 
         // AI-189: "DMG n" and "ARM n" from the live Simulation numbers (kind row + attack research + hero level + tower level; armor research + fort level).

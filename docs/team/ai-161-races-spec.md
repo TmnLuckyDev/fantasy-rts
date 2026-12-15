@@ -94,7 +94,7 @@ Derived numbers use units.ts:63-74 (rounded as the code rounds; speeds are x1.1)
 | Marksman | Forest Sentinel | **150** / - | 70 | 27 | 2 | 166 | 21 | 70.4 (10) | 145 | 1 | Ranger Lodge | 1 |
 | Heavy | Grove Warden | **255** / - | 204 | 29 | 4 | 28 | 18 | 114.4 (6) | 180 | 2 | Moon Sanctuary | 1 |
 | Siege | Thorn Ballista | 245 / 95 | 125 | 25 | 1 | 205 | 35 | 57 (12 or 9, D-161-02) | 230 | 2 | Moon Sanctuary | 1 |
-| Scout | Woodland Scout | 85 / - | 41 | 0 | 0 | 0 | - | 162.8 (5) | 110 | 1 | Ancient Grove | 1 |
+| Scout | Woodland Scout | 85 / - | 41 | 0 | 0 | 0 | - | 162.8 (4, coordinator 2026-12-14: round(693 / 162.8) = 4, the formula wins) | 110 | 1 | Ancient Grove | 1 |
 | Support | Druid | 130 / - | 66 | 0 | 1 | 0 | - | 94.6 (7) | 155 | 1 | **Moon Sanctuary** | 1 |
 | Vanguard (hero) | Faelar Swiftwind | 460 / 80 | 330 | 41 | 4 | 30 | 18 | 104 (7) | 480 | 1 | Ancient Grove | 3 |
 | Pathfinder (hero) | Aelindra Moonwhisper | 460 / 80 | 269 | 32 | 4 | 165 | 18 | 94 (7) | 480 | 1 | Ancient Grove | 3 |
@@ -288,3 +288,17 @@ All Phaser behaviour above is **from code reading** at this commit; nothing was 
 - Merge notes: Undead gathering is `FirstMatchRaces.UndeadLoad(s, team, baseAmount)` (Undead.cs), called from AI-161a's `LoadAmount` for non-Dwarf-stone loads; GatherTick only calls `LoadAmount`. One id fallback (AI-161a `RaceKind`) and one CardTap `default:` branch. Fixture kind-count checks use `HumanOrcKindCount()`. Crypt Ranged slots use the Barracks' `cargo` bits (always 0 for Human/Orc). Generic `UNIT ABILITY` button in army slot 1 (AI-161b may replace it).
 - Open: Grave Wisp, Bone Catapult and Dread Warship reuse the shared stems in violet (the wisp shows a human face); Undead heroes still cast War Cry / Arrow Storm until AI-161d; summoned skeletons are not yet excluded from army score / hero XP (Phaser match.ts:886, :1440); Ghoul +5 vs workers is not in this card.
 - Next: coordinator merges 6f04bd2 (fast-forward on 22ff06d); AI-161b rebases onto it; then AI-161d.
+
+## Checkpoint AI-161b (2026-12-14)
+- Status: Done (pending coordinator merge), on 02240bb in `.tmp/lobby-unity-20261213`. Shared hunks (command-card `RaceKind`, `TrainId` scout, wall slot, `ShowWallLine(cells, wallKind)`, Runtime `default:` branches, `HumanOrcKindCount`, race-list fixtures) copied from AI-161a 98811fb so the merge lines up; `HumanOrcKindCount()` is defined in both `FirstMatchFixtureVerifier.Dwarf.cs` and `.Elf.cs`: keep one at merge.
+- Elf rows (`FirstMatchRaces.Elf.cs`) recomputed from units.ts; Woodland Scout Pace 4 (round(693 / 162.8); the table above said 5), sight 10; Ballista Pace 7 (D-161-02). The Moon Sanctuary trains Ballista, Warden and Druid: a non-Hall producer's `hero` field now holds Support slot bits (the queue had only two kinds per building; old saves have 0 there).
+- Ability hooks (`FirstMatchAbilities`): `Ability(..., lasts)` with `LastsOwnHits`; `ActiveById(s, unitId, kind)`; `HitBonus(s, attackerId, kind, target)` summed in `FirstMatchSimulation.Damage` (melee, retaliation and arrows at landing; `Damage` takes the attacker id). `Tick` keeps a fallen shooter's timer while its arrow flies. Add a `Lasts*` constant + read function + call site per new lasting effect.
+- Command card: `UnitAbility` slot (first free of slots 1, 2; label name / "ACTIVE" / seconds), `AbilityCaster`, `UnitAbilityLabel`, `UnitAbilityState`, `CastUnitAbility` (one caster per tap, Phaser order); Runtime casts before the switch. Support units join the Army tab. Later-race TRAIN labels use `ShortName`.
+- Missiles: a shooter with range > 127 (Sylvan Archer 140) gets the 12-tick flight cap (its far shots were dropped by `Ensure`).
+- Validation: one green `RunOpeningEconomy` after two fix reruns (else-if chain in the elite card, Druid queue slot), marker ends `race_foundation=1 unit_abilities=1 elf_rows_match_ts=1 elf_playable=1 steady_aim=1`; pins 540 = 540, 0 diff. Preview `.tmp/ai161b/elf-kinds.png`.
+- Open: Elf heroes still cast War Cry / Arrow Storm and get Deadeye / Iron Will (Phaser gates them to human/orc; AI-161d). Forest ambush AI-161g. Computer Elf AI-161f. Balance guard not extended.
+- Next: coordinator merges AI-161b onto main after 98811fb, then AI-161d.
+
+## Checkpoint AI-161b rebase (2026-12-14)
+- AI-161b rebased onto be902ce (Dwarf + art + Undead). One `HumanOrcKindCount` (Dwarf.cs), Dwarf's `RaceKind` and single CardTap `default:`, `LoadAmount` the only gather hook. Undead's generic `UNIT ABILITY` button replaced by the AI-161b shared button: Raise the Fallen shows as "RAISE THE FALLEN" (label RAISE / FALLEN, cooldown seconds), `CommandCard.Caster` kept as the card's caster, `CastUnitAbility(s, casterId)` keeps the corpse refusal text and the selection overload calls it. Queue: the Crypt's Ranged bits (`cargo`) and the Moon Sanctuary's Support bits (`hero`) coexist. Woodland Scout Pace 4 noted in the Elf table.
+- Validation: one `RunOpeningEconomy` after two compile/fixture fixes (a broken newline literal; the RAISE label read from an empty context now falls back to the card caster), exit 0, marker carries dwarf_*, elf_* and undead_* keys ending `raise_the_fallen=1`; pins 540 = 540, identical.

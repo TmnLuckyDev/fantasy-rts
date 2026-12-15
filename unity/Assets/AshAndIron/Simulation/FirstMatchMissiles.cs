@@ -16,7 +16,7 @@ namespace AshAndIron.Game.Rules
 
     public static class FirstMatchMissiles
     {
-        public const int Version = 1, MaxFlightTicks = 7, MaxResearchedFlightTicks = 12; // AI-130: a tower, or a team with Ranged Reach (tower at Reach 5: d2 <= 75), flies up to 12
+        public const int Version = 1, MaxFlightTicks = 7, MaxResearchedFlightTicks = 12, LongReach = 127; // AI-161b: a shooter reaching past the Human Archer's 127 flies up to 12 // AI-130: a tower, or a team with Ranged Reach (tower at Reach 5: d2 <= 75), flies up to 12
 
         // Normalises s.missiles. Pure, never throws, touches only `s.missiles`. Missing or version 0 -> version 1, empty.
         // Damaged entries (null, unknown or non-ranged kind, team not 0/1, arrives <= 0 or > tick + 7, or a second arrow from
@@ -48,7 +48,7 @@ namespace AshAndIron.Game.Rules
 
         // AI-130: 7 for a Ranged unit of a team without Ranged Reach (unchanged); 12 for a tower or once the team has Reach.
         static int MaxFlight(MatchState s, MatchMissile e) =>
-            FirstMatchRaces.RoleOf(e.kind) == Role.Tower || FirstMatchRaces.RoleOf(e.kind) == Role.Siege /* AI-172: 211 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Pathfinder /* AI-186: 158 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Marksman /* AI-183: 151 reach */ || FirstMatchProgression.Level(s, e.team, FirstMatchProgression.Reach) > 0 ? MaxResearchedFlightTicks : MaxFlightTicks;
+            FirstMatchRaces.RoleOf(e.kind) == Role.Tower || FirstMatchRaces.RoleOf(e.kind) == Role.Siege /* AI-172: 211 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Pathfinder /* AI-186: 158 reach */ || FirstMatchRaces.RoleOf(e.kind) == Role.Marksman /* AI-183: 151 reach */ || FirstMatchCombat.BaseRange(e.kind) > LongReach /* AI-161b: Sylvan Archer 140 */ || FirstMatchProgression.Level(s, e.team, FirstMatchProgression.Reach) > 0 ? MaxResearchedFlightTicks : MaxFlightTicks;
 
         // Launch (Phaser fight): the arrow is appended; no damage now.
         internal static void Launch(MatchState s, MatchUnit a, MatchUnit b) =>

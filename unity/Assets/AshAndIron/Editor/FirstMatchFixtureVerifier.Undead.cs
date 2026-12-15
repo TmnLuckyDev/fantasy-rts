@@ -119,7 +119,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal("NECRO-\nMANCER", FirstMatchCommandCard.Label(s, new CardContext(), sanctum, sanctum.Slots[5]), "Necromancer label hyphenated");
         True(!FirstMatchCommandCard.IsTrainId("TRAIN FOOTMAN".Replace("FOOTMAN", "SUPPORT")) && FirstMatchCommandCard.KindOf("CRYPT") == "Crypt", "generic ids resolve the Undead kinds");
         var necro = s.units.Find(u => u.kind == "Necromancer"); Equal(FirstMatchCommandCard.TypeArmy, FirstMatchCommandCard.TypeOf(necro), "the Necromancer is commanded with the army");
-        var army = Card(-1, new List<int> { necro.id }); Equal(FirstMatchCommandCard.UnitAbility, army.Slots[1], "the Necromancer card has the ability button"); Equal(necro.id, army.Caster, "it casts for the Necromancer");
+        var army = Card(-1, new List<int> { necro.id }); Equal("RAISE THE FALLEN", army.Slots[1], "the Necromancer card has the ability button"); Equal("RAISE THE FALLEN", army.UnitAbility, "AI-161b: the shared button"); Equal(necro.id, FirstMatchCommandCard.AbilityCaster(s, new List<int> { necro.id }).id, "it casts for the Necromancer");
         Equal("RAISE\nFALLEN", FirstMatchCommandCard.Label(s, new CardContext(), army, army.Slots[1]), "ability label");
         True(RuntimeSource().Contains("presentation?.ShowWallLine(wallCells,placing.Kind);"), "the wall line ghost uses the placed wall kind");
 

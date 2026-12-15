@@ -1003,7 +1003,7 @@ namespace AshAndIron.Game.Rules
             a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
             if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
-            Damage(s, a.team, a.kind, b);
+            Damage(s, a.team, a.kind, b, 0, a.id); // AI-161b: the striker's id for its ability window
             if (a.team != b.team)
             {
                 Retaliate(s, b, a, strike);
@@ -1022,14 +1022,14 @@ namespace AshAndIron.Game.Rules
             victim.retaliationTarget = attacker.id;
             strike?.Invoke(victim.id, s.tick);
             const int retaliationDamage = 4;
-            Damage(s, victim.team, victim.kind, attacker, retaliationDamage);
+            Damage(s, victim.team, victim.kind, attacker, retaliationDamage, victim.id);
         }
 
-        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0)
+        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0)
         {
             bool alive = b.hp > 0;
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b)); // AI-123: fortification levels; AI-186: hero level damage
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b)); // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
             if (alive) FirstMatchHeroes.OnHit(s, team, kind, b); // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); } // AI-080; AI-186
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
@@ -1048,7 +1048,7 @@ namespace AshAndIron.Game.Rules
         // while the shooter lives (Phaser callDefenders requires units.has(attacker)).
         static void Hit(MatchState s, MatchMissile m, MatchUnit b, Action<int, int> strike)
         {
-            Damage(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker));
+            Damage(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker), m.attacker); // AI-161b: the window is read when the arrow lands (Phaser hit)
             if (m.team == b.team) return;
             var a = AttackTarget(s, m.attacker);
             if (a == null || a.hp <= 0) return;

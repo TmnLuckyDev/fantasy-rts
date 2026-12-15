@@ -80,6 +80,7 @@ namespace AshAndIron.Game.Rules
             bool marked = index >= 0 && index < QueueLimit && ((producer.resource >> index) & 1) == 1;
             if (role == Role.Range) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Marksman : Role.Ranged); // AI-183: a marked Range slot is the Marksman
             if (role == Role.Port) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Warship : Role.Transport); // AI-163a: a marked slot is the Warship, a clear one the Transport
+            if (role != Role.Headquarters && SupportMarked(producer, index)) return FirstMatchRaces.Trained(s, producer.team, Role.Support); // AI-161b: a third kind (the Elf Druid at the Moon Sanctuary)
             if (role == Role.Elite) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Heavy : Role.Siege); // AI-141: a marked slot is the Knight / Ogre, a clear one the Siege Engine
             // AI-099: on the Headquarters bit i of `resource` marks slot i as a Worker; a clear bit is a Scout, which is exactly
             // what every pre-AI-099 Hall queue holds.
@@ -103,11 +104,16 @@ namespace AshAndIron.Game.Rules
         {
             producer.resource = (producer.resource >> 1) & ((1 << QueueLimit) - 1);
             if (FirstMatchRaces.RoleOf(producer.kind) == Role.Barracks) producer.cargo = (producer.cargo >> 1) & ((1 << QueueLimit) - 1); // AI-161c
+            if (!FirstMatchRaces.IsHeadquarters(producer.kind)) { producer.hero = (producer.hero >> 1) & ((1 << QueueLimit) - 1); return; } // AI-161b: the Support bits move up with the queue
             int slot = HeroSlot(producer); if (slot > 0) producer.hero = slot == 1 ? 0 : (producer.hero & ~63) | (slot - 1); // AI-186: the hero slot moves up, and clears when the hero spawns
         }
 
         // AI-186: the Hall queue slot (1-based) holding a hero, or 0. One hero at a time, so one field is enough.
-        public static int HeroSlot(MatchUnit producer) => producer.hero & 63;
+        public static int HeroSlot(MatchUnit producer) => FirstMatchRaces.IsHeadquarters(producer.kind) ? producer.hero & 63 : 0; // AI-161b: elsewhere `hero` holds the Support slot bits
+
+        // AI-161b: on a producer other than the Hall, bit i of `hero` marks queue slot i as the race's Support kind (the Elf Druid at the Moon Sanctuary),
+        // a third kind beside the two the `resource` bit tells apart. Every pre-AI-161b building has hero 0, so old saves read unchanged.
+        static bool SupportMarked(MatchUnit producer, int index) => index >= 0 && index < QueueLimit && ((producer.hero >> index) & 1) == 1;
 
         // F-081-02: clears every bit at or beyond `queued`, so a slot freed by a cancel that does not know the bits (the
         // legacy Runtime flat-75 path) can never turn a later Footman into a Pikeman. Run each step and on every queue change.
@@ -116,7 +122,8 @@ namespace AshAndIron.Game.Rules
             int n = Math.Max(0, producer.queued);
             producer.resource &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1;
             if (FirstMatchRaces.RoleOf(producer.kind) == Role.Barracks) producer.cargo &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1; // AI-161c: the Ranged bits
-            if (HeroSlot(producer) > n) producer.hero = 0; // AI-186
+            if (!FirstMatchRaces.IsHeadquarters(producer.kind)) producer.hero &= n >= QueueLimit ? (1 << QueueLimit) - 1 : (1 << n) - 1; // AI-161b: the Support bits
+            else if (HeroSlot(producer) > n) producer.hero = 0; // AI-186
         }
 
         static void SetSlot(MatchUnit producer, int index, bool marked)
@@ -132,6 +139,7 @@ namespace AshAndIron.Game.Rules
             MaskQueue(producer); if (FirstMatchRaces.IsHero(kind)) producer.hero = (FirstMatchRaces.RoleOf(kind) == Role.Pathfinder ? 2 : 1) << 6 | (producer.queued + 1); // AI-186
             SetSlot(producer, producer.queued, FirstMatchRaces.RoleOf(kind) == (FirstMatchRaces.IsHeadquarters(producer.kind) ? Role.Worker : FirstMatchRaces.RoleOf(producer.kind) == Role.Elite ? Role.Heavy : FirstMatchRaces.RoleOf(producer.kind) == Role.Range ? Role.Marksman : FirstMatchRaces.RoleOf(producer.kind) == Role.Port ? Role.Warship : Role.Polearm));
             if (FirstMatchRaces.RoleOf(producer.kind) == Role.Barracks && producer.queued >= 0 && producer.queued < QueueLimit) { if (FirstMatchRaces.RoleOf(kind) == Role.Ranged) producer.cargo |= 1 << producer.queued; else producer.cargo &= ~(1 << producer.queued); } // AI-161c
+            if (!FirstMatchRaces.IsHeadquarters(producer.kind) && FirstMatchRaces.RoleOf(kind) == Role.Support && producer.queued >= 0 && producer.queued < QueueLimit) producer.hero |= 1 << producer.queued; // AI-161b
             producer.queued++;
         }
 
