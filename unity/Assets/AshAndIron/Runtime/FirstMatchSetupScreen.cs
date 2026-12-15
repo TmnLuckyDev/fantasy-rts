@@ -5,9 +5,9 @@ namespace AshAndIron.Game
     // AI-182a: the lobby. Tag, TitleA/TitleB (the two title lines), Ornament, Header, Footer and Info are draw slots; Panel is the war table.
     public struct SetupLayout
     {
-        public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Footer;
+        public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Footer;
         public Rect[] Cards, Difficulty;
-        public float Bottom, TitleFont; public bool Narrow, ShowTitle; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel
+        public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel
     }
 
     public struct ConfirmLayout { public Rect Panel, Title, Body, Replace, Keep; public float Bottom; }
@@ -41,11 +41,19 @@ namespace AshAndIron.Game
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, cw = (w0 - g) / 2f;
             bool landscape = h.Width > h.Height, phone = inner * h.Scale <= 360.5f; l.Narrow = cw < 180;
             float hdrH = ctl, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
-            float cardH = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
-            cardH = Mathf.Max(72, cardH);
+            float cardFull = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
+            cardFull = Mathf.Max(72, cardFull);
             int rows = Mathf.Max(1, (cards + 1) / 2);
-            float panelH = pad + hdrH + g + cardH + g + (rows - 1) * (cardH + g) + prim + g + ctl + g + ctl + (canReturn ? g + ctl : 0) + 5 + msgH + pad;
-            float tagH = fu * 1.3f, ornH = 27, footH = fu * 1.5f, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
+            float footH = fu * 1.5f, avail = h.Height - h.InsetB - 8 - (h.InsetT + 8) - footH - 6;
+            if (landscape) avail -= fu * 1.3f + 4 + 27 + 12 + 22f * 2.16f; // landscape keeps the title block above the panel, at its minimum size
+            // AI-208: five race cards plus the OPPONENT row do not fit a phone with the blurb cards, so when the full lobby is taller than the
+            // screen the cards draw icon + name only, with tighter gaps and padding.
+            float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (canReturn ? vgap + ctl : 0) + 5 + msgH + p;
+            l.Compact = cards > 2 && PanelH(cardFull, g, pad) > avail;
+            float vg = l.Compact ? 6 : g, cardH = l.Compact ? 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8 : cardFull; if (l.Compact) pad = 12;
+            w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
+            float panelH = PanelH(cardH, vg, pad);
+            float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
             float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
             l.ShowTitle = (bottom - top - fixedH) / 2.16f >= 22f;
@@ -59,18 +67,19 @@ namespace AshAndIron.Game
             l.Ornament = new Rect(x, l.TitleB.yMax + 13, pw, 14);
             l.Panel = new Rect(x, py, pw, panelH);
             float x0 = x + pad, y = py + pad;
-            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + g;
+            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + vg;
             l.Cards = new Rect[Mathf.Max(2, cards)];
-            for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(i % 2 == 0 ? x0 : x0 + cw + g, y + (i / 2) * (cardH + g), cw, cardH);
-            y += cardH + g; y += (rows - 1) * (cardH + g);
+            for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(i % 2 == 0 ? x0 : x0 + cw + g, y + (i / 2) * (cardH + vg), cw, cardH);
+            y += cardH + vg; y += (rows - 1) * (cardH + vg);
             if (hasSave) { l.Resume = new Rect(x0, y, cw, prim); l.Play = new Rect(x0 + cw + g, y, cw, prim); }
             else l.Play = new Rect(x0, y, w0, prim);
-            y += prim + g;
+            y += prim + vg;
             float dw = (w0 - 12) / 3f; l.Difficulty = new Rect[3];
             for (int i = 0; i < 3; i++) l.Difficulty[i] = new Rect(x0 + i * (dw + 6), y, dw, ctl);
-            y += ctl + g;
-            l.Map = new Rect(x0, y, cw, ctl); l.Settings = new Rect(x0 + cw + g, y, cw, ctl); y += ctl;
-            if (canReturn) { y += g; l.Back = new Rect(x0, y, w0, ctl); y += ctl; }
+            y += ctl + vg;
+            l.Map = new Rect(x0, y, cw, ctl); l.Settings = new Rect(x0 + cw + g, y, cw, ctl); y += ctl + vg;
+            l.Opponent = new Rect(x0, y, w0, ctl); y += ctl; // AI-208: OPPONENT: <race>, one full-width row cycling the computer's race
+            if (canReturn) { y += vg; l.Back = new Rect(x0, y, w0, ctl); y += ctl; }
             y += 5; l.Info = new Rect(x0, y, w0, msgH);
             l.Footer = new Rect(x, py + panelH + 6, pw, footH);
             l.Bottom = l.Footer.yMax;

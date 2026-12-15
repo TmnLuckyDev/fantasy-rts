@@ -51,7 +51,7 @@ namespace AshAndIron.Game
             if (race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable) { Toast(FirstMatchSetup.OrcSoonToast); return false; }
             if (FirstMatchSetup.Soon(race)) { Toast(FirstMatchSetup.RaceSoonToast); return false; } // AI-161p: a race whose rows have not landed
             if (!FirstMatchRaces.IsRace(race)) return false;
-            Choice.playerRace = race; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=player value=" + race); return true;
+            Choice.playerRace = race; if (Choice.opponentRace == race && !FirstMatchSetup.MirrorPlayable) Choice.opponentRace = ""; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=player value=" + race); return true;
         }
 
         // AI-093 step 4 (AI-094): the difficulty row writes Choice.difficulty and stores it with the race.
@@ -59,6 +59,13 @@ namespace AshAndIron.Game
         {
             if (!FirstMatchRaces.IsDifficulty(difficulty)) return false;
             Choice.difficulty = difficulty; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=difficulty value=" + difficulty); return true;
+        }
+
+        // AI-208: the OPPONENT button cycles the computer's race; the default stays "" until the player picks another.
+        public bool CycleOpponent()
+        {
+            var next = FirstMatchSetup.NextOpponent(Choice); if (next == Choice.opponentRace) return false;
+            Choice.opponentRace = next; FirstMatchSetup.Store(store, Choice); Debug.Log("AI208_SETUP action=opponent value=" + FirstMatchSetup.Opponent(Choice)); return true;
         }
 
         // AI-144: the MAP toggle. A map that Validate refuses only toasts its reason and keeps the choice.
@@ -373,16 +380,16 @@ namespace AshAndIron.Game
                 var old = GUI.color; GUI.color = new Color(1, 1, 1, on ? 1f : .75f);
                 GUI.DrawTexture(r, ri == 0 ? Grad("#2D547B", "#232F41") : ri == 1 ? Grad("#713C36", "#362B31") : ri == 2 ? Grad("#6B5130", "#2F2A26") : ri == 3 ? Grad("#2F6347", "#22302A") : Grad("#4E3A6B", "#2A2533"), ScaleMode.StretchToFill);
                 var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + race + "-headquarters-0"); // a race without the sprite draws no icon
-                float ic = l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, r.y + 8, ic, ic);
+                float ic = l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + 8, ic, ic);
                 var hk = FirstMatchSetupScreen.HallKind(race); if (hk != null) art = FirstMatchKindArt.Build(hk, ri, 0); // AI-203: Dwarf, Elf and Undead draw their Hall
                 if (art != null) GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
-                Rect nameR = l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
+                Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
                 float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
                 GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName);
-                GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
+                if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
-                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
+                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(icon.xMax - 14, icon.yMax - 14, 18, 18) : new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
                 else Outline(r, Hex("#886E4D"), 1);
                 if (locked) GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 18), "LOCKED  ·  SOON", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
@@ -397,10 +404,11 @@ namespace AshAndIron.Game
                 if (Btn(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", cur == i ? lobbySelected : lobbySecondary, false, cur == i)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
             }
             if (Btn(l.Map, "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), lobbyWrap)) ToggleMap();
+            if (!done && Btn(l.Opponent, "OPPONENT: " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), lobbyWrap)) CycleOpponent();
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
             if (!done && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
             if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
-            string foot = "Solo vs computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);
+            string foot = "Solo vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)) + " computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);
             GUI.Label(l.Footer, foot, lobbyFoot);
             GUI.enabled = en;
             if (ConfirmVisible && !done) DrawConfirm(h, now);

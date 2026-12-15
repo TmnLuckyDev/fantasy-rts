@@ -3984,7 +3984,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 var hw = AshAndIron.Game.FirstMatchSetupScreen.ComputeHow(h); var ht = new[] { hw.Back, hw.Panel };
                 True(hw.Back.height * h.Scale >= 47.99f && hw.Panel.y >= h.InsetT - .01f && hw.Bottom <= h.Height - h.InsetB + .01f && hw.Back.yMax <= hw.Panel.yMax && hw.Lines[hw.Lines.Length - 1].yMax <= hw.Back.y && hw.Panel.xMax <= h.Width - h.InsetR + .01f, tag + "the how-to-play sheet fits with a 48 dp Back");
                 True(!l.Help.Overlaps(l.Cards[0]) && l.Help.yMax <= l.Cards[0].y, tag + "HOW TO PLAY sits in the header row");
-                True(l.Ornament.yMax <= l.Panel.y && l.Panel.width <= 420.01f, tag + "the panel sits below the title and is at most 420 wide");
+                True((!l.ShowTitle || l.Ornament.yMax <= l.Panel.y) && l.Panel.width <= 420.01f, tag + "the panel sits below the title and is at most 420 wide");
                 True(!l.Cards[0].Overlaps(l.Cards[1]) && !l.Map.Overlaps(l.Settings) && (!save || !l.Resume.Overlaps(l.Play)), tag + "no overlaps");
             }
         }
@@ -4518,6 +4518,39 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // return_cargo (AI-205): a loaded worker sent off on a Move delivers at the Hall through the tap / right-click resolver
     // (FirstMatchPointer.Resolve -> Return -> IssueGroup), the bank gains the load once, and the worker resumes its resource.
     // Workers without cargo keep their orders; no carrier, or a soldier in the group, rejects with the state unchanged.
+    // AI-208 opponent_picker: the lobby OPPONENT button cycles the computer's race, skips the player's race, keeps the default stored as "", persists, and fits at phone sizes with five race cards.
+    private static void VerifyOpponentPicker()
+    {
+        var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false);
+        Equal("", f.Choice.opponentRace, "the default opponent is stored as empty"); Equal(O, AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice), "Human defaults to Orc");
+        var seen = new List<string>(); for (int i = 0; i < 4; i++) { True(f.CycleOpponent(), "the opponent cycles"); seen.Add(AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice)); }
+        Equal(4, new HashSet<string>(seen).Count, "four distinct opponents for a Human player"); True(!seen.Contains(H), "the mirror is skipped");
+        True(f.Choice.opponentRace == "" && seen[3] == O, "the fourth step returns to the default, stored empty");
+        f.Choice.opponentRace = FirstMatchRaces.Undead; AshAndIron.Game.FirstMatchSetup.Store(store, f.Choice);
+        Equal(FirstMatchRaces.Undead, MakeFlow(store, false).Choice.opponentRace, "the opponent persists");
+        True(f.SelectPlayer(FirstMatchRaces.Undead) && f.Choice.opponentRace == "" && AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice) == H, "choosing the opponent's race as the player drops the mirror");
+        var st = AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup { playerRace = H, opponentRace = FirstMatchRaces.Undead }, out var toast); True(st != null && toast == "", "Human vs Undead computer starts");
+        int fit = 0;
+        foreach (var c in new[] { (360f, 640f, 24f, 20f), (412f, 915f, 48f, 34f), (420f, 740f, 0f, 0f), (1280f, 720f, 0f, 0f) })
+        {
+            var safe = new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3); var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe);
+            foreach (var save in new[] { false, true }) foreach (var back in new[] { false, true })
+            {
+                var l = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, save, back, 5); var tag = "AI-208 " + c.Item1 + "x" + c.Item2 + " save=" + save + " back=" + back + " ";
+                var t = new List<Rect>(l.Cards) { l.Play, l.Map, l.Settings, l.Opponent, l.Help }; t.AddRange(l.Difficulty); if (save) t.Add(l.Resume); if (back) t.Add(l.Back);
+                foreach (var r in t)
+                {
+                    True(r.height * h.Scale >= 47.99f && r.width * h.Scale >= 47.99f, tag + "target >= 48 dp");
+                    True(r.x >= h.InsetL - .01f && r.xMax <= h.Width - h.InsetR + .01f && r.y >= h.InsetT - .01f && r.yMax <= h.Height - h.InsetB + .01f, tag + "target inside the safe area");
+                    True(r.x >= l.Panel.x && r.xMax <= l.Panel.xMax && r.y >= l.Panel.y && r.yMax <= l.Panel.yMax, tag + "target inside the panel");
+                }
+                True(!l.Opponent.Overlaps(l.Map) && !l.Opponent.Overlaps(l.Settings) && !l.Opponent.Overlaps(l.Info) && (!back || !l.Opponent.Overlaps(l.Back)), tag + "the opponent row overlaps nothing");
+                True(l.Bottom <= h.Height - h.InsetB + .01f && l.Panel.y >= h.InsetT - .01f, tag + "five cards and the opponent row fit"); fit++;
+            }
+        }
+        Debug.Log("AI208_OPPONENT_PICKER opponent_picker=1 layouts=" + fit);
+    }
+
     private static void VerifyReturnCargo()
     {
         var s = FirstMatchSimulation.NewMatch(); var w = FirstMatchSimulation.Find(s, 2); var idle = FirstMatchSimulation.Find(s, 3); var hall = FirstMatchSimulation.Find(s, 1);

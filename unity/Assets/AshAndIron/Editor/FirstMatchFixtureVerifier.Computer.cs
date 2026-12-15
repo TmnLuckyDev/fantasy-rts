@@ -13,7 +13,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyAi161fElf(); keys.Append(" computer_elf_trains_scout_and_druid=1");
         VerifyAi161fUndead(); keys.Append(" computer_undead_two_crypts_necromancer=1");
         VerifyAi161fCasts(); keys.Append(" computer_casts_abilities=1");
-        VerifyAi161fMatrix(); keys.Append(" matrix_no_stall=1");
+        VerifyAi161fMatrix(); keys.Append(" matrix_no_stall=1"); VerifyOpponentPicker(); keys.Append(" opponent_picker=1"); // AI-208
     }
 
     private static MatchState F161Rich(string computer, string player = MatchSetup.Human)

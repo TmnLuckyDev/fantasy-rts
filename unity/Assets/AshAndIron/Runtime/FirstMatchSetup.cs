@@ -59,6 +59,18 @@ namespace AshAndIron.Game
 
         public static string Name(string race) => race == MatchSetup.Orc ? "Orc" : race == FirstMatchRaces.Dwarf ? "Dwarf" : race == FirstMatchRaces.Elf ? "Elf" : race == FirstMatchRaces.Undead ? "Undead" : "Human";
         public static string Opposite(string race) => FirstMatchRaces.Opposite(race); // AI-161p: Human plays Orc, every other race plays Human (unchanged for the two)
+        // AI-208: the next computer race after the current one, skipping the player's race while mirrors are off. Returns the stored form ("" = the default opponent).
+        public static string NextOpponent(MatchSetup s)
+        {
+            var l = Offered(); int n = l.Count, at = l.IndexOf(Opponent(s));
+            for (int k = 1; k <= n; k++)
+            {
+                var r = l[((at < 0 ? -1 : at) + k) % n];
+                if (r == s.playerRace && !MirrorPlayable) continue;
+                return r == Opposite(s.playerRace) ? MatchSetup.DefaultOpponent : r;
+            }
+            return s.opponentRace;
+        }
         public static string Opponent(MatchSetup s) => s.opponentRace.Length > 0 ? s.opponentRace : Opposite(s.playerRace);
 
         // Empty when the simulation can start this setup today, otherwise the toast shown instead.
@@ -93,6 +105,7 @@ namespace AshAndIron.Game
             if (s.opponentRace != "" && !FirstMatchRaces.IsRace(s.opponentRace)) s.opponentRace = "";
             if (s.difficulty != MatchSetup.Easy && s.difficulty != MatchSetup.Normal && s.difficulty != MatchSetup.Hard) s.difficulty = MatchSetup.Normal;
             if (s.playerRace == MatchSetup.Orc && !OrcPlayable) s.playerRace = MatchSetup.Human;
+            if (s.opponentRace == s.playerRace && !MirrorPlayable) s.opponentRace = ""; // AI-208: a stored mirror falls back to the default opponent
             return s;
         }
 
