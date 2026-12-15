@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using AshAndIron.Game;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -254,7 +253,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-192: Settlement sites 2..4 cells (squared) from the deposit, nearest first, ties by lower y then x. Build checks each is free and reachable.
-        static List<Vector2Int> SettlementSites(MatchState s, int fx, int fy)
+        static List<Cell> SettlementSites(MatchState s, int fx, int fy)
         {
             var keys = new List<long>();
             for (int y = fy - SettlementMaxCells; y <= fy + SettlementMaxCells; y++)
@@ -264,8 +263,8 @@ namespace AshAndIron.Game.Rules
                 if (x < 0 || y < 0 || d < SettlementMinCells * SettlementMinCells || d > SettlementMaxCells * SettlementMaxCells) continue;
                 keys.Add(((long)d << 40) | ((long)y << 20) | (long)x);
             }
-            keys.Sort(); var cells = new List<Vector2Int>(keys.Count);
-            foreach (var k in keys) cells.Add(new Vector2Int((int)(k & 0xFFFFF), (int)((k >> 20) & 0xFFFFF)));
+            keys.Sort(); var cells = new List<Cell>(keys.Count);
+            foreach (var k in keys) cells.Add(new Cell((int)(k & 0xFFFFF), (int)((k >> 20) & 0xFFFFF)));
             return cells;
         }
 

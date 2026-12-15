@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -68,13 +67,6 @@ namespace AshAndIron.Game.Rules
             for (int i = 0; i < grid.open.Length; i++) grid.open[i] = data.cells[i] == '.';
             return grid;
         }
-
-        public string ToJson() => JsonUtility.ToJson(ToData());
-        public static NavGrid FromJson(string json)
-        {
-            if (string.IsNullOrEmpty(json)) return null;
-            try { return FromData(JsonUtility.FromJson<NavGridData>(json)); } catch (ArgumentException) { return null; }
-        }
     }
 
     public sealed class FirstMatchNav
@@ -109,7 +101,7 @@ namespace AshAndIron.Game.Rules
 
         // Fills `path` with the cells after the start up to and including the target (Phaser order). Any result other
         // than Found leaves `path` empty; the caller keeps the unit still and may show NoPathNotice.
-        public NavResult FindPath(int startX, int startY, int targetX, int targetY, List<Vector2Int> path)
+        public NavResult FindPath(int startX, int startY, int targetX, int targetY, List<Cell> path)
         {
             path.Clear(); LastCost = 0; LastExpanded = 0;
             if (!Grid.IsOpen(startX, startY)) return NavResult.StartBlocked;
@@ -127,7 +119,7 @@ namespace AshAndIron.Game.Rules
                 if (current == goal)
                 {
                     LastCost = g[goal];
-                    for (int id = goal; id != source; id = parent[id]) path.Add(new Vector2Int(id % w, id / w));
+                    for (int id = goal; id != source; id = parent[id]) path.Add(new Cell(id % w, id / w));
                     path.Reverse();
                     return NavResult.Found;
                 }
@@ -150,9 +142,9 @@ namespace AshAndIron.Game.Rules
 
         // Caller helper for a tap on a blocked cell (Phaser candidate rule): the open cell within `radius` closest to the
         // target, then closest to the start, then lowest cell index. False when none is open.
-        public bool NearestOpen(int targetX, int targetY, int startX, int startY, int radius, out Vector2Int cell)
+        public bool NearestOpen(int targetX, int targetY, int startX, int startY, int radius, out Cell cell)
         {
-            cell = new Vector2Int(targetX, targetY);
+            cell = new Cell(targetX, targetY);
             int best = -1, bestTarget = 0, bestStart = 0;
             for (int y = targetY - radius; y <= targetY + radius; y++)
                 for (int x = targetX - radius; x <= targetX + radius; x++)
@@ -164,7 +156,7 @@ namespace AshAndIron.Game.Rules
                     best = y * Grid.Width + x; bestTarget = dt; bestStart = ds;
                 }
             if (best < 0) return false;
-            cell = new Vector2Int(best % Grid.Width, best / Grid.Width);
+            cell = new Cell(best % Grid.Width, best / Grid.Width);
             return true;
         }
 

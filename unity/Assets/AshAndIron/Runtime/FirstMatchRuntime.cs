@@ -799,7 +799,7 @@ namespace AshAndIron.Game
             {
                 alive.Add(u.id);
                 if (!views.TryGetValue(u.id, out var obj)) { obj = presentation.MakeEntity(u); views[u.id] = obj; }
-                var next = u.walking ? FirstMatchSimulation.NextCell(state, u) : new Vector2Int(u.x, u.y);
+                var nc = u.walking ? FirstMatchSimulation.NextCell(state, u) : new Cell(u.x, u.y); var next = new Vector2(nc.x, nc.y); // AI-219: the rules' Cell becomes a render vector here
                 float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
                 bool visible = u.team == 0 || FirstMatchTerrain.Fog(state, u.x, u.y) == 2;

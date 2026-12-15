@@ -28,9 +28,9 @@ namespace AshAndIron.Game
         public const string NoSelection = "no_selection", NoActor = "no_actor";
         // Own deposits (FirstMatchSimulation.DepositFor team 0): gold, wood, stone. The painted props stand about 1.6 cells
         // tall, so a click on the art lands up to two cells north of the deposit cell.
-        static readonly Vector2Int[] OwnDeposits = { new Vector2Int(2, 9), new Vector2Int(2, 17), new Vector2Int(9, 18) };
+        static readonly Cell[] OwnDeposits = { new Cell(2, 9), new Cell(2, 17), new Cell(9, 18) };
 
-        public static Vector2Int OwnDeposit(int resource) => OwnDeposits[resource];
+        public static Cell OwnDeposit(int resource) => OwnDeposits[resource];
 
         // 0 gold, 1 wood, 2 stone for a click on an own deposit, else -1.
         public static int OwnDepositAt(int x, int y)
@@ -46,16 +46,16 @@ namespace AshAndIron.Game
         // 0 gold, 1 wood, 2 stone for a tap on a deposit: First Land uses the fixed own deposits; a loaded map reads the tile under
         // the tap (or up to two cells south, because the painted props stand tall). The Simulation picks the seat's own deposit.
         // The cell a resolved Gather order works: the tapped deposit cell on a loaded map, the fixed own deposit on First Land.
-        public static Vector2Int GatherCell(MatchState s, PointerOrder o)
+        public static Cell GatherCell(MatchState s, PointerOrder o)
         {
-            if (FirstMatchTerrain.Of(s) != null && FirstMatchDeposits.Valid(s, o.X, o.Target)) { FirstMatchDeposits.Decode(o.Target, out int x, out int y); return new Vector2Int(x, y); }
+            if (FirstMatchTerrain.Of(s) != null && FirstMatchDeposits.Valid(s, o.X, o.Target)) { FirstMatchDeposits.Decode(o.Target, out int x, out int y); return new Cell(x, y); }
             return OwnDeposit(o.X);
         }
 
         public static int DepositAt(MatchState s, int x, int y) => DepositCellAt(s, x, y, out _);
 
         // The tapped deposit cell on a loaded map: the nearest Mine, Forest or Quarry cell in the same window.
-        public static int DepositCellAt(MatchState s, int x, int y, out Vector2Int cell)
+        public static int DepositCellAt(MatchState s, int x, int y, out Cell cell)
         {
             cell = default;
             var t = AshAndIron.Game.Rules.FirstMatchTerrain.Of(s);
@@ -67,7 +67,7 @@ namespace AshAndIron.Game
                 int cx = x + dx, cy = y + dy, r = FirstMatchDeposits.TileResource(s, cx, cy);
                 if (r < 0) continue;
                 int d = dx * dx + dy * dy;
-                if (d < bd) { bd = d; best = r; cell = new Vector2Int(cx, cy); }
+                if (d < bd) { bd = d; best = r; cell = new Cell(cx, cy); }
             }
             return best;
         }

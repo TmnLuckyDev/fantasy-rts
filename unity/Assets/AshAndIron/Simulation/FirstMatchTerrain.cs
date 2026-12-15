@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using AshAndIron.Game;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -24,17 +23,17 @@ namespace AshAndIron.Game.Rules
         public static int Height(MatchState s) { var t = Of(s); return t == null ? FirstMatchPath.Height : t.Height; }
         public static bool IsPassable(MatchState s, int x, int y) { var t = Of(s); return t == null ? FirstMatchPath.IsPassable(x, y) : t.IsPassable(x, y); }
         public static int Distance(MatchState s, int x, int y, int tx, int ty) { var t = Of(s); return t == null ? FirstMatchPath.Distance(x, y, tx, ty) : t.Distance(x, y, tx, ty); }
-        public static Vector2Int NextStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
+        public static Cell NextStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
         { var t = Of(s); return t == null ? FirstMatchPath.NextStep(x, y, tx, ty, blocked) : t.NextStep(x, y, tx, ty, blocked); }
 
         // AI-163a (Phaser match.ts sail, isWater): ships move on water cells only. A water view of the map answers the same
         // questions as land (route, distance, step); first-land has no water, so nothing there is water.
         public static bool IsWater(MatchState s, int x, int y) { var t = Of(s); return t != null && t.InBounds(x, y) && t.Map.TileAt(x, y) == MapTile.Water; }
         public static int ShipDistance(MatchState s, int x, int y, int tx, int ty) { var t = Of(s); return t == null ? -1 : t.Water.Distance(x, y, tx, ty); }
-        public static Vector2Int ShipStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked) { var t = Of(s); return t == null ? new Vector2Int(x, y) : t.Water.NextStep(x, y, tx, ty, blocked); }
+        public static Cell ShipStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked) { var t = Of(s); return t == null ? new Cell(x, y) : t.Water.NextStep(x, y, tx, ty, blocked); }
 
         // AI-123: the step of a `team` walker, which hostile walls close. No hostile wall: exactly the answer above.
-        public static Vector2Int NextStep(MatchState s, int team, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
+        public static Cell NextStep(MatchState s, int team, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
         { var v = FirstMatchWalls.View(s, team); return v != null ? v.NextStep(x, y, tx, ty, blocked) : NextStep(s, x, y, tx, ty, blocked); }
 
         // The seat-0 fog sized for the match's grid.
@@ -55,8 +54,11 @@ namespace AshAndIron.Game.Rules
         public static int AnchorStride(MatchState s) => Of(s) == null ? 64 : 1024;
     }
 
-    // AI-117b: loads maps by id from Resources (WebGL safe: no file access). Parsed once per id and kept for the session.
-    // An id that is unknown or fails to parse gives null (LastError says why); the caller then plays first-land.
+    // AI-117b: loads maps by id through `TextSource` (Runtime installs a Resources reader, WebGL safe: no file access). Parsed once
+    // per id and kept for the session. An id that is unknown or fails to parse gives null (LastError says why); the caller then plays first-land.
+    // AI-219 (Q-P7): `Loaded` is the only process-wide map cache. A MapTerrain is a pure function of its map id (the file never changes),
+    // so sharing it between matches cannot change a result; its internal memos only skip recomputation. The cache is guarded by a lock;
+    // the rules run on one thread per process, and a per-match terrain would need no change to the rules (Of(s) is the only entry).
     public static class FirstMatchMaps
     {
         public const string ResourceFolder = "AshAndIronMaps/";
@@ -72,6 +74,8 @@ namespace AshAndIron.Game.Rules
         public static readonly string[] Selectable = { FirstMatchSettings.FirstLand, FirstMatchSettings.AshfordOriginal, FirstMatchSettings.AshfordExpanded, FirstMatchSettings.PinewatchVale, FirstMatchSettings.IronbreakPass, FirstMatchSettings.TwinmereBasin };
         static readonly Dictionary<string, MapTerrain> Loaded = new Dictionary<string, MapTerrain>();
         public static string LastError { get; private set; } = "";
+        // AI-219 (Q-P6): the map text of a resource file name, or null when missing. The engine lives behind this seam (Runtime/FirstMatchMapSource.cs).
+        public static Func<string, string> TextSource;
 
         public static bool Known(string id) => id != null && Files.ContainsKey(id);
 
@@ -90,16 +94,22 @@ namespace AshAndIron.Game.Rules
         public static MapTerrain Get(string id)
         {
             if (id == null) return null;
+            lock (Loaded) return GetLocked(id);
+        }
+
+        static MapTerrain GetLocked(string id)
+        {
             if (Loaded.TryGetValue(id, out var t)) return t;
             t = null;
             if (!Files.TryGetValue(id, out var file)) LastError = "Unknown map " + id + ".";
             else
             {
-                var asset = Resources.Load<TextAsset>(ResourceFolder + file);
-                if (asset == null) LastError = "Map file missing for " + id + ".";
+                if (TextSource == null) return null; // not installed yet: answer nothing and cache nothing
+                var text = TextSource(file);
+                if (text == null) LastError = "Map file missing for " + id + ".";
                 else
                 {
-                    var parsed = FirstMatchMapData.Parse(asset.text);
+                    var parsed = FirstMatchMapData.Parse(text);
                     if (!parsed.Ok) LastError = parsed.Error;
                     else if (parsed.Map.Id != id) LastError = "Map file " + file + " holds " + parsed.Map.Id + ", not " + id + ".";
                     else t = new MapTerrain(parsed.Map);
@@ -123,9 +133,9 @@ namespace AshAndIron.Game.Rules
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
         readonly Dictionary<int, int[]> fields = new Dictionary<int, int[]>();
         readonly Dictionary<long, int> steps = new Dictionary<long, int>();
-        readonly List<Vector2Int> route = new List<Vector2Int>(256);
+        readonly List<Cell> route = new List<Cell>(256);
         readonly int[] deposits = new int[6]; // seat * 3 + resource -> cell index, -1 none
-        readonly Dictionary<long, List<Vector2Int>> buildSites = new Dictionary<long, List<Vector2Int>>();
+        readonly Dictionary<long, List<Cell>> buildSites = new Dictionary<long, List<Cell>>();
 
         public MapTerrain(FirstMatchMapData map) : this(map, NavGrid.FromMap(map)) { }
 
@@ -175,14 +185,14 @@ namespace AshAndIron.Game.Rules
 
         // One movement step toward (tx,ty). The AI-137 route's first cell when it is free; otherwise the AI-036 fallback: the
         // free neighbour with the lowest breadth-first distance, which must be lower than the current one (else stay).
-        public Vector2Int NextStep(int x, int y, int tx, int ty, Func<int, int, bool> blocked)
+        public Cell NextStep(int x, int y, int tx, int ty, Func<int, int, bool> blocked)
         {
-            if (x == tx && y == ty) return new Vector2Int(x, y);
+            if (x == tx && y == ty) return new Cell(x, y);
             tx = Math.Clamp(tx, 0, Width - 1); ty = Math.Clamp(ty, 0, Height - 1);
             var field = Field(tx, ty);
             int current = InBounds(x, y) ? field[y * Width + x] : -1;
             if (RouteStep(x, y, tx, ty, current, out int sx, out int sy) && field[sy * Width + sx] >= 0 && (blocked == null || !blocked(sx, sy)))
-                return new Vector2Int(sx, sy);
+                return new Cell(sx, sy);
             int best = -1, bestX = x, bestY = y;
             int gx = Math.Sign(tx - x), gy = Math.Sign(ty - y);
             for (int i = -1; i < 8; i++)
@@ -193,8 +203,8 @@ namespace AshAndIron.Game.Rules
                 if (d < 0 || (blocked != null && blocked(nx, ny))) continue;
                 if (best < 0 || d < best) { best = d; bestX = nx; bestY = ny; }
             }
-            if (best < 0 || (current >= 0 && best >= current)) return new Vector2Int(x, y);
-            return new Vector2Int(bestX, bestY);
+            if (best < 0 || (current >= 0 && best >= current)) return new Cell(x, y);
+            return new Cell(bestX, bestY);
         }
 
         // The first cell of the AI-137 route (memoised per start and goal). A blocked goal (a deposit, forest or rock cell) routes
@@ -308,15 +318,15 @@ namespace AshAndIron.Game.Rules
         // first to base + offset * direction (+1 west seat, -1 east seat), ties by lower y then x. Static; the caller skips occupied
         // ones. AI-135: one list per offset (Barracks 6,2; Farm 4,4; Range 6,-3); BuildSites(team) is the Barracks list.
         public const int BarracksOffsetX = 6, BarracksOffsetY = 2, SiteMinCells = 3, SiteMaxCells = 9;
-        public IReadOnlyList<Vector2Int> BuildSites(int team) => BuildSites(team, BarracksOffsetX, BarracksOffsetY);
-        public IReadOnlyList<Vector2Int> BuildSites(int team, int ox, int oy)
+        public IReadOnlyList<Cell> BuildSites(int team) => BuildSites(team, BarracksOffsetX, BarracksOffsetY);
+        public IReadOnlyList<Cell> BuildSites(int team, int ox, int oy)
         {
             int seat = team == FirstMatchRaces.PlayerTeam ? 0 : 1;
             long cache = ((long)seat << 40) | ((long)(ox + 512) << 20) | (long)(oy + 512);
             if (buildSites.TryGetValue(cache, out var known)) return known;
             Base(team, out int bx, out int by);
             int dir = seat == 0 ? 1 : -1, px = bx + ox * dir, py = by + oy * dir;
-            var keys = new List<long>(); var cells = new List<Vector2Int>();
+            var keys = new List<long>(); var cells = new List<Cell>();
             for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
             {
@@ -324,7 +334,7 @@ namespace AshAndIron.Game.Rules
                 if (!IsPassable(x, y) || d < SiteMinCells * SiteMinCells || d > SiteMaxCells * SiteMaxCells || Distance(bx, by, x, y) < 0) continue;
                 long key = ((long)((x - px) * (x - px) + (y - py) * (y - py)) << 20) | ((long)y << 10) | (long)x;
                 int at = keys.BinarySearch(key); if (at < 0) at = ~at;
-                keys.Insert(at, key); cells.Insert(at, new Vector2Int(x, y));
+                keys.Insert(at, key); cells.Insert(at, new Cell(x, y));
             }
             return buildSites[cache] = cells;
         }

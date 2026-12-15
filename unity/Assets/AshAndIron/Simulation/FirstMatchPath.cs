@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -34,11 +33,11 @@ namespace AshAndIron.Game.Rules
             return Field(targetX, targetY)[y * Width + x];
         }
 
-        public static Vector2Int NextStep(int x, int y, int targetX, int targetY) => NextStep(x, y, targetX, targetY, null);
+        public static Cell NextStep(int x, int y, int targetX, int targetY) => NextStep(x, y, targetX, targetY, null);
 
-        public static Vector2Int NextStep(int x, int y, int targetX, int targetY, Func<int, int, bool> blocked)
+        public static Cell NextStep(int x, int y, int targetX, int targetY, Func<int, int, bool> blocked)
         {
-            if (x == targetX && y == targetY) return new Vector2Int(x, y);
+            if (x == targetX && y == targetY) return new Cell(x, y);
             var field = Field(targetX, targetY);
             int current = x >= 0 && y >= 0 && x < Width && y < Height ? field[y * Width + x] : -1;
             int best = -1, bestX = x, bestY = y;
@@ -51,14 +50,20 @@ namespace AshAndIron.Game.Rules
                 if (d < 0 || (blocked != null && blocked(nx, ny))) continue;
                 if (best < 0 || d < best) { best = d; bestX = nx; bestY = ny; }
             }
-            if (best < 0 || (current >= 0 && best >= current)) return new Vector2Int(x, y);
-            return new Vector2Int(bestX, bestY);
+            if (best < 0 || (current >= 0 && best >= current)) return new Cell(x, y);
+            return new Cell(bestX, bestY);
         }
 
         static int[] Field(int targetX, int targetY)
         {
             targetX = Math.Clamp(targetX, 0, Width - 1); targetY = Math.Clamp(targetY, 0, Height - 1);
             int key = targetY * Width + targetX;
+            // AI-219 (Q-P7): a field is a pure function of the fixed first-land board and its goal, so this process-wide cache is immutable-by-goal; the lock makes the fill safe.
+            lock (Fields) return Field(key);
+        }
+
+        static int[] Field(int key)
+        {
             if (Fields.TryGetValue(key, out var field)) return field;
             field = new int[Width * Height];
             for (int i = 0; i < field.Length; i++) field[i] = -1;

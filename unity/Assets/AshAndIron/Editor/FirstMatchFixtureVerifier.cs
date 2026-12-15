@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
 using UnityEngine;
+using Vector2Int = AshAndIron.Game.Rules.Cell; // AI-219: the rules' own cell type
 
 public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new race verifiers go in their own files
 {
@@ -3558,7 +3559,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Range, 4, 3), "not at d2 25");
         True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Pikeman, 3, 3), "Archer to Pikeman stays d2 18");
         False(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, FirstMatchTroops.Pikeman, 4, 2), "and not 20");
-        Equal(32.0 - 10, FirstMatchCombat.Separation(0, 0, FirstMatchTroops.Pikeman, 1, 0), "separation uses the Pikeman radius");
+        Equal(-1, FirstMatchCombat.CompareSeparation(1, FirstMatchTroops.Pikeman, 1, FirstMatchTroops.Archer), "separation uses the Pikeman radius (10 vs 9: 22 < 23)"); // AI-219: integer compare
         // A Grunt kills a stopped Archer: strikes on 1, 13, 25, 37, 49 for 14 each (66 HP).
         var s = Arena(); var a = Troop(s, 40, 0, FirstMatchTroops.Archer, 13, 13, "Stop"); Unit(s, 41, 1, "Grunt", 14, 13);
         var ticks = new List<int>();
@@ -6900,10 +6901,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var nav1 = new FirstMatchNav(grid);
         string a = Run(nav1, out int totalA, out int noneA), b = Run(nav1, out _, out _);
         Equal(a, b, "nav 200 Classic pairs are identical on a second run");
-        string json = grid.ToJson(); var restored = NavGrid.FromJson(json);
+        string json = grid.ToJson(); var restored = NavGridJson.FromJson(json);
         True(restored != null && restored.ToJson() == json, "nav Classic grid survives a JSON round trip");
         Equal(a, Run(new FirstMatchNav(restored), out _, out _), "nav 200 Classic pairs are identical after the JSON round trip");
-        Equal(null, NavGrid.FromJson("{\"width\":88,\"height\":40,\"cells\":\"...\"}"), "nav damaged grid JSON is refused");
+        Equal(null, NavGridJson.FromJson("{\"width\":88,\"height\":40,\"cells\":\"...\"}"), "nav damaged grid JSON is refused");
         Equal(0, noneA, "nav every seeded Classic pair is reachable (Phaser agrees)");
         Equal(NavPhaserPairCost, totalA, "nav 200 Classic pairs total cost equals Phaser findPath");
 

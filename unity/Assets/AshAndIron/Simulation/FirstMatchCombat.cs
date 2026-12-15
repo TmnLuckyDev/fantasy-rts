@@ -76,12 +76,24 @@ namespace AshAndIron.Game.Rules
             return (dx * dx + dy * dy) * UnitsPerCell * UnitsPerCell <= reach * reach;
         }
 
-        // Edge separation used to rank automatic targets (Phaser `separation`); IEEE sqrt is exactly rounded.
-        public static double Separation(int ax, int ay, string targetKind, int tx, int ty)
+        public static long Dist2(int ax, int ay, int tx, int ty) { long dx = tx - ax, dy = ty - ay; return dx * dx + dy * dy; }
+
+        // Edge separation ranks automatic targets (Phaser `separation` = 32 * sqrt(d2) - radius). AI-219: compared exactly on integers (no sqrt, no float).
+        // Returns the sign of sep(d1, kind1) - sep(d2, kind2). With c = r1 - r2 that is sign(32 sqrt(d1) - (32 sqrt(d2) + c)); both sides are
+        // squared once their signs are known, so every term stays a long (d2 up to ~5e5 on a 512-cell map).
+        public static int CompareSeparation(long d1, string kind1, long d2, string kind2)
         {
-            long dx = tx - ax, dy = ty - ay;
-            return Math.Sqrt(dx * dx + dy * dy) * UnitsPerCell - Radius(targetKind);
+            long c = Radius(kind1) - Radius(kind2), b2 = 1024 * d2;
+            if (c < 0 && b2 < c * c) return 1; // 32 sqrt(d2) + c < 0 <= 32 sqrt(d1)
+            long m = 1024 * d1 - b2 - c * c, t = 64 * c; // sign(A^2 - B^2) = sign(m - t sqrt(d2))
+            if (t == 0 || d2 == 0) return Math.Sign(m);
+            long mm = m * m, tt = t * t * d2;
+            if (t > 0) return m <= 0 ? -1 : Math.Sign(mm - tt);
+            return m >= 0 ? 1 : Math.Sign(tt - mm);
         }
+
+        // True when candidate (d2, kind) ranks before the best so far: smaller separation, ties by the caller's id rule.
+        public static int CompareSeparation(MatchUnit a, MatchUnit ea, MatchUnit b, MatchUnit eb) => CompareSeparation(Dist2(a.x, a.y, ea.x, ea.y), ea.kind, Dist2(b.x, b.y, eb.x, eb.y), eb.kind);
 
         // AI-091: arrow flight in ticks, exact for Phaser max(2, ceil(distance_px / 24)) with 32-px cells: the smallest
         // n >= 2 with 9 n^2 >= 16 d2, d2 the squared cell distance at launch. d2 0-2: 2, 3-5: 3, 6-9: 4, 10-14: 5, 15-20: 6, 21-27: 7.

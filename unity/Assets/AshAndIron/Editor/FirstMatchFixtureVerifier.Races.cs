@@ -23,6 +23,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyAi161dRaceHeroAbilities(); keys.Append(" race_hero_abilities=1"); // AI-161d
         VerifyAi161fComputer(keys); // AI-161f
         VerifyStateHash(keys); // AI-217
+        VerifyAi219Portable(keys); // AI-219
         return keys.ToString();
     }
 

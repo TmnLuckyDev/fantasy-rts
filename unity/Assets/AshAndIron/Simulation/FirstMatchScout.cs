@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -76,7 +75,7 @@ namespace AshAndIron.Game.Rules
         // still unexplored in the Human fog. Cells within SpreadCells of another exploring Scout's target are skipped
         // first (Phaser spacing); if nothing else is left they are allowed. Only terrain and the player's own fog and
         // units are read, so hidden Orc state cannot steer it.
-        static bool Pick(MatchState s, MatchUnit u, out Vector2Int cell)
+        static bool Pick(MatchState s, MatchUnit u, out Cell cell)
         {
             for (int pass = 0; pass < 2; pass++)
             {
@@ -88,7 +87,7 @@ namespace AshAndIron.Game.Rules
                     if (!FirstMatchTerrain.IsPassable(s, x, y) || FirstMatchTerrain.Fog(s, x, y) != 0) continue;
                     int d = FirstMatchTerrain.Distance(s, x, y, u.x, u.y);
                     if (d < 0 || d >= best || (pass == 0 && Reserved(s, u, x, y))) continue;
-                    best = d; cell = new Vector2Int(x, y);
+                    best = d; cell = new Cell(x, y);
                 }
                 if (best != int.MaxValue) return true;
             }

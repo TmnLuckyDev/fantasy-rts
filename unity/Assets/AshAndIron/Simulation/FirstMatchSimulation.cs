@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -351,17 +350,17 @@ namespace AshAndIron.Game.Rules
             if (resource < 0 || resource > 2) { reason = GroupResource; return "Unknown resource."; }
             int dx, dy; bool tap = FirstMatchDeposits.Valid(s, resource, tapped);
             if (tap) FirstMatchDeposits.Decode(tapped, out dx, out dy); else DepositFor(s, group[0].team, resource, out dx, out dy);
-            var ring = new List<Vector2Int>();
+            var ring = new List<Cell>();
             for (int y = dy - 1; y <= dy + 1; y++)
             for (int x = dx - 1; x <= dx + 1; x++)
-                if ((x != dx || y != dy) && FirstMatchTerrain.IsPassable(s, x, y) && !s.buildings.Exists(b => b.hp > 0 && b.x == x && b.y == y)) ring.Add(new Vector2Int(x, y));
-            var left = new List<MatchUnit>(group); var plan = new List<(MatchUnit u, Vector2Int c)>();
+                if ((x != dx || y != dy) && FirstMatchTerrain.IsPassable(s, x, y) && !s.buildings.Exists(b => b.hp > 0 && b.x == x && b.y == y)) ring.Add(new Cell(x, y));
+            var left = new List<MatchUnit>(group); var plan = new List<(MatchUnit u, Cell c)>();
             while (left.Count > 0)
             {
-                var free = new List<Vector2Int>(ring); bool any = false;
+                var free = new List<Cell>(ring); bool any = false;
                 while (left.Count > 0 && free.Count > 0)
                 {
-                    MatchUnit bu = null; Vector2Int bc = default; int bd = int.MaxValue;
+                    MatchUnit bu = null; Cell bc = default; int bd = int.MaxValue;
                     foreach (var u in left) foreach (var c in free)
                     {
                         int d = FirstMatchTerrain.Distance(s, u.x, u.y, c.x, c.y);
@@ -487,9 +486,9 @@ namespace AshAndIron.Game.Rules
         // Free cells within GroupSlotSteps path steps of the destination: nearest by path, then squared distance, then
         // lower y, then lower x. Free excludes structures, friendly units outside the group and the destinations of
         // other friendly Moves; a Human group ignores hostiles it cannot see, so the choice leaks nothing.
-        static List<Vector2Int> GroupSlots(MatchState s, int team, List<MatchUnit> group, int cx, int cy)
+        static List<Cell> GroupSlots(MatchState s, int team, List<MatchUnit> group, int cx, int cy)
         {
-            var cells = new List<Vector2Int>(); var keys = new List<long>(); bool ships = group.Exists(g => FirstMatchRaces.IsShip(g.kind));
+            var cells = new List<Cell>(); var keys = new List<long>(); bool ships = group.Exists(g => FirstMatchRaces.IsShip(g.kind));
             for (int y = cy - GroupSlotSteps; y <= cy + GroupSlotSteps; y++)
             for (int x = cx - GroupSlotSteps; x <= cx + GroupSlotSteps; x++)
             {
@@ -498,7 +497,7 @@ namespace AshAndIron.Game.Rules
                 if (d < 0 || d > GroupSlotSteps || !SlotFree(s, team, group, x, y)) continue;
                 long key = ((long)d << 40) | ((long)((x - cx) * (x - cx) + (y - cy) * (y - cy)) << 20) | ((long)y << 10) | (long)x;
                 int at = 0; while (at < keys.Count && keys[at] < key) at++;
-                keys.Insert(at, key); cells.Insert(at, new Vector2Int(x, y));
+                keys.Insert(at, key); cells.Insert(at, new Cell(x, y));
             }
             return cells;
         }
@@ -749,7 +748,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-009 spawn search: cells outside the producer, nearest first, ties by y then x, never on an occupied cell.
-        public static bool TrySpawnCell(MatchState s, MatchUnit producer, out Vector2Int cell)
+        public static bool TrySpawnCell(MatchState s, MatchUnit producer, out Cell cell)
         {
             cell = default; int best = int.MaxValue;
             bool ship = FirstMatchRaces.RoleOf(producer.kind) == Role.Port && FirstMatchRaces.IsShip(FirstMatchTroops.HeadKind(s, producer)); int reach = ship ? ShipSpawnCells : SpawnSearchCells; // AI-163a: a ship launches on the nearest free water (match.ts:1249-1257, within 6 cells)
@@ -758,7 +757,7 @@ namespace AshAndIron.Game.Rules
             {
                 int d = (x - producer.x) * (x - producer.x) + (y - producer.y) * (y - producer.y);
                 if (d == 0 || d >= best || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y)) || Occupied(s, x, y)) continue;
-                best = d; cell = new Vector2Int(x, y);
+                best = d; cell = new Cell(x, y);
             }
             return best != int.MaxValue;
         }
@@ -806,14 +805,14 @@ namespace AshAndIron.Game.Rules
         }
 
         // The step Walk would take next; presentation previews the same cell (a queued unit previews its own cell).
-        public static Vector2Int NextCell(MatchState s, MatchUnit u)
+        public static Cell NextCell(MatchState s, MatchUnit u)
         {
             // AI-205: a loaded gatherer walks to its drop-off while targetX/Y keeps its standing cell (GatherTick restores it), so the
             // preview aims where GatherTick's Walk does. Aiming at the stand made the render lerp back toward the deposit, then snap
             // about two cells forward on every step: the "zoom" out of the mine. Read-only; no state is changed.
             if (u.order == "Gather" && u.cargo > 0)
             {
-                var drop = DropOff(s, u); if (drop == null) return new Vector2Int(u.x, u.y);
+                var drop = DropOff(s, u); if (drop == null) return new Cell(u.x, u.y);
                 int sx = u.targetX, sy = u.targetY; u.targetX = drop.x; u.targetY = drop.y;
                 var step = Next(s, u, out _); u.targetX = sx; u.targetY = sy; return step;
             }
@@ -836,7 +835,7 @@ namespace AshAndIron.Game.Rules
         // R17-A36-01: a pursuer (Attack on a visible target, Raid with a target) heads for its approach cell, and every
         // Attack or pursuit treats hostile units as blocked, so a chaser never stands on an enemy. Blocking is only
         // evaluated on the mover's neighbours, which a Human unit always sees.
-        static Vector2Int Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false)
+        static Cell Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false)
         {
             var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Defend" ? DefenseTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
             pursuing = target != null;
@@ -995,14 +994,14 @@ namespace AshAndIron.Game.Rules
 
         public static MatchUnit AutoTarget(MatchState s, MatchUnit u)
         {
-            MatchUnit target = null; double best = double.MaxValue;
+            MatchUnit target = null;
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
             {
                 if (e.team == u.team || e.hp <= 0 || !Reaches(s, u, u.x, u.y, e)) continue;
                 if (!CanSee(s, u, e)) continue;
-                double d = FirstMatchCombat.Separation(u.x, u.y, e.kind, e.x, e.y);
-                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+                int c = target == null ? -1 : FirstMatchCombat.CompareSeparation(u, e, u, target); // AI-219: exact integer ranking
+                if (c < 0 || (c == 0 && e.id < target.id)) target = e;
             }
             return target;
         }
@@ -1018,12 +1017,12 @@ namespace AshAndIron.Game.Rules
         {
             FirstMatchCombat.ElapseCooldown(ref tower.cooldown);
             if (tower.cooldown != 0) return;
-            int bonus = FirstMatchProgression.RangeBonus(s, tower.team, tower.kind); MatchUnit target = null; double best = double.MaxValue;
+            int bonus = FirstMatchProgression.RangeBonus(s, tower.team, tower.kind); MatchUnit target = null;
             foreach (var e in s.units)
             {
                 if (e.team == tower.team || e.hp <= 0 || !FirstMatchCombat.InReach(tower.kind, tower.x, tower.y, e.kind, e.x, e.y, bonus) || !CanSee(s, tower, e)) continue;
-                double d = FirstMatchCombat.Separation(tower.x, tower.y, e.kind, e.x, e.y);
-                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+                int c = target == null ? -1 : FirstMatchCombat.CompareSeparation(tower, e, tower, target);
+                if (c < 0 || (c == 0 && e.id < target.id)) target = e;
             }
             if (target == null) return;
             tower.cooldown = FirstMatchCombat.CooldownTicks(tower.kind);

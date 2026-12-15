@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 using UnityEngine;
+using Vector2Int = AshAndIron.Game.Rules.Cell; // AI-219: the rules' own cell type
 
 // AI-161f: the skirmish computer plays Dwarf, Elf and Undead (Phaser computer.ts race branches). Keys reach the marker through RaceCardKeys.
 public static partial class FirstMatchFixtureVerifier

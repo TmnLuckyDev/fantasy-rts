@@ -322,14 +322,14 @@ namespace AshAndIron.Game
             StrikesObserved++;
             if (FxTick > 0) { if (float.IsNaN(holdStrikeAt)) holdStrikeAt = now; else if (now != holdStrikeAt) return; } // AI-129b: only the first strike generation shows
             if (FirstMatchTroops.IsRanged(st.kind)) { Launch(st, now); return; }
-            Track best = null; double bestSep = 0;
+            Track best = null; long bestD2 = 0;
             if (st.entity.retaliationTarget > 0) tracks.TryGetValue(st.entity.retaliationTarget, out best);
             else for (var i = 0; i < victims.Count; i++)
             {
                 var v = victims[i];
                 if (v.team == st.team || !FirstMatchCombat.InReach(st.kind, st.x, st.y, v.kind, v.x, v.y)) continue;
-                var sep = FirstMatchCombat.Separation(st.x, st.y, v.kind, v.x, v.y);
-                if (best == null || sep < bestSep || (sep == bestSep && v.id < best.id)) { best = v; bestSep = sep; }
+                long d2 = FirstMatchCombat.Dist2(st.x, st.y, v.x, v.y); int c = best == null ? -1 : FirstMatchCombat.CompareSeparation(d2, v.kind, bestD2, best.kind); // AI-219: integer ranking
+                if (c < 0 || (c == 0 && v.id < best.id)) { best = v; bestD2 = d2; }
             }
             if (best == null || (!Visible(st) && !Visible(best))) return;
             float dx = best.x - st.x, dz = best.y - st.y, len = Mathf.Sqrt(dx * dx + dz * dz);

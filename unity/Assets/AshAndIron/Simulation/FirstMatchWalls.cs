@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using AshAndIron.Game;
-using UnityEngine;
 
 namespace AshAndIron.Game.Rules
 {
@@ -285,16 +284,16 @@ namespace AshAndIron.Game.Rules
 
         // The Phaser wallLine chain between two cells, one axis step at a time so a diagonal still makes a continuous wall. Empty when
         // an endpoint is off the map.
-        public static List<Vector2Int> Line(MatchState s, int x0, int y0, int x1, int y1)
+        public static List<Cell> Line(MatchState s, int x0, int y0, int x1, int y1)
         {
-            var cells = new List<Vector2Int>(); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
+            var cells = new List<Cell>(); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
             if (x0 < 0 || y0 < 0 || x1 < 0 || y1 < 0 || x0 >= w || x1 >= w || y0 >= h || y1 >= h) return cells;
             int x = x0, y = y0, dx = Math.Abs(x1 - x0), dy = Math.Abs(y1 - y0), sx = Math.Sign(x1 - x0), sy = Math.Sign(y1 - y0), ix = 0, iy = 0;
-            cells.Add(new Vector2Int(x, y));
+            cells.Add(new Cell(x, y));
             while (ix < dx || iy < dy)
             {
                 if (ix < dx && (iy >= dy || (2 * ix + 1) * dy <= (2 * iy + 1) * dx)) { x += sx; ix++; } else { y += sy; iy++; }
-                cells.Add(new Vector2Int(x, y));
+                cells.Add(new Cell(x, y));
             }
             return cells;
         }
