@@ -15,7 +15,7 @@ namespace AshAndIron.Game.Rules
         public string map = "first-land";        // "first-land" or "ashford-original" (AI-143); later Phaser MapId strings
         public bool randomStarts;                // false: first-land seats are fixed (D-093-01); AI-117
         public int populationCap = 500;          // 10..2000, ceiling on housing (match.ts:1154)
-        public int[] starting = { 45, 55, 20 };  // player seat gold, wood, stone; 0..100000
+        public int[] starting = { 180, 110, 60 }; // both seats' gold, wood, stone; 0..100000 (AI-211, D-211-01: was 45/55/20)
         public int minutes;                      // 0 = no limit; 1..720 later (AI-121)
         public int[] sites = { 1, 1, 1 };        // per side; fixed by first-land (AI-117); 0..24
         public int[] stock = { 0, 0, 0 };        // 0 = unlimited; 1..1000000 later (AI-118)
@@ -32,7 +32,7 @@ namespace AshAndIron.Game.Rules
         public const string Classic = "classic", Control = "control", FirstLand = "first-land", AshfordOriginal = "ashford-original",
             AshfordExpanded = "ashford-expanded", PinewatchVale = "pinewatch-vale", IronbreakPass = "ironbreak-pass", TwinmereBasin = "twinmere-basin"; // AI-162
         public const int PopCapMin = 10, PopCapMax = 2000, PopCapDefault = 500, StartMax = 100000, MinutesMax = 720,
-            SitesMax = 24, StockMax = 1000000, WorkersMax = 100, ComputerGoldHeadStart = 30;
+            SitesMax = 24, StockMax = 1000000, WorkersMax = 100;
         public const string Damaged = "Settings were damaged and have been reset.";
         static readonly string[] ResourceNames = { "gold", "wood", "stone" };
 
@@ -139,13 +139,12 @@ namespace AshAndIron.Game.Rules
 
         public static Ruleset RulesetOf(MatchSettings m) => m == null || m.map == null || m.map == FirstLand ? Ruleset.FirstLand : Ruleset.Skirmish;
 
-        // The tick-0 bank by team * 3 + resource. Seat 0 gets `starting`; seat 1 gets the same plus ComputerGoldHeadStart
-        // gold on first-land only (D-105-01 as amended by D-133-04). A damaged `starting` reads as the default.
+        // The tick-0 bank by team * 3 + resource: both seats get `starting` (D-211-01 drops the first-land +30 gold computer head
+        // start of D-105-01 / D-133-04). A damaged `starting` reads as the default.
         public static int[] StartBank(MatchSettings m)
         {
             var start = m != null && Ok(m.starting) ? m.starting : Defaults().starting;
-            int head = RulesetOf(m) == Ruleset.FirstLand ? ComputerGoldHeadStart : 0;
-            return new[] { start[0], start[1], start[2], start[0] + head, start[1], start[2] };
+            return new[] { start[0], start[1], start[2], start[0], start[1], start[2] };
         }
 
         // D-105-05: false today for mode=control ("control"), map, randomStarts, minutes and sites. AI-130j: tiers on/off; AI-130j: stock and workers have settings-screen rows.

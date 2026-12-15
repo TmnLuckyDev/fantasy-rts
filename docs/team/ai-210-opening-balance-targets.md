@@ -52,3 +52,7 @@ Verdict: **revise** for First Land opening (lean bank plus 1:20 raid); gold-vs-w
 ## Exact next action
 
 Game-architect: choose option in section 2.6 (revise First Land or change the default map) and record the D- entry; game-coder then changes the four constants and re-pins the lines in section 4; game-playtester repeats the section 5 run.
+
+## AI-211 checkpoint (Game Coder, 2026-12-15)
+
+Status: Done (fixtures), playtest pending. Implemented section 2.1-2.3 as decided by the user ("Ret First Land"); the "Raiders approaching" banner and the other helpers were dropped (PvP direction). First Land starts both seats on 180/110/60 with no computer head start (`FirstMatchSettings.cs`); the scripted raid leaves at ticks 5400/3600/2400 (Easy/Normal/Hard, sizes 2/2/3) and on Easy and Normal the next wave waits 1800 ticks after the last raider died, kept in the computer Hall's `work` (`FirstMatchDifficulty.cs`, `FirstMatchSimulation.cs`; no save-format change). Skirmish and gathering unchanged. Deviation D-211-01; AI-009 doc lines 15, 59 and 69 updated. Fixtures: new key `first_land_opening=1`, every existing key green; re-pinned lines are the bank, raid-time, passive-defeat (window 9000, keys keep their `_by_4500` names) and trace hashes. Next action: game-playtester repeats the section 5 run on a build of this commit.

@@ -8,7 +8,7 @@ namespace AshAndIron.Game.Rules
     // exact code the player runs. Pure integer state in MatchState; presentation only reads it.
     public static class FirstMatchSimulation
     {
-        public const int ThinkInterval = 20, RaidStartTick = 1600, RaidAcquireCells = 3, ProductionTicks = 95;
+        public const int ThinkInterval = 20, RaidStartTick = 3600, RaidAcquireCells = 3, ProductionTicks = 95;
         const int SpawnSearchCells = 4, ShipSpawnCells = 6;
 
         // AI-093 step 2: the default setup (Human vs Orc, Normal); the same state as before the seats block existed.
@@ -1186,13 +1186,18 @@ namespace AshAndIron.Game.Rules
             }
             int bladeCount = 0; foreach (var unit in s.units) if (unit.team == team && unit.kind == blade) bladeCount++;
             if (barr != null && barr.order == "Ready" && bladeCount + s.reserved[team] < FirstMatchDifficulty.BladeTarget(s) && s.bank[gold] >= bladeGold && s.used[team] + s.reserved[team] + 1 <= PopulationLimit(s, team)) { s.bank[gold] -= bladeGold; s.reserved[team]++; barr.queued++; }
+            // AI-211 (D-211-01): while a wave lives the computer Hall's `work` (unused by a first-land Hall; the skirmish D-135-02
+            // checkpoint field) is pushed to one think plus WaveRestTicks ahead, so the next wave leaves at least 90 s after the last
+            // raider died (Easy and Normal; Hard rests 0 and never writes it). 0 = no rest, so tick 0 and older saves read right.
+            int rest = FirstMatchDifficulty.WaveRestTicks(s); var hall = s.units.Find(u => u.team == team && u.hp > 0 && IsHeadquarters(u));
+            if (rest > 0 && hall != null && s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) hall.work = s.tick + FirstMatchDifficulty.ThinkTicks(s) + rest;
             if (barr == null || barr.order != "Ready") return;
             // Home guard: keep exactly one; if it dies the lowest-ID Blade outside the raid takes the post.
             if (!s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Guard"))
             { MatchUnit guard = null; foreach (var u in s.units) if (u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle" && (guard == null || u.id < guard.id)) guard = u; if (guard != null) guard.order = "Guard"; }
             HomeDefense(s);
-            // Wave: at or after the difficulty's first-wave tick (Normal 1600), once no raider lives, send the WaveSize lowest-ID reserves together.
-            if (s.tick < FirstMatchDifficulty.FirstWaveTick(s) || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
+            // Wave: at or after the difficulty's first-wave tick (Normal 3600) and the rest after the last wave, once no raider lives, send the WaveSize lowest-ID reserves together.
+            if (s.tick < FirstMatchDifficulty.FirstWaveTick(s) || (hall != null && s.tick < hall.work) || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
             var reserves = s.units.FindAll(u => u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
             if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) reserves[i].order = "Raid";
         }

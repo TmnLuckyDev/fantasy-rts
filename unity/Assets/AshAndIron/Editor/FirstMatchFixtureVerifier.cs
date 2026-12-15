@@ -460,7 +460,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyGatherLoad25();
         VerifyBuildRoleInfo();
         VerifyAttackAlert(); // AI-209
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1 computer_skirmish_economy=1 computer_skirmish_waves=1 computer_home_defense=1 computer_rebuilds=1 computer_blocked_site_retry=1 computer_skirmish_save_restore=1 computer_first_land_unchanged=1 map_menu_skirmish_start=1 map_save_valid=1 attack_order_enemy_worker=1 worker_scout_retaliation=1 progression_off_unchanged=1 progression_hall_upgrade_once=1 progression_save_resume=1 research_bonus_applied=1 tower_fires=1 computer_progression_baseline=1 hall_confirm_once=1 sheet_tap_outside_no_order=1 settings_tiers_bank_roundtrip=1 land_maps_load_start=1 land_maps_routes=1 art_every_playable_kind=1 crowded_tap_attack=1 deposit_final_partial_load=1 deposit_save_before_last_delivery=1 deposit_reassign_on_exhaustion=1 wall_line_builds_in_order=1 wall_routes_around=1 wall_upgrade_once_save=1 structure_level_cap=1 map_gather_tapped_deposit=1 map_gather_stock_toast=1 wall_ui_card=1 queue_progress_hint=1 queue_assign_three=1 queue_cancel_active_advances=1 queue_ends_idle=1 queue_unrelated_untouched=1 queue_dead_site_skipped=1 queue_duplicate_builder_rejected=1 queue_empty_block_default=1 dismiss_worker_frees_pop=1 dismiss_scout_ok=1 dismiss_soldier_rejected=1 dismiss_enemy_rejected=1 dismiss_carrying_worker_loses_cargo=1 dismiss_builder_releases_site=1 queue_save_roundtrip=1 queue_old_save_v0=1 queue_damaged_block_repaired=1 autopick_nearest_idle=1 autopick_none_idle_rejects=1 autopick_skips_busy_and_gathering=1 demolish_frees_footprint=1 demolish_hall_rejected=1 demolish_foundation_rejected=1 demolish_enemy_rejected=1 demolish_producer_drops_queue_and_pop=1 demolish_no_refund=1 stats_demolish_not_loss=1 build_menu_sheet=1 rally_set_clear=1 rally_rejects=1 rally_barracks_trained_walks=1 rally_hall_trained_walks=1 rally_old_save_v0=1 rally_save_roundtrip=1 rally_dropped_with_building=1 confirm_dismiss_two_step=1 confirm_demolish_two_step=1 queue_mode_hud=1 siege_row_shared_both_races=1 siege_structure_bonus=1 siege_wall_tower_bonus=1 siege_unit_penalty=1 siege_structure_reach_211=1 siege_unit_reach_185=1 siege_bombards_from_range=1 elite_row_both_races=1 elite_tier_three=1 elite_build_cost=1 siege_train_cost_pop2=1 siege_train_refused=1 siege_spawns_after_230_pop2=1 siege_cancel_refunds=1 siege_wrong_producer=1 siege_demolish_drops_two_reserved=1 elite_card_and_art=1 heavy_row_both_races=1 heavy_train_cost_pop2=1 heavy_spawns_after_180_pop2=1 heavy_pace=1 heavy_mixed_queue_order=1 heavy_refused_cancel=1 heavy_wrong_producer=1 heavy_combat_unit=1 heavy_card_and_art=1 siege_boulder_and_pivot=1 rally_ui=1 lobby_layout_fit=1 hero_rows=1 hero_train_cost=1 hero_spawns_after_480=1 hero_one_at_a_time=1 hero_tier_three=1 hero_cancel_refunds=1 hero_mixed_queue_save=1 hero_replace_after_death=1 hero_levels=1 hero_hit_xp=1 hero_kill_reward=1 hero_level_up_hp=1 hero_level_damage=1 hero_xp_survives_death=1 hero_regen=1 hero_regen_paused_after_combat=1 hero_no_hero_no_block=1 hero_xp_save_old_save=1 marksman_row_both_races=1 marksman_train_cost=1 marksman_range_mixed_queue=1 marksman_wrong_producer=1 marksman_spawns_after_145=1 marksman_cancel_refunds=1 marksman_strikes_at_range=1 marksman_computer_untrained=1 marksman_card_and_art=1 settlement_row_both_races=1 settlement_build_cost=1 settlement_trains_nothing=1 settlement_dropoff_nearest=1 settlement_unfinished_ignored=1 settlement_enemy_ignored=1 settlement_destroyed_reroutes=1 settlement_hall_when_none=1 settlement_card_and_art=1 hero_war_cry=1 hero_iron_will=1 hero_deadeye=1 hero_arrow_storm=1 hero_cast_reasons=1 hero_ability_cooldown=1 hero_ability_save=1 computer_elite_tier3=1 computer_trains_heavy_siege=1 computer_siege_targets_tower=1 computer_one_hero=1 port_rows_both_races=1 port_tier_three=1 harbor_coast_rule=1 ship_train_cost_pop=1 ship_queue_save=1 ship_cancel_refunds=1 ship_wrong_producer=1 ship_spawns_on_water=1 ships_move_on_water=1 warship_strikes_at_range=1 hero_card_and_art=1 unit_stats_line=1 hero_ability_button=1 harbor_build_tile=1 port_card=1 ship_orders_ui=1 port_ship_art=1 ferry_board_adjacent=1 ferry_board_walks=1 ferry_capacity=1 ferry_embarked_inert=1 ferry_unload_nearest=1 ferry_unload_reasons=1 ferry_sunk_cargo=1 ferry_pickup_timeout=1 ferry_save_roundtrip=1 computer_trains_marksman=1 computer_builds_settlement=1 ferry_card=1 port_rally=1 ferry_split=1 race_foundation=1 unit_abilities=1 return_cargo=1 mine_exit_speed=1 gather_load_25=1 build_role_info=1 attack_alert=1" + RaceCardKeys()); // AI-161p: the race cards append their keys through RaceCardKeys
+        VerifyFirstLandOpening(); // AI-211
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1 computer_skirmish_economy=1 computer_skirmish_waves=1 computer_home_defense=1 computer_rebuilds=1 computer_blocked_site_retry=1 computer_skirmish_save_restore=1 computer_first_land_unchanged=1 map_menu_skirmish_start=1 map_save_valid=1 attack_order_enemy_worker=1 worker_scout_retaliation=1 progression_off_unchanged=1 progression_hall_upgrade_once=1 progression_save_resume=1 research_bonus_applied=1 tower_fires=1 computer_progression_baseline=1 hall_confirm_once=1 sheet_tap_outside_no_order=1 settings_tiers_bank_roundtrip=1 land_maps_load_start=1 land_maps_routes=1 art_every_playable_kind=1 crowded_tap_attack=1 deposit_final_partial_load=1 deposit_save_before_last_delivery=1 deposit_reassign_on_exhaustion=1 wall_line_builds_in_order=1 wall_routes_around=1 wall_upgrade_once_save=1 structure_level_cap=1 map_gather_tapped_deposit=1 map_gather_stock_toast=1 wall_ui_card=1 queue_progress_hint=1 queue_assign_three=1 queue_cancel_active_advances=1 queue_ends_idle=1 queue_unrelated_untouched=1 queue_dead_site_skipped=1 queue_duplicate_builder_rejected=1 queue_empty_block_default=1 dismiss_worker_frees_pop=1 dismiss_scout_ok=1 dismiss_soldier_rejected=1 dismiss_enemy_rejected=1 dismiss_carrying_worker_loses_cargo=1 dismiss_builder_releases_site=1 queue_save_roundtrip=1 queue_old_save_v0=1 queue_damaged_block_repaired=1 autopick_nearest_idle=1 autopick_none_idle_rejects=1 autopick_skips_busy_and_gathering=1 demolish_frees_footprint=1 demolish_hall_rejected=1 demolish_foundation_rejected=1 demolish_enemy_rejected=1 demolish_producer_drops_queue_and_pop=1 demolish_no_refund=1 stats_demolish_not_loss=1 build_menu_sheet=1 rally_set_clear=1 rally_rejects=1 rally_barracks_trained_walks=1 rally_hall_trained_walks=1 rally_old_save_v0=1 rally_save_roundtrip=1 rally_dropped_with_building=1 confirm_dismiss_two_step=1 confirm_demolish_two_step=1 queue_mode_hud=1 siege_row_shared_both_races=1 siege_structure_bonus=1 siege_wall_tower_bonus=1 siege_unit_penalty=1 siege_structure_reach_211=1 siege_unit_reach_185=1 siege_bombards_from_range=1 elite_row_both_races=1 elite_tier_three=1 elite_build_cost=1 siege_train_cost_pop2=1 siege_train_refused=1 siege_spawns_after_230_pop2=1 siege_cancel_refunds=1 siege_wrong_producer=1 siege_demolish_drops_two_reserved=1 elite_card_and_art=1 heavy_row_both_races=1 heavy_train_cost_pop2=1 heavy_spawns_after_180_pop2=1 heavy_pace=1 heavy_mixed_queue_order=1 heavy_refused_cancel=1 heavy_wrong_producer=1 heavy_combat_unit=1 heavy_card_and_art=1 siege_boulder_and_pivot=1 rally_ui=1 lobby_layout_fit=1 hero_rows=1 hero_train_cost=1 hero_spawns_after_480=1 hero_one_at_a_time=1 hero_tier_three=1 hero_cancel_refunds=1 hero_mixed_queue_save=1 hero_replace_after_death=1 hero_levels=1 hero_hit_xp=1 hero_kill_reward=1 hero_level_up_hp=1 hero_level_damage=1 hero_xp_survives_death=1 hero_regen=1 hero_regen_paused_after_combat=1 hero_no_hero_no_block=1 hero_xp_save_old_save=1 marksman_row_both_races=1 marksman_train_cost=1 marksman_range_mixed_queue=1 marksman_wrong_producer=1 marksman_spawns_after_145=1 marksman_cancel_refunds=1 marksman_strikes_at_range=1 marksman_computer_untrained=1 marksman_card_and_art=1 settlement_row_both_races=1 settlement_build_cost=1 settlement_trains_nothing=1 settlement_dropoff_nearest=1 settlement_unfinished_ignored=1 settlement_enemy_ignored=1 settlement_destroyed_reroutes=1 settlement_hall_when_none=1 settlement_card_and_art=1 hero_war_cry=1 hero_iron_will=1 hero_deadeye=1 hero_arrow_storm=1 hero_cast_reasons=1 hero_ability_cooldown=1 hero_ability_save=1 computer_elite_tier3=1 computer_trains_heavy_siege=1 computer_siege_targets_tower=1 computer_one_hero=1 port_rows_both_races=1 port_tier_three=1 harbor_coast_rule=1 ship_train_cost_pop=1 ship_queue_save=1 ship_cancel_refunds=1 ship_wrong_producer=1 ship_spawns_on_water=1 ships_move_on_water=1 warship_strikes_at_range=1 hero_card_and_art=1 unit_stats_line=1 hero_ability_button=1 harbor_build_tile=1 port_card=1 ship_orders_ui=1 port_ship_art=1 ferry_board_adjacent=1 ferry_board_walks=1 ferry_capacity=1 ferry_embarked_inert=1 ferry_unload_nearest=1 ferry_unload_reasons=1 ferry_sunk_cargo=1 ferry_pickup_timeout=1 ferry_save_roundtrip=1 computer_trains_marksman=1 computer_builds_settlement=1 ferry_card=1 port_rally=1 ferry_split=1 race_foundation=1 unit_abilities=1 return_cargo=1 mine_exit_speed=1 gather_load_25=1 build_role_info=1 attack_alert=1 first_land_opening=1" + RaceCardKeys()); // AI-161p: the race cards append their keys through RaceCardKeys
     }
 
     private static void VerifyStartAndDelivery()
@@ -1016,7 +1017,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         for (int id = 8; id <= 10; id++)
         {
             var peon = FirstMatchSimulation.Find(first, id);
-            Equal("Gather", peon.order, "Peon #" + id + " gathers after step 1");
+            Equal(id == 10 ? "Build" : "Gather", peon.order, "Peon #" + id + (id == 10 ? " builds the War Barracks paid at tick 0 (AI-211 bank)" : " gathers after step 1"));
             Equal(id - 8, peon.resource, "Peon #" + id + " resource");
         }
 
@@ -1042,13 +1043,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         finally { Directory.Delete(directory, true); }
 
         var full = FirstMatchSimulation.NewMatch(); int raidTick = -1, barracksTick = -1;
-        while (full.tick < 3000 && full.outcome.Length == 0)
+        while (full.tick < 6000 && full.outcome.Length == 0) // AI-211: the Normal raid leaves at 3600
         {
             FirstMatchSimulation.Step(full);
             if (barracksTick < 0 && full.buildings.Exists(b => b.team == 1 && b.order == "Ready")) barracksTick = full.tick;
             if (raidTick < 0 && full.units.Exists(u => u.order == "Raid")) raidTick = full.tick;
         }
-        True(raidTick >= FirstMatchSimulation.RaidStartTick, "a raid happens, no earlier than tick 1600 (R17-A36-07)");
+        True(raidTick >= FirstMatchSimulation.RaidStartTick, "a raid happens, no earlier than RaidStartTick (R17-A36-07, AI-211: 3600)");
         Debug.Log("AI036_ORC_MILESTONES war_barracks_ready=" + barracksTick + " first_raid=" + raidTick + " end_tick=" + full.tick + " outcome=" + full.outcome);
     }
 
@@ -1388,43 +1389,47 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyOrcGuardAndWave()
     {
+        const int R = FirstMatchSimulation.RaidStartTick; // AI-211: 3600 (was 1600)
         var s = OrcBase(); var g = Unit(s, 11, 1, "Grunt", 27, 12); Unit(s, 41, 1, "Grunt", 27, 11); Unit(s, 42, 1, "Grunt", 28, 11);
-        s.tick = 1580;
-        FirstMatchSimulation.Step(s); // think at 1580 keeps one guard
+        s.tick = R - 20;
+        FirstMatchSimulation.Step(s); // think at R-20 keeps one guard
         Equal("Guard", g.order, "#11 is the first guard");
-        Equal(0, s.units.FindAll(u => u.order == "Raid").Count, "no raider before tick 1600");
-        while (s.tick < 1600) FirstMatchSimulation.Step(s);
-        Equal(0, s.units.FindAll(u => u.order == "Raid").Count, "still no raider at tick 1600 before the think runs");
-        FirstMatchSimulation.Step(s); // think at 1600
+        Equal(0, s.units.FindAll(u => u.order == "Raid").Count, "no raider before RaidStartTick");
+        while (s.tick < R) FirstMatchSimulation.Step(s);
+        Equal(0, s.units.FindAll(u => u.order == "Raid").Count, "still no raider at RaidStartTick before the think runs");
+        FirstMatchSimulation.Step(s); // think at R
         Equal("Raid,Raid", string.Join(",", s.units.FindAll(u => u.team == 1 && u.kind == "Grunt" && u.id != 11).ConvertAll(u => u.order)), "the two reserves leave together");
         Equal("Guard", g.order, "the guard stays home");
 
         // Guard lost: the lowest-ID Grunt outside the raid takes the post; new Grunts wait as a pair for the next wave.
         var t = OrcBase(); Unit(t, 41, 1, "Grunt", 27, 11, "Raid"); Unit(t, 42, 1, "Grunt", 28, 11, "Raid"); Unit(t, 43, 1, "Grunt", 27, 10); Unit(t, 44, 1, "Grunt", 28, 10); Unit(t, 45, 1, "Grunt", 29, 10);
-        t.tick = 1600; FirstMatchSimulation.Step(t);
+        t.tick = R; FirstMatchSimulation.Step(t);
         Equal("Guard", t.units.Find(u => u.id == 43).order, "lowest-ID Grunt outside the raid becomes the guard");
         Equal("Idle,Idle", t.units.Find(u => u.id == 44).order + "," + t.units.Find(u => u.id == 45).order, "no new wave while a raider lives");
         t.units.Find(u => u.id == 41).hp = 0; t.units.Find(u => u.id == 42).hp = 0;
         while (t.tick % 20 != 0) FirstMatchSimulation.Step(t, NoThink);
         FirstMatchSimulation.Step(t); // think after both raiders died
-        Equal("Raid,Raid", t.units.Find(u => u.id == 44).order + "," + t.units.Find(u => u.id == 45).order, "the next wave leaves when two reserves are ready");
+        Equal("Idle,Idle", t.units.Find(u => u.id == 44).order + "," + t.units.Find(u => u.id == 45).order, "AI-211: Normal rests after the wave dies");
+        while (t.units.Find(u => u.id == 44).order == "Idle" && t.tick < R + 4000) FirstMatchSimulation.Step(t);
+        Equal("Raid,Raid", t.units.Find(u => u.id == 44).order + "," + t.units.Find(u => u.id == 45).order, "the next wave leaves when two reserves are ready after the rest");
+        Equal(R + 20 + FirstMatchDifficulty.Normal.WaveRestTicks + 1, t.tick, "AI-211: the next wave leaves at the first think 90 s past the last think that saw a raider");
 
         var one = OrcBase(); Unit(one, 43, 1, "Grunt", 27, 10, "Guard"); Unit(one, 44, 1, "Grunt", 28, 10);
-        one.tick = 1600; FirstMatchSimulation.Step(one);
+        one.tick = R; FirstMatchSimulation.Step(one);
         Equal("Idle", one.units.Find(u => u.id == 44).order, "a single reserve is not sent");
 
         // Save and restore around the first wave equals the uninterrupted run.
-        var straight = FirstMatchSimulation.NewMatch(); while (straight.tick < 1720) FirstMatchSimulation.Step(straight);
+        var straight = FirstMatchSimulation.NewMatch(); while (straight.tick < R + 120) FirstMatchSimulation.Step(straight);
         string expected = JsonUtility.ToJson(straight);
         string directory = Path.Combine(Path.GetTempPath(), "ai027-wave-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         try
         {
-            foreach (var at in new[] { 1599, 1600, 1601 })
+            foreach (var at in new[] { R - 1, R, R + 1 })
             {
                 var run = FirstMatchSimulation.NewMatch(); while (run.tick < at) FirstMatchSimulation.Step(run);
                 string path = Path.Combine(directory, "save-" + at + ".json"); AshAndIron.Game.MatchSaveStore.Save(path, run);
                 True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "restore at tick " + at);
-                while (restored.tick < 1720) FirstMatchSimulation.Step(restored);
+                while (restored.tick < R + 120) FirstMatchSimulation.Step(restored);
                 Equal(expected, JsonUtility.ToJson(restored), "save and restore at tick " + at + " equals the uninterrupted wave");
             }
         }
@@ -1471,7 +1476,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = FirstMatchSimulation.NewMatch(); int[] firstDelivery = { -1, -1, -1 }; int paid = -1, ready = -1, grunts2 = -1, raid = -1, hq = -1, guardAtRaid = 0;
         int[] prev = (int[])s.bank.Clone();
-        while (s.tick < 3000 && s.outcome.Length == 0)
+        while (s.tick < 6000 && s.outcome.Length == 0) // AI-211: the Normal raid leaves at 3600
         {
             FirstMatchSimulation.Step(s);
             for (int r = 0; r < 3; r++) if (firstDelivery[r] < 0 && s.bank[3 + r] > prev[3 + r]) firstDelivery[r] = s.tick;
@@ -1485,7 +1490,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(firstDelivery[0] > 0 && firstDelivery[1] > 0 && firstDelivery[2] > 0, "the Orc delivers gold, wood and stone");
         True(paid > 0 && ready > paid, "the War Barracks is paid for and completes");
         True(grunts2 > ready && grunts2 < raid, "two reinforcements are trained before the raid");
-        True(raid >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than tick 1600"); Equal(1, guardAtRaid, "one home guard remains when the wave leaves");
+        True(raid >= FirstMatchSimulation.RaidStartTick, "first raid no earlier than RaidStartTick"); Equal(1, guardAtRaid, "one home guard remains when the wave leaves");
         True(hq > raid, "the raid reaches and attacks the Human headquarters");
         Debug.Log("AI027_ORC_MILESTONES first_gold=" + firstDelivery[0] + " first_wood=" + firstDelivery[1] + " first_stone=" + firstDelivery[2] + " barracks_paid=" + paid + " war_barracks_ready=" + ready + " reinforcements_done=" + grunts2 + " first_raid=" + raid + " hq_attacked=" + hq + " end_tick=" + s.tick + " outcome=" + s.outcome);
     }
@@ -1510,17 +1515,17 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(30, peasant.cargo, "worker cargo survives a Move order");
     }
 
-    // AI-083: a no-input player (opening Footmen idle, so AI-076 Defend applies) must still lose by tick 4500.
+    // AI-083: a no-input player (opening Footmen idle, so AI-076 Defend applies) must still lose; AI-211: by tick 9000 (raid at 3600).
     private static void VerifyPassiveRaidDefeat()
     {
         var s = FirstMatchSimulation.NewMatch(); int hallAt3000 = -1;
-        while (s.tick < 4500 && s.outcome.Length == 0)
+        while (s.tick < 9000 && s.outcome.Length == 0)
         {
             FirstMatchSimulation.Step(s);
             if (s.tick == 3000) { var h = s.units.Find(u => u.id == 1); hallAt3000 = h == null ? 0 : h.hp; }
         }
         Debug.Log("AI083_PASSIVE end_tick=" + s.tick + " outcome=" + s.outcome + " hall_hp_at_3000=" + hallAt3000);
-        True(s.outcome == "Defeat" && s.tick <= 4500, "a passive player is defeated by tick 4500 (end_tick=" + s.tick + " outcome=" + s.outcome + ")");
+        True(s.outcome == "Defeat" && s.tick <= 9000, "a passive player is defeated by tick 9000 (end_tick=" + s.tick + " outcome=" + s.outcome + ")");
     }
 
     // ---- AI-068: Orc home defense. Every case drives FirstMatchSimulation.Step with the real Orc think. ----
@@ -3036,7 +3041,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,1000,925,625,0,3,0,1,0,0,1,2,2,1,0,0", OpeningExpected = "275,300,225,325,300,150,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-205 base load 25 (AI-188 gather timing)
+    private const string RaidExpected = "0,0,0,1000,925,625,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "275,300,225,325,300,175,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211: 180/110/60 bank, the Normal raid leaves at 3600 so the 3000-tick "raid" line now ends before it (AI-205 base load 25)
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -5054,10 +5059,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=3742:Defeat:af6b77904daa9cd4", Ai093Identity("passive"), "passive match trace at AI-188 harvest timing");
-        Equal("opening=4500:none:98f48a31fedb7230", Ai093Identity("opening"), "opening script trace at AI-188 harvest timing");
-        Equal("hall=3742:Defeat:8cb8b196a258f873", Ai093Identity("hall"), "AI-099 Hall script trace at AI-188 harvest timing");
-        Equal("troops=4500:none:59ecfecc5fb5f4cd", Ai093Identity("troops"), "Pikeman, Footman and Archer script at AI-188 harvest timing");
+        Equal("passive=4500:none:3609b118129f8421", Ai093Identity("passive"), "passive match trace at AI-188 harvest timing");
+        Equal("opening=4500:none:6a88eec4e5800bdd", Ai093Identity("opening"), "opening script trace at AI-188 harvest timing");
+        Equal("hall=4500:none:4196977f7a7630a7", Ai093Identity("hall"), "AI-099 Hall script trace at AI-188 harvest timing");
+        Equal("troops=4500:none:f6065f2de0aa87b3", Ai093Identity("troops"), "Pikeman, Footman and Archer script at AI-188 harvest timing");
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -5653,8 +5658,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 2: seats block, NewMatch(MatchSetup), player-seat build and train ----
     // ToJson(NewMatch()) on the parent 912756d (before the seats block): SHA-256 and length. The default JSON with the
     // "seats" member removed must still equal it (the AI-080 strip-and-pin pattern).
-    private const string Ai093S2NewMatchGolden = "8c1cf4db3509b9d1295f4fbaa34345278f2b07913ced3b497bdecdf673b1e123";
-    private const int Ai093S2NewMatchBytes = 4419;
+    private const string Ai093S2NewMatchGolden = "1d31b18fa94f19b88923bf67d3c2e57b70b7d7e1a35804c6b7a3f888f16ce675"; // AI-211: re-pinned for the 180/110/60 bank (was 8c1cf4db..., 4419 bytes)
+    private const int Ai093S2NewMatchBytes = 4423;
     private const string Ai093S2DefaultSeats = ",\"seats\":{\"version\":1,\"races\":[\"human\",\"orc\"],\"difficulty\":\"normal\"}";
 
     private static string StripSeats(string json)
@@ -5695,7 +5700,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("1:Great Hall:0:1500@5,13,2:Peon:0:55@4,10,3:Peon:0:55@4,16,4:Peon:0:55@7,15,5:Grunt:0:94@8,12,6:Grunt:0:94@8,14," +
               "7:Town Hall:1:1500@30,13,8:Peasant:1:55@31,10,9:Peasant:1:55@31,16,10:Peasant:1:55@28,15,11:Footman:1:96@27,12",
             Roster(s), "Orc player start: ids, cells, names and HP per seat race (D6)");
-        Equal("45,55,20,75,55,20", string.Join(",", s.bank), "AI-009 seat banks"); Equal("5,4", string.Join(",", s.used), "used 5/4");
+        Equal("180,110,60,180,110,60", string.Join(",", s.bank), "AI-211 seat banks (D-211-01)"); Equal("5,4", string.Join(",", s.used), "used 5/4");
         Equal("0,0", string.Join(",", s.reserved), "nothing reserved"); Equal(12, s.nextId, "next id 12"); Equal(0, s.buildings.Count, "no buildings");
         Equal("1:orc,human:normal", SeatsText(s.seats), "seats = {1, [orc, human], normal}");
         Equal(FirstMatchRaces.Orc, FirstMatchRaces.RaceOf(s, 0), "the player seat is Orc"); Equal(FirstMatchRaces.Human, FirstMatchRaces.RaceOf(s, 1), "the computer seat is Human");
@@ -6005,7 +6010,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
-    private const string Ai027Economy = "first_gold=66 first_wood=72 first_stone=100 barracks_paid=161 war_barracks_ready=356 reinforcements_done=550 first_raid=1601"; // AI-205 base load 25 (AI-188 gather timing)
+    private const string Ai027Economy = "first_gold=66 first_wood=72 first_stone=308 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601"; // AI-211: 180/110/60 bank pays the Barracks at tick 0, raid at 3600 // AI-205 base load 25 (AI-188 gather timing)
 
     // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
     // default think and no player input to the outcome or `cap`.
@@ -6031,14 +6036,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned from the first trace on this card (see the step 3 report): an Orc player against a Human computer, passive.
-    private const string Ai093HumanComputerTail = "hq_attacked=1954 end_tick=3742 outcome=Defeat";
+    private const string Ai093HumanComputerTail = "hq_attacked=3954 end_tick=5742 outcome=Defeat"; // AI-211
 
     // computer_human_milestones
     private static void VerifyComputerHumanMilestones()
     {
-        var human = ComputerMilestones(new MatchSetup(), 4500, out _);
-        Equal(Ai027Economy + " hq_attacked=1954 end_tick=3742 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup");
-        var orc = ComputerMilestones(OrcPlayer(), 4500, out var end);
+        var human = ComputerMilestones(new MatchSetup(), 9000, out _);
+        Equal(Ai027Economy + " hq_attacked=3954 end_tick=5742 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup");
+        var orc = ComputerMilestones(OrcPlayer(), 9000, out var end);
         Debug.Log("AI093_HUMAN_COMPUTER " + orc);
         True(orc.StartsWith(Ai027Economy + " "), "a Human computer reaches the AI-027 economic milestones on the same ticks (seat-based economy, equal costs)");
         Equal(Ai093HumanComputerTail, orc.Substring(Ai027Economy.Length + 1), "Human computer hq_attacked and passive end pinned");
@@ -6048,8 +6053,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // orc_player_passive_defeat_by_4500 (hard gate)
     private static void VerifyOrcPlayerPassiveDefeat()
     {
-        var s = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 4500);
-        Equal("Defeat", s.outcome, "a passive Orc player loses by tick 4500"); True(s.tick <= 4500, "the Orc-player passive Defeat is no later than 4500");
+        var s = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 9000); // AI-211: the raid leaves at 3600
+        Equal("Defeat", s.outcome, "a passive Orc player loses by tick 9000"); True(s.tick <= 9000, "the Orc-player passive Defeat is no later than 9000");
         var hall = FirstMatchSimulation.Find(s, 1); True(hall == null || hall.hp <= 0, "the Great Hall falls"); Equal("headquarters", s.outcomeReason, "by the headquarters");
     }
 
@@ -6165,7 +6170,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "c66453fdc09e1db567afd7da7e8786f0a0ca49c5df7d2cfae8eb0d76a52cbb47"; // AI-205 base load 25 (AI-188 work timings)
+    private const string StateMoveGolden = "9052c49ddbd5f1fe52529434bb02c7fb9ed017f650658e666147d8d95f38fc60"; // AI-211 bank 180/110/60 (AI-205 base load 25)
 
     private static string Sha256Hex(string text)
     {
@@ -6981,32 +6986,32 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         const string Normal = MatchSetup.Normal, Easy = MatchSetup.Easy, Hard = MatchSetup.Hard;
         // The knob table (D7 + D-130-06).
-        Equal("40,2240,2,3,False", Knobs(Easy), "Easy knobs"); Equal("20,1600,2,3,False", Knobs(Normal), "Normal knobs"); Equal("20,1240,3,4,True", Knobs(Hard), "Hard knobs");
+        Equal("40,5400,2,3,False,1800", Knobs(Easy), "Easy knobs"); Equal("20,3600,2,3,False,1800", Knobs(Normal), "Normal knobs"); Equal("20,2400,3,4,True,0", Knobs(Hard), "Hard knobs"); // AI-211
         Equal(FirstMatchSimulation.RaidStartTick, FirstMatchDifficulty.Normal.FirstWaveTick, "Normal first wave is the AI-009 RaidStartTick");
 
         // difficulty_unknown_normal: unknown, null, empty and a missing seats block read as Normal, and the run equals Normal's.
         foreach (var d in new[] { "nightmare", null, "", "HARD" }) Equal(FirstMatchDifficulty.Normal.ThinkTicks + "," + FirstMatchDifficulty.Normal.FirstWaveTick, FirstMatchDifficulty.Of(d).ThinkTicks + "," + FirstMatchDifficulty.Of(d).FirstWaveTick, "unknown difficulty '" + d + "' is Normal");
-        var noSeats = FirstMatchSimulation.NewMatch(new MatchSetup()); noSeats.seats = null; Equal("20,1600,2,3,False", Knobs(FirstMatchDifficulty.Of(noSeats)), "a missing seats block is Normal"); Equal("20,1600,2,3,False", Knobs(FirstMatchDifficulty.Of((AshAndIron.Game.MatchState)null)), "a null state is Normal");
+        var noSeats = FirstMatchSimulation.NewMatch(new MatchSetup()); noSeats.seats = null; Equal("20,3600,2,3,False,1800", Knobs(FirstMatchDifficulty.Of(noSeats)), "a missing seats block is Normal"); Equal("20,3600,2,3,False,1800", Knobs(FirstMatchDifficulty.Of((AshAndIron.Game.MatchState)null)), "a null state is Normal");
         var bad = FirstMatchSimulation.NewMatch(new MatchSetup()); bad.seats.difficulty = "nightmare";
         var good = FirstMatchSimulation.NewMatch(new MatchSetup());
-        while (good.tick < 2100) { FirstMatchSimulation.Step(good); FirstMatchSimulation.Step(bad); }
+        while (good.tick < 4200) { FirstMatchSimulation.Step(good); FirstMatchSimulation.Step(bad); }
         Equal(JsonUtility.ToJson(good), JsonUtility.ToJson(bad), "a save with an unknown difficulty plays exactly as Normal (and is normalised to normal)");
 
         // difficulty_normal_identical: the AI-027 trace through the new gates.
-        Equal(Ai027Economy + " hq_attacked=1954 end_tick=3742 outcome=Defeat", ComputerMilestones(Diff(Normal), 4500, out _), "Normal: AI-188 economy milestones and Defeat at 3742");
+        Equal(Ai027Economy + " hq_attacked=3954 end_tick=5742 outcome=Defeat", ComputerMilestones(Diff(Normal), 9000, out _), "Normal: AI-211 economy milestones and the passive Defeat");
 
         // Knob traces: Easy and Hard, both computer races.
         var results = new System.Collections.Generic.Dictionary<string, string>();
         foreach (var (name, orc) in new[] { ("human", true), ("orc", false) })
         foreach (var d in new[] { Easy, Normal, Hard })
         {
-            string line = DifficultyTrace(Diff(d, orc), 7000, out int raid, out int raiders, out int peak); results[name + "/" + d] = line;
+            string line = DifficultyTrace(Diff(d, orc), 9000, out int raid, out int raiders, out int peak); results[name + "/" + d] = line;
             var k = FirstMatchDifficulty.Of(d);
             True(raid >= k.FirstWaveTick + 1, name + " computer, " + d + ": the first raid is at or after the first-wave tick (" + raid + ")"); True(raid <= k.FirstWaveTick + 400, name + " computer, " + d + ": and not long after it (" + raid + ")");
             Equal(k.WaveSize, raiders, name + " computer, " + d + ": wave size"); Equal(k.BladeTarget, peak, name + " computer, " + d + ": blade target (guard + wave)");
         }
-        True(results["orc/easy"].Contains("first_raid=") && int.Parse(results["orc/easy"].Split(new[] { "first_raid=" }, StringSplitOptions.None)[1].Split(' ')[0]) >= 2241, "Easy first raid is at or after 2241");
-        True(int.Parse(results["orc/hard"].Split(new[] { "first_raid=" }, StringSplitOptions.None)[1].Split(' ')[0]) < 1601, "Hard first raid is before 1601");
+        True(results["orc/easy"].Contains("first_raid=") && int.Parse(results["orc/easy"].Split(new[] { "first_raid=" }, StringSplitOptions.None)[1].Split(' ')[0]) >= 5401, "Easy first raid is at or after 5401 (4:30)");
+        True(int.Parse(results["orc/hard"].Split(new[] { "first_raid=" }, StringSplitOptions.None)[1].Split(' ')[0]) < 3601 && int.Parse(results["orc/hard"].Split(new[] { "first_raid=" }, StringSplitOptions.None)[1].Split(' ')[0]) >= 2401, "Hard first raid is at 2:00, before Normal's 3:00");
         Debug.Log("AI094_EASY " + results["orc/easy"]); Debug.Log("AI094_HARD " + results["orc/hard"]);
         Debug.Log("AI094_EASY_HUMAN_COMPUTER " + results["human/easy"]); Debug.Log("AI094_HARD_HUMAN_COMPUTER " + results["human/hard"]);
         Equal(Ai094Easy, results["orc/easy"], "AI094_EASY pinned"); Equal(Ai094Hard, results["orc/hard"], "AI094_HARD pinned");
@@ -7074,19 +7079,19 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(changes >= 10 && checkedTicks >= 2000, d + ": the passive run exercised the bank (" + changes + " changes in " + checkedTicks + " ticks)");
         }
 
-        // difficulty_save_restore: Hard saved and restored at 1240, 1241 and 2000 equals the straight run.
-        { var straight = FirstMatchSimulation.NewMatch(Diff(Hard)); while (straight.tick < 3000 && straight.outcome.Length == 0) FirstMatchSimulation.Step(straight); string want = JsonUtility.ToJson(straight);
-          foreach (int at in new[] { 1240, 1241, 2000 })
+        // difficulty_save_restore: Hard saved and restored at 2400, 2401 and 3000 equals the straight run (AI-211 first wave).
+        { var straight = FirstMatchSimulation.NewMatch(Diff(Hard)); while (straight.tick < 4000 && straight.outcome.Length == 0) FirstMatchSimulation.Step(straight); string want = JsonUtility.ToJson(straight);
+          foreach (int at in new[] { 2400, 2401, 3000 })
           {
               var s = FirstMatchSimulation.NewMatch(Diff(Hard)); while (s.tick < at) FirstMatchSimulation.Step(s);
               var r = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s)); Equal("hard", r.seats.difficulty, "the saved difficulty survives");
-              while (r.tick < 3000 && r.outcome.Length == 0) FirstMatchSimulation.Step(r);
+              while (r.tick < 4000 && r.outcome.Length == 0) FirstMatchSimulation.Step(r);
               Equal(want, JsonUtility.ToJson(r), "Hard restored at " + at + " equals the straight run");
           } }
         // The same for Easy at its cadence boundaries.
-        { var straight = FirstMatchSimulation.NewMatch(Diff(Easy)); while (straight.tick < 3000) FirstMatchSimulation.Step(straight); string want = JsonUtility.ToJson(straight);
-          foreach (int at in new[] { 39, 40, 2240, 2241 })
-          { var s = FirstMatchSimulation.NewMatch(Diff(Easy)); while (s.tick < at) FirstMatchSimulation.Step(s); var r = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s)); while (r.tick < 3000) FirstMatchSimulation.Step(r); Equal(want, JsonUtility.ToJson(r), "Easy restored at " + at + " equals the straight run"); } }
+        { var straight = FirstMatchSimulation.NewMatch(Diff(Easy)); while (straight.tick < 6000 && straight.outcome.Length == 0) FirstMatchSimulation.Step(straight); string want = JsonUtility.ToJson(straight);
+          foreach (int at in new[] { 39, 40, 5400, 5401 })
+          { var s = FirstMatchSimulation.NewMatch(Diff(Easy)); while (s.tick < at) FirstMatchSimulation.Step(s); var r = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s)); while (r.tick < 6000 && r.outcome.Length == 0) FirstMatchSimulation.Step(r); Equal(want, JsonUtility.ToJson(r), "Easy restored at " + at + " equals the straight run"); } }
 
         // difficulty_never_orders_player: every think leaves the player seat unchanged, Easy and Hard, both races, passive and pushing.
         foreach (var d in new[] { Easy, Hard })
@@ -7429,7 +7434,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var form = new AshAndIron.Game.MatchSettingsForm(); form.Open(FirstMatchSettings.Defaults());
         form.SetTiers(true); Equal("True|300,180,120", form.Draft.progression + "|" + string.Join(",", form.Draft.starting), "ON turns the first-land bank into 300/180/120");
         Equal("", FirstMatchSettings.Validate(form.Draft, out _), "the tiers draft validates");
-        form.SetTiers(false); Equal("False|45,55,20", form.Draft.progression + "|" + string.Join(",", form.Draft.starting), "OFF restores 45/55/20");
+        form.SetTiers(false); Equal("False|180,110,60", form.Draft.progression + "|" + string.Join(",", form.Draft.starting), "OFF restores 180/110/60");
         var custom = new AshAndIron.Game.MatchSettingsForm(); custom.Open(Custom(500, 100, 55, 20));
         custom.SetTiers(true); Equal("100,55,20", string.Join(",", custom.Draft.starting), "a custom bank is untouched by ON"); custom.SetTiers(false); Equal("100,55,20", string.Join(",", custom.Draft.starting), "and by OFF");
         var lim = new AshAndIron.Game.MatchSettingsForm(); lim.Open(FirstMatchSettings.Defaults()); // stock and workers steppers (0 = unlimited)
@@ -7730,11 +7735,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     private static string Knobs(string d) => Knobs(FirstMatchDifficulty.Of(d));
-    private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference;
-    private const string Ai094Easy = "barracks_ready=356 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
-        Ai094Hard = "barracks_ready=356 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat", // AI-188 Barracks timing, AI-127a combat timing
-        Ai094EasyHuman = "barracks_ready=356 first_raid=2241 raiders=2 peak_blades=3 hq_attacked=2594 end_tick=4382 outcome=Defeat",
-        Ai094HardHuman = "barracks_ready=356 first_raid=1241 raiders=3 peak_blades=4 hq_attacked=1661 end_tick=2258 outcome=Defeat";
+    private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference + "," + k.WaveRestTicks;
+    private const string Ai094Easy = "barracks_ready=180 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=5754 end_tick=7542 outcome=Defeat", // AI-211 bank and raid times
+        Ai094Hard = "barracks_ready=180 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2821 end_tick=3418 outcome=Defeat",
+        Ai094EasyHuman = "barracks_ready=180 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=5754 end_tick=7542 outcome=Defeat",
+        Ai094HardHuman = "barracks_ready=180 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2821 end_tick=3418 outcome=Defeat";
 
     // ---- AI-110: mobile touch controls (FirstMatchTouch, docs/team/ai-110-mobile-touch-controls.md) and AI-087c. ----
     // Frames are scripted touch samples (Unity Input.GetTouch); a strip at y < 60 stands in for the HUD.
@@ -8015,7 +8020,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private const string Ai091DefaultMissiles = ",\"missiles\":{\"version\":1,\"list\":[]}"; // AI-091: NewMatch ends with an empty version-1 block
     private const string Ai123DefaultFort = ",\"fort\":{\"version\":0,\"levels\":[],\"jobs\":[]}"; // AI-123: appended after deposits; a fresh match has not run Ensure yet
     private const string Ai118DefaultDeposits = ",\"deposits\":{\"version\":1,\"keys\":[],\"taken\":[]}"; // AI-118: appended after missiles; untouched stock writes nothing
-    private const string Ai105DefaultSettings = ",\"settings\":{\"version\":1,\"mode\":\"classic\",\"map\":\"first-land\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[45,55,20],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}";
+    private const string Ai105DefaultSettings = ",\"settings\":{\"version\":1,\"mode\":\"classic\",\"map\":\"first-land\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[180,110,60],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}"; // AI-211: 180/110/60
 
     private static string StripSettings(string json)
     {
@@ -8048,7 +8053,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats and settings has the AI-093 parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats and settings equals the AI-093 parent's NewMatch() JSON");
         var s = FirstMatchSimulation.NewMatch();
-        Equal("45,55,20,75,55,20", string.Join(",", s.bank), "the AI-009 seat banks"); Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "limit 10 at the start");
+        Equal("180,110,60,180,110,60", string.Join(",", s.bank), "the AI-211 seat banks (D-211-01)"); Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "limit 10 at the start");
         True(AshAndIron.Game.MatchSaveStore.IsValid(s) && s.revision == 1, "the default match is a valid revision-1 save");
     }
 
@@ -8057,11 +8062,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var d = FirstMatchSettings.Defaults();
         Equal(Ai105DefaultSettings.Substring(",\"settings\":".Length), SettingsJson(d), "Defaults() JSON is the pinned first-land block");
-        Equal("1:classic:first-land:False:500:45,55,20:0:1,1,1:0,0,0:0,0,0:False",
+        Equal("1:classic:first-land:False:500:180,110,60:0:1,1,1:0,0,0:0,0,0:False",
             d.version + ":" + d.mode + ":" + d.map + ":" + d.randomStarts + ":" + d.populationCap + ":" + string.Join(",", d.starting) + ":" + d.minutes + ":" +
             string.Join(",", d.sites) + ":" + string.Join(",", d.stock) + ":" + string.Join(",", d.workers) + ":" + d.progression, "the first-land column");
         d.starting[0] = 999; d.populationCap = 20;
-        Equal(45, FirstMatchSettings.Defaults().starting[0], "each call is a new instance with its own arrays"); Equal(500, FirstMatchSettings.Defaults().populationCap, "cap default 500");
+        Equal(180, FirstMatchSettings.Defaults().starting[0], "each call is a new instance with its own arrays"); Equal(500, FirstMatchSettings.Defaults().populationCap, "cap default 500");
         Equal("", FirstMatchSettings.Validate(FirstMatchSettings.Defaults(), out var f), "Defaults() is startable"); Equal("", f, "no failing field");
         Equal(0, new MatchSettings().version, "a bare block is version 0 (missing)");
     }
@@ -8100,14 +8105,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifySettingsStartBank()
     {
         var s = FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(500, 100, 0, 7));
-        Equal("100,0,7,130,0,7", string.Join(",", s.bank), "start 100/0/7: seat 0 {100,0,7}, seat 1 {130,0,7}");
+        Equal("100,0,7,100,0,7", string.Join(",", s.bank), "start 100/0/7: both seats {100,0,7} (D-211-01)");
         Equal("100,0,7", string.Join(",", s.settings.starting), "the block keeps the chosen start");
         var o = FirstMatchSimulation.NewMatch(OrcPlayer(), Custom(500, 100, 0, 7));
-        Equal("100,0,7,130,0,7", string.Join(",", o.bank), "the bank is by seat, not by race");
+        Equal("100,0,7,100,0,7", string.Join(",", o.bank), "the bank is by seat, not by race");
         var input = Custom(500, 0, 0, 0); FirstMatchSimulation.NewMatch(new MatchSetup(), input).bank[0] = 5;
         Equal("0,0,0", string.Join(",", input.starting), "NewMatch never aliases the caller's arrays");
-        Equal("0,0,0,30,0,0", string.Join(",", FirstMatchSimulation.NewMatch(new MatchSetup(), input).bank), "start 0/0/0: the computer keeps +30 gold");
-        Equal("100000,100000,100000,100030,100000,100000", string.Join(",", FirstMatchSimulation.NewMatch(null, Custom(500, 100000, 100000, 100000)).bank), "the 100000 bound");
+        Equal("0,0,0,0,0,0", string.Join(",", FirstMatchSimulation.NewMatch(new MatchSetup(), input).bank), "start 0/0/0: no computer head start (D-211-01)");
+        Equal("100000,100000,100000,100000,100000,100000", string.Join(",", FirstMatchSimulation.NewMatch(null, Custom(500, 100000, 100000, 100000)).bank), "the 100000 bound");
     }
 
     // settings_invalid_rejected_text: every D-105-07 row (plus D-130-03) gives its field and exact message.
@@ -8162,13 +8167,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("", FirstMatchSettings.Validate(r, out _), "a resolved block always validates");
         Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(FirstMatchSettings.Resolve(null)), "Resolve(null) == Defaults()");
         Equal(500, FirstMatchSettings.Resolve(Custom(5)).populationCap, "cap 5 -> 500"); Equal(500, FirstMatchSettings.Resolve(Custom(2001)).populationCap, "cap 2001 -> 500");
-        Equal("45,55,20", string.Join(",", FirstMatchSettings.Resolve(Custom(20, -1, 0, 0)).starting), "an out-of-range start -> 45/55/20");
+        Equal("180,110,60", string.Join(",", FirstMatchSettings.Resolve(Custom(20, -1, 0, 0)).starting), "an out-of-range start -> 180/110/60");
         var nul = Custom(20); nul.starting = null; nul.mode = null; nul.map = null;
         Equal(SettingsJson(Custom(20)), SettingsJson(FirstMatchSettings.Resolve(nul)), "null start, mode and map -> defaults, cap kept");
         var p = FirstMatchSettings.Defaults(); p.progression = true;
         True(FirstMatchSettings.Resolve(p).progression, "AI-130j: Resolve keeps the tiers flag"); True(FirstMatchSettings.ResolveForStart(p).progression, "AI-130 (D-130-10): NewMatch keeps the tiers flag");
         var started = FirstMatchSimulation.NewMatch(new MatchSetup(), m);
-        Equal(SettingsJson(FirstMatchSettings.ResolveForStart(m)), SettingsJson(started.settings), "NewMatch stores ResolveForStart(settings) (AI-130: Resolve plus the tiers flag)"); True(started.settings.progression, "AI-130: the tiers flag is kept"); Equal("100,55,20,130,55,20", string.Join(",", started.bank), "and starts its bank");
+        Equal(SettingsJson(FirstMatchSettings.ResolveForStart(m)), SettingsJson(started.settings), "NewMatch stores ResolveForStart(settings) (AI-130: Resolve plus the tiers flag)"); True(started.settings.progression, "AI-130: the tiers flag is kept"); Equal("100,55,20,100,55,20", string.Join(",", started.bank), "and starts its bank");
         Equal(1, started.settings.version, "the stored block is version 1");
     }
 
@@ -8192,7 +8197,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         try
         {
             var at400 = StatsScript(true, 400); var whole = StatsScript(true, 1000); string path = Path.Combine(directory, "bad.json");
-            File.WriteAllText(path, JsonUtility.ToJson(at400).Replace("\"starting\":[45,55,20]", "\"starting\":[45,55]"));
+            File.WriteAllText(path, JsonUtility.ToJson(at400).Replace("\"starting\":[180,110,60]", "\"starting\":[180,110]"));
             True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var loaded, out var result), "a damaged settings block loads"); Equal(AshAndIron.Game.MatchSaveLoadResult.Current, result, "current generation");
             Equal(2, loaded.settings.starting.Length, "the short start is read as written");
             StatsScript(true, 1000, loaded);
@@ -8300,17 +8305,16 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(FirstMatchSettings.AshfordOriginal + ":300,180,120:500", r.map + ":" + string.Join(",", r.starting) + ":" + r.populationCap, "Resolve keeps the map, the start and the cap (AI-143)");
     }
 
-    // settings_head_start_first_land_only (D-133-04)
+    // settings_head_start_first_land_only (D-133-04; AI-211 D-211-01: the first-land head start is gone, every map starts both seats equal)
     private static void VerifySettingsHeadStartFirstLandOnly()
     {
-        Equal("45,55,20,75,55,20", string.Join(",", FirstMatchSettings.StartBank(FirstMatchSettings.Defaults())), "first-land default: the computer gets +30 gold");
+        Equal("180,110,60,180,110,60", string.Join(",", FirstMatchSettings.StartBank(FirstMatchSettings.Defaults())), "first-land default: equal banks (D-211-01)");
         Equal("300,180,120,300,180,120", string.Join(",", FirstMatchSettings.StartBank(FirstMatchSettings.SkirmishDefaults())), "skirmish: equal banks (match.ts:152)");
         var custom = FirstMatchSettings.SkirmishDefaults(); custom.starting = new[] { 100, 0, 7 };
         Equal("100,0,7,100,0,7", string.Join(",", FirstMatchSettings.StartBank(custom)), "skirmish with a custom start: still equal");
-        Equal("300,180,120,330,180,120", string.Join(",", FirstMatchSettings.StartBank(Custom(500, 300, 180, 120))), "first-land with 300/180/120: +30 whatever the start");
-        Equal("45,55,20,75,55,20", string.Join(",", FirstMatchSettings.StartBank(null)), "null reads as the defaults");
+        Equal("300,180,120,300,180,120", string.Join(",", FirstMatchSettings.StartBank(Custom(500, 300, 180, 120))), "first-land with 300/180/120: equal (D-211-01)");
+        Equal("180,110,60,180,110,60", string.Join(",", FirstMatchSettings.StartBank(null)), "null reads as the defaults");
         Equal("300,180,120,300,180,120", string.Join(",", FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.SkirmishDefaults()).bank), "NewMatch starts the skirmish since AI-143: equal banks");
-        Equal(FirstMatchSettings.ComputerGoldHeadStart, 30, "the head start is 30 gold");
     }
 
     // settings_supported_and_names: Supported (D-105-05), MapName, and SettingsOf as a deep copy that never writes.
@@ -8897,7 +8901,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Debug.Log("AI117B_START " + cells);
         Equal("1:Town Hall@6,11 2:Peasant@5,8 3:Peasant@5,14 4:Peasant@8,13 5:Footman@9,10 6:Footman@9,12 7:Great Hall@81,28 8:Peon@82,25 9:Peon@82,31 10:Peon@79,30 11:Grunt@78,27", cells, "the roster stands at the AI-009 offsets from each base");
         foreach (var u in s.units) True(t.IsPassable(u.x, u.y), "unit " + u.id + " starts on open ground");
-        Equal("45,55,20,45,55,20", string.Join(",", s.bank), "the bank is settings.starting for both seats; no first-land head start (D-133-04)");
+        Equal("180,110,60,180,110,60", string.Join(",", s.bank), "the bank is settings.starting for both seats; no head start (D-133-04, D-211-01)");
         Equal(2, FirstMatchTerrain.Fog(s, 6, 11), "the player sees its Hall"); Equal(0, FirstMatchTerrain.Fog(s, 81, 28), "the enemy Hall is unexplored");
         Equal("", FirstMatchSettings.Validate(s.settings, out _), "Validate accepts the map since AI-143");
         Equal(FirstMatchSettings.AshfordOriginal, FirstMatchSettings.Resolve(ClassicSettings()).map, "Resolve keeps a known map since AI-143");
@@ -9053,11 +9057,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         s.settings = null; Equal(null, FirstMatchTerrain.Of(s), "a pre-AI-105 save has no map terrain");
         Equal(36 * 26, FirstMatchSimulation.NewMatch().humanVisibility.Length, "first-land fog stays 36x26");
         var a = FirstMatchSimulation.NewMatch(); var b = FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), FirstMatchSettings.Defaults());
-        while (a.tick < 4500 && a.outcome.Length == 0) { FirstMatchSimulation.Step(a); FirstMatchSimulation.Step(b); }
+        while (a.tick < 9000 && a.outcome.Length == 0) { FirstMatchSimulation.Step(a); FirstMatchSimulation.Step(b); }
         Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(b), "the passive first-land run is identical through either start");
         Debug.Log("AI117B_FIRST_LAND end_tick=" + a.tick + " outcome=" + a.outcome);
         Equal("Defeat", a.outcome, "the passive first-land run still ends in Defeat");
-        Equal(3742, a.tick, "the passive first-land Defeat tick is unchanged (AI-083)");
+        Equal(5742, a.tick, "the passive first-land Defeat tick (AI-083; AI-211 raid at 3600)");
     }
     // ---- AI-143: the skirmish start (Phaser match.ts:152-172 on Ashford Crossing Classic) through NewMatch(setup, settings). ----
     private static AshAndIron.Game.MatchState Skirmish(string player = MatchSetup.Human, string difficulty = MatchSetup.Normal) =>
@@ -9174,7 +9178,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(legacy, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), null)), "no settings: first-land");
         Equal(legacy, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.Defaults())), "first-land settings: first-land");
         Equal("1:Town Hall@5,13 2:Peasant@4,10 3:Peasant@4,16 4:Peasant@7,15 5:Footman@8,12 6:Footman@8,14 7:Great Hall@30,13 8:Peon@31,10 9:Peon@31,16 10:Peon@28,15 11:Grunt@27,12", UnitCells(FirstMatchSimulation.NewMatch()), "the AI-009 roster");
-        Equal("45,55,20,75,55,20", string.Join(",", FirstMatchSimulation.NewMatch().bank), "the first-land bank keeps the computer head start");
+        Equal("180,110,60,180,110,60", string.Join(",", FirstMatchSimulation.NewMatch().bank), "the first-land bank is 180/110/60 for both seats (D-211-01)");
         Equal("5,4", string.Join(",", FirstMatchSimulation.NewMatch().used), "first-land population"); Equal(12, FirstMatchSimulation.NewMatch().nextId, "first-land ids");
         var c = Custom(60, 100, 50, 10); Equal(FirstMatchSettings.FirstLand, FirstMatchSimulation.NewMatch(new MatchSetup(), c).settings.map, "custom first-land settings stay first-land");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), c)), JsonUtility.ToJson(FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), c)), "NewMatchOnMap agrees on first-land");
@@ -9255,18 +9259,18 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Settings), "no preference: Defaults()"); True(!f.SettingsCustom, "not custom");
         True(f.OpenSettings(1f) && f.SettingsVisible && f.SetupVisible, "MATCH SETTINGS opens the screen over the menu");
         float t = Taps(f, 0, -1, 3, 2f); t = Taps(f, 1, 1, 2, t);
-        Equal("470/55", f.Form.Draft.populationCap + "/" + f.Form.Draft.starting[0], "steps of 10 and 5");
+        Equal("470/190", f.Form.Draft.populationCap + "/" + f.Form.Draft.starting[0], "steps of 10 and 5");
         True(f.ResetSettings(t), "RESET"); t += 1f;
         Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Form.Draft), "RESET fills the form with Defaults()");
         Equal("", store.Get(SettingsPref, ""), "and stores nothing");
-        t = Taps(f, 0, -1, 48, t); t = Taps(f, 1, 1, 11, t);
+        t = Taps(f, 0, -1, 48, t); t = Taps(f, 1, -1, 16, t);
         True(f.SaveSettings(t) && !f.SettingsVisible && f.SetupVisible, "SAVE closes to the menu"); t += 1f;
-        Equal("cap=20 start=100,55,20", AshAndIron.Game.FirstMatchFlow.Describe(f.Settings), "SAVE keeps the values");
-        Equal(SettingsJson(Custom(20, 100, 55, 20)), store.Get(SettingsPref, ""), "SAVE stores the preference");
+        Equal("cap=20 start=100,110,60", AshAndIron.Game.FirstMatchFlow.Describe(f.Settings), "SAVE keeps the values");
+        Equal(SettingsJson(Custom(20, 100, 110, 60)), store.Get(SettingsPref, ""), "SAVE stores the preference");
         True(f.SettingsCustom && AshAndIron.Game.FirstMatchSettingsScreen.MenuLabel(f.SettingsCustom, false).EndsWith("CUSTOM"), "the menu shows CUSTOM");
-        Equal("cap=20 start=100,55,20", AshAndIron.Game.FirstMatchFlow.Describe(MakeFlow(store, false).Settings), "the preference loads in a new session");
+        Equal("cap=20 start=100,110,60", AshAndIron.Game.FirstMatchFlow.Describe(MakeFlow(store, false).Settings), "the preference loads in a new session");
         True(f.OpenSettings(t) && f.ResetSettings(t + 1f), "open and RESET");
-        Equal(SettingsJson(Custom(20, 100, 55, 20)), store.Get(SettingsPref, ""), "RESET alone leaves the preference");
+        Equal(SettingsJson(Custom(20, 100, 110, 60)), store.Get(SettingsPref, ""), "RESET alone leaves the preference");
         True(f.SaveSettings(t + 2f), "SAVE after RESET");
         Equal(SettingsJson(FirstMatchSettings.Defaults()), store.Get(SettingsPref, ""), "the defaults are stored"); True(!f.SettingsCustom, "CUSTOM gone");
     }
@@ -9279,11 +9283,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(f.CloseSettings(t) && !f.SettingsVisible && f.SetupVisible, "CLOSE returns to the menu"); t += 1f;
         Equal(SettingsJson(FirstMatchSettings.Defaults()), SettingsJson(f.Settings), "the edits are dropped"); Equal("", store.Get(SettingsPref, ""), "nothing stored");
         True(f.OpenSettings(t), "open again"); t += 1f; Equal(500, f.Form.Draft.populationCap, "the form starts from the preference");
-        t = Taps(f, 2, 1, 2, t); True(f.SaveSettings(t), "SAVE wood 65"); t += 1f;
-        True(f.OpenSettings(t), "open"); t += 1f; t = Taps(f, 2, -1, 4, t); Equal(45, f.Form.Draft.starting[1], "edit wood to 45");
+        t = Taps(f, 2, 1, 2, t); True(f.SaveSettings(t), "SAVE wood 120"); t += 1f;
+        True(f.OpenSettings(t), "open"); t += 1f; t = Taps(f, 2, -1, 4, t); Equal(100, f.Form.Draft.starting[1], "edit wood to 100");
         True(f.CloseSettings(t), "CLOSE"); t += 1f;
-        Equal(65, f.Settings.starting[1], "CLOSE keeps the saved 65"); Equal(SettingsJson(Custom(500, 45, 65, 20)), store.Get(SettingsPref, ""), "store unchanged by CLOSE");
-        True(f.OpenSettings(t) && f.Form.Draft.starting[1] == 65 && f.Form.Message.Length == 0, "the next open shows 65 and no old message");
+        Equal(120, f.Settings.starting[1], "CLOSE keeps the saved 120"); Equal(SettingsJson(Custom(500, 180, 120, 60)), store.Get(SettingsPref, ""), "store unchanged by CLOSE");
+        True(f.OpenSettings(t) && f.Form.Draft.starting[1] == 120 && f.Form.Message.Length == 0, "the next open shows 120 and no old message");
     }
 
     // settings_screen_bound_message: a step past a bound keeps the bound and shows that field's Validate text; tap = 10 or 5,
@@ -9302,12 +9306,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         form.Tap(3, 1, 7f); Equal("100000|Starting stone must be 0 to 100000.|starting", form.Value(3) + "|" + form.Message + "|" + form.Field, "stone at 100000 + stays with the stone text");
         // Long press: +100 at LongPress, again every Repeat, nothing on release.
         form.Reset(); Equal("", form.Message, "RESET clears the message");
-        form.Press(1, 1, 10f); form.Hold(10.2f, true); Equal(45, form.Value(1), "no step before the long press");
-        form.Hold(10.46f, true); Equal(145, form.Value(1), "+100 at the long press");
-        form.Hold(10.72f, true); Equal(245, form.Value(1), "+100 again after Repeat");
-        form.Release(10.8f); Equal(245, form.Value(1), "release adds no small step"); True(!form.Pressing, "released");
-        form.Press(1, -1, 20f); form.Hold(20.05f, false); Equal(245, form.Value(1), "a button seen up inside the grace does not release yet");
-        form.Hold(20.15f, false); Equal(240, form.Value(1), "seen up after the grace: one small step (a tap)"); True(!form.Pressing, "and released");
+        form.Press(1, 1, 10f); form.Hold(10.2f, true); Equal(180, form.Value(1), "no step before the long press");
+        form.Hold(10.46f, true); Equal(280, form.Value(1), "+100 at the long press");
+        form.Hold(10.72f, true); Equal(380, form.Value(1), "+100 again after Repeat");
+        form.Release(10.8f); Equal(380, form.Value(1), "release adds no small step"); True(!form.Pressing, "released");
+        form.Press(1, -1, 20f); form.Hold(20.05f, false); Equal(380, form.Value(1), "a button seen up inside the grace does not release yet");
+        form.Hold(20.15f, false); Equal(375, form.Value(1), "seen up after the grace: one small step (a tap)"); True(!form.Pressing, "and released");
         form.Press(0, -1, 30f); form.Hold(31.3f, true); form.Release(31.3f); Equal(100, form.Value(0), "cap 500 held 1.3 s: four steps of 100 (500 -> 100)");
         // SAVE refuses an invalid draft with the message and keeps the screen and the preference.
         var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false); f.OpenSettings(1f); f.Form.Draft.populationCap = 5;
@@ -9345,11 +9349,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         using (var p = new InputProbe(null))
         {
             var store = new AshAndIron.Game.MemorySetupStore(); var f = RuntimeFlow(store, new FakeProbe(), p);
-            True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 48, 2f); t = Taps(f, 1, 1, 11, t); True(f.SaveSettings(t), "SAVE cap 20, gold 100"); t += 1f;
+            True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 48, 2f); t = Taps(f, 1, -1, 16, t); True(f.SaveSettings(t), "SAVE cap 20, gold 100"); t += 1f;
             True(f.Play(t) && !f.SetupVisible, "PLAY starts");
             var s = p.Get<AshAndIron.Game.MatchState>("state");
-            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 55, 20))), JsonUtility.ToJson(s), "the Runtime start equals NewMatch(setup, settings)");
-            Equal("100,55,20,130,55,20", string.Join(",", s.bank), "top bar gold 100 (the computer keeps its +30)");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 110, 60))), JsonUtility.ToJson(s), "the Runtime start equals NewMatch(setup, settings)");
+            Equal("100,110,60,100,110,60", string.Join(",", s.bank), "top bar gold 100 (no computer head start, D-211-01)");
             Equal(20, s.settings.populationCap, "the match stores cap 20");
             Equal(10, (int)p.Ret("PopulationLimit", 0), "no Farm: POP n/10");
             ReadyFarm(s, 60, 0, 9, 9); Equal(20, (int)p.Ret("PopulationLimit", 0), "one Farm: 20");
@@ -9373,12 +9377,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(f.PlayAgain(2f) && !f.ResultVisible, "PLAY AGAIN starts");
             var s = p.Get<AshAndIron.Game.MatchState>("state");
             True(!ReferenceEquals(s, ended) && s.tick == 0, "a new match");
-            Equal("100,0,7,130,0,7", string.Join(",", s.bank), "PLAY AGAIN: bank[0] = 100 (custom-match.spec.ts:52-54)");
+            Equal("100,0,7,100,0,7", string.Join(",", s.bank), "PLAY AGAIN: bank[0] = 100 (custom-match.spec.ts:52-54)");
             Equal(SettingsJson(FirstMatchSettings.SettingsOf(ended)), SettingsJson(s.settings), "the ended match's own settings");
             Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(FirstMatchRaces.SetupOf(ended), FirstMatchSettings.SettingsOf(ended))), JsonUtility.ToJson(s), "= NewMatch(SetupOf(s), SettingsOf(s))");
             Equal("", store.Get(SettingsPref, ""), "the preference is not written"); True(ReferenceEquals(f.StartSettings, f.Settings), "the one-shot settings are cleared");
             f.Show(); probe.Info = new AshAndIron.Game.SaveInfo(); True(f.Play(5f), "menu PLAY");
-            Equal("45,55,20,75,55,20", string.Join(",", p.Get<AshAndIron.Game.MatchState>("state").bank), "the menu PLAY uses the preference (defaults)");
+            Equal("180,110,60,180,110,60", string.Join(",", p.Get<AshAndIron.Game.MatchState>("state").bank), "the menu PLAY uses the preference (defaults)");
             // AI-143: an ended skirmish replays on its own map (the save keeps its rules), while the menu stays on First Land.
             var sk = FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.SkirmishDefaults()); sk.outcome = "Defeat"; p.Set("state", sk); f.SetupVisible = false;
             True(f.PlayAgain(10f), "PLAY AGAIN on an ended skirmish");
@@ -9415,15 +9419,15 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var path = Path.Combine(dir, "first-match.json"); var store = new AshAndIron.Game.MemorySetupStore(); AshAndIron.Game.MatchState current = null;
             AshAndIron.Game.FirstMatchFlow f = null;
             f = MakeFlow(store, new AshAndIron.Game.FileSaveProbe(path), () => { current = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, f.StartSettings, out _); }, null, () => current);
-            True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 45, 2f); t = Taps(f, 1, 1, 31, t); True(f.SaveSettings(t), "SAVE cap 50, gold 200"); t += 1f;
-            True(f.Play(t), "PLAY"); t += 1f; Equal("200,55,20", current.bank[0] + "," + current.bank[1] + "," + current.bank[2], "bank 200");
+            True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 45, 2f); t = Taps(f, 1, 1, 4, t); True(f.SaveSettings(t), "SAVE cap 50, gold 200"); t += 1f;
+            True(f.Play(t), "PLAY"); t += 1f; Equal("200,110,60", current.bank[0] + "," + current.bank[1] + "," + current.bank[2], "bank 200");
             for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(current);
             AshAndIron.Game.MatchSaveStore.Save(path, current); var straight = JsonUtility.ToJson(current);
             f.Show(); True(f.OpenSettings(t) && f.ResetSettings(t + 1f) && f.SaveSettings(t + 2f), "change the preference back to the defaults"); t += 3f;
             Equal(SettingsJson(FirstMatchSettings.Defaults()), store.Get(SettingsPref, ""), "the preference is the default now");
             True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var loaded, out _), "RESUME loads the save");
             Equal(straight, JsonUtility.ToJson(loaded), "the save is unchanged by the preference");
-            Equal("cap=50 start=200,55,20", AshAndIron.Game.FirstMatchFlow.Describe(FirstMatchSettings.SettingsOf(loaded)), "the save keeps cap 50 and its start");
+            Equal("cap=50 start=200,110,60", AshAndIron.Game.FirstMatchFlow.Describe(FirstMatchSettings.SettingsOf(loaded)), "the save keeps cap 50 and its start");
             for (int i = 0; i < 5; i++) ReadyFarm(loaded, 70 + i, 0, 9, 9 + i);
             Equal(50, FirstMatchSimulation.PopulationLimit(loaded, 0), "five Farms: 50, the save's own cap (60 without it)");
             loaded.buildings.RemoveAll(b => b.id >= 70 && b.id < 75);
@@ -9436,7 +9440,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(AshAndIron.Game.FirstMatchSetupScreen.InfoLine(f.Info, f.SaveMatchup).Contains("  ·  Ashford Crossing Classic  ·  "), "and shows it");
             var old = FirstMatchSimulation.NewMatch(); old.settings = null; AshAndIron.Game.MatchSaveStore.Save(path, old); f.Show();
             Equal("First Land", f.Info.Map, "a save without a settings block reads First Land");
-            True(f.Play(t) && f.ConfirmVisible && f.Confirm(t + 1f), "a new match over the save (confirmed)"); Equal("45,55,20", current.bank[0] + "," + current.bank[1] + "," + current.bank[2], "a new match uses the changed preference");
+            True(f.Play(t) && f.ConfirmVisible && f.Confirm(t + 1f), "a new match over the save (confirmed)"); Equal("180,110,60", current.bank[0] + "," + current.bank[1] + "," + current.bank[2], "a new match uses the changed preference");
         }
         finally { Directory.Delete(dir, true); }
         Equal("Human vs Orc  ·  First Land  ·  0:00 played", AshAndIron.Game.FirstMatchSetupScreen.InfoLine(new AshAndIron.Game.SaveInfo(), "Human vs Orc"), "no Map: the First Land fallback");
@@ -9454,7 +9458,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("cap=500 start=100,55,20", AshAndIron.Game.FirstMatchFlow.Describe(f.Settings), "cap 5 resolves to 500, the valid start is kept");
         Equal(AshAndIron.Game.FirstMatchSetup.SettingsResetToast, f.ToastText, "with the reset message"); Equal("Saved settings were invalid and have been reset.", f.ToastText, "exact text");
         store.Set(SettingsPref, "{\"version\":1,\"mode\":\"control\",\"populationCap\":50}"); f = MakeFlow(store, false);
-        Equal("cap=50 start=45,55,20|classic|" + AshAndIron.Game.FirstMatchSetup.SettingsResetToast, AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.Settings.mode + "|" + f.ToastText, "an unsupported mode resolves to classic, cap kept");
+        Equal("cap=50 start=180,110,60|classic|" + AshAndIron.Game.FirstMatchSetup.SettingsResetToast, AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.Settings.mode + "|" + f.ToastText, "an unsupported mode resolves to classic, cap kept");
         store.Set(SettingsPref, JsonUtility.ToJson(FirstMatchSettings.SkirmishDefaults())); f = MakeFlow(store, false);
         Equal("first-land|cap=500 start=300,180,120|", f.Settings.map + "|" + AshAndIron.Game.FirstMatchFlow.Describe(f.Settings) + "|" + f.ToastText, "a stored Ashford map loads as First Land until AI-144 adds the map choice (values kept, no message)");
         store.Set(SettingsPref, "not json {"); f = MakeFlow(store, false);
@@ -9818,7 +9822,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var loads = new List<int>(); var w = FirstMatchSimulation.Find(s, 2); int before = w.cargo;
         while (s.tick < 4000 && w.order == "Gather") { FirstMatchSimulation.Step(s); if (before == 0 && w.cargo > 0) loads.Add(w.cargo); before = w.cargo; }
         Equal("25,25,20", string.Join(",", loads), "the loads are 25, 25 and the exact remainder 20 (AI-205 base load 25)");
-        Equal(45 + 70, s.bank[0], "the bank gained exactly the stock"); Equal("Idle", w.order, "the worker stops when the mine is exhausted"); Equal(0, w.cargo, "with nothing left in hand");
+        Equal(180 + 70, s.bank[0], "the bank gained exactly the stock"); Equal("Idle", w.order, "the worker stops when the mine is exhausted"); Equal(0, w.cargo, "with nothing left in hand");
         True(FirstMatchDeposits.Exhausted(s, 0, 2, 9) && FirstMatchDeposits.Remaining(s, 0, 2, 9) == 0, "the mine reads exhausted");
     }
 
@@ -9836,8 +9840,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             most = Math.Max(most, at);
             if (saved == null && FirstMatchDeposits.Taken(s, 2, 9) == 100) saved = Clone(s);
         }
-        True(saved != null && saved.bank[0] < 45 + 100, "the save is taken before the last delivery"); Equal(1, most, "only one worker harvests the capped mine at a time");
-        Equal(45 + 100, s.bank[0], "the bank gained exactly the stock"); True(!s.units.Exists(x => x.id >= 2 && x.id <= 4 && x.order == "Gather"), "all three workers stand down");
+        True(saved != null && saved.bank[0] < 180 + 100, "the save is taken before the last delivery"); Equal(1, most, "only one worker harvests the capped mine at a time");
+        Equal(180 + 100, s.bank[0], "the bank gained exactly the stock"); True(!s.units.Exists(x => x.id >= 2 && x.id <= 4 && x.order == "Gather"), "all three workers stand down");
         var restored = Clone(saved); while (restored.tick < s.tick) FirstMatchSimulation.Step(restored);
         Equal(JsonUtility.ToJson(s), JsonUtility.ToJson(restored), "the restored run equals the uninterrupted one");
         var old = JsonUtility.FromJson<AshAndIron.Game.MatchState>(StripMissiles(JsonUtility.ToJson(FirstMatchSimulation.NewMatch())));
@@ -10017,6 +10021,33 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s = BuildArena(500, 500);
         bar = new AshAndIron.Game.MatchUnit { id = 91, team = 0, kind = FirstMatchRaces.Barracks, x = 9, y = 9, hp = FirstMatchTroops.BuildMaxHp(FirstMatchRaces.Barracks), order = "Ready", queued = 1, cooldown = 94 };
         s.buildings.Add(bar); s.reserved[0] = 1; return s;
+    }
+
+    // first_land_opening (AI-211, D-211-01): First Land starts both seats on 180/110/60 (no computer head start), the scripted first
+    // wave leaves at 4:30 / 3:00 / 2:00 with 2 / 2 / 3 raiders, and on Easy and Normal a new wave leaves at least 90 s after the last one died.
+    private static void VerifyFirstLandOpening()
+    {
+        Equal("180,110,60,180,110,60", string.Join(",", FirstMatchSimulation.NewMatch().bank), "first_land_opening: both seats start on 180/110/60");
+        Equal("180,110,60,180,110,60", string.Join(",", FirstMatchSimulation.NewMatch(OrcPlayer(MatchSetup.Hard)).bank), "first_land_opening: any race or difficulty, no head start");
+        Equal("300,180,120,300,180,120", string.Join(",", FirstMatchSettings.StartBank(FirstMatchSettings.SkirmishDefaults())), "first_land_opening: the skirmish bank is unchanged");
+        Equal("1500,7", FirstMatchComputer.Normal.FirstWaveTick + "," + FirstMatchComputer.Normal.Wave, "first_land_opening: the skirmish plan is unchanged");
+        string trace = "";
+        foreach (var (d, first, size, rest) in new[] { (MatchSetup.Easy, 5400, 2, 1800), (MatchSetup.Normal, 3600, 2, 1800), (MatchSetup.Hard, 2400, 3, 0) })
+        {
+            var k = FirstMatchDifficulty.Of(d); Equal(first + "," + size + "," + rest, k.FirstWaveTick + "," + k.WaveSize + "," + k.WaveRestTicks, "first_land_opening: " + d + " knobs");
+            var s = FirstMatchSimulation.NewMatch(Diff(d)); int raid = -1, died = -1, next = -1, raiders = 0; bool alive = false;
+            while (s.tick < 9000 && s.outcome.Length == 0 && next < 0)
+            {
+                FirstMatchSimulation.Step(s); int n = s.units.FindAll(u => u.team == 1 && u.hp > 0 && u.order == "Raid").Count;
+                if (raid < 0 && n > 0) { raid = s.tick; raiders = n; }
+                if (alive && n == 0) died = s.tick; else if (!alive && n > 0 && died >= 0) next = s.tick;
+                alive = n > 0;
+            }
+            True(raid > first && raid <= first + 400, "first_land_opening: " + d + " first raid at " + raid); Equal(size, raiders, "first_land_opening: " + d + " wave size");
+            if (next >= 0) True(next - died >= rest, "first_land_opening: " + d + " second wave " + (next - died) + " ticks after the first died");
+            trace += " " + d + "=" + raid + "/" + died + "/" + next;
+        }
+        Debug.Log("AI211_FIRST_LAND" + trace);
     }
 
     // attack_alert (AI-209): an own hp loss raises the TS-style alert, the 8 s cooldown stops repeats, the jump target is the last attack cell, and the tracker is transient.
