@@ -350,14 +350,17 @@ namespace AshAndIron.Game
             Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
             int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
-            GUI.Label(new Rect(l.Tag.x, l.Tag.y + 1, l.Tag.width, l.Tag.height), FirstMatchSetupScreen.Tag, lobbyTagShadow); GUI.Label(l.Tag, FirstMatchSetupScreen.Tag, lobbyTag);
-            string amp = "<size=" + Mathf.RoundToInt(tf * .75f) + ">&</size>";
-            foreach (var (r, a, b) in new[] { (l.TitleA, "Ash ", amp), (l.TitleB, "Iron", "") })
+            if (l.ShowTitle) // AI-203b: no title ghosting behind the panel when there is no room
             {
-                var sh = new Rect(r.x, r.y + 3, r.width, r.height); GUI.Label(sh, a + b, lobbyShadow); GUI.Label(r, a + (b.Length > 0 ? "<color=#EFBD71>" + b + "</color>" : ""), lobbyTitle);
+                GUI.Label(new Rect(l.Tag.x, l.Tag.y + 1, l.Tag.width, l.Tag.height), FirstMatchSetupScreen.Tag, lobbyTagShadow); GUI.Label(l.Tag, FirstMatchSetupScreen.Tag, lobbyTag);
+                string amp = "<size=" + Mathf.RoundToInt(tf * .75f) + ">&</size>";
+                foreach (var (r, a, b) in new[] { (l.TitleA, "Ash ", amp), (l.TitleB, "Iron", "") })
+                {
+                    var sh = new Rect(r.x, r.y + 3, r.width, r.height); GUI.Label(sh, a + b, lobbyShadow); GUI.Label(r, a + (b.Length > 0 ? "<color=#EFBD71>" + b + "</color>" : ""), lobbyTitle);
+                }
+                float oy = l.Ornament.center.y, cx = l.Ornament.center.x; Tint(new Rect(cx - 90, oy, 72, 1), Hex("#D2A963")); Tint(new Rect(cx + 18, oy, 72, 1), Hex("#D2A963"));
+                { var sv = GUI.matrix; GUIUtility.RotateAroundPivot(45, sv.MultiplyPoint3x4(new Vector3(cx, oy, 0))); Tint(new Rect(cx - 4, oy - 4, 8, 8), Hex("#EFBD71")); GUI.matrix = sv; }
             }
-            float oy = l.Ornament.center.y, cx = l.Ornament.center.x; Tint(new Rect(cx - 90, oy, 72, 1), Hex("#D2A963")); Tint(new Rect(cx + 18, oy, 72, 1), Hex("#D2A963"));
-            { var sv = GUI.matrix; GUIUtility.RotateAroundPivot(45, sv.MultiplyPoint3x4(new Vector3(cx, oy, 0))); Tint(new Rect(cx - 4, oy - 4, 8, 8), Hex("#EFBD71")); GUI.matrix = sv; }
             // The war table.
             var p = l.Panel;
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));

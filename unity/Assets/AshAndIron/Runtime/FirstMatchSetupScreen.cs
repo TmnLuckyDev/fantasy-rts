@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     {
         public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Footer;
         public Rect[] Cards, Difficulty;
-        public float Bottom, TitleFont; public bool Narrow;
+        public float Bottom, TitleFont; public bool Narrow, ShowTitle; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel
     }
 
     public struct ConfirmLayout { public Rect Panel, Title, Body, Replace, Keep; public float Bottom; }
@@ -48,6 +48,7 @@ namespace AshAndIron.Game
             float tagH = fu * 1.3f, ornH = 27, footH = fu * 1.5f, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
             float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
+            l.ShowTitle = (bottom - top - fixedH) / 2.16f >= 22f;
             l.TitleFont = Mathf.Clamp(Mathf.Min(desired, (bottom - top - fixedH) / 2.16f), 22f, desired);
             float titleH = l.TitleFont * 2.16f, blockH = tagH + 4 + titleH + ornH, py, y0;
             if (landscape) { float stack = blockH + 12 + panelH + 6 + footH; y0 = Mathf.Max(top, top + (bottom - top - stack) * .5f); py = y0 + blockH + 12; }
