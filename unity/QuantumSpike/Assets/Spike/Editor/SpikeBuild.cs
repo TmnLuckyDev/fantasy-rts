@@ -27,6 +27,7 @@ namespace AshAndIron.QuantumSpike.Editor
         public static void BuildWindows()
         {
             Configure();
+            SpikeSetup.ConfigureSim();
             var scene = "Assets/QuantumUser/Scenes/QuantumGameScene.unity";
             var dir = Environment.GetEnvironmentVariable("SPIKE_BUILD_DIR") ?? "Builds/Win";
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, UnityEditor.ScriptingImplementation.Mono2x);

@@ -1,0 +1,33 @@
+// AI-224 (Q-2): the spike sim slice. One component for every unit and structure (role 0 Worker, 1 Blade, 2 Headquarters, 3 Barracks),
+// the logical cell is integer exactly as the C# oracle; Pos is the FP position the view reads (never read by the rules).
+component SliceUnit
+{
+    Int32 Id;
+    Int32 Team;
+    Int32 Role;
+    Int32 Hp;
+    Int32 X;
+    Int32 Y;
+    Int32 TargetX;
+    Int32 TargetY;
+    Int32 Order;
+    Int32 Work;
+    Int32 Cooldown;
+    Int32 Movement;
+    Int32 Cargo;
+    Int32 Resource;
+    Int32 State;
+    Int32 PrevX;
+    Int32 PrevY;
+    Int32 SinceStep;
+    FPVector2 Pos;
+}
+
+global
+{
+    Int32 NextId;
+    Int32 Tick;
+    Int32 Accepted;
+    Int32 Rejected;
+    array<Int32>[6] Bank;
+}

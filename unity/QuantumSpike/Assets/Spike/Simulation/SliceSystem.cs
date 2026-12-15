@@ -1,0 +1,35 @@
+// AI-224 (Q-2): one system per tick, in oracle order: apply this tick's commands (player 0 then 1, in send order), then step the units.
+namespace Quantum
+{
+    using Photon.Deterministic;
+
+    public unsafe class SliceSystem : SystemMainThread
+    {
+        public override void OnInit(Frame f) { SliceSim.InitWorld(f); }
+
+        public override void Update(Frame f)
+        {
+            SliceUnit** ptrs = stackalloc SliceUnit*[SliceSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[SliceSim.MaxActors];
+            var a = new SliceSim.Actors { A = ptrs, E = ents };
+            for (int player = 0; player < 2; player++)
+            {
+                int n = f.GetPlayerCommandCount(player);
+                for (int i = 0; i < n; i++)
+                {
+                    if (!(f.GetPlayerCommand(player, i) is SliceCommand c)) continue;
+                    SliceSim.Collect(f, &a); // structural changes of the previous command (spawn, foundation) are visible to the next one
+                    string reason; bool count = true;
+                    switch (c.Op)
+                    {
+                        case SliceCommand.OpSpawn: SliceSim.SpawnExtras(f, player); reason = ""; count = false; break;
+                        case SliceCommand.OpBuild: reason = SliceSim.TryBuild(f, &a, player, c.Id, c.X, c.Y, out _); break;
+                        default: reason = SliceSim.Issue(f, &a, player, c.Id, c.Op, c.X, c.Y, c.Target); break;
+                    }
+                    if (count) { if (reason == "") f.Global->Accepted++; else f.Global->Rejected++; }
+                }
+            }
+            SliceSim.Collect(f, &a);
+            SliceSim.Step(f, &a);
+        }
+    }
+}

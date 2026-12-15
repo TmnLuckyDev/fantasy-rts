@@ -1,8 +1,9 @@
 {
     "name": "AshAndIron.QuantumSpike.Editor",
     "rootNamespace": "AshAndIron.QuantumSpike.Editor",
-    "references": [ "Quantum.Unity", "Quantum.Unity.Editor", "AshAndIron.QuantumSpike", "Quantum.Realtime" ],
+    "references": [ "Quantum.Unity", "Quantum.Unity.Editor", "AshAndIron.QuantumSpike", "Quantum.Realtime", "Quantum.Simulation" ],
     "includePlatforms": [ "Editor" ],
+    "allowUnsafeCode": true,
     "overrideReferences": true,
     "precompiledReferences": [ "Quantum.Engine.dll", "Quantum.Log.dll" ],
     "autoReferenced": true
