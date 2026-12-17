@@ -2,6 +2,24 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-259 finished by Claude (2026-12-17)
+
+- Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).
+- Fixture: green, marker AI004_OPENING_FIXTURES_SUCCEEDED with `hud_followups=1`; pins identical to `pins-current.txt` apart from the new `AI259_HUD rapid_trains=3 drag_trains=0 upgrade_confirms=1 sheet_closed=1`. Three source-text pins re-declared (group panel label, BUILDING-is-a-label, hero line) because Codex rewrote those lines.
+- Fixes on top of Codex: the compile error was already fixed; the narrow top bar was 25 units too tall and squeezed the Build info strip below 30 px at 320 wide (notice band now 2 text lines, no spare); the MENU sheet is excluded from card touches so a menu tap cannot hit the card beneath.
+- Web: build OK, check-web --mobile PASS on 4241; three zero-gap Peasant taps at 412x915 queue 3 (gold 180 to 0, pop 8/10). Server stopped.
+
+### AI-259 / Codex game coder (2026-12-17)
+
+- Status: In Progress. Wrapped at 91% primary Codex quota after the initial Unity compilation failed.
+- Branch and implementation: `codex/ai-259-hud-followups`, based on `6cf151f`, with implementation commit `5778855` and the compilation fix at this checkpoint.
+- Dependencies: AI-225 findings 1–3, AI-223 command queue.
+- Changed files: Runtime command card, HUD geometry, WebGL card-touch input, and editor fixture.
+- Before / after: Burst Peasant taps reached the legacy command card once. On WebGL the card now buffers each complete press and release for the next update. An owned contact is consumed once and canceled on drag or multi-touch. BASE crossed the top notice, toasts clipped, and the selection card clipped cargo and composition text. The notice clears BASE, toasts wrap, group text has three lines, and cargo has its own field. The camera clears to black at map edges. Confirmed Hall upgrades used to leave their sheet open and the progress slot reopened it. A successful confirmation now closes the sheet, and progress displays in an inactive slot.
+- Fixture: Unity 6000.6.5f1 on Windows, batch standalone. Exit 1 before the fixture started. `.tmp/codex-ai-259-unity/unity/Logs/ai259-fixture.log` records CS0103 at `FirstMatchRuntime.HudTouch.cs:36` for `FirstMatchProgression`. Added the missing `AshAndIron.Game.Rules` import. The fix is unverified. Expected addition is `AI259_HUD` and key `hud_followups=1`. Existing pin comparison pending.
+- Web build and mobile check: Pending. Same-frame browser touch delivery and visual fixes need WebGL verification. Physical devices were outside the available test environment.
+- Exact next action: After quota resets, run `FirstMatchFixtureVerifier.RunOpeningEconomy` in this worktree's `unity` project, log to `unity/Logs/ai259-fixture-retry.log`, and compare its pins to `.tmp/pins-current.txt`. On success, build WebGL here using `FirstMatchWebBuild.BuildWeb`, serve on 4241, run `node unity/scripts/check-web.mjs http://127.0.0.1:4241/ --mobile`, and verify Peasant taps with the AI-225 touch driver before stopping the server.
+
 ### AI-261 finished by Claude (2026-12-17)
 
 - Root cause of the early fixture stop: not the rule. `VerifyCardEnemyInfoOnly` asserts source text of `FirstMatchRuntime.cs`, and AI-261 correctly moved enemy visibility from `Fog(...)==2` to `FirstMatchSimulation.TeamSees` (fog plus ambush detection). The assertion now expects the new calls. A second stop: the Runtime may not reference `FirstMatchVisibility`, so presentation reads `FirstMatchSimulation.Concealed`.
