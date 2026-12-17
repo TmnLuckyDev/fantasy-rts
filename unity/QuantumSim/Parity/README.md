@@ -1,0 +1,42 @@
+# Quantum parity
+
+Use .NET SDK 5.0 and Node.js. From the repository root:
+
+```powershell
+dotnet run -c Release --project unity/QuantumSim/Tools/OracleRunner -- unity/QuantumSim/Parity/ai-221.replay ai-221.jsonl
+node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jsonl --areas=match,units,bank,queues,fog,buildings
+```
+
+## Scenario catalog
+
+| Scenario | Tier | Map | Seat 1 | Areas exercised |
+|---|---|---|---|---|
+| `ai-224.replay` + `ai-224.extras` | Legacy slice | First Land | Scripted, with computer thinking paused | Movement, gather/drop-off, build, train and basic combat. Use the three-path OracleRunner invocation for the original text format. |
+| `ai-221.replay` | P2 baseline | Twinmere Basin | Computer and recorded orders | 428 orders over 3,000 ticks. Economy, construction, training, progression, hero combat, ferry boarding/unloading and seat-0 fog. |
+| `ai-222.replay` | P2 baseline | Twinmere Basin | Human | 329 orders over 3,000 ticks. Both seats build, explore, train, research and ferry with independent fog. |
+| Planned P1 area scripts | P1 | First Land and one file map | Per area | Area owners add bounded movement, economy, fog, combat, construction, queues, ferry and race-ability scripts with expected summaries at ten-tick intervals. |
+
+Regenerate the P2 recordings with `MatchReplayBatch.Record -replayOut <file>`; add `-replayNoComputer 1` for AI-222. Commands execute in file order before the step out of their scheduled tick. The `nocomputer` setup token selects two human seats. `--computer=off` pauses thinking while preserving seat rules; `--computer=on` requires a computer seat. The default follows the script.
+
+## Summary version 2
+
+UTF-8 JSON Lines. The first object has `format: "ash-and-iron-summary"`, `version: 2`, the resolved `map`, booleans `computer` and `computerSeat1`, and the replay's `ticks` and `every`. Write a row at scheduled tick zero, at multiples of `every`, and at the final scheduled tick. The scheduled `tick` keeps increasing if the simulation stops at an outcome.
+
+| Area | Snapshot |
+|---|---|
+| `match` | Oracle `stateTick`, cumulative external command counts `accepted` and `rejected`, `outcome`, `outcomeReason`, and `outcomeTick` (null until resolved). |
+| `units` | Living units by ascending id. Each row has `id, team, kind, x, y, hp, order, cargo, cargoType`. Order and cargo keep the oracle's values, including internal anchor encoding. |
+| `bank` | `bank` in seat order, gold/wood/stone per seat. `used` and `reserved` are population by seat. |
+| `queues` | Active producer records by building id with the ordered kind IDs and remaining ticks. Construction records `worker, active, sites` by worker id. Preserve the order of waiting sites. |
+| `fog` | Per-seat arrays of undiscovered, explored and currently visible cell counts. The computer's untracked fog is `[0,0,0]`. |
+| `buildings` | Living structures and headquarters by ascending id, with `id, team, kind, x, y, hp, order, work`. |
+
+Header and checkpoint coverage are always checked. Selected areas compare exactly, including order and integer values. Extend the contract with a version or a new opt-in area so existing snapshots retain their meaning. Exit codes are 0 for equality, 1 for a selected-area difference and 2 for input or format errors. Unversioned AI-224 text files retain the legacy comparator and its explicit `--defend-as-idle` flag.
+
+## Deviation register
+
+Record deviations before accepting them. Include an ID, owner, area/tier, scenario and tick, expected/observed data, reason, named compare flag if approved, and the fixture that bounds the deviation.
+
+| ID | Owner | Area/tier | Scenario and tick | Expected / observed | Reason | Compare flag | Fixture |
+|---|---|---|---|---|---|---|---|
+| AI-224 legacy labels | Quantum slice owner | Units / legacy | AI-224 Defend checkpoints | Oracle Defend / slice Idle | The slice omits retaliation labels and their encoded anchor | `--defend-as-idle` (legacy only) | AI-224 slice parity |
