@@ -1,0 +1,14 @@
+// AI-236 (Q-21, Q-22): command layer counters. Every field is in the Frame, so a rejection that differs between clients changes the checksum.
+// RejectHash is a rolling hash over every layer rejection (tick, seat, kind, reason code, first offending id); the Reject* fields hold the last one.
+global
+{
+    Int32 ForeignRejected;
+    Int32 NotYetRejected;
+    Int32 InvalidRejected;
+    Int32 RejectHash;
+    Int32 RejectTick;
+    Int32 RejectSeat;
+    Int32 RejectKind;
+    Int32 RejectReason;
+    Int32 RejectId;
+}

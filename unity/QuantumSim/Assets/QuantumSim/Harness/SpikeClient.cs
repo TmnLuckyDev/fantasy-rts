@@ -5,6 +5,7 @@
 using System;
 using System.IO;
 using System.Text;
+using Photon.Deterministic;
 using Photon.Realtime;
 using Quantum;
 using UnityEngine;
@@ -18,7 +19,7 @@ namespace AshAndIron.QuantumSpike
         QuantumRunner runner; RealtimeClient client;
         float started, nextLog; int checksums, errors, lastFrame; string state = "init";
         StreamWriter log;
-        bool slice; int slot = -1, botStep;
+        bool slice, layer; int slot = -1, botStep, layerStep;
         double statMax;
         // AI-226 scale run
         int scale, lastPhase = -1, rbFrames, rbResim, rbMaxResim, frames; double rbMsSum, rbMsMax; int lastResim;
@@ -54,7 +55,7 @@ namespace AshAndIron.QuantumSpike
         {
             DontDestroyOnLoad(gameObject);
             Application.runInBackground = true; Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0;
-            scale = int.Parse(Arg("-spikeScale", "0")); slice = Arg("-spikeSlice", "0") == "1" || scale > 0;
+            scale = int.Parse(Arg("-spikeScale", "0")); layer = Arg("-spikeLayer", "0") == "1"; slice = Arg("-spikeSlice", "0") == "1" || scale > 0 || layer;
             room = Arg("-spikeRoom", room); seconds = float.Parse(Arg("-spikeSeconds", "330"));
             if (Application.platform != RuntimePlatform.WebGLPlayer)
             {
@@ -100,9 +101,9 @@ namespace AshAndIron.QuantumSpike
             {
                 nextLog = t + 5f;
                 W($"TICK verified={lastFrame} predicted={runner.Game.Frames.Predicted?.Number} players={client.CurrentRoom?.PlayerCount} checksums={checksums} errors={errors}");
-                if (scale > 0) LogScale(t); else if (slice) LogSlice();
+                if (scale > 0) LogScale(t); else if (slice) LogSlice(); if (layer) LogLayer();
             }
-            if (slice) { if (scale > 0) ScaleBot(); else Bot(); }
+            if (slice) { if (scale > 0) ScaleBot(); else if (layer) LayerBot(); else Bot(); }
             if (scale > 0) SampleRollback();
             if (t >= seconds)
             {
@@ -146,6 +147,44 @@ namespace AshAndIron.QuantumSpike
             return l.ToArray();
         }
 
+        // ---- AI-236 command layer scenario (-spikeLayer 1) -------------------------------------------------------------------------------
+        // Seat 0 gets 1,000 units, seat 1 gets 100. At tick 60 seat 0 sends two 1,000-id selections (consecutive, then descending) and an order the rules do not have yet;
+        // seat 1 sends forged commands with seat 0's ids (a group, a mixed group, a build) and one valid group. Every client logs the rejection record from its own verified frame.
+        unsafe void LayerBot()
+        {
+            var f = runner.Game.Frames.Verified; if (f == null) return;
+            if (slot < 0) { var local = runner.Game.Session.LocalPlayers; if (local == null || local.Count == 0) return; slot = (int)local[0]; W("SLICE_SLOT " + slot); }
+            int tick = f.Global->Tick;
+            int[] Range(int s, int n) { var a = new int[n]; for (int i = 0; i < n; i++) a[i] = s + i; return a; }
+            int[] Desc(int s, int n) { var a = new int[n]; for (int i = 0; i < n; i++) a[i] = s + n - 1 - i; return a; }
+            int budget = runner.Game.Session.CommandSerializer.CommandSerializerStreamWrite.Capacity - DeterministicCommandSerializer.IdSizeBytes;
+            void Send(string tag, SimOrder o) { int n = SimCommandSender.Send(o, budget, c => runner.Game.AddCommand(c)); W($"LAYER_CMD {tag} kind={SimKind.Names[o.Kind]} ids={o.Ids.Length} bytes={OrderCommand.Of(o).WireBytes()} budget={budget} parts={n}"); }
+            if (layerStep == 0 && tick >= 10) { layerStep = 1; runner.Game.AddCommand(SliceCommand.Of(SliceCommand.OpScale, 0, slot == 0 ? 1000 : 100, 0, 0)); W("LAYER_TOPUP"); }
+            if (layerStep == 1 && tick >= 60)
+            {
+                layerStep = 2;
+                if (slot == 0)
+                {
+                    Send("selection-consecutive", new SimOrder(SimKind.IssueGroup, Range(1000, 1000), 17, 12, 0, "Move"));
+                    Send("selection-descending", new SimOrder(SimKind.IssueGroup, Desc(1000, 1000), 17, 12, 0, "Move"));
+                    Send("not-yet", new SimOrder(SimKind.Train, new[] { 1 }, 0, 0, 0, "Footman"));
+                }
+                else
+                {
+                    Send("forged-group", new SimOrder(SimKind.IssueGroup, Range(1000, 11), 0, 0, 0, "Stop"));
+                    Send("forged-mixed", new SimOrder(SimKind.IssueGroup, new[] { 2000, 1005 }, 0, 0, 0, "Stop"));
+                    Send("forged-build", new SimOrder(SimKind.Build, new[] { 4 }, 20, 12, 0, "Barracks"));
+                    Send("own-group", new SimOrder(SimKind.IssueGroup, Range(2000, 100), 17, 12, 0, "Move"));
+                }
+            }
+        }
+
+        unsafe void LogLayer()
+        {
+            var f = runner.Game.Frames.Verified; if (f == null) return; var g = f.Global; int moving = 0;
+            if (g->Tick >= 70) { var it = f.Filter<SliceUnit>(); while (it.NextUnsafe(out _, out var u)) if (u->Id >= 1000 && u->Order == SliceSim.Move) moving++; }
+            W($"LAYER_STATE simTick={g->Tick} accepted={g->Accepted} rejected={g->Rejected} foreign={g->ForeignRejected} notYet={g->NotYetRejected} invalid={g->InvalidRejected} rejectHash={(uint)g->RejectHash:X8} last=tick{g->RejectTick}/seat{g->RejectSeat}/kind{g->RejectKind}/id{g->RejectId} unitsMoving={moving}");
+        }
         // ---- AI-226 scale bot and measurements ----------------------------------------------------------------------------------------------
         // `scale` units per team (40% workers, then blades), ids ScaleBase(team) + i. Every 5 s (100 sim ticks) a phase of group orders: workers gather,
         // blades in thirds move to different places, attack paired enemy workers or blades, stop, retreat. Every second phase a top-up refills the dead.

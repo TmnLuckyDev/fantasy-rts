@@ -23,7 +23,15 @@ namespace Quantum
                 int n = f.GetPlayerCommandCount(player);
                 for (int i = 0; i < n; i++)
                 {
-                    if (!(f.GetPlayerCommand(player, i) is SliceCommand c)) continue;
+                    var raw = f.GetPlayerCommand(player, i);
+                    if (raw is OrderCommand oc) // AI-236: the command layer (ownership validation, then the rule)
+                    {
+                        SliceSim.Collect(f, &a);
+                        string why = SimCommands.Apply(f, &a, player, oc.Bad ? new SimOrder(-1) : oc.Order); // an undecodable stream is a bad_kind rejection, counted and hashed
+                        if (why == "") f.Global->Accepted++; else f.Global->Rejected++;
+                        continue;
+                    }
+                    if (!(raw is SliceCommand c)) continue;
                     SliceSim.Collect(f, &a); // structural changes of the previous command (spawn, foundation) are visible to the next one
                     string reason; bool count = true;
                     switch (c.Op)
