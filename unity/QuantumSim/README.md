@@ -11,7 +11,7 @@ The SDK unitypackage and the AppId live outside the repo (`ASHIRON_SDK_DIR`, def
 ```
 Assets/QuantumSim/          ONE tracked folder: everything that later moves into the main project (AI-250)
   Simulation/               asmref -> Quantum.Simulation; Slice/ = the 30-unit slice (regression for Parity/ai-224.replay)
-  Data/                     generated tables (SliceTables.g.cs), own asmref -> Quantum.Simulation, never hand-edited
+  Data/                     generated tables (SliceTables.g.cs; RulesTables.g.cs, MapTables.g.cs, TerrainMap.cs moved here from Tools/Data in AI-237), own asmref -> Quantum.Simulation, never hand-edited
   Editor/                   parity, bench, build, setup, local-mode probe entry points (asmdef AshAndIron.QuantumSpike.Editor)
   Harness/                  spike client, scale plan, local-mode probe (asmdef AshAndIron.QuantumSpike; stays in this project)
   View/                     empty until AI-249

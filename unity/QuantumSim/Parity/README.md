@@ -14,6 +14,9 @@ node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jso
 | `ai-224.replay` + `ai-224.extras` | Legacy slice | First Land | Scripted, with computer thinking paused | Movement, gather/drop-off, build, train and basic combat. Use the three-path OracleRunner invocation for the original text format. |
 | `ai-221.replay` | P2 baseline | Twinmere Basin | Computer and recorded orders | 428 orders over 3,000 ticks. Economy, construction, training, progression, hero combat, ferry boarding/unloading and seat-0 fog. |
 | `ai-222.replay` | P2 baseline | Twinmere Basin | Human | 329 orders over 3,000 ticks. Both seats build, explore, train, research and ferry with independent fog. |
+| `p1-economy-first-land.replay` | P1 (AI-237) | First Land | Flagged computer, thinking off | Gather of all three resources by both seats, group rings, Return, Stop, Move and back, passage crossing, 7 rejected orders. 1,500 ticks. |
+| `p1-economy-ashford.replay` | P1 (AI-237) | Ashford Crossing | Human | Dwarf vs Undead, finite stock (60 gold, 60 stone per deposit), race loads (29 / 23), tapped deposits, exhausted deposits. 2,400 ticks. |
+| `p1-economy-pinewatch.replay` | P1 (AI-237) | Pinewatch Vale | Flagged computer, thinking off | Elf vs Orc, unlimited stock, file-map deposits and A* routing. 1,500 ticks. |
 | Planned P1 area scripts | P1 | First Land and one file map | Per area | Area owners add bounded movement, economy, fog, combat, construction, queues, ferry and race-ability scripts with expected summaries at ten-tick intervals. |
 
 | Area | Replay baseline | P1 scenario and checkpoint focus |
@@ -26,6 +29,8 @@ node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jso
 | Ferry and naval | AI-221 and AI-222 | Board, cross and unload in Twinmere Basin. Check unit positions and orders alongside the ship. |
 | Whole-match outcome | AI-221 and AI-222 | Continue through a headquarters defeat in the dedicated whole-match gate. Check the outcome and the first tick that reports it. |
 
+
+Run the P1 economy scripts on both sides with `powershell -File unity/QuantumSim/Tools/world-parity.ps1` (areas match,units,bank,buildings; `queues` and `fog` are empty placeholders on the Quantum side until AI-238 and AI-240). The expected files are oracle output of `gen-p1-economy.mjs` scripts.
 
 Regenerate the P2 recordings with `MatchReplayBatch.Record -replayOut <file>`; add `-replayNoComputer 1` for AI-222. Commands execute in file order before the step out of their scheduled tick. The `nocomputer` setup token selects two human seats. `--computer=off` pauses thinking while preserving seat rules; `--computer=on` requires a computer seat. The default follows the script.
 
@@ -51,3 +56,4 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 | ID | Owner | Area/tier | Scenario and tick | Expected / observed | Reason | Compare flag | Fixture |
 |---|---|---|---|---|---|---|---|
 | AI-224 legacy labels | Quantum slice owner | Units / legacy | AI-224 Defend checkpoints | Oracle Defend / slice Idle | The slice omits retaliation labels and their encoded anchor | `--defend-as-idle` (legacy only) | AI-224 slice parity |
+| AI-237 none | Quantum world | Economy / P1 | all three p1-economy scripts | none: 0 diffs at tolerance 0 in match, units, bank, buildings | none | none | `Tools/world-parity.ps1` |

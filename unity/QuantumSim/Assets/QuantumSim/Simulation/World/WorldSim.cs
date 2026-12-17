@@ -1,0 +1,428 @@
+// AI-237 (Q-7, Q-8): the world, seats and economy of the full rules port, a port of FirstMatchSimulation for the economy families: the match start (NewMatch for First
+// Land, NewSkirmish for the file maps), bank, population counters, the three gather loops (work ticks, race loads, finite stock, worker limits, tapped deposits), the
+// drop-off, Return, Stop, a single Move, the walk, and the outcome from the living headquarters of each seat. Integer logic only; every state lives in the Frame.
+// Not yet real (answered "not_yet" by the command layer, owners in brackets): construction, production, repair, demolish (AI-238), group Move/Advance/Retreat and
+// the passage queue slots (AI-239), fog (AI-240), combat, retaliation (AI-241), research (AI-243), heroes (AI-244), abilities, ferry (AI-245), the computer (AI-247).
+// Known simplifications, all invisible while those families are absent: units never strike (no combat), the worker-limit deposit choice does not read seat fog yet
+// (WorldFog is a stub that treats every deposit as explored; it only matters with settings.workers > 0 and a second candidate), the drop-off is the Hall only (the
+// Settlement arrives with AI-238), walls do not close cells (AI-238).
+namespace Quantum
+{
+    using System;
+    using System.Collections.Generic;
+    using AshAndIron.NavCore;
+    using AshAndIron.QuantumData;
+    using Photon.Deterministic;
+
+    public static unsafe class WorldSim
+    {
+        public const int Idle = 0, Stop = 1, Move = 2, Advance = 3, Attack = 4, Gather = 5, Build = 6, Repair = 7, Explore = 8, Defend = 9, Raid = 10, Guard = 11, Board = 12, Pickup = 13, Building = 14, Ready = 15;
+        static readonly string[] OrderNames = { "Idle", "Stop", "Move", "Advance", "Attack", "Gather", "Build", "Repair", "Explore", "Defend", "Raid", "Guard", "Board", "Pickup", "Building", "Ready" };
+        public static string OrderName(int o) => OrderNames[o];
+        public const int PassageWaitTicks = 20, MaxActors = 1200, Stride = 1024; // Stride: FirstMatchDeposits.Stride (deposit key = y * 1024 + x)
+        public const string NotYet = "not_yet";
+        public static readonly int[] GatherWorkTicks = { 42, 48, 60 }, GatherAmount = { 25, 25, 25 }; // FirstMatchSimulation: AI-188 work ticks, AI-205 base loads
+
+        public struct Actors { public WorldUnit** A; public EntityRef* E; public int N; }
+
+        public static void Collect(Frame f, Actors* a)
+        {
+            a->N = 0;
+            var it = f.Filter<WorldUnit>();
+            while (it.NextUnsafe(out var e, out var u))
+            {
+                if (a->N >= MaxActors) break;
+                int i = a->N++;
+                while (i > 0 && a->A[i - 1]->Id > u->Id) { a->A[i] = a->A[i - 1]; a->E[i] = a->E[i - 1]; i--; }
+                a->A[i] = u; a->E[i] = e;
+            }
+        }
+
+        public static WorldUnit* Find(Actors* a, int id)
+        {
+            int lo = 0, hi = a->N - 1;
+            while (lo <= hi) { int mid = (lo + hi) >> 1, v = a->A[mid]->Id; if (v == id) return a->A[mid]; if (v < id) lo = mid + 1; else hi = mid - 1; }
+            return null;
+        }
+
+        public static WorldNav Nav(Frame f) => WorldNav.Get(f.Global->WMap);
+        static int Race(Frame f, int team) => f.Global->WRace[team];
+        static int Pace(Frame f, WorldUnit* u) => WorldRules.Pace(Race(f, u->Team), u->Role);
+        public static string KindOf(Frame f, WorldUnit* u) => WorldRules.Kind(Race(f, u->Team), u->Role);
+        static int D2(int ax, int ay, int bx, int by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
+        static void ClearHold(Frame f, WorldUnit* u) { int p = Pace(f, u); if (u->Movement >= p) u->Movement = p - 1; }
+
+        // ---- the match start ------------------------------------------------------------------------------------------------------------------
+        // FirstMatchRaces.Resolve + FirstMatchSettings.Resolve: each unknown or out-of-range field falls back on its own, never throws.
+        public static EntityRef Spawn(Frame f, int id, int team, int role, int x, int y)
+        {
+            var e = f.Create();
+            f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = WorldRules.SpawnHp(Race(f, team), role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
+            return e;
+        }
+
+        static bool Ok(int[] a) => a != null && a.Length == 3;
+        static bool InRange(int[] a, int max) { foreach (var v in a) if (v < 0 || v > max) return false; return true; }
+
+        // First Land roster of NewMatchCore (AI-009 ids and cells, Hall + 3 workers + 2 blades for seat 0, Hall + 3 workers + 1 blade for seat 1).
+        static readonly int[] FlRole = { 5, 0, 0, 0, 1, 1, 5, 0, 0, 0, 1 }, FlTeam = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 };
+        static readonly int[] FlX = { 5, 4, 4, 7, 8, 8, 30, 31, 31, 28, 27 }, FlY = { 13, 10, 16, 15, 12, 14, 13, 10, 16, 15, 12 };
+        // NewSkirmish: (role, pixel dx, dy, id of seat 0, id of seat 1), in id order of seat 0 first; the rows are sorted by id before spawning.
+        static readonly int[] SkirmishRoster =
+        {
+            5, 0, 0, 1, 7,
+            0, -46, 38, 2, 8, 0, -12, 53, 3, 9, 0, 22, 50, 4, 10,
+            1, 74, -31, 5, 11, 1, 74, 1, 6, 16, 1, 74, 33, 12, 17,
+            3, 40, -23, 13, 18, 3, 40, 24, 14, 19, 2, 109, 1, 15, 20
+        };
+        public const int SkirmishFirstFreeId = 21, SkirmishUsed = 9, SkirmishSpawnSearch = 4;
+
+        static int FloorDiv(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+
+        public static void InitWorld(Frame f)
+        {
+            var rc = f.RuntimeConfig; var g = f.Global;
+            int p = WorldRules.RaceIndex(rc.WorldRace0); if (p < 0) p = WorldRules.Human;
+            int o = WorldRules.RaceIndex(rc.WorldRace1); if (o < 0) o = p == WorldRules.Human ? WorldRules.Orc : WorldRules.Human;
+            g->WRace[0] = p; g->WRace[1] = o;
+            int map = WorldNav.IndexOf(rc.WorldMap); g->WMap = map;
+            g->WPopCap = rc.WorldPopulationCap >= 10 && rc.WorldPopulationCap <= 2000 ? rc.WorldPopulationCap : 500;
+            int[] start = Ok(rc.WorldStarting) && InRange(rc.WorldStarting, 100000) ? rc.WorldStarting : new[] { 180, 110, 60 };
+            int[] stock = Ok(rc.WorldStock) && InRange(rc.WorldStock, 1000000) ? rc.WorldStock : new[] { 0, 0, 0 };
+            int[] workers = Ok(rc.WorldWorkers) && InRange(rc.WorldWorkers, 100) ? rc.WorldWorkers : new[] { 0, 0, 0 };
+            for (int r = 0; r < 3; r++) { g->WStock[r] = stock[r]; g->WWorkers[r] = workers[r]; g->Bank[r] = start[r]; g->Bank[3 + r] = start[r]; }
+            g->WComputerSeat1 = rc.WorldComputerSeat1 ? 1 : 0; g->WMode = 1; g->Tick = 0; g->WOutcome = 0; g->WOutcomeTick = 0;
+            g->WTaken = f.AllocateDictionary<int, int>();
+            var nav = WorldNav.Get(map);
+            for (int i = 0; i < NavWorld.MaxCells; i++) g->NavMask[i] = 0;
+            for (int y = 0; y < nav.H; y++) for (int x = 0; x < nav.W; x++) g->NavMask[y * nav.W + x] = (byte)(nav.Passable(x, y) ? 1 << NavWorld.Land : 0);
+
+            if (map == 0)
+            {
+                for (int i = 0; i < FlRole.Length; i++) Spawn(f, i + 1, FlTeam[i], FlRole[i], FlX[i], FlY[i]);
+                g->NextId = 12; g->WUsed[0] = 5; g->WUsed[1] = 4;
+            }
+            else
+            {
+                var rows = new List<int[]>(); // id, team, role, cell x, cell y
+                for (int team = 0; team < 2; team++)
+                {
+                    nav.Base(team, out int bx, out int by); int dir = team == 0 ? 1 : -1;
+                    for (int i = 0; i < SkirmishRoster.Length; i += 5)
+                        rows.Add(new[] { SkirmishRoster[i + 3 + team], team, SkirmishRoster[i], FloorDiv(bx * 32 + 16 + SkirmishRoster[i + 1] * dir, 32), FloorDiv(by * 32 + 16 + SkirmishRoster[i + 2] * dir, 32) });
+                }
+                rows.Sort((x, y) => x[0].CompareTo(y[0]));
+                var placed = new List<int[]>();
+                foreach (var r in rows)
+                {
+                    int x = r[3], y = r[4];
+                    if (!(nav.Passable(x, y) && !Occupied(placed, x, y)))
+                    {
+                        int best = int.MaxValue, wx = x, wy = y;
+                        for (int cy = wy - SkirmishSpawnSearch; cy <= wy + SkirmishSpawnSearch; cy++)
+                            for (int cx = wx - SkirmishSpawnSearch; cx <= wx + SkirmishSpawnSearch; cx++)
+                            {
+                                int d = D2(cx, cy, wx, wy);
+                                if (d >= best || !nav.Passable(cx, cy) || Occupied(placed, cx, cy)) continue;
+                                best = d; x = cx; y = cy;
+                            }
+                    }
+                    placed.Add(new[] { x, y });
+                    Spawn(f, r[0], r[1], r[2], x, y);
+                }
+                g->NextId = SkirmishFirstFreeId; g->WUsed[0] = SkirmishUsed; g->WUsed[1] = SkirmishUsed;
+            }
+            g->WReserved[0] = 0; g->WReserved[1] = 0;
+        }
+
+        static bool Occupied(List<int[]> placed, int x, int y) { foreach (var c in placed) if (c[0] == x && c[1] == y) return true; return false; }
+
+        // Live population capacity: 10 plus 10 per completed Farm, at most the settings cap (FirstMatchSimulation.PopulationLimit).
+        public static int PopulationLimit(Frame f, Actors* a, int team)
+        {
+            int cap = 10;
+            for (int i = 0; i < a->N; i++) { var b = a->A[i]; if (b->Team == team && b->Hp > 0 && b->Order == Ready && b->Role == WorldRules.Farm) cap += 10; }
+            return Math.Min(cap, f.Global->WPopCap);
+        }
+
+        // ---- deposits (FirstMatchDeposits) ----------------------------------------------------------------------------------------------------
+        static int Key(int x, int y) => y * Stride + x;
+        static void Decode(int target, out int x, out int y) { x = (target - 1) % Stride; y = (target - 1) / Stride; }
+        static bool Valid(Frame f, int resource, int target) { if (target <= 0) return false; Decode(target, out int x, out int y); return Nav(f).TileResource(x, y) == resource; }
+        static int Stock(Frame f, int resource) => resource < 0 || resource > 2 ? 0 : Math.Max(0, f.Global->WStock[resource]);
+        static int Limit(Frame f, int resource) => resource < 0 || resource > 2 ? 0 : Math.Max(0, f.Global->WWorkers[resource]);
+        static bool Limited(Frame f, int resource) => Stock(f, resource) > 0 || Limit(f, resource) > 0;
+        static int Taken(Frame f, int x, int y) { var d = f.ResolveDictionary(f.Global->WTaken); return d.TryGetValue(Key(x, y), out int v) ? v : 0; }
+        static int Remaining(Frame f, int resource, int x, int y) { int stock = Stock(f, resource); return stock == 0 ? -1 : Math.Max(0, stock - Taken(f, x, y)); }
+        static bool Exhausted(Frame f, int resource, int x, int y) => Stock(f, resource) > 0 && Remaining(f, resource, x, y) == 0;
+
+        static int Take(Frame f, int resource, int x, int y, int want)
+        {
+            int stock = Stock(f, resource); if (stock == 0) return want;
+            var d = f.ResolveDictionary(f.Global->WTaken); int key = Key(x, y); d.TryGetValue(key, out int taken);
+            int amount = Math.Max(0, Math.Min(want, stock - taken));
+            if (amount == 0) return 0;
+            d[key] = taken + amount; return amount;
+        }
+
+        // The worker's tapped deposit while it is valid and not exhausted (the order target is kept in the worker's otherwise unused Cooldown).
+        static bool Tapped(Frame f, WorldUnit* u, out int gx, out int gy)
+        {
+            gx = gy = 0; if (u->Cooldown <= 0 || !Valid(f, u->Resource, u->Cooldown)) return false;
+            Decode(u->Cooldown, out gx, out gy); return !Exhausted(f, u->Resource, gx, gy);
+        }
+
+        static bool Adjacent(WorldUnit* u, int x, int y) => Math.Abs(u->X - x) <= 1 && Math.Abs(u->Y - y) <= 1;
+
+        // Workers ahead of `u` at a deposit: harvesting ones first, then waiting ones beside it by lower id (derived from stored fields only).
+        static int Rank(Actors* a, WorldUnit* u, int x, int y)
+        {
+            int rank = 0;
+            for (int i = 0; i < a->N; i++)
+            {
+                var w = a->A[i];
+                if (w == u || w->Hp <= 0 || w->Order != Gather || w->Resource != u->Resource || w->Cargo != 0 || !Adjacent(w, x, y)) continue;
+                if (w->Work > 0 || (u->Work == 0 && w->Id < u->Id)) rank++;
+            }
+            return rank;
+        }
+
+        // The deposit an empty-handed worker works: the nearest unexhausted candidate with a free slot, else the nearest unexhausted one. False when all are exhausted.
+        static bool Choose(Frame f, Actors* a, WorldUnit* u, out int gx, out int gy)
+        {
+            var nav = Nav(f); var cells = nav.DepositCells(u->Team, u->Resource);
+            int limit = Limit(f, u->Resource), first = -1; gx = gy = 0;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                int x = cells[i] % nav.W, y = cells[i] / nav.W;
+                if (Exhausted(f, u->Resource, x, y)) continue;
+                if (first < 0) first = i;
+                else if (WorldFog.Unexplored(f, u->Team, x, y)) continue;
+                if (limit == 0 || Rank(a, u, x, y) < limit) { gx = x; gy = y; return true; }
+            }
+            if (first < 0) return false;
+            gx = cells[first] % nav.W; gy = cells[first] / nav.W; return true;
+        }
+
+        static void DepositCell(Frame f, Actors* a, WorldUnit* u, out int gx, out int gy)
+        {
+            if (Tapped(f, u, out gx, out gy)) return;
+            if (u->Cargo == 0 && Limited(f, u->Resource) && Choose(f, a, u, out gx, out gy)) return;
+            Nav(f).DepositFor(u->Team, u->Resource, out gx, out gy);
+        }
+
+        // ---- orders ---------------------------------------------------------------------------------------------------------------------------
+        // Every function returns "" when the rule accepted, else a stable reason code (the oracle's codes where it has one), or NotYet.
+        public static string Issue(Frame f, Actors* a, int team, int id, string order, int x, int y, int target)
+        {
+            var u = Find(a, id);
+            if (u == null || u->Team != team || u->Hp <= 0) return "no_unit";
+            if (u->Role == WorldRules.Headquarters) return "hq";
+            if (order == "Return") return IssueGroup(f, a, team, new[] { id }, order, x, y, target);
+            if (order == "Gather")
+            {
+                if (u->Role != WorldRules.Worker) return "not_worker";
+                u->Order = Gather; u->Resource = Math.Clamp(x, 0, 2); u->Work = 0; u->Cooldown = Valid(f, u->Resource, target) ? target : 0; ClearHold(f, u); return "";
+            }
+            if (order == "Stop") { u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
+            if (order == "Move")
+            {
+                if (!Nav(f).Passable(x, y)) return "blocked";
+                u->Order = Move; u->TargetX = x; u->TargetY = y; u->Work = 0; ClearHold(f, u); return "";
+            }
+            return KnownOrder(order) ? NotYet : "unknown_order";
+        }
+
+        static bool KnownOrder(string order) => order == "Attack" || order == "Advance" || order == "Explore" || order == "Repair" || order == "Board" || order == "Unload" || order == "Retreat" || order == "Build";
+
+        public static string IssueGroup(Frame f, Actors* a, int team, int[] ids, string order, int x, int y, int target)
+        {
+            if (ids == null || ids.Length == 0) return "empty";
+            var group = new List<IntPtr>();
+            for (int i = 0; i < ids.Length; i++)
+            {
+                var u = Find(a, ids[i]);
+                for (int k = 0; k < i; k++) if (ids[k] == ids[i]) return "duplicate";
+                if (u == null || u->Team != team || u->Hp <= 0 || u->Role == WorldRules.Headquarters) return "actor";
+                group.Add((IntPtr)u);
+            }
+            if (order == "Gather") return GroupGather(f, a, group, x, target);
+            if (order == "Return") return GroupReturn(f, group);
+            return KnownOrder(order) || order == "Move" ? NotYet : "unknown_order";
+        }
+
+        // Group Gather: every worker gets a standing cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then y, x; the ring
+        // is reused when the group is larger). The cell is kept in TargetX/Y; GatherTick works from it.
+        static string GroupGather(Frame f, Actors* a, List<IntPtr> group, int resource, int tapped)
+        {
+            foreach (var p in group) if (((WorldUnit*)p)->Role != WorldRules.Worker) return "not_worker";
+            if (resource < 0 || resource > 2) return "unknown_resource";
+            var nav = Nav(f); int dx, dy; bool tap = Valid(f, resource, tapped);
+            if (tap) Decode(tapped, out dx, out dy); else nav.DepositFor(((WorldUnit*)group[0])->Team, resource, out dx, out dy);
+            var ring = new List<int[]>();
+            for (int y = dy - 1; y <= dy + 1; y++)
+                for (int x = dx - 1; x <= dx + 1; x++)
+                    if ((x != dx || y != dy) && nav.Passable(x, y) && !BuildingAt(a, x, y)) ring.Add(new[] { x, y });
+            var left = new List<IntPtr>(group); var plan = new List<KeyValuePair<IntPtr, int[]>>();
+            while (left.Count > 0)
+            {
+                var free = new List<int[]>(ring); bool any = false;
+                while (left.Count > 0 && free.Count > 0)
+                {
+                    WorldUnit* bu = null; int[] bc = null; int bd = int.MaxValue;
+                    foreach (var lp in left)
+                    {
+                        var u = (WorldUnit*)lp;
+                        foreach (var c in free)
+                        {
+                            int d = nav.Distance(u->X, u->Y, c[0], c[1]);
+                            if (d < 0) continue;
+                            if (d < bd || (d == bd && (u->Id < bu->Id || (u->Id == bu->Id && (c[1] < bc[1] || (c[1] == bc[1] && c[0] < bc[0])))))) { bd = d; bu = u; bc = c; }
+                        }
+                    }
+                    if (bu == null) break;
+                    plan.Add(new KeyValuePair<IntPtr, int[]>((IntPtr)bu, bc)); left.Remove((IntPtr)bu); free.Remove(bc); any = true;
+                }
+                if (!any) return "unreachable";
+            }
+            foreach (var kv in plan)
+            {
+                var u = (WorldUnit*)kv.Key;
+                u->Order = Gather; u->Resource = resource; u->Work = 0; u->Cooldown = tap ? tapped : 0; u->TargetX = kv.Value[0]; u->TargetY = kv.Value[1]; ClearHold(f, u);
+            }
+            return "";
+        }
+
+        static bool BuildingAt(Actors* a, int x, int y)
+        { for (int i = 0; i < a->N; i++) { var b = a->A[i]; if (b->Hp > 0 && b->X == x && b->Y == y && WorldRules.IsBuilding(b->Role)) return true; } return false; }
+
+        // Return cargo (a tap on an own drop-off): every worker that carries a load takes the standing Gather order for its cargo kind; the rest keep their orders.
+        static string GroupReturn(Frame f, List<IntPtr> group)
+        {
+            bool any = false;
+            foreach (var p in group) { var u = (WorldUnit*)p; if (u->Role != WorldRules.Worker) return "not_worker"; if (u->Cargo > 0) any = true; }
+            if (!any) return "no_cargo";
+            foreach (var p in group)
+            {
+                var u = (WorldUnit*)p; if (u->Cargo <= 0) continue;
+                int kind = Math.Clamp(u->CargoType, 0, 2);
+                if (!(u->Order == Gather && u->Resource == kind)) { u->Cooldown = Valid(f, kind, u->Cooldown) ? u->Cooldown : 0; u->TargetX = u->X; u->TargetY = u->Y; }
+                u->Order = Gather; u->Resource = kind; u->Work = 0; ClearHold(f, u);
+            }
+            return "";
+        }
+
+        // ---- the step -------------------------------------------------------------------------------------------------------------------------
+        // The filter of one walker's step: hostile structures always block; in the First Land passage a Move waiting in a queue also treats a friendly walking Move as blocking.
+        struct StepBlock : ICellFilter
+        {
+            public Actors* A; public WorldUnit* Self; public bool Queue, FirstLand;
+            public bool Blocked(int x, int y)
+            {
+                for (int i = 0; i < A->N; i++)
+                {
+                    var e = A->A[i]; if (e->Hp <= 0 || e->X != x || e->Y != y) continue;
+                    if (e->Team != Self->Team && WorldRules.IsStructure(e->Role)) return true;
+                }
+                if (Queue && FirstLand && (x == 17 || x == 18) && y >= 11 && y <= 14)
+                    for (int i = 0; i < A->N; i++)
+                    {
+                        var v = A->A[i];
+                        if (v != Self && v->Team == Self->Team && v->Hp > 0 && (v->Order == Move || v->Order == Advance) && v->X == x && v->Y == y && (v->X != v->TargetX || v->Y != v->TargetY)) return true;
+                    }
+                return false;
+            }
+        }
+
+        static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny)
+        {
+            var nav = Nav(f);
+            nav.NextStep(NavWorld.Layer, u->X, u->Y, u->TargetX, u->TargetY, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route }, out nx, out ny);
+        }
+
+        static void Walk(Frame f, Actors* a, WorldUnit* u)
+        {
+            int pace = Pace(f, u);
+            u->Movement += 1; if (u->Movement < pace) return;
+            if (u->X == u->TargetX && u->Y == u->TargetY) { u->Movement = 0; u->Order = Idle; return; }
+            Next(f, a, u, false, out int nx, out int ny);
+            if (nx == u->X && ny == u->Y)
+            {
+                u->Movement = 0;
+                if (u->Order == Move || u->Order == Explore) u->Order = Idle;
+                return;
+            }
+            // passage queue: a Move takes a free passage lane, else holds its stride for at most PassageWaitTicks
+            if (u->Order == Move && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny); if (nx == u->X && ny == u->Y) return; }
+            u->Movement = 0; u->X = nx; u->Y = ny;
+        }
+
+        // The nearest own drop-off by squared cell distance: the Hall (a finished Settlement joins with AI-238).
+        static WorldUnit* DropOff(Actors* a, WorldUnit* u)
+        { for (int i = 0; i < a->N; i++) if (a->A[i]->Team == u->Team && a->A[i]->Role == WorldRules.Headquarters) return a->A[i]; return null; }
+
+        static bool HasStand(Frame f, Actors* a, WorldUnit* u, int gx, int gy) =>
+            Math.Max(Math.Abs(u->TargetX - gx), Math.Abs(u->TargetY - gy)) == 1 && Nav(f).Passable(u->TargetX, u->TargetY) && !BuildingAt(a, u->TargetX, u->TargetY);
+
+        static void GatherTick(Frame f, Actors* a, WorldUnit* u)
+        {
+            bool limited = Limited(f, u->Resource);
+            if (limited && u->Cargo == 0 && !Tapped(f, u, out _, out _) && !Choose(f, a, u, out _, out _)) // every deposit of this resource is exhausted
+            { u->Order = Idle; u->Work = 0; u->TargetX = u->X; u->TargetY = u->Y; return; }
+            DepositCell(f, a, u, out int gx, out int gy);
+            if (u->Cargo == 0)
+            {
+                // a group Gather keeps a standing cell beside the deposit in TargetX/Y; work starts only on it
+                if (HasStand(f, a, u, gx, gy)) { if (u->X != u->TargetX || u->Y != u->TargetY) { Walk(f, a, u); return; } }
+                else if (Math.Abs(u->X - gx) > 1 || Math.Abs(u->Y - gy) > 1) { u->TargetX = gx; u->TargetY = gy; Walk(f, a, u); return; }
+                if (limited)
+                {
+                    int limit = Limit(f, u->Resource);
+                    if (u->Work > 0 && (Math.Abs(u->X - gx) > 1 || Math.Abs(u->Y - gy) > 1)) u->Work = 0; // the deposit changed: start the load over
+                    if (limit > 0 && Rank(a, u, gx, gy) >= limit) return; // all slots taken: wait beside the deposit
+                }
+                u->Work++; if (u->Work < GatherWorkTicks[u->Resource]) return;
+                int load = WorldRules.LoadAmount(Race(f, u->Team), u->Resource, GatherAmount[u->Resource]);
+                u->Cargo = limited ? Take(f, u->Resource, gx, gy, load) : load; u->CargoType = u->Resource; u->Work = 0;
+            }
+            var hq = DropOff(a, u);
+            if (hq != null && D2(u->X, u->Y, hq->X, hq->Y) <= 4) { f.Global->Bank[u->Team * 3 + u->CargoType] += u->Cargo; u->Cargo = 0; u->Work = 0; }
+            else if (hq != null)
+            {
+                bool stand = HasStand(f, a, u, gx, gy); int sx = u->TargetX, sy = u->TargetY;
+                u->TargetX = hq->X; u->TargetY = hq->Y; Walk(f, a, u);
+                if (stand) { u->TargetX = sx; u->TargetY = sy; }
+            }
+        }
+
+        public static bool HeadquartersAlive(Actors* a, int team)
+        { for (int i = 0; i < a->N; i++) { var u = a->A[i]; if (u->Team == team && u->Hp > 0 && u->Role == WorldRules.Headquarters) return true; } return false; }
+
+        public static readonly string[] OutcomeNames = { "", "Victory", "Defeat", "Draw" };
+
+        // One simulation step N -> N+1 for the economy families (orders already applied for this tick). A match with an outcome no longer advances.
+        public static void Step(Frame f, Actors* a)
+        {
+            var g = f.Global;
+            if (g->WOutcome != 0) return;
+            g->Tick++;
+            for (int i = 0; i < a->N; i++)
+            {
+                var u = a->A[i]; if (u->Hp <= 0) continue;
+                if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
+                if (u->Order == Gather) GatherTick(f, a, u);
+                else if (u->Order == Move) Walk(f, a, u); // no strike in reach yet (combat arrives with AI-241)
+            }
+            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
+            bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
+            int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
+            if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; }
+        }
+    }
+
+    // Seat fog stub (AI-240 replaces it): every deposit counts as explored. Only the worker-limit deposit choice of a human seat reads it in the oracle.
+    public static unsafe class WorldFog
+    {
+        public static bool Unexplored(Frame f, int team, int x, int y) => false;
+    }
+}

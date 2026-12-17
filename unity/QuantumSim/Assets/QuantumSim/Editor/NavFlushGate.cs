@@ -38,7 +38,7 @@ namespace AshAndIron.QuantumSpike.Editor
         {
             using var emulator = new FrameEmulator(new FrameEmulator.Args
             {
-                Systems = new SystemBase[] { new SliceSystem() }, SimulationConfig = FrameEmulator.CreateSimulationConfig(),
+                Systems = new SystemBase[] { new CommandSystem(), new SliceSystem() }, SimulationConfig = FrameEmulator.CreateSimulationConfig(),
                 SessionConfig = new DeterministicSessionConfig { PlayerCount = 2, UpdateFPS = 20 }, AssetSerializer = new QuantumUnityJsonSerializer()
             });
             var sums = new List<ulong>(); int phase = -1;

@@ -1,0 +1,69 @@
+// AI-237: the Quantum side of the P1 area scripts, headless in the editor (batchmode, no session, no AppId). An AI-221 format script (AIREPLAY 1) is played through
+// the real command layer on Quantum.Testing.FrameEmulator with CommandSystem + WorldSystem, and the version 2 summary (WorldSummary) is written, one JSON row per
+// checkpoint, to be compared with the OracleRunner output by Tools/compare-summary.mjs.
+// -executeMethod AshAndIron.QuantumSpike.Editor.WorldParity.Run -parityScript <file> -parityOut <file>   -> AI237_WORLD_PARITY_DONE ticks=N ...
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Photon.Deterministic;
+using Quantum;
+using Quantum.Testing;
+using UnityEditor;
+using Debug = UnityEngine.Debug;
+
+namespace AshAndIron.QuantumSpike.Editor
+{
+    public static unsafe class WorldParity
+    {
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (var i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];
+            return null;
+        }
+
+        public static void Run()
+        {
+            try { Execute(); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogError("AI237_WORLD_PARITY_FAILED " + e); EditorApplication.Exit(1); }
+        }
+
+        public static RuntimeConfig ConfigOf(SimScript s) => new RuntimeConfig
+        {
+            World = true, WorldMap = s.Map, WorldRace0 = s.PlayerRace, WorldRace1 = s.OpponentRace, WorldDifficulty = s.Difficulty, WorldComputerSeat1 = !s.NoComputer,
+            WorldPopulationCap = s.PopulationCap, WorldStarting = s.Starting, WorldStock = s.Stock, WorldWorkers = s.Workers, WorldProgression = s.Progression
+        };
+
+        public static FrameEmulator Make(SimScript s) => new FrameEmulator(new FrameEmulator.Args
+        {
+            Systems = new SystemBase[] { new CommandSystem(), new SliceSystem(), new WorldSystem() }, SimulationConfig = FrameEmulator.CreateSimulationConfig(), RuntimeConfig = ConfigOf(s),
+            SessionConfig = new DeterministicSessionConfig { PlayerCount = 2, UpdateFPS = 20 }
+        });
+
+        static void Execute()
+        {
+            // several scripts in one Unity start: -parityScript a,b,c -parityOut x,y,z
+            var scripts = Arg("-parityScript").Split(','); var outs = Arg("-parityOut").Split(',');
+            if (scripts.Length != outs.Length) throw new ArgumentException("-parityScript and -parityOut need the same number of files");
+            for (int i = 0; i < scripts.Length; i++) One(scripts[i], outs[i]);
+        }
+
+        static void One(string scriptPath, string outPath)
+        {
+            var script = SimScript.Parse(File.ReadAllText(scriptPath)); int ticks = script.Ticks, every = script.Every;
+            using var emulator = Make(script);
+            var frame = emulator.Frame; var o = new StringBuilder();
+            o.Append(WorldSummary.Header(frame, ticks, every, false)).Append('\n').Append(WorldSummary.Row(frame, 0)).Append('\n');
+            var sw = new Stopwatch(); double total = 0;
+            for (int t = 0; t < ticks; t++)
+            {
+                script.Feed(t, (seat, order) => emulator.AddCommand(seat, OrderCommand.Of(order)));
+                sw.Restart(); emulator.Step(); sw.Stop(); total += sw.Elapsed.TotalMilliseconds;
+                if ((t + 1) % every == 0 || t + 1 == ticks) o.Append(WorldSummary.Row(frame, t + 1)).Append('\n');
+            }
+            File.WriteAllText(outPath, o.ToString(), new UTF8Encoding(false));
+            Debug.Log($"AI237_WORLD_PARITY_DONE script={Path.GetFileName(scriptPath)} ticks={ticks} map={WorldNav.MapIds[frame.Global->WMap]} accepted={frame.Global->Accepted} rejected={frame.Global->Rejected} notYet={frame.Global->NotYetRejected} ms_per_tick_avg={total / ticks:F4}");
+        }
+    }
+}

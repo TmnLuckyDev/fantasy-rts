@@ -14,6 +14,9 @@ namespace Quantum
         public readonly List<Row> Rows = new List<Row>();
         public int Ticks, Every = 100;
         public bool NoComputer;
+        // AI-237: the setup and settings rows (MatchSetup / MatchSettings of the oracle). "-" in the file means the empty string.
+        public string PlayerRace = "human", OpponentRace = "", Difficulty = "normal", Map = "first-land";
+        public int PopulationCap = 500; public int[] Starting = { 180, 110, 60 }, Stock = { 0, 0, 0 }, Workers = { 0, 0, 0 }; public bool Progression;
         int at;
 
         public static SimScript Parse(string text)
@@ -22,6 +25,12 @@ namespace Quantum
             if (rows.Length < 5 || rows[0] != "AIREPLAY 1") throw new FormatException("bad header");
             var s = new SimScript { NoComputer = rows[1].EndsWith(" nocomputer") };
             s.Ticks = int.Parse(rows[3].Substring(6), ic); s.Every = int.Parse(rows[4].Substring(6), ic);
+            var setup = rows[1].Split(' '); var settings = rows[2].Split(' ');
+            if (setup.Length >= 4) { s.PlayerRace = Undash(setup[1]); s.OpponentRace = Undash(setup[2]); s.Difficulty = Undash(setup[3]); }
+            if (settings.Length == 7)
+            {
+                s.Map = Undash(settings[1]); s.PopulationCap = int.Parse(settings[2], ic); s.Starting = Triple(settings[3]); s.Stock = Triple(settings[4]); s.Workers = Triple(settings[5]); s.Progression = settings[6] == "1";
+            }
             int last = 0;
             for (int i = 5; i < rows.Length; i++)
             {
@@ -50,5 +59,8 @@ namespace Quantum
         }
 
         public void Rewind() { at = 0; }
+
+        static string Undash(string v) => v == "-" ? "" : v;
+        static int[] Triple(string v) { var p = v.Split(','); var r = new int[3]; for (int i = 0; i < 3; i++) r[i] = int.Parse(p[i], CultureInfo.InvariantCulture); return r; }
     }
 }

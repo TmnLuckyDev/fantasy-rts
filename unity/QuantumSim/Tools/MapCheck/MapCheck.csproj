@@ -2,12 +2,12 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net5.0</TargetFramework>
-    <DefineConstants Condition="Exists('../Data/MapTables.g.cs')">$(DefineConstants);MAP_TABLES</DefineConstants>
+    <DefineConstants Condition="Exists('../../Assets/QuantumSim/Data/MapTables.g.cs')">$(DefineConstants);MAP_TABLES</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/AshAndIron/Simulation/*.cs" Link="Oracle/%(Filename)%(Extension)" />
-    <Compile Include="../Data/TerrainMap.cs" Link="TerrainMap.cs" />
-    <Compile Include="../Data/MapTables.g.cs" Condition="Exists('../Data/MapTables.g.cs')" Link="MapTables.g.cs" />
+    <Compile Include="../../Assets/QuantumSim/Data/TerrainMap.cs" Link="TerrainMap.cs" />
+    <Compile Include="../../Assets/QuantumSim/Data/MapTables.g.cs" Condition="Exists('../../Assets/QuantumSim/Data/MapTables.g.cs')" Link="MapTables.g.cs" />
     <None Include="../../../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/*.map.txt" Link="Maps/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

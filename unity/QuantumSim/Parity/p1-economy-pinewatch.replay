@@ -1,0 +1,16 @@
+AIREPLAY 1
+setup elf orc normal
+settings pinewatch-vale 500 180,110,60 0,0,0 0,0,0 0
+ticks 1500
+every 10
+cmd 1 0 IssueGroup 2,3,4 0 0 0 0 0 Gather
+cmd 1 1 IssueGroup 8,9,10 1 0 0 0 0 Gather
+cmd 300 0 Issue 2 1 0 0 0 0 Gather
+cmd 300 0 Issue 3 2 0 0 0 0 Gather
+cmd 300 1 Issue 8 2 0 0 0 0 Gather
+cmd 300 1 Issue 9 0 0 0 0 0 Gather
+cmd 500 0 IssueGroup 2,3,4 0 0 0 0 0 Return
+cmd 700 0 Issue 4 12 9 0 0 0 Move
+cmd 760 0 Issue 4 0 0 0 0 0 Gather
+cmd 900 1 IssueGroup 8,9,10 2 0 0 0 0 Gather
+cmd 1100 0 IssueGroup 2,3,4 1 0 0 0 0 Gather

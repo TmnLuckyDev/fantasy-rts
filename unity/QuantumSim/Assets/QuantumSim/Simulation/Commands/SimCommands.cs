@@ -16,14 +16,24 @@ namespace Quantum
         // Entry for the computer system (no actor view at hand): builds its own sorted view of the frame.
         public static string Apply(Frame f, int seat, in SimOrder o)
         {
+            if (f.Global->WMode != 0)
+            {
+                WorldUnit** wp = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* we = stackalloc EntityRef[WorldSim.MaxActors];
+                var w = new WorldSim.Actors { A = wp, E = we };
+                WorldSim.Collect(f, &w);
+                return Apply(f, null, &w, seat, o);
+            }
             SliceUnit** ptrs = stackalloc SliceUnit*[SliceSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[SliceSim.MaxActors];
             var a = new SliceSim.Actors { A = ptrs, E = ents };
             SliceSim.Collect(f, &a);
             return Apply(f, &a, seat, o);
         }
 
-        // Returns "" when the rule accepted, else a stable reason code. `a` is the id-sorted actor view of the current frame (SliceSim.Collect).
-        public static string Apply(Frame f, SliceSim.Actors* a, int seat, in SimOrder o)
+        // Slice mode (AI-236 behaviour unchanged).
+        public static string Apply(Frame f, SliceSim.Actors* a, int seat, in SimOrder o) => Apply(f, a, null, seat, o);
+
+        // Returns "" when the rule accepted, else a stable reason code. Exactly one of `a` (the spike slice) and `w` (the AI-237 world) is the id-sorted actor view of the frame.
+        public static string Apply(Frame f, SliceSim.Actors* a, WorldSim.Actors* w, int seat, in SimOrder o)
         {
             if (seat < 0 || seat > 1) return Reject(f, seat, o, BadSeat, 0, f.Global->InvalidRejected++);
             if (o.Kind < 0 || o.Kind >= SimKind.Count) return Reject(f, seat, o, BadKind, 0, f.Global->InvalidRejected++);
@@ -32,10 +42,11 @@ namespace Quantum
             if (SimKind.NeedsIds(o.Kind) && n == 0) return Reject(f, seat, o, NoId, 0, f.Global->InvalidRejected++);
             for (int i = 0; i < n; i++)
             {
-                var u = Find(a, o.Ids[i]);
-                if (u != null && u->Team != seat) { f.Global->ForeignRejected++; return Reject(f, seat, o, Foreign, o.Ids[i], 0); }
+                int owner = w != null ? OwnerOf(w, o.Ids[i]) : OwnerOf(a, o.Ids[i]);
+                if (owner >= 0 && owner != seat) { f.Global->ForeignRejected++; return Reject(f, seat, o, Foreign, o.Ids[i], 0); }
             }
             string extra = o.Extra ?? "";
+            if (w != null) return ApplyWorld(f, w, seat, o, extra);
             switch (o.Kind)
             {
                 case SimKind.Issue: { int op = Op(extra); return op < 0 ? Reject(f, seat, o, NotYet, 0, f.Global->NotYetRejected++) : SliceSim.Issue(f, a, seat, o.Ids[0], op, o.X, o.Y, o.Target); }
@@ -52,6 +63,25 @@ namespace Quantum
                 default: return Reject(f, seat, o, NotYet, 0, f.Global->NotYetRejected++);
             }
         }
+
+        // AI-237: the world rules. As the oracle, a command is refused once the match has an outcome, and a group with any missing, dead, foreign or Hall id is refused as a
+        // whole (the oracle's "actor" rejection; the slice's "skip a dead id" convention does not apply). Families without a rule body yet are rejected "not_yet".
+        static string ApplyWorld(Frame f, WorldSim.Actors* w, int seat, in SimOrder o, string extra)
+        {
+            if (f.Global->WOutcome != 0) return Reject(f, seat, o, "match_ended", 0, f.Global->InvalidRejected++);
+            string reason;
+            switch (o.Kind)
+            {
+                case SimKind.Issue: reason = WorldSim.Issue(f, w, seat, o.Ids[0], extra, o.X, o.Y, o.Target); break;
+                case SimKind.IssueGroup: reason = WorldSim.IssueGroup(f, w, seat, o.Ids, extra, o.X, o.Y, o.Target); break;
+                default: reason = WorldSim.NotYet; break;
+            }
+            return reason == WorldSim.NotYet ? Reject(f, seat, o, NotYet, 0, f.Global->NotYetRejected++) : reason;
+        }
+
+        // Team of a live entity id, or -1 when it does not exist (dead or never created).
+        static int OwnerOf(WorldSim.Actors* w, int id) { var u = WorldSim.Find(w, id); return u == null ? -1 : u->Team; }
+        static int OwnerOf(SliceSim.Actors* a, int id) { var u = Find(a, id); return u == null ? -1 : u->Team; }
 
         static int Op(string extra) => extra == "Move" ? SliceSim.Move : extra == "Attack" ? SliceSim.Attack : extra == "Gather" ? SliceSim.Gather : extra == "Stop" ? SliceSim.Stop : -1;
 

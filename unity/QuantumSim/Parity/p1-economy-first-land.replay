@@ -1,0 +1,32 @@
+AIREPLAY 1
+setup human orc normal
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 1500
+every 10
+cmd 1 0 IssueGroup 2,3,4 0 0 0 0 0 Gather
+cmd 1 1 Issue 8 0 0 0 0 0 Gather
+cmd 1 1 Issue 9 1 0 0 0 0 Gather
+cmd 1 1 Issue 10 2 0 0 0 0 Gather
+cmd 5 0 Issue 5 0 0 0 0 0 Gather
+cmd 5 1 Issue 2 0 0 0 0 0 Gather
+cmd 8 1 IssueGroup 8,8 0 0 0 0 0 Gather
+cmd 9 0 IssueGroup 2,3 0 0 0 0 0 Return
+cmd 20 0 Issue 2 0 0 0 0 0 Move
+cmd 30 0 Issue 1 0 0 0 0 0 Gather
+cmd 150 0 IssueGroup 2,3,4 0 0 0 0 0 Return
+cmd 200 0 Issue 3 1 0 0 0 0 Gather
+cmd 200 0 Issue 4 2 0 0 0 0 Gather
+cmd 300 0 Issue 2 10 10 0 0 0 Move
+cmd 330 1 Issue 9 0 0 0 0 0 Stop
+cmd 360 1 Issue 9 2 0 0 0 0 Gather
+cmd 380 0 Issue 2 0 0 0 0 0 Gather
+cmd 450 0 IssueGroup 2,3,4 1 0 0 0 0 Gather
+cmd 600 1 IssueGroup 8,9,10 0 0 0 0 0 Gather
+cmd 650 1 IssueGroup 8,9,10 0 0 0 0 0 Return
+cmd 700 0 Issue 6 12 20 0 0 0 Move
+cmd 700 1 Issue 11 21 8 0 0 0 Move
+cmd 800 0 Issue 2 22 12 0 0 0 Move
+cmd 800 0 Issue 3 22 13 0 0 0 Move
+cmd 800 0 Issue 4 22 14 0 0 0 Move
+cmd 1000 0 IssueGroup 2,3,4 0 0 0 0 0 Gather
+cmd 1100 0 Issue 2 2 0 0 0 0 Gather

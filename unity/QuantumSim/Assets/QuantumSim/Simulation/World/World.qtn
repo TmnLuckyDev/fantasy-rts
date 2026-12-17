@@ -1,0 +1,39 @@
+// AI-237 (Q-7, Q-8): the world of the full rules port (the Quantum twin of MatchState). One component for every unit and structure, the fields are the
+// oracle's MatchUnit fields (Role is the FirstMatchRaces role, the kind text is derived from the team's race and the role). Integer logic only.
+// The world shares the AI-224 globals Tick, NextId, Bank, Accepted and Rejected with the slice; everything else is W-prefixed.
+component WorldUnit
+{
+    Int32 Id;
+    Int32 Team;
+    Int32 Role;
+    Int32 Hp;
+    Int32 X;
+    Int32 Y;
+    Int32 TargetX;
+    Int32 TargetY;
+    Int32 Order;
+    Int32 Work;
+    Int32 Cooldown;
+    Int32 Movement;
+    Int32 Cargo;
+    Int32 CargoType;
+    Int32 Resource;
+    Int32 Queued;
+    Int32 Hero;
+}
+
+global
+{
+    Int32 WMode;                    // 0 = not a world match (the spike slice), 1 = world
+    Int32 WMap;                     // index into WorldNav.MapIds
+    Int32 WComputerSeat1;           // 1 = the computer plays seat 1 (flag only until AI-247)
+    array<Int32>[2] WRace;          // race index per seat (human, orc, dwarf, elf, undead)
+    Int32 WPopCap;                  // settings.populationCap
+    array<Int32>[3] WStock;         // settings.stock per resource (0 = unlimited)
+    array<Int32>[3] WWorkers;       // settings.workers per resource (0 = unlimited)
+    array<Int32>[2] WUsed;          // population in use per seat
+    array<Int32>[2] WReserved;      // population reserved by training queues per seat
+    Int32 WOutcome;                 // 0 none, 1 Victory, 2 Defeat, 3 Draw (seat 0's view, as the oracle)
+    Int32 WOutcomeTick;
+    dictionary<Int32, Int32> WTaken; // stock already loaded from a deposit: key = y * 1024 + x
+}

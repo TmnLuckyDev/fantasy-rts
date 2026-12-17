@@ -1,0 +1,22 @@
+AIREPLAY 1
+setup dwarf undead normal nocomputer
+settings ashford-original 500 180,110,60 60,0,60 0,0,0 0
+ticks 2400
+every 10
+cmd 1 0 IssueGroup 2,3 0 0 0 0 0 Gather
+cmd 1 0 Issue 4 2 0 0 0 0 Gather
+cmd 1 1 IssueGroup 8,10 2 0 0 0 0 Gather
+cmd 1 1 Issue 9 0 0 0 0 0 Gather
+cmd 100 0 Issue 13 0 0 0 0 0 Gather
+cmd 110 1 Issue 3 0 0 0 0 0 Gather
+cmd 120 0 Issue 1 0 0 0 0 0 Gather
+cmd 130 1 IssueGroup 8,9 0 0 0 0 0 Return
+cmd 200 0 Issue 3 0 0 0 0 5146 Gather
+cmd 300 1 Issue 8 1 0 0 0 0 Gather
+cmd 400 0 IssueGroup 2,3,4 1 0 0 0 0 Gather
+cmd 500 1 Issue 10 0 0 0 0 7 Gather
+cmd 900 1 IssueGroup 8,9,10 0 0 0 0 0 Return
+cmd 1000 0 IssueGroup 2,3,4 2 0 0 0 0 Gather
+cmd 1000 1 IssueGroup 8,9,10 0 0 0 0 0 Gather
+cmd 1500 0 Issue 4 0 0 0 0 0 Stop
+cmd 1560 0 Issue 4 0 0 0 0 0 Gather

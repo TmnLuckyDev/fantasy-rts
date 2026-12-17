@@ -35,7 +35,7 @@ namespace AshAndIron.QuantumSpike.Editor
             // AI-236: the AI-221 script is played through the command layer (SimScript -> OrderCommand -> SimCommands.Apply), not mapped onto slice ops.
             var script = SimScript.Parse(File.ReadAllText(Arg("-parityScript"))); int ticks = script.Ticks, every = script.Every;            using var emulator = new FrameEmulator(new FrameEmulator.Args
             {
-                Systems = new SystemBase[] { new SliceSystem() },
+                Systems = new SystemBase[] { new CommandSystem(), new SliceSystem() },
                 SimulationConfig = FrameEmulator.CreateSimulationConfig(),
                 SessionConfig = new DeterministicSessionConfig { PlayerCount = 2, UpdateFPS = 20 }
             });
