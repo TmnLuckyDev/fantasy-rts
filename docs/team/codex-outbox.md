@@ -2,6 +2,15 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-261 / Codex game coder (2026-12-17)
+
+- Status: In Progress. Implementation committed at `285a15c` on `codex/ai-261-elf-ambush`, based on `6cf151f` and the AI-161 Elf roster.
+- Implemented cardinal forest cover for Bladedancers, Sylvan Archers and Forest Sentinels, 60-tick combat reveal, and detection at 36 px or 112 px for Scouts. The Woodland Scout retains its rounded 10-cell vision. Enemy visibility gates target acquisition and presentation. Concealed allies use the Phaser body opacity of 62%.
+- The oracle persists ambush movement and the reveal timer and hashes them only for eligible Elf units. Historical JSON checks omit the new default fields to preserve their original pinned bytes.
+- Validation: `git diff --check` passed. Unity 6000.6.5f1 Windows batch fixture running at `unity/Logs/ai261-fixture.log`. Pins, 25 computer pairings, and the WebGL mobile check on port 4242 are pending.
+- Exact next action: Read the strict fixture result and compare its pins to the coordinator's 568-line baseline before building WebGL.
+
+
 ### AI-234 / Codex game coder (2026-12-17)
 - Status: Done.
 - Branch and implementation commit: `q-x/ai-234-maps-terrain` @ `a0072f6` (pushed).
