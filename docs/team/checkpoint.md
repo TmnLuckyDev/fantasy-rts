@@ -21,6 +21,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-17 (19:30): Quantum command layer, nav wrapper, world economy merged
+- **Landed:**
+  - 2b6f83f AI-236 command layer: `OrderCommand`, `SimCommands.Apply`, foreign-id rejection; 0 desyncs over two Photon clients.
+  - cf0f7ac AI-235b nav wrapper: slice routing on NavCore hop fields; NavCore sources moved to `Assets/QuantumSim/Simulation/Nav/Core/`. Editor bench at 1,000 units: avg 9.9 to 4.1 ms, p95 29.7 to 10.8 ms. Flush gate equal on 1,200 ticks; NavCore checks=37 after the merge.
+  - 8cb831f AI-237 world, seats and economy on Quantum: three P1 economy scripts `PARITY_EQUAL` at tolerance 0; slice parity equal; `AI237_WORLD_ECONOMY_OK checks=728`.
+  - d8fa3bc docs: route-step ruling addendum (the oracle uses the A* route step on file maps, and the Quantum port keeps it); Codex wave 3 cards AI-238 and AI-240.
+- **Running:**
+  - AI-239, movement and group orders (Claude Lane C, worktree `.tmp/quantum-spike-20261215`, branch `q-c/ai-239-movement-orders`).
+  - Codex is scheduled for 22:43 on AI-264, AI-246 and AI-238, then AI-240 after AI-246.
+- **Next action:** merge each hand-back after checking it has no AppId or SDK files; after AI-239, dispatch AI-241 (combat core, Lane C).
+
 ### 2026-12-17 (evening): HUD fixes, Elf ambush, hero spawn, nav repair, QuantumSim foundation; milestone 21 on 4220
 - **Landed:**
   - c1b4dab AI-260 nav burst repair (Codex): at 1,000 units, hops measure p99 8.2 ms and worst 16.7 ms; 37 checks.
