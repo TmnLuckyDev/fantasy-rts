@@ -82,9 +82,9 @@ namespace AshAndIron.Game
             bool wideNotice = right - l.Base.xMax >= 438;
             float nx = wideNotice ? l.Base.xMax + Margin : left + Margin;
             float ny = wideNotice ? ty + 42 : l.Base.yMax + Gap;
-            float topEnd = Mathf.Max(ty + TopBarH, ny + 2 * lineH + 8);
+            float topEnd = Mathf.Max(ty + TopBarH, ny + 2 * t3 + 2); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
             l.Top = new Rect(0, 0, l.Width, topEnd);
-            l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 6);
+            l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 2);
 
             float contentH = BottomContent(l.ControlH) + l.StripH - Mathf.Max(StripMin, l.ControlH);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);

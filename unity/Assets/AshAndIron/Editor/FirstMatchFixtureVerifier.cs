@@ -3294,7 +3294,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(LabelFits("12 Footmen", h.SelWide1, font) && LabelFits("12 Peasants", h.SelWide2, font), c + " the counts lines fit at 14 CSS px");
         }
         var src = RuntimeSource();
-        True(src.Contains("GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle)"), "the panel shows the counts for a group");
+        True(src.Contains("GUI.Label(groupRect,composition,statusStyle)"), "the panel shows the counts for a group");
     }
 
     // AI-081 ----------------------------------------------------------------------------------------------------
@@ -5429,7 +5429,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var ts = t.buildings.Find(b => b.id == site.id); int wood = t.bank[1], stone = t.bank[2];
         Equal("", FirstMatchSimulation.CancelFoundation(t, 0, ts.id, out _), "CANCEL"); Equal(64, t.bank[1] - wood, "CANCEL refunds 64 wood (AI-077)"); Equal(32, t.bank[2] - stone, "and 32 stone");
         var src = RuntimeSource();
-        True(src.Contains("var ids=SelectedWorkers();if(ids.Length==0)ids=FirstMatchCommandCard.FreeWorkers(state);") && src.Contains("if(id==FirstMatchCommandCard.Building){GUI.Box(rects[i],label,systemButtonStyle);continue;}"), "RESUME falls back to free workers; BUILDING is a label, not a button");
+        True(src.Contains("var ids=SelectedWorkers();if(ids.Length==0)ids=FirstMatchCommandCard.FreeWorkers(state);") && src.Contains("if(!IsCardButton(id)){GUI.Box(rects[i],label,systemButtonStyle);continue;}"), "RESUME falls back to free workers; BUILDING is a label, not a button");
     }
 
     private static void VerifyCardEnemyInfoOnly()
@@ -10662,7 +10662,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         s.heroes = new AshAndIron.Game.Rules.MatchHeroes { version = 1 }; s.heroes.xp[0] = 100;
         Equal("Lv 2 - XP 100/140", AshAndIron.Game.FirstMatchCommandCard.HeroLine(s, hero), "hero_card_and_art: Lv 2 XP 100/140"); s.heroes.xp[0] = 360;
         Equal("Lv 5 - XP 360/360", AshAndIron.Game.FirstMatchCommandCard.HeroLine(s, hero), "hero_card_and_art: the cap");
-        True(RuntimeSource().Contains("case FirstMatchCommandCard.TrainAldren:") && RuntimeSource().Contains("var heroLine=FirstMatchCommandCard.HeroLine(state,unit)"), "hero_card_and_art: the Runtime dispatches the slots and shows the line");
+        True(RuntimeSource().Contains("case FirstMatchCommandCard.TrainAldren:") && RuntimeSource().Contains("string hero=FirstMatchCommandCard.HeroLine(state,unit)"), "hero_card_and_art: the Runtime dispatches the slots and shows the line");
         var arts = new List<Sprite>(); string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "art-preview"));
         foreach (var h in new[] { (FirstMatchRaces.AldrenTheWarden, 0), (FirstMatchRaces.NeraThePathfinder, 0), (FirstMatchRaces.GorakIronhand, 1), (FirstMatchRaces.VeshaEmberbow, 1) })
             foreach (var f in new[] { 0, 1 })
