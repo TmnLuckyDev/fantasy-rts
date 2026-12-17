@@ -244,3 +244,9 @@ Findings and open issues:
 5. Not covered: `TargetGrid` needs the caller to supply eligibility (alive, visible) through the filter and radii through `NavTarget`; no cell-radius query yet for towers or area abilities (same grid, to be added with AI-241).
 
 Exact next action: AI-231 finishes the QuantumSim rename; then the AI-235 wrapper card (Quantum components for per-unit goal cell, global blocker array feeding `BlockerLayer`, a static `FlowFieldCache` outside the frame, and the same flush-every-tick checksum gate on real Quantum frames) merges `unity/QuantumSim/NavCore` into the sim project; coordinator merges branch `q-c/ai-235-nav-core`.
+
+## Ruling note (coordinator, 2026-12-17): diagonal cost
+
+[AI-262 ruling 1](ai-262-gameplay-rulings.md) supersedes the "10/14" assumption in this doc. Every map in the Quantum skirmish ruleset uses **hops**, the same as First Land: each of the 8 steps costs 1, and the corner rule is kept. This matches the oracle BFS and `Walk`, which moves one cell per Pace in any direction.
+
+The nav wrapper (AI-235 part 2) uses `NavCosts.Hops`. Octile costs would also need a change to `Walk` timing, so they remain a future flagged ruleset.
