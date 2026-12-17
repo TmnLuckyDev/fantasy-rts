@@ -16,6 +16,17 @@ node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jso
 | `ai-222.replay` | P2 baseline | Twinmere Basin | Human | 329 orders over 3,000 ticks. Both seats build, explore, train, research and ferry with independent fog. |
 | Planned P1 area scripts | P1 | First Land and one file map | Per area | Area owners add bounded movement, economy, fog, combat, construction, queues, ferry and race-ability scripts with expected summaries at ten-tick intervals. |
 
+| Area | Replay baseline | P1 scenario and checkpoint focus |
+|---|---|---|
+| Movement and commands | AI-224 and AI-222 | First Land passage and a file-map water crossing. Check ordered moves, positions, accepted/rejected commands and unit orders. |
+| Economy and population | AI-224, AI-221 and AI-222 | First Land gather/drop-off and a finite-stock file-map deposit. Check resource banks and used/reserved population by seat. |
+| Buildings and queues | AI-221 and AI-222 | Place two foundations, finish them in queue order, then train and cancel at a producer. Check building HP/work and ordered producer and worker queues. |
+| Fog and exploration | AI-221 and AI-222 | Explore from both seats and withdraw one scout. Check each seat's explored and visible counts. |
+| Combat and hero abilities | AI-224, AI-221 and AI-222 | Resolve melee and ranged hits plus race abilities. Check living IDs, HP and orders at each checkpoint. |
+| Ferry and naval | AI-221 and AI-222 | Board, cross and unload in Twinmere Basin. Check unit positions and orders alongside the ship. |
+| Whole-match outcome | AI-221 and AI-222 | Continue through a headquarters defeat in the dedicated whole-match gate. Check the outcome and the first tick that reports it. |
+
+
 Regenerate the P2 recordings with `MatchReplayBatch.Record -replayOut <file>`; add `-replayNoComputer 1` for AI-222. Commands execute in file order before the step out of their scheduled tick. The `nocomputer` setup token selects two human seats. `--computer=off` pauses thinking while preserving seat rules; `--computer=on` requires a computer seat. The default follows the script.
 
 ## Summary version 2
