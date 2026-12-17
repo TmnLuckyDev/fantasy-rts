@@ -5441,7 +5441,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("combat", CardOf(s, new AshAndIron.Game.CardContext { Enemy = 59, Selection = L(5) }).State, "an own selection wins over the enemy");
         var src = RuntimeSource();
         True(src.Contains("if(nearest!=null){SelectEnemy(nearest);return;}") && src.Contains("if(o.Kind!=PointerOrderKind.Move){ExecutePointer(o);return;}"), "with an own selection an enemy tap attacks (FirstMatchPointer, AI-110); without one it shows the enemy");
-        True(src.Contains("FirstMatchTerrain.Fog(state,e.x,e.y)!=2") && src.Contains("if(u.team!=0&&FirstMatchTerrain.Fog(state,u.x,u.y)!=2)continue;"), "only a visible enemy can be shown, and it clears when it leaves sight");
+        True(src.Contains("!FirstMatchSimulation.TeamSees(state,0,e)") && src.Contains("if(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u))continue;"), "only a visible enemy can be shown, and it clears when it leaves sight");
     }
 
     private static void VerifyCardTerminalNewOnly()

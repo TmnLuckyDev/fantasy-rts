@@ -851,7 +851,7 @@ namespace AshAndIron.Game
                 float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
                 bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
-                bool concealed = u.team == 0 && FirstMatchVisibility.Concealed(state, u);
+                bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
             foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}

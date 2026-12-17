@@ -1162,6 +1162,7 @@ namespace AshAndIron.Game.Rules
         // reads the persisted seat-0 fog (humanVisibility); the computer seat reads live sight (a pure function of the state),
         // so the player's fog never leaks into a computer decision. `viewer` is tested first (the usual attacker); the
         // answer does not depend on it.
+        public static bool Concealed(MatchState s, MatchUnit unit) => FirstMatchVisibility.Concealed(s, unit); // AI-261: presentation reads the rule through here
         public static bool TeamSees(MatchState s, int team, MatchUnit target, MatchUnit viewer = null) =>
             target != null && (FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings)) &&
             FirstMatchVisibility.PassesAmbush(s, team, target, viewer);
