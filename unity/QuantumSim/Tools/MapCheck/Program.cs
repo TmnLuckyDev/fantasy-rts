@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using AshAndIron.Game.Rules;
+using AshAndIron.QuantumData;
+
+static class Program
+{
+    sealed record OracleMap(string Id, string Name, string SourceChecksum, int Width, int Height,
+        MapPoint Seat0, MapPoint Seat1, string[] Rows, Deposit[] Deposits, ResourceSource[] Sources);
+
+    static int Main(string[] args)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
+        try
+        {
+            if (args.Length != 2 || (args[0] != "--generate" && args[0] != "--check"))
+                throw new ArgumentException("Usage: MapCheck --generate|--check <MapTables.g.cs>");
+            var oracle = FirstMatchMaps.Selectable.Select(ReadOracle).ToArray();
+            string source = Generate(oracle);
+            if (args[0] == "--generate")
+            {
+                File.WriteAllText(args[1], source);
+                Console.WriteLine($"MAP_TABLES_WRITTEN maps={oracle.Length}");
+                return 0;
+            }
+
+            Require(File.ReadAllText(args[1]) == source, "MapTables.g.cs is stale.");
+#if MAP_TABLES
+            foreach (var map in oracle) Verify(map, MapTables.Get(map.Id));
+            VerifyLargeMap();
+            Console.WriteLine($"P0_MAPS_EQUAL maps={oracle.Length} cells={oracle.Sum(map => map.Width * map.Height)} synthetic=128x128");
+            return 0;
+#else
+            throw new InvalidDataException("Rebuild with the generated MapTables.g.cs before running --check.");
+#endif
+        }
+        catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is InvalidDataException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    static OracleMap ReadOracle(string id)
+    {
+        if (id == FirstMatchSettings.FirstLand) return ReadFirstLand(id);
+        var terrain = FirstMatchMaps.Get(id);
+        Require(terrain != null, FirstMatchMaps.LastError);
+        var map = terrain.Map;
+        var deposits = Enumerable.Range(0, map.DepositCount).Select(i =>
+        {
+            var d = map.DepositAt(i);
+            return new Deposit((MapResource)d.Resource, d.X, d.Y);
+        }).ToArray();
+        var sources = Enumerable.Range(0, map.SourceCount).Select(i =>
+        {
+            var s = map.SourceAt(i);
+            return new ResourceSource((MapResource)s.Resource, (TerrainTile)s.Tile, s.PerHalf, s.Stock, s.Workers);
+        }).ToArray();
+        return new OracleMap(map.Id, map.Name, map.Checksum, map.Width, map.Height, new MapPoint(map.HumanX, map.HumanY),
+            new MapPoint(map.OrcX, map.OrcY), Rows(map.Width, map.Height, (x, y) => (int)map.TileAt(x, y)), deposits, sources);
+    }
+
+    static OracleMap ReadFirstLand(string id)
+    {
+        var match = FirstMatchSimulation.NewMatch();
+        var deposits = new List<Deposit>();
+        for (int seat = 0; seat < 2; seat++)
+        for (int resource = 0; resource < 3; resource++)
+        {
+            FirstMatchSimulation.DepositFor(match, seat, resource, out int x, out int y);
+            Require(FirstMatchPath.IsDeposit(x, y), "First Land deposit is missing.");
+            deposits.Add(new Deposit((MapResource)resource, x, y));
+        }
+        var bases = match.units.Where(u => FirstMatchSimulation.IsHeadquarters(u)).OrderBy(u => u.team)
+            .Select(u => new MapPoint(u.x, u.y)).ToArray();
+        int width = FirstMatchPath.Width, height = FirstMatchPath.Height;
+        var rows = Rows(width, height, (x, y) =>
+        {
+            foreach (var d in deposits)
+                if (d.Cell.X == x && d.Cell.Y == y)
+                    return d.Resource == MapResource.Gold ? (int)TerrainTile.Mine :
+                        d.Resource == MapResource.Wood ? (int)TerrainTile.Forest : (int)TerrainTile.Quarry;
+            return FirstMatchPath.IsPassable(x, y) ? (int)TerrainTile.Grass : (int)TerrainTile.Rock;
+        });
+        return new OracleMap(id, "First Land", "", width, height, bases[0], bases[1], rows, deposits.ToArray(), Array.Empty<ResourceSource>());
+    }
+
+    static string[] Rows(int width, int height, Func<int, int, int> tile)
+    {
+        var rows = new string[height];
+        for (int y = 0; y < height; y++)
+        {
+            var row = new char[width];
+            for (int x = 0; x < width; x++) row[x] = (char)('0' + tile(x, y));
+            rows[y] = new string(row);
+        }
+        return rows;
+    }
+
+    static string Generate(IEnumerable<OracleMap> maps)
+    {
+        var text = new StringBuilder();
+        void Line(string line) { text.Append(line).Append('\n'); }
+        string Quote(string value) => JsonSerializer.Serialize(value);
+        Line("// <auto-generated> MapCheck from the oracle maps. </auto-generated>");
+        Line("using System;");
+        Line("");
+        Line("namespace AshAndIron.QuantumData");
+        Line("{");
+        Line("    public static class MapTables");
+        Line("    {");
+        Line("        static readonly TerrainMap[] Maps =");
+        Line("        {");
+        foreach (var map in maps)
+        {
+            Line($"            new TerrainMap({Quote(map.Id)}, {Quote(map.Name)}, {Quote(map.SourceChecksum)}, {map.Width}, {map.Height},");
+            Line($"                new MapPoint({map.Seat0.X}, {map.Seat0.Y}), new MapPoint({map.Seat1.X}, {map.Seat1.Y}),");
+            Line("                new string[]");
+            Line("                {");
+            foreach (var row in map.Rows) Line($"                    {Quote(row)},");
+            Line("                },");
+            Line("                new Deposit[]");
+            Line("                {");
+            foreach (var d in map.Deposits) Line($"                    new Deposit(MapResource.{d.Resource}, {d.Cell.X}, {d.Cell.Y}),");
+            Line("                },");
+            Line("                new ResourceSource[]");
+            Line("                {");
+            foreach (var s in map.Sources)
+                Line($"                    new ResourceSource(MapResource.{s.Resource}, TerrainTile.{s.Tile}, {s.PerHalf}, {s.Stock}, {s.Workers}),");
+            Line("                }),");
+        }
+        Line("        };");
+        Line("");
+        Line("        public static TerrainMap Get(string id)");
+        Line("        {");
+        Line("            foreach (var map in Maps) if (map.Id == id) return map;");
+        Line("            throw new ArgumentException(\"Unknown map ID.\", nameof(id));");
+        Line("        }");
+        Line("    }");
+        Line("}");
+        return text.ToString();
+    }
+
+    static void Verify(OracleMap map, TerrainMap candidate)
+    {
+        Require(candidate.Id == map.Id && candidate.Name == map.Name && candidate.SourceChecksum == map.SourceChecksum
+            && candidate.Width == map.Width && candidate.Height == map.Height && SamePoint(candidate.Seat0, map.Seat0)
+            && SamePoint(candidate.Seat1, map.Seat1), $"Map header differs: {map.Id}");
+        var terrain = FirstMatchMaps.Known(map.Id) ? FirstMatchMaps.Get(map.Id) : null;
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+        {
+            bool land = terrain == null ? FirstMatchPath.IsPassable(x, y) : terrain.Map.Walkable(x, y);
+            bool water = terrain != null && terrain.Map.TileAt(x, y) == MapTile.Water;
+            Require(candidate.TileAt(x, y) == (TerrainTile)(map.Rows[y][x] - '0')
+                && candidate.IsLand(x, y) == land && candidate.IsWater(x, y) == water,
+                $"Terrain differs: {map.Id} at {x},{y}");
+        }
+        Require(candidate.Deposits.SequenceEqual(map.Deposits) && candidate.Sources.SequenceEqual(map.Sources),
+            $"Deposits or source settings differ: {map.Id}");
+
+        var header = $"{map.Width} {map.Height} {map.Seat0.X} {map.Seat0.Y} {map.Seat1.X} {map.Seat1.Y}";
+        var rows = new[] { map.Id, map.Name, header }.Concat(map.Rows)
+            .Concat(map.Deposits.Select(d => $"d {(int)d.Resource} {d.Cell.X} {d.Cell.Y}"))
+            .Concat(map.Sources.Select(s => $"s {(int)s.Resource} {(int)s.Tile} {s.PerHalf} {s.Stock} {s.Workers}"));
+        string checksum = FirstMatchMapData.Fnv1a32(string.Join("\n", rows) + "\n");
+        Require(candidate.ContentChecksum == checksum, $"Content checksum differs: {map.Id}");
+        Console.WriteLine($"P0_MAP id={map.Id} size={map.Width}x{map.Height} content={checksum} source={map.SourceChecksum}");
+    }
+
+    static void VerifyLargeMap()
+    {
+        var rows = Rows(128, 128, (x, y) => x == 64 ? (int)(y == 64 ? TerrainTile.Bridge : TerrainTile.Water)
+            : x == 126 && y == 127 ? (int)TerrainTile.Mine : (int)TerrainTile.Grass);
+        var map = new TerrainMap("synthetic", "Synthetic", "", 128, 128, new MapPoint(0, 0), new MapPoint(127, 127),
+            rows, new[] { new Deposit(MapResource.Gold, 126, 127) }, Array.Empty<ResourceSource>());
+        Require(map.IsLand(127, 127) && map.IsWater(64, 127) && map.IsLand(64, 64) && !map.IsWater(64, 64)
+            && !map.IsLand(126, 127) && !map.InBounds(128, 0) && !map.InBounds(-1, 0),
+            "Synthetic map did not load across the full coordinate range.");
+    }
+
+    static bool SamePoint(MapPoint first, MapPoint second) => first.X == second.X && first.Y == second.Y;
+
+    static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidDataException(message);
+    }
+}
