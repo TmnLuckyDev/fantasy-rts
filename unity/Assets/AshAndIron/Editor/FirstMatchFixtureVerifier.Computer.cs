@@ -117,7 +117,7 @@ public static partial class FirstMatchFixtureVerifier
     }
 
     // computer.ts:192-198: a ready ability is cast when a seen enemy is within max(radius, 144) px; a Support casts always (Mend refuses with
-    // nobody wounded, no cooldown). Human / Orc heroes are untouched (War Cry stays the player's own; the computer gate is the race).
+    // nobody wounded, no cooldown). Human and Orc casts use the legacy hero block rather than the race ability block.
     private static void VerifyAi161fCasts()
     {
         const int c = FirstMatchRaces.ComputerTeam;
@@ -144,8 +144,8 @@ public static partial class FirstMatchFixtureVerifier
         }
         {
             var s = F161Rich(MatchSetup.Orc); var hero = F161Grown(s, Role.Vanguard); var at = F161Free(s, hero.x, hero.y); Troop(s, s.nextId++, 0, FirstMatchRaces.Kind(MatchSetup.Human, Role.Blade), at.x, at.y);
-            string before = JsonUtility.ToJson(s.heroes); FirstMatchSimulation.ThinkComputer(s);
-            Equal(before, JsonUtility.ToJson(s.heroes), "computer_casts_abilities: the Orc computer still never casts War Cry"); True(s.abilities == null || s.abilities.version == 0, "computer_casts_abilities: no ability block for Orc");
+            FirstMatchSimulation.ThinkComputer(s);
+            True(s.abilities == null || s.abilities.version == 0, "computer_casts_abilities: no ability block for Orc");
         }
     }
 

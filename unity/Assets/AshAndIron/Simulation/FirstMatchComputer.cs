@@ -5,7 +5,7 @@ using AshAndIron.Game;
 namespace AshAndIron.Game.Rules
 {
     // AI-135 (D-133-06, D-133-03): the skirmish computer, Phaser server/computer.ts think() with progression off, ported for the
-    // kinds Unity has (Barracks, Farm, Range; no hero, D-135-03). FirstMatchSimulation.ThinkComputer hands over here when
+    // kinds Unity has. FirstMatchSimulation.ThinkComputer hands over here when
     // RulesetOf(s) == Skirmish; first-land keeps the AI-009 script byte for byte. Order as Phaser: workers, build, gather,
     // train, maneuver. Every write is to a computer-seat entity.
     // Checkpoint (Phaser ComputerCheckpoint, D-135-02, no save-format change): the computer Hall's `work` is nextAssault
@@ -53,7 +53,7 @@ namespace AshAndIron.Game.Rules
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
-            bool later = Later(race); // AI-161f: every race branch below is gated on a Dwarf / Elf / Undead computer, so Human and Orc play byte for byte as before
+            bool later = Later(race); // AI-161f: Dwarf, Elf and Undead use their own economy, production and ability rules.
             int target = plan.Workers + ((later && race == FirstMatchRaces.Undead) || (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick) ? 1 : 0); // computer.ts:132
             if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
             // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
@@ -72,11 +72,12 @@ namespace AshAndIron.Game.Rules
             if (FirstMatchProgression.Enabled(s) && !saving) Research(s, team);
             if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
             // AI-187 (computer.ts:187-189): a hero (Vanguard; Pathfinder is the counter strategy, which Unity has not) once the army is 8
-            // and the hall is idle; the rules keep it to one live or queued hero. Hero abilities are a later hook (computer.ts:192-197).
+            // and the hall is idle; the rules keep it to one live or queued hero.
             if (army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
                 FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Vanguard), out _);
             if (!saving) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
             if (later) { Cast(s, army); Escort(s, army); }
+            else CastClassicHero(s, army);
             Bombard(s, terrain, hall, army);
             Maneuver(s, terrain, hall, army, plan);
         }
@@ -202,6 +203,30 @@ namespace AshAndIron.Game.Rules
             if (!undead) return;
             var other = open.Find(b => b != at && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks && b.queued < plan.QueueDepth);
             if (other != null && FirstMatchTroops.Train(s, team, other.id, FirstMatchRaces.Kind(race, hall.cargo % 2 != 0 ? Role.Blade : Role.Ranged), out _) == "") hall.cargo = Math.Max(0, hall.cargo) + 1;
+        }
+
+        // AI-228: a Vanguard uses normal melee reach. A Pathfinder waits until Arrow Storm can hit at least three enemies.
+        static void CastClassicHero(MatchState s, List<MatchUnit> army)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            if (FirstMatchHeroes.CooldownLeft(s, team) != 0) return;
+            var hero = army.Find(u => FirstMatchRaces.IsHero(u.kind));
+            if (hero == null) return;
+
+            var role = FirstMatchRaces.RoleOf(hero.kind);
+            bool shouldCast = role == Role.Vanguard
+                ? FirstMatchSimulation.AutoTarget(s, hero) != null
+                : role == Role.Pathfinder && HasArrowStormClump(s, hero);
+            if (shouldCast)
+                FirstMatchCommands.Apply(s, new MatchCommand(team, s.tick, MatchCommandKind.HeroCast, new[] { hero.id }, hero.x, hero.y));
+        }
+
+        static bool HasArrowStormClump(MatchState s, MatchUnit hero)
+        {
+            int targets = 0;
+            foreach (var enemy in s.units)
+                if (FirstMatchHeroes.IsArrowStormTarget(s, hero, enemy) && ++targets == 3) return true;
+            return false;
         }
 
         // computer.ts:192-198: every ready unit or hero ability is cast when a seen enemy is within max(radius, 144) px, a Support's always
