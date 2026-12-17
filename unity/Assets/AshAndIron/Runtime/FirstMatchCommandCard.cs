@@ -615,8 +615,15 @@ namespace AshAndIron.Game
             return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : ""); // AI-191: its own line under HP
         }
 
-        public static string PanelLine2(MatchUnit u, int maxHp) =>
-            (u.team != 0 ? "ENEMY  " : "") + "HP " + Math.Max(0, u.hp) + " / " + maxHp + (u.team == 0 && FirstMatchSimulation.IsWorker(u) && u.cargo > 0 ? "  CARRY " + u.cargo : "");
+        public static string PanelHealth(MatchUnit u, int maxHp) =>
+            (u.team != 0 ? "ENEMY  " : "") + "HP " + Math.Max(0, u.hp) + " / " + maxHp;
+        public static string WorkerCargo(MatchUnit u) =>
+            u.team == 0 && FirstMatchSimulation.IsWorker(u) && u.cargo > 0 ? "CARRY " + u.cargo : "";
+        public static string PanelLine2(MatchUnit u, int maxHp)
+        {
+            string cargo = WorkerCargo(u);
+            return PanelHealth(u, maxHp) + (cargo.Length > 0 ? "  " + cargo : "");
+        }
 
         // HUD max HP by kind, from the race table (AI-093 step 4, F-093-02): a structure's full HP (Halls 1500, Hunting Grounds 490),
         // a unit's MaxHp, 96 for an unknown kind.

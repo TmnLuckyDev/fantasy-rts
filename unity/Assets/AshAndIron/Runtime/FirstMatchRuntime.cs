@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public sealed class FirstMatchRuntime : MonoBehaviour
+    public sealed partial class FirstMatchRuntime : MonoBehaviour
     {
         int W=>state==null?FirstMatchPath.Width:FirstMatchTerrain.Width(state);int H=>state==null?FirstMatchPath.Height:FirstMatchTerrain.Height(state); // AI-144: the match map's size
         Texture2D miniTexture;string miniMap=""; // AI-144: presentation-only terrain colours of a map minimap
@@ -45,7 +45,7 @@ namespace AshAndIron.Game
         string confirm="";bool queueMode;int queueWorker;readonly List<int> queueSites=new List<int>(); // AI-171c confirm ("dismiss"/"demolish"), AI-170c queue mode; presentation only
         string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
         // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. `sheetSite` is the Blacksmith the research sheet is for.
-        SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;
+        SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;bool hallUpgradePending;
         string notice = FirstMatchHud.StartNotice;
         readonly HudToast toast=new HudToast();
         // AI-113: a gather order on a finite, visible deposit shows the remaining stock.
@@ -67,6 +67,7 @@ namespace AshAndIron.Game
             Application.targetFrameRate=30;
             Screen.orientation=ScreenOrientation.Portrait;
             touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
+            StartWebCardTouch();
             desktopInput=!Application.isMobilePlatform&&Input.mousePresent&&!Input.touchSupported;
             telemetry=MeasurementTelemetry.TryCreate(Application.persistentDataPath,out density);
             telemetry?.Marker("LAUNCH");
@@ -104,7 +105,9 @@ namespace AshAndIron.Game
         {
             gameCamera=Camera.main;
             if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
-            gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0); gameCamera.backgroundColor=new Color(.13f,.16f,.15f);
+            gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0);
+            gameCamera.clearFlags=CameraClearFlags.SolidColor;
+            gameCamera.backgroundColor=Color.black;
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             presentation=new AshAndIronPresentation(gameCamera,materials);
             presentation.BuildWorld();
@@ -140,7 +143,7 @@ namespace AshAndIron.Game
 
         void NewStateWithoutSaving()
         {
-            ResetPresentationViews();queue.Clear();queue.Recorder=null;
+            ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;ClearCardTouches();
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
@@ -150,6 +153,7 @@ namespace AshAndIron.Game
         void Update()
         {
             telemetry?.Frame(state?.tick??0);
+            DrainCardTouches();
             if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
@@ -218,7 +222,7 @@ namespace AshAndIron.Game
         }
 
         void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
-        void OnApplicationFocus(bool focus){if(focus)return;touch?.Cancel();CancelMouseGestures();}
+        void OnApplicationFocus(bool focus){if(focus)return;touch?.Cancel();ClearCardTouches();CancelMouseGestures();}
 
         // AI-110 touch (contract in FirstMatchTouch): one finger taps, drags a box or pans; two fingers pan and pinch
         // and never select or order. SELECT on makes a tap toggle and a box add.
@@ -821,7 +825,7 @@ namespace AshAndIron.Game
         bool LoadSave()
         {
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
-            queue.Clear();queue.Recorder=null; // AI-223: a loaded match is not recorded from tick 0
+            queue.Clear();queue.Recorder=null;hallUpgradePending=false;ClearCardTouches(); // AI-223: a loaded match is not recorded from tick 0
             ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
             FirstMatchTerrain.EnsureFog(state);
             FirstMatchTerrain.RecomputeFog(state);
@@ -929,8 +933,8 @@ namespace AshAndIron.Game
             if(menuOpen)DrawMenu(h);
             if(placing.Active)DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(toast.Active(Time.unscaledTime))GUI.Box(h.Toast,Say(toast.Text),toastStyle);
-            else if(armed.Length>0)GUI.Box(h.Toast,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
+            if(toast.Active(Time.unscaledTime))DrawToast(h,Say(toast.Text),toastStyle);
+            else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -951,7 +955,7 @@ namespace AshAndIron.Game
             {
                 var id=k.Slots[i];if(id.Length==0)continue;
                 var label=FirstMatchCommandCard.Label(state,cardCtx,k,id);
-                if(id==FirstMatchCommandCard.Building){GUI.Box(rects[i],label,systemButtonStyle);continue;}
+                if(!IsCardButton(id)){GUI.Box(rects[i],label,systemButtonStyle);continue;}
                 bool isArmed=armed.Length>0&&FirstMatchCommandCard.ArmOf(id)==armed;
                 var cardStyle=isArmed?armedStyle:SlotStyle(id)??buttonStyle;
                 if(Btn(rects[i],CardText(id,label,rects[i],cardStyle),cardStyle))CardTap(id);
@@ -996,7 +1000,7 @@ namespace AshAndIron.Game
             if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
             switch(id)
             {
-                case FirstMatchCommandCard.Upgrade:if(SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
+                case FirstMatchCommandCard.Upgrade:if(!hallUpgradePending&&!FirstMatchProgression.HallUpgrade(state,0).Upgrading&&SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
                 case FirstMatchCommandCard.Research:if(SelectGate())OpenSheet(SheetKind.Research,card.Producer);break;
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-130j
                 case FirstMatchCommandCard.Wall:BuildKind(FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Wall));break; // AI-123; AI-161c: the seat's own wall kind
@@ -1244,7 +1248,7 @@ namespace AshAndIron.Game
                 GUI.Label(l.Title,FirstMatchSheet.HallTitle(i),titleStyle);
                 GUI.Label(l.Body,Say(FirstMatchSheet.HallBody(i)+(reason.Length>0?"\nCannot start: "+reason:"")),hintStyle);
                 if(i.Upgrading){GUI.DrawTexture(l.Bar,blackTexture);GUI.DrawTexture(new Rect(l.Bar.x,l.Bar.y,l.Bar.width*i.Percent/100f,l.Bar.height),greenTexture);}
-                bool can=FirstMatchSheet.ConfirmEnabled(i)&&!paused;var en=GUI.enabled;GUI.enabled=can;
+                bool can=FirstMatchSheet.ConfirmEnabled(i)&&!paused&&!hallUpgradePending;var en=GUI.enabled;GUI.enabled=can;
                 if(Btn(l.Confirm,FirstMatchSheet.ConfirmLabel(i),can?modeOnStyle:systemButtonStyle))ConfirmHallTap();
                 GUI.enabled=en;
             }
@@ -1300,12 +1304,15 @@ namespace AshAndIron.Game
 
         void ConfirmHallTap()
         {
-            if(!SelectGate())return;
+            if(sheet!=SheetKind.Hall||hallUpgradePending||!FirstMatchSheet.ConfirmEnabled(FirstMatchProgression.HallUpgrade(state,0))||!SelectGate())return;
+            hallUpgradePending=true;
             queue.Submit(FirstMatchOrders.Of(MatchCommandKind.UpgradeHall),(raw,reason)=>
             {
+                hallUpgradePending=false;
                 bool ok=raw.Length==0;var text=ok?"Town Hall upgrade started.":raw;
                 Debug.Log("AI130J_UPGRADE accepted="+(ok?1:0)+" reason="+(ok?"ok":text)+" tick="+state.tick);
                 if(!ok){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
+                if(sheet==SheetKind.Hall)CloseSheet();
                 notice=text;orderSeq++;telemetry?.Intent("hud",true,"order=UpgradeHall");Save();
             });
         }
@@ -1351,6 +1358,15 @@ namespace AshAndIron.Game
             badgeStyle.normal.textColor=Color.black;GUI.Label(new Rect(br.x+1,br.y+1,br.width,br.height),"x"+count,badgeStyle);badgeStyle.normal.textColor=tc;GUI.Label(br,"x"+count,badgeStyle);
         }
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
+
+        void DrawToast(HudLayout h,string text,GUIStyle style)
+        {
+            var rect=h.Toast;
+            float available=Mathf.Max(rect.height,rect.yMax-h.Top.yMax-FirstMatchHud.Gap);
+            float height=Mathf.Clamp(style.CalcHeight(new GUIContent(text),rect.width),rect.height,available);
+            rect.yMin=rect.yMax-height;
+            GUI.Box(rect,text,style);
+        }
         string Say(string text)=>FirstMatchHud.Say(text,desktopInput); // AI-110 (AI-127 finding 2): "Tap" reads "Click" on PC
         void EnsureHudStyles()
         {
@@ -1359,7 +1375,7 @@ namespace AshAndIron.Game
             BuildButtonStyles(); // AI-190: rounded 9-slice tiers (primary, secondary, armed, destructive, confirm, disabled)
             ghostOkStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.1f,.34f,.16f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true};
             ghostBadStyle=new GUIStyle(ghostOkStyle){normal={background=Solid(new Color(.4f,.09f,.08f,.95f)),textColor=Color.white}};
-            toastStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.3f,.09f,.08f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+            toastStyle=new GUIStyle(GUI.skin.box){normal={background=Solid(new Color(.3f,.09f,.08f,.95f)),textColor=Color.white},fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=true,padding=new RectOffset(8,8,6,6)};
             titleStyle=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold,normal={textColor=new Color(.94f,.74f,.42f)}};
             noticeStyle=new GUIStyle(GUI.skin.label){fontSize=14,normal={textColor=new Color(.88f,.92f,.86f)},wordWrap=true};
             resourceStyle=new GUIStyle(GUI.skin.label){fontSize=14,wordWrap=false,clipping=TextClipping.Clip,padding=new RectOffset(0,0,0,0),fontStyle=FontStyle.Bold,normal={textColor=new Color(.96f,.89f,.72f)},alignment=TextAnchor.MiddleLeft};
@@ -1500,30 +1516,43 @@ namespace AshAndIron.Game
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
-                string w1=combat.Length>0?combat:rest;int fs=statusStyle.fontSize;
-                string w2=combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput);
+                string w1=combat.Length>0?combat:rest;
+                bool mixed=combat.Length>0&&rest.Length>0;
+                string w2=mixed?rest:FirstMatchGroup.Panel2(desktopInput);
                 MatchUnit rep=null;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;tally[gu.kind]=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;}
                 foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchSimulation.IsCombat(gu)&&!FirstMatchSimulation.IsCombat(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
-                if(rep!=null&&h.Portrait.width>0&&FitSize(w1,statusStyle,fs,h.SelLine1.width)==fs&&FitSize(w2,statusStyle,fs,h.SelLine2.width)==fs) // AI-196: the plate only where both lines still fit at full size
-                {DrawGroupPlate(h.Portrait,rep,group.Count);GUI.Label(h.SelLine1,w1,statusStyle);GUI.Label(h.SelLine2,w2,statusStyle);return;}statusStyle.fontSize=Mathf.Max(MinFit,FitSize(w1,statusStyle,fs,h.SelWide1.width));GUI.Label(h.SelWide1,combat.Length>0?combat:rest,statusStyle);statusStyle.fontSize=fs;FitLabel(h.SelWide2,combat.Length>0&&rest.Length>0?rest:FirstMatchGroup.Panel2(desktopInput),statusStyle);return;
+                if(rep!=null&&h.Portrait.width>0&&statusStyle.CalcSize(new GUIContent(w1)).x<=h.SelLine1.width&&statusStyle.CalcSize(new GUIContent(w2)).x<=h.SelLine2.width)
+                {DrawGroupPlate(h.Portrait,rep,group.Count);GUI.Label(h.SelLine1,w1,statusStyle);GUI.Label(h.SelLine2,w2,statusStyle);return;}
+                var groupRect=Rect.MinMaxRect(h.SelWide1.x,h.SelWide1.y,h.SelWide1.xMax,h.SelLine3.yMax);
+                statusStyle.wordWrap=true;
+                var composition=new GUIContent(w1+"\n"+w2);
+                if(!mixed&&statusStyle.CalcHeight(composition,groupRect.width)>groupRect.height)composition.text=w1;
+                if(statusStyle.CalcHeight(composition,groupRect.width)>groupRect.height)
+                    composition.text=group.Count+" units selected\n"+FirstMatchGroup.Panel2(desktopInput);
+                GUI.Label(groupRect,composition,statusStyle);
+                statusStyle.wordWrap=false;
+                return;
             }
             if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);GUI.DrawTexture(new Rect(h.Portrait.x,h.Portrait.yMax-4,h.Portrait.width,4),FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
             FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),Initial(NoId(line1)),LastWord(NoId(line1)),FirstWord(NoId(line1))); // AI-213: "ANCIENT GROVE" -> "A. GROVE" -> "GROVE", not just "ANCIENT" // AI-200: the panel never shrinks below 14, it picks a shorter wording
-            var hallLine=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):""; // AI-130j: level and upgrade progress on the hall
-            var builderLine=FirstMatchPlacement.BuilderLine(state,unit); // AI-170c: the active site and "+n more", or IDLE
-            var line2=builderLine.StartsWith("BUILD")?builderLine:FirstMatchCommandCard.PanelLine2(unit,max)+(builderLine.Length>0?"  "+builderLine:"");
-            var statsLine=FirstMatchCommandCard.StatsLine(state,unit);var shortLine2=FirstMatchCommandCard.PanelLine2(unit,max);var cargoLine=FirstMatchCommandCard.CargoLine(state,unit);
-            if(h.SelLine3.width>0&&builderLine.Length==0&&!(unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit))){ // AI-191: HP on line 2, DMG / ARM and the Transport cargo on line 3
-                var heroTxt=FirstMatchCommandCard.HeroLine(state,unit);var third=(cargoLine.Length>0?cargoLine+(statsLine.Length>0?"  ":""):"")+statsLine;if(heroTxt.Length>0)third+=(third.Length>0?"  ":"")+heroTxt;
-                FitFixed(h.SelLine2,statusStyle,shortLine2,shortLine2.Replace(" / ","/"));if(third.Length>0)FitFixed(h.SelLine3,statusStyle,third,statsLine.Length>0?(cargoLine.Length>0?cargoLine.Replace(" / ","/")+"  ":"")+statsLine:third,statsLine.Replace(" - "," "),statsLine.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," "));
-                var hp3=h.SelBar;GUI.DrawTexture(hp3,blackTexture);hp3.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(hp3,HpTex(unit.hp/(float)Mathf.Max(1,max)));return;
+            string hp=FirstMatchCommandCard.PanelHealth(unit,max);
+            FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"));
+            string hall=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):"";
+            string builder=FirstMatchPlacement.BuilderLine(state,unit);
+            string cargo=FirstMatchCommandCard.WorkerCargo(unit);
+            if(cargo.Length==0)cargo=FirstMatchCommandCard.CargoLine(state,unit);
+            string stats=FirstMatchCommandCard.StatsLine(state,unit);
+            string hero=FirstMatchCommandCard.HeroLine(state,unit);
+            string primary=hall.Length>0?hall:cargo.Length>0?cargo:builder.Length>0?builder:stats;
+            string secondary=cargo.Length>0&&primary!=cargo?cargo:hero.Length>0?hero:primary==cargo?stats:"";
+            string full=primary.Length>0&&secondary.Length>0?primary+"  "+secondary:primary+secondary;
+            if(full.Length>0)
+            {
+                string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ");
+                FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
-            if(cargoLine.Length>0)statsLine=cargoLine+(statsLine.Length>0?"  ":"")+statsLine;
-            if(statsLine.Length>0){line2=builderLine.StartsWith("BUILD")?line2:line2.Replace(shortLine2,shortLine2+" - "+statsLine);shortLine2+=" - "+statsLine;} // AI-189: DMG and ARM next to HP
-            var heroLine=FirstMatchCommandCard.HeroLine(state,unit);if(heroLine.Length>0)line2+="  "+heroLine; // AI-186b
-            FitFixed(h.SelLine2,statusStyle,line2+(hallLine.Length>0?"  "+hallLine:""),shortLine2,shortLine2.Replace(" / ","/"));
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D humanStrip,orcStrip,hpAmber,hpRed;Texture2D humanStripTex()=>humanStrip??(humanStrip=Solid(Hex(0x2D547B)));Texture2D orcStripTex()=>orcStrip??(orcStrip=Solid(Hex(0x713C36)));
