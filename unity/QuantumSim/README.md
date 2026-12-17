@@ -17,7 +17,7 @@ Assets/QuantumSim/          ONE tracked folder: everything that later moves into
   View/                     empty until AI-249
 Assets/QuantumBootstrap/    SDK import entry (no asmdef: must compile before the SDK exists); stays in this project
 Assets/QuantumUser/Simulation/{CommandSetup,SystemSetup}.User.cs   tracked registration files (append-only lines)
-Tools/  bootstrap.ps1, parity.ps1, check-hygiene.mjs, import-rules.mjs, web-spike.mjs (AI-231); OracleRunner/, compare-*.mjs, generate-rule-tables.mjs, Data/ (AI-232..234); NavCore is in ../NavCore (AI-235)
+Tools/  bootstrap.ps1, parity.ps1, check-hygiene.mjs, import-rules.mjs, web-spike.mjs (AI-231); OracleRunner/, compare-*.mjs, generate-rule-tables.mjs, Data/ (AI-232..234); NavCore tests are in ../NavCore (AI-235); its sources live in Assets/QuantumSim/Simulation/Nav/Core (compiled into Quantum.Simulation, linked by NavCore.csproj; AI-235b)
 Parity/ AI-221-format scripts and expected summaries
 ```
 

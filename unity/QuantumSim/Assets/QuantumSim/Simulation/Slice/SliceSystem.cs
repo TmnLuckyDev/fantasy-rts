@@ -16,6 +16,7 @@ namespace Quantum
 
         void Run(Frame f)
         {
+            NavWorld.Begin(f, SliceSim.W, SliceSim.H); // AI-235b: mirror the frame's blocker bytes into the thread's layer
             SliceUnit** ptrs = stackalloc SliceUnit*[SliceSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[SliceSim.MaxActors];
             var a = new SliceSim.Actors { A = ptrs, E = ents };
             for (int player = 0; player < 2; player++)

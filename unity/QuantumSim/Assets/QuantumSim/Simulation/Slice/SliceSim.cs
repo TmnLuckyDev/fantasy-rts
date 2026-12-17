@@ -6,6 +6,7 @@ namespace Quantum
 {
     using System;
     using Photon.Deterministic;
+    using AshAndIron.NavCore;
 
     public static unsafe class SliceSim
     {
@@ -17,7 +18,7 @@ namespace Quantum
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
 
         // Frame view of every unit and structure, sorted by id (the oracle's units list order, then its buildings: ids are unique across both).
-        public struct Actors { public SliceUnit** A; public EntityRef* E; public int N; }
+        public struct Actors { public SliceUnit** A; public EntityRef* E; public int N; public NavAgent* Agent; } // Agent: the routing state of the unit being stepped (set by Step)
 
         public static void Collect(Frame f, Actors* a)
         {
@@ -47,6 +48,7 @@ namespace Quantum
             var e = f.Create();
             var u = new SliceUnit { Id = id, Team = team, Role = role, Hp = hp, X = x, Y = y, TargetX = x, TargetY = y, Order = Idle, State = state, PrevX = x, PrevY = y, SinceStep = 99, Pos = new FPVector2(x, y) };
             f.Add(e, u);
+            if (!IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = NavWorld.Land }); // AI-235b: goal cell and movement class of a walker
             return e;
         }
 
@@ -58,6 +60,7 @@ namespace Quantum
             int[] xs = { 5, 4, 4, 7, 8, 8, 30, 31, 31, 28, 27 };
             int[] ys = { 13, 10, 16, 15, 12, 14, 13, 10, 16, 15, 12 };
             for (int i = 0; i < roles.Length; i++) Spawn(f, i + 1, teams[i], roles[i], xs[i], ys[i], SliceTables.Row(teams[i], roles[i]).Hp, Ready);
+            for (int i = 0; i < Cells; i++) f.Global->NavMask[i] = (byte)(Passable(i % W, i / W) ? 1 << NavWorld.Land : 0); // AI-235b: terrain into the frame's blocker array
             f.Global->NextId = 12; f.Global->Tick = 0;
             for (int t = 0; t < 2; t++) { f.Global->Bank[t * 3] = 180; f.Global->Bank[t * 3 + 1] = 110; f.Global->Bank[t * 3 + 2] = 60; }
         }
@@ -166,7 +169,7 @@ namespace Quantum
             w->Order = Build; w->Work = id; return "";
         }
 
-        // ---- routing (FirstMatchPath: breadth-first field per goal, direct step preferred on ties) ---------------------------------------------
+        // ---- routing (AI-235b: NavCore flow fields, hop costs, shared per (goal, class, NavHash) through NavWorld; Field() stays only for ApproachCell) -------
         static void Field(int tx, int ty, int* field, int* queue)
         {
             tx = Math.Clamp(tx, 0, W - 1); ty = Math.Clamp(ty, 0, H - 1);
@@ -188,12 +191,8 @@ namespace Quantum
             }
         }
 
-        public static int Distance(int x, int y, int tx, int ty)
-        {
-            if (x < 0 || y < 0 || x >= W || y >= H) return -1;
-            int* field = stackalloc int[Cells]; int* queue = stackalloc int[Cells];
-            Field(tx, ty, field, queue); return field[y * W + x];
-        }
+        // Hops from (x, y) to (tx, ty) for the land class, -1 when unreachable (the oracle's FirstMatchPath.Distance).
+        public static int Distance(int x, int y, int tx, int ty) => NavWorld.Field(tx, ty, NavWorld.Land).CostAt(x, y);
 
         struct Walker { public int Team, SelfId; public bool Avoid, Queue; }
 
@@ -210,24 +209,19 @@ namespace Quantum
 
         static bool InPassage(int x, int y) => (x == 17 || x == 18) && y >= 11 && y <= 14;
 
+        // Occupancy filter of the field step: the oracle's Blocked() on live units (hostile structures, hostile units while attacking, the passage queue).
+        struct WalkFilter : ICellFilter
+        {
+            public Actors* A; public Walker W;
+            public bool Blocked(int x, int y) => SliceSim.Blocked(A, W, x, y);
+        }
+
         static void NextStep(Actors* a, in Walker w, int x, int y, int tx, int ty, out int ox, out int oy)
         {
             ox = x; oy = y;
             if (x == tx && y == ty) return;
-            int* field = stackalloc int[Cells]; int* queue = stackalloc int[Cells];
-            Field(tx, ty, field, queue);
-            int current = x >= 0 && y >= 0 && x < W && y < H ? field[y * W + x] : -1;
-            int best = -1, bx = x, by = y, gx = Math.Sign(tx - x), gy = Math.Sign(ty - y);
-            for (int i = -1; i < 8; i++)
-            {
-                int dx = i < 0 ? gx : DirX[i], dy = i < 0 ? gy : DirY[i];
-                if ((dx == 0 && dy == 0) || !CanStep(x, y, dx, dy)) continue;
-                int nx = x + dx, ny = y + dy, d = field[ny * W + nx];
-                if (d < 0 || Blocked(a, w, nx, ny)) continue;
-                if (best < 0 || d < best) { best = d; bx = nx; by = ny; }
-            }
-            if (best < 0 || (current >= 0 && best >= current)) return;
-            ox = bx; oy = by;
+            var field = NavWorld.Field(tx, ty, a->Agent->Class);
+            field.NextStep(NavWorld.Layer, x, y, new WalkFilter { A = a, W = w }, out ox, out oy);
         }
 
         // ---- combat ---------------------------------------------------------------------------------------------------------------------------
@@ -306,6 +300,7 @@ namespace Quantum
             pursuing = target != null; int gx = u->TargetX, gy = u->TargetY;
             if (pursuing && !ApproachCell(a, u, target, out gx, out gy)) { gx = target->X; gy = target->Y; }
             var w = new Walker { Team = u->Team, SelfId = u->Id, Avoid = pursuing || u->Order == Attack, Queue = queue };
+            a->Agent->GoalX = gx; a->Agent->GoalY = gy;
             NextStep(a, w, u->X, u->Y, gx, gy, out nx, out ny);
         }
 
@@ -392,6 +387,7 @@ namespace Quantum
             for (int i = 0; i < a->N; i++)
             {
                 var u = a->A[i]; if (u->Hp <= 0 || IsStructure(u->Role)) continue;
+                a->Agent = f.Unsafe.GetPointer<NavAgent>(a->E[i]);
                 if (u->Role == Blade && u->Cooldown > 0) u->Cooldown--;
                 long p0 = SliceMetrics.Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; int order = u->Order;
                 switch (u->Order)

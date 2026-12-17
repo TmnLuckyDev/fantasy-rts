@@ -1,0 +1,13 @@
+// AI-235b: Quantum side of the nav core. NavAgent = the routing state of one walking unit (goal cell and movement class); NavMask = the blocker layer
+// as frame state: one byte per cell, bit c set = movement class c may stand there (rolled back with the frame, NavHash is derived from it, never stored).
+component NavAgent
+{
+    Int32 GoalX;
+    Int32 GoalY;
+    Int32 Class;
+}
+
+global
+{
+    array<Byte>[16384] NavMask;
+}

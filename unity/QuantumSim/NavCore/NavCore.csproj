@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- AI-235 library part: plain dotnet nav core (no Unity, no Quantum SDK). Integer only; sources under src/. -->
+  <!-- AI-235 library part: plain dotnet nav core (no Unity, no Quantum SDK). Integer only. AI-235b: the one copy of the sources lives in Assets/QuantumSim/Simulation/Nav/Core (compiled into Quantum.Simulation by the asmref there) and is linked here, never copied. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -8,6 +8,6 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="src\*.cs" />
+    <Compile Include="..\Assets\QuantumSim\Simulation\Nav\Core\*.cs" Link="src\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
