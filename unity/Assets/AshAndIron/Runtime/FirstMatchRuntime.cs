@@ -26,9 +26,10 @@ namespace AshAndIron.Game
         int selected = -1;
         readonly List<int> selectedGroup=new List<int>(); // AI-029: presentation-only, never saved
         readonly FirstMatchGesture mouseGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
-        // AI-110 touch (FirstMatchTouch): one finger taps or boxes, two fingers pan and pinch. Double-tap and the selection watch
+        // AI-110 touch (FirstMatchTouch): one finger taps, boxes or pans. Two fingers pan and pinch. Double-tap and the selection watch
         // (AI110_SELECTION_EMPTIED) are presentation-only and never saved.
-        readonly FirstMatchTouch touch=new FirstMatchTouch();readonly List<TouchSample> touchFrame=new List<TouchSample>();readonly FirstMatchDoubleTap doubleTap=new FirstMatchDoubleTap();
+        FirstMatchTouch touch;
+        readonly List<TouchSample> touchFrame=new List<TouchSample>();readonly FirstMatchDoubleTap doubleTap=new FirstMatchDoubleTap();
         Vector2 tapScreen;float tapClock,lastTouch=-9f,menuPress=-9f;bool selHad;string selWhy="",selEmptied="";
         const float TouchMouseQuiet=.5f;
         // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
@@ -65,6 +66,7 @@ namespace AshAndIron.Game
         {
             Application.targetFrameRate=30;
             Screen.orientation=ScreenOrientation.Portrait;
+            touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
             desktopInput=!Application.isMobilePlatform&&Input.mousePresent&&!Input.touchSupported;
             telemetry=MeasurementTelemetry.TryCreate(Application.persistentDataPath,out density);
             telemetry?.Marker("LAUNCH");
@@ -216,9 +218,9 @@ namespace AshAndIron.Game
         }
 
         void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
-        void OnApplicationFocus(bool focus){if(focus)return;touch.Cancel();CancelMouseGestures();}
+        void OnApplicationFocus(bool focus){if(focus)return;touch?.Cancel();CancelMouseGestures();}
 
-        // AI-110 touch (contract in FirstMatchTouch): one finger taps (select or order) or drags a box; two fingers pan and pinch
+        // AI-110 touch (contract in FirstMatchTouch): one finger taps, drags a box or pans; two fingers pan and pinch
         // and never select or order. SELECT on makes a tap toggle and a box add.
         void TouchFrame()
         {
@@ -242,10 +244,14 @@ namespace AshAndIron.Game
         }
 
         // AI-212: BASE centres the camera on the player's Town Hall (the first live own headquarters).
-        void JumpToBase()
+        void DrawBase(Rect rect)
         {
             var hall=state.units.Find(u=>u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchSimulation.IsHeadquarters(u));
-            if(hall==null)return;
+            bool wasEnabled=GUI.enabled;
+            GUI.enabled=wasEnabled&&hall!=null;
+            bool pressed=Btn(rect,"BASE",p2Style);
+            GUI.enabled=wasEnabled;
+            if(!pressed)return;
             gameCamera.transform.position=new Vector3(hall.x,gameCamera.transform.position.y,hall.y-CameraGroundForward);
             presentation?.ShowMarker(hall.x,hall.y,MarkerKind.Select);
             Debug.Log("AI212_BASE_JUMP x="+hall.x+" y="+hall.y+" tick="+state.tick);
@@ -908,7 +914,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
             DrawAttackAlert(h);
-            if(Btn(h.Base,"BASE",p2Style))JumpToBase();
+            DrawBase(h.Base);
             DrawBottomFrame(h.Bottom);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchSelection.IdleWorkers(state).Length;

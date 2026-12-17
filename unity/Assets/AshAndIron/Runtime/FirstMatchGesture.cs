@@ -10,11 +10,15 @@ namespace AshAndIron.Game
     public sealed class FirstMatchGesture
     {
         public const float TouchSlopPixels = 24f, MouseSlopPixels = 14f, MaxTapSeconds = .6f, MinTargetDp = 48f;
+        const float TouchSlopDp = 10f, ReferenceDpi = 160f;
         readonly float slop;
         float startX, startY, lastX, lastY, curX, curY, startTime;
         bool active, dragging, invalid, box;
 
         public FirstMatchGesture(float slopPixels) { slop = slopPixels; }
+        // Unity may report zero when the display density is unavailable.
+        public static float TouchSlopFromDpi(float dpi) =>
+            TouchSlopDp * (dpi >= 72f && dpi <= 1000f ? dpi : ReferenceDpi) / ReferenceDpi;
         public bool Active => active;
         public bool Dragging => dragging;
         // Frequent HUD control height in layout units so it is at least 48 dp at the given layout scale.
@@ -76,7 +80,7 @@ namespace AshAndIron.Game
 
     // AI-110 mobile touch contract (docs/team/ai-110-mobile-touch-controls.md), after Phaser src/client/input.ts. Pure and
     // presentation-only. A contact sequence runs from the first finger down until every finger is up.
-    //   One finger only: a clean tap is a world tap (select or order); a drag past the 24 px slop is a selection box when it began
+    //   One finger only: a clean tap is a world tap (select or order); a drag past the touch slop is a selection box when it began
     //   on an own unit or building, in SELECT mode or with the placement ghost up (AI-212: boxStart); a drag that began on empty
     //   ground pans the camera one-to-one and never taps.
     //   A second finger at any time makes the sequence a camera gesture: two fingers pan by their midpoint and pinch-zoom by
@@ -86,7 +90,8 @@ namespace AshAndIron.Game
     public sealed class FirstMatchTouch
     {
         public const float MinZoom = 6f, MaxZoom = 19f, PinchStartPixels = 9f, PinchStartShare = .07f;
-        readonly FirstMatchGesture one = new FirstMatchGesture(FirstMatchGesture.TouchSlopPixels);
+        readonly FirstMatchGesture one;
+        public FirstMatchTouch(float slopPixels = FirstMatchGesture.TouchSlopPixels) { one = new FirstMatchGesture(slopPixels); }
         readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
         int primary = -1; bool multi, hudFinger, zooming; float initialSpan, lastSpan; Vector2 lastMid; bool pair;
         // Output of the last Frame.
