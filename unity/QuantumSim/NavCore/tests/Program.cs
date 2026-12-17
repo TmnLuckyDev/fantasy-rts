@@ -23,7 +23,7 @@ static class Program
             Bench(per, ticks, args.Length > 3 && args[3] == "octile");
             return 0;
         }
-        Run(TestHash); Run(TestSeparation); Run(TestFirstLandSteps); Run(TestOtherMaps); Run(TestTargetScan); Run(TestFlushDeterminism);
+        Run(TestHash); Run(TestSeparation); Run(TestFirstLandSteps); Run(TestOtherMaps); Run(TestTargetScan); Run(TestFieldRepair); Run(TestFlushDeterminism);
         Console.WriteLine(failures == 0 ? "NAVCORE_TESTS_SUCCEEDED checks=" + checks : "NAVCORE_TESTS_FAILED failures=" + failures + " checks=" + checks);
         return failures == 0 ? 0 : 1;
     }
@@ -244,6 +244,66 @@ static class Program
     }
 
     // ---- Cache flush determinism over a scripted scale run ----
+    static void TestFieldRepair()
+    {
+        const int width = 31, height = 21;
+        var goals = new[] { (3, 5), (15, 10), (28, 17), (30, 0) };
+        foreach (var costs in new[] { NavCosts.Hops, NavCosts.Octile10, NavCosts.Octile1000, new NavCosts(4, 2), new NavCosts(1, 3) })
+        {
+            var layer = new BlockerLayer(width, height);
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    layer.SetMask(x, y, x != 15 || y == 10 ? (byte)3 : (byte)0);
+            var warm = new FlowFieldCache(8, costs);
+            var cold = new FlowFieldCache(1, costs);
+            var oldField = warm.Get(layer, 3, 5, 0);
+            int oldDistance = oldField.CostAt(28, 17);
+            int compared = 0, differences = 0;
+            uint rng = 346521;
+            for (int batch = 0; batch < 120; batch++)
+            {
+                // Close and reopen the connection between the two map halves.
+                // Other batches toggle arbitrary masks, including blocked goals.
+                layer.SetPassable(15, 10, 0, (batch & 1) != 0);
+                for (int edit = 0; edit < batch % 6; edit++)
+                {
+                    rng = unchecked(rng * 1664525u + 1013904223u);
+                    layer.SetMask((int)(rng % width), (int)((rng >> 12) % height), (byte)((rng >> 20) & 3));
+                }
+                for (int cls = 0; cls < 2; cls++)
+                    for (int goal = 0; goal < goals.Length; goal++)
+                    {
+                        if (goal == 3 && batch % 5 != 0) continue; // a stale field spans multiple blocker states
+                        var (gx, gy) = goals[goal];
+                        var repaired = warm.Get(layer, gx, gy, cls);
+                        cold.Flush();
+                        var rebuilt = cold.Get(layer, gx, gy, cls);
+                        if (repaired.NavHash != rebuilt.NavHash) differences++;
+                        for (int y = 0; y < height; y++)
+                            for (int x = 0; x < width; x++)
+                            {
+                                compared++;
+                                if (repaired.CostAt(x, y) != rebuilt.CostAt(x, y)) differences++;
+                            }
+                    }
+            }
+            Check(differences == 0 && warm.Repairs > 0 && oldDistance >= 0 && oldField.CostAt(28, 17) == oldDistance,
+                "changed and rebuilt fields match on " + compared + " cells (" + costs.Straight + "/" + costs.Diagonal +
+                ", repairs " + warm.Repairs + ", differences " + differences + ", retained field immutable)");
+        }
+
+        var islands = new BlockerLayer(9, 3);
+        for (int y = 0; y < islands.Height; y++)
+            for (int x = 0; x < islands.Width; x++)
+                islands.SetMask(x, y, x == 4 ? (byte)0 : (byte)1);
+        var cache = new FlowFieldCache(4, NavCosts.Hops);
+        var original = cache.Get(islands, 1, 1, 0);
+        islands.SetPassable(7, 1, 0, false);
+        var current = cache.Get(islands, 1, 1, 0);
+        Check(cache.Builds == 1 && cache.Hits == 1 && current.NavHash == islands.NavHash && original.NavHash != current.NavHash,
+            "a blocker change across an impassable divide reuses the cost array with the current hash");
+    }
+
     static void TestFlushDeterminism()
     {
         const int ticks = 700;
@@ -259,7 +319,8 @@ static class Program
         warmHash = warm.Checksum;
         Check(badCold == 0, "flush every tick equals warm cache on " + ticks + " ticks (" + badCold + " ticks differ, final " + warmHash.ToString("x16", CultureInfo.InvariantCulture) + ", builds warm " + warm.Cache.Builds + " vs cold " + cold.Cache.Builds + ")");
         badTiny = warm400 == tiny400 ? 0 : 1; Check(badTiny == 0, "capacity-1 cache equals warm cache at tick 120 (" + badTiny + " ticks differ)");
-        Check(warm.Cache.Builds < cold.Cache.Builds && warm.Cache.Hits > 0, "warm cache actually reuses fields");
+        Check(warm.Cache.Builds < cold.Cache.Builds && warm.Cache.Hits > 0 && warm.Cache.Repairs > 0 && cold.Cache.Repairs == 0,
+            "warm cache actually reuses and repairs fields (" + warm.Cache.Repairs + " repairs, cold cache " + cold.Cache.Repairs + ")");
         Check(warm.Steps > 1000 && warm.Kills > 0 && warm.Scans > 0, "scripted run moves, scans and fights (steps " + warm.Steps + ", kills " + warm.Kills + ", scans " + warm.Scans + ", max alive " + maxAlive + ")");
     }
 
@@ -284,8 +345,8 @@ static class Program
             Console.WriteLine("BENCH per_team=" + per + " ticks=" + n + " (first " + skip + " dropped) costs=" + (octile ? "10/14" : "hops") + " map=128x128 alive=" + minAlive + ".." + maxAlive);
             Console.WriteLine("BENCH tick_ms avg=" + avg.ToString("F3", CultureInfo.InvariantCulture) + " p95=" + p95.ToString("F3", CultureInfo.InvariantCulture) + " p99=" + p99.ToString("F3", CultureInfo.InvariantCulture) + " worst=" + worst.ToString("F3", CultureInfo.InvariantCulture));
             Console.WriteLine("BENCH split_ms_per_tick grid=" + (sim.GridTicks * freq / n).ToString("F3", CultureInfo.InvariantCulture) + " scan=" + (sim.ScanTicks * freq / n).ToString("F3", CultureInfo.InvariantCulture) + " route=" + (sim.RouteTicks * freq / n).ToString("F3", CultureInfo.InvariantCulture) + " (route includes field builds " + (buildMs / n).ToString("F3", CultureInfo.InvariantCulture) + ")");
-            Console.WriteLine("BENCH fields builds=" + sim.Cache.Builds + " hits=" + sim.Cache.Hits + " ms_per_distinct_goal=" + (sim.Cache.Builds == 0 ? 0 : buildMs / sim.Cache.Builds).ToString("F3", CultureInfo.InvariantCulture) + " scans=" + sim.Scans + " steps=" + sim.Steps + " waits=" + sim.Waits + " kills=" + sim.Kills);
-            Console.WriteLine("BENCH target_p95_ms=12 result=" + (p95 < 12 ? "PASS" : "FAIL"));
+            Console.WriteLine("BENCH fields builds=" + sim.Cache.Builds + " repairs=" + sim.Cache.Repairs + " hits=" + sim.Cache.Hits + " ms_per_build=" + (sim.Cache.Builds == 0 ? 0 : buildMs / sim.Cache.Builds).ToString("F3", CultureInfo.InvariantCulture) + " scans=" + sim.Scans + " steps=" + sim.Steps + " waits=" + sim.Waits + " kills=" + sim.Kills);
+            Console.WriteLine("BENCH target_p99_ms=12 result=" + (p99 < 12 ? "PASS" : "FAIL") + " target_worst_ms=25 result=" + (worst < 25 ? "PASS" : "FAIL"));
         }
     }
 }
