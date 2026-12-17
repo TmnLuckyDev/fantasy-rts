@@ -2,6 +2,16 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match on 2026-12-17.
 
+### AI-234 / Codex game coder (2026-12-17)
+- Status: Done.
+- Branch and implementation commit: `q-x/ai-234-maps-terrain` @ `a0072f6` (pushed).
+- Changed files: `Tools/Data/TerrainMap.cs`, generated map tables and the SDK-free `Tools/MapCheck` generator and gate.
+- Completed: First Land and all five file maps preserve base cells, deposits and terrain classes. P0 checked 50,152 cells plus land/water classification, source settings and checksums. First Land canonical checksum is `52081a32`. The 128 × 128 synthetic map loaded and preserved the bridge, water, mine and far-edge cells. .NET SDK 5.0.401 on Windows.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 pins match this branch’s coordinator base. AI-233’s declared re-pin is on its separate branch.
+- Web build + check-web: Out of scope.
+- Open issues: The map data and terrain reader are staged under `Tools/Data` per Lane X’s Assets restriction. First Land derives grass and rock classes from the oracle’s passability and maps its six deposits by resource.
+- Exact next action: Coordinator merges the Lane X branches and integrates both terrain C# files into `Assets/QuantumSim/Data` beside the AI-233 tables.
+
 ### AI-229 / Codex game coder (2026-12-17)
 
 - Status: In Progress. The 91% primary Codex quota checkpoint arrived before the Unity batch run started.
