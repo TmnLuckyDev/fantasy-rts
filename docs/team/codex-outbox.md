@@ -2,15 +2,15 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match on 2026-12-17.
 
-### AI-232 / Codex game coder (2026-12-17)
+### AI-233 / Codex game coder (2026-12-17)
 - Status: Done.
-- Branch and implementation commit: `q-x/ai-232-parity-harness` @ `6ab1bb6` (pushed).
-- Changed files: `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Added the versioned snapshot contract, area flags, replay oracle, deviation register and AI-221/222 recordings with expected summaries.
-- Completed: .NET 5.0.401 on Windows built cleanly. Two runs each produced byte-identical summaries at 31 checkpoints. AI-221 applied 428 orders and ended at `80e48f863b66e609`. AI-222 applied 329 and ended at `6162aa1bc8874472`. Both equal their existing fixture hashes. A planted bank change failed the bank comparison and passed the units/fog comparison. The computer-disabled override and legacy AI-224 invocation ran.
-- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 lines of the current baseline match. The inbox cites the older 566-line baseline.
+- Branch and implementation commit: `q-x/ai-233-rule-tables` @ `881ad83` (pushed).
+- Changed files: Main project table exporter and JSON, SDK-free generator, `Tools/Data/RulesTables.g.cs` and compiled P0 verifier.
+- Completed: Added difficulty knobs, computer plans, named constants, composition and build order tables, hero constants and ability rule IDs. Preserved all 3,158 prior export values and added 149 leaves. Generator `--check` passed. .NET 5.0.401 P0 verified 2,447 non-map values across five races, 101 kinds and 10 registered abilities.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. The only pin change was `AI220_TABLES count=3158 sha=b9a10a1f19435818` → `AI220_TABLES count=3307 sha=1073a4eb058a3a6d` for the additive export fields. The other 567 pins match.
 - Web build + check-web: Out of scope.
-- Open issues: None. AI-231 can integrate these new files independently.
-- Exact next action: Coordinator merges `q-x/ai-232-parity-harness`. Lane X starts AI-233 from the coordinator base.
+- Open issues: Generated C# is staged under `Tools/Data` per Lane X's Assets restriction. Behavior embedded in computer methods remains rule code for the computer port.
+- Exact next action: Coordinator merges the branch and integrates `RulesTables.g.cs` into `Assets/QuantumSim/Data` with AI-231. Lane X starts AI-234 from the coordinator base.
 
 ### AI-229 / Codex game coder (2026-12-17)
 
