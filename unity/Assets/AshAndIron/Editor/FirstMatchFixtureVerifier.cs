@@ -7760,6 +7760,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyTouchOneFingerBox()
     {
+        Equal(10f, AshAndIron.Game.FirstMatchGesture.TouchSlopFromDpi(0f), "unknown DPI uses the 160 DPI baseline");
+        var dense = new AshAndIron.Game.FirstMatchTouch(AshAndIron.Game.FirstMatchGesture.TouchSlopFromDpi(320f));
+        var withinSlop = Script(dense, TS((1, Began, 100, 300)), TS((1, Moved, 120, 300)), TS((1, Ended, 120, 300)));
+        var beyondSlop = Script(dense, TS((1, Began, 100, 300)), TS((1, Moved, 121, 300)), TS((1, Ended, 121, 300)));
+        True(withinSlop.Taps == 1 && beyondSlop.Boxes == 1, "320 DPI touch uses a 20 pixel slop for taps and drags");
         var t = new AshAndIron.Game.FirstMatchTouch();
         var r = Script(t, TS((1, Began, 75, 115)), TS((1, Moved, 90, 130)), TS((1, Moved, 105, 145)), TS((1, Ended, 105, 145)));
         True(r.Drew && r.Boxes == 1 && r.Taps == 0, "a one-finger drag draws and commits one box and is no tap");
@@ -7948,12 +7953,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var pc = AshAndIron.Game.FirstMatchHud.Say(text, true);
             False(pc.Contains("Tap") || pc.Contains("tap ") || pc.Contains("Two fingers") || pc.Contains("Drag cancels"), "the PC text has no touch verb: " + pc);
         }
+        Equal("Tap a unit or drag a box to select. Drag empty ground to pan. Pinch to zoom.", AshAndIron.Game.FirstMatchHud.StartNotice, "the touch start notice");
         Equal("Click a unit or drag a box to select. Arrows pan, the wheel zooms.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchHud.StartNotice, true), "the PC start notice");
         Equal("3 Footmen selected. Right-click the ground to move.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchSelection.BoxNotice(3, "3 Footmen"), true), "an unarmed order reads right-click on PC");
         True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), true).StartsWith("Click the ground to move the FARM ghost"), "the PC ghost is moved by a left click, not a right click");
         Equal("MOVE ARMED: click the ground", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
         var src = RuntimeSource();
         True(src.Contains("GUI.Label(h.Notice,Say(notice),noticeStyle);") && src.Contains("GUI.Box(h.Toast,Say(toast.Text),toastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(k.Hint),hintStyle);") && src.Contains("Say(FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device");
+        Debug.Log("AI227_START_NOTICE text=" + AshAndIron.Game.FirstMatchHud.StartNotice);
     }
 
     private static void VerifyArmedAttackFriendlyToast()

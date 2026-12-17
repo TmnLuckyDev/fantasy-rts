@@ -31,13 +31,14 @@ namespace AshAndIron.Game
         public static string EmptySelection(bool desktop, bool selectMode) =>
             selectMode ? (desktop ? "SELECT ON\nClick or drag to add" : "SELECT ON\nTap or drag to add") : desktop ? "NO UNIT SELECTED\nClick a unit or drag a box" : "NO UNIT SELECTED\nTap or drag a box";
         // AI-110: the first notice names the touch scheme; Say turns it into the PC one.
-        public const string StartNotice = "Tap a unit or drag a box to select. Two fingers pan and pinch.";
+        const string TouchCameraNotice = "Drag empty ground to pan. Pinch to zoom.";
+        public const string StartNotice = "Tap a unit or drag a box to select. " + TouchCameraNotice;
         // AI-110 (AI-127 finding 2): touch wording to PC wording at draw time. An unarmed order is a right click on PC; an armed
         // command, a card button and a selection are a left click. Logs keep the touch text.
         public static string Say(string text, bool desktop)
         {
             if (!desktop || string.IsNullOrEmpty(text)) return text;
-            return text.Replace("Two fingers pan and pinch.", "Arrows pan, the wheel zooms.").Replace("Drag cancels.", "Right-click cancels.")
+            return text.Replace(TouchCameraNotice, "Arrows pan, the wheel zooms.").Replace("Drag cancels.", "Right-click cancels.")
                 .Replace("Tap the ground to move the ", "Click the ground to move the ").Replace("Tap selects or orders", "Click selects, right-click orders")
                 .Replace("Tap the ground to move", "Right-click the ground to move").Replace("then tap the ground", "then right-click the ground")
                 .Replace("Tap ", "Click ").Replace("tap ", "click ");
