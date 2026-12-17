@@ -14,14 +14,15 @@ public static class FirstMatchDeterminismLint
         string sdk = Path.Combine(contents, "DotNetSdk", Application.platform == RuntimePlatform.WindowsEditor ? "dotnet.exe" : "dotnet");
         string core = Path.Combine(contents, "Managed", "UnityEngine", "UnityEngine.CoreModule.dll");
         string tool = Path.Combine(project, "Tools", "DeterminismLint", "DeterminismLint.csproj");
-        string artifacts = Path.Combine(project, "Library", "DeterminismLint");
         string source = Path.Combine(Application.dataPath, "AshAndIron", "Simulation");
 
         var start = new ProcessStartInfo
         {
             FileName = sdk,
             WorkingDirectory = project,
-            Arguments = $"run --project \"{tool}\" --property \"ArtifactsPath={artifacts}\" -- \"{source}\" \"{core}\"",
+            // Build and run share the project's own bin/obj (gitignored). An ArtifactsPath override made
+            // `dotnet run` look for the dll in the default bin path and fail on a fresh checkout.
+            Arguments = $"run --project \"{tool}\" -- \"{source}\" \"{core}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
