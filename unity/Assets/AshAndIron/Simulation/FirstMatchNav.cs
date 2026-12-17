@@ -74,7 +74,9 @@ namespace AshAndIron.Game.Rules
         public const int StraightCost = 1000, DiagonalCost = 1414;
         public const string NoPathNotice = "No path to that spot.";
         // Phaser navigation.ts step order: E, W, S, N, SE, NW, NE, SW (y grows downward).
+        // det-ok: Fixed X offsets in neighbor priority order.
         static readonly int[] DirX = { 1, -1, 0, 0, 1, -1, 1, -1 };
+        // det-ok: Fixed Y offsets in neighbor priority order.
         static readonly int[] DirY = { 0, 0, 1, -1, 1, -1, -1, 1 };
 
         public readonly NavGrid Grid;

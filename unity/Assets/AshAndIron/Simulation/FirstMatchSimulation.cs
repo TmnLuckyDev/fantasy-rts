@@ -54,6 +54,7 @@ namespace AshAndIron.Game.Rules
         // first-land mirror) placed at the map's fixed bases, seat 0 west. settings.map must name a map that loads, else this is
         // NewMatch(setup, settings). The other settings resolve as NewMatch does (Validate still rejects the map, so the menu
         // cannot reach this; AI-143 owns the skirmish start). The save stores settings.map only.
+        // det-ok: Fixed roster offsets, read by spawn index.
         public static readonly int[] RosterOffsets = { -1, -3, -1, 3, 2, 2, 3, -1, 3, 1, 1, -3, 1, 3, -2, 2, -3, -1 }; // ids 2..6, then 8..11
         public static MatchState NewMatchOnMap(MatchSetup setup, MatchSettings settings)
         {
@@ -83,6 +84,7 @@ namespace AshAndIron.Game.Rules
         // blocked cell resolves to the nearest free open cell (ties by y then x), as the AI-009 spawn search does.
         // Ids keep the AI-009 ones (Hall 1/7, workers 2..4/8..10, Blades 5,6/11); the new units follow from 12. Population 9 of 10.
         // (role, pixel dx, dy, player id, computer id); the list order is the id order, so the units list is sorted by id.
+        // det-ok: Fixed Skirmish spawn offsets in roster order.
         static readonly int[] SkirmishRoster =
         {
             (int)Role.Headquarters, 0, 0, 1, 7,
@@ -597,6 +599,7 @@ namespace AshAndIron.Game.Rules
         // AI-180: one extra tool stroke per wood and stone load. Gold uses its existing mine-entry cycle.
         // AI-188 (D-188-01, user playtest): every load takes about 50% longer, gold 28 -> 42, wood 32 -> 48, stone 40 -> 60, both seats.
         // AI-205 (D-205-01, user decision 2026-12-15): every base load is 25 (Phaser 30, 35, 25); race modifiers apply on top (LoadAmount).
+        // det-ok: Fixed gather timings and yields keyed by resource. Current callers only read the arrays.
         public static readonly int[] GatherWorkTicks = { 42, 48, 60 }, GatherAmount = { 25, 25, 25 };
 
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)

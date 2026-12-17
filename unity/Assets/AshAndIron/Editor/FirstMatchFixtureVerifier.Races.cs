@@ -28,6 +28,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyReplay(keys); // AI-221
         VerifyTwoSeats(keys); // AI-222
         VerifyCommandQueue(keys); // AI-223
+        VerifyDeterminismLint(keys); // AI-229
         return keys.ToString();
     }
 

@@ -21,6 +21,7 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchHeroes
     {
         public const int Version = 1, MaxXp = 360, HpPerLevel = 26, DamagePerLevel = 4, HitXp = 3, KillRadiusCells2 = 49, RecoverTicks = 160, RegenEvery = 20;
+        // det-ok: Fixed XP thresholds, read-only after initialization.
         static readonly int[] Thresholds = { 0, 60, 140, 240, 360 };
 
         public static int Level(int xp) { for (int l = Thresholds.Length; l > 1; l--) if (xp >= Thresholds[l - 1]) return l; return 1; }
