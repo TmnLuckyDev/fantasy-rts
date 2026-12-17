@@ -171,7 +171,7 @@ namespace AshAndIron.Game.Rules
                 // included; own entities are not.
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team) ?? s.buildings.Find(e => e.id == target && e.team != u.team);
                 if (enemy == null) return "That target cannot be attacked.";
-                if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y)) return "Target is hidden by fog. Scout it again."; // AI-093 (D4)
+                if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y) || !FirstMatchVisibility.PassesAmbush(s, u.team, enemy, u)) return "Target is hidden by fog. Scout it again.";
                 ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
             }
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
@@ -247,7 +247,7 @@ namespace AshAndIron.Game.Rules
                 int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
                 if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
                 int fog = FirstMatchTerrain.Fog(s, team, e.x, e.y);
-                if (e.team != team && fog < (structure ? 1 : 2)) { hidden = true; continue; } // AI-093: player seat
+                if (e.team != team && (fog < (structure ? 1 : 2) || !FirstMatchVisibility.PassesAmbush(s, team, e))) { hidden = true; continue; }
                 if (seen == "") seen = structure ? BuildTooClose : BuildUnit;
                 else if (structure) seen = BuildTooClose;
             }
@@ -523,7 +523,7 @@ namespace AshAndIron.Game.Rules
             foreach (var v in s.units)
             {
                 if (v.hp <= 0 || group.Contains(v)) continue;
-                if (v.team != team) { if (seen && v.x == x && v.y == y) return false; continue; }
+                if (v.team != team) { if (seen && v.x == x && v.y == y && FirstMatchVisibility.PassesAmbush(s, team, v)) return false; continue; }
                 if ((v.x == x && v.y == y) || ((v.order == "Move" || v.order == "Advance") && v.targetX == x && v.targetY == y)) return false;
             }
             return true;
@@ -569,6 +569,8 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
                 else if (u.order == FirstMatchFerry.BoardOrder) FirstMatchFerry.BoardTick(s, u); // AI-163c
                 else if (u.order == FirstMatchFerry.PickupOrder) FirstMatchFerry.PickupTick(s, u);
+                if (FirstMatchRaces.HasElfAmbush(u.kind))
+                    u.ambushWalking = u.walking && (u.order == "Advance" || u.order == "Raid");
             }
             FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
@@ -888,7 +890,7 @@ namespace AshAndIron.Game.Rules
         static bool Taken(MatchState s, MatchUnit u, int x, int y)
         {
             bool seen = TeamSeesCell(s, u.team, x, y); // AI-093 (D4)
-            foreach (var v in s.units) if (v != u && v.hp > 0 && v.x == x && v.y == y && (v.team == u.team || seen)) return true;
+            foreach (var v in s.units) if (v != u && v.hp > 0 && v.x == x && v.y == y && (v.team == u.team || (seen && FirstMatchVisibility.PassesAmbush(s, u.team, v, u)))) return true;
             foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == u.team || seen)) return true;
             return false;
         }
@@ -898,7 +900,7 @@ namespace AshAndIron.Game.Rules
             s.buildings.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y);
 
         static bool HostileUnitAt(MatchState s, int team, int x, int y) =>
-            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && TeamSeesCell(s, team, x, y)); // AI-093 (D4)
+            s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && TeamSeesCell(s, team, x, y) && FirstMatchVisibility.PassesAmbush(s, team, v)); // AI-093 (D4)
 
         static MatchUnit VisibleAttackTarget(MatchState s, MatchUnit u)
         { var t = AttackTarget(s, u.work); return CanSee(s, u, t) ? t : null; }
@@ -1052,6 +1054,7 @@ namespace AshAndIron.Game.Rules
 
         static void Strike(MatchState s, MatchUnit a, MatchUnit b, Action<int, int> strike)
         {
+            FirstMatchCombat.RevealAmbusher(s, a);
             strike?.Invoke(a.id, s.tick);
             a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
@@ -1084,7 +1087,7 @@ namespace AshAndIron.Game.Rules
             // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
             FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
                 - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers, Shield Wall
-            if (alive) FirstMatchHeroes.OnHit(s, team, kind, b); // AI-186: hero XP and the combat pause
+            if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); } // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); } // AI-080; AI-186; AI-161d: Grave Might
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
@@ -1093,7 +1096,7 @@ namespace AshAndIron.Game.Rules
         public static void SkillHit(MatchState s, int team, string kind, MatchUnit b, int power)
         {
             bool alive = b.hp > 0; b.hp -= FirstMatchCombat.Scaled(power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Shield Wall (match.ts:1929)
-            if (alive) FirstMatchHeroes.OnHit(s, team, kind, b);
+            if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); }
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); }
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
@@ -1143,7 +1146,8 @@ namespace AshAndIron.Game.Rules
         // so the player's fog never leaks into a computer decision. `viewer` is tested first (the usual attacker); the
         // answer does not depend on it.
         public static bool TeamSees(MatchState s, int team, MatchUnit target, MatchUnit viewer = null) =>
-            target != null && (FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings));
+            target != null && (FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings)) &&
+            FirstMatchVisibility.PassesAmbush(s, team, target, viewer);
 
         // Occupancy (SlotFree, Taken, HostileUnitAt, the dead-target check): the player seat knows a cell it sees now; the
         // computer seat treats every cell as known (AI-009/AI-027 pathing, unchanged).

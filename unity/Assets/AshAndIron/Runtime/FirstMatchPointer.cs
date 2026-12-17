@@ -103,7 +103,7 @@ namespace AshAndIron.Game
                 var u = FirstMatchSimulation.Find(s, id);
                 if (u == null || u.hp <= 0 || u.order != "Attack" || u.work <= 0) continue;
                 var t = s.units.Find(e => e.id == u.work && e.team != 0) ?? s.buildings.Find(e => e.id == u.work && e.team != 0);
-                if (t != null && t.hp > 0 && FirstMatchTerrain.Fog(s, t.x, t.y) == 2) return t.id;
+                if (t != null && t.hp > 0 && FirstMatchSimulation.TeamSees(s, 0, t)) return t.id;
             }
             return 0;
         }

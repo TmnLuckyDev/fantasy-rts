@@ -275,7 +275,7 @@ namespace AshAndIron.Game
             if(FirstMatchGroup.IsGroup(selectedGroup)&&!Alive(selected))selected=selectedGroup[0];
             else if(!FirstMatchGroup.IsGroup(selectedGroup)&&was.Count>0&&!Alive(selected)){int live=was.Find(Alive);selected=live>0?live:-1;}
             if(siteSel>0&&state.buildings.Find(b=>b.id==siteSel&&b.hp>0)==null)siteSel=-1;
-            if(enemySel>0){var e=Find(enemySel);if(e==null||e.hp<=0||e.team==0||FirstMatchTerrain.Fog(state,e.x,e.y)!=2||FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)enemySel=-1;}
+            if(enemySel>0){var e=Find(enemySel);if(e==null||e.hp<=0||e.team==0||!FirstMatchSimulation.TeamSees(state,0,e)||FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0)enemySel=-1;}
             var sk=FirstMatchCommandCard.SelectionKey(selected,selectedGroup,siteSel,enemySel);
             bool has=selected>0&&Alive(selected);
             if(sk!=before&&before==selKey&&has)selKey=sk; // only deaths changed it
@@ -321,7 +321,7 @@ namespace AshAndIron.Game
         MatchUnit NearestAt(int x,int y,out float d,bool attackReach=false)
         {
             MatchUnit nearest=null,foe=null;d=1.6f;float fd=FirstMatchSelection.AttackTapCells;
-            foreach(var u in state.units){if(u.team!=0&&FirstMatchTerrain.Fog(state,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}if(attackReach&&u.team!=0&&u.hp>0&&n<fd){foe=u;fd=n;}}
+            foreach(var u in state.units){if(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u))continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var renderedFeet))feet=renderedFeet;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<d){nearest=u;d=n;}if(attackReach&&u.team!=0&&u.hp>0&&n<fd){foe=u;fd=n;}}
             if(foe!=null){d=fd;return foe;}
             return nearest;
         }
@@ -359,7 +359,7 @@ namespace AshAndIron.Game
         MatchUnit EnemyUnitAt(int x,int y)
         {
             MatchUnit best=null;float bd=1.6f;
-            foreach(var u in state.units){if(u.team==0||u.hp<=0||FirstMatchTerrain.Fog(state,u.x,u.y)!=2)continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<bd){bd=n;best=u;}}
+            foreach(var u in state.units){if(u.team==0||u.hp<=0||!FirstMatchSimulation.TeamSees(state,0,u))continue;var feet=new Vector2(u.x,u.y);if(presentation!=null&&presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;float n=Vector2.Distance(feet,new Vector2(x,y));if(n<bd){bd=n;best=u;}}
             return best;
         }
         MatchUnit CrowdedTarget(int x,int y,MatchUnit nearest)=>FirstMatchPointer.CrowdedEnemy(state,FirstMatchSelection.Current(selectedGroup,selected),nearest,EnemyUnitAt(x,y),x,y);
@@ -850,8 +850,9 @@ namespace AshAndIron.Game
                 var nc = u.walking ? FirstMatchSimulation.NextCell(state, u) : new Cell(u.x, u.y); var next = new Vector2(nc.x, nc.y); // AI-219: the rules' Cell becomes a render vector here
                 float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
-                bool visible = u.team == 0 || FirstMatchTerrain.Fog(state, u.x, u.y) == 2;
-                presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick);
+                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
+                bool concealed = u.team == 0 && FirstMatchVisibility.Concealed(state, u);
+                presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
             foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
@@ -1592,7 +1593,7 @@ namespace AshAndIron.Game
         }
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
-            if(unit.hp<=0||(unit.team==1&&FirstMatchTerrain.Fog(state,unit.x,unit.y)!=2))return;
+            if(unit.hp<=0||(unit.team==1&&!FirstMatchSimulation.TeamSees(state,0,unit)))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
             GUI.DrawTexture(dot,FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Human?humanDotTexture:orcDotTexture); // D-093-04: colour follows race

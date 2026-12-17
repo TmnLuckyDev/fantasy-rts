@@ -13,6 +13,8 @@ namespace AshAndIron.Game
         public int hero; // AI-186: a Hall queue's hero slot, (kind code << 6) | (slot + 1); 0 = none (old saves load as 0)
         public string kind, order;
         public bool selected;
+        public int ambushRevealedUntil; // AI-261: zero on older saves; otherwise the tick when ambush becomes available again
+        public bool ambushWalking; // AI-261: simulation movement for Advance and Raid, independent of the presentation's walking flag
         [NonSerialized] public bool walking;
         [NonSerialized] public int retaliationTarget;
         // Presentation read by AI-179. Encoded deposit cell for the current harvest tick, or zero.

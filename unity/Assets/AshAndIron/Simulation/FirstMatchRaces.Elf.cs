@@ -8,7 +8,7 @@ namespace AshAndIron.Game.Rules
     // Phaser visibility): Unity's Scout sees 9 cells, the Woodland Scout round(9.9) = 10. Foundations are ceil(20% HP) (match.ts:287) and the
     // other columns (radius, sight, build radius) copy the Human row of the same role. Settlement and Transport Ship are the shared rows.
     // Steady Aim (race-rules.ts:42, match.ts:1960-1962): the Forest Sentinel's unit ability, cooldown 300, 100 ticks of +3 on its own hits
-    // (D-161-04: 1:1 ticks). AI-161d: Mend (Druid), Moonshot and Windstride (heroes). The forest ambush (AI-161g) comes later.
+    // (D-161-04: 1:1 ticks). AI-161d: Mend (Druid), Moonshot and Windstride (heroes).
     public static partial class FirstMatchRaces
     {
         public const string GroveTender = "Grove Tender", Bladedancer = "Bladedancer", ThornGuard = "Thorn Guard", SylvanArcher = "Sylvan Archer", WoodlandScout = "Woodland Scout",
@@ -17,6 +17,8 @@ namespace AshAndIron.Game.Rules
             FaelarSwiftwind = "Faelar Swiftwind", AelindraMoonwhisper = "Aelindra Moonwhisper", ForestSentinel = "Forest Sentinel", WillowHarbor = "Willow Harbor",
             GroveWarship = "Grove Warship", Druid = "Druid";
         public const int ElfScoutSight = 10; // round(FirstMatchScout.Sight 9 * 1.1)
+
+        internal static bool HasElfAmbush(string kind) => kind == Bladedancer || kind == SylvanArcher || kind == ForestSentinel;
 
         static partial void DefineElf()
         {

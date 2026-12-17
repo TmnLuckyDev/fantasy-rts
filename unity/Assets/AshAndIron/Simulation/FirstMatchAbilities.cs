@@ -96,6 +96,7 @@ namespace AshAndIron.Game.Rules
             block.version = Version;
             var t = Timer(s, u.id); if (t == null) block.timers.Add(t = new MatchAbilityTimer { unit = u.id });
             t.readyAt = s.tick + a.Cooldown; t.activeUntil = a.Duration > 0 ? s.tick + a.Duration : 0;
+            FirstMatchCombat.RevealAmbusher(s, u); // Phaser reveals a successful race-skill caster, including Steady Aim.
             reason = CastOk; return "";
         }
 

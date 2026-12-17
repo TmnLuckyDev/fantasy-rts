@@ -315,7 +315,7 @@ namespace AshAndIron.Game
             return FirstMatchRaces.SpawnHp(k); // AI-148: Hunting Grounds, Blacksmith, towers and the rest use their table HP, not 96
         }
 
-        bool Visible(Track t) => t.team == 0 || vis == null || FirstMatchTerrain.Fog(visState, t.x, t.y) == 2;
+        bool Visible(Track t) => t.team == 0 || vis == null || FirstMatchSimulation.TeamSees(visState, 0, t.entity);
 
         void Resolve(Track st, float now)
         {
