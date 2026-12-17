@@ -2,6 +2,18 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-260 / Codex game coder (2026-12-17)
+
+- Status: Ready for coordinator comparison. The hop-count benchmark passes both targets. A separately launched Codex session owns the original worktree and branch.
+- Branch and implementation commit: codex/ai-260-nav-invalidation-repair @ d52d023 (base 6cf151f). The dependency is AI-235 NavCore.
+- Scope: NavCore shares an immutable legal-edge graph across goals and repairs each cached goal from changed edges. Unaffected fields reuse their cost array. Extensive changes fall back to a synchronous full build. New hop-count goals use a breadth-first queue. The cache keeps the latest field per goal and class, and returned fields retain their original distances and hash.
+- Checks: .NET SDK 5.0.401 Release on Windows x64. NAVCORE_TESTS_SUCCEEDED checks=37 includes all 31 previous checks, 2,499,840 per-cell comparisons against fresh fields across five cost models, and 700 warm-versus-flushed per-tick checksums with zero differences (final d696a925d40d601f, 61 repairs warm and zero cold). The isolated branch build succeeded.
+- Benchmark: 500 units per team on 128×128, 2,400 ticks with the first 400 dropped. Hop counts measured 0.433 ms average, 0.456 ms p95, 8.234 ms p99, and 16.742 ms worst. Octile 10/14 measured 0.673 ms average, 0.552 ms p95, 22.398 ms p99, and 42.202 ms worst. The alternate octile costs missed both targets. Unity processes were present during this Windows session and their activity during each sample was unverified.
+- Rule dependency: The local AI-262 coordinator ruling selects hop counts for Quantum skirmish and the AI-235 wrapper. At this checkpoint origin still points to 6cf151f and does not contain that local ruling. Only the SDK-free .NET tools were used for this card.
+- Evidence: .tmp/codex-ai-260-session-snapshot/ contains the test log and both benchmark logs.
+- Exact next action: Compare this branch with the original AI-260 branch, select one implementation, and take that version into the AI-235 Quantum wrapper.
+
+
 ### AI-234 / Codex game coder (2026-12-17)
 - Status: Done.
 - Branch and implementation commit: `q-x/ai-234-maps-terrain` @ `a0072f6` (pushed).
