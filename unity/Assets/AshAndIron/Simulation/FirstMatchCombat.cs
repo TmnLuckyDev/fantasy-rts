@@ -44,6 +44,13 @@ namespace AshAndIron.Game.Rules
         // simulation units (32 per cell), compared on squared integers so no float enters the rule.
         public const int UnitsPerCell = 32;
 
+        internal const int ElfAmbushRevealTicks = 60;
+
+        internal static void RevealAmbusher(MatchState s, MatchUnit unit)
+        {
+            if (FirstMatchRaces.HasElfAmbush(unit.kind)) unit.ambushRevealedUntil = s.tick + ElfAmbushRevealTicks;
+        }
+
         // AI-172 (Phaser siegeBalance, units.ts:13): a Siege Engine reaches 211 against a structure, hits it for +16 and a unit for -4.
         public const int SiegeStructureRange = 211, SiegeStructureBonus = 16, SiegeUnitPenalty = 4;
         static bool IsSiege(string kind) => FirstMatchRaces.RoleOf(kind) == Role.Siege;

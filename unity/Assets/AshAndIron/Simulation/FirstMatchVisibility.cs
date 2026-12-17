@@ -8,6 +8,37 @@ namespace AshAndIron.Game.Rules
         public const int Width = 36;
         public const int Height = 26;
         public const int CellCount = Width * Height;
+        const int AmbushRevealRange = 36, ScoutAmbushRevealRange = 112;
+
+        public static bool Concealed(MatchState s, MatchUnit unit)
+        {
+            if (!FirstMatchRaces.HasElfAmbush(unit.kind) || s.tick < unit.ambushRevealedUntil) return false;
+            if (unit.order == "Attack" || unit.order == "Defend" || unit.order == FirstMatchFerry.BoardOrder) return false;
+            if ((unit.order == "Move" || unit.order == "Advance") && (unit.x != unit.targetX || unit.y != unit.targetY)) return false;
+            if (unit.ambushWalking && (unit.order == "Raid" || unit.order == "Advance")) return false;
+            return FirstMatchTerrain.BesideForest(s, unit.x, unit.y);
+        }
+
+        // Entity detection is separate from terrain fog. Every live detector shares its result with its seat.
+        internal static bool PassesAmbush(MatchState s, int team, MatchUnit target, MatchUnit viewer = null)
+        {
+            if (target.team == team || !Concealed(s, target)) return true;
+            if (DetectsAmbush(viewer, team, target)) return true;
+            foreach (var unit in s.units)
+                if (DetectsAmbush(unit, team, target)) return true;
+            foreach (var building in s.buildings)
+                if (DetectsAmbush(building, team, target)) return true;
+            return false;
+        }
+
+        static bool DetectsAmbush(MatchUnit observer, int team, MatchUnit target)
+        {
+            if (observer == null || observer.team != team || observer.hp <= 0 || observer.order == "Building") return false;
+            int range = FirstMatchScout.IsScout(observer) ? ScoutAmbushRevealRange : AmbushRevealRange;
+            long dx = (long)target.x - observer.x, dy = (long)target.y - observer.y;
+            const int cell = FirstMatchCombat.UnitsPerCell;
+            return (dx * dx + dy * dy) * cell * cell <= range * range;
+        }
 
         public static int[] Ensure(int[] cells)
         {

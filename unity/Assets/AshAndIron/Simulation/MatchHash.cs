@@ -10,6 +10,7 @@ namespace AshAndIron.Game.Rules
     //   state    revision, tick, nextId, bank[6], used[2], reserved[2], humanVisibility[] (length + cells), Code(outcome), Code(outcomeReason)
     //   units    count, then each: id team hp x y targetX targetY cargo cargoType work cooldown movement queued resource hero Code(kind) Code(order)
     //   buildings  same list and same fields as units
+    //   AI-261  Elf ambush kinds also hash ambushRevealedUntil and ambushWalking directly after Code(order).
     //   stats    version sinceTick gathered[6] unitsTrained[2] troopsTrained[2] buildingsBuilt[2] buildingsRazed[2] enemiesKilled[2] unitsLost[2] buildingsLost[2]
     //   seats    version Code(races[0]) Code(races[1]) Code(difficulty)
     //   settings version Code(mode) Code(map) randomStarts populationCap starting[3] minutes sites[3] stock[3] workers[3] progression
@@ -120,6 +121,7 @@ namespace AshAndIron.Game.Rules
                 h = Add(h, u.id); h = Add(h, u.team); h = Add(h, u.hp); h = Add(h, u.x); h = Add(h, u.y); h = Add(h, u.targetX); h = Add(h, u.targetY);
                 h = Add(h, u.cargo); h = Add(h, u.cargoType); h = Add(h, u.work); h = Add(h, u.cooldown); h = Add(h, u.movement); h = Add(h, u.queued); h = Add(h, u.resource);
                 h = Add(h, u.hero); h = Add(h, Code(u.kind)); h = Add(h, Code(u.order));
+                if (FirstMatchRaces.HasElfAmbush(u.kind)) { h = Add(h, u.ambushRevealedUntil); h = Add(h, u.ambushWalking ? 1 : 0); }
             }
             return h;
         }

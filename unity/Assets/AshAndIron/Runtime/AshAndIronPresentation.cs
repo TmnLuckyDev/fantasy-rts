@@ -216,7 +216,7 @@ namespace AshAndIron.Game
             return root;
         }
 
-        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f)
+        public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f, bool concealed = false)
         {
             view.SetActive(visible);
             var logical = new Vector2(entity.x, entity.y);
@@ -237,7 +237,10 @@ namespace AshAndIron.Game
                 var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
-                renderer.color = FirstMatchCombatFx.Tint(entity.order == "Building" ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f))) : Color.white, pose);
+                var tint = entity.order == "Building"
+                    ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
+                    : new Color(1, 1, 1, concealed ? .62f : 1f);
+                renderer.color = FirstMatchCombatFx.Tint(tint, pose);
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation);
             }

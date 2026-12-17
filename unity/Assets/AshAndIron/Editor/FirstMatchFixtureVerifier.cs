@@ -8804,6 +8804,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         r = r.Replace(Ai161DefaultAbilities, ""); // AI-161p: an unused unit-ability block is stripped with the missiles
         r = r.Replace(Ai161cDefaultCorpses, ""); // AI-161c: an unused corpse block is stripped with the missiles
         r = r.Replace(Ai222DefaultTwoSeats, ""); // AI-222: an unset two-seats block is stripped with the missiles
+        r = StripDefaultElfAmbush(r); // AI-261: the pre-feature bytes omitted unused ambush state
         True(!r.Contains("\"missiles\""), "JSON without the missiles member"); return r;
     }
 

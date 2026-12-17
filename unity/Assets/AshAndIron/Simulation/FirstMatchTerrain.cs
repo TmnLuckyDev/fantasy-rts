@@ -29,6 +29,18 @@ namespace AshAndIron.Game.Rules
         // AI-163a (Phaser match.ts sail, isWater): ships move on water cells only. A water view of the map answers the same
         // questions as land (route, distance, step); first-land has no water, so nothing there is water.
         public static bool IsWater(MatchState s, int x, int y) { var t = Of(s); return t != null && t.InBounds(x, y) && t.Map.TileAt(x, y) == MapTile.Water; }
+
+        internal static bool BesideForest(MatchState s, int x, int y)
+        {
+            var terrain = Of(s);
+            return IsForest(terrain, x - 1, y) || IsForest(terrain, x + 1, y) ||
+                IsForest(terrain, x, y - 1) || IsForest(terrain, x, y + 1);
+        }
+
+        static bool IsForest(MapTerrain terrain, int x, int y) =>
+            terrain == null ? y == 17 && (x == 2 || x == 33) : // First Land's fixed wood deposits
+            terrain.InBounds(x, y) && terrain.Map.TileAt(x, y) == MapTile.Forest;
+
         public static int ShipDistance(MatchState s, int x, int y, int tx, int ty) { var t = Of(s); return t == null ? -1 : t.Water.Distance(x, y, tx, ty); }
         public static Cell ShipStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked) { var t = Of(s); return t == null ? new Cell(x, y) : t.Water.NextStep(x, y, tx, ty, blocked); }
 
