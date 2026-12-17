@@ -58,7 +58,48 @@ Add new fixture calls in a new partial file `Editor/FirstMatchFixtureVerifier.<C
 
 ## 3. Cards
 
-### AI-227: Touch follow-ups from AI-212 (Ready for Codex)
+**Status 2026-12-17:** the coordinator merged AI-227, AI-228 and AI-229 into `ai-004-first-unity-match` (milestone 20). They are Done; do not redo them.
+
+### Quantum port, Lane X (new 2026-12-17)
+
+The user chose Photon Quantum 3 for PvP. Read [the AI-230 architecture](ai-230-quantum-port-architecture.md) first: the layout, parity tiers P0..P4 and the card table in section 5. Lane X is Codex.
+
+- **Branches and worktree:** branches `q-x/ai-NNN-<slug>`, in one worktree per card, `.tmp/quantum-codex-ai-NNN`.
+- **SDK:** SDK-free cards need no Quantum SDK. If a later card needs one, it imports the SDK into its own worktree from `.tmp/quantum sdk/` and never commits it. The AppId is never needed for parity work; never open `C:\projects\_sdk\`.
+- **Lane C runs at the same time.** Claude does AI-231 (renames `unity/QuantumSpike` to `unity/QuantumSim` and adds the bootstrap) and AI-235 (the nav core). Do not edit `unity/QuantumSpike/**` or `unity/QuantumSim/Assets/**`. Your SDK-free tools go where the AI-230 layout says, `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Only add new files there; do not move existing ones.
+
+#### AI-232: Parity harness v2 (Ready for Codex)
+
+Follow the AI-232 row in AI-230 section 5 and the parity-tier section.
+
+- **Build:**
+  - a versioned summary spec (units, bank, queues, fog, buildings);
+  - a scenario catalog per area;
+  - an OracleRunner (dotnet, links `unity/Assets/AshAndIron/Simulation/*.cs` read-only) with the computer on or off;
+  - `compare-summary` area flags;
+  - a deviation register format;
+  - a player for AI-221-format scripts.
+
+  Base the work on the existing `unity/QuantumSpike/Tools/OracleRunner` and `compare-summary.mjs`. Copy them into the new `unity/QuantumSim/Tools/` location and leave the originals; AI-231 deletes them during the rename.
+- **Gate:**
+  - The AI-221 script (428 commands) and the AI-222 script (329 commands) each produce oracle summaries deterministically twice. Regenerate the scripts with `MatchReplayBatch.Record` in your own worktree if they are not on disk.
+  - The compare tool passes oracle against oracle and fails on a planted change.
+  - No Unity Web build is needed.
+
+#### AI-233: Tables for all races to generated code (queued after AI-232)
+
+Follow the AI-233 row: fill the `rules-export.json` gaps (difficulty, computer tuning, hero constants, ability rule ids) and generate `Data/*.g.cs` for five races.
+
+- **Gate:** P0 table equality; the `AI220_TABLES` pin may change only by the new fields, and you must declare it.
+- **Note:** the main-project exporter lives in `unity/Assets/AshAndIron/Editor/FirstMatchTableExport.cs`. Changing it is allowed for this card.
+
+#### AI-234: Maps and terrain (queued after AI-233)
+
+Follow the AI-234 row.
+
+- **Gate:** P0 map equality with the oracle for every map, and a synthetic 128 x 128 map loads.
+
+### AI-227: Touch follow-ups from AI-212 (Done, merged)
 
 - **Owner:** Codex `game_coder`, or `game_mobile_ui_expert` for the review.
 - **Area:** Unity Runtime/HUD only, no Simulation. Pins must be unchanged.
@@ -71,7 +112,7 @@ Add new fixture calls in a new partial file `Editor/FirstMatchFixtureVerifier.<C
   - This card is user-facing, so make one Web build (`FirstMatchWebBuild.BuildWeb`, marker `AI018_WEBGL_BUILD_SUCCEEDED`).
   - Serve the build on 4240 and run `node unity/scripts/check-web.mjs http://127.0.0.1:4240/ --mobile`. It must PASS. Stop the server afterwards.
 
-### AI-228: Human/Orc computer casts War Cry and Arrow Storm (Ready for Codex)
+### AI-228: Human/Orc computer casts War Cry and Arrow Storm (Done, merged)
 
 - **Owner:** Codex `game_coder` (high effort, because pins change).
 - **Area:** `Simulation/FirstMatchComputer.cs` and related computer think code.
@@ -85,7 +126,7 @@ Add new fixture calls in a new partial file `Editor/FirstMatchFixtureVerifier.<C
   - Add a pinned line `AI228_COMPUTER_HERO_CASTS ...` and the marker key `computer_hero_casts=1`.
   - The AI161F 25-pair matrix must still show no stall.
 
-### AI-229: Determinism lint over Simulation/ (Q-P8) (Ready for Codex)
+### AI-229: Determinism lint over Simulation/ (Q-P8) (Done, merged)
 
 - **Owner:** Codex `game_coder` or `game_reviewer`.
 - **Area:** a new editor tool plus a fixture. No Simulation behaviour change, and pins unchanged.
