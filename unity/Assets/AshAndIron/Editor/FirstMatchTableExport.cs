@@ -99,6 +99,7 @@ public static class FirstMatchTableExport
             var a = FirstMatchAbilities.Of(kind); if (a == null) continue;
             w.Obj(kind);
             w.Str("id", a.Id); w.Str("name", a.Name); w.Str("lasts", a.Lasts);
+            w.Str("ruleId", a.Effect == null ? a.Lasts : a.Id);
             w.Int("cooldown", a.Cooldown); w.Int("duration", a.Duration); w.Int("radius", a.Radius); w.Int("bonus", a.Bonus);
             w.End();
         }
@@ -142,7 +143,51 @@ public static class FirstMatchTableExport
         var th = new List<int> { 0 }; // xp needed per level, found through the public Level(xp)
         for (int l = 2; ; l++) { int xp = 0; while (xp <= FirstMatchHeroes.MaxXp && FirstMatchHeroes.Level(xp) < l) xp++; if (xp > FirstMatchHeroes.MaxXp) break; th.Add(xp); }
         w.Ints("levelThresholds", th);
+        w.Int("warCryCooldown", FirstMatchHeroes.WarCryCooldown); w.Int("warCryTicks", FirstMatchHeroes.WarCryTicks);
+        w.Int("warCryRadius", FirstMatchHeroes.WarCryRadius); w.Int("warCryBonus", FirstMatchHeroes.WarCryBonus);
+        w.Int("arrowCooldown", FirstMatchHeroes.ArrowCooldown); w.Int("arrowRadius", FirstMatchHeroes.ArrowRadius);
+        w.Int("arrowPower", FirstMatchHeroes.ArrowPower); w.Int("arrowTargets", FirstMatchHeroes.ArrowTargets);
+        w.Int("deadeyeBonus", FirstMatchHeroes.DeadeyeBonus); w.Int("ironWillReduction", FirstMatchHeroes.IronWillReduction);
+        w.Int("moonshotReach", FirstMatchAbilities.MoonshotReach); w.Int("graveMightHeal", FirstMatchAbilities.GraveMightHeal);
+        w.Int("abilityMaxTargets", FirstMatchAbilities.MaxTargets);
+        w.Str("vanguardCastRuleId", "war-cry"); w.Str("pathfinderCastRuleId", "arrow-storm");
         w.End();
+
+        w.Obj("difficulty");
+        WriteDifficulty(w, MatchSetup.Easy, FirstMatchDifficulty.Easy);
+        WriteDifficulty(w, MatchSetup.Normal, FirstMatchDifficulty.Normal);
+        WriteDifficulty(w, MatchSetup.Hard, FirstMatchDifficulty.Hard);
+        w.End();
+
+        w.Obj("computer");
+        w.Obj("plans");
+        WritePlan(w, MatchSetup.Easy, FirstMatchComputer.Easy);
+        WritePlan(w, MatchSetup.Normal, FirstMatchComputer.Normal);
+        WritePlan(w, MatchSetup.Hard, FirstMatchComputer.Hard);
+        w.End();
+        var computer = typeof(FirstMatchComputer);
+        w.Obj("constants");
+        var constants = computer.GetFields(BindingFlags.Public | BindingFlags.Static);
+        Array.Sort(constants, (a, b) => StringComparer.Ordinal.Compare(a.Name, b.Name));
+        foreach (var field in constants)
+            if (field.IsLiteral && field.FieldType == typeof(int))
+                w.Int(char.ToLowerInvariant(field.Name[0]) + field.Name.Substring(1), (int)field.GetRawConstantValue());
+        w.End();
+        w.Ints("assignments", (int[])computer.GetField("Assignments", f).GetValue(null));
+        foreach (var name in new[] { "BarracksMix", "RangeMix", "EasyRangeMix", "EliteMix", "ArmyRoles", "CryptMix" })
+        {
+            var mix = (Role[])computer.GetField(name, f).GetValue(null);
+            w.Ints(char.ToLowerInvariant(name[0]) + name.Substring(1), Array.ConvertAll(mix, role => (int)role));
+        }
+        foreach (var name in new[] { "BuildOrder", "TierOrder" })
+        {
+            var order = ((Role role, int x, int y)[])computer.GetField(name, f).GetValue(null);
+            var positions = new List<int>();
+            foreach (var (role, x, y) in order) { positions.Add((int)role); positions.Add(x); positions.Add(y); }
+            w.Ints(char.ToLowerInvariant(name[0]) + name.Substring(1) + "RoleXy", positions);
+        }
+        w.End();
+
 
         w.Obj("maps"); // grids as rows of one digit per cell (mapTiles index; first-land: 1 passable, 0 blocked)
         w.Obj(FirstMatchSettings.FirstLand);
@@ -173,6 +218,25 @@ public static class FirstMatchTableExport
         w.End();
         return w;
     }
+
+    static void WriteDifficulty(Writer w, string id, FirstMatchDifficulty.Knobs row)
+    {
+        w.Obj(id);
+        w.Int("thinkTicks", row.ThinkTicks); w.Int("firstWaveTick", row.FirstWaveTick);
+        w.Int("waveSize", row.WaveSize); w.Int("bladeTarget", row.BladeTarget);
+        w.Int("workerPreference", row.WorkerPreference ? 1 : 0); w.Int("waveRestTicks", row.WaveRestTicks);
+        w.End();
+    }
+
+    static void WritePlan(Writer w, string id, FirstMatchComputer.Plan row)
+    {
+        w.Obj(id);
+        w.Int("workers", row.Workers); w.Int("firstWaveTick", row.FirstWaveTick); w.Int("intervalTicks", row.IntervalTicks);
+        w.Int("guard", row.Guard); w.Int("wave", row.Wave); w.Int("queueDepth", row.QueueDepth); w.Int("farmSlack", row.FarmSlack);
+        w.Int("advancedEconomy", row.AdvancedEconomy ? 1 : 0);
+        w.End();
+    }
+
 
     public static string FilePath => Path.Combine(Application.dataPath, AssetPath);
 
