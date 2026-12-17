@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AI-224 (Q-2): runs the C# oracle (unity/Assets/AshAndIron/Simulation, linked read-only, not copied) outside Unity and prints the parity summary. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net5.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;LegacyOracle.cs" />
+    <None Include="../../../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/*.map.txt" Link="Maps/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\..\Assets\AshAndIron\Simulation\*.cs" Link="Oracle\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

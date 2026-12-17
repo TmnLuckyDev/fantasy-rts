@@ -1,0 +1,433 @@
+AIREPLAY 1
+setup human orc normal
+settings twinmere-basin 500 30000,30000,30000 0,0,0 0,0,0 1
+ticks 3000
+every 100
+cmd 1 0 Issue 2 0 0 0 0 0 Gather
+cmd 1 0 Issue 3 1 0 0 0 0 Gather
+cmd 1 0 Issue 4 2 0 0 0 0 Gather
+cmd 1 1 Issue 8 0 0 0 0 0 Gather
+cmd 1 1 Issue 9 1 0 0 0 0 Gather
+cmd 1 1 Issue 10 2 0 0 0 0 Gather
+cmd 5 1 Train 7 0 0 0 0 0 Peon
+cmd 5 1 Train 7 0 0 0 0 0 Peon
+cmd 10 0 Train 1 0 0 0 0 0 Peasant
+cmd 10 0 Train 1 0 0 0 0 0 Peasant
+cmd 10 0 Build 2 2 2 0 0 0 Farm
+cmd 20 0 Build 4 6 2 0 0 0 Barracks
+cmd 20 0 Build 2 10 2 0 0 0 Blacksmith
+cmd 25 1 Train 7 0 0 0 0 0 Peon
+cmd 25 1 Train 7 0 0 0 0 0 Peon
+cmd 30 0 Train 1 0 0 0 0 0 Peasant
+cmd 30 0 Train 1 0 0 0 0 0 Peasant
+cmd 30 0 ScoutTrain - 0 0 0 0 0 
+cmd 35 1 Train 7 0 0 0 0 0 Peon
+cmd 35 1 ScoutTrain - 0 0 0 0 0 
+cmd 45 1 Train 7 0 0 0 0 0 Peon
+cmd 45 1 Train 7 0 0 0 0 0 Peon
+cmd 50 0 Train 1 0 0 0 0 0 Peasant
+cmd 50 0 Train 1 0 0 0 0 0 Peasant
+cmd 50 0 ScoutTrain - 0 0 0 0 0 
+cmd 55 1 Train 7 0 0 0 0 0 Peon
+cmd 55 1 ScoutTrain - 0 0 0 0 0 
+cmd 60 0 Build 3 2 6 0 0 0 Farm
+cmd 65 1 Train 7 0 0 0 0 0 Peon
+cmd 65 1 Train 7 0 0 0 0 0 Peon
+cmd 70 0 Train 1 0 0 0 0 0 Peasant
+cmd 70 0 Train 1 0 0 0 0 0 Peasant
+cmd 70 0 ScoutTrain - 0 0 0 0 0 
+cmd 75 1 Train 7 0 0 0 0 0 Peon
+cmd 75 1 ScoutTrain - 0 0 0 0 0 
+cmd 85 1 Train 7 0 0 0 0 0 Peon
+cmd 85 1 Train 7 0 0 0 0 0 Peon
+cmd 90 0 Train 1 0 0 0 0 0 Peasant
+cmd 90 0 Train 1 0 0 0 0 0 Peasant
+cmd 90 0 ScoutTrain - 0 0 0 0 0 
+cmd 95 1 Train 7 0 0 0 0 0 Peon
+cmd 95 1 ScoutTrain - 0 0 0 0 0 
+cmd 105 1 Train 7 0 0 0 0 0 Peon
+cmd 105 1 Train 7 0 0 0 0 0 Peon
+cmd 110 0 Train 1 0 0 0 0 0 Peasant
+cmd 110 0 Train 1 0 0 0 0 0 Peasant
+cmd 110 0 ScoutTrain - 0 0 0 0 0 
+cmd 115 1 Train 7 0 0 0 0 0 Peon
+cmd 115 1 ScoutTrain - 0 0 0 0 0 
+cmd 120 0 Build 3 10 6 0 0 0 Archery Range
+cmd 125 1 Train 7 0 0 0 0 0 Peon
+cmd 125 1 Train 7 0 0 0 0 0 Peon
+cmd 130 0 Train 1 0 0 0 0 0 Peasant
+cmd 130 0 Train 1 0 0 0 0 0 Peasant
+cmd 130 0 ScoutTrain - 0 0 0 0 0 
+cmd 130 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 135 1 Train 7 0 0 0 0 0 Peon
+cmd 135 1 ScoutTrain - 0 0 0 0 0 
+cmd 140 0 Build 3 10 6 0 0 0 Archery Range
+cmd 145 1 Train 7 0 0 0 0 0 Peon
+cmd 145 1 Train 7 0 0 0 0 0 Peon
+cmd 150 0 Train 1 0 0 0 0 0 Peasant
+cmd 150 0 Train 1 0 0 0 0 0 Peasant
+cmd 150 0 ScoutTrain - 0 0 0 0 0 
+cmd 150 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 155 1 Train 7 0 0 0 0 0 Peon
+cmd 155 1 ScoutTrain - 0 0 0 0 0 
+cmd 160 0 Build 3 10 6 0 0 0 Archery Range
+cmd 165 1 Train 7 0 0 0 0 0 Peon
+cmd 165 1 Train 7 0 0 0 0 0 Peon
+cmd 170 0 Train 1 0 0 0 0 0 Peasant
+cmd 170 0 Train 1 0 0 0 0 0 Peasant
+cmd 170 0 ScoutTrain - 0 0 0 0 0 
+cmd 170 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 175 1 Train 7 0 0 0 0 0 Peon
+cmd 175 1 ScoutTrain - 0 0 0 0 0 
+cmd 180 0 Build 3 10 6 0 0 0 Archery Range
+cmd 185 1 Train 7 0 0 0 0 0 Peon
+cmd 185 1 Train 7 0 0 0 0 0 Peon
+cmd 190 0 Train 1 0 0 0 0 0 Peasant
+cmd 190 0 Train 1 0 0 0 0 0 Peasant
+cmd 190 0 ScoutTrain - 0 0 0 0 0 
+cmd 190 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 190 0 RallySet 22 10 9 0 0 0 
+cmd 190 0 Train 22 0 0 0 0 0 Footman
+cmd 190 0 Train 22 0 0 0 0 0 Footman
+cmd 190 0 Train 22 0 0 0 0 0 Footman
+cmd 190 0 Train 22 0 0 0 0 0 Footman
+cmd 195 1 Train 7 0 0 0 0 0 Peon
+cmd 195 1 ScoutTrain - 0 0 0 0 0 
+cmd 200 0 Build 3 10 6 0 0 0 Archery Range
+cmd 205 1 Train 7 0 0 0 0 0 Peon
+cmd 205 1 Train 7 0 0 0 0 0 Peon
+cmd 210 0 Train 1 0 0 0 0 0 Peasant
+cmd 210 0 Train 1 0 0 0 0 0 Peasant
+cmd 210 0 ScoutTrain - 0 0 0 0 0 
+cmd 210 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 210 0 Train 22 0 0 0 0 0 Footman
+cmd 210 0 Train 22 0 0 0 0 0 Footman
+cmd 210 0 Train 22 0 0 0 0 0 Footman
+cmd 210 0 Train 22 0 0 0 0 0 Footman
+cmd 215 1 Train 7 0 0 0 0 0 Peon
+cmd 215 1 ScoutTrain - 0 0 0 0 0 
+cmd 220 0 Build 3 10 6 0 0 0 Archery Range
+cmd 220 0 UpgradeHall - 0 0 0 0 0 
+cmd 220 0 Research 23 0 0 0 0 0 weapons
+cmd 225 1 Train 7 0 0 0 0 0 Peon
+cmd 225 1 Train 7 0 0 0 0 0 Peon
+cmd 230 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 235 1 Train 7 0 0 0 0 0 Peon
+cmd 235 1 ScoutTrain - 0 0 0 0 0 
+cmd 240 0 Build 3 10 6 0 0 0 Archery Range
+cmd 245 1 Train 7 0 0 0 0 0 Peon
+cmd 245 1 Train 7 0 0 0 0 0 Peon
+cmd 250 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 255 1 Train 7 0 0 0 0 0 Peon
+cmd 255 1 ScoutTrain - 0 0 0 0 0 
+cmd 260 0 Build 3 10 6 0 0 0 Archery Range
+cmd 265 1 Train 7 0 0 0 0 0 Peon
+cmd 265 1 Train 7 0 0 0 0 0 Peon
+cmd 270 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 275 1 Train 7 0 0 0 0 0 Peon
+cmd 275 1 ScoutTrain - 0 0 0 0 0 
+cmd 280 0 Build 3 10 6 0 0 0 Archery Range
+cmd 285 1 Train 7 0 0 0 0 0 Peon
+cmd 285 1 Train 7 0 0 0 0 0 Peon
+cmd 285 1 RallySet 26 149 84 0 0 0 
+cmd 285 1 Train 26 0 0 0 0 0 Grunt
+cmd 285 1 Train 26 0 0 0 0 0 Grunt
+cmd 285 1 Train 26 0 0 0 0 0 Grunt
+cmd 285 1 Train 26 0 0 0 0 0 Grunt
+cmd 290 0 Build 2 10 6 0 0 0 Guard Tower
+cmd 295 1 Train 7 0 0 0 0 0 Peon
+cmd 295 1 ScoutTrain - 0 0 0 0 0 
+cmd 300 0 Build 3 10 6 0 0 0 Archery Range
+cmd 305 1 Train 7 0 0 0 0 0 Peon
+cmd 305 1 Train 7 0 0 0 0 0 Peon
+cmd 305 1 Train 26 0 0 0 0 0 Grunt
+cmd 305 1 Train 26 0 0 0 0 0 Grunt
+cmd 305 1 Train 26 0 0 0 0 0 Grunt
+cmd 305 1 Train 26 0 0 0 0 0 Grunt
+cmd 310 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 315 1 Train 7 0 0 0 0 0 Peon
+cmd 315 1 ScoutTrain - 0 0 0 0 0 
+cmd 320 0 Build 3 10 6 0 0 0 Archery Range
+cmd 325 1 Train 7 0 0 0 0 0 Peon
+cmd 325 1 Train 7 0 0 0 0 0 Peon
+cmd 325 1 Train 26 0 0 0 0 0 Grunt
+cmd 325 1 Train 26 0 0 0 0 0 Grunt
+cmd 325 1 Train 26 0 0 0 0 0 Grunt
+cmd 325 1 Train 26 0 0 0 0 0 Grunt
+cmd 330 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 335 1 Train 7 0 0 0 0 0 Peon
+cmd 335 1 ScoutTrain - 0 0 0 0 0 
+cmd 340 0 Build 3 10 6 0 0 0 Archery Range
+cmd 345 1 Train 7 0 0 0 0 0 Peon
+cmd 345 1 Train 7 0 0 0 0 0 Peon
+cmd 345 1 Train 26 0 0 0 0 0 Grunt
+cmd 345 1 Train 26 0 0 0 0 0 Grunt
+cmd 345 1 Train 26 0 0 0 0 0 Grunt
+cmd 345 1 Train 26 0 0 0 0 0 Grunt
+cmd 350 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 355 1 Train 7 0 0 0 0 0 Peon
+cmd 355 1 ScoutTrain - 0 0 0 0 0 
+cmd 360 0 Build 3 10 6 0 0 0 Archery Range
+cmd 365 1 Train 7 0 0 0 0 0 Peon
+cmd 365 1 Train 7 0 0 0 0 0 Peon
+cmd 365 1 Train 26 0 0 0 0 0 Grunt
+cmd 365 1 Train 26 0 0 0 0 0 Grunt
+cmd 365 1 Train 26 0 0 0 0 0 Grunt
+cmd 365 1 Train 26 0 0 0 0 0 Grunt
+cmd 370 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 375 1 Train 7 0 0 0 0 0 Peon
+cmd 375 1 ScoutTrain - 0 0 0 0 0 
+cmd 380 0 Build 3 10 6 0 0 0 Archery Range
+cmd 385 1 Train 7 0 0 0 0 0 Peon
+cmd 385 1 Train 7 0 0 0 0 0 Peon
+cmd 385 1 Train 26 0 0 0 0 0 Grunt
+cmd 385 1 Train 26 0 0 0 0 0 Grunt
+cmd 385 1 Train 26 0 0 0 0 0 Grunt
+cmd 385 1 Train 26 0 0 0 0 0 Grunt
+cmd 390 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 395 1 Train 7 0 0 0 0 0 Peon
+cmd 395 1 ScoutTrain - 0 0 0 0 0 
+cmd 400 0 Build 3 10 6 0 0 0 Archery Range
+cmd 405 1 Train 7 0 0 0 0 0 Peon
+cmd 405 1 Train 7 0 0 0 0 0 Peon
+cmd 405 1 Train 26 0 0 0 0 0 Grunt
+cmd 405 1 Train 26 0 0 0 0 0 Grunt
+cmd 405 1 Train 26 0 0 0 0 0 Grunt
+cmd 405 1 Train 26 0 0 0 0 0 Grunt
+cmd 410 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 415 1 Train 7 0 0 0 0 0 Peon
+cmd 415 1 ScoutTrain - 0 0 0 0 0 
+cmd 420 0 Build 3 10 6 0 0 0 Archery Range
+cmd 425 1 Train 7 0 0 0 0 0 Peon
+cmd 425 1 Train 7 0 0 0 0 0 Peon
+cmd 425 1 Train 26 0 0 0 0 0 Grunt
+cmd 425 1 Train 26 0 0 0 0 0 Grunt
+cmd 425 1 Train 26 0 0 0 0 0 Grunt
+cmd 425 1 Train 26 0 0 0 0 0 Grunt
+cmd 430 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 435 1 Train 7 0 0 0 0 0 Peon
+cmd 435 1 ScoutTrain - 0 0 0 0 0 
+cmd 440 0 Build 3 10 6 0 0 0 Archery Range
+cmd 445 1 Train 7 0 0 0 0 0 Peon
+cmd 445 1 Train 7 0 0 0 0 0 Peon
+cmd 445 1 Train 26 0 0 0 0 0 Grunt
+cmd 445 1 Train 26 0 0 0 0 0 Grunt
+cmd 445 1 Train 26 0 0 0 0 0 Grunt
+cmd 445 1 Train 26 0 0 0 0 0 Grunt
+cmd 450 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 455 1 Train 7 0 0 0 0 0 Peon
+cmd 455 1 ScoutTrain - 0 0 0 0 0 
+cmd 455 1 Research 28 0 0 0 0 0 weapons
+cmd 460 0 Build 3 10 6 0 0 0 Archery Range
+cmd 460 0 Research 23 0 0 0 0 0 armor
+cmd 465 1 Train 7 0 0 0 0 0 Peon
+cmd 465 1 Train 7 0 0 0 0 0 Peon
+cmd 465 1 Train 26 0 0 0 0 0 Grunt
+cmd 465 1 Train 26 0 0 0 0 0 Grunt
+cmd 465 1 Train 26 0 0 0 0 0 Grunt
+cmd 465 1 Train 26 0 0 0 0 0 Grunt
+cmd 470 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 475 1 Train 7 0 0 0 0 0 Peon
+cmd 475 1 ScoutTrain - 0 0 0 0 0 
+cmd 480 0 Build 3 10 6 0 0 0 Archery Range
+cmd 485 1 Train 7 0 0 0 0 0 Peon
+cmd 485 1 Train 7 0 0 0 0 0 Peon
+cmd 485 1 Train 26 0 0 0 0 0 Grunt
+cmd 485 1 Train 26 0 0 0 0 0 Grunt
+cmd 485 1 Train 26 0 0 0 0 0 Grunt
+cmd 485 1 Train 26 0 0 0 0 0 Grunt
+cmd 490 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 495 1 Train 7 0 0 0 0 0 Peon
+cmd 495 1 ScoutTrain - 0 0 0 0 0 
+cmd 500 0 Build 3 10 6 0 0 0 Archery Range
+cmd 505 1 Train 7 0 0 0 0 0 Peon
+cmd 505 1 Train 7 0 0 0 0 0 Peon
+cmd 505 1 Train 26 0 0 0 0 0 Grunt
+cmd 505 1 Train 26 0 0 0 0 0 Grunt
+cmd 505 1 Train 26 0 0 0 0 0 Grunt
+cmd 505 1 Train 26 0 0 0 0 0 Grunt
+cmd 510 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 510 0 Issue 35 0 0 0 0 0 Explore
+cmd 515 1 Train 7 0 0 0 0 0 Peon
+cmd 515 1 ScoutTrain - 0 0 0 0 0 
+cmd 520 0 Build 3 10 6 0 0 0 Archery Range
+cmd 525 1 Train 7 0 0 0 0 0 Peon
+cmd 525 1 Train 7 0 0 0 0 0 Peon
+cmd 525 1 Train 26 0 0 0 0 0 Grunt
+cmd 525 1 Train 26 0 0 0 0 0 Grunt
+cmd 525 1 Train 26 0 0 0 0 0 Grunt
+cmd 525 1 Train 26 0 0 0 0 0 Grunt
+cmd 530 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 535 1 Train 7 0 0 0 0 0 Peon
+cmd 535 1 ScoutTrain - 0 0 0 0 0 
+cmd 540 0 Build 3 10 6 0 0 0 Archery Range
+cmd 545 1 Train 7 0 0 0 0 0 Peon
+cmd 545 1 Train 7 0 0 0 0 0 Peon
+cmd 545 1 Train 26 0 0 0 0 0 Grunt
+cmd 545 1 Train 26 0 0 0 0 0 Grunt
+cmd 545 1 Train 26 0 0 0 0 0 Grunt
+cmd 545 1 Train 26 0 0 0 0 0 Grunt
+cmd 550 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 555 1 Train 7 0 0 0 0 0 Peon
+cmd 555 1 ScoutTrain - 0 0 0 0 0 
+cmd 560 0 Build 3 10 6 0 0 0 Archery Range
+cmd 565 1 Train 7 0 0 0 0 0 Peon
+cmd 565 1 Train 7 0 0 0 0 0 Peon
+cmd 565 1 Train 26 0 0 0 0 0 Grunt
+cmd 565 1 Train 26 0 0 0 0 0 Grunt
+cmd 565 1 Train 26 0 0 0 0 0 Grunt
+cmd 565 1 Train 26 0 0 0 0 0 Grunt
+cmd 570 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 575 1 Train 7 0 0 0 0 0 Peon
+cmd 575 1 ScoutTrain - 0 0 0 0 0 
+cmd 580 0 Build 3 10 6 0 0 0 Archery Range
+cmd 590 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 600 0 Build 3 10 6 0 0 0 Archery Range
+cmd 610 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 620 0 Build 3 10 6 0 0 0 Archery Range
+cmd 630 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 640 0 Build 3 10 6 0 0 0 Archery Range
+cmd 650 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 660 0 Build 3 10 6 0 0 0 Archery Range
+cmd 670 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 680 0 Build 3 10 6 0 0 0 Archery Range
+cmd 690 0 Build 30 10 6 0 0 0 Guard Tower
+cmd 695 1 Research 28 0 0 0 0 0 armor
+cmd 700 0 Build 3 10 6 0 0 0 Archery Range
+cmd 710 0 Build 30 2 10 0 0 0 Guard Tower
+cmd 890 0 UpgradeHall - 0 0 0 0 0 
+cmd 965 1 Issue 47 0 0 0 0 0 Explore
+cmd 1770 0 Train 1 0 0 0 0 0 Aldren the Warden
+cmd 1770 0 Build 4 52 15 0 0 0 Harbor
+cmd 2000 0 IssueGroup 5,6,12,29,31,34,36 20 13 0 0 0 Advance
+cmd 2250 0 HeroCast 67 7 6 0 0 0 
+cmd 2365 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2365 1 Build 10 107 45 0 0 0 War Port
+cmd 2385 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2385 1 Build 10 107 45 0 0 0 War Port
+cmd 2405 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2405 1 Build 10 107 45 0 0 0 War Port
+cmd 2425 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2425 1 Build 10 107 45 0 0 0 War Port
+cmd 2430 0 Train 59 0 0 0 0 0 Transport Ship
+cmd 2430 0 Train 59 0 0 0 0 0 Warship
+cmd 2445 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2445 1 Build 10 107 45 0 0 0 War Port
+cmd 2450 0 Train 59 0 0 0 0 0 Warship
+cmd 2465 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2465 1 Build 10 107 45 0 0 0 War Port
+cmd 2470 0 Train 59 0 0 0 0 0 Warship
+cmd 2485 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2485 1 Build 10 107 45 0 0 0 War Port
+cmd 2490 0 Train 59 0 0 0 0 0 Warship
+cmd 2505 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2505 1 Build 10 107 45 0 0 0 War Port
+cmd 2510 0 Train 59 0 0 0 0 0 Warship
+cmd 2510 0 AbilityCast 67 0 0 0 0 0 
+cmd 2525 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2525 1 Build 10 107 45 0 0 0 War Port
+cmd 2530 0 Train 59 0 0 0 0 0 Warship
+cmd 2530 0 AbilityCast 67 0 0 0 0 0 
+cmd 2545 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2545 1 Build 10 107 45 0 0 0 War Port
+cmd 2550 0 Train 59 0 0 0 0 0 Warship
+cmd 2550 0 AbilityCast 67 0 0 0 0 0 
+cmd 2565 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2565 1 Build 10 107 45 0 0 0 War Port
+cmd 2570 0 Train 59 0 0 0 0 0 Warship
+cmd 2570 0 AbilityCast 67 0 0 0 0 0 
+cmd 2585 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2585 1 Build 10 107 45 0 0 0 War Port
+cmd 2590 0 Train 59 0 0 0 0 0 Warship
+cmd 2590 0 AbilityCast 67 0 0 0 0 0 
+cmd 2605 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2605 1 Build 10 107 45 0 0 0 War Port
+cmd 2610 0 Train 59 0 0 0 0 0 Warship
+cmd 2610 0 AbilityCast 67 0 0 0 0 0 
+cmd 2625 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2625 1 Build 10 107 45 0 0 0 War Port
+cmd 2630 0 Train 59 0 0 0 0 0 Warship
+cmd 2630 0 AbilityCast 67 0 0 0 0 0 
+cmd 2645 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2645 1 Build 10 107 45 0 0 0 War Port
+cmd 2650 0 Train 59 0 0 0 0 0 Warship
+cmd 2650 0 IssueGroup 5,6 0 0 0 0 76 Board
+cmd 2650 0 AbilityCast 67 0 0 0 0 0 
+cmd 2665 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2665 1 Build 10 107 45 0 0 0 War Port
+cmd 2670 0 Train 59 0 0 0 0 0 Warship
+cmd 2670 0 AbilityCast 67 0 0 0 0 0 
+cmd 2685 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2685 1 Build 10 107 45 0 0 0 War Port
+cmd 2690 0 Train 59 0 0 0 0 0 Warship
+cmd 2690 0 AbilityCast 67 0 0 0 0 0 
+cmd 2705 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2705 1 Build 10 107 45 0 0 0 War Port
+cmd 2710 0 Train 59 0 0 0 0 0 Warship
+cmd 2710 0 AbilityCast 67 0 0 0 0 0 
+cmd 2725 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2725 1 Build 10 107 45 0 0 0 War Port
+cmd 2730 0 Train 59 0 0 0 0 0 Warship
+cmd 2730 0 AbilityCast 67 0 0 0 0 0 
+cmd 2745 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2745 1 Build 10 107 45 0 0 0 War Port
+cmd 2750 0 Train 59 0 0 0 0 0 Warship
+cmd 2750 0 AbilityCast 67 0 0 0 0 0 
+cmd 2765 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2765 1 Build 10 107 45 0 0 0 War Port
+cmd 2770 0 Train 59 0 0 0 0 0 Warship
+cmd 2770 0 AbilityCast 67 0 0 0 0 0 
+cmd 2785 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2785 1 Build 10 107 45 0 0 0 War Port
+cmd 2790 0 Train 59 0 0 0 0 0 Warship
+cmd 2790 0 IssueGroup 76 0 0 0 0 0 Unload
+cmd 2790 0 AbilityCast 67 0 0 0 0 0 
+cmd 2805 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2805 1 Build 10 107 45 0 0 0 War Port
+cmd 2810 0 Train 59 0 0 0 0 0 Warship
+cmd 2810 0 AbilityCast 67 0 0 0 0 0 
+cmd 2825 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2825 1 Build 10 107 45 0 0 0 War Port
+cmd 2830 0 Train 59 0 0 0 0 0 Warship
+cmd 2830 0 AbilityCast 67 0 0 0 0 0 
+cmd 2845 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2845 1 Build 10 107 45 0 0 0 War Port
+cmd 2845 1 HeroCast 78 152 81 0 0 0 
+cmd 2845 1 AbilityCast 78 0 0 0 0 0 
+cmd 2850 0 Train 59 0 0 0 0 0 Warship
+cmd 2850 0 AbilityCast 67 0 0 0 0 0 
+cmd 2865 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2865 1 Build 10 107 45 0 0 0 War Port
+cmd 2865 1 AbilityCast 78 0 0 0 0 0 
+cmd 2870 0 Train 59 0 0 0 0 0 Warship
+cmd 2870 0 AbilityCast 67 0 0 0 0 0 
+cmd 2885 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2885 1 Build 10 107 45 0 0 0 War Port
+cmd 2885 1 AbilityCast 78 0 0 0 0 0 
+cmd 2890 0 Train 59 0 0 0 0 0 Warship
+cmd 2890 0 AbilityCast 67 0 0 0 0 0 
+cmd 2905 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2905 1 Build 10 107 45 0 0 0 War Port
+cmd 2905 1 AbilityCast 78 0 0 0 0 0 
+cmd 2910 0 Train 59 0 0 0 0 0 Warship
+cmd 2910 0 AbilityCast 67 0 0 0 0 0 
+cmd 2925 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2925 1 Build 10 107 45 0 0 0 War Port
+cmd 2925 1 AbilityCast 78 0 0 0 0 0 
+cmd 2930 0 Train 59 0 0 0 0 0 Warship
+cmd 2930 0 AbilityCast 67 0 0 0 0 0 
+cmd 2945 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2945 1 Build 10 107 45 0 0 0 War Port
+cmd 2945 1 AbilityCast 78 0 0 0 0 0 
+cmd 2950 0 Train 59 0 0 0 0 0 Warship
+cmd 2950 0 AbilityCast 67 0 0 0 0 0 
+cmd 2965 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2965 1 Build 10 107 45 0 0 0 War Port
+cmd 2965 1 AbilityCast 78 0 0 0 0 0 
+cmd 2970 0 Train 59 0 0 0 0 0 Warship
+cmd 2970 0 AbilityCast 67 0 0 0 0 0 
+cmd 2985 1 Train 7 0 0 0 0 0 Gorak Ironhand
+cmd 2985 1 Build 10 107 45 0 0 0 War Port
+cmd 2985 1 AbilityCast 78 0 0 0 0 0 
+cmd 2990 0 Train 59 0 0 0 0 0 Warship
+cmd 2990 0 AbilityCast 67 0 0 0 0 0 
