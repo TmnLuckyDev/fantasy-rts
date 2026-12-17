@@ -168,6 +168,25 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Re-pins are allowed only on AI161F matrix and skirmish computer lines. List each one with its reason.
   - The AI-229 determinism lint must pass.
 
+#### AI-246: Quantum replay and desync tooling (Ready for Codex; Lane X, needs the SDK)
+
+- **Owner:** `game_coder`, medium effort.
+- **Read first:**
+  - the AI-246 row in [AI-230](ai-230-quantum-port-architecture.md) section 5;
+  - the AI-231 and AI-236 checkpoints in that doc;
+  - `unity/QuantumSim/README.md`.
+- **Worktree:** a new worktree `.tmp/quantum-codex-ai-246` on branch `q-x/ai-246-replay-tooling`.
+  - Run `unity\QuantumSim\Tools\bootstrap.ps1` first. It imports the SDK from `.tmp\quantum sdk\` in about 8 minutes and needs no AppId. Never open `C:\projects\_sdk\quantum-appid.txt`.
+  - Run `Tools/check-hygiene.mjs` before every commit.
+- **Do:**
+  - a Quantum command-log recorder and replayer whose header is compatible with the AI-221 format, built on the AI-236 `OrderCommand` / `SimScript`;
+  - a checksum diff tool that names the first diverging tick and the component that differs.
+  - Work in new files under `Assets/QuantumSim/Editor/Replay/` and `Tools/`. Claude's AI-237 is changing `Simulation/` and the registration files at the same time; only append to those files, under `// AI-246`.
+- **Gate:**
+  - Record in one Unity process and replay in a second: checksums are identical on every tick.
+  - A planted tamper is detected from its own tick.
+  - `check-hygiene` passes, and the commit has no SDK, Builds or PhotonServerSettings files.
+
 ### AI-227: Touch follow-ups from AI-212 (Done, merged)
 
 - **Owner:** Codex `game_coder`, or `game_mobile_ui_expert` for the review.
