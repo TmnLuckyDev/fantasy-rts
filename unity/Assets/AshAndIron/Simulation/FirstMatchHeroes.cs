@@ -122,11 +122,15 @@ namespace AshAndIron.Game.Rules
             var h = Block(s); if (s.tick < h.ready[team]) { reason = CastCooldown; return "Ability is on cooldown."; }
             h.version = Version; reason = CastOk; h.ready[team] = s.tick + (vanguard ? WarCryCooldown : ArrowCooldown);
             if (vanguard) { h.cry[team] = s.tick + WarCryTicks; return ""; }
-            var targets = s.units.FindAll(u => u.team != team && u.hp > 0 && FirstMatchSimulation.CanSee(s, hero, u) && CellD2(hero, u) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell <= ArrowRadius * ArrowRadius);
+            var targets = s.units.FindAll(u => IsArrowStormTarget(s, hero, u));
             targets.Sort((a, b) => { int c = CellD2(hero, a).CompareTo(CellD2(hero, b)); return c != 0 ? c : a.id.CompareTo(b.id); });
             for (int i = 0; i < targets.Count && i < ArrowTargets; i++) FirstMatchSimulation.SkillHit(s, team, hero.kind, targets[i], ArrowPower);
             return "";
         }
+
+        internal static bool IsArrowStormTarget(MatchState s, MatchUnit hero, MatchUnit unit) =>
+            CellD2(hero, unit) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell <= ArrowRadius * ArrowRadius &&
+            FirstMatchSimulation.CanSee(s, hero, unit);
 
         static long CellD2(MatchUnit a, MatchUnit b) { long dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
     }
