@@ -31,6 +31,7 @@ namespace AshAndIron.Game.Rules
         // AI-161p: the Phaser race ids of the three later races (protocol.ts Race). Registered only once their Define block lands.
         public const string Dwarf = "dwarf", Elf = "elf", Undead = "undead";
         // Phaser's race order (protocol.ts races), the setup screen's order; a race is playable only when IsRace answers true.
+        // det-ok: Fixed faction index order. Current callers only read the array.
         public static readonly string[] AllRaceIds = { Human, Orc, Dwarf, Elf, Undead };
         // D1 (A): the player always holds seat 0 (west), the computer seat 1 (east). Constants, not stored fields.
         public const int PlayerTeam = 0, ComputerTeam = 1;
@@ -93,12 +94,16 @@ namespace AshAndIron.Game.Rules
         static Stats Structure(Role role, int hp, int armor, int radius, int sight, int wood, int stone, int ticks, int foundation, int buildRadius) =>
             new Stats(role, null, hp, 0, armor, 0, radius, Cd, sight, 0, wood, stone, ticks, foundation, buildRadius);
 
+        // det-ok: The fallback stat row has only readonly scalar fields.
         static readonly Stats Unknown = new Stats(null, null, DefaultUnitHp, 0, 0, 0, DefaultRadius, Cd, DefaultSight,
             0, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         // Race id -> kind per role (indexed by (int)Role); kind id -> row. Filled once, in Define order; read only after.
+        // det-ok: Race registration fills this lookup once. Kind queries use race and role keys.
         static readonly Dictionary<string, string[]> KindsByRace = new Dictionary<string, string[]>();
+        // det-ok: Race registration fills the stat rows once. Rule queries use kind keys.
         static readonly Dictionary<string, Stats> Rows = new Dictionary<string, Stats>();
+        // det-ok: Race registration appends entries in fixed order during static initialization.
         static readonly List<string> RaceIds = new List<string>(), AllKinds = new List<string>();
 
         // Registers one race: its nine kinds and rows, in Role order. Validates everything before it writes, so a rejected

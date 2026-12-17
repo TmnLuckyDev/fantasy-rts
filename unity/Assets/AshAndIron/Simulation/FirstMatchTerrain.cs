@@ -70,6 +70,7 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchMaps
     {
         public const string ResourceFolder = "AshAndIronMaps/";
+        // det-ok: Fixed map-id-to-resource lookup. Callers use key lookups.
         static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             [FirstMatchSettings.AshfordOriginal] = "ashford-classic.map", [FirstMatchSettings.AshfordExpanded] = "ashford-expanded.map", [FirstMatchSettings.PinewatchVale] = "pinewatch-vale.map",
@@ -79,10 +80,14 @@ namespace AshAndIron.Game.Rules
         public static string Name(string id) => id == FirstMatchSettings.AshfordOriginal ? "Ashford Crossing Classic" : id == FirstMatchSettings.AshfordExpanded ? "Ashford Crossing Expanded"
             : id == FirstMatchSettings.PinewatchVale ? "Pinewatch Vale" : id == FirstMatchSettings.IronbreakPass ? "Ironbreak Pass" : id == FirstMatchSettings.TwinmereBasin ? "Twinmere Basin" : null;
         // AI-162: the selectable land maps in menu order (First Land first); a Runtime selector cycles this list.
+        // det-ok: Fixed menu order. Current callers only read the array.
         public static readonly string[] Selectable = { FirstMatchSettings.FirstLand, FirstMatchSettings.AshfordOriginal, FirstMatchSettings.AshfordExpanded, FirstMatchSettings.PinewatchVale, FirstMatchSettings.IronbreakPass, FirstMatchSettings.TwinmereBasin };
+        // det-ok: Locked lookup of terrain by map id with fixed source bytes. Terrain computation runs on the simulation thread.
         static readonly Dictionary<string, MapTerrain> Loaded = new Dictionary<string, MapTerrain>();
+        // det-ok: Map-load diagnostics for tools. Rules use the map lookup result.
         public static string LastError { get; private set; } = "";
         // AI-219 (Q-P6): the map text of a resource file name, or null when missing. The engine lives behind this seam (Runtime/FirstMatchMapSource.cs).
+        // det-ok: Runtime installs a fixed file-to-text lookup before using maps. Replay and fixtures supply the same map bytes.
         public static Func<string, string> TextSource;
 
         public static bool Known(string id) => id != null && Files.ContainsKey(id);
@@ -137,8 +142,11 @@ namespace AshAndIron.Game.Rules
         public readonly NavGrid Grid;
         public readonly FirstMatchNav Nav;
         public readonly int Width, Height;
+        // det-ok: Fixed X offsets in terrain neighbor order.
         static readonly int[] DirX = { 0, -1, 1, 0, -1, 1, -1, 1 };
+        // det-ok: Fixed Y offsets in terrain neighbor order.
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
+        // The shared base view's map-derived memos and route buffer have one simulation-thread owner.
         readonly Dictionary<int, int[]> fields = new Dictionary<int, int[]>();
         readonly Dictionary<long, int> steps = new Dictionary<long, int>();
         readonly List<Cell> route = new List<Cell>(256);

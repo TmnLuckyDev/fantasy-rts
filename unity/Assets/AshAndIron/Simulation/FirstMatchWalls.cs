@@ -104,6 +104,7 @@ namespace AshAndIron.Game.Rules
         static bool SameJobs(List<StructureJob> a, List<StructureJob> b)
         { if (a.Count != b.Count) return false; for (int i = 0; i < a.Count; i++) if (b[i] == null || a[i].building != b[i].building || a[i].left != b[i].left || a[i].total != b[i].total) return false; return true; }
 
+        // det-ok: Read returns this sentinel for queries. Writes initialize or use the match fortification state.
         static readonly MatchFortify Empty = new MatchFortify { version = Version };
         // The block as Ensure would make it, without storing it (read rule: a query never writes).
         static MatchFortify Read(MatchState s) { var f = s?.fort; return f != null && f.version == Version && f.levels != null && f.jobs != null ? f : Empty; }
@@ -374,8 +375,11 @@ namespace AshAndIron.Game.Rules
         // ---- routing around hostile walls ----
 
         sealed class WallView { public readonly MapTerrain[] Terrain = new MapTerrain[2]; public readonly int[][] Cells = new int[2][]; }
+        // det-ok: Weakly keyed cache keeps derived wall terrain separate per match and team.
         static readonly ConditionalWeakTable<MatchState, WallView> Views = new ConditionalWeakTable<MatchState, WallView>();
+        // det-ok: The single simulation thread clears this buffer before use and copies its cells into the match view.
         static readonly List<int> Scratch = new List<int>();
+        // det-ok: The simulation thread builds this base grid from fixed First Land geometry and wall views copy it.
         static NavGrid firstLandGrid;
 
         // Walls and wall foundations of the other team close their cells for `team`'s walkers (match.ts hostileBuildings). Null when no

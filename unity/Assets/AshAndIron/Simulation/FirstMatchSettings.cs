@@ -34,6 +34,7 @@ namespace AshAndIron.Game.Rules
         public const int PopCapMin = 10, PopCapMax = 2000, PopCapDefault = 500, StartMax = 100000, MinutesMax = 720,
             SitesMax = 24, StockMax = 1000000, WorkersMax = 100;
         public const string Damaged = "Settings were damaged and have been reset.";
+        // det-ok: Fixed display names keyed by resource index.
         static readonly string[] ResourceNames = { "gold", "wood", "stone" };
 
         // The first-land defaults (D-105-05 first-land column), a new instance each call.

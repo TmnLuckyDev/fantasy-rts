@@ -125,6 +125,7 @@ namespace AshAndIron.Game.Rules
         public bool TryStartFarm(int workerId, out BuildingState foundation)
         {
             foundation = null;
+            // det-ok: An existence check returns the same boolean regardless of which Farm is seen first.
             foreach (var existing in buildings.Values)
                 if (existing.Kind == BuildingKind.Farm) return false;
             if (!workers.ContainsKey(workerId) || HumanBank.Wood < FarmWoodCost || HumanBank.Stone < FarmStoneCost)
@@ -228,6 +229,7 @@ namespace AshAndIron.Game.Rules
 
         private bool HasBarracks()
         {
+            // det-ok: An existence check returns the same boolean regardless of which Barracks is seen first.
             foreach (var building in buildings.Values)
                 if (building.Kind == BuildingKind.Barracks) return true;
             return false;

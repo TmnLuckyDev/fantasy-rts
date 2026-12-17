@@ -52,12 +52,17 @@ namespace AshAndIron.Game.Rules
     {
         public const int Version = 1, MaxHallLevel = 3, MaxResearchLevel = 5, Lines = 6;
         public const string Weapons = "weapons", Armor = "armor", Precision = "precision", Vitality = "vitality", Reach = "range", Speed = "speed";
+        // det-ok: Fixed research index order. Current callers only read the array.
         public static readonly string[] LineIds = { Weapons, Armor, Precision, Vitality, Reach, Speed };
         // economy.ts:41-47: name, base gold, wood, stone, ticks, bonus per level.
+        // det-ok: Fixed display names keyed by research index.
         static readonly string[] Names = { "Weapons +2 damage", "Armor +1 defense", "Ranged precision +2 damage", "Troop vitality +12 HP", "Ranged reach +12 range", "Troop speed +5%" };
+        // det-ok: Fixed research costs, timings, and bonuses.
         static readonly int[,] Base = { { 170, 45, 0, 240, 2 }, { 130, 0, 60, 220, 1 }, { 155, 75, 0, 250, 2 }, { 145, 0, 55, 250, 12 }, { 170, 90, 0, 270, 12 }, { 165, 65, 0, 250, 5 } };
         // economy.ts:177-180 hallUpgrades, by the level reached: required roles, gold, wood, stone, ticks.
+        // det-ok: Fixed Hall requirements, read by tier and role order.
         static readonly Role[][] HallRequires = { null, null, new[] { Role.Barracks, Role.Smithy }, new[] { Role.Range, Role.Tower } };
+        // det-ok: Fixed Hall upgrade costs and timings, read by tier.
         static readonly int[,] HallCost = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 240, 150, 70, 480 }, { 480, 280, 150, 880 } };
 
         public const string Ended = "match_ended", Off = "tiers_off", AtMax = "max_level", Busy = "busy", Missing = "missing", NoHall = "no_hall",

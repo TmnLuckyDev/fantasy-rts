@@ -9,8 +9,11 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchPath
     {
         public const int Width = 36, Height = 26;
+        // det-ok: Fixed X offsets for the First Land neighbor order.
         static readonly int[] DirX = { 0, -1, 1, 0, -1, 1, -1, 1 };
+        // det-ok: Fixed Y offsets for the First Land neighbor order.
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
+        // det-ok: Locked memo of pure distance fields keyed by goal on the fixed First Land grid.
         static readonly Dictionary<int, int[]> Fields = new Dictionary<int, int[]>();
 
         public static bool IsDeposit(int x, int y) =>

@@ -25,15 +25,19 @@ namespace AshAndIron.Game.Rules
         public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; return d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal; }
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
+        // det-ok: Fixed opening resource assignments, read by index.
         static readonly int[] Assignments = { 0, 1, 2, 0 }; // computer.ts:11 gold, wood, stone, gold; the rest gold
+        // det-ok: Fixed recruitment mixes. The planner reads the arrays in their declared order.
         static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Marksman }, EasyRangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // computer.ts:32-33; AI-192: the Marksman (Crossbowman / Axe Thrower) takes the third Range slot on Normal and Hard (D-192-01: Easy keeps Archers only); :33 elite heavy
         // AI-187 (computer.ts:27, :257): the Elite building (Stables / Ogre Den) closes both orders, at offset (3, -2), once the match
         // reaches 90 s (Human and Orc) and the hall is at tier 3; one at a time like every other kind.
         // AI-192 (D-192-02, no Phaser counterpart: computer.ts never builds a Settlement): after the Range, Normal and Hard place one Settlement
         // beside a deposit a gathering worker hauls from at least SettlementHaulCells from its nearest drop-off (in practice a finite-stock
         // home deposit ran dry and Choose moved the workers on). Offsets are unused for it (SettlementSites).
+        // det-ok: Fixed classic construction order and offsets.
         static readonly (Role role, int ox, int oy)[] BuildOrder = { (Role.Barracks, 6, 2), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Settlement, 0, 0), (Role.Elite, 3, -2) }; // computer.ts:21-28, :247-258
         // AI-130i (computer.ts:247-256 with progression on): Barracks, Blacksmith, Farm, Range, tower; each gated by its hall tier.
+        // det-ok: Fixed tiered construction order and offsets.
         static readonly (Role role, int ox, int oy)[] TierOrder = { (Role.Barracks, 6, 2), (Role.Smithy, 2, 5), (Role.Farm, 4, 4), (Role.Range, 6, -3), (Role.Settlement, 0, 0), (Role.Tower, 8, 0), (Role.Elite, 3, -2) };
         // AI-187: computer.ts:257 elite at 90 s (Human / Orc); :210 elite training from an army of 8; :187 hero from an army of 8 and 4 workers;
         // :215-217 siege once 2 enemy towers are seen (at most 2); :345-350 towers within 12 cells of the enemy start hold or widen a wave.
@@ -160,7 +164,9 @@ namespace AshAndIron.Game.Rules
             if (foundry != null && !Array.Exists(FirstMatchProgression.ResearchQueue(s, team), j => j.kind == FirstMatchProgression.Fortress)) FirstMatchProgression.StartResearch(s, team, foundry.id, FirstMatchProgression.Fortress, out _);
         }
 
+        // det-ok: Fixed army role preference order, read-only after initialization.
         static readonly Role[] ArmyRoles = { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman, Role.Heavy, Role.Support, Role.Siege };
+        // det-ok: Fixed Undead recruitment mix, read-only after initialization.
         static readonly Role[] CryptMix = { Role.Blade, Role.Ranged, Role.Blade, Role.Ranged, Role.Polearm }; // computer.ts:224
 
         // Phaser trainedAt(building, race) in its production order (race-rules.ts:15-29: Elf elite heavy, support, siege; Undead barracks blade,

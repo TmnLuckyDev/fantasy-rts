@@ -44,6 +44,7 @@ namespace AshAndIron.Game.Rules
             { Id = id; Name = name; Cooldown = cooldown; Duration = duration; Radius = radius; Bonus = bonus; Effect = effect; Lasts = lasts ?? ""; }
         }
 
+        // det-ok: Race initialization registers fixed abilities and lookups use kind keys. Fixture probes undo their registrations.
         static readonly Dictionary<string, Ability> ByKind = new Dictionary<string, Ability>();
 
         // Called from a race's Define file (inside the FirstMatchRaces static constructor). One ability per kind.
