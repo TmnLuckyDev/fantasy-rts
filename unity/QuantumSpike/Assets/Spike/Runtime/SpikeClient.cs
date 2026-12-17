@@ -20,18 +20,27 @@ namespace AshAndIron.QuantumSpike
         StreamWriter log;
         bool slice; int slot = -1, botStep;
         double statMax;
+        // AI-226 scale run
+        int scale, lastPhase = -1, rbFrames, rbResim, rbMaxResim, frames; double rbMsSum, rbMsMax; int lastResim;
+        readonly System.Collections.Generic.List<double> allV = new System.Collections.Generic.List<double>(), allP = new System.Collections.Generic.List<double>(), rbMs = new System.Collections.Generic.List<double>();
+        readonly long[] profSum = new long[8]; int maxUnits, stateBytes; double serializeMs; int rejSeen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-spikeRoom") < 0) return;
+            if (Arg("-spikeRoom", null) == null) return;
+            // AI-226: the scene's own local debug runner would run a second, offline session of the same sim and double the measured load.
+            foreach (var r in FindObjectsByType<QuantumRunnerLocalDebug>(FindObjectsSortMode.None)) Destroy(r.gameObject);
             new GameObject("SpikeClient").AddComponent<SpikeClient>();
         }
 
+        // Command line (Windows, Android intent extra "unity") or, in the browser, the page URL query: ?spikeRoom=x&spikeSeconds=200 (the name without the dash).
         static string Arg(string name, string def)
         {
             var a = Environment.GetCommandLineArgs();
             for (var i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];
+            var url = Application.absoluteURL; var q = url == null ? -1 : url.IndexOf('?');
+            if (q >= 0) foreach (var kv in url.Substring(q + 1).Split('&')) { var p = kv.Split('='); if (p.Length == 2 && "-" + p[0] == name) return Uri.UnescapeDataString(p[1]); }
             return def;
         }
 
@@ -45,10 +54,13 @@ namespace AshAndIron.QuantumSpike
         {
             DontDestroyOnLoad(gameObject);
             Application.runInBackground = true; Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0;
-            slice = Arg("-spikeSlice", "0") == "1";
+            scale = int.Parse(Arg("-spikeScale", "0")); slice = Arg("-spikeSlice", "0") == "1" || scale > 0;
             room = Arg("-spikeRoom", room); seconds = float.Parse(Arg("-spikeSeconds", "330"));
-            logPath = Arg("-spikeLog", Path.Combine(Application.persistentDataPath, "spike.log"));
-            log = new StreamWriter(logPath, false, new UTF8Encoding(false));
+            if (Application.platform != RuntimePlatform.WebGLPlayer)
+            {
+                logPath = Arg("-spikeLog", Path.Combine(Application.persistentDataPath, "spike.log"));
+                log = new StreamWriter(logPath, false, new UTF8Encoding(false));
+            }
             started = Time.realtimeSinceStartup;
             QuantumCallback.Subscribe(this, (CallbackChecksumComputed c) => { checksums++; W($"CHECKSUM frame={c.Frame} value={(uint)c.Checksum:X8}"); });
             QuantumCallback.Subscribe(this, (CallbackChecksumError c) => { errors++; W($"CHECKSUM_ERROR frame={c.Error.Tick}"); });
@@ -88,11 +100,13 @@ namespace AshAndIron.QuantumSpike
             {
                 nextLog = t + 5f;
                 W($"TICK verified={lastFrame} predicted={runner.Game.Frames.Predicted?.Number} players={client.CurrentRoom?.PlayerCount} checksums={checksums} errors={errors}");
-                if (slice) LogSlice();
+                if (scale > 0) LogScale(t); else if (slice) LogSlice();
             }
-            if (slice) Bot();
+            if (slice) { if (scale > 0) ScaleBot(); else Bot(); }
+            if (scale > 0) SampleRollback();
             if (t >= seconds)
             {
+                if (scale > 0) FinalScale();
                 W($"DONE frames={lastFrame} checksums={checksums} errors={errors}");
                 Finish(errors == 0 && checksums > 0 ? 0 : 1);
             }
@@ -130,6 +144,52 @@ namespace AshAndIron.QuantumSpike
             for (int i = 0; i < 4; i++) l.Add(new Step(1700, 0, SliceCommand.OpAttack, 18 + i, 0, 0, 27 + i));
             l.Sort((a, b) => a.tick.CompareTo(b.tick));
             return l.ToArray();
+        }
+
+        // ---- AI-226 scale bot and measurements ----------------------------------------------------------------------------------------------
+        // `scale` units per team (40% workers, then blades), ids ScaleBase(team) + i. Every 5 s (100 sim ticks) a phase of group orders: workers gather,
+        // blades in thirds move to different places, attack paired enemy workers or blades, stop, retreat. Every second phase a top-up refills the dead.
+        unsafe void ScaleBot()
+        {
+            var f = runner.Game.Frames.Verified; if (f == null) return;
+            if (slot < 0) { var local = runner.Game.Session.LocalPlayers; if (local == null || local.Count == 0) return; slot = (int)local[0]; W("SLICE_SLOT " + slot); }
+            int tick = f.Global->Tick; if (tick < 10) return;
+            int phase = (tick - 10) / 100; if (phase == lastPhase) return; lastPhase = phase;
+            ScalePlan.Phase(phase, slot, scale, c => { var r = runner.Game.AddCommand(c); if (rejSeen++ < 8) W($"SLICE_CMD op={c.Op} id={c.Id} count={c.Count} -> {r}"); });
+        }
+
+        unsafe void SampleRollback()
+        {
+            var st = runner.Game.Session.Stats; frames++;
+            if (st.RolledBack) { rbFrames++; rbResim += st.ResimulatedFrames; if (st.ResimulatedFrames > rbMaxResim) rbMaxResim = st.ResimulatedFrames; rbMs.Add(st.PredictionTime * 1000.0); if (st.PredictionTime * 1000.0 > rbMsMax) rbMsMax = st.PredictionTime * 1000.0; }
+        }
+
+        static double Pct(System.Collections.Generic.List<double> l, double q) { if (l.Count == 0) return 0; var a = l.ToArray(); Array.Sort(a); return a[Math.Min(a.Length - 1, (int)(q * a.Length))]; }
+        static double Avg(System.Collections.Generic.List<double> l) { if (l.Count == 0) return 0; double s = 0; foreach (var v in l) s += v; return s / l.Count; }
+        static double Max(System.Collections.Generic.List<double> l) { double m = 0; foreach (var v in l) if (v > m) m = v; return m; }
+
+        unsafe void LogScale(float t)
+        {
+            var f = runner.Game.Frames.Verified; if (f == null) return;
+            var v = SliceMetrics.Take(true); var p = SliceMetrics.Take(false);
+            var lv = new System.Collections.Generic.List<double>(v); var lp = new System.Collections.Generic.List<double>(p);
+            if (t >= 20f) { allV.AddRange(v); allP.AddRange(p); } // after 20 s: JIT and the spawn burst are done
+            int u0 = 0, u1 = 0; var it = f.Filter<SliceUnit>(); while (it.NextUnsafe(out _, out var u)) { if (u->Team == 0) u0++; else u1++; }
+            if (u0 + u1 > maxUnits) maxUnits = u0 + u1;
+            if (t >= 30f && stateBytes == 0)
+            {
+                try { var sw = System.Diagnostics.Stopwatch.StartNew(); var bytes = f.Serialize(Photon.Deterministic.DeterministicFrameSerializeMode.Serialize); sw.Stop(); stateBytes = bytes.Length; serializeMs = sw.Elapsed.TotalMilliseconds; var mem = f.GetMemoryStats(); W($"SCALE_MEM entities={mem.EntityCount} entityBytes={mem.EntityTotalMemory} heap=[{mem.HeapStats}]"); W($"SCALE_STATE bytes={stateBytes} serializeMs={serializeMs:F2} units={u0 + u1}"); }
+                catch (Exception e) { W("SCALE_STATE_FAILED " + e.Message); stateBytes = -1; }
+            }
+            var st = runner.Game.Session.Stats;
+            W($"SCALE simTick={f.Global->Tick} units0={u0} units1={u1} verified n={lv.Count} avg={Avg(lv):F3} p95={Pct(lv, .95):F3} max={Max(lv):F3} predicted n={lp.Count} avg={Avg(lp):F3} p95={Pct(lp, .95):F3} max={Max(lp):F3} " +
+              $"ping={st.Ping} accepted={f.Global->Accepted} rejected={f.Global->Rejected} frames={frames} rollbackFrames={rbFrames} resim={rbResim} bank0={f.Global->Bank[0]} bank1={f.Global->Bank[3]} statsUpdateMs={st.UpdateTime * 1000:F3} statsPredMs={st.PredictionTime * 1000:F3}");
+        }
+
+        void FinalScale()
+        {
+            W($"SCALE_FINAL scale={scale} unitsMax={maxUnits} verified n={allV.Count} avg={Avg(allV):F3} p95={Pct(allV, .95):F3} p99={Pct(allV, .99):F3} max={Max(allV):F3} predicted n={allP.Count} avg={Avg(allP):F3} p95={Pct(allP, .95):F3} max={Max(allP):F3}");
+            W($"SCALE_ROLLBACK frames={frames} rollbackFrames={rbFrames} share={(frames > 0 ? 100.0 * rbFrames / frames : 0):F1}% resimTotal={rbResim} resimPerRollbackAvg={(rbFrames > 0 ? (double)rbResim / rbFrames : 0):F1} resimMax={rbMaxResim} predictionMsAvg={Avg(rbMs):F3} p95={Pct(rbMs, .95):F3} max={rbMsMax:F3} window20Estimate={20 * Avg(allV):F2}ms stateBytes={stateBytes} serializeMs={serializeMs:F2}");
         }
 
         unsafe void LogSlice()

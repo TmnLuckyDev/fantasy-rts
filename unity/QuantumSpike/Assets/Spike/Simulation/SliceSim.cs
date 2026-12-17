@@ -12,7 +12,7 @@ namespace Quantum
         public const int Idle = 0, Move = 1, Attack = 2, Gather = 3, Build = 4, Stop = 5;
         public const int Worker = 0, Blade = 1, Hq = 2, Barracks = 3;
         public const int Foundation = 0, Ready = 1;
-        public const int W = SliceTables.Width, H = SliceTables.Height, Cells = W * H, MaxActors = 96;
+        public const int W = SliceTables.Width, H = SliceTables.Height, Cells = W * H, MaxActors = 1200; // AI-226: 96 for the 30-unit slice, raised for the 1,000-unit scale run (stack arrays of pointers only)
         static readonly int[] DirX = { 0, -1, 1, 0, -1, 1, -1, 1 };
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
 
@@ -74,6 +74,29 @@ namespace Quantum
                 Spawn(f, id, team, role, SliceTables.ExtraX[i], SliceTables.ExtraY[i], SliceTables.Row(team, role).Hp, Ready); n++;
             }
             return n;
+        }
+
+        // AI-226 scale scenario: n units per team on fixed ids ScaleBase(team) + i (40% workers first, then blades), at pseudo-random open cells of the team's half.
+        // A top-up only creates the missing ids, so the bots keep the unit count near n while the fight kills units.
+        public static int ScaleBase(int team) => 1000 + team * 1000;
+
+        public static int ScaleTopUp(Frame f, Actors* a, int team, int n)
+        {
+            if (n > 1000) n = 1000;
+            int baseId = ScaleBase(team), nw = n * 2 / 5, made = 0; bool* present = stackalloc bool[n];
+            for (int i = 0; i < n; i++) present[i] = false;
+            for (int i = 0; i < a->N; i++) { int k = a->A[i]->Id - baseId; if (k >= 0 && k < n && a->A[i]->Hp > 0) present[k] = true; }
+            for (int k = 0; k < n; k++)
+            {
+                if (present[k]) continue;
+                uint h = unchecked((uint)(baseId + k) * 2654435761u + (uint)f.Global->Tick * 40503u);
+                int x = (team == 0 ? 1 : 19) + (int)((h >> 8) % 16), y = 1 + (int)((h >> 16) % 24);
+                for (int probe = 0; probe < 64 && !Passable(x, y); probe++) { x = (team == 0 ? 1 : 19) + (x + 1 - (team == 0 ? 1 : 19)) % 16; if (probe % 16 == 15) y = 1 + y % 24; }
+                int role = k < nw ? Worker : Blade;
+                Spawn(f, baseId + k, team, role, x, y, SliceTables.Row(team, role).Hp, Ready); made++;
+            }
+            if (f.Global->NextId < 3000) f.Global->NextId = 3000;
+            return made;
         }
 
         // ---- orders (FirstMatchSimulation.Issue / TryBuild) ------------------------------------------------------------------------------------
@@ -370,6 +393,7 @@ namespace Quantum
             {
                 var u = a->A[i]; if (u->Hp <= 0 || IsStructure(u->Role)) continue;
                 if (u->Role == Blade && u->Cooldown > 0) u->Cooldown--;
+                long p0 = SliceMetrics.Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; int order = u->Order;
                 switch (u->Order)
                 {
                     case Gather: GatherTick(f, a, u); break;
@@ -378,6 +402,7 @@ namespace Quantum
                     case Attack: AttackTick(a, u); break;
                     case Idle: StrikeInReach(a, u); break;
                 }
+                if (SliceMetrics.Profile) SliceMetrics.AddProf(order, System.Diagnostics.Stopwatch.GetTimestamp() - p0);
             }
             for (int i = 0; i < a->N; i++)
             {
