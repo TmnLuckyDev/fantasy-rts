@@ -21,6 +21,23 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-17 (evening): HUD fixes, Elf ambush, hero spawn, nav repair, QuantumSim foundation; milestone 21 on 4220
+- **Landed:**
+  - c1b4dab AI-260 nav burst repair (Codex): at 1,000 units, hops measure p99 8.2 ms and worst 16.7 ms; 37 checks.
+  - c91164b AI-263 heroes spawn on TS slot cells (D-263-01); AI221/AI222 re-pinned as declared.
+  - da6e60b + b7f8b9a AI-261 Elf forest ambush (Codex, finished by Claude); AI223_QUEUE re-pinned because the hash covers ambush fields.
+  - 92748c5/0d6aa98/ceb3228 AI-259 HUD fixes (Codex, finished by Claude): same-frame card taps count, BASE no longer overlaps the notice, text wraps, the upgrade sheet closes.
+  - 4a8c795 AI-231 QuantumSim foundation: `unity/QuantumSpike` renamed to `unity/QuantumSim`. `Tools/bootstrap.ps1` sets up a fresh checkout in about 8 min with no AppId, and `parity.ps1` and `check-hygiene.mjs` are added. Quantum local mode runs with no AppId.
+- **Docs:** AI-262 gameplay rulings (hops on all maps, Pathfinder on the counter strategy, TS spawn slots) are recorded in the AI-230 doc.
+- **Pins:** baseline `.tmp/pins-current.txt` at e99349b plus the AI-259/261/263 lines.
+- **Milestone 21:** Web build from e99349b, frozen at `.tmp/playtest21-20261217` and served on 4220; check-web mobile PASS.
+- **Codex:** its quota ran out at about 18:15. A scheduled start at 22:43 picks up AI-264 (computer Pathfinder). AI-259 and AI-261 were taken over by Claude after Codex's quota ran out.
+- **In progress:** AI-236 command layer in `.tmp/quantum-spike-20261215`; AI-235b nav wrapper in `.tmp/quantum-nav-20261217`.
+- **Next action:**
+  - Merge AI-236 and AI-235b.
+  - Then start AI-237 (world/seats/economy, Lane C).
+  - Then put AI-238/AI-240/AI-246 (Lane X) in the Codex inbox.
+
 ### 2026-12-17: Codex lane, spike gate GO, Quantum port started; milestone 20 on 4220
 - **Codex lane.** Started headless from the VS Code extension's `codex.exe exec --approve-for-me`, with the prompt on stdin. Work is assigned in [codex-inbox.md](codex-inbox.md), and reports come back in [codex-outbox.md](codex-outbox.md).
   - Codex branches are `codex/*`, and for the Quantum work `q-x/*`. They live in `.tmp/codex-*` worktrees, and the coordinator merges them.
