@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AI-235: tests and Mono/.NET bench for NavCore. Links the C# oracle (unity/Assets/AshAndIron/Simulation) read-only, like unity/QuantumSpike/Tools/OracleRunner. No packages. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net5.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="..\..\..\Assets\AshAndIron\Simulation\*.cs" Link="Oracle\%(Filename)%(Extension)" />
+    <ProjectReference Include="..\NavCore.csproj" />
+  </ItemGroup>
+</Project>
