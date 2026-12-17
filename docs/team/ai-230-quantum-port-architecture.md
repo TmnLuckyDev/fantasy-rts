@@ -1,0 +1,216 @@
+# AI-230 · Architecture for the real Photon Quantum 3 port
+
+Owner: Game Architect. Docs only: no code edited, nothing committed, no AppId read (nothing under `C:\projects\_sdk\` opened). Read at branch `ai-004-first-unity-match`, HEAD `9cdd8cf`. AI-230 was given by the brief; `grep` of `backlog.md` and `checkpoint.md` finds no `AI-23x`, so AI-231 and up are free (coordinator confirms before writing the backlog). Inputs: [AI-215 plan and checkpoints AI-217..AI-226](ai-215-quantum3-plan.md), `unity/QuantumSpike/` (README, `Slice*.cs`, `Tools/`), [AI-150](ai-150-scale-architecture.md), `unity/Assets/AshAndIron/Simulation/` (`FirstMatchPath.cs`, `FirstMatchComputer.cs`, 424 lines) and the AI-223 queue. AI-159 has no report file; its content is only in AI-150 section 2.2.
+
+## Recommendation
+
+1. **Layout: two stages, one folder move.** The Quantum sim grows inside `unity/QuantumSpike/` (renamed `unity/QuantumSim/` in the first card, before it grows) as a headless sim project, because every sim card is gated by headless parity and must not block the main project's fixture runs. All tracked sim sources live in one self-contained folder, so a later single `git mv` merges them into the shipping `unity/` project at an explicit integration card (AI-250). The shipping game stays on the C# oracle until that card's gate passes.
+2. **One rules engine at the end.** Offline single player runs on Quantum **local mode** (to be verified in AI-231, unverified today), online PvP on Photon Cloud. The C# `Simulation/` stays the **reference oracle** through the port and is demoted to a frozen, test-only oracle after cutover. It is never deleted.
+3. **Scale fix is rules code, not a Quantum limit.** Shared flow fields keyed by content (not by a counter), cell-bucket target scans with an exact early exit, and no state-dependent budgets inside the deterministic step (section 3).
+4. **Computer player is a system on seat 1 inside the sim**, flag-gated, calling the same `SimCommands.Apply` entry as human commands (section 4). This keeps tick-exact parity with the oracle computer.
+5. **Two lanes in separate worktrees:** Lane C (Claude agents: Quantum/Unity-heavy cards) and Lane X (Codex: SDK-free dotnet cards first). Start AI-231, AI-232, AI-235 now.
+
+## Verified facts (read in this session) versus unverified
+
+Verified:
+- The spike has `.gitignore` entries for `Assets/Photon/`, `Assets/QuantumUser/*` (except the two registration files `CommandSetup.User.cs`, `SystemSetup.User.cs`), `Assets/Resources/`, `**/PhotonServerSettings.asset`, `Builds/`, `Library/`. The sim sources are in `Assets/Spike/Simulation/` with an `asmref` to `Quantum.Simulation`.
+- README codegen order on a fresh checkout: import SDK, install user files, codegen of `.qtn` **with the slice sources moved aside** (they do not compile before the generated types exist), move them back, `SpikeSetup.ConfigureSim` (20 Hz, rollback window 20), build. The codegen method does not exit by itself.
+- Parity without a session or AppId already works: `Tools/OracleRunner` (dotnet, links `Simulation/*.cs` read-only) and `SliceParity.Run` (FrameEmulator), compared by `Tools/compare-summary.mjs`; 1,200 ticks, 30 units, tolerance 0 (AI-224).
+- Rules tables come from `rules-export.json` through `Tools/import-rules.mjs` into the generated `SliceTables.g.cs` (static readonly integers, no Quantum asset database); `--check` detects drift.
+- Gate numbers from AI-226: 1,000 units Windows avg 12.7 ms, p95 37.6 ms; browser avg 26.2 ms, p95 65.6 ms, 3.8 fps, 87% of frames roll back. Editor bench at 1,000 units: Move routing 57%, Gather 15%, Attack 14%, all-pairs scans 9%.
+- The oracle already routes by goal-keyed cached distance fields (`FirstMatchPath.Fields`, 36x26, BFS, direct diagonal preferred on ties) and marks static caches `det-ok` for the AI-229 lint. The slice nevertheless did a BFS per unit step.
+- The AI-223 queue already turns every UI order into a `MatchCommand` (seat, kind, ids, x, y, target, extra) applied at a tick boundary; AI-221 replay and AI-222 two-seat rules exist as fixtures.
+
+Unverified (each is a gate in a card below): Quantum local mode without a server; `Quantum.Simulation` consuming `.qtn` files from a folder other than the asmref folder; main-project asmdef/auto-reference behaviour of `Quantum.Runtime` against `Assembly-CSharp` (the main project has no asmdefs); 128x128 field cost (an estimate only: 16,384 cells x 8 neighbours is about 130 k relaxations per field); command byte limits for 1,000 selected ids; the Gaming Circle seat terms.
+
+## 1. Project layout and git hygiene
+
+### Decision
+
+| Option | Verdict |
+|---|---|
+| A. Quantum package into main `unity/` now | **Rejected for the sim phase.** Every Quantum SDK import, codegen and compile error would break the oracle fixture runs (420 keys, AI-009 pins) that all roles use, and the main project is open in one Unity instance at a time. The SDK also adds minutes to every batch run. |
+| B. QuantumSpike grows into the game forever | **Rejected.** The HUD, art, Web build, `FirstMatchRuntime`, Capacitor path and 54 Runtime files live in `unity/`. Duplicating them is worse than one merge. |
+| **C. Sim grows in the sim project, merges into `unity/` at AI-250** | **Chosen.** Sim work is headless and parity-gated, so it does not need the HUD. Presentation cards (AI-249, AI-251) work in `unity/` against a `Frame` reader. |
+
+### Layout
+
+```
+unity/QuantumSim/                       renamed from QuantumSpike in AI-231 (git mv, first card, before more files exist)
+  Assets/QuantumSim/                    ONE tracked folder = everything that later moves to the main project
+    Simulation/                         asmref -> Quantum.Simulation; *.qtn split per area; Systems/, Commands/, Rules/
+    Data/                               generated tables and map strings (*.g.cs), never hand-edited
+    View/                               empty until AI-249 (reads Frame; may only live in the main project)
+    Editor/                             parity, bench, build, setup entry points
+  Assets/QuantumUser/Simulation/{CommandSetup,SystemSetup}.User.cs   tracked registration files (append-only lines)
+  Tools/{bootstrap.ps1, OracleRunner, compare-summary.mjs, import-rules.mjs, web-spike.mjs, check-hygiene.mjs}
+  Parity/                               AI-221-format scripts and expected summaries
+```
+
+The slice (`Spike/`) stays as the regression for the 30-unit parity script until the full sim replaces it, then moves under `Assets/QuantumSim/Legacy/` or is deleted by the card that supersedes it.
+
+### Git hygiene (rules)
+
+1. The SDK (`Assets/Photon/`), the installed user folder (`Assets/QuantumUser/*` except the two registration files), `PhotonServerSettings.asset` (holds the AppId), `Builds/`, `Library/` and the unitypackage stay out of git. The Photon licence does not allow redistributing the SDK.
+2. The SDK file and AppId live outside the repo: `ASHIRON_SDK_DIR` (default `C:\projects\_sdk\`) with the unitypackage and `quantum-appid.txt`. No tool echoes the AppId; logs print only "AppId present: yes/no".
+3. **Fresh checkout in one command**, `Tools/bootstrap.ps1` (AI-231) runs in this order and is idempotent: (a) import the unitypackage (`SpikeSetup.ImportSdk`), (b) `InstallAllUserFiles`, (c) move `Assets/QuantumSim/Simulation/**` into a `~` folder (Unity ignores it) and run `QuantumCodeGenQtn.Run` with a watchdog that stops Unity after the `Quantum.CodeGen.Core.cs` line, (d) move it back, (e) `ConfigureSim` (UpdateFPS 20, RollbackWindow 20, ChecksumInterval 20), (f) run the slice parity as a smoke test. **The AppId is needed only for step "cloud run" and builds; parity, bench and FrameEmulator runs need no AppId**, so a worktree without the AppId file still works for Lane X.
+4. `Tools/check-hygiene.mjs` (run before commit by the coordinator): fails if `git ls-files` contains anything under `Assets/Photon`, `PhotonServerSettings`, `*.unitypackage`, or any tracked file matches a GUID-shaped AppId pattern. It checks the pattern only; it never opens the AppId file.
+5. Each worktree imports its own SDK copy (several minutes, about 1 GB of Library). Two teams therefore never share a Unity project folder.
+6. `.qtn` files are split per area (`Economy.qtn`, `Combat.qtn`, `Fog.qtn`, ...) so two lanes rarely touch the same file. The two registration files are append-only lines and are merged by the coordinator.
+
+### Offline and online
+
+- **Online PvP:** Quantum on Photon Cloud (Lane C session cards).
+- **Offline player vs computer:** Quantum **local mode** with the computer system on seat 1. The deterministic step is the same code as online, so every rule is built once. AI-231 must prove local mode runs the slice without an AppId (headless `GameMode.Local`, if the SDK exposes it) before anyone depends on it. If it does not, the fallback is a loopback `FrameEmulator` runner in the player, which is the same code path used by the parity runner today.
+- **Transition:** the shipping offline game stays the C# oracle runtime until AI-252's gate passes. The HUD talks to a `IMatchView`/command sink seam (AI-249): today it feeds `FirstMatchCommandQueue`, later a `QuantumCommandSink` that turns the same `MatchCommand` rows into `DeterministicCommand`s.
+- **Rule tables and maps:** keep generated static code (`*.g.cs`), not the Quantum asset database. It is diffable against `rules-export.json`, needs no asset load (AI-215 notes Addressables look-up tables on WebGL for 3.0) and matches what the spike proved.
+- **Save:** a Quantum frame serialises to 16 KB compressed at 1,000 units (AI-226). Offline save becomes a frame dump stamped with a sim build hash. A save from another sim build is rejected with a message (pre-release only). Replays are command logs plus setup, valid for one sim build. This replaces `MatchSaveStore` JSON only at AI-252.
+
+## 2. Oracle parity strategy for the whole port
+
+The C# `Simulation/` is the reference until every area has passed its parity script. Parity tiers:
+
+| Tier | What | Tolerance | When |
+|---|---|---|---|
+| P0 | Table equality: generated tables equal `rules-export.json`; the fixture `table_export` pin (count 3158, sha) unchanged | exact | AI-233, AI-234 |
+| P1 | **Area scripts** in the AI-221 format on first-land and one five-race map, at most about 60 units, scenario catalog per area, summary every 10 ticks (units per team, bank, per-unit position, hp, order, cargo, buildings, queues, fog counts) | positions 0 cells, hp 0, bank 0. Every deviation is listed in a **deviation register** with owner, reason, fixture; a label-only difference (like the AI-224 Defend/Idle case) needs an explicit compare flag | each rules card |
+| P2 | **Whole-match replays**: the AI-221 script (428 commands, 3,000 ticks), the AI-222 two-seat script (329 commands), the AI-223 queue script (420 ticks), and one full computer-vs-computer match per race pair | summary equal at every 100 ticks and at the end; outcome and outcome tick equal | AI-247 and cutover |
+| P3 | **Scale invariants** at 200 and 1,000 units (no oracle: it cannot afford them): same bot script on two clients gives equal checksums, economy totals equal the closed form, no unit in a blocked cell, deaths and kills conserve | exact checksums, invariants | AI-235, AI-248, AI-254 |
+| P4 | Platform sync: Mono Windows vs IL2CPP wasm checksum lines identical (already true in AI-226 for the slice) | exact | every perf gate |
+
+Rules for the port:
+1. A card is Done only when its P1 script is added to `Parity/` with the oracle summary committed, and the whole earlier parity set still passes (one run per card, per the test budget).
+2. The summary format is a versioned spec (AI-232). A field added by a later area never changes earlier rows.
+3. The oracle is never edited to match Quantum. If Quantum is right and the oracle wrong, the card stops and records a deviation, as AI-219 did for the pin that must not move.
+4. **After cutover (AI-257):** the oracle is frozen at a git tag `oracle-final`, moved to `unity/Oracle/` as test-only code excluded from player builds, with its AI-009 pins and 420 fixture keys kept alive for the first-land ruleset. Parity scripts become golden files from Quantum output. New gameplay lands in Quantum only. The oracle is deleted only if the user decides so after two playtested releases (open decision 8).
+
+## 3. Flow fields and target scans for 1,000 units on 128 x 128
+
+Goal: replace the per-unit-step BFS (57 to 70% of the tick at 1,000 units) and the all-pairs scans (9%). Budget: **p95 below 25 ms per verified tick in the browser at 500 units per team (at least 800 alive after the 20 s warm-up), average below 10 ms (the phone share, AI-226 condition d)**. Rollback policy is separate (section 3.4). All values below are design targets, not measurements.
+
+### 3.1 Principles that matter in Quantum (not in AI-150)
+
+1. **No state-dependent budgets in the step.** AI-150's "at most 2 field builds per tick, pending units keep the old field" makes unit behaviour depend on cache contents, which differ between clients and after a rollback, so it would desync. A field is built **synchronously on first need** inside the tick. Cost is bounded by the number of distinct goals per tick, not by units.
+2. **The field cache lives outside the frame, but is a pure function of content.** Key = (goal cell, movement class, `NavHash`). `NavHash` is a content hash of the blocker layer (a running hash over blocker changes, order independent), **not a counter**. A counter would reuse numbers across a mispredicted branch and the correct branch. A cache miss only costs time. Gate: flushing the whole cache every tick gives byte-identical checksums.
+3. **Frame data stays small.** Blocker grid: 16,384 bytes in a global array. Per-unit data: cell, goal cell, a few ints (about 190 bytes per unit measured). The fields (16 slots x 16 KB direction bytes) never enter the frame copy, so rollback keeps costing re-simulation only.
+4. **Everything stays integer.** Fields are `ushort` cost plus `byte` direction, neighbour order fixed, same tie-break as the oracle (diagonal preferred on ties, the AI-036 rule), so P1 parity holds for scripted movement.
+
+### 3.2 Flow fields with group goals
+
+- **Build:** Dial's bucket queue (costs 10 straight, 14 diagonal, no heap, linear in cells), 8-connected, no corner cutting (same `CanStep` rule as the oracle), seeded from the goal footprint. Land and water classes separate. Early exit is **not** used (it would make the field depend on who asked); a full-map build at 16,384 cells is the cost unit.
+- **Group goals:** a group order is one command with an id range and one goal cell. All units resolving to the same `(goal, class, NavHash)` share one field. Different goals within a group (formation slots) only apply inside a radius of 6 cells of the goal: units switch to slot seeking (slot = deterministic offset by rank among the ids sorted ascending), the AI-150 FF-to-SLOT rule.
+- **Blocker change:** `NavHash` changes, old keys simply miss; an LRU of 16 fields caps memory. A unit never enters a blocked cell (hard check in the move step), so a stale step costs a stall, never an illegal position.
+- **Unreachable goal:** nearest reachable cell by a ring scan with fixed tie-break (AI-150 rule), plus a `BlockedDestination` event.
+- **Occupancy and passage queue:** kept as in the oracle (cell occupancy, queue with wait 20), applied after the field direction is read, so oracle parity of congestion behaviour is the P1 target on narrow maps like the First Land passage.
+- **Cost expectation (estimate, to be measured in AI-235):** a field is about 0.3 to 1 ms native and 1 to 2 ms in wasm. A mass order with one goal costs one field. The bot's worst case in AI-226 is about 20 goals per 5 s phase; AI-235 reports ms per distinct goal in the editor bench and in the browser.
+
+### 3.3 Cell-bucket target scans
+
+- Buckets of 4 x 4 cells (32 x 32 buckets on 128 x 128), rebuilt each tick by counting sort over alive units in id order (O(n), scratch memory outside the frame, a pure function of positions). Per-team counts allow skipping empty enemy buckets.
+- A unit scans only when it needs a target (idle, advancing, or its sticky target died, left range plus 2, or a direct order arrived). Sticky target otherwise. This is the oracle's `AutoTarget` semantics, so no behaviour change.
+- Scan = ring-by-ring over buckets outward from the unit's bucket, **stopping when the ring's minimum distance exceeds the best found**, using the oracle's exact `CompareSeparation` and id tie-break. This is exact, not capped, so first-land and five-race P1 parity holds. A cap of 48 candidates and the `(tick + id) % 4` stagger (AI-150 D-151-01) are **not** used in the first-land ruleset. They are a documented option of the separate skirmish ruleset (AI-248) if the browser budget needs them, and then need the RTS expert's ruling.
+- The same bucket grid serves tower scans, missile hit checks, hero area abilities, retaliation and `CallDefenders`.
+- Expected effect (estimate): scan cost goes from O(N^2) to O(N times k), k about 10 to 40 in a dense melee; AI-226 attributes only 9% to scans so the main win is routing. The bucket grid matters most once ranged units, towers and abilities arrive, which the slice did not have.
+
+### 3.4 Reused from AI-150 and what Quantum changes
+
+Reused: integer scale, 1 cell as the nav cell, Dijkstra/Dial field with fixed neighbour order, sort-by-key determinism, counting-sort spatial hash, slot seeking inside 6 cells, 20 Hz, hash every N ticks (Quantum checksum replaces it). **Not reused:** the SoA lab core (Quantum owns storage; AI-215 section 1 reopens "no ECS" and this document accepts that: the lab stays a render and budget reference only), per-tick field build budget, staggered scans by default.
+
+Rollback at scale (AI-226 condition c): if the 1,000-unit gate fails after AI-235, the fallback is **lockstep-only above about 300 alive units** (no prediction, input delay 3 to 4 ticks), decided and measured in AI-254; it is a session setting, not a rules change.
+
+### 3.5 Gate numbers (computed the same way by Playtester and Reviewer)
+
+- Scenario: `ScalePlan` with 500 units per team on a 128 x 128 map, 160 s, two clients, one of them the headless browser through `Tools/web-spike.mjs`; drop the first 20 s; use `SliceMetrics` ms per verified tick.
+- Pass: p95 below 25 ms **and** average below 10 ms in the browser, all three runs; 0 checksum errors; every shared checksum frame equal between Mono and wasm. The editor Mono proxy (card AI-235) must show p95 below 12 ms, because the browser ran about 1.5 to 2x slower in AI-226. A phone result stays Blocked on AI-011; the Pixel 3 value is not claimed.
+
+## 4. Computer player and the AI-222 two-seat rules
+
+### Decision: system on seat 1 inside the sim
+
+| Option | Verdict |
+|---|---|
+| **A. `ComputerSystem` in the sim, gated by `Global.ComputerSeat1`** | **Chosen.** Parity with the oracle is tick-exact because the computer decides in the same tick phase as `ThinkComputer`. It is deterministic, replays need only human commands, and offline local mode has no rollback so its cost is paid once. Online PvP sets the flag false and the system returns at once. |
+| B. Command producer outside the sim | Not chosen. A bot command reaches the sim one or more ticks later (input delay), so the P2 outcome tick would differ from the oracle. It also reads the frame from the view thread, which makes timing a hidden input. It remains the **fallback** if AI-247 measures more than 2 ms average per tick at 1,000 units (then the bot throttles to every Nth tick in a separate ruleset only). |
+
+Design rules: the computer calls the same `SimCommands.Apply(frame, seat, command)` entry as human commands; the one place where rules live (AI-221 `FirstMatchCommands.Apply`) becomes one place in Quantum. Difficulty and tuning tables are added to `rules-export.json` first (AI-220 lists them as not covered).
+
+### AI-222 two-seat rules carried into Quantum
+
+1. Everything is seat-agnostic: no literal team 0, no HQ ids 1 and 7; HQ and outcome derive from a living Headquarters per seat. Seat = `PlayerRef` mapped through a global table; the sender's seat is the only seat a command may act for.
+2. **Command validation in the sim, on all clients:** every id in a command must belong to the sender's seat (a forged id is rejected, counted in a rejected-commands counter, and logged). This is the AI-222 "seat 1 cannot build" lesson generalised.
+3. Fog is per seat (two byte grids of 16,384 in the global). Placement, explore, attack targets, deposits and scout rules read the seat's own fog, as in AI-222 items 2 to 6.
+4. `computerSeat1 = false` is the PvP default; the AI-222 replay header `nocomputer` carries over unchanged to the Quantum script player.
+5. **Information limit:** every client holds both fog grids and full state, so maphack is possible (AI-215). Policy for v1: PvP is friendly and casual only, no ranked and no prizes (open decision 4). Server-side arbitration is a separate later card, not part of this port.
+
+## 5. Re-cut cards (AI-231 and up)
+
+Lane C = Claude agents (worktree `.tmp/quantum-claude`, branch prefix `q-c/`), Lane X = Codex (worktree `.tmp/quantum-codex`, branch prefix `q-x/`). Each card: one executing agent, one parity run, effort in the last column. "Maps" = Q-4..Q-38 labels from AI-215.
+
+| ID | Card (AI-215 label) | Lane | Depends on | Gate (parity script / fixture key) | Effort |
+|---|---|---|---|---|---|
+| **AI-231** | **Sim project foundation.** `git mv` QuantumSpike to QuantumSim, one tracked folder layout, `bootstrap.ps1`, `check-hygiene.mjs`, local-mode feasibility check, asmref/`.qtn` folder check, slice parity re-run (AI-226 left it un-re-run) (Q-4 prep) | C | none | Fresh clean worktree reaches slice parity with no manual step and no AppId; `check-hygiene` passes and fails a planted GUID; slice parity equal (16/5 commands, tolerance 0); local-mode result recorded | medium |
+| **AI-232** | **Parity harness v2.** Versioned summary spec (units, bank, queues, fog, buildings), scenario catalog per area, OracleRunner with computer on/off, `compare-summary` area flags, deviation register format, script player for AI-221 files (Q-P11) | X | none | The AI-221 428-command and AI-222 329-command scripts produce oracle summaries deterministically twice; compare tool passes on oracle vs oracle and fails a planted change | medium |
+| **AI-233** | **Tables for all races to generated code.** Extend `rules-export.json` gaps (difficulty, computer tuning, hero constants, ability rule ids), generate `Data/*.g.cs` for five races (Q-4, Q-5) | X | AI-232 summary spec optional; AI-231 for folder | P0: table equality fixture, `table_export` pin unchanged, `--check` clean | medium |
+| **AI-234** | **Maps and terrain.** All five file maps plus first-land, 128 x 128 capable, deposits, bases, terrain class; map checksum equality (Q-6) | X | AI-233 | P0 map equality with oracle for every map; a 128 x 128 synthetic map loads | medium |
+| **AI-235** | **Nav core.** Flow fields (Dial), `NavHash` cache, blocker layer, cell-bucket grid, as plain dotnet library with tests, then Quantum wrapper; scale bench at 500 per team on 128 x 128 (Q-7 part, Q-10) | C | none (library); AI-231 (wrapper) | Cache-flush-every-tick checksum equal; field path equals oracle BFS step on First Land and one other map; Mono bench p95 below 12 ms at 800+ alive (browser gate follows in AI-254) | high |
+| AI-236 | **Command layer.** All order families as `DeterministicCommand`, `SimCommands.Apply` shared by humans and computer, ownership validation, id-range encoding, `FailedTooBig` budget at 1,000 ids, AI-221 script player (Q-21, Q-22) | C | AI-231, AI-232 | Rejected foreign-id command identical on all clients; slice script re-run through new layer equal; 1,000-id selection sent | medium |
+| AI-237 | **World, seats, economy.** Init from setup, seats and `computerSeat1`, ids, bank, population, gather three resources, deposits, drop-off, outcome from living HQ (Q-7, Q-8) | C | AI-233, AI-234, AI-236 | P1 economy script, first-land + one five-race map, both seats | high |
+| AI-238 | **Construction and production.** Build placement (seat-agnostic), foundations, repair, dismiss, demolish, train queues, rally, build queue (Q-8, Q-9) | X | AI-237 | P1 build/train scripts incl. seat 1 builds (the AI-222 lift) | high |
+| AI-239 | **Movement and orders.** Move, Advance, Defend, Raid, Guard, Explore, Board on fields, passage queue, slots (Q-9, Q-10) | C | AI-235, AI-237 | P1 movement script, passage congestion identical; scale bench with real orders | high |
+| AI-240 | **Fog and scouting.** Per-seat fog systems, sight, explore order, placement-on-unexplored (Q-19, Q-20) | X | AI-237 | P1 fog counts equal per seat (oracle 7063/3549 style pin from AI-222) | medium |
+| AI-241 | **Combat core.** Bucket targeting, melee, ranged and missiles, retaliation, `CallDefenders`, damage order (Q-11, Q-12) | C | AI-235, AI-239 | P1 combat scripts, exact hp; Defend label difference of AI-224 resolved or registered | high |
+| AI-242 | **Structures in combat.** Towers, walls, siege, fortress (Q-13) | X | AI-241, AI-238 | P1 tower and wall scripts | medium |
+| AI-243 | **Research, hall upgrades, progression.** (Q-17) | X | AI-238 | P1 research/hall script; AI-221 accepted rows equal | medium |
+| AI-244 | **Heroes and XP, corpses.** (Q-14, Q-16) | C | AI-241, AI-243 | P1 hero script per race | high |
+| AI-245 | **Abilities and ferries.** (Q-15, Q-18) | X | AI-244, AI-239 | P1 ability and ferry scripts (Board/Unload, AI-221 rows) | medium |
+| AI-246 | **Replay and desync tooling.** Command-log replayer in Quantum, checksum diff tool, replay file compatible with AI-221 header (Q-Q) | X | AI-236 | Record in one process, replay in a second: checksums identical; planted tamper detected from its tick | medium |
+| AI-247 | **Computer system.** `ComputerSystem` on seat 1, difficulties, hero use (AI-228 casts) (Q-33 part) | C | AI-244, AI-245 | **P2** computer-vs-computer per race pair: outcome and tick equal; AI-221, AI-222 scripts equal | high |
+| AI-248 | **Skirmish ruleset.** Separate ruleset for heroes and large armies, population cap up to 500/2,000, optional scan stagger (AI-150 D-151-01 needs RTS expert ruling), 1,000-unit scenario with real rules (Q-30) | C | AI-247 | P3 invariants at 200 and 1,000; AI-009 pins untouched | high |
+| AI-249 | **View seam.** `IMatchView`, Frame reader, interpolation of predicted frames, events to FX, `QuantumCommandSink` for the AI-223 queue (Q-23, Q-24; shares AI-214 b0) | C | AI-236, plus a vertical slice from AI-239 | Same scene A/B against the oracle view on the first-land fixture; frame time recorded | high |
+| AI-250 | **Integration into `unity/`.** The one `git mv` of `Assets/QuantumSim/`, SDK import into the main project, manifest and asmref checks, oracle fixtures still green, build of the Web build with Quantum present (Q-25) | C | AI-249, AI-247 | Main verifier marker and all AI-009 pins byte-identical; Web build starts; CI untouched | high |
+| AI-251 | **HUD and presentation on Quantum.** Selection, fog view, minimap, FX events, hero UI over Frame (Q-26) | C | AI-250 | Visual gate AI-020 and feel gate AI-021 scheduled on the same frozen candidate | high |
+| AI-252 | **Offline on Quantum.** Local mode vs computer in the shipping scene, save decision (frame dump, build-hash stamp), first-land AI-009 scenario through Quantum (Q-33, Q-34) | C | AI-250, AI-247 | Offline match equals oracle P2 summary; save and resume equal hash; flag-switch back to oracle works | high |
+| AI-253 | **Session and online.** Room, quick match, lobby (AI-167a3 UI), reconnect, result screen, two-client scenario matrix (Q-27..Q-29) | X | AI-250 | Two-client matrix, 0 checksum errors; forged command rejected | high |
+| AI-254 | **Performance gate.** Browser 1,000 units with real rules, rollback policy and lockstep switch above about 300 units, thread settings; phone share budget recorded in MAALEPLAN (Q-30..Q-32) | C | AI-248 | Section 3.5 pass/fail; Pixel 3 stays Blocked on AI-011 | high |
+| AI-255 | **Platforms.** WebGL release build, Android build, LTO and sharp-zip-lib, `runInBackground`, Android emulator run (user installs emulator) (Q-35..Q-37) | X | AI-253 | Builds join a room; emulator evidence recorded as emulator, not device | medium |
+| AI-256 | **Information policy spike.** Cost and design of fog-filtered or server-arbitrated PvP (Photon server plugin, or friendly-only policy text), docs plus a measured prototype if the user wants ranked | C | AI-253 | Decision recorded with cost and work estimate | medium |
+| AI-257 | **Oracle retirement.** Tag `oracle-final`, move to `unity/Oracle/`, golden files from Quantum, strip from player builds | X | AI-252 and two playtested releases | Player build size and verifier unchanged; all pins preserved | low |
+| AI-258 | **Review gates.** AI-021 gameplay feel and AI-020 visual on one frozen candidate, owner/evidence/retest per blocker (Q-38) | both | AI-251, AI-254 | Blockers with owner and retest | medium |
+
+Notes on the cut: AI-215's Q-4..Q-6 became AI-233/234, Q-7..Q-10 became AI-235/237/239, Q-11..Q-13 AI-241/242, Q-14..Q-18 AI-244/245/243, Q-19/20 AI-240, Q-21/22 AI-236, Q-23..Q-26 AI-249/250/251, Q-27..Q-29 AI-253, Q-30..Q-32 AI-248/254, Q-33/34 AI-247/252, Q-35..Q-37 AI-255, Q-38 AI-258. New: AI-231 foundation, AI-232 harness v2, AI-246 replay tooling, AI-256 information policy, AI-257 oracle retirement.
+
+**Content gate (AI-226 condition a):** no content card AI-243..AI-245 starts before AI-235 is Done and AI-239 uses shared fields. AI-226's "start AI-235 first" is encoded as the dependency above.
+
+### Parallel plan
+
+- **Wave 1 (now):** Lane C AI-231 then AI-235 wrapper; Lane X AI-232, then AI-233, AI-234. The nav library in AI-235 is plain dotnet and can start in parallel with AI-231 by the same agent in a separate folder.
+- **Wave 2:** Lane C AI-236, AI-237 then AI-239; Lane X AI-246 and AI-238, AI-240 once AI-237 is merged.
+- **Wave 3:** Lane C AI-241, AI-244, AI-247; Lane X AI-242, AI-243, AI-245.
+- **Wave 4:** AI-248, AI-249 in Lane C; AI-250 only after both lanes merged (single writer, since it is the folder move).
+- **Merge rules:** one integrator (the coordinator) merges lane branches into `ai-004-first-unity-match` at wave ends; `.qtn` per-area files, registration lines append-only; each lane rebases before opening a card; no lane edits `unity/Assets/AshAndIron/Simulation/` (the oracle) or `FirstMatchRuntime.cs` except AI-249/AI-250 (one writer at a time); Lane X never touches files under `unity/Assets/` outside `Data/`.
+- **Parallel hazard:** both lanes need a Unity install of the SDK per worktree and cannot open the same project at once.
+
+## 6. Open decisions for the user
+
+1. **Layout (section 1).** Approve rename `QuantumSpike` to `QuantumSim`, one folder, merge into `unity/` at AI-250. Recommend: yes.
+2. **Second team.** Approve a Codex lane in its own worktree with the lane rules in section 5. Recommend: yes, start with the SDK-free cards.
+3. **Computer in the sim (section 4).** Recommend: yes, system on seat 1; fallback is the command producer only for a skirmish ruleset.
+4. **Maphack stance.** Accept friendly and casual PvP only, no ranked, until AI-256 reports. Recommend: accept.
+5. **Developer seat.** The Gaming Circle terms were never resolved (AI-215). Needed before AI-253 ships to players, not before AI-231. Recommend: user reads the terms and applies for the trial seat when AI-249 is under way.
+6. **Android emulator install** (AI-226 steps). Needed at AI-255. Recommend: install when convenient; Pixel 3 evidence stays Blocked on AI-011.
+7. **Save policy.** Frame dump stamped with a sim build hash, old saves rejected until release. Recommend: accept.
+8. **Oracle after cutover.** Freeze and keep as test-only, delete only after two playtested releases. Recommend: freeze and keep.
+9. **1,000-unit scope.** Only in the skirmish ruleset (AI-248), not first-land. Recommend: yes; also accept the lockstep-above-300 fallback.
+
+## Not verified
+
+No Unity run, no build, no dotnet run, no cloud and no SDK contact in this assignment. All field cost figures in section 3 are estimates. The AI-226 numbers are quoted from its report, not re-measured.
+
+### AI-230 / Game Architect
+- Status: Done
+- Completed: Layout and git hygiene decision, parity tiers, flow-field and bucket-scan design for 128 x 128 and 1,000 units, computer player and two-seat rules, 28 re-cut cards (AI-231..AI-258) with lanes, dependencies and gates, 9 open decisions.
+- Decisions and files changed: only `docs/team/ai-230-quantum-port-architecture.md`.
+- Validation and results: docs reading only (AI-215 plan and checkpoints, spike README and file list, AI-150, oracle `FirstMatchPath.cs`); `grep` found no AI-23x IDs in backlog or checkpoint. No AppId or `_sdk` file opened. No commit.
+- Remaining work or blockers: coordinator writes AI-231..AI-258 into the backlog; developer seat terms and Android emulator are user actions; local-mode and asmref feasibility are unverified until AI-231.
+- Recommended effort for next assignment: medium for AI-231 and AI-232, high for AI-235.
+- Exact next action: coordinator adds the cards to `backlog.md`, then dispatches AI-231 (Lane C), AI-232 (Lane X) and AI-235 library part (Lane C, separate folder) in separate worktrees.
