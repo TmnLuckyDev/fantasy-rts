@@ -30,6 +30,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyTwoSeats(keys); // AI-222
         VerifyCommandQueue(keys); // AI-223
         VerifyDeterminismLint(keys); // AI-229
+        VerifyHeroSpawn(keys); // AI-263
         return keys.ToString();
     }
 

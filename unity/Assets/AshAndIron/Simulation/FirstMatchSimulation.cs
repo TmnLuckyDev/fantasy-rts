@@ -772,6 +772,7 @@ namespace AshAndIron.Game.Rules
         public static bool TrySpawnCell(MatchState s, MatchUnit producer, out Cell cell)
         {
             cell = default; int best = int.MaxValue;
+            if (FirstMatchRaces.IsHero(FirstMatchTroops.HeadKind(s, producer)) && TryHeroSlot(s, producer, out cell)) return true; // AI-263
             bool ship = FirstMatchRaces.RoleOf(producer.kind) == Role.Port && FirstMatchRaces.IsShip(FirstMatchTroops.HeadKind(s, producer)); int reach = ship ? ShipSpawnCells : SpawnSearchCells; // AI-163a: a ship launches on the nearest free water (match.ts:1249-1257, within 6 cells)
             for (int y = producer.y - reach; y <= producer.y + reach; y++)
             for (int x = producer.x - reach; x <= producer.x + reach; x++)
@@ -781,6 +782,22 @@ namespace AshAndIron.Game.Rules
                 best = d; cell = new Cell(x, y);
             }
             return best != int.MaxValue;
+        }
+
+        // AI-263 (ruling 3, TS match.ts train slots rounded to cells): a trained hero takes the first free slot 2 cells out toward the map centre, else the nearest-free search above. D-263-01.
+        // det-ok: Fixed slot offsets in TS fan order.
+        static readonly int[] HeroSlotDx = { 2, 2, 2, 1, 1, -1, -1, -2 };
+        // det-ok: Fixed slot offsets in TS fan order.
+        static readonly int[] HeroSlotDy = { 0, 1, -1, 2, -2, 2, -2, 0 };
+        public static bool TryHeroSlot(MatchState s, MatchUnit producer, out Cell cell)
+        {
+            int facing = producer.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1;
+            for (int i = 0; i < HeroSlotDx.Length; i++)
+            {
+                int x = producer.x + HeroSlotDx[i] * facing, y = producer.y + HeroSlotDy[i];
+                if (FirstMatchTerrain.IsPassable(s, x, y) && !Occupied(s, x, y)) { cell = new Cell(x, y); return true; }
+            }
+            cell = default; return false;
         }
 
         // AI-163a (economy.ts:149-152): a Port stands on land with water 1 to 3 cells away in a straight line (E, W, S or N).
