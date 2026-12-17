@@ -5,10 +5,9 @@ Logs/
 Builds/
 UserSettings/
 obj/
-*.csproj
-!Tools/OracleRunner/OracleRunner.csproj
+/*.csproj
 bin/
-*.sln
+/*.sln
 # Vendor SDK (Photon Quantum 3.1.0 unitypackage, imported locally) and generated user files
 Assets/Photon/
 Assets/Photon.meta
@@ -25,3 +24,8 @@ Assets/Resources.meta
 **/PhotonServerSettings.asset
 **/PhotonServerSettings.asset.meta
 Assets/Documentation~/
+
+# AI-231: Android/Gradle scratch, bootstrap stash and parity outputs
+.utmp/
+build/
+Assets/QuantumUser.meta

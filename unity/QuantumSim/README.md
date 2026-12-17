@@ -1,0 +1,50 @@
+# QuantumSim (AI-231; was QuantumSpike, AI-218)
+
+Separate Unity project (Unity 6000.6.5f1) for the Photon Quantum 3 sim port. It does not touch the main `unity/` project.
+Plans: `docs/team/ai-230-quantum-port-architecture.md` (layout, parity tiers, cards), `docs/team/ai-215-quantum3-plan.md`.
+
+Not committed (ignored): the SDK (`Assets/Photon/`), the Quantum user files the SDK installs (`Assets/QuantumUser/*`, except the two registration
+files `Simulation/CommandSetup.User.cs` and `SystemSetup.User.cs`), `PhotonServerSettings.asset` (holds the AppId), `Library/`, `Builds/`, `Logs/`.
+The SDK unitypackage and the AppId live outside the repo (`ASHIRON_SDK_DIR`, default `C:\projects\_sdk\`). Never paste the AppId anywhere in the repo.
+
+## Layout
+```
+Assets/QuantumSim/          ONE tracked folder: everything that later moves into the main project (AI-250)
+  Simulation/               asmref -> Quantum.Simulation; Slice/ = the 30-unit slice (regression for Parity/ai-224.replay)
+  Data/                     generated tables (SliceTables.g.cs), own asmref -> Quantum.Simulation, never hand-edited
+  Editor/                   parity, bench, build, setup, local-mode probe entry points (asmdef AshAndIron.QuantumSpike.Editor)
+  Harness/                  spike client, scale plan, local-mode probe (asmdef AshAndIron.QuantumSpike; stays in this project)
+  View/                     empty until AI-249
+Assets/QuantumBootstrap/    SDK import entry (no asmdef: must compile before the SDK exists); stays in this project
+Assets/QuantumUser/Simulation/{CommandSetup,SystemSetup}.User.cs   tracked registration files (append-only lines)
+Tools/  bootstrap.ps1, parity.ps1, check-hygiene.mjs, import-rules.mjs, web-spike.mjs (AI-231); OracleRunner/, compare-*.mjs, generate-rule-tables.mjs, Data/ (AI-232..234); NavCore is in ../NavCore (AI-235)
+Parity/ AI-221-format scripts and expected summaries
+```
+
+## Fresh checkout (no manual step, no AppId)
+```
+powershell -File unity/QuantumSim/Tools/bootstrap.ps1      # import SDK, install user files, .qtn codegen, ConfigureSim, slice parity
+powershell -File unity/QuantumSim/Tools/parity.ps1         # slice parity alone (oracle on dotnet vs Quantum FrameEmulator, tolerance 0)
+node unity/QuantumSim/Tools/check-hygiene.mjs              # before every commit
+```
+`bootstrap.ps1` is idempotent (steps are skipped when done), takes `-SkipParity`, `-ForceCodegen`, `-SdkPackage`. It hides every sim `.cs` and our two
+registration files while the codegen runs (they do not compile before the generated `.qtn` types exist), and a watchdog stops Unity after the
+`Finished Qtn CodeGen` line (the codegen method never exits). A fresh Library import takes several minutes and about 1 GB. Each worktree has its own Unity project copy.
+Unity from PowerShell: `Start-Process -Wait -PassThru`; do not pass `-quit` to `-executeMethod` entries that exit themselves.
+
+## Local mode (no AppId, no server)
+`-executeMethod AshAndIron.QuantumSpike.Editor.LocalModeProbeEntry.Run -localProbe` opens the SDK scene in play mode; its `QuantumRunnerLocalDebug`
+starts a `DeterministicGameMode.Local` session, `LocalModeProbe` sends two spawn commands and logs `LOCAL_MODE_OK mode=Local tick=100 units=11 network=False`.
+
+## Rules, 20 Hz, parity
+- `node unity/QuantumSim/Tools/import-rules.mjs` reads `unity/Assets/AshAndIron/Data/rules-export.json` (and `Parity/ai-224.extras`) and writes `Assets/QuantumSim/Data/SliceTables.g.cs`; `--check` reports a stale file.
+- `SpikeSetup.ConfigureSim` sets the git-ignored `SessionConfig.asset`: `UpdateFPS 20`, `RollbackWindow 20`, `ChecksumInterval 20`, `InputDelayMax 20`.
+- Parity commands are inside `Tools/parity.ps1`: oracle `OracleRunner <script> <extras> <out>` (links `unity/Assets/AshAndIron/Simulation/*.cs` read-only), Quantum
+  `-executeMethod AshAndIron.QuantumSpike.Editor.SliceParity.Run -parityScript ... -parityOut ...`, then `node Tools/compare-slice-legacy.mjs oracle.txt quantum.txt --defend-as-idle`.
+
+## Cloud run and builds (need the AppId)
+`SpikeBuild.BuildWindows` (and the Web/Android variants) read the AppId from `C:\projects\_sdk\quantum-appid.txt` into the ignored settings asset, region eu.
+```
+QuantumSpike.exe -batchmode -nographics -spikeRoom <room> -spikeSeconds 330 -spikeLog <fileA> -logFile <playerA.log>   # run two clients, add -spikeSlice 1 for the slice
+```
+Each client logs `TICK`, `CHECKSUM` and `CHECKSUM_ERROR` lines and exits 0 without a checksum error.
