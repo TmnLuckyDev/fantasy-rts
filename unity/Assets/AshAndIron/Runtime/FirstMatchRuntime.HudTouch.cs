@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+using AOT;
+#endif
+
+namespace AshAndIron.Game
+{
+    public sealed partial class FirstMatchRuntime
+    {
+        readonly Queue<CardTouch> cardTouches = new Queue<CardTouch>();
+        CardTouch cardPress;
+        Vector2 cardPressPoint;
+
+        readonly struct CardTouch
+        {
+            public readonly string Id;
+            readonly string cardState;
+            readonly int producer, site;
+            public CardTouch(string id, CommandCard card)
+            {
+                Id = id;
+                cardState = card.State;
+                producer = card.Producer;
+                site = card.Site;
+            }
+            public bool Matches(CommandCard card) =>
+                Id != null && card != null && card.State == cardState && card.Producer == producer && card.Site == site && card.Has(Id);
+        }
+
+        bool IsCardButton(string id) =>
+            id.Length > 0 && id != FirstMatchCommandCard.Building &&
+            (id != FirstMatchCommandCard.Upgrade ||
+                (!hallUpgradePending && !FirstMatchProgression.HallUpgrade(state, 0).Upgrading));
+
+        CardTouch CardTouchAt(Vector2 point)
+        {
+            if (state == null || card == null || (flow != null && flow.Blocking)) return default;
+            var h = Hud();
+            if (!h.ToPixels(h.UpperRow).Contains(point) && !h.ToPixels(h.LowerRow).Contains(point)) return default;
+            if (sheet != SheetKind.None && h.ToPixels(FirstMatchSheet.Compute(h, sheet).Panel).Contains(point)) return default;
+            var slots = FirstMatchCommandCard.Rects(h, card);
+            for (int i = 0; i < slots.Length; i++)
+                if (IsCardButton(card.Slots[i]) && h.ToPixels(slots[i]).Contains(point))
+                    return new CardTouch(card.Slots[i], card);
+            return default;
+        }
+
+        bool BeginCardTouch(Vector2 point)
+        {
+            cardPress = CardTouchAt(point);
+            if (cardPress.Id == null) return false;
+            cardPressPoint = point;
+            desktopInput = false;
+            lastTouch = Time.unscaledTime;
+            return true;
+        }
+
+        void MoveCardTouch(Vector2 point)
+        {
+            float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi);
+            if ((point - cardPressPoint).sqrMagnitude > slop * slop) cardPress = default;
+        }
+
+        void EndCardTouch(Vector2 point)
+        {
+            MoveCardTouch(point);
+            if (cardPress.Id != null && cardPress.Id == CardTouchAt(point).Id && cardPress.Matches(card))
+                cardTouches.Enqueue(cardPress);
+            cardPress = default;
+        }
+
+        void DrainCardTouches()
+        {
+            while (cardTouches.Count > 0)
+            {
+                var tap = cardTouches.Dequeue();
+                if (state != null && (flow == null || !flow.Blocking) && tap.Matches(card) && IsCardButton(tap.Id))
+                    CardTap(tap.Id);
+            }
+        }
+
+        void ClearCardTouches()
+        {
+            cardTouches.Clear();
+            cardPress = default;
+        }
+
+        void StartWebCardTouch()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            webCardTouchOwner = this;
+            AshAndIronBindCardTouch(ReceiveWebCardTouch);
+#endif
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The browser supplies each physical press/release, including multiple pairs between two Unity frames.
+        static FirstMatchRuntime webCardTouchOwner;
+        delegate int BrowserCardTouch(int phase, float x, float y);
+        [DllImport("__Internal")] static extern void AshAndIronBindCardTouch(BrowserCardTouch callback);
+        [DllImport("__Internal")] static extern void AshAndIronUnbindCardTouch();
+
+        [MonoPInvokeCallback(typeof(BrowserCardTouch))]
+        static int ReceiveWebCardTouch(int phase, float x, float y)
+        {
+            var runtime = webCardTouchOwner;
+            if (runtime == null) return 0;
+            var point = new Vector2(x * Screen.width, (1 - y) * Screen.height);
+            switch (phase)
+            {
+                case 0: return runtime.BeginCardTouch(point) ? 1 : 0;
+                case 1: runtime.MoveCardTouch(point); break;
+                case 2: runtime.EndCardTouch(point); break;
+                case 3: runtime.cardPress = default; break;
+            }
+            return 0;
+        }
+
+        void OnDestroy()
+        {
+            if (webCardTouchOwner != this) return;
+            AshAndIronUnbindCardTouch();
+            webCardTouchOwner = null;
+        }
+#endif
+    }
+}

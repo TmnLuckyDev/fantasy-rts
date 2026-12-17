@@ -806,7 +806,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(Mathf.Abs(h.InsetT * h.Scale - c.Item5) < .01f && Mathf.Abs(h.InsetB * h.Scale - c.Item6) < .01f, tag + "insets converted");
             True(h.Menu.y >= safeTop && h.Notice.y >= safeTop, tag + "top content inside safe area");
             foreach (var r in h.Resources) True(r.y >= safeTop && r.xMax <= h.Width - h.InsetR, tag + "resource inside safe area");
-            True(h.Resources[0].x >= h.Menu.xMax && h.Notice.x >= h.Menu.xMax, tag + "MENU, resources and notice do not overlap");
+            True(h.Resources[0].x >= h.Base.xMax && !h.Notice.Overlaps(h.Menu) && !h.Notice.Overlaps(h.Base), tag + "MENU, BASE, resources and notice do not overlap");
             True(h.Notice.yMax <= h.Top.yMax && h.Top.yMax <= h.Bottom.y, tag + "top bar above bottom panel");
             True(h.Selection.xMax <= h.Minimap.x, tag + "selection left of minimap");
             // AI-087: the strip and the two card rows replace the five fixed rows.
@@ -6340,7 +6340,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         }
         public void Set(string field, object value) => T.GetField(field, F).SetValue(rt, value);
         public TV Get<TV>(string field) => (TV)T.GetField(field, F).GetValue(rt);
-        public void Call(string method, params object[] args) { T.GetMethod(method, F).Invoke(rt, args); Flush(); }
+        public void Call(string method, params object[] args) { CallBeforeTick(method, args); Flush(); }
+        public void CallBeforeTick(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
         public object Ret(string method, params object[] args) { var r = T.GetMethod(method, F).Invoke(rt, args); Flush(); return r; } // AI-106
         public void Flush() { var q = Get<AshAndIron.Game.FirstMatchCommandQueue>("queue"); q.Drain(Get<AshAndIron.Game.MatchState>("state")); } // AI-223: the queued order applies at the start of the next tick
         public float Clock;
@@ -7959,7 +7960,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), true).StartsWith("Click the ground to move the FARM ghost"), "the PC ghost is moved by a left click, not a right click");
         Equal("MOVE ARMED: click the ground", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
         var src = RuntimeSource();
-        True(src.Contains("GUI.Label(h.Notice,Say(notice),noticeStyle);") && src.Contains("GUI.Box(h.Toast,Say(toast.Text),toastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(k.Hint),hintStyle);") && src.Contains("Say(FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device");
+        True(src.Contains("GUI.Label(h.Notice,Say(notice),noticeStyle);") && src.Contains("DrawToast(h,Say(toast.Text),toastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(k.Hint),hintStyle);") && src.Contains("Say(FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device");
         Debug.Log("AI227_START_NOTICE text=" + AshAndIron.Game.FirstMatchHud.StartNotice);
     }
 

@@ -32,6 +32,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyDeterminismLint(keys); // AI-229
         VerifyHeroSpawn(keys); // AI-263
         VerifyElfAmbush(keys); // AI-261
+        VerifyHudFollowups(keys); // AI-259
         return keys.ToString();
     }
 

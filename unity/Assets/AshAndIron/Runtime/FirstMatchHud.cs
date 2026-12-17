@@ -72,15 +72,19 @@ namespace AshAndIron.Game
             l.ControlH = FirstMatchGesture.ControlHeight(scale); float font = FontUnits(scale), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
             l.StripH = Mathf.Max(StripMin, Mathf.Max(l.ControlH, 2 * lineH + t3 + 1f)); // AI-191: the strip holds three status lines (name, HP, DMG / ARM / cargo)
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
-            l.Top = new Rect(0, 0, l.Width, TopBarH + l.InsetT);
             float ty = l.InsetT;
             l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
             l.Base = new Rect(l.Menu.xMax + 6, ty + 6, l.ControlH + 4, l.ControlH); // AI-212
             l.Resources = new Rect[4];
-            float rx = right - Margin - 4 * 72 + 2;
-            for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * 72, ty + 6, 70, 34);
-            float nx = l.Menu.xMax + Margin;
-            l.Notice = new Rect(nx, ty + 42, right - 12 - nx, 56);
+            float rw = Mathf.Min(72, (right - Margin + 2 - l.Base.xMax - Gap) / 4);
+            float rx = right - Margin - 4 * rw + 2;
+            for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 6, rw - 2, 34);
+            bool wideNotice = right - l.Base.xMax >= 438;
+            float nx = wideNotice ? l.Base.xMax + Margin : left + Margin;
+            float ny = wideNotice ? ty + 42 : l.Base.yMax + Gap;
+            float topEnd = Mathf.Max(ty + TopBarH, ny + 2 * lineH + 8);
+            l.Top = new Rect(0, 0, l.Width, topEnd);
+            l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 6);
 
             float contentH = BottomContent(l.ControlH) + l.StripH - Mathf.Max(StripMin, l.ControlH);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
@@ -118,7 +122,7 @@ namespace AshAndIron.Game
             for (int i = 0; i < SheetItems; i++) l.Sheet[i] = new Rect(left + Margin + 6, shy + 6 + i * (l.ControlH + Gap), SheetW - 12, l.ControlH);
             l.SheetRect = new Rect(left + Margin, shy, SheetW, 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
 
-            float tw2 = Mathf.Min(inner - 32, 320);
+            float tw2 = Mathf.Min(inner - 2 * Margin, 440);
             l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - 44, tw2, 34);
             return l;
         }
