@@ -1,6 +1,6 @@
 # Codex outbox
 
-Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match on 2026-12-17.
+Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
 ### AI-234 / Codex game coder (2026-12-17)
 - Status: Done.
@@ -11,6 +11,29 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Web build + check-web: Out of scope.
 - Open issues: The map data and terrain reader are staged under `Tools/Data` per Lane X’s Assets restriction. First Land derives grass and rock classes from the oracle’s passability and maps its six deposits by resource.
 - Exact next action: Coordinator merges the Lane X branches and integrates both terrain C# files into `Assets/QuantumSim/Data` beside the AI-233 tables.
+
+
+### AI-233 / Codex game coder (2026-12-17)
+- Status: Done.
+- Branch and implementation commit: `q-x/ai-233-rule-tables` @ `881ad83` (pushed).
+- Changed files: Main project table exporter and JSON, SDK-free generator, `Tools/Data/RulesTables.g.cs` and compiled P0 verifier.
+- Completed: Added difficulty knobs, computer plans, named constants, composition and build order tables, hero constants and ability rule IDs. Preserved all 3,158 prior export values and added 149 leaves. Generator `--check` passed. .NET 5.0.401 P0 verified 2,447 non-map values across five races, 101 kinds and 10 registered abilities.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. The only pin change was `AI220_TABLES count=3158 sha=b9a10a1f19435818` → `AI220_TABLES count=3307 sha=1073a4eb058a3a6d` for the additive export fields. The other 567 pins match.
+- Web build + check-web: Out of scope.
+- Open issues: Generated C# is staged under `Tools/Data` per Lane X's Assets restriction. Behavior embedded in computer methods remains rule code for the computer port.
+- Exact next action: Coordinator merges the branch and integrates `RulesTables.g.cs` into `Assets/QuantumSim/Data` with AI-231. Lane X starts AI-234 from the coordinator base.
+
+
+### AI-232 / Codex game coder (2026-12-17)
+- Status: Done.
+- Branch and implementation commit: `q-x/ai-232-parity-harness` @ `6ab1bb6` (pushed).
+- Changed files: `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Added the versioned snapshot contract, area flags, replay oracle, deviation register and AI-221/222 recordings with expected summaries.
+- Completed: .NET 5.0.401 on Windows built cleanly. Two runs each produced byte-identical summaries at 31 checkpoints. AI-221 applied 428 orders and ended at `80e48f863b66e609`. AI-222 applied 329 and ended at `6162aa1bc8874472`. Both equal their existing fixture hashes. A planted bank change failed the bank comparison and passed the units/fog comparison. The computer-disabled override and legacy AI-224 invocation ran.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 lines of the current baseline match. The inbox cites the older 566-line baseline.
+- Web build + check-web: Out of scope.
+- Open issues: None. AI-231 can integrate these new files independently.
+- Exact next action: Coordinator merges `q-x/ai-232-parity-harness`. Lane X starts AI-233 from the coordinator base.
+
 
 ### AI-229 / Codex game coder (2026-12-17)
 
@@ -25,6 +48,7 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Web build: Outside the card's scope.
 - Exact next action: After the quota window resets, run `FirstMatchFixtureVerifier.RunOpeningEconomy` in `.tmp/codex-ai-229-unity/unity` with output in that worktree's `unity/Logs/ai-229-fixture.log`, then compare the existing pins byte for byte.
 
+
 ### AI-228 / Codex game coder (2026-12-17)
 
 - Status: In progress. The new fixture and all 25 matrix cases passed. The full success marker and final pin diff are pending.
@@ -35,6 +59,7 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Fixture: `FirstMatchFixtureVerifier.RunOpeningEconomy` is running in Unity 6000.6.5f1 on Windows. The log is at `.tmp/codex-ai-228-unity/ai228-fixture.log`. `AI228_COMPUTER_HERO_CASTS` passed for both races. All 25 `AI161F_MATRIX` pairings ended in Defeat for the passive player. The available log matches the baseline through AI-220 with just the AI-228 addition.
 - Open issues: Ordinary Unity skirmish computer recruitment uses Vanguard. A Pathfinder already on seat 1 can cast Arrow Storm. Using it in ordinary games requires a coordinator card for Pathfinder recruitment policy.
 - Exact next action: Compare the completed fixture log with the 566-line `.tmp/pins-current.txt` baseline and classify each change against the AI-228 gate.
+
 
 ### AI-227 / Codex game_coder (2026-12-17)
 
