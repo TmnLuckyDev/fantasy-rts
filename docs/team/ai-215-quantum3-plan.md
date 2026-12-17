@@ -260,3 +260,78 @@ About 38 cards plus the 11 prep cards, against 15 cards for AI-214. These are es
 - Sim cost at 30 units: FrameEmulator batch (Unity Editor, Mono, 1,200 ticks, 30 actors): 0.06 ms per tick average (0.14 ms in an earlier run), worst tick 2.8 ms (10.7 ms in the earlier run, first-use outliers); the player's `Session.Stats.UpdateTime` stayed at or below 0.009 (unit not verified). Budget at 20 Hz is 50 ms per tick. Not measured: 200 and 1,000 units, WebGL, Android (card Q-3).
 - Open issues: (1) the fresh-checkout codegen needs the manual stash step in `README.md` (the slice sources do not compile before the `.qtn` types exist) and the codegen method does not exit without `-quit`; (2) the scene's local debug runner doubles the checksum lines; (3) `UpdateTime` units unknown; (4) rules that matter in real matches (fog, Defend, retaliation, production) are the next parity scenarios; (5) the `.qtn` global `Bank` indexing matched the oracle layout (team * 3 + resource) but only gold moves.
 - Exact next action: Q-3 spike gate (rollback and sim ms at 30, 200 and 1,000 units, WebGL and Android emulator builds) on top of `312f136`; or extend the slice with fog and Defend and add them to `slice-script.txt` before any production port.
+
+## AI-226 spike gate (2026-12-15 and 2026-12-17, card Q-3)
+
+Status: numbers recorded, one sub-part waits on a user action (Android emulator). Code: commit `01b519e` on branch `ai-226-spike-gate` (worktree `.tmp/quantum-spike-20261215`, on top of ac63869, not pushed; files only under `unity/QuantumSpike/`; AppId grep of the commit: 0 hits).
+
+### What was measured and how
+
+- Scenario (`ScalePlan`, `SliceCommand.Count`/`OpScale`): N units per team on fixed ids (40% workers, then blades), every 5 s a phase of group orders in mixed groups (workers gather; blade thirds move to the passage, to the far side and home; attack paired enemy workers or blades; stop; retreat), a top-up every 10 s refills the dead. One group order is one `DeterministicCommand` for an id range. Unit counts: 30 = 15 per team (max seen 41 with HQs and start units), 200 = 100 per team (max 211), 1,000 = 500 per team (max 1,011, typically 830 to 900 alive). `SliceSim.MaxActors` raised 96 to 1,200 (no change below 96).
+- Sim ms per tick = wall clock of `SliceSystem.Update` (`SliceMetrics`, measurement only, never read by the rules), verified ticks only, after the first 20 s of each run. Predicted-frame updates are reported separately in the logs and match the verified numbers within 5%.
+- Runs: two Windows clients (Mono development player, Quantum **release** DLLs, i7-8750H laptop, both clients on the one machine) on Photon Cloud EU, rooms `ash-q3-s{15,100,500}-*`, 160 s each, ping 27 to 37 ms, 20 Hz, rollback window 20. The scene's offline debug runner is removed in the client (it had doubled the load in a first run, which was discarded).
+- Rollback: `Session.Stats.RolledBack` per rendered frame, depth = predicted updates per rollback frame (`Stats.ResimulatedFrames` stayed 0 in this SDK and is not usable), cost = `Stats.PredictionTime` on rollback frames. A full 20-tick window is calculated as 20 x average tick (plus a frame copy that is small, see state size); it was not forced on the wire.
+- State size: `Frame.GetMemoryStats()` (entity bytes, heap) and the compressed `Frame.Serialize` checkpoint size.
+- Evidence: `.logs/q3/` in the worktree (not committed).
+
+### Numbers (Windows, Photon Cloud EU, 2 clients, 0 checksum errors in every run)
+
+| Units (max) | Tick ms avg | p95 | p99 | worst | Rollback frames | Typical rollback depth | Prediction ms on a rollback frame avg / p95 / max | 20-tick window (20 x avg) | Entity bytes | Compressed checkpoint | Render fps |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 30 (41) | 0.17 | 0.84 | 1.96 | 3.5 | 26.5% of frames | 1.9 ticks | 0.46 / 1.5 / 9.0 | 3.4 ms | 62 KB (preallocated floor) | 2.3 KB | 59 |
+| 200 (211) | 1.26 | 4.7 | 9.4 | 17.8 | 26.3% | 1.9 ticks | 1.9 / 6.6 / 21 | 25 ms | 74 KB | 5.3 KB | 59 |
+| 1,000 (1,011) | 12.7 | 37.6 | 69.8 | 117 to 126 | 35% | 2.5 ticks | 27 / 131 / 604 | 253 ms | about 150 KB at 789 entities (about 190 bytes per unit) | 16 KB | 33 |
+
+Both clients of a run agree to within 1% (for example 12.67 vs 12.59 ms at 1,000). Budget at 20 Hz is 50 ms per tick. The Quantum heap stays near-empty (19 KB allocated of 2.1 MB reserved) because the slice stores everything in components, so the per-rollback frame copy is small (about 0.15 MB at 1,000 units); the rollback cost is the re-simulation, not the copy. Every checksum frame logged by both clients matched (161 shared frames in each of the three runs, 0 differing values).
+
+How often rollbacks happen with real ping: on about 26% of rendered frames at 30 to 200 units (ping 27 to 37 ms, two remote orders per second), about 2 ticks deep, so a rollback re-simulates about 2 ticks, not 20. The 20-tick window is the worst case at a 1 s stall, not the normal case. At 1,000 units a 2-tick rollback costs 27 ms on average and 131 ms at p95 (it also re-runs the heavy ticks), which is what drops rendering from 59 to 33 fps.
+
+### What dominates at 1,000 units (editor bench, Mono, same bot, 1,200 ticks, 823 units at the end, 13.9 ms average)
+
+| Part | ms per tick | Share |
+|---|---|---|
+| Move orders (routing: one breadth-first field over the map per unit step, called twice per step) | 8.0 | 57% |
+| Gather (the same routing for workers) | 2.1 | 15% |
+| Attack (approach-cell search plus routing) | 2.0 | 14% |
+| Idle auto-target scans (all-pairs, O(N^2)) | 1.2 | 9% |
+| Commands, collect and sort | 0.6 | 4% |
+
+So 1,000 units is not "far over budget" on this desktop: average 25% of a tick, p95 75%, p99 about 140%, worst 2.3x (about 1 to 5% of ticks exceed 50 ms; bursts come from many units stepping in the same tick after a group order). Two caveats make this a floor, not a ceiling: (1) the slice has no fog, production, missiles, towers, abilities or computer player; (2) the map is First Land, 36 x 26 = 936 cells; a 128 x 128 map is 17x more cells, so the per-unit breadth-first routing used here cannot ship. Routing must become cached flow fields shared per goal (the Q-7..Q-10 flow-field card), which also turns the 57% into a small number because a group order shares one field. These two points are estimates, not measurements.
+
+### WebGL (one browser client against one Windows client, same cloud room)
+
+- Build: `SpikeBuild.BuildWebGL` (IL2CPP, release Quantum libs, `com.unity.sharp-zip-lib` already in the manifest, compression off, 256 MB initial memory): succeeded, 56.5 MB (Web.wasm 43.5 MB, Web.data 12.6 MB), Web.wasm SHA-256 `529d5d89e43d5725929c557038e34ba6cc02ea18a619cfd39287383405ed87c6`, built from sources of `01b519e`. No code changes were needed for WebSockets, Photon switches transport by itself.
+- Run: `Tools/web-spike.mjs` (serves the build on 127.0.0.1:4233, headless Chromium through Playwright, software GL, page console to a log; server stopped after each run, port 4233 closed). Config comes from the page URL query. The browser takes the second seat; the Windows client plays seat 0.
+- Results: connects and joins in 0.9 s ("joined room players=2", region eu), session starts, runs 150 s per scale. 0 checksum errors on either side at 30, 200 and 1,000 units. Every checksum frame the browser logged equals the Windows one (155 of 155, 88 of 88 shared frames, 150 of 150), so the wasm build and the Mono build agree bit for bit. No page errors.
+
+| Units | Browser tick ms avg / p95 / worst | Windows client in the same run (shares the CPU with Chromium) | Browser render fps | Browser ping |
+|---|---|---|---|---|
+| 30 | 0.27 / 1.2 / 13.3 | 0.23 / 1.1 / 6.8 | 45 | not logged |
+| 200 | 2.0 / 9.4 / 30.8 | 1.3 / 5.8 / 25.8 | 43 | 27 ms |
+| 1,000 | 26.2 / 65.6 / 167 | 19.1 / 49.6 / 134 | 3.8 | 510 ms |
+
+Reading: wasm in a headless browser costs about 1.5 to 2x the desktop tick. At 200 units the browser is fine. At 1,000 units the browser is not playable with these rules: average tick 52% of budget, p95 above budget, the client falls to 3.8 fps, ping to the server rises to 510 ms because the page cannot service the network between long ticks, and 87% of frames roll back (prediction average 125 ms, worst 930 ms). The sim kept 20 Hz on average (3,107 ticks in 148 s) and stayed in sync, it just cannot render or answer. Headless software GL and a shared CPU make the browser numbers pessimistic, but not by 3x; do not expect 1,000 units in WebGL without the routing change and a cheaper rollback policy.
+
+### Android
+
+- Build: `SpikeBuild.BuildAndroid` (IL2CPP, arm64-v8a plus x86_64 for an emulator, min API 26, bundled Unity SDK, Gradle 9.3.1) succeeded: `Builds/Android/QuantumSpike.apk` (33.8 MB, 696 MB build size, SHA-256 starts `9fa24d81f4a86855`), id `com.ashiron.quantumspike`, built from sources of `01b519e`. Not committed (Builds is ignored).
+- Emulator run: **User action: install an Android emulator (Android Studio).** Found: Android Studio is installed in `C:\Program Files\Android\Android Studio`, but there is no `emulator` package, no system image and no AVD (`%LOCALAPPDATA%\Android\Sdk` does not exist; Unity's bundled SDK has platform-tools and build-tools only). Steps: (1) open Android Studio, More Actions, SDK Manager, SDK Tools tab, tick "Android Emulator" and "Android SDK Platform-Tools", and in SDK Platforms tick API 34 plus the "Google APIs Intel x86_64 Atom System Image" (Hyper-V is present on this machine); (2) Device Manager, Create Device, Pixel 3, the x86_64 API 34 image, finish; (3) start it, then from PowerShell `adb install -r "c:\projects\Ash and Iron\.tmp\quantum-spike-20261215\unity\QuantumSpike\Builds\Android\QuantumSpike.apk"` (adb is in `...\AndroidPlayer\SDK\platform-tools`); (4) start a Windows client with `-spikeRoom ash-q3-and1 -spikeSeconds 200 -spikeSlice 1 -spikeScale 15`, then on the emulator `adb shell am start -n com.ashiron.quantumspike/com.unity3d.player.UnityPlayerGameActivity -e unity "-spikeRoom ash-q3-and1 -spikeSeconds 150 -spikeSlice 1 -spikeScale 15"` and read the `SPIKE` lines with `adb logcat -s Unity`. An emulator on x86_64 with Hyper-V says little about phone speed; Pixel 3 evidence stays Blocked on AI-011.
+
+### Recommendation: GO, with a scale gate (not lockstep-only, not stop)
+
+Reasons:
+1. Determinism is proven where it matters: integer rules in Quantum matched the oracle exactly (AI-224), and across four cloud runs plus three browser runs there were 0 checksum errors, including Mono Windows against IL2CPP wasm.
+2. Cost at the sizes of a normal 1v1 match is small: 30 units 0.2 ms, 200 units 1.3 ms (3% of a tick) on Windows, 2.0 ms in the browser. Rollback is shallow (about 2 ticks, 26% of frames) at real ping, and a rollback costs about 2 ticks of sim, because the frame copy is under 0.2 MB.
+3. WebGL joins and stays in sync; Android builds. The platform risk is speed, not compatibility.
+4. The 1,000-unit target is not met today, and not by a small margin on the web, but the cause is known and ours: breadth-first routing per unit step is 57 to 70% of the tick, plus all-pairs target scans. This is rules code we rewrite in Q-7..Q-11 anyway (flow fields, spatial buckets), not a Quantum limit.
+
+Conditions (put these in the card gates): (a) no content cards (Q-14..Q-18) before the routing is shared flow fields with group-shared goals and the target scan uses cells; (b) Q-30 repeats this table at 1,000 units on WebGL and on a phone with the real rules, with the budget "p95 below 25 ms per tick in the browser"; (c) if that fails, the fallback is lockstep-only for large fights (no prediction while more than about 300 units are alive, input delay 3 to 4 ticks, which at 20 Hz is 150 to 200 ms) rather than leaving Quantum; the prediction cost at 1,000 units (27 ms average per rollback frame) is the number that would force it; (d) the sim budget must be shared with the render budget on phones, so aim at 10 ms average, not 25.
+
+Where the recommendation changes: if after the routing rewrite the 1,000-unit tick in the browser is still above 25 ms average, choose lockstep-only for large games; if a 200-unit game on a phone-class device is above budget, stop and reconsider the AI-214 TS-server route.
+
+### AI-226 checkpoint
+
+- Status: done except the Android emulator run (User action above).
+- Files: `unity/QuantumSpike/Assets/Spike/{Runtime/SpikeClient.cs, Runtime/ScalePlan.cs, Simulation/SliceMetrics.cs, SliceSim.cs, SliceSystem.cs, SliceCommand.cs, Editor/SliceScaleBench.cs, Editor/SpikeBuild.cs}`, `unity/QuantumSpike/Tools/web-spike.mjs`; this section. Parity of the slice below 96 actors is unchanged (the new `Count` field defaults to 0; parity was not re-run for this card, the 30-unit cloud run is the regression check).
+- Open: the 30-unit slice parity script was not re-run after the `SliceCommand.Count` field was added; Android emulator; fog, production and missiles will raise every number above; `Stats.ResimulatedFrames` is always 0 (use the derived depth).
+- Exact next action: the user installs the emulator (steps above) and a coordinator runs step (3) to (4); in parallel start the Q-4/Q-5 data cards with the flow-field condition (a) written into Q-7.
