@@ -68,7 +68,7 @@ The user chose Photon Quantum 3 for PvP. Read [the AI-230 architecture](ai-230-q
 - **SDK:** SDK-free cards need no Quantum SDK. If a later card needs one, it imports the SDK into its own worktree from `.tmp/quantum sdk/` and never commits it. The AppId is never needed for parity work; never open `C:\projects\_sdk\`.
 - **Lane C runs at the same time.** Claude does AI-231 (renames `unity/QuantumSpike` to `unity/QuantumSim` and adds the bootstrap) and AI-235 (the nav core). Do not edit `unity/QuantumSpike/**` or `unity/QuantumSim/Assets/**`. Your SDK-free tools go where the AI-230 layout says, `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Only add new files there; do not move existing ones.
 
-#### AI-232: Parity harness v2 (Ready for Codex)
+#### AI-232: Parity harness v2 (Done, merged)
 
 Follow the AI-232 row in AI-230 section 5 and the parity-tier section.
 
@@ -86,18 +86,72 @@ Follow the AI-232 row in AI-230 section 5 and the parity-tier section.
   - The compare tool passes oracle against oracle and fails on a planted change.
   - No Unity Web build is needed.
 
-#### AI-233: Tables for all races to generated code (queued after AI-232)
+#### AI-233: Tables for all races to generated code (Done, merged)
 
 Follow the AI-233 row: fill the `rules-export.json` gaps (difficulty, computer tuning, hero constants, ability rule ids) and generate `Data/*.g.cs` for five races.
 
 - **Gate:** P0 table equality; the `AI220_TABLES` pin may change only by the new fields, and you must declare it.
 - **Note:** the main-project exporter lives in `unity/Assets/AshAndIron/Editor/FirstMatchTableExport.cs`. Changing it is allowed for this card.
 
-#### AI-234: Maps and terrain (queued after AI-233)
+#### AI-234: Maps and terrain (Done, merged)
 
 Follow the AI-234 row.
 
 - **Gate:** P0 map equality with the oracle for every map, and a synthetic 128 x 128 map loads.
+
+### Wave 2 for Codex (new 2026-12-17, evening)
+
+AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (AI-238, AI-240, AI-246) wait for Claude's AI-236 and AI-237. Until then, take these three. They are independent, so run them in parallel, each in its own worktree `.tmp/codex-ai-NNN-unity`, on branches `codex/ai-NNN-<slug>` cut from `origin/ai-004-first-unity-match`.
+
+#### AI-259: HUD fixes from the milestone-19 playtest (Ready for Codex)
+
+- **Owner:** `game_coder`, with a `game_mobile_ui_expert` review.
+- **Area:** Unity Runtime/HUD only. Pins must be unchanged, apart from declared notice or layout text pins.
+- **Read first:** [the AI-225 playtest](ai-225-playtest-m19-order-queue.md), findings 1–3.
+- **Do:**
+  1. Three Peasant taps in the same frame queue only one (0 ms gap); with 120 ms gaps all three register. Make same-frame taps on a command-card button each count. The AI-223 queue must still never double an order, so keep the CONFIRM/UPGRADE double-tap guards.
+  2. The BASE button overlaps and clips the top message line. Toast and unit-card text truncate ("CARR", "3 Bladedancers · 1 Thorn Guard · 2"). In landscape, the area left of the map is flat grey.
+  3. After CONFIRM UPGRADE the sheet stays open, and the Hall's "Upgrading n%" slot re-opens it.
+  - If you change the lobby or setup geometry, update `unity/scripts/menu-geometry.mjs`.
+- **Gate:**
+  - One fixture run.
+  - This card is user-facing, so make one Web build. Serve it on 4241 and run `node unity/scripts/check-web.mjs http://127.0.0.1:4241/ --mobile`; it must PASS.
+  - Add a short before/after note for each finding in your report.
+
+#### AI-260: Nav core burst invalidation (Ready for Codex, SDK-free dotnet)
+
+- **Owner:** `game_coder`, high effort.
+- **Area:** `unity/QuantumSim/NavCore/` only. This is the plain dotnet library from AI-235. Claude will later wrap it for Quantum in new files, so keep the public API backwards-compatible.
+- **Read first:**
+  - the AI-235 library checkpoint in [AI-230](ai-230-quantum-port-architecture.md);
+  - `unity/QuantumSim/NavCore/` src and tests.
+- **Problem:** p95 is 0.37 ms, but p99 is 29–35 ms and the worst tick is 45–70 ms at 1,000 units on 128x128. Two things cause it:
+  - one placed building changes `NavHash` and invalidates every field;
+  - a new group phase makes about 40 fields stale in the same tick.
+- **Do:** bound the worst tick deterministically. A per-tick build budget is NOT allowed, because it would desync rollback clients. Allowed approaches:
+  - region-scoped invalidation: a field stays valid if the change is outside its reachable cost bound, or use a hash per region;
+  - incremental field repair from the changed cells;
+  - sharing fields between nearby goals.
+  - The result must be identical whether the cache is warm or flushed every tick.
+- **Gate:**
+  - All 31 existing checks still pass, plus new ones: the flush-every-tick checksum still equals the warm cache, and a repaired field equals a from-scratch field on every cell.
+  - Bench at 500 per team: report avg, p95, p99 and worst. Target p99 below 12 ms and worst below 25 ms in Release.
+  - No Unity run is needed.
+
+#### AI-261: Elf forest ambush (AI-161g) (Ready for Codex)
+
+- **Owner:** `game_coder`, high effort, because pins change.
+- **Area:** oracle Simulation (`FirstMatchVisibility.cs`, `FirstMatchTerrain.cs`, `FirstMatchCombat.cs`, `FirstMatchRaces.Elf.cs`) plus presentation for concealed units.
+- **Spec:** [AI-161 races spec](ai-161-races-spec.md), line ~124 (match.ts:1810-1836; race-rules.ts:24) and item 7.
+  - A Bladedancer, Sylvan Archer or Forest Sentinel is concealed when it stands still next to a forest tile (4-neighbour), is not attacking, and has not been revealed recently (60 ticks after it fires or is hit). Enemies see it only within the reveal distance (36/112).
+  - Elf Scout sight is x1.1.
+  - Use the TS reference in `src/` (read-only).
+- **Note:** the Quantum port will port this later (AI-240 fog), so keep the rule integer-only and per-seat. The AI-229 determinism lint must still pass.
+- **Gate:**
+  - One fixture run with a new pinned line `AI261_ELF_AMBUSH ...` and key `elf_ambush=1`.
+  - Re-pins are allowed only where an Elf unit is involved; list each with its reason.
+  - The AI161F 25-pair computer matrix still has no stall.
+  - This card is user-facing, so make one Web build, served on 4242, with check-web `--mobile` PASS.
 
 ### AI-227: Touch follow-ups from AI-212 (Done, merged)
 
