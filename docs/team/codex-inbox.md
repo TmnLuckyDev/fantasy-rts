@@ -103,7 +103,7 @@ Follow the AI-234 row.
 
 AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (AI-238, AI-240, AI-246) wait for Claude's AI-236 and AI-237. Until then, take these three. They are independent, so run them in parallel, each in its own worktree `.tmp/codex-ai-NNN-unity`, on branches `codex/ai-NNN-<slug>` cut from `origin/ai-004-first-unity-match`.
 
-#### AI-259: HUD fixes from the milestone-19 playtest (Ready for Codex)
+#### AI-259: HUD fixes from the milestone-19 playtest (Taken over by Claude 2026-12-17: do not continue)
 
 - **Owner:** `game_coder`, with a `game_mobile_ui_expert` review.
 - **Area:** Unity Runtime/HUD only. Pins must be unchanged, apart from declared notice or layout text pins.
@@ -118,7 +118,7 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - This card is user-facing, so make one Web build. Serve it on 4241 and run `node unity/scripts/check-web.mjs http://127.0.0.1:4241/ --mobile`; it must PASS.
   - Add a short before/after note for each finding in your report.
 
-#### AI-260: Nav core burst invalidation (Ready for Codex, SDK-free dotnet)
+#### AI-260: Nav core burst invalidation (Done, merged: the `-repair` branch)
 
 - **Owner:** `game_coder`, high effort.
 - **Area:** `unity/QuantumSim/NavCore/` only. This is the plain dotnet library from AI-235. Claude will later wrap it for Quantum in new files, so keep the public API backwards-compatible.
@@ -138,7 +138,7 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Bench at 500 per team: report avg, p95, p99 and worst. Target p99 below 12 ms and worst below 25 ms in Release.
   - No Unity run is needed.
 
-#### AI-261: Elf forest ambush (AI-161g) (Ready for Codex)
+#### AI-261: Elf forest ambush (AI-161g) (Taken over by Claude 2026-12-17: do not continue)
 
 - **Owner:** `game_coder`, high effort, because pins change.
 - **Area:** oracle Simulation (`FirstMatchVisibility.cs`, `FirstMatchTerrain.cs`, `FirstMatchCombat.cs`, `FirstMatchRaces.Elf.cs`) plus presentation for concealed units.
@@ -152,6 +152,21 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Re-pins are allowed only where an Elf unit is involved; list each with its reason.
   - The AI161F 25-pair computer matrix still has no stall.
   - This card is user-facing, so make one Web build, served on 4242, with check-web `--mobile` PASS.
+
+#### AI-264: Computer recruits a Pathfinder on the counter strategy (Ready for Codex after AI-261 is merged)
+
+- **Owner:** `game_coder`, high effort, because pins change.
+- **Spec:** [AI-262 ruling 2](ai-262-gameplay-rulings.md).
+  - The Human/Orc skirmish computer recruits a Pathfinder instead of a Vanguard only when the TS `counter` strategy applies, which is map seed mod 5 == 3.
+  - The gates are the same as for Vanguard: army 8, workers 4, hall idle, no hero.
+  - Difficulty does not change it, and First Land stays on Vanguard.
+  - The rule needs a stored computer strategy. Keep it integer-only and inside the save.
+- **Wait for merge:** start this card only after the coordinator has merged AI-261. Check that `git log origin/ai-004-first-unity-match` shows `ai-261`.
+- **Gate:**
+  - One fixture run with the new line `AI264_COMPUTER_PATHFINDER ...` and the key `computer_pathfinder=1`.
+  - On a counter seed, the computer casts Arrow Storm in a normal skirmish (reuse the AI-228 cast check).
+  - Re-pins are allowed only on AI161F matrix and skirmish computer lines. List each one with its reason.
+  - The AI-229 determinism lint must pass.
 
 ### AI-227: Touch follow-ups from AI-212 (Done, merged)
 
