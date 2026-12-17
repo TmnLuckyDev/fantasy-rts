@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-17.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-17, 19:30.
 
 ## How to read this
 
@@ -66,7 +66,7 @@ The user chose Photon Quantum 3 for PvP. Read [the AI-230 architecture](ai-230-q
 
 - **Branches and worktree:** branches `q-x/ai-NNN-<slug>`, in one worktree per card, `.tmp/quantum-codex-ai-NNN`.
 - **SDK:** SDK-free cards need no Quantum SDK. If a later card needs one, it imports the SDK into its own worktree from `.tmp/quantum sdk/` and never commits it. The AppId is never needed for parity work; never open `C:\projects\_sdk\`.
-- **Lane C runs at the same time.** Claude does AI-231 (renames `unity/QuantumSpike` to `unity/QuantumSim` and adds the bootstrap) and AI-235 (the nav core). Do not edit `unity/QuantumSpike/**` or `unity/QuantumSim/Assets/**`. Your SDK-free tools go where the AI-230 layout says, `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Only add new files there; do not move existing ones.
+- **Lane C runs at the same time.** Claude does AI-231 (renames `unity/QuantumSpike` to `unity/QuantumSim` and adds the bootstrap) and AI-235 (the nav core). Do not edit `unity/QuantumSpike/**`. Wave 1 also kept you out of `unity/QuantumSim/Assets/**`; from wave 3 (AI-238, AI-240, AI-246) you may add files there under the per-card rules in that card's text. Your SDK-free tools go where the AI-230 layout says, `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Only add new files there; do not move existing ones.
 
 #### AI-232: Parity harness v2 (Done, merged)
 
@@ -170,6 +170,8 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
 
 #### AI-246: Quantum replay and desync tooling (Ready for Codex; Lane X, needs the SDK)
 
+- **Update 2026-12-17 19:30:** AI-235b and AI-237 are merged (`8cb831f` and later). `Simulation/Commands/CommandSystem.cs` now dispatches commands; record and replay through it. NavCore sources now live at `Assets/QuantumSim/Simulation/Nav/Core/` (moved from `NavCore/src`). New `.qtn` files exist, so run `bootstrap.ps1 -ForceCodegen` once in your worktree.
+
 - **Owner:** `game_coder`, medium effort.
 - **Read first:**
   - the AI-246 row in [AI-230](ai-230-quantum-port-architecture.md) section 5;
@@ -186,6 +188,24 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Record in one Unity process and replay in a second: checksums are identical on every tick.
   - A planted tamper is detected from its own tick.
   - `check-hygiene` passes, and the commit has no SDK, Builds or PhotonServerSettings files.
+
+### Wave 3 for Codex, Quantum Lane X (new 2026-12-17, 19:30)
+
+AI-237 (world, seats, economy on Quantum) is merged. Read the AI-237 checkpoint at the end of [AI-230](ai-230-quantum-port-architecture.md) first: what is real, what is still `not_yet`, and the route-step note. Claude's Lane C runs AI-239 (movement and group orders) at the same time in `Simulation/World/` and `Simulation/Nav/`. To keep merges small, put your rules in **new files** (`Simulation/World/Build*.cs`, `Simulation/World/Fog*.cs` and so on) and only append to `WorldSim.cs`, `WorldSystem.cs`, `World.qtn`, `SimCommands.cs` and the registration files, each block under a `// AI-NNN` comment. Each card uses its own worktree `.tmp/quantum-codex-ai-NNN` and runs `bootstrap.ps1 -ForceCodegen` once. Parity runs with `Tools/world-parity.ps1` (P1, tolerance 0); add your scripts under `Parity/` with the generator pattern of `Parity/gen-p1-economy.mjs`.
+
+#### AI-238: Construction and production on Quantum (Ready for Codex; Lane X, needs the SDK)
+
+- **Owner:** `game_coder`, high effort (pinned simulation port).
+- **Branch:** `q-x/ai-238-construction-production`.
+- **Do:** replace the `not_yet` branches for Build and every construction family, Train and train queues, Repair, Demolish, Dismiss, Rally and the build queue (AI-230 row AI-238, Q-8 and Q-9). Seat-agnostic placement, foundations, the Settlement as a drop-off. Seat 1 must be able to build (the AI-222 lift). Research, hall upgrades, heroes and abilities stay `not_yet` (AI-243..245).
+- **Gate:** P1 build/train scripts equal at tolerance 0 on First Land and at least two file maps, including one where seat 1 builds and trains; compare `queues` as well as match, units, bank and buildings. The three AI-237 economy scripts and slice parity stay `PARITY_EQUAL`. `check-hygiene` passes; no SDK, Builds, PhotonServerSettings or AppId in the commit.
+
+#### AI-240: Fog and scouting on Quantum (Ready for Codex after AI-246 is pushed; Lane X)
+
+- **Owner:** `game_coder`, medium effort.
+- **Branch:** `q-x/ai-240-fog`.
+- **Do:** per-seat fog in the frame, sight radii from the generated tables (Elf Scout x1.1), the explored set, placement-on-unexplored rules, and the Elf forest concealment from AI-261 (integer-only, per seat). Replace the `WorldFog` stub. The Explore order needs group movement, so leave Explore `not_yet` if AI-239 is not merged yet and say so in the report.
+- **Gate:** P1 fog counts per seat equal to the oracle (AI-222 style, compare the `fog` area), including one script with a concealed Elf next to forest. The economy and slice scripts stay equal.
 
 ### AI-227: Touch follow-ups from AI-212 (Done, merged)
 
