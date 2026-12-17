@@ -214,3 +214,33 @@ No Unity run, no build, no dotnet run, no cloud and no SDK contact in this assig
 - Remaining work or blockers: coordinator writes AI-231..AI-258 into the backlog; developer seat terms and Android emulator are user actions; local-mode and asmref feasibility are unverified until AI-231.
 - Recommended effort for next assignment: medium for AI-231 and AI-232, high for AI-235.
 - Exact next action: coordinator adds the cards to `backlog.md`, then dispatches AI-231 (Lane C), AI-232 (Lane X) and AI-235 library part (Lane C, separate folder) in separate worktrees.
+
+## AI-235 library checkpoint (2026-12-17, Lane C, Game Coder)
+
+Status: library part Done; the Quantum wrapper is NOT in this part (waits for AI-231). Branch `q-c/ai-235-nav-core`, worktree `.tmp/quantum-nav-20261217` (from a1f9bea, not pushed). Files only under `unity/QuantumSim/NavCore/`: `NavCore.csproj` (netstandard2.1, no packages), `src/{BlockerLayer,FlowField,FlowFieldCache,TargetGrid}.cs`, `tests/{NavCore.Tests.csproj,Program.cs,ScaleSim.cs}` (net5.0 console runner that links `unity/Assets/AshAndIron/Simulation/*.cs` read-only, like OracleRunner). No float or double, no SDK, no AppId.
+
+SDK used: dotnet 5.0.401 (`dotnet build/run -c Release`); the machine also has 3.1.402. Run: `dotnet run -c Release --project unity/QuantumSim/NavCore/tests/NavCore.Tests.csproj` (about 30 s, prints `NAVCORE_TESTS_SUCCEEDED checks=31`), bench: `... -- bench 500 2400 [octile]`.
+
+API sketch (namespace `AshAndIron.NavCore`):
+- `BlockerLayer(w, h)`: byte mask per cell (bit c = class c may stand there); `SetMask/SetPassable/Passable/CanStep`; `NavHash` (ulong) = order-independent sum of a mix of (cell, mask), incremental, restores when content restores, no counter.
+- `FlowFieldCache(capacity, NavCosts)`: `Get(layer, goalX, goalY, cls)` returns an immutable `FlowField` keyed by (goal, class, NavHash); `Flush()`, `Builds`, `Hits`. Dial bucket queue builder (no heap, circular buckets, any positive step costs), full-map build, no early exit. Cache lives outside any frame; LRU by access stamp affects time only.
+- `FlowField`: `CostAt(x,y)` (-1 unreachable), `NextStep(layer, x, y, filter, out nx, out ny)` with a struct `ICellFilter` for occupancy; oracle rule (goal-sign step first, then N, W, E, S, NW, NE, SW, SE, strict lower wins, stay when no progress).
+- `TargetGrid(w, h, teams)`: 4x4 cell buckets, `Rebuild(NavTarget[] items, n)` counting sort, `FindBest(x, y, ownTeam, filter, maxDist2, out index)` ring search with `Separation.Compare` (the oracle's CompareSeparation with radius passed directly) and lowest-id tie-break, exact early exit (ring/bucket lower bound strictly worse than best).
+
+Results (one run, Release, Windows i7-class laptop, dotnet 5.0.401):
+- Hash: order independent, restores on revert, dimensions included.
+- `Separation.Compare` equals the oracle `CompareSeparation` in 40,000 cases over 10 kinds.
+- First Land: 876,096 (goal, start) pairs: field step equals `FirstMatchPath.NextStep`, cost equals `FirstMatchPath.Distance`, and steps with a blocked predicate equal the oracle (0 differ).
+- Other maps (all five map files): octile 1000/1414 field cost equals `FirstMatchNav` A* cost on 480 pairs per map (0 differ), walking the field reaches the goal at the optimal cost, and a hop-cost field step equals a test-local copy of the oracle BFS (the copy is first proven equal to `FirstMatchPath` on First Land). The real oracle BFS exists only for First Land, so the "other map" step check uses that validated copy.
+- Ring search equals brute force with the oracle ranking (6,000 queries incl. ties, hidden items, ranges, 4 map sizes).
+- Flush: 700-tick scripted scale run (120 per team, moves, group goals, blocker changes, scans, fights): cache flushed every tick gives an equal checksum on every tick to a warm cache (builds 284 warm vs 13,253 cold); a capacity-1 cache equals at tick 120.
+- Bench (500 per team, 128x128 synthetic map with rocks and moving 4x4 blockers, 869..1000 alive, 2,400 ticks, first 400 dropped, grid rebuild + scans + routing + occupancy, 20 group goals per team per 100 ticks, blocker change every 150 ticks): hop costs avg 0.81 ms, p95 0.37 ms, p99 34.5 ms, worst 69.5 ms; octile 10/14 avg 0.63, p95 0.30, p99 29.3, worst 45.3. Split per tick (hops): grid 0.03, scans 0.08, routing 0.66 of which field builds 0.56. Field build: 1.10 ms per distinct goal (hops), 0.87 ms (10/14), 128x128. Target p95 below 12 ms: PASS. The Quantum wasm factor (about 1.5 to 2x, AI-226) does not change that verdict for p95.
+
+Findings and open issues:
+1. **Oracle costs are hop counts, not 10/14.** `FirstMatchPath` BFS counts every step (diagonal too) as 1; `FirstMatchNav` uses 1000/1414. Section 3.2's 10/14 would change First Land steps. `NavCosts.Hops` is the parity setting for the first-land ruleset; `Octile10` is available. The architect should pin which one the skirmish ruleset uses.
+2. **Burst ticks.** p95 is tiny but p99 is 29 to 35 ms and the worst tick 45 to 70 ms (50 ms is the whole 20 Hz budget): a new group phase or a blocker change makes about 40 fields stale in the same tick (all units query within three ticks). Cost is bounded by distinct goals, as designed, but one placed building invalidates every field. Options for a later card: finer invalidation (a field only depends on a changed cell if that cell was reachable/used), fewer goals per phase, or field build in an incremental-repair form. Not a budget in the step (that would desync).
+3. **Cache capacity must exceed the distinct goals in flight**: with 32 slots and 40 live goals LRU thrashed cyclically (8,119 builds in 1,500 ticks vs 284 with 64). Wrapper should size it at 64 or more.
+4. Deviations from section 3.1 text: cost array is `int` not `ushort` (64 KB per field instead of 32 KB; a hop or 10/14 field on 128x128 would fit `ushort` unless a maze exceeds 65,535), and no stored direction byte (the step is read from neighbour costs, exactly as the oracle, so dynamic occupancy filters work). Goal footprint seeding is a single cell for now.
+5. Not covered: `TargetGrid` needs the caller to supply eligibility (alive, visible) through the filter and radii through `NavTarget`; no cell-radius query yet for towers or area abilities (same grid, to be added with AI-241).
+
+Exact next action: AI-231 finishes the QuantumSim rename; then the AI-235 wrapper card (Quantum components for per-unit goal cell, global blocker array feeding `BlockerLayer`, a static `FlowFieldCache` outside the frame, and the same flush-every-tick checksum gate on real Quantum frames) merges `unity/QuantumSim/NavCore` into the sim project; coordinator merges branch `q-c/ai-235-nav-core`.

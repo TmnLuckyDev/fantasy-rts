@@ -21,6 +21,30 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-17: Codex lane, spike gate GO, Quantum port started; milestone 20 on 4220
+- **Codex lane.** Started headless from the VS Code extension's `codex.exe exec --approve-for-me`, with the prompt on stdin. Work is assigned in [codex-inbox.md](codex-inbox.md), and reports come back in [codex-outbox.md](codex-outbox.md).
+  - Codex branches are `codex/*`, and for the Quantum work `q-x/*`. They live in `.tmp/codex-*` worktrees, and the coordinator merges them.
+  - Codex quota ran out at 16:41 and resets at 17:38.
+- **Landed:**
+  - c7030d4 AI-227: touch text "Drag empty ground to pan", 10 dp slop, BASE disabled without a Hall.
+  - 3cfc283 AI-228: the Human/Orc computer casts War Cry and Arrow Storm. Open question: the computer only recruits Vanguards, so whether it should also recruit Pathfinders is a policy decision.
+  - b92ff4c AI-229: determinism lint over Simulation, plus a coordinator fix so it no longer depends on an ArtifactsPath.
+  - 3b07b35 AI-226: spike gate tools.
+  - 9c8aad5 AI-235: nav core library, with oracle-exact steps on 6 maps and p95 0.37 ms at 1,000 units. The p99 burst is 29–35 ms, so incremental invalidation needs a card. The cost model for diagonals (hops or 10/14) is still to be pinned.
+  - Docs: AI-225 m19 playtest (the order delay is acceptable) and AI-230 port architecture with cards AI-231..AI-258.
+- **Spike gate (AI-226): GO with a scale gate.**
+  - Windows and WebGL checksums are identical, and 30–200 units are cheap.
+  - 1,000 units needs flow fields.
+  - The Android emulator run is a user action; the steps are in the AI-215 plan.
+- **User decisions 2026-12-17:** the app is on the free 100 CCU plan. The developer-seat question is open but not blocking.
+  - The coordinator applied the AI-230 recommendations: QuantumSim layout, computer as a sim system, friendly PvP only until AI-256, old saves rejected after cutover, the oracle kept, and lockstep above about 300 units.
+- **Pins:** baseline `.tmp/pins-current.txt` is 568 lines, adding the AI227 and AI228 lines.
+- **Milestone 20:** Web build from 5a2bc4b; the lint fix after it is editor-only. Frozen at `.tmp/playtest20-20261217` and served on 4220. check-web mobile PASS.
+- **In progress:** AI-231 (QuantumSim foundation, `.tmp/quantum-spike-20261215`) and Codex AI-232..AI-234.
+- **Next action:** after AI-231, the AI-235 Quantum wrapper. Follow-ups:
+  - AI-225 findings: same-frame taps coalesce, BASE overlaps the message line, text truncates, and the upgrade sheet stays open.
+  - The nav burst-invalidation card.
+
 ### 2026-12-15: Quantum 3 prep line landed; milestone 19 on 4220 (ed94bd2)
 - User decision: PvP goes on Photon Quantum 3 (TS-server route AI-214 parked as fallback); 1v1 first. The user created the Photon account and a 100 CCU Quantum app; AppId kept at `C:\projects\_sdk\quantum-appid.txt` (outside the repo, never committed); SDK 3.1.0 b2313 at `.tmp/quantum sdk/`. `.tmp/` added to `.git/info/exclude`.
 - Landed (Quantum prep, all pin-neutral except new lines): 484183b AI-216 MatchCommand + FirstMatchCommands.Apply; 22fa03c AI-217 MatchHash; ce34b7f AI-219 Simulation free of UnityEngine/float, Cell struct, map text seam; b01b95c AI-220 rules-export.json (3158 values) + `.gitattributes` LF; 8d8c7c5 AI-221 MatchRecorder/MatchReplayer (second-process replay byte-identical, tamper detected); fa76313 AI-218 `unity/QuantumSpike/` (two headless clients on Photon EU, 330 s, 665 equal checksums; no SDK/AppId committed); 78df91f AI-222 two human seats (computerSeat1=false, per-seat fog, HQ outcome from state); ed94bd2 AI-223 tick-boundary command queue for every HUD order (≤50 ms feedback delay).
