@@ -31,6 +31,12 @@ namespace AshAndIron.Game
         public int BuildingCount { get { Sync(); return cur.BuildingCount; } }
         public ViewBuilding Building(int index) { Sync(); return cur.Buildings[index]; }
         public IReadOnlyList<ViewEvent> Events { get { Sync(); return events; } }
+        public bool Supports(int orderKind, string extra = "") => true; // AI-250a: the oracle applies every kind
+        public int[] Visibility => S?.humanVisibility;
+        public bool SmoothedPositions => false;
+
+        // AI-250a: the next read takes a new snapshot even if the tick did not move (an order applied by a drain outside a Step changed the units).
+        public void Invalidate() { filled = false; }
 
         public static ViewOutcome ParseOutcome(string o) => o == "Victory" ? ViewOutcome.Victory : o == "Defeat" ? ViewOutcome.Defeat : o == "Draw" ? ViewOutcome.Draw : ViewOutcome.None;
 

@@ -47,5 +47,12 @@ namespace AshAndIron.Game.View
         ViewBuilding Building(int index);
         // Events of the latest tick advance; valid until the next Refresh or Update.
         IReadOnlyList<ViewEvent> Events { get; }
+        // AI-250a: can this rule set apply the order? kind = MatchCommandKind / SimKind value, extra = the order or building text of the MatchOrder. The command card greys
+        // what is false (the oracle answers true for everything); a true answer is not a promise, the rule can still reject on the verdict (ViewEventKind.OrderRejected).
+        bool Supports(int orderKind, string extra = "");
+        // AI-250a: the human seat's fog as the oracle's humanVisibility grid (index y * width + x; 0 unexplored, 1 explored, 2 visible), or null when the rule set has no fog yet.
+        int[] Visibility { get; }
+        // AI-250a: true when Fx and Fy are already smoothed between ticks by the adapter (Quantum); false when they equal the cell and the presentation smooths (oracle).
+        bool SmoothedPositions { get; }
     }
 }

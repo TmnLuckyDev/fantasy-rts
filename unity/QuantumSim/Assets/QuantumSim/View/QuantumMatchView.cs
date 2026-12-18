@@ -99,6 +99,9 @@ namespace AshAndIron.QuantumSim.View
         public int BuildingCount => cur.BuildingCount;
         public ViewBuilding Building(int index) => cur.Buildings[index];
         public IReadOnlyList<ViewEvent> Events => events;
+        public bool Supports(int orderKind, string extra = "") => QuantumCapabilities.Supports(orderKind, extra);
+        public int[] Visibility => null; // AI-240 (fog) is not in the world yet: no grid, the presentation shows everything
+        public bool SmoothedPositions => true;
 
         public ViewUnit Unit(int index)
         {

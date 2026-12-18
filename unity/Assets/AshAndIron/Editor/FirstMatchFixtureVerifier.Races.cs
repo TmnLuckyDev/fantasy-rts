@@ -34,6 +34,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyElfAmbush(keys); // AI-261
         VerifyHudFollowups(keys); // AI-259
         VerifyMatchViewSeam(keys); // AI-249
+        VerifyRuntimeOnView(keys); // AI-250a
         return keys.ToString();
     }
 

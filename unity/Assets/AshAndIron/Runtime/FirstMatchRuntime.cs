@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -35,7 +36,7 @@ namespace AshAndIron.Game
         const float TouchMouseQuiet=.5f;
         // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
         readonly FirstMatchGesture mouseOrderGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels), mousePanGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
-        readonly FirstMatchCommandQueue queue=new FirstMatchCommandQueue();bool saveDue,placeBusy; // AI-223: every order is a MatchCommand applied at the start of the next tick; never saved
+        readonly FirstMatchCommandQueue queue=new FirstMatchCommandQueue();IMatchCommandSink sink;IMatchCommandSink Sink=>sink??=new OracleCommandSink(queue);bool saveDue,placeBusy; // AI-223: every order is a MatchCommand applied at the start of the next tick; never saved
         int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
@@ -486,7 +487,7 @@ namespace AshAndIron.Game
             if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroup(state):"Select a unit first.",x,y,world);return;}
             if(order=="Gather"&&ids.Length>1)
             {
-                queue.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,0,target,"Gather"),(gtext,greason)=>
+                Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,0,target,"Gather"),(gtext,greason)=>
                 {
                     Debug.Log("AI077_GROUP_GATHER reason="+(greason.Length>0?greason:"ok")+" units="+ids.Length+" resource="+x+" tick="+state.tick);
                     if(gtext.Length>0){Reject(gtext,x,y,world);return;}
@@ -496,10 +497,10 @@ namespace AshAndIron.Game
                 return;
             }
             var cmds=new MatchCommand[ids.Length];for(int i=0;i<ids.Length;i++)cmds[i]=FirstMatchOrders.Of(MatchCommandKind.Issue,new[]{ids[i]},x,y,target,order);
-            queue.SubmitBatch(cmds,rs=>
+            Sink.SubmitBatch(cmds,rs=>
             {
                 string rejection="";int accepted=0,first=0;
-                for(int i=0;i<ids.Length;i++){var r=rs[i].text;if(r.Length==0){accepted++;if(first==0)first=ids[i];var w=Find(ids[i]);w.walking=FirstMatchSimulation.WillWalk(state,w);}else if(rejection.Length==0)rejection=r;}
+                for(int i=0;i<ids.Length;i++){var r=rs[i].Text;if(r.Length==0){accepted++;if(first==0)first=ids[i];var w=Find(ids[i]);w.walking=FirstMatchSimulation.WillWalk(state,w);}else if(rejection.Length==0)rejection=r;}
                 if(accepted==0){Reject(rejection,x,y,world);return;}
                 var u=Find(first);
                 notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
@@ -518,7 +519,7 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchGroup.OrderIds(selectedGroup,selected);
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,y,0,order),(rejection,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,y,0,order),(rejection,reason)=>
             {
                 Debug.Log("AI029_GROUP_ORDER reason="+(reason.Length>0?reason:"ok")+" units="+ids.Length+" at="+x+","+y+" order="+order+" tick="+state.tick);
                 if(rejection.Length>0){Reject(rejection,x,y,world);return;}
@@ -550,7 +551,7 @@ namespace AshAndIron.Game
         void SelectWorkers()
         {
             if(!SelectGate())return;
-            var ids=FirstMatchSelection.Workers(state);
+            var ids=FirstMatchViewBridge.Workers(MatchView);
             Debug.Log("AI070_SELECT mode=workers units="+ids.Length+" tick="+state.tick);
             if(ids.Length==0){Reject(FirstMatchSelection.NoWorkersNotice,0,0,false);return;}
             FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
@@ -561,7 +562,7 @@ namespace AshAndIron.Game
         void SelectIdleWorker()
         {
             if(!SelectGate())return;
-            var idle=FirstMatchSelection.IdleWorkers(state);int id=FirstMatchSelection.NextIdle(idle,lastIdle);
+            var idle=FirstMatchViewBridge.IdleWorkers(MatchView);int id=FirstMatchSelection.NextIdle(idle,lastIdle);
             Debug.Log("AI070_SELECT mode=idle idle="+idle.Length+" pick="+id+" tick="+state.tick);
             if(id<0){Reject(FirstMatchSelection.NoIdleNotice,0,0,false);toast.Show(FirstMatchSelection.NoIdleNotice,Time.unscaledTime);return;}
             var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
@@ -676,7 +677,7 @@ namespace AshAndIron.Game
             if(FirstMatchWalls.IsWall(kind)){ConfirmWallLine(wid,x,y);return;}
             if(queueMode){ConfirmQueued(workers,wid,x,y,kind);return;} // AI-170c
             placeBusy=true;
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Build,new[]{wid},x,y,0,kind),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Build,new[]{wid},x,y,0,kind),(text,reason)=>
             {
                 placeBusy=false;
                 Debug.Log("AI075_PLACE kind="+kind+" x="+x+" y="+y+" reason="+(reason.Length>0?reason:"ok")+" worker="+wid+" tick="+state.tick);
@@ -693,9 +694,9 @@ namespace AshAndIron.Game
         void ConfirmWallLine(int wid,int x,int y)
         {
             placeBusy=true;int ax=wallAx,ay=wallAy;
-            queue.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.BuildWallLine,new[]{wid},ax,ay,0,"",x,y)},rs=>
+            Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.BuildWallLine,new[]{wid},ax,ay,0,"",x,y)},rs=>
             {
-                placeBusy=false;var text=rs[0].text;var reason=rs[0].reason;int placed=state.buildings.Count-rs[0].buildings;
+                placeBusy=false;var text=rs[0].Text;var reason=rs[0].Reason;int placed=state.buildings.Count-rs[0].Buildings;
                 Debug.Log("AI123_WALL_LINE from="+ax+","+ay+" to="+x+","+y+" placed="+placed+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
                 var builder=Find(wid);builder.walking=FirstMatchSimulation.WillWalk(state,builder);
@@ -711,7 +712,7 @@ namespace AshAndIron.Game
             int wid=queueWorker>0&&System.Array.IndexOf(workers,queueWorker)>=0?queueWorker:pick;
             if(wid!=queueWorker){queueSites.Clear();queueWorker=wid;}
             placeBusy=true;
-            FirstMatchPlacement.QueueSiteVia(queue,state,wid,kind,x,y,queueSites,(text,reason)=>
+            FirstMatchPlacement.QueueSiteVia(Sink,state,wid,kind,x,y,queueSites,(text,reason)=>
             {
                 placeBusy=false;
                 Debug.Log("AI170_QUEUE kind="+kind+" x="+x+" y="+y+" worker="+wid+" sites="+queueSites.Count+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
@@ -728,7 +729,7 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var sel=FirstMatchSelection.Current(selectedGroup,selected);var ids=new List<int>(FirstMatchCommandCard.Ids(state,sel,FirstMatchCommandCard.TypeWorkers));ids.AddRange(FirstMatchCommandCard.Ids(state,sel,FirstMatchCommandCard.TypeScouts));
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Dismiss,ids.ToArray()),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Dismiss,ids.ToArray()),(text,reason)=>
             {
                 Debug.Log("AI171_DISMISS units="+ids.Count+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
@@ -740,7 +741,7 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var site=CardSite();int id=site!=null?site.id:-1;string kind=site!=null?site.kind:"";
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Demolish,new[]{id}),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Demolish,new[]{id}),(text,reason)=>
             {
                 Debug.Log("AI171_DEMOLISH building="+id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
@@ -773,7 +774,7 @@ namespace AshAndIron.Game
         {
             if(!SelectGate()||site==null)return;
             var ids=SelectedWorkers();if(ids.Length==0)ids=FirstMatchCommandCard.FreeWorkers(state);
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,site.x,site.y,0,"Build"),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,site.x,site.y,0,"Build"),(text,reason)=>
             {
                 Debug.Log("AI077_RESUME reason="+(reason.Length>0?reason:"ok")+" site="+site.id+" tick="+state.tick);
                 if(text.Length>0){Reject(text,site.x,site.y,false);return;}
@@ -787,27 +788,37 @@ namespace AshAndIron.Game
         {
             if(!SelectGate()||site==null)return;
             string label=FirstMatchPlacement.Label(site.kind);
-            queue.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelFoundation,new[]{site.id})},rs=>
+            Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelFoundation,new[]{site.id})},rs=>
             {
-                var text=rs[0].text;var reason=rs[0].reason;
+                var text=rs[0].Text;var reason=rs[0].Reason;
                 Debug.Log("AI077_CANCEL reason="+(reason.Length>0?reason:"ok")+" site="+site.id+" tick="+state.tick);
                 if(text.Length>0){Reject(text,site.x,site.y,false);return;}
-                siteSel=-1;notice=label+" foundation canceled. Refunded "+(state.bank[1]-rs[0].wood)+" wood and "+(state.bank[2]-rs[0].stone)+" stone.";Save();
+                siteSel=-1;notice=label+" foundation canceled. Refunded "+(state.bank[1]-rs[0].Wood)+" wood and "+(state.bank[2]-rs[0].Stone)+" stone.";Save();
             });
         }
 
         void Tick()
         {
-            queue.Drain(state); // AI-223: the queued orders apply at the start of the tick, before Step
+            queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),text=>notice=text);
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
+            ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
             if(state.tick%20==0||state.outcome.Length>0)Save();
         }
 
+        // AI-250a: the oracle view snapshots lazily by tick; an order applied outside a Step (a Save drain) changes the units without moving the tick, so drop the snapshot.
+        void InvalidateView(){(matchView as OracleMatchView)?.Invalidate();}
+        int lastRejectTick=-1;
+        void ShowViewRejections()
+        {
+            if(MatchView.Tick==lastRejectTick)return;lastRejectTick=MatchView.Tick;
+            var text=FirstMatchViewBridge.RejectionNotice(MatchView.Events,queue.LocalSeat);
+            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);}
+        }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>FirstMatchSimulation.IsWorker(u);
         static bool IsCombat(MatchUnit u)=>FirstMatchSimulation.IsCombat(u);
@@ -815,7 +826,7 @@ namespace AshAndIron.Game
         {
             if(state==null)return;
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
-            if(queue.Pending>0){queue.Drain(state);saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
+            if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
             if(saveRecoveryRequired||density)return;
             try{MatchSaveStore.Save(SavePath,state);WriteSession();}
             catch(Exception e){notice="Save failed: "+e.Message;}
@@ -845,7 +856,7 @@ namespace AshAndIron.Game
 
         void RenderUnits()
         {
-            presentation?.UpdateFog(state.humanVisibility);
+            var fog=MatchView.Visibility;if(fog!=null)presentation?.UpdateFog(fog); // AI-250a: the fog grid through the view (null = a rule set with no fog yet: nothing to draw)
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
             foreach (var u in state.units)
@@ -854,6 +865,7 @@ namespace AshAndIron.Game
                 if (!views.TryGetValue(u.id, out var obj)) { obj = presentation.MakeEntity(u); views[u.id] = obj; }
                 var nc = u.walking ? FirstMatchSimulation.NextCell(state, u) : new Cell(u.x, u.y); var next = new Vector2(nc.x, nc.y); // AI-219: the rules' Cell becomes a render vector here
                 float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
+                if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
                 bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
@@ -923,7 +935,7 @@ namespace AshAndIron.Game
             DrawBase(h.Base);
             DrawBottomFrame(h.Bottom);
             bool live=state.outcome.Length==0;
-            int idleCount=FirstMatchSelection.IdleWorkers(state).Length;
+            int idleCount=FirstMatchViewBridge.IdleWorkers(MatchView).Length;
             var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
             if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
             DrawIdleChip(h.Idle,idleCount);
@@ -966,6 +978,7 @@ namespace AshAndIron.Game
 
         GUIStyle SlotStyle(string id)
         {
+            if(!FirstMatchViewBridge.CardAllowed(MatchView,id,card!=null?card.UnitAbility:"")&&IsCardButton(id))return systemButtonStyle; // AI-250a: the active rule set cannot apply this order yet
             if(card!=null&&id.Length>0&&id==card.UnitAbility){int ua=FirstMatchCommandCard.UnitAbilityState(state,FirstMatchSelection.Current(selectedGroup,selected));return ua==2?systemButtonStyle:ua==1?modeOnStyle:null;} // AI-161b: the unit-ability button, tiers as the hero button
             switch(id)
             {
@@ -986,7 +999,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:return FirstMatchHeroes.CooldownLeft(state,0)>0?systemButtonStyle:FirstMatchHeroes.WarCryActive(state,0)?modeOnStyle:null; // AI-189
                 case FirstMatchCommandCard.FortressBtn:return FirstMatchProgression.Research(state,0,FirstMatchProgression.Fortress,card.Producer).CanStart?modeOnStyle:systemButtonStyle; // AI-161d
                 case FirstMatchCommandCard.Army:return FirstMatchGroup.Army(state).Length>0?null:systemButtonStyle;
-                case FirstMatchCommandCard.Workers:return FirstMatchSelection.Workers(state).Length>0?null:systemButtonStyle;
+                case FirstMatchCommandCard.Workers:return FirstMatchViewBridge.Workers(MatchView).Length>0?null:systemButtonStyle;
                 default:if(FirstMatchCommandCard.IsBuildId(id))return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;break; // AI-161a
             }
             return null;
@@ -996,6 +1009,7 @@ namespace AshAndIron.Game
         void CardTap(string id)
         {
             string st=card.State;
+            if(!FirstMatchViewBridge.CardAllowed(MatchView,id,card.UnitAbility)){notice=FirstMatchViewBridge.NotAvailableNotice;toast.Show(notice,Time.unscaledTime);Debug.Log("AI250A_CARD_GREY id="+id.Replace(' ','_')+" tick="+state.tick);return;} // AI-250a
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
             bool wasBuildSheet=sheet==SheetKind.Build; // AI-182b: BUILD toggles its panel
             if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
@@ -1050,7 +1064,7 @@ namespace AshAndIron.Game
             if(!SelectGate())return;
             var caster=FirstMatchCommandCard.AbilityCaster(state,FirstMatchSelection.Current(selectedGroup,selected));
             if(caster==null){var none="Select a unit with an ability first.";Reject(none,0,0,false);toast.Show(none,Time.unscaledTime);return;}
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.AbilityCast,new[]{caster.id}),(raw,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.AbilityCast,new[]{caster.id}),(raw,reason)=>
             {
                 var text=FirstMatchCommandCard.AbilityText(raw,reason);Debug.Log("AI161B_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}
@@ -1060,7 +1074,7 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             int hid=card.Hero;var h=Find(hid);if(h==null){var none="Select your hero first.";Reject(none,0,0,false);toast.Show(none,Time.unscaledTime);return;}
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.HeroCast,new[]{hid},h.x,h.y),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.HeroCast,new[]{hid},h.x,h.y),(text,reason)=>
             {
                 Debug.Log("AI189_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}
@@ -1069,7 +1083,7 @@ namespace AshAndIron.Game
         void StartFortressTap()
         {
             if(!SelectGate())return;
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Research,new[]{card.Producer},0,0,0,FirstMatchProgression.Fortress),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Research,new[]{card.Producer},0,0,0,FirstMatchProgression.Fortress),(text,reason)=>
             {
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice="Fortress Engineering started.";orderSeq++;Save();}
             });
@@ -1103,7 +1117,7 @@ namespace AshAndIron.Game
         {
             var p=CardProducer();if(p==null){Disarm();return;}
             bool onProducer=Mathf.Abs(x-(int)Mathf.Round(p.x))<=1&&Mathf.Abs(y-(int)Mathf.Round(p.y))<=1;
-            queue.Submit(onProducer?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},x,y),(text,why)=>
+            Sink.Submit(onProducer?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},x,y),(text,why)=>
             {
                 Debug.Log("AI122B_RALLY producer="+p.id+" "+(onProducer?"clear":"set")+" x="+x+" y="+y+" reason="+(why.Length>0?why:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
@@ -1130,9 +1144,9 @@ namespace AshAndIron.Game
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var cmds=FirstMatchOrders.Plan(order,ids,x,y,target);
             if(cmds.Length==0){Reject("Select a unit first.",x,y,world);toast.Show("Select a unit first.",Time.unscaledTime);return;}
-            queue.SubmitBatch(cmds,rs=>
+            Sink.SubmitBatch(cmds,rs=>
             {
-                var texts=new string[rs.Length];for(int i=0;i<rs.Length;i++)texts[i]=rs[i].text;
+                var texts=new string[rs.Length];for(int i=0;i<rs.Length;i++)texts[i]=rs[i].Text;
                 var text=FirstMatchCommandCard.Summarize(state,order,ids,texts,out int accepted_);
                 Debug.Log("AI087_ORDER order="+order+" units="+ids.Length+" accepted="+accepted_+" x="+x+" y="+y+" target="+target+" reason="+(text.Length>0?text:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,world);toast.Show(text,Time.unscaledTime);return;}
@@ -1153,7 +1167,7 @@ namespace AshAndIron.Game
             if(!SelectGate())return;
             var b=state.buildings.Find(v=>v.id==card.Site&&v.hp>0);if(b==null)return;
             var cmd=all?FirstMatchOrders.Of(MatchCommandKind.UpgradeAll,null,0,0,(int)FirstMatchRaces.RoleOf(b.kind).Value):FirstMatchOrders.Of(MatchCommandKind.UpgradeStructure,new[]{b.id});
-            queue.Submit(cmd,(text,reason)=>
+            Sink.Submit(cmd,(text,reason)=>
             {
                 Debug.Log("AI123_UPGRADE all="+(all?1:0)+" building="+b.id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
@@ -1179,7 +1193,7 @@ namespace AshAndIron.Game
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
             if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Train,new[]{id},0,0,0,kind),(text,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Train,new[]{id},0,0,0,kind),(text,reason)=>
             {
                 Debug.Log("AI087_TRAIN kind="+kind+" producer="+id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
@@ -1191,9 +1205,9 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
-            queue.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})},rs=>
+            Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})},rs=>
             {
-                var text=rs[0].text;var reason=rs[0].reason;int refund=state.bank[0]-rs[0].gold;
+                var text=rs[0].Text;var reason=rs[0].Reason;int refund=state.bank[0]-rs[0].Gold;
                 Debug.Log("AI087_CANCEL producer="+id+" reason="+(reason.Length>0?reason:"ok")+" refund="+refund+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);return;}
                 notice="Newest unit canceled. Refunded "+refund+" gold and 1 population.";Save();
@@ -1229,7 +1243,7 @@ namespace AshAndIron.Game
         void DrawMenu(HudLayout h)
         {
             DrawFrame(h.SheetRect);
-            var items=FirstMatchHud.SystemButtons(state.outcome.Length>0,paused);
+            var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None,paused);
             for(int i=0;i<items.Length;i++)
             {
                 var it=items[i];var label=it=="NEW"?FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil):it;
@@ -1308,7 +1322,7 @@ namespace AshAndIron.Game
         {
             if(sheet!=SheetKind.Hall||hallUpgradePending||!FirstMatchSheet.ConfirmEnabled(FirstMatchProgression.HallUpgrade(state,0))||!SelectGate())return;
             hallUpgradePending=true;
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.UpgradeHall),(raw,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.UpgradeHall),(raw,reason)=>
             {
                 hallUpgradePending=false;
                 bool ok=raw.Length==0;var text=ok?"Town Hall upgrade started.":raw;
@@ -1322,7 +1336,7 @@ namespace AshAndIron.Game
         void ResearchTap(string line)
         {
             if(!SelectGate())return;
-            queue.Submit(FirstMatchOrders.Of(MatchCommandKind.Research,new[]{sheetSite},0,0,0,line),(raw,reason)=>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Research,new[]{sheetSite},0,0,0,line),(raw,reason)=>
             {
                 bool ok=raw.Length==0;var text=ok?FirstMatchProgression.Short(line)+" research started.":raw;
                 Debug.Log("AI130J_RESEARCH line="+line+" accepted="+(ok?1:0)+" reason="+(ok?"ok":text)+" tick="+state.tick);
@@ -1334,7 +1348,7 @@ namespace AshAndIron.Game
         void MenuItem(string it)
         {
             Debug.Log("AI087_MENU item="+it+" tick="+state.tick);menuShut=Time.unscaledTime;
-            if(it=="NEW"){if(FirstMatchCommandCard.NewTap(state.outcome.Length>0,Time.unscaledTime,ref newUntil))RequestNewMatch();else notice="Tap NEW? again within 3 s to abandon this match.";return;}
+            if(it=="NEW"){if(FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil))RequestNewMatch();else notice="Tap NEW? again within 3 s to abandon this match.";return;}
             menuOpen=false;
             if(it=="SAVE"){notice="Match saved.";Save();}
             else TogglePause();
@@ -1462,7 +1476,7 @@ namespace AshAndIron.Game
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
                 string name=label.Contains("\n")?label.Substring(label.IndexOf('\n')+1):label;
-                string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=state.bank[0]<g||state.bank[1]<w;
+                string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return Title(name)+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
             }
             var t=Title(label);
@@ -1563,8 +1577,8 @@ namespace AshAndIron.Game
         void DrawAttackAlert(HudLayout h)
         {
             var top=attackAlert.Top;var n=h.Notice;
-            if(top.HasValue&&state.outcome.Length==0){if(Btn(n,FirstMatchAttackAlert.Text(top.Value.Kind),bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);return;}
-            if(attackAlert.HasLast&&state.outcome.Length==0)
+            if(top.HasValue&&MatchView.Outcome==ViewOutcome.None){if(Btn(n,FirstMatchAttackAlert.Text(top.Value.Kind),bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);return;}
+            if(attackAlert.HasLast&&MatchView.Outcome==ViewOutcome.None)
             {
                 var chip=new Rect(n.xMax-124,n.y,124,h.ControlH);n.width-=128;
                 GUI.Label(n,Say(notice),noticeStyle);

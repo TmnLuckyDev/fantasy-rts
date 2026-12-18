@@ -158,7 +158,9 @@ namespace AshAndIron.Game
         }
 
         // AI-223: the same two steps through the order queue: the Build command, then (from the second site on) QueueBuild in the same drain. `done` gets the last notice.
-        public static void QueueSiteVia(FirstMatchCommandQueue q, MatchState s, int wid, string kind, int x, int y, List<int> sites, System.Action<string, string> done)
+        public static void QueueSiteVia(FirstMatchCommandQueue q, MatchState s, int wid, string kind, int x, int y, List<int> sites, System.Action<string, string> done) => QueueSiteVia(new OracleCommandSink(q), s, wid, kind, x, y, sites, done); // AI-250a
+
+        public static void QueueSiteVia(AshAndIron.Game.View.IMatchCommandSink q, MatchState s, int wid, string kind, int x, int y, List<int> sites, System.Action<string, string> done)
         {
             sites.RemoveAll(id => !s.buildings.Exists(b => b.id == id && b.team == 0 && b.hp > 0 && b.order == "Building"));
             if (sites.Count >= FirstMatchBuildQueue.MaxSites) { done("A worker can queue at most 8 buildings.", FirstMatchBuildQueue.TooMany); return; }
