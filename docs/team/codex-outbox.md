@@ -4,9 +4,10 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 
 ### AI-265 / Codex game coder (2026-12-18)
 
-- Status: In Progress. Audit checkpoint on `codex/ai-265-graphic-overhaul` (base `445d533`). Dependencies and evidence are in [the graphic overhaul report](ai-265-graphic-overhaul.md).
-- Verified the live milestone 21 baseline and captured fresh-profile portrait First Land. The remaining captures and scores are pending. Art changes and their fixture, Web, and performance gates are pending.
-- Exact next action: finish the baseline captures and pillar scores in the report.
+- Status: In Progress. Audit checkpoint on `codex/ai-265-graphic-overhaul` (base `445d533`). Dependencies, scores and evidence are in [the graphic overhaul report](ai-265-graphic-overhaul.md).
+- Verified the live milestone 21 baseline and captured First Land, Ashford Classic and D20 melee in both orientations plus Aldren selected in portrait. Landscape hero selection and serial timing remain pending. The docs-only checkpoint cites the existing milestone startup pass.
+- Exact next action: rerun `node .tmp/ai-265/detail.mjs 915x412 hero` with the corrected landscape Play tap and verify the selected card.
+
 ### AI-259 finished by Claude (2026-12-17)
 
 - Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).
@@ -18,7 +19,7 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 
 - Status: In Progress. Wrapped at 91% primary Codex quota after the initial Unity compilation failed.
 - Branch and implementation: `codex/ai-259-hud-followups`, based on `6cf151f`, with implementation commit `5778855` and the compilation fix at this checkpoint.
-- Dependencies: AI-225 findings 1â€“3, AI-223 command queue.
+- Dependencies: AI-225 findings 1–3, AI-223 command queue.
 - Changed files: Runtime command card, HUD geometry, WebGL card-touch input, and editor fixture.
 - Before / after: Burst Peasant taps reached the legacy command card once. On WebGL the card now buffers each complete press and release for the next update. An owned contact is consumed once and canceled on drag or multi-touch. BASE crossed the top notice, toasts clipped, and the selection card clipped cargo and composition text. The notice clears BASE, toasts wrap, group text has three lines, and cargo has its own field. The camera clears to black at map edges. Confirmed Hall upgrades used to leave their sheet open and the progress slot reopened it. A successful confirmation now closes the sheet, and progress displays in an inactive slot.
 - Fixture: Unity 6000.6.5f1 on Windows, batch standalone. Exit 1 before the fixture started. `.tmp/codex-ai-259-unity/unity/Logs/ai259-fixture.log` records CS0103 at `FirstMatchRuntime.HudTouch.cs:36` for `FirstMatchProgression`. Added the missing `AshAndIron.Game.Rules` import. The fix is unverified. Expected addition is `AI259_HUD` and key `hud_followups=1`. Existing pin comparison pending.
@@ -45,7 +46,7 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Branch and implementation commit: codex/ai-260-nav-invalidation-repair @ d52d023 (base 6cf151f). The dependency is AI-235 NavCore.
 - Scope: NavCore shares an immutable legal-edge graph across goals and repairs each cached goal from changed edges. Unaffected fields reuse their cost array. Extensive changes fall back to a synchronous full build. New hop-count goals use a breadth-first queue. The cache keeps the latest field per goal and class, and returned fields retain their original distances and hash.
 - Checks: .NET SDK 5.0.401 Release on Windows x64. NAVCORE_TESTS_SUCCEEDED checks=37 includes all 31 previous checks, 2,499,840 per-cell comparisons against fresh fields across five cost models, and 700 warm-versus-flushed per-tick checksums with zero differences (final d696a925d40d601f, 61 repairs warm and zero cold). The isolated branch build succeeded.
-- Benchmark: 500 units per team on 128Ã—128, 2,400 ticks with the first 400 dropped. Hop counts measured 0.433 ms average, 0.456 ms p95, 8.234 ms p99, and 16.742 ms worst. Octile 10/14 measured 0.673 ms average, 0.552 ms p95, 22.398 ms p99, and 42.202 ms worst. The alternate octile costs missed both targets. Unity processes were present during this Windows session and their activity during each sample was unverified.
+- Benchmark: 500 units per team on 128×128, 2,400 ticks with the first 400 dropped. Hop counts measured 0.433 ms average, 0.456 ms p95, 8.234 ms p99, and 16.742 ms worst. Octile 10/14 measured 0.673 ms average, 0.552 ms p95, 22.398 ms p99, and 42.202 ms worst. The alternate octile costs missed both targets. Unity processes were present during this Windows session and their activity during each sample was unverified.
 - Rule dependency: The local AI-262 coordinator ruling selects hop counts for Quantum skirmish and the AI-235 wrapper. At this checkpoint origin still points to 6cf151f and does not contain that local ruling. Only the SDK-free .NET tools were used for this card.
 - Evidence: .tmp/codex-ai-260-session-snapshot/ contains the test log and both benchmark logs.
 - Exact next action: Compare this branch with the original AI-260 branch, select one implementation, and take that version into the AI-235 Quantum wrapper.
@@ -55,10 +56,10 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Status: Done.
 - Branch and implementation commit: `q-x/ai-234-maps-terrain` @ `a0072f6` (pushed).
 - Changed files: `Tools/Data/TerrainMap.cs`, generated map tables and the SDK-free `Tools/MapCheck` generator and gate.
-- Completed: First Land and all five file maps preserve base cells, deposits and terrain classes. P0 checked 50,152 cells plus land/water classification, source settings and checksums. First Land canonical checksum is `52081a32`. The 128 Ã— 128 synthetic map loaded and preserved the bridge, water, mine and far-edge cells. .NET SDK 5.0.401 on Windows.
-- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 pins match this branchâ€™s coordinator base. AI-233â€™s declared re-pin is on its separate branch.
+- Completed: First Land and all five file maps preserve base cells, deposits and terrain classes. P0 checked 50,152 cells plus land/water classification, source settings and checksums. First Land canonical checksum is `52081a32`. The 128 × 128 synthetic map loaded and preserved the bridge, water, mine and far-edge cells. .NET SDK 5.0.401 on Windows.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 pins match this branch’s coordinator base. AI-233’s declared re-pin is on its separate branch.
 - Web build + check-web: Out of scope.
-- Open issues: The map data and terrain reader are staged under `Tools/Data` per Lane Xâ€™s Assets restriction. First Land derives grass and rock classes from the oracleâ€™s passability and maps its six deposits by resource.
+- Open issues: The map data and terrain reader are staged under `Tools/Data` per Lane X’s Assets restriction. First Land derives grass and rock classes from the oracle’s passability and maps its six deposits by resource.
 - Exact next action: Coordinator merges the Lane X branches and integrates both terrain C# files into `Assets/QuantumSim/Data` beside the AI-233 tables.
 
 
@@ -67,7 +68,7 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Branch and implementation commit: `q-x/ai-233-rule-tables` @ `881ad83` (pushed).
 - Changed files: Main project table exporter and JSON, SDK-free generator, `Tools/Data/RulesTables.g.cs` and compiled P0 verifier.
 - Completed: Added difficulty knobs, computer plans, named constants, composition and build order tables, hero constants and ability rule IDs. Preserved all 3,158 prior export values and added 149 leaves. Generator `--check` passed. .NET 5.0.401 P0 verified 2,447 non-map values across five races, 101 kinds and 10 registered abilities.
-- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. The only pin change was `AI220_TABLES count=3158 sha=b9a10a1f19435818` â†’ `AI220_TABLES count=3307 sha=1073a4eb058a3a6d` for the additive export fields. The other 567 pins match.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. The only pin change was `AI220_TABLES count=3158 sha=b9a10a1f19435818` → `AI220_TABLES count=3307 sha=1073a4eb058a3a6d` for the additive export fields. The other 567 pins match.
 - Web build + check-web: Out of scope.
 - Open issues: Generated C# is staged under `Tools/Data` per Lane X's Assets restriction. Behavior embedded in computer methods remains rule code for the computer port.
 - Exact next action: Coordinator merges the branch and integrates `RulesTables.g.cs` into `Assets/QuantumSim/Data` with AI-231. Lane X starts AI-234 from the coordinator base.
