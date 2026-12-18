@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 
 static class Program
 {
@@ -14,6 +15,10 @@ static class Program
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
+        string viewOut = null; // AI-249: --view=<file> also writes the IMatchView text of every tick (tick 0 and after each step) for the A/B gate
+        var rest = new List<string>();
+        foreach (var a in args) if (a.StartsWith("--view=", StringComparison.Ordinal)) viewOut = a.Substring(7); else rest.Add(a);
+        args = rest.ToArray();
         try
         {
             // Keep the AI-224 slice invocation available until its Quantum producer migrates.
@@ -24,7 +29,7 @@ static class Program
             string mode = args.Length == 2 ? "--computer=script" : args[2];
             if (args.Length > 3 || (mode != "--computer=script" && mode != "--computer=on" && mode != "--computer=off"))
                 throw new FormatException("Expected --computer=script|on|off.");
-            Play(File.ReadAllLines(args[0]), args[1], mode);
+            Play(File.ReadAllLines(args[0]), args[1], mode, viewOut);
             return 0;
         }
         catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is OverflowException)
@@ -34,7 +39,7 @@ static class Program
         }
     }
 
-    static void Play(string[] rows, string output, string mode)
+    static void Play(string[] rows, string output, string mode, string viewOut = null)
     {
         if (rows.Length < 5 || rows[0] != "AIREPLAY 1") throw new FormatException("Expected AIREPLAY 1.");
         var setup = Fields(rows[1], "setup", 4, 5);
@@ -84,8 +89,11 @@ static class Program
         foreach (var sp in spawns) { string kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, Number(sp[1])), Enum.Parse<Role>(sp[2])); FirstMatchSimulation.Add(state, state.nextId++, Number(sp[1]), kind, Number(sp[3]), Number(sp[4]), FirstMatchRaces.SpawnHp(kind)); }
         int at = 0, accepted = 0, rejected = 0;
         Action<MatchState> think = computer ? null : (Action<MatchState>)(_ => { });
+        var view = new OracleMatchView(() => state); var viewText = new StringBuilder();
+        using (var viewWriter = viewOut == null ? null : new StreamWriter(viewOut, false, new UTF8Encoding(false)) { NewLine = "\n" })
         using (var writer = new StreamWriter(output, false, new UTF8Encoding(false)) { NewLine = "\n" })
         {
+            if (viewWriter != null) { view.Refresh(); viewWriter.WriteLine(MatchViewText.Line(view, viewText)); }
             writer.WriteLine(JsonSerializer.Serialize(new { format = "ash-and-iron-summary", version = 2,
                 map = state.settings.map, computer, computerSeat1 = config.computerSeat1, ticks, every }));
             writer.WriteLine(Snapshot(state, 0, accepted, rejected));
@@ -97,6 +105,7 @@ static class Program
                     else rejected++;
                 }
                 FirstMatchSimulation.Step(state, think);
+                if (viewWriter != null) { view.Refresh(); viewWriter.WriteLine(MatchViewText.Line(view, viewText)); }
                 int checkpoint = tick + 1;
                 if (checkpoint % every == 0 || checkpoint == ticks)
                     writer.WriteLine(Snapshot(state, checkpoint, accepted, rejected));

@@ -1,0 +1,14 @@
+{
+    "name": "AshAndIron.QuantumSim.View",
+    "rootNamespace": "AshAndIron.QuantumSim.View",
+    "references": [ "Quantum.Simulation", "AshAndIron.MatchView" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [ "Quantum.Engine.dll", "Quantum.Log.dll" ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

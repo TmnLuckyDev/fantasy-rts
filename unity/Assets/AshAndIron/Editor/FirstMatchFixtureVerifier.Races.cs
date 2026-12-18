@@ -33,6 +33,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyHeroSpawn(keys); // AI-263
         VerifyElfAmbush(keys); // AI-261
         VerifyHudFollowups(keys); // AI-259
+        VerifyMatchViewSeam(keys); // AI-249
         return keys.ToString();
     }
 

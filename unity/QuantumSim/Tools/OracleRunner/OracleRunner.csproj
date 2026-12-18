@@ -11,5 +11,8 @@
     <Compile Include="Program.cs;LegacyOracle.cs" />
     <None Include="../../../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/*.map.txt" Link="Maps/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\..\..\Assets\AshAndIron\Simulation\*.cs" Link="Oracle\%(Filename)%(Extension)" />
+    <!-- AI-249: the view seam (one shared copy in unity/Shared/MatchView) and the oracle adapter, for the view option (A/B output) -->
+    <Compile Include="..\..\..\Shared\MatchView\*.cs" Link="View\%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\Assets\AshAndIron\View\OracleMatchView.cs" Link="View\OracleMatchView.cs" />
   </ItemGroup>
 </Project>

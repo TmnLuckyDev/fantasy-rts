@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+
+namespace AshAndIron.Game.View
+{
+    // AI-249: the read-only picture of a match that the presentation (camera, selection, HUD, FX) reads. One implementation reads the C# oracle (MatchState),
+    // one reads a Quantum Frame. Plain data and plain C# only: this folder is compiled by the main project, by QuantumSim and by the OracleRunner, never copied.
+    // Cells are the logical grid cells of the rules; Fx and Fy are the same position in cell units after the adapter's own smoothing (presentation only, never
+    // fed back into the rules). Units are the non-structure actors, buildings are the structures including the headquarters; both are ascending by id.
+    public enum ViewOutcome { None = 0, Victory = 1, Defeat = 2, Draw = 3 } // the seat 0 view, as the oracle's outcome text
+
+    public struct ViewUnit
+    {
+        public int Id, Seat, X, Y, Hp, Cargo, CargoType, Cooldown;
+        public float Fx, Fy;
+        public string Kind, Order; // the oracle's kind text and order label
+    }
+
+    public struct ViewBuilding
+    {
+        public int Id, Seat, X, Y, Hp, Work;
+        public string Kind, Order; // Order "Building" is a foundation under construction
+    }
+
+    // FX events of one tick advance, derived from two consecutive snapshots by MatchEventDeriver (the same rule for both adapters).
+    //   Shot: Id attacker, X Y its cell.   Hit: Id target, Amount hp lost.   Death: Id, Label kind, Amount 1 for a structure.   ConstructionDone: Id, Label kind.
+    //   OrderRejected (Quantum only: the oracle keeps no rejection record): Seat, Id first offending id, Amount order kind, Label reason.
+    public enum ViewEventKind { Shot = 0, Hit = 1, Death = 2, ConstructionDone = 3, OrderRejected = 4 }
+
+    public struct ViewEvent
+    {
+        public ViewEventKind Kind;
+        public int Tick, Id, Seat, X, Y, Amount;
+        public string Label;
+    }
+
+    public interface IMatchView
+    {
+        int Tick { get; }
+        ViewOutcome Outcome { get; }
+        string OutcomeReason { get; }
+        int Bank(int seat, int resource); // resource 0 gold, 1 wood, 2 stone
+        int Used(int seat);
+        int Reserved(int seat);
+        int UnitCount { get; }
+        ViewUnit Unit(int index);
+        int BuildingCount { get; }
+        ViewBuilding Building(int index);
+        // Events of the latest tick advance; valid until the next Refresh or Update.
+        IReadOnlyList<ViewEvent> Events { get; }
+    }
+}

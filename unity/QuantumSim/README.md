@@ -14,10 +14,11 @@ Assets/QuantumSim/          ONE tracked folder: everything that later moves into
   Data/                     generated tables (SliceTables.g.cs; RulesTables.g.cs, MapTables.g.cs, TerrainMap.cs moved here from Tools/Data in AI-237), own asmref -> Quantum.Simulation, never hand-edited
   Editor/                   parity, bench, build, setup, local-mode probe entry points (asmdef AshAndIron.QuantumSpike.Editor)
   Harness/                  spike client, scale plan, local-mode probe (asmdef AshAndIron.QuantumSpike; stays in this project)
-  View/                     empty until AI-249
+  View/                     AI-249: QuantumMatchView (Frame -> IMatchView, smoothing, events from verified frames) and QuantumCommandSink (IMatchCommandSink -> OrderCommand); asmdef AshAndIron.QuantumSim.View. The interfaces live once in ../Shared/MatchView (UPM `file:` package in both manifests, also linked by OracleRunner); the oracle adapter is unity/Assets/AshAndIron/View/
 Assets/QuantumBootstrap/    SDK import entry (no asmdef: must compile before the SDK exists); stays in this project
 Assets/QuantumUser/Simulation/{CommandSetup,SystemSetup}.User.cs   tracked registration files (append-only lines)
 Tools/  bootstrap.ps1, parity.ps1, check-hygiene.mjs, import-rules.mjs, web-spike.mjs (AI-231); OracleRunner/, compare-*.mjs, generate-rule-tables.mjs, Data/ (AI-232..234); NavCore tests are in ../NavCore (AI-235); its sources live in Assets/QuantumSim/Simulation/Nav/Core (compiled into Quantum.Simulation, linked by NavCore.csproj; AI-235b)
+Tools/view-ab.ps1 (AI-249): A/B of the view seam, oracle adapter against Quantum adapter on the first-land P1 scripts, every tick; ViewSeamGate.Bench = adapter frame time
 Parity/ AI-221-format scripts and expected summaries
 ```
 

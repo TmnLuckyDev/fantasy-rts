@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
+
+namespace AshAndIron.Game
+{
+    // AI-249: the C# oracle (MatchState) behind IMatchView. Bank, population, outcome and tick are read straight from the state, so they are never stale. The unit and
+    // building lists are a snapshot taken by Refresh (call it after each Step so the FX events see every tick) or lazily when a list is read after the tick moved.
+    // Fx and Fy equal the logical cell: the oracle presentation keeps its own motion smoothing (FirstMatchMotion). Plain C# (the OracleRunner compiles this file).
+    public sealed class OracleMatchView : IMatchView
+    {
+        readonly Func<MatchState> source;
+        readonly ViewSnapshot cur = new ViewSnapshot();
+        readonly MatchEventDeriver deriver = new MatchEventDeriver();
+        readonly List<ViewEvent> events = new List<ViewEvent>();
+        MatchState bound;
+        bool filled;
+
+        public OracleMatchView(Func<MatchState> source) { this.source = source; }
+
+        MatchState S => source();
+        public int Tick => S?.tick ?? 0;
+        public ViewOutcome Outcome => ParseOutcome(S?.outcome);
+        public string OutcomeReason => S?.outcomeReason ?? "";
+        public int Bank(int seat, int resource) => S.bank[seat * 3 + resource];
+        public int Used(int seat) => S.used[seat];
+        public int Reserved(int seat) => S.reserved[seat];
+        public int UnitCount { get { Sync(); return cur.UnitCount; } }
+        public ViewUnit Unit(int index) { Sync(); return cur.Units[index]; }
+        public int BuildingCount { get { Sync(); return cur.BuildingCount; } }
+        public ViewBuilding Building(int index) { Sync(); return cur.Buildings[index]; }
+        public IReadOnlyList<ViewEvent> Events { get { Sync(); return events; } }
+
+        public static ViewOutcome ParseOutcome(string o) => o == "Victory" ? ViewOutcome.Victory : o == "Defeat" ? ViewOutcome.Defeat : o == "Draw" ? ViewOutcome.Draw : ViewOutcome.None;
+
+        void Sync() { var s = S; if (s != null && (!filled || !ReferenceEquals(s, bound) || s.tick != cur.Tick)) Refresh(); }
+
+        // Takes the snapshot of the state's current tick and derives the events since the last Refresh.
+        public void Refresh()
+        {
+            var s = S; if (s == null) return;
+            if (!ReferenceEquals(s, bound)) { bound = s; deriver.Reset(); }
+            cur.Clear(); cur.Tick = s.tick; cur.Outcome = ParseOutcome(s.outcome); cur.OutcomeReason = s.outcomeReason ?? "";
+            for (int i = 0; i < 6; i++) cur.Bank[i] = s.bank[i];
+            for (int i = 0; i < 2; i++) { cur.Used[i] = s.used[i]; cur.Reserved[i] = s.reserved[i]; }
+            foreach (var u in s.units)
+            {
+                if (u.hp <= 0) continue;
+                if (FirstMatchRaces.IsHeadquarters(u.kind)) cur.Add(BuildingOf(u)); else cur.Add(new ViewUnit { Id = u.id, Seat = u.team, Kind = u.kind, X = u.x, Y = u.y, Fx = u.x, Fy = u.y, Hp = u.hp, Order = u.order, Cargo = u.cargo, CargoType = u.cargoType, Cooldown = u.cooldown });
+            }
+            foreach (var b in s.buildings) if (b.hp > 0) cur.Add(BuildingOf(b));
+            cur.Sort();
+            deriver.Observe(cur, events); filled = true;
+        }
+
+        static ViewBuilding BuildingOf(MatchUnit b) => new ViewBuilding { Id = b.id, Seat = b.team, Kind = b.kind, X = b.x, Y = b.y, Hp = b.hp, Order = b.order, Work = b.work };
+    }
+}

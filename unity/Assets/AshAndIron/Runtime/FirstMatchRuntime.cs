@@ -15,6 +15,7 @@ namespace AshAndIron.Game
         readonly FirstMatchAttackAlert attackAlert=new FirstMatchAttackAlert(); // AI-209: transient, read-only view of own hp losses
         static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
         MatchState state;
+        AshAndIron.Game.View.IMatchView matchView; AshAndIron.Game.View.IMatchView MatchView=>matchView??=new OracleMatchView(()=>state); // AI-249: HUD reads of bank, population and outcome go through the view seam
         readonly Dictionary<int,GameObject> views = new Dictionary<int,GameObject>();
         readonly Dictionary<string,Material> materials = new Dictionary<string,Material>();
         float accumulator;
@@ -914,10 +915,10 @@ namespace AshAndIron.Game
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
             if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
-            DrawResource(h.Resources[0],goldIconTexture,"GOLD",state.bank[0]);
-            DrawResource(h.Resources[1],woodIconTexture,"WOOD",state.bank[1]);
-            DrawResource(h.Resources[2],stoneIconTexture,"STONE",state.bank[2]);
-            DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",state.used[0]+state.reserved[0],humanLimit);
+            DrawResource(h.Resources[0],goldIconTexture,"GOLD",MatchView.Bank(0,0));
+            DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
+            DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
+            DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
             DrawAttackAlert(h);
             DrawBase(h.Base);
             DrawBottomFrame(h.Bottom);
