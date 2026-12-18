@@ -1,6 +1,7 @@
 # QuantumSim (AI-231; was QuantumSpike, AI-218)
 
-Separate Unity project (Unity 6000.6.5f1) for the Photon Quantum 3 sim port. It does not touch the main `unity/` project.
+AI-250b: the Quantum sim now lives in the MAIN Unity project (`unity/Assets/QuantumSim`, `unity/Assets/QuantumBootstrap`, the two registration files in `unity/Assets/QuantumUser/Simulation`, `unity/ProjectSettings/QuantumCodeGenQtnSettings.json`). This folder keeps only the tools (`Tools/`, all `-projectPath` calls target `unity/`), `Parity/`, `NavCore/` and the dotnet checks; there is no separate Unity project any more. Paths below that start with `Assets/` mean `unity/Assets/`.
+Photon Quantum 3 sim port for the game. Not committed: the SDK (`unity/Assets/Photon`), its generated user files, `PhotonServerSettings` (AppId), see `unity/.gitignore`.
 Plans: `docs/team/ai-230-quantum-port-architecture.md` (layout, parity tiers, cards), `docs/team/ai-215-quantum3-plan.md`.
 
 Not committed (ignored): the SDK (`Assets/Photon/`), the Quantum user files the SDK installs (`Assets/QuantumUser/*`, except the two registration
