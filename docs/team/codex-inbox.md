@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 11:40.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 12:15.
 
 ## How to read this
 
@@ -188,6 +188,63 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Record in one Unity process and replay in a second: checksums are identical on every tick.
   - A planted tamper is detected from its own tick.
   - `check-hygiene` passes, and the commit has no SDK, Builds or PhotonServerSettings files.
+
+### Wave 6 for Codex: Codex leads while Claude is away (new 2026-12-18, 12:15)
+
+**Claude's usage is exhausted until Sunday 2026-12-20.** Codex leads until then. The Claude coordinator merges again on Sunday. Until then, follow these rules:
+
+- **Your own integration branch.** Create `codex/integration-20261219` from `origin/ai-004-first-unity-match`. When one of your cards passes its gate, merge its branch into the integration branch (`git merge --no-ff`), re-run the fixture and pin check once on the integration tip, and push the integration branch. Cut later cards from the integration branch, so they build on each other. Never push `ai-004-first-unity-match` or `main`.
+- **Outbox.** Write one report per card at the top of `docs/team/codex-outbox.md` on the integration branch, plus a short "Integration status" block at the very top: what is merged, the last green fixture, the pin baseline and any open conflicts.
+- **New pins.** When a card deliberately re-pins (AI-289 will), write the new baseline to `docs/team/codex-pins-baseline.txt` on the integration branch, and use it for later cards instead of `.tmp/pins-current.txt`.
+- **Leave alone:** Claude's AI-253a room-code work lives uncommitted in `.tmp/quantum-nav-20261217` (branch `q-c/ai-253a-room-code`). It needs the Photon AppId, which Codex never touches. Do not edit that worktree, and avoid large changes to `Runtime/FirstMatchFlow.cs`, `FirstMatchSetupScreen.cs` and `Assets/QuantumSim/Driver/QuantumMatchDriver.cs` until it is merged.
+- **Bootstrap** as in the IMPORTANT section above, with the explicit `-SdkPackage` path.
+
+Priority order, after finishing your current cards (AI-264, AI-246, AI-238, AI-240, and the AI-265 slices):
+
+#### 1. AI-289: Gathering at half the current rate, everywhere (Ready; high effort; pins change)
+
+- **User decision D-268-03 (2026-12-18), superseding D-268-02:** gathering goes to **half of the current rate in every mode**: First Land, skirmish, PvP (`pvp1v1`) and the computer alike. Production times, costs and everything else stay as they are.
+- **Do (oracle):** halve the income per worker-trip rate for gold, wood and stone. Prefer doubling the work ticks (`D-188-01` gather work ticks) over halving the load, so carried amounts stay readable. If a resource's work tick cannot double cleanly, say what you chose. Keep integer-only rules and the AI-229 determinism lint green. The computer's economy thresholds may need retuning so it still builds and attacks: check the AI161F 25-pair matrix (no stall) and the AI-135 wave targets, and report the new numbers.
+- **Do (tables and Quantum):** regenerate `rules-export.json` and the generated Quantum tables (AI-233 path). Regenerate the P1 parity expected files that the gather rate changes (`unity/QuantumSim/Parity/*.expected.jsonl`, through the generators), and run `world-parity.ps1` and slice parity to `PARITY_EQUAL`. AI-282's `pvp1v1` gather rows become half of the current `skirmish-legacy` rows.
+- **Gate:** one fixture run. Every changed pin is listed in the report with its reason (economy timing re-pins are expected and allowed for this card). The new baseline goes into `docs/team/codex-pins-baseline.txt`. A Web build is served on 4244, with `check-web --mobile` PASS. Report the time to the first 6, 12 and 24 army on First Land before and after.
+
+#### 2. AI-287: Build menu UX: stay in build mode, build queue and "assign worker" (Ready; user-facing)
+
+- **User feedback (2026-12-18):**
+  - "You must be able to tap several buildings without being sent back to the build menu, so you must actively deselect it, so you can place a number of farms at a time."
+  - "You must be able to queue buildings so the worker builds several."
+  - "There must be a way to set a worker to work on buildings that are not finished."
+- **What exists:** the build queue rule (AI-170a/b, `Simulation/FirstMatchBuildQueue.cs`, max 8 sites per worker, `PickIdleBuilder`), a "worker build queue mode" in the Runtime (commit 07bb540), and RESUME on a foundation (AI-077, `FirstMatchPlacement.ResumeLabel`, `FirstMatchCommandCard.cs` around line 149). The player cannot find them, so this is a discoverability card. The reference is `assignWorkers` in `src/server/match.ts` and `tests/mobile-controls.test.ts` (read-only).
+- **Do (Runtime and HUD only, no Simulation rule change):**
+  1. **Sticky placement.** After CONFIRM on a placement, stay in placement mode for the same building type. Each further tap places another foundation, queued to the same worker or workers. Placement ends only with an explicit DONE or CANCEL button (or the back gesture). Show a counter such as "Farm ×3 · DONE". Each placement checks the bank; when the player cannot afford the next one, show it and keep the mode.
+  2. **Queue readout.** The worker card shows "Building Farm · 2 more", and the queued sites can be seen and cancelled.
+  3. **Assign worker.** Tapping an unfinished foundation shows a big ASSIGN WORKER button. It uses the selected worker or workers, or the nearest idle one if none is selected (`PickIdleBuilder`). With workers selected, tapping a foundation adds it to their queue.
+  4. **Feedback.** Toasts such as "Peasant will build Farm next (2 in queue)".
+  - Touch targets at least 48 dp, and the bottom HUD block at or under 30% (AI-087).
+  - Orders go through `IMatchCommandSink` (AI-250a), so the same UI works on the Quantum backend once AI-238 lands. Make sure `Supports(...)` can report these order kinds.
+- **Gate:** one fixture run with 0 changed pins (new source checks allowed). A Web build on 4245, with `check-web --mobile` PASS. A Playwright walkthrough at 412x915 places 4 farms in one go with one worker, cancels one, and assigns a second worker to an unfinished site. Before/after captures go to `.tmp/ai-287/` (not committed).
+
+#### 3. AI-238 follow-up: build queue and assign on Quantum
+
+If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/assign and `PickIdleBuilder`, add them now with P1 scripts equal at tolerance 0, so AI-287 works on `?backend=quantum`.
+
+#### 4. AI-282 (rulesets, with D-268-03), then AI-242 and AI-243 from wave 5.
+
+#### 5. AI-244: Heroes and XP on Quantum (moved from Lane C to Codex while Claude is away; high effort)
+
+- AI-230 row AI-244 (Q-14, Q-16): heroes, XP, levels, corpses, on the AI-241 combat core. Hero only at Hall 3 under `pvp1v1` (AI-267). Use the `NoteMoved`/`NoteDead` hooks.
+- **Gate:** a P1 hero script per race, equal at tolerance 0; all earlier world scripts stay equal.
+
+#### 6. AI-245: Abilities and ferries on Quantum (after AI-244; Lane X)
+
+- The AI-230 row. **Gate:** P1 ability and ferry scripts equal.
+
+#### 7. HUD cards from the AI-266 audit (after AI-265 slice 6 is merged in your integration branch)
+
+- **AI-273**, command-card ergonomics, and **AI-275**, the PvP HUD identity: match clock, opponent name and race, seat colours. Spec: [AI-266](ai-266-gameplay-gap-audit.md). Runtime only, 0 changed pins, each with one Web build and check-web.
+- **AI-269**, the phone awareness pack (default zoom, overview toggle, minimap with terrain, fog and camera rectangle). Spec in AI-266. It replaces AI-109.
+
+When the list is done or blocked, write the status in the outbox and stop. Do not invent new gameplay rules; anything that needs a ruling waits for Claude on Sunday.
 
 ### IMPORTANT, 2026-12-18 11:40: Quantum now lives in the main Unity project (AI-250b)
 
