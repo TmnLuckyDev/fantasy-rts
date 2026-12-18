@@ -82,11 +82,11 @@ namespace AshAndIron.QuantumSpike.Editor
                 }
 
             // 4. two clients, one script: equal checksums every tick; emptying the field cache every tick changes nothing
-            var script = SimScript.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "Parity", "p1-economy-first-land.replay")));
+            var script = SimScript.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", "p1-economy-first-land.replay")));
             using (var A = WorldParity.Make(script)) using (var B = WorldParity.Make(script))
             {
-                var sa = SimScript.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "Parity", "p1-economy-first-land.replay")));
-                var sb = SimScript.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "Parity", "p1-economy-first-land.replay")));
+                var sa = SimScript.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", "p1-economy-first-land.replay")));
+                var sb = SimScript.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", "p1-economy-first-land.replay")));
                 ulong last = 0;
                 for (int t = 0; t < 600; t++)
                 {

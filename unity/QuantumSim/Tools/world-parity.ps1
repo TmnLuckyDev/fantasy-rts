@@ -5,6 +5,7 @@
 param([string]$Out = '', [string]$Areas = 'match,units,bank,buildings')
 $ErrorActionPreference = 'Stop'
 $proj = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$uproj = (Resolve-Path (Join-Path $proj '..')).Path   # the Unity project (the Quantum sim lives in it since AI-250b)
 $unity = if ($env:ASHIRON_UNITY) { $env:ASHIRON_UNITY } else { 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe' }
 if (-not $Out) { $Out = Join-Path $proj 'Logs\world-parity' }
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -21,7 +22,7 @@ foreach ($s in $scripts) {
     $in += $s.FullName; $quantum += (Join-Path $Out "$name.quantum.jsonl")
 }
 $log = Join-Path $Out 'quantum-unity.log'
-$p = Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$proj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.WorldParity.Run', '-parityScript', "`"$($in -join ',')`"", '-parityOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
+$p = Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$uproj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.WorldParity.Run', '-parityScript', "`"$($in -join ',')`"", '-parityOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
 if ($p.ExitCode -ne 0) { Write-Host "WORLD_PARITY_FAILED unity exit $($p.ExitCode)"; exit 1 }
 $bad = 0
 foreach ($s in $scripts) {

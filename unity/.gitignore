@@ -24,3 +24,20 @@
 /sysinfo.txt
 /*.log
 /*.stacktrace
+
+# AI-250b: Photon Quantum 3 lives in this project. The SDK, the files it installs and its server settings (AppId) are never committed;
+# unity/QuantumSim/Tools/bootstrap.ps1 imports them. Tracked: Assets/QuantumSim, Assets/QuantumBootstrap and the two registration files below.
+/Assets/Photon/
+/Assets/Photon.meta
+/Assets/QuantumUser/*
+!/Assets/QuantumUser/Simulation/
+/Assets/QuantumUser/Simulation/*
+!/Assets/QuantumUser/Simulation/CommandSetup.User.cs
+!/Assets/QuantumUser/Simulation/SystemSetup.User.cs
+/Assets/QuantumUser.meta
+/Assets/Resources/
+/Assets/Resources.meta
+**/PhotonServerSettings.asset
+**/PhotonServerSettings.asset.meta
+/Assets/Documentation~/
+/.utmp/

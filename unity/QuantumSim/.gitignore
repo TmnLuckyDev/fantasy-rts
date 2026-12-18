@@ -1,31 +1,8 @@
-# Unity
+# AI-250b: the Unity project is unity/ now; this folder keeps only tools, parity data and the dotnet checks.
 Library/
 Temp/
 Logs/
-Builds/
-UserSettings/
 obj/
-/*.csproj
 bin/
+/*.csproj
 /*.sln
-# Vendor SDK (Photon Quantum 3.1.0 unitypackage, imported locally) and generated user files
-Assets/Photon/
-Assets/Photon.meta
-Assets/QuantumUser/*
-# AI-224: the two registration files we edit (our SliceSystem and SliceCommand) are the only tracked files of the installed user folder.
-!Assets/QuantumUser/Simulation/
-Assets/QuantumUser/Simulation/*
-!Assets/QuantumUser/Simulation/CommandSetup.User.cs
-!Assets/QuantumUser/Simulation/SystemSetup.User.cs
-Assets/QuantumUser.meta
-Assets/Resources/
-Assets/Resources.meta
-# Server settings assets holding the AppId (never commit)
-**/PhotonServerSettings.asset
-**/PhotonServerSettings.asset.meta
-Assets/Documentation~/
-
-# AI-231: Android/Gradle scratch, bootstrap stash and parity outputs
-.utmp/
-build/
-Assets/QuantumUser.meta

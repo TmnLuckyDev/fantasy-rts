@@ -88,13 +88,13 @@ function writeRows(key, name, data, indent) {
 members(Object.entries(rules), '        ');
 lines.push('    }', '}', '');
 const source = lines.join('\n');
-const output = path('../Assets/QuantumSim/Data/RulesTables.g.cs');
+const output = path('../../Assets/QuantumSim/Data/RulesTables.g.cs');
 const args = process.argv.slice(2);
 assert(args.length === 0 || (args.length === 1 && args[0] === '--check'), 'Usage: generate-rule-tables.mjs [--check]');
 if (args.length) {
   assert(readFileSync(output, 'utf8') === source, 'RulesTables.g.cs is stale');
 } else {
-  mkdirSync(path('../Assets/QuantumSim/Data/'), { recursive: true });
+  mkdirSync(path('../../Assets/QuantumSim/Data/'), { recursive: true });
   writeFileSync(output, source);
 }
 console.log(`RULES_TABLES_${args.length ? 'UP_TO_DATE' : 'WRITTEN'} races=${Object.keys(rules.races).length} kinds=${Object.keys(rules.kinds).length} abilities=${Object.keys(rules.abilities).length}`);

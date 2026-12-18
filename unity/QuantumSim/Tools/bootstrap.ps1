@@ -1,4 +1,4 @@
-# AI-231: idempotent fresh-checkout setup of the Quantum sim project (unity/QuantumSim). Needs no AppId and never reads one.
+# AI-231: idempotent fresh-checkout setup of the Quantum sim in the main Unity project (unity/; since AI-250b the tools stay in unity/QuantumSim/Tools). Needs no AppId and never reads one.
 #   powershell -File unity/QuantumSim/Tools/bootstrap.ps1 [-SkipParity] [-ForceCodegen] [-SdkPackage <path to the unitypackage>]
 # Order (architecture doc section 1): (a) import the SDK, (b) install the Quantum user files, (c) codegen of the .qtn with every sim .cs stashed
 # (they do not compile before the generated types exist; the codegen method never exits, so a watchdog stops Unity), (d) restore the sources and
@@ -6,7 +6,7 @@
 # The SDK package comes from -SdkPackage, else $env:ASHIRON_SDK_DIR, else C:\projects\_sdk\, else <repo>\.tmp\quantum sdk\ (only *.unitypackage is listed there).
 param([string]$SdkPackage = '', [switch]$SkipParity, [switch]$ForceCodegen, [int]$CodegenTimeoutSec = 900)
 $ErrorActionPreference = 'Stop'
-$proj = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$proj = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path   # AI-250b: the Quantum sim lives in the main Unity project (unity/)
 $unity = if ($env:ASHIRON_UNITY) { $env:ASHIRON_UNITY } else { 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe' }
 $logs = Join-Path $proj 'Logs'; New-Item -ItemType Directory -Force $logs | Out-Null
 $stash = Join-Path $logs 'bootstrap-stash'
@@ -60,7 +60,7 @@ try {
     # (a) SDK import. Everything under Assets/QuantumSim is hidden: it cannot compile before the SDK exists.
     if (-not (Test-Path (Join-Path $assets 'Photon\Quantum'))) {
         if (-not $SdkPackage) {
-            $dirs = @($env:ASHIRON_SDK_DIR, 'C:\projects\_sdk', (Join-Path $proj '..\..\..\..\.tmp\quantum sdk'), (Join-Path $proj '..\..\.tmp\quantum sdk')) | Where-Object { $_ -and (Test-Path $_) }
+            $dirs = @($env:ASHIRON_SDK_DIR, 'C:\projects\_sdk', (Join-Path $proj '..\..\..\.tmp\quantum sdk'), (Join-Path $proj '..\.tmp\quantum sdk')) | Where-Object { $_ -and (Test-Path $_) }
             foreach ($d in $dirs) { $f = Get-ChildItem -Path $d -Filter '*.unitypackage' -File -ErrorAction SilentlyContinue | Select-Object -First 1; if ($f) { $SdkPackage = $f.FullName; break } }
         }
         if (-not $SdkPackage -or -not (Test-Path $SdkPackage)) { throw 'no SDK unitypackage found: pass -SdkPackage or set ASHIRON_SDK_DIR' }

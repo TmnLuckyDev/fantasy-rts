@@ -27,7 +27,7 @@ namespace AshAndIron.QuantumSpike.Editor
             SimScript.Parse($"AIREPLAY 1\nsetup {a} {b} normal nocomputer\nsettings {map} 500 180,110,60 0,0,0 0,0,0 0\nticks 100\nevery 10\n{spawns}");
         static WorldUnit* Unit(Frame f, int id) { var it = f.Filter<WorldUnit>(); while (it.NextUnsafe(out _, out var u)) if (u->Id == id) return u; return null; }
         static OrderCommand Cmd(int kind, string ids, int x, int y, string extra) { var p = ids.Split(','); var a = new int[p.Length]; for (int i = 0; i < p.Length; i++) a[i] = int.Parse(p[i]); return OrderCommand.Of(new SimOrder(kind, a, x, y, 0, extra)); }
-        static string Text(string name) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "Parity", name));
+        static string Text(string name) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", name));
 
         static void Execute()
         {

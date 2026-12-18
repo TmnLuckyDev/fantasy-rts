@@ -5,6 +5,7 @@
 param([string]$Out = '', [string[]]$Scripts = @('p1-economy-first-land', 'p1-combat-first-land'))
 $ErrorActionPreference = 'Stop'
 $proj = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$uproj = (Resolve-Path (Join-Path $proj '..')).Path   # the Unity project (the Quantum sim lives in it since AI-250b)
 $unity = if ($env:ASHIRON_UNITY) { $env:ASHIRON_UNITY } else { 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe' }
 if (-not $Out) { $Out = Join-Path $proj 'Logs\view-ab' }
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -20,7 +21,7 @@ foreach ($n in $Scripts) {
     $in += $script; $quantum += (Join-Path $Out "$n.quantum.view")
 }
 $log = Join-Path $Out 'quantum-unity.log'
-$p = Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$proj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.ViewSeamGate.Run', '-viewScript', "`"$($in -join ',')`"", '-viewOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
+$p = Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$uproj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.ViewSeamGate.Run', '-viewScript', "`"$($in -join ',')`"", '-viewOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
 Select-String -Path $log -Pattern 'AI249_VIEW' | ForEach-Object { $_.Line }
 if ($p.ExitCode -ne 0) { Write-Host "VIEW_AB_FAILED unity exit $($p.ExitCode)"; exit 1 }
 $bad = 0

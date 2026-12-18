@@ -32,7 +32,7 @@ namespace AshAndIron.QuantumSpike.Editor
             var p = ids.Split(','); var a = new int[p.Length]; for (int i = 0; i < p.Length; i++) a[i] = int.Parse(p[i]);
             return SimCommands.Apply(f, seat, new SimOrder(kind, a, 0, 0, target, extra));
         }
-        static string Text(string name) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "Parity", name));
+        static string Text(string name) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", name));
 
         static void Execute()
         {

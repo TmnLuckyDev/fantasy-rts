@@ -10,4 +10,4 @@ node unity/QuantumSim/Tools/generate-rule-tables.mjs --check
 dotnet run -c Release --project unity/QuantumSim/Tools/RuleTableCheck -- unity/Assets/AshAndIron/Data/rules-export.json
 ```
 
-Race, kind and ability rows are keyed by ID. Role order is the order in `RulesTables.Roles`. The P0 check compiles the generated C# and compares every non-map JSON value. Lane X stages generated files under `Tools/Data` for the coordinator to integrate into `Assets/QuantumSim/Data`.
+Race, kind and ability rows are keyed by ID. Role order is the order in `RulesTables.Roles`. The P0 check compiles the generated C# and compares every non-map JSON value. Lane X stages generated files under `Tools/Data` for the coordinator to integrate into `unity/Assets/QuantumSim/Data`.

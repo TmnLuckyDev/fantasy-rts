@@ -4,6 +4,6 @@
     <TargetFramework>net5.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/QuantumSim/Data/RulesTables.g.cs" Link="RulesTables.g.cs" />
+    <Compile Include="../../../Assets/QuantumSim/Data/RulesTables.g.cs" Link="RulesTables.g.cs" />
   </ItemGroup>
 </Project>
