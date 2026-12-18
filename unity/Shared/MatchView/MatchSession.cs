@@ -14,6 +14,9 @@ namespace AshAndIron.Game.View
         public string RoomCode;      // Room only; "" creates a room
         public string Map, Race;     // the setup choice as the oracle's text ("" = default)
         public int Seed, LocalSeat;
+        public string Opponent, Difficulty; // AI-250b: the opponent's race text ("" = the opposite race) and "easy" | "normal" | "hard"
+        public int PopulationCap;           // 0 = the rule default
+        public int[] Starting;              // gold, wood, stone of both seats; null = the rule default
     }
 
     // One running match behind the seam. Update is called once per rendered frame by the owner: it advances the session clock (Quantum: QuantumRunner), refreshes the view
@@ -24,6 +27,7 @@ namespace AshAndIron.Game.View
         IMatchView View { get; }
         IMatchCommandSink Sink { get; }
         bool Running { get; }
+        bool Paused { get; set; } // AI-250b: the HUD's pause stops the session clock (Quantum: the runner's session)
         string Status { get; } // "", "connecting", "waiting for room", "running", "ended", or a failure text for the HUD
         bool Start(MatchSessionRequest request);
         void Update(float deltaSeconds);

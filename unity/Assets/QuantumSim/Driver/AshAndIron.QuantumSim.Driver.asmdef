@@ -1,0 +1,14 @@
+{
+    "name": "AshAndIron.QuantumSim.Driver",
+    "rootNamespace": "AshAndIron.QuantumSim.Driver",
+    "references": [ "Quantum.Unity", "Quantum.Simulation", "Quantum.Realtime", "AshAndIron.MatchView", "AshAndIron.QuantumSim.View" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [ "Quantum.Engine.dll", "Quantum.Log.dll" ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

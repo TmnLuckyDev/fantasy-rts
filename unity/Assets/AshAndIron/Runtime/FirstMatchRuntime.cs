@@ -145,8 +145,9 @@ namespace AshAndIron.Game
 
         void NewStateWithoutSaving()
         {
-            ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;ClearCardTouches();
+            StopSession();ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;ClearCardTouches();
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);
+            if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-250b: ?backend=quantum hands the match to the session
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
@@ -178,7 +179,8 @@ namespace AshAndIron.Game
             SelectionUpkeep();
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
-            if(!paused&&state.outcome.Length==0)
+            if(session!=null)SessionFrame(); // AI-250b: the session owns the clock, Tick() never runs
+            else if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);
                 while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
@@ -824,7 +826,7 @@ namespace AshAndIron.Game
         static bool IsCombat(MatchUnit u)=>FirstMatchSimulation.IsCombat(u);
         void Save()
         {
-            if(state==null)return;
+            if(state==null||session!=null)return; // AI-250b: a session match is never saved (AI-252)
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
             if(saveRecoveryRequired||density)return;
@@ -836,6 +838,7 @@ namespace AshAndIron.Game
         void WriteSession(){if(queue.Recorder==null||state==null)return;try{File.WriteAllText(Path.Combine(Application.persistentDataPath,"session-replay.txt"),queue.Recorder.ToText(state.tick));}catch(Exception){}}
         bool LoadSave()
         {
+            StopSession();
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
             queue.Clear();queue.Recorder=null;hallUpgradePending=false;ClearCardTouches(); // AI-223: a loaded match is not recorded from tick 0
             ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
@@ -867,11 +870,11 @@ namespace AshAndIron.Game
                 float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
                 if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
-                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
+                bool visible = u.team == 0 || (session != null ? state.humanVisibility[Mathf.Clamp(u.y * FirstMatchTerrain.Width(state) + u.x, 0, state.humanVisibility.Length - 1)] == 2 : FirstMatchSimulation.TeamSees(state, 0, u));
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||session!=null||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()
@@ -1243,7 +1246,7 @@ namespace AshAndIron.Game
         void DrawMenu(HudLayout h)
         {
             DrawFrame(h.SheetRect);
-            var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None,paused);
+            var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None,paused);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE"); // AI-250b
             for(int i=0;i<items.Length;i++)
             {
                 var it=items[i];var label=it=="NEW"?FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil):it;

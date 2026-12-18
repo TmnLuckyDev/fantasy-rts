@@ -35,6 +35,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyHudFollowups(keys); // AI-259
         VerifyMatchViewSeam(keys); // AI-249
         VerifyRuntimeOnView(keys); // AI-250a
+        VerifyQuantumShadow(keys); // AI-250b
         return keys.ToString();
     }
 

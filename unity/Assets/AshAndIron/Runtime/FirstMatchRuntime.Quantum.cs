@@ -1,0 +1,91 @@
+using System;
+using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-250b: a match whose rules run in an IMatchSession (the Quantum driver, "quantum") instead of FirstMatchSimulation. The Runtime keeps its MatchState as a SHADOW:
+    // the map, races and settings of a normal start (terrain, minimap, card gating) with the units, buildings, bank, population and outcome refilled from the view each tick.
+    // Step is never called on it and every order goes to the session's sink, so a cost or progression check read from the shadow is advisory; the rule validates and
+    // answers with an OrderRejected event. The oracle path never touches this file's state (session stays null). Save, load and the autosave are oracle-only.
+    public sealed partial class FirstMatchRuntime
+    {
+        IMatchSession session;
+        int shadowTick = int.MinValue;
+
+        // The backend the page asked for: ?backend=quantum in the URL, or -backend quantum on a desktop command line. "" = the oracle.
+        public static string RequestedBackend()
+        {
+            try
+            {
+                var url = Application.absoluteURL; var q = string.IsNullOrEmpty(url) ? -1 : url.IndexOf('?');
+                if (q >= 0) foreach (var kv in url.Substring(q + 1).Split('&')) { var p = kv.Split('='); if (p.Length == 2 && p[0] == "backend") return Uri.UnescapeDataString(p[1]).ToLowerInvariant(); }
+                var a = Environment.GetCommandLineArgs();
+                for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-backend") return a[i + 1].ToLowerInvariant();
+            }
+            catch { }
+            return "";
+        }
+
+        void StopSession()
+        {
+            if (session == null) return;
+            try { session.Stop(); } catch (Exception e) { Debug.LogWarning("AI250B_STOP " + e.Message); }
+            session = null; matchView = null; sink = null; shadowTick = int.MinValue; InvalidateView();
+        }
+
+        // Called right after a normal start built `state`: when a registered backend was asked for, hand the match to it. False = stay on the oracle.
+        bool StartSessionIfRequested(MatchSetup choice, MatchSettings settings)
+        {
+            var name = RequestedBackend(); if (name.Length == 0 || name == "oracle") return false;
+            var s = MatchBackends.Create(name);
+            if (s == null) { notice="Backend \""+name+"\" is not available in this build."; Debug.LogWarning("AI250B_BACKEND_MISSING "+name); return false; }
+            var req = new MatchSessionRequest
+            {
+                Mode = MatchSessionMode.Local, Map = settings != null ? settings.map : "first-land", Race = choice.playerRace, Opponent = choice.opponentRace.Length > 0 ? choice.opponentRace : "",
+                Difficulty = choice.difficulty, PopulationCap = settings != null ? settings.populationCap : 0, Starting = settings != null ? settings.starting : null, LocalSeat = 0
+            };
+            if (!s.Start(req)) { notice = s.Status.Length > 0 ? s.Status : "The match could not start."; return false; }
+            session = s; matchView = s.View; sink = s.Sink; shadowTick = int.MinValue;
+            state.units.Clear(); state.buildings.Clear(); // the oracle's opening units are not this match's: the first frame of the session fills them
+            for (int i = 0; i < state.humanVisibility.Length; i++) state.humanVisibility[i] = 2; // no fog rule in the world yet: everything is seen (the view's grid replaces this when it has one)
+            Debug.Log("AI250B_SESSION_STARTED backend=" + name + " map=" + req.Map + " race=" + req.Race);
+            return true;
+        }
+
+        // One rendered frame of a session match: the session clock, then the shadow, then the per-tick presentation hooks the oracle runs inside Tick().
+        void SessionFrame()
+        {
+            session.Paused = paused;
+            session.Update(Time.deltaTime);
+            var v = MatchView;
+            if (!session.Running) { if (session.Status.Length > 0 && session.Status != "running" && session.Status != "starting" && session.Status != "ended") notice = session.Status; return; }
+            if (v.Tick == shadowTick) return;
+            shadowTick = v.Tick;
+            FillShadow(state, v);
+            presentation?.ObserveCombat(state);
+            attackAlert.Observe(state);
+            ShowViewRejections();
+            if (v.Outcome != ViewOutcome.None && state.outcome.Length == 0)
+            {
+                state.outcome = v.Outcome == ViewOutcome.Victory ? "Victory" : v.Outcome == ViewOutcome.Defeat ? "Defeat" : "Draw";
+                paused = true; notice = state.outcome + ". Headquarters destroyed.";
+            }
+        }
+
+        // The shadow's lists and counters from the view. Pure copy; nothing is written back to the session.
+        public static void FillShadow(MatchState s, IMatchView v)
+        {
+            s.tick = v.Tick;
+            for (int r = 0; r < 3; r++) { s.bank[r] = v.Bank(0, r); s.bank[3 + r] = v.Bank(1, r); }
+            s.used[0] = v.Used(0); s.used[1] = v.Used(1); s.reserved[0] = v.Reserved(0); s.reserved[1] = v.Reserved(1);
+            s.units.Clear(); s.buildings.Clear();
+            for (int i = 0; i < v.UnitCount; i++) s.units.Add(FirstMatchViewBridge.Shell(v.Unit(i)));
+            for (int i = 0; i < v.BuildingCount; i++) { var b = v.Building(i); (FirstMatchRaces.IsHeadquarters(b.Kind) ? s.units : s.buildings).Add(FirstMatchViewBridge.Shell(b)); } // the oracle keeps the headquarters in units
+            s.units.Sort((x, y) => x.id.CompareTo(y.id));
+            var fog = v.Visibility;
+            if (fog != null && fog.Length == s.humanVisibility.Length) Array.Copy(fog, s.humanVisibility, fog.Length);
+        }
+    }
+}
