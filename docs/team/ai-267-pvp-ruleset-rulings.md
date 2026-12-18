@@ -162,3 +162,8 @@ Reading: with the TS table the Footman line is **production-bound** (two Barrack
 ## Exact next action
 
 Coordinator: record the two user decisions above (or accept the defaults) and dispatch AI-278 (table schema with the profile rows) to the Codex lane, with AI-279 and AI-281 behind it and AI-280 for the Quantum rows in the Claude lane.
+
+## User decisions (2026-12-18)
+
+- **D-268-02, PvP gathering tempo: a middle ground.** The user wants PvP somewhat slower than the TS game, between TS and First Land. For each resource, the `pvp1v1` income per worker-tick is the arithmetic mean of the TS rate and the First Land (oracle) rate, so about 0.78 of TS for gold, 0.68 for wood and 0.77 for stone by the pure ratios above. The exact work ticks and loads are chosen in the rulesets card (AI-282) so they hit those means in integers, and they are listed there. The target tempo becomes the midpoint of the two model rows on Ashford Crossing Classic, about A6 0:34, A12 0:49 and A24 1:22 (model, to be verified by the tempo bot within +15%). First Land and legacy skirmish keep their current rates, so no existing pin moves.
+- **D-267-02, offline skirmish uses `pvp1v1`.** The user accepted the recommendation: offline Quantum or lockstep skirmish against the computer uses the `pvp1v1` profile with tiers on. Offline First Land stays unchanged.
