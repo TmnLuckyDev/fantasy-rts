@@ -21,7 +21,7 @@ namespace AshAndIron.QuantumSpike.Editor
         static int checks;
         static void Check(bool ok, string what) { checks++; if (!ok) throw new Exception("check failed: " + what); }
         static string Arg(string name, string def) { var a = Environment.GetCommandLineArgs(); for (var i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1]; return def; }
-        static string ParityDir => Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "Parity");
+        static string ParityDir => Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity");
         static readonly string[] Scripts = { "p1-movement-first-land", "p1-movement-ashford", "p1-movement-pinewatch", "p1-combat-first-land", "p1-combat-ashford", "p1-combat-pinewatch" };
 
         public static void Run()
