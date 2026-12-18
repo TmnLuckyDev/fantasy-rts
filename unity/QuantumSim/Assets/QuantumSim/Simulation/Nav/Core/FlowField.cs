@@ -23,11 +23,18 @@ namespace AshAndIron.NavCore
         public readonly ulong NavHash;
         public readonly NavCosts Costs;
         internal readonly int[] cost;
+        internal readonly ushort[] small; // AI-248a: compact storage (0xFFFF = unreachable) of a cache built with compact = true; exactly one of cost / small is set
 
         internal FlowField(int w, int h, int goalX, int goalY, int cls, ulong navHash, int[] cost, NavCosts costs)
         { Costs = costs; Width = w; Height = h; GoalX = goalX; GoalY = goalY; Class = cls; NavHash = navHash; this.cost = cost; }
 
-        public int CostAt(int x, int y) => (uint)x < (uint)Width && (uint)y < (uint)Height ? cost[y * Width + x] : -1;
+        internal FlowField(int w, int h, int goalX, int goalY, int cls, ulong navHash, ushort[] small, NavCosts costs) // AI-248a
+        { Costs = costs; Width = w; Height = h; GoalX = goalX; GoalY = goalY; Class = cls; NavHash = navHash; this.small = small; }
+
+        int At(int i) { if (small == null) return cost[i]; int v = small[i]; return v == 0xFFFF ? -1 : v; } // AI-248a
+        public long Bytes => small != null ? small.Length * 2L : cost.Length * 4L; // AI-248a: field data of this entry
+
+        public int CostAt(int x, int y) => (uint)x < (uint)Width && (uint)y < (uint)Height ? At(y * Width + x) : -1;
 
         // det-ok: fixed neighbour order N, W, E, S, NW, NE, SW, SE (the oracle's FirstMatchPath order and tie-break).
         static readonly int[] DirX = { 0, -1, 1, 0, -1, 1, -1, 1 };
@@ -42,13 +49,13 @@ namespace AshAndIron.NavCore
         {
             nx = x; ny = y;
             if ((x == GoalX && y == GoalY) || (uint)x >= (uint)Width || (uint)y >= (uint)Height) return;
-            int current = cost[y * Width + x], best = -1, bx = x, by = y;
+            int current = At(y * Width + x), best = -1, bx = x, by = y;
             int gx = Math.Sign(GoalX - x), gy = Math.Sign(GoalY - y);
             for (int i = -1; i < 8; i++)
             {
                 int dx = i < 0 ? gx : DirX[i], dy = i < 0 ? gy : DirY[i];
                 if ((dx == 0 && dy == 0) || !layer.CanStep(x, y, dx, dy, Class)) continue;
-                int sx = x + dx, sy = y + dy, d = cost[sy * Width + sx];
+                int sx = x + dx, sy = y + dy, d = At(sy * Width + sx);
                 if (d < 0 || filter.Blocked(sx, sy)) continue;
                 d += dx != 0 && dy != 0 ? Costs.Diagonal : Costs.Straight; // rank by cost to goal through this step; with hop costs this is the oracle's order
                 if (best < 0 || d < best) { best = d; bx = sx; by = sy; }

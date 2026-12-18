@@ -53,3 +53,9 @@ global
 {
     list<WorldMissile> WMissiles;   // arrows in flight, in launch order
 }
+
+// AI-248a: the nav ruleset of the match (0 = Oracle, 1 = Skirmish), set once by InitWorld from RuntimeConfig; part of the checksummed frame
+global
+{
+    Int32 WNavRuleset;
+}

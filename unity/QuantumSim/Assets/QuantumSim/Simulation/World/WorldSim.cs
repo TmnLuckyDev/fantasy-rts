@@ -93,6 +93,7 @@ namespace Quantum
             int[] workers = Ok(rc.WorldWorkers) && InRange(rc.WorldWorkers, 100) ? rc.WorldWorkers : new[] { 0, 0, 0 };
             for (int r = 0; r < 3; r++) { g->WStock[r] = stock[r]; g->WWorkers[r] = workers[r]; g->Bank[r] = start[r]; g->Bank[3 + r] = start[r]; }
             g->WComputerSeat1 = rc.WorldComputerSeat1 ? 1 : 0; g->WMode = 1; g->Tick = 0; g->WOutcome = 0; g->WOutcomeTick = 0;
+            g->WNavRuleset = rc.WorldNavRuleset == "skirmish" ? 1 : 0; // AI-248a
             g->WTaken = f.AllocateDictionary<int, int>();
             g->WMissiles = f.AllocateList<WorldMissile>(); // AI-241
             var nav = WorldNav.Get(map);
@@ -227,7 +228,7 @@ namespace Quantum
                 u->Order = Gather; u->Resource = Math.Clamp(x, 0, 2); u->Work = 0; u->Cooldown = Valid(f, u->Resource, target) ? target : 0; ClearHold(f, u); return "";
             }
             if (order == "Stop") { ClearDefend(u); /* AI-241 */ u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
-            if (order == "Move" || order == "Advance") return IssueMove(f, u, order, x, y); // AI-239
+            if (order == "Move" || order == "Advance") { var r = IssueMove(f, u, order, x, y); if (r == "" && f.Global->WNavRuleset == 1) SkirmishSingle(f, a, u, x, y); return r; } // AI-239, AI-248a
             if (order == "Attack") return IssueAttack(f, a, u, target); // AI-241
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
@@ -338,10 +339,13 @@ namespace Quantum
             var nav = Nav(f);
             var target = u->Order == Attack ? VisibleAttackTarget(f, a, u) : u->Order == Defend ? DefenseTarget(f, a, u) : u->Order == Raid ? RaidTarget(f, a, u) : u->Order == Advance ? NearestFoe(f, a, u) : null;
             pursuing = target != null;
+            skHold = false; // AI-248a
             int gx = u->TargetX, gy = u->TargetY;
             if (pursuing && !ApproachCell(f, a, u, target, out gx, out gy)) { gx = target->X; gy = target->Y; }
             bool avoid = pursuing || u->Order == Attack || u->Order == Defend;
             if (a->Agent != null) { a->Agent->GoalX = gx; a->Agent->GoalY = gy; a->Agent->Class = NavWorld.Land; } // AI-239
+            if (!pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance)) // AI-248a: FF-to-SLOT
+            { SkirmishNext(f, a, u, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = false }, queue, out nx, out ny); return; }
             nav.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid }, out nx, out ny);
         }
 
@@ -354,6 +358,7 @@ namespace Quantum
             if (nx == u->X && ny == u->Y)
             {
                 u->Movement = 0;
+                if (skHold) return; // AI-248a: a Skirmish unit near its slot waits (stall counter) before it settles
                 if (u->Order == Defend) { ClearDefend(u); u->Work = 0; } // oracle: F-090-02
                 if (u->Order == Move || u->Order == Explore || ((u->Order == Attack || u->Order == Advance || u->Order == Defend) && !pursuing)) u->Order = Idle; // a pursuer waits for a free in-reach cell
                 return;

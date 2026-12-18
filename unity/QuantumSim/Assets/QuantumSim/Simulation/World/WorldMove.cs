@@ -60,6 +60,7 @@ namespace Quantum
                 x = hq->X; y = hq->Y;
             }
             else if (!OpenCell(f, x, y)) return "blocked_destination";
+            if (f.Global->WNavRuleset == 1) return SkirmishGroupMove(f, a, team, group, order, x, y); // AI-248a: FF-to-SLOT, no 81-unit refusal
 
             int n = group.Count; var nav = Nav(f);
             bool* inGroup = stackalloc bool[MaxActors]; for (int i = 0; i < a->N; i++) inGroup[i] = false;

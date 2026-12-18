@@ -22,10 +22,12 @@ namespace AshAndIron.NavCore
         }
 
         sealed class Entry { public FlowField Field; public FlowTopology Topology; public long Stamp; }
+        const int Unreachable16 = 0xFFFF;
 
         readonly Dictionary<Key, Entry> map = new Dictionary<Key, Entry>();
         readonly FlowFieldBuilder builder; readonly int capacity; long stamp;
         readonly NavCosts costs;
+        readonly bool compact; int[] wide = Array.Empty<int>(); // AI-248a: compact = fields stored as ushort (hop cost at most 16,383 fits); `wide` is the int scratch of one build or repair
         readonly FlowTopology[] topologies = new FlowTopology[32];
         ulong topologyHash;
         public int Builds { get; private set; }
@@ -33,8 +35,12 @@ namespace AshAndIron.NavCore
         public int Hits { get; private set; }
         public int Count => map.Count;
 
-        public FlowFieldCache(int capacity, NavCosts costs)
+        public long FieldBytes { get { long b = 0; foreach (var kv in map) b += kv.Value.Field.Bytes; return b; } } // AI-248a: bytes of cached field data
+        public int Capacity => capacity;
+
+        public FlowFieldCache(int capacity, NavCosts costs, bool compact = false)
         {
+            this.compact = compact;
             if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
             this.capacity = capacity; this.costs = costs; builder = new FlowFieldBuilder(costs);
         }
@@ -59,24 +65,50 @@ namespace AshAndIron.NavCore
             }
             int bitIndex = cls & 31;
             var topology = topologies[bitIndex] ??= new FlowTopology(layer, 1 << bitIndex);
-            int[] distances = e == null ? null : builder.Repair(e.Topology, topology, goal, e.Field.cost);
-            if (distances == null)
+            FlowField field;
+            if (compact) // AI-248a: same results, ushort storage; the old field is widened into the scratch for the repair, the new one is narrowed
             {
-                distances = builder.Build(topology, goal);
-                Builds++;
+                int cells = layer.Width * layer.Height;
+                if (wide.Length != cells) wide = new int[cells]; // exactly the cell count: Repair and Build read the array length
+                int[] old = null;
+                if (e != null) { var sm = e.Field.small; for (int i = 0; i < cells; i++) wide[i] = sm[i] == Unreachable16 ? -1 : sm[i]; old = wide; }
+                int[] result = old == null ? null : builder.Repair(e.Topology, topology, goal, old);
+                ushort[] small;
+                if (result == null) { var built = builder.Build(topology, goal, wide); Builds++; small = Pack(built, cells); }
+                else if (ReferenceEquals(result, old)) { Hits++; small = e.Field.small; }
+                else { Builds++; Repairs++; small = Pack(result, cells); }
+                field = new FlowField(layer.Width, layer.Height, goalX, goalY, cls, hash, small, costs);
             }
-            else if (ReferenceEquals(distances, e.Field.cost)) Hits++;
-            else { Builds++; Repairs++; }
+            else
+            {
+                int[] distances = e == null ? null : builder.Repair(e.Topology, topology, goal, e.Field.cost);
+                if (distances == null)
+                {
+                    distances = builder.Build(topology, goal);
+                    Builds++;
+                }
+                else if (ReferenceEquals(distances, e.Field.cost)) Hits++;
+                else { Builds++; Repairs++; }
+                field = new FlowField(layer.Width, layer.Height, goalX, goalY, cls, hash, distances, costs);
+            }
 
             if (e == null)
             {
                 if (map.Count >= capacity) Evict();
                 map.Add(key, e = new Entry());
             }
-            e.Field = new FlowField(layer.Width, layer.Height, goalX, goalY, cls, hash, distances, costs);
+            e.Field = field;
             e.Topology = topology;
             e.Stamp = ++stamp;
             return e.Field;
+        }
+
+        // AI-248a: int costs to ushort (-1 = 0xFFFF). Hop costs on at most 16,384 cells always fit; a cost model that does not fit fails loudly, never wraps.
+        static ushort[] Pack(int[] d, int cells)
+        {
+            var r = new ushort[cells];
+            for (int i = 0; i < cells; i++) { int v = d[i]; if (v < 0) r[i] = Unreachable16; else if (v >= Unreachable16) throw new InvalidOperationException("flow field cost does not fit a ushort"); else r[i] = (ushort)v; }
+            return r;
         }
 
         void Evict()

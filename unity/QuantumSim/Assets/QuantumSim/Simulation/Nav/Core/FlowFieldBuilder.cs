@@ -61,9 +61,9 @@ namespace AshAndIron.NavCore
             }
         }
 
-        public int[] Build(FlowTopology topology, int goal)
+        public int[] Build(FlowTopology topology, int goal, int[] into = null) // AI-248a: `into` (length = cells) is filled instead of a new array (compact cache scratch)
         {
-            var distances = new int[topology.Edges.Length];
+            var distances = into ?? new int[topology.Edges.Length];
             Array.Fill(distances, -1);
             distances[goal] = 0;
             if (costs.Straight == costs.Diagonal)

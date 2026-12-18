@@ -19,16 +19,18 @@ namespace AshAndIron.QuantumSpike.Editor
 
         public static void Run()
         {
-            try { WorldNav.SkipRouteStep = Arg("-benchNoRoute", "0") == "1"; One(int.Parse(Arg("-benchPerTeam", "500")), int.Parse(Arg("-benchTicks", "1200"))); EditorApplication.Exit(0); }
+            try { for (int run = 0, runs = int.Parse(Arg("-benchRuns", "1")); run < runs; run++) One(int.Parse(Arg("-benchPerTeam", "500")), int.Parse(Arg("-benchTicks", "1200")), Arg("-benchRuleset", "oracle"), Arg("-benchMap", "twinmere-basin")); EditorApplication.Exit(0); } // AI-248a: ruleset, map, runs
             catch (Exception e) { Debug.LogError("AI239_WORLD_BENCH_FAILED " + e); EditorApplication.Exit(1); }
         }
 
         static double Avg(List<double> l) { double s = 0; foreach (var v in l) s += v; return l.Count == 0 ? 0 : s / l.Count; }
 
-        static void One(int perTeam, int ticks)
+        static void One(int perTeam, int ticks, string ruleset, string map)
         {
-            var script = SimScript.Parse("AIREPLAY 1\nsetup human orc normal nocomputer\nsettings twinmere-basin 500 180,110,60 0,0,0 0,0,0 0\nticks 1\nevery 1\n");
-            using var emulator = WorldParity.Make(script);
+            var script = SimScript.Parse("AIREPLAY 1\nsetup human orc normal nocomputer\nsettings " + map + " 500 180,110,60 0,0,0 0,0,0 0\nticks 1\nevery 1\n");
+            NavWorld.Cache.Flush(); NavWorld.SkirmishCache.Flush(); NavWorld.KeysUsed = new HashSet<long>(); int b0 = NavWorld.Cache.Builds, b1 = NavWorld.SkirmishCache.Builds; WorldSim.GridQueries = 0; long mem0 = GC.GetTotalMemory(true), al0 = GC.GetAllocatedBytesForCurrentThread();
+            var cfg = WorldParity.ConfigOf(script); cfg.WorldNavRuleset = ruleset; // AI-248a
+            using var emulator = WorldParity.Make(script, cfg);
             var f = emulator.Frame; var nav = WorldNav.Get(f.Global->WMap); nav.Base(0, out int b0x, out int b0y); nav.Base(1, out int b1x, out int b1y);
             // fill the two bases with Blades on open cells around each Hall (ring search, nearest first), ids from NextId (seat 0 first)
             var cells = new List<int>[2];
@@ -62,7 +64,7 @@ namespace AshAndIron.QuantumSpike.Editor
             accepted = f.Global->Accepted; rejected = f.Global->Rejected;
             var a = ms.ToArray(); Array.Sort(a); double sum = 0; foreach (var v in a) sum += v;
             int alive = 0, walking = 0; var it = f.Filter<WorldUnit>(); while (it.NextUnsafe(out _, out var u)) { alive++; if (u->Order == WorldSim.Move || u->Order == WorldSim.Advance) walking++; }
-            Debug.Log($"AI241_WORLD_BENCH combat=on mixed={mixed} fallen={2 * perTeam - alive} gridQueries={WorldSim.GridQueries} noRouteStep={WorldNav.SkipRouteStep} perTeam={perTeam} alive={alive} walkingAtEnd={walking} ticks={ticks} accepted={accepted} rejected={rejected} routeCalls={WorldNav.RouteCalls} routeMsTotal={WorldNav.RouteTicks * 1000.0 / Stopwatch.Frequency:F0} fieldBuilds={NavWorld.Cache.Builds} fieldHits={NavWorld.Cache.Hits} ms_avg={sum / a.Length:F3} p50={a[a.Length / 2]:F3} calm_avg={Avg(calm):F3} p95={a[(int)(a.Length * .95)]:F3} p99={a[(int)(a.Length * .99)]:F3} max={a[a.Length - 1]:F3} (editor Mono, FrameEmulator)");
+            Debug.Log($"AI248A_WORLD_BENCH combat=on mixed={mixed} fallen={2 * perTeam - alive} gridQueries={WorldSim.GridQueries} ruleset={ruleset} map={map} keysUsed={NavWorld.KeysUsed.Count} builds={NavWorld.Cache.Builds - b0 + NavWorld.SkirmishCache.Builds - b1} cacheEntries={(ruleset == "skirmish" ? NavWorld.SkirmishCache : NavWorld.Cache).Count} fieldBytes={(ruleset == "skirmish" ? NavWorld.SkirmishCache : NavWorld.Cache).FieldBytes} heapDeltaKB={(GC.GetTotalMemory(false) - mem0) / 1024} allocatedMB={(GC.GetAllocatedBytesForCurrentThread() - al0) / 1048576} perTeam={perTeam} alive={alive} walkingAtEnd={walking} ticks={ticks} accepted={accepted} rejected={rejected} routeCalls={WorldNav.RouteCalls} routeMsTotal={WorldNav.RouteTicks * 1000.0 / Stopwatch.Frequency:F0}  ms_avg={sum / a.Length:F3} p50={a[a.Length / 2]:F3} calm_avg={Avg(calm):F3} p95={a[(int)(a.Length * .95)]:F3} p99={a[(int)(a.Length * .99)]:F3} max={a[a.Length - 1]:F3} (editor Mono, FrameEmulator)");
         }
     }
 }

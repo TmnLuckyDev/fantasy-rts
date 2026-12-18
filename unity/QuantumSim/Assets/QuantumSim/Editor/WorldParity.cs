@@ -36,16 +36,16 @@ namespace AshAndIron.QuantumSpike.Editor
         };
 
         // AI-239: the script's `spawn` rows (extra units at tick 0, ids from NextId) are added here, so every caller sees the same start as the oracle runner.
-        public static FrameEmulator Make(SimScript s)
+        public static FrameEmulator Make(SimScript s, RuntimeConfig config = null) // AI-248a: optional config (nav ruleset)
         {
-            var e = Create(s); var frame = e.Frame;
+            var e = Create(s, config); var frame = e.Frame;
             foreach (var sp in s.Spawns) WorldSim.Spawn(frame, frame.Global->NextId++, sp.Seat, sp.Role, sp.X, sp.Y);
             return e;
         }
 
-        static FrameEmulator Create(SimScript s) => new FrameEmulator(new FrameEmulator.Args
+        static FrameEmulator Create(SimScript s, RuntimeConfig config = null) => new FrameEmulator(new FrameEmulator.Args
         {
-            Systems = new SystemBase[] { new CommandSystem(), new SliceSystem(), new WorldSystem() }, SimulationConfig = FrameEmulator.CreateSimulationConfig(), RuntimeConfig = ConfigOf(s),
+            Systems = new SystemBase[] { new CommandSystem(), new SliceSystem(), new WorldSystem() }, SimulationConfig = FrameEmulator.CreateSimulationConfig(), RuntimeConfig = config ?? ConfigOf(s),
             SessionConfig = new DeterministicSessionConfig { PlayerCount = 2, UpdateFPS = 20 }
         });
 

@@ -5,6 +5,9 @@ component NavAgent
     Int32 GoalX;
     Int32 GoalY;
     Int32 Class;
+    Int32 Group;   // AI-248a: Skirmish group goal key (y * 1024 + x + 1, 0 = none); GoalX/GoalY mirror it for the view
+    Int32 Best;    // AI-248a: best Chebyshev distance to the slot (bits 0..7) and lowest field cost (bits 8..) reached in local mode: the progress marks of the stall rule
+    Int32 Local;   // AI-248a: Skirmish slot state packed: radius (bits 0..7), settle phase (8..9), stalled ticks (16..30)
 }
 
 global
