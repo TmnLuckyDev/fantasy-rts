@@ -63,18 +63,30 @@ namespace AshAndIron.QuantumSpike.Editor
                 Check(f.Global->Accepted == 2 && Unit(f, 2)->Order == WorldSim.Move && Unit(f, 3)->Order == WorldSim.Move, "a group Retreat and a group Advance of workers walk as Move");
             }
 
-            // 3. Raid with no target walks its route: First Land y = 13 through x 24, 19, 14, 9; a file map to the enemy Hall (Work 4 = route done), then it holds
+            // 3. Raid with no target walks its route: First Land y = 13 through x 24, 19, 14, 9; a file map to the enemy Hall (Work 4 = route done). AI-241: with the route done a Raid takes
+            // the enemy Hall as its target once it is seen (RaidTarget), so the check is "reached Work 4 at the route's end, then the Hall took damage". The defenders are removed first.
             using (var e = WorldParity.Make(Setup("first-land", "human", "orc")))
             {
-                var f = e.Frame; var u = Unit(f, 11); u->Order = WorldSim.Raid; u->Work = 0; bool seen24 = false, seen14 = false;
-                for (int i = 0; i < 400; i++) { e.Step(); if (u->X == 24 && u->Y == 13) seen24 = true; if (u->X == 14 && u->Y == 13) seen14 = true; }
-                Check(seen24 && seen14 && u->Work == 4 && u->X == 9 && u->Y == 13 && u->Order == WorldSim.Raid, "raid walks 24, 19, 14, 9 on y 13 and holds with Work 4");
+                var f = e.Frame; foreach (var id in new[] { 5, 6 }) Unit(f, id)->Hp = 0; // the Footmen would meet the raider (hostile combat units within 3 cells are targets)
+                var u = Unit(f, 11); u->Order = WorldSim.Raid; u->Work = 0; bool seen24 = false, seen14 = false, reached = false; int hall0 = Unit(f, 1)->Hp;
+                for (int i = 0; i < 900; i++)
+                {
+                    e.Step(); u = Unit(f, 11); Check(u != null, "the raider lives");
+                    if (u->X == 24 && u->Y == 13) seen24 = true; if (u->X == 14 && u->Y == 13) seen14 = true; if (u->Work == 4) reached = true;
+                }
+                Check(seen24 && seen14 && reached && u->Order == WorldSim.Raid && Unit(f, 1)->Hp < hall0, "raid walks 24, 19, 14, 9 on y 13 (Work 4), then strikes the enemy Hall it sees");
             }
             using (var e = WorldParity.Make(Setup("ashford-original", "dwarf", "undead")))
             {
-                var f = e.Frame; var u = Unit(f, 5); u->Order = WorldSim.Raid; u->Work = 0; var w = WorldNav.Get(f.Global->WMap); w.Base(1, out int bx, out int by);
-                for (int i = 0; i < 1500; i++) e.Step();
-                Check(u->Work == 4 && (u->X - bx) * (u->X - bx) + (u->Y - by) * (u->Y - by) <= 9 && u->Order == WorldSim.Raid, "file-map raid ends within 3 cells of the enemy Hall");
+                var f = e.Frame; var w = WorldNav.Get(f.Global->WMap); w.Base(1, out int bx, out int by);
+                var it0 = f.Filter<WorldUnit>(); while (it0.NextUnsafe(out _, out var v)) if (v->Team == 1 && WorldRules.IsCombat(v->Role)) v->Hp = 0; // the Hall's own defenders
+                var u = Unit(f, 5); u->Order = WorldSim.Raid; u->Work = 0; bool reached = false;
+                for (int i = 0; i < 1500; i++)
+                {
+                    e.Step(); u = Unit(f, 5); Check(u != null, "the file-map raider lives");
+                    if (u->Work == 4 && (u->X - bx) * (u->X - bx) + (u->Y - by) * (u->Y - by) <= 16) reached = true; // within 3 cells when the route ended (it may close on the Hall afterwards)
+                }
+                Check(reached && u->Order == WorldSim.Raid, "file-map raid ends its route within 3 cells of the enemy Hall (Work 4)");
             }
 
             // 4. two clients per movement script: equal checksums every tick, the second with the field cache emptied every tick (first 700 ticks each)

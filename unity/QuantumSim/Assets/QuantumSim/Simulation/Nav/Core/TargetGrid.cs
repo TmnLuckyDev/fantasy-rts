@@ -76,7 +76,9 @@ namespace AshAndIron.NavCore
 
         // Nearest enemy (team != ownTeam) by the oracle ranking. `index` is the position in the array given to Rebuild. maxDist2 bounds
         // the squared cell distance (use long.MaxValue for none). Own-team and filtered items are never returned.
-        public bool FindBest<T>(int x, int y, int ownTeam, T filter, long maxDist2, out int index) where T : struct, ITargetFilter
+        // AI-241: `slack` (cells) widens the ring and bucket bounds for callers that move items between rebuilds (they keep Item(i).X/Y live; each item moves at most `slack` cells per axis
+        // since the last Rebuild), so the answer still equals a brute-force scan of the live positions.
+        public bool FindBest<T>(int x, int y, int ownTeam, T filter, long maxDist2, out int index, int slack = 0) where T : struct, ITargetFilter
         {
             index = -1; long bestD2 = 0; int bestR = 0, bestId = 0;
             int cx = Math.Min(Math.Max(x, 0), Width - 1), cy = Math.Min(Math.Max(y, 0), Height - 1);
@@ -87,7 +89,7 @@ namespace AshAndIron.NavCore
             {
                 if (k >= 1)
                 {
-                    long e = gap + (long)(k - 1) * Size, lb = e * e;
+                    long e = Math.Max(0, gap + (long)(k - 1) * Size - slack), lb = e * e;
                     if (lb > maxDist2) break;
                     if (index >= 0 && Separation.Compare(lb, maxRadius, bestD2, bestR) > 0) break;
                 }
@@ -103,7 +105,7 @@ namespace AshAndIron.NavCore
                         int total = start[b + 1] - start[b];
                         int own = ownTeam >= 0 && ownTeam < Teams ? teamCount[b * Teams + ownTeam] : 0;
                         if (total - own == 0) continue;
-                        int ddx = Math.Max(Math.Max((gx << Shift) - cx, cx - ((gx << Shift) + Size - 1)), 0), ddy = Math.Max(Math.Max((gy << Shift) - cy, cy - ((gy << Shift) + Size - 1)), 0);
+                        int ddx = Math.Max(Math.Max((gx << Shift) - cx, cx - ((gx << Shift) + Size - 1)) - slack, 0), ddy = Math.Max(Math.Max((gy << Shift) - cy, cy - ((gy << Shift) + Size - 1)) - slack, 0);
                         long bd2 = (long)ddx * ddx + (long)ddy * ddy;
                         if (bd2 > maxDist2) continue;
                         if (index >= 0 && Separation.Compare(bd2, maxRadius, bestD2, bestR) > 0) continue;
@@ -125,6 +127,22 @@ namespace AshAndIron.NavCore
                 }
             }
             return index >= 0;
+        }
+
+        // AI-241: item indices of `team` whose bucket overlaps the square of `radius` cells around (x, y), widened by `slack`: a superset (the caller checks live distance and state),
+        // in no particular order. Returns the count (stops at results.Length).
+        public int Gather(int x, int y, int radius, int team, int slack, int[] results)
+        {
+            int n = 0, r = radius + slack;
+            int bx0 = Math.Min(Math.Max(x - r, 0), Width - 1) >> Shift, bx1 = Math.Min(Math.Max(x + r, 0), Width - 1) >> Shift;
+            int by0 = Math.Min(Math.Max(y - r, 0), Height - 1) >> Shift, by1 = Math.Min(Math.Max(y + r, 0), Height - 1) >> Shift;
+            for (int gy = by0; gy <= by1; gy++)
+                for (int gx = bx0; gx <= bx1; gx++)
+                {
+                    int b = gy * BucketsX + gx;
+                    for (int j = start[b]; j < start[b + 1]; j++) { int ii = order[j]; if (items[ii].Team == team && n < results.Length) results[n++] = ii; }
+                }
+            return n;
         }
 
         public bool FindBest(int x, int y, int ownTeam, out int index) => FindBest(x, y, ownTeam, default(AcceptAll), long.MaxValue, out index);

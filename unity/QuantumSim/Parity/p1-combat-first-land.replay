@@ -1,0 +1,50 @@
+AIREPLAY 1
+setup human orc normal
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 1500
+every 10
+spawn 0 Blade 11 4
+spawn 0 Blade 11 5
+spawn 0 Blade 11 6
+spawn 0 Blade 11 7
+spawn 0 Blade 11 8
+spawn 0 Blade 11 9
+spawn 1 Blade 14 4
+spawn 1 Blade 14 5
+spawn 1 Blade 14 6
+spawn 1 Blade 14 7
+spawn 1 Blade 14 8
+spawn 1 Blade 14 9
+spawn 0 Ranged 8 19
+spawn 0 Ranged 8 20
+spawn 0 Ranged 8 21
+spawn 0 Ranged 8 22
+spawn 1 Blade 14 19
+spawn 1 Blade 14 20
+spawn 1 Blade 14 21
+spawn 1 Blade 14 22
+spawn 1 Blade 7 16
+spawn 0 Blade 23 10
+spawn 0 Blade 23 11
+spawn 0 Blade 23 12
+spawn 0 Blade 23 13
+spawn 0 Blade 24 10
+spawn 0 Blade 24 11
+spawn 0 Blade 24 12
+spawn 0 Blade 24 13
+spawn 0 Blade 25 10
+spawn 0 Blade 25 11
+spawn 0 Blade 25 12
+spawn 0 Blade 25 13
+cmd 3 0 IssueGroup 12,13,14,15,16,17 13 6 0 0 0 Advance
+cmd 4 0 Issue 5 0 0 0 0 32 Attack
+cmd 5 0 IssueGroup 5,6 0 0 0 0 32 Attack
+cmd 5 0 Issue 12 0 0 0 0 12 Attack
+cmd 6 0 Issue 4 0 0 0 0 32 Attack
+cmd 6 1 IssueGroup 28,29,30,31 12 21 0 0 0 Move
+cmd 300 1 IssueGroup 28,29,30,31 12 21 0 0 0 Advance
+cmd 800 0 IssueGroup 33,34,35,36,37,38,39,40,41,42,43,44 29 13 0 0 0 Advance
+cmd 860 0 Issue 33 0 0 0 0 7 Attack
+cmd 860 0 Issue 34 0 0 0 0 7 Attack
+cmd 860 0 Issue 35 0 0 0 0 7 Attack
+cmd 1400 0 Issue 5 0 0 0 0 7 Attack

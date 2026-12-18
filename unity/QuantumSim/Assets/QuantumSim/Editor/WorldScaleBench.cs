@@ -1,4 +1,4 @@
-// AI-239: scale bench of the world step with real group orders (FrameEmulator, Mono in the editor, no session): 500 units per team on Twinmere Basin walk in groups of up to
+// AI-239 (AI-241: with the combat core and a mixed army): scale bench of the world step with real group orders (FrameEmulator, Mono in the editor, no session): 500 units per team on Twinmere Basin walk in groups of up to
 // 64 that are re-ordered every 100 ticks through the real command layer (IssueGroup Move and Advance, slots, flow fields, A* route step, passage rules). Per-tick wall time of one
 // emulator step (command system + world step) after the first 20 ticks.
 // -executeMethod AshAndIron.QuantumSpike.Editor.WorldScaleBench.Run -benchTicks 1200 [-benchPerTeam 500]  -> AI239_WORLD_BENCH perTeam=... avg p95 p99 max
@@ -39,7 +39,8 @@ namespace AshAndIron.QuantumSpike.Editor
                 all.Sort(); cells[seat] = new List<int>(); for (int i = 0; i < perTeam && i < all.Count; i++) cells[seat].Add((int)(all[i] & 0xFFFFF));
             }
             int first0 = f.Global->NextId; var ids = new List<int>[2] { new List<int>(), new List<int>() };
-            for (int seat = 0; seat < 2; seat++) foreach (var c in cells[seat]) { int id = f.Global->NextId++; WorldSim.Spawn(f, id, seat, WorldRules.Blade, c & 1023, c >> 10); ids[seat].Add(id); }
+            bool mixed = Arg("-benchMixed", "1") == "1"; // AI-241: 3 Blades, 1 Polearm, 1 Ranged in five (arrows, auto targets, Defend); -benchMixed 0 = Blades only
+            for (int seat = 0; seat < 2; seat++) { int k = 0; foreach (var c in cells[seat]) { int id = f.Global->NextId++, r = mixed ? k % 5 : 0; k++; WorldSim.Spawn(f, id, seat, r == 3 ? WorldRules.Polearm : r == 4 ? WorldRules.Ranged : WorldRules.Blade, c & 1023, c >> 10); ids[seat].Add(id); } }
             // a deterministic goal list: open cells spread over the map
             var goals = new List<int>(); for (int y = 3; y < nav.H - 3; y += 4) for (int x = 3; x < nav.W - 3; x += 5) if (nav.Passable(x, y) && nav.Passable(x + 1, y) && nav.Passable(x, y + 1)) goals.Add(y * 1024 + x);
             var ms = new List<double>(); var calm = new List<double>(); var sw = new Stopwatch(); int seed = 12345, phase = -1, accepted = 0, rejected = 0;
@@ -61,7 +62,7 @@ namespace AshAndIron.QuantumSpike.Editor
             accepted = f.Global->Accepted; rejected = f.Global->Rejected;
             var a = ms.ToArray(); Array.Sort(a); double sum = 0; foreach (var v in a) sum += v;
             int alive = 0, walking = 0; var it = f.Filter<WorldUnit>(); while (it.NextUnsafe(out _, out var u)) { alive++; if (u->Order == WorldSim.Move || u->Order == WorldSim.Advance) walking++; }
-            Debug.Log($"AI239_WORLD_BENCH noRouteStep={WorldNav.SkipRouteStep} perTeam={perTeam} alive={alive} walkingAtEnd={walking} ticks={ticks} accepted={accepted} rejected={rejected} routeCalls={WorldNav.RouteCalls} routeMsTotal={WorldNav.RouteTicks * 1000.0 / Stopwatch.Frequency:F0} fieldBuilds={NavWorld.Cache.Builds} fieldHits={NavWorld.Cache.Hits} ms_avg={sum / a.Length:F3} p50={a[a.Length / 2]:F3} calm_avg={Avg(calm):F3} p95={a[(int)(a.Length * .95)]:F3} p99={a[(int)(a.Length * .99)]:F3} max={a[a.Length - 1]:F3} (editor Mono, FrameEmulator)");
+            Debug.Log($"AI241_WORLD_BENCH combat=on mixed={mixed} fallen={2 * perTeam - alive} gridQueries={WorldSim.GridQueries} noRouteStep={WorldNav.SkipRouteStep} perTeam={perTeam} alive={alive} walkingAtEnd={walking} ticks={ticks} accepted={accepted} rejected={rejected} routeCalls={WorldNav.RouteCalls} routeMsTotal={WorldNav.RouteTicks * 1000.0 / Stopwatch.Frequency:F0} fieldBuilds={NavWorld.Cache.Builds} fieldHits={NavWorld.Cache.Hits} ms_avg={sum / a.Length:F3} p50={a[a.Length / 2]:F3} calm_avg={Avg(calm):F3} p95={a[(int)(a.Length * .95)]:F3} p99={a[(int)(a.Length * .99)]:F3} max={a[a.Length - 1]:F3} (editor Mono, FrameEmulator)");
         }
     }
 }

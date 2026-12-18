@@ -1,0 +1,58 @@
+AIREPLAY 1
+setup dwarf undead normal nocomputer
+settings ashford-original 500 180,110,60 0,0,0 0,0,0 0
+ticks 1600
+every 10
+spawn 0 Blade 34 22
+spawn 0 Blade 33 22
+spawn 0 Blade 34 23
+spawn 0 Blade 40 20
+spawn 0 Blade 40 19
+spawn 0 Blade 33 23
+spawn 0 Blade 40 18
+spawn 0 Polearm 32 22
+spawn 0 Polearm 34 24
+spawn 0 Polearm 40 17
+spawn 0 Polearm 41 20
+spawn 0 Polearm 33 24
+spawn 0 Polearm 41 19
+spawn 0 Polearm 41 21
+spawn 0 Ranged 41 18
+spawn 0 Ranged 34 25
+spawn 0 Ranged 40 16
+spawn 0 Ranged 41 17
+spawn 0 Ranged 33 25
+spawn 0 Ranged 34 26
+spawn 0 Worker 40 15
+spawn 0 Worker 41 16
+spawn 1 Blade 47 20
+spawn 1 Blade 47 19
+spawn 1 Blade 46 20
+spawn 1 Blade 47 21
+spawn 1 Blade 46 19
+spawn 1 Blade 46 21
+spawn 1 Blade 47 22
+spawn 1 Polearm 46 18
+spawn 1 Polearm 46 22
+spawn 1 Polearm 47 23
+spawn 1 Polearm 46 23
+spawn 1 Polearm 47 24
+spawn 1 Polearm 46 24
+spawn 1 Polearm 47 25
+spawn 1 Ranged 46 25
+spawn 1 Ranged 47 26
+spawn 1 Ranged 46 26
+spawn 1 Ranged 53 17
+spawn 1 Ranged 47 27
+spawn 1 Ranged 46 27
+spawn 1 Worker 48 27
+spawn 1 Worker 53 16
+cmd 3 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40 58 19 0 0 0 Advance
+cmd 3 1 IssueGroup 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62 25 20 0 0 0 Advance
+cmd 30 0 Issue 35 0 0 0 0 50 Attack
+cmd 30 1 Issue 63 0 0 0 0 41 Attack
+cmd 45 0 IssueGroup 21,22,23,24,25,26,27 58 19 0 0 0 Advance
+cmd 50 1 IssueGroup 50,51,52,53,54,55,56 25 20 0 0 0 Advance
+cmd 55 0 IssueGroup 41,42 40 20 0 0 0 Move
+cmd 60 0 IssueGroup 28,29,30,31,32,33,34 0 0 0 0 0 Retreat
+cmd 900 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34 0 0 0 0 0 Retreat

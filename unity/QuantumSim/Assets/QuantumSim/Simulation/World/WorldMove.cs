@@ -2,9 +2,8 @@
 // Move / Advance / Retreat with its formation slots (GroupSlots, SlotFree), the Raid route walk and the Advance walk. Routing is the shared hop flow field of
 // NavWorld (goal, class and NavHash keyed) plus, on the five file maps, the oracle's A* route step in WorldNav; the passage queue stays in WorldSim.Walk / StepBlock.
 // Integer logic only; every rule state lives in the Frame (WorldUnit and the NavAgent goal).
-// Not yet real, by design (owner in brackets): target acquisition of Advance, Raid and Defend, which needs sight and combat (AI-240 fog, AI-241 combat: until then
-// an Advance walks like a Move and ends Idle at its cell, a Raid walks its route and holds at its end); ships (water class, AI-245); Explore (fog, AI-240);
-// Board and Unload (ferries, AI-245). Defend is set only by retaliation (CallDefenders, AI-241), Guard only by the computer (AI-247): both are inert here.
+// Not yet real, by design (owner in brackets): ships (water class, AI-245); Explore (fog, AI-240); Board and Unload (ferries, AI-245). Target acquisition of Advance and Raid and the Defend
+// walk are real since AI-241 (CombatRules.cs); Guard is set only by the computer (AI-247).
 namespace Quantum
 {
     using System;
@@ -105,14 +104,20 @@ namespace Quantum
             return true;
         }
 
-        // Advance (attack-move): the order keeps its destination in TargetX/Y. Target acquisition (the nearest visible hostile combat unit within RaidAcquireCells, then strike or
-        // close in) needs sight and combat and arrives with AI-240 / AI-241; with none acquired it is the oracle's "no target" branch: walk, and end Idle at the cell like a Move.
-        static void AdvanceTick(Frame f, Actors* a, WorldUnit* u) => Walk(f, a, u);
+        // Advance (attack-move): the order keeps its destination in TargetX/Y. Target acquisition, strike and close-in are AdvanceTick in CombatRules.cs (AI-241).
+        // AI-241: AdvanceTick (target acquisition, strike, close in) is in CombatRules.cs.
 
-        // Raid with no target (RaidTick): on First Land the route y = 13 through x 24, 19, 14, 9 (Work = waypoint index), on a file map the start cell of the enemy seat's Hall;
-        // within RaidAcquireCells of it (Work = 4) the route is done and the raider holds. Targets (units, Hard workers, the Hall once seen) arrive with AI-241.
+        // Raid: a target first (RaidTarget, AI-241: the nearest hostile combat unit within RaidAcquireCells, the enemy Hall once the route is done and it is seen); with none, on First Land
+        // the route y = 13 through x 24, 19, 14, 9 (Work = waypoint index), on a file map the start cell of the enemy seat's Hall; within RaidAcquireCells of it (Work = 4) the route is done
+        // and the raider holds until a target shows. (The Hard raider's worker preference belongs to the computer, AI-247.)
         static void RaidTick(Frame f, Actors* a, WorldUnit* u)
         {
+            var target = RaidTarget(f, a, u); // AI-241: the nearest hostile combat unit within RaidAcquireCells, else the enemy Hall once the route is done and it is seen
+            if (target != null)
+            {
+                if (Reaches(f, u, u->X, u->Y, target)) { if (u->Cooldown == 0) Strike(f, a, u, target); return; }
+                u->TargetX = target->X; u->TargetY = target->Y; Walk(f, a, u); return;
+            }
             if (u->Work >= 4) return;
             var nav = Nav(f);
             if (!nav.Route)

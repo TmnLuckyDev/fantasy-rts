@@ -66,3 +66,13 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 |---|---|---|---|---|---|---|---|
 | AI-239 none | Quantum world | Movement / P1 | all three p1-movement scripts | none: 0 diffs at tolerance 0 | none | none | `Tools/world-parity.ps1` |
 | AI-239 stubs | Quantum world | Movement / known gaps | Advance/Raid/Defend target acquisition; slot visibility; Elf ambush | not modelled: Advance walks like a Move, a hostile on a slot cell blocks it even in fog | needs fog (AI-240) and combat (AI-241) | none | `WorldMoveTest` (Raid route) |
+
+## AI-241 combat scripts and register rows
+
+`p1-combat-first-land` (Human vs Orc, seat 1 flagged computer), `p1-combat-ashford` (Dwarf vs Undead, two human seats, file map) and `p1-combat-pinewatch` (Human vs Orc, flagged computer, file map) come from `gen-p1-combat.mjs`. They cover melee 6 against 6 with an Advance that meets enemies, ranged 4 against 4 at 4 cells (arrows in flight), worker retaliation and the Defend order set by retaliation (anchor in `cargo`), a mixed 20 against 20 (Blades, Polearms, Ranged, plus Ghouls against Delvers), single Attack orders (accepted and refused), a Hall assault ending in Victory (death, removal, population, outcome), and the computer-seat rule (only Blades answer CallDefenders on a flagged seat 1). Tolerance 0 on units (id, position, exact hp, order, anchor), bank, match and buildings.
+
+| ID | Owner | Area/tier | Scenario and tick | Expected / observed | Reason | Compare flag | Fixture |
+|---|---|---|---|---|---|---|---|
+| AI-241 none | Quantum world | Combat / P1 | all three p1-combat scripts | none: 0 diffs at tolerance 0 at every checkpoint (also at every tick in a one-off run) | none | none | `Tools/world-parity.ps1` |
+| AI-224 legacy labels (resolved for the world) | Quantum world | Units / combat | Defend checkpoints | The world path emits the oracle's Defend order and anchor exactly (retaliation is real); the slice keeps `--defend-as-idle` | the 30-unit slice has no retaliation | legacy slice only | `p1-combat-*` and AI-224 slice parity |
+| AI-241 stubs | Quantum world | Combat / known gaps | seat visibility; Elf ambush; towers, walls, siege (AI-242); research, heroes, abilities (AI-243..245) | not modelled: every combat visibility check answers through `SeatSeesCell` (true); scripts start orders at tick 3 and keep armies out of reach at tick 0 (the oracle's persisted fog is stale for units spawned at tick 0), keep group destinations beyond the enemy group (a hostile on a slot cell blocks it only while the seat sees it) and avoid Elf | needs fog (AI-240) | none | `WorldCombatTest` |

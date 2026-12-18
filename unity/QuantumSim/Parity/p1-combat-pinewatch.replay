@@ -1,0 +1,51 @@
+AIREPLAY 1
+setup human orc normal
+settings pinewatch-vale 500 180,110,60 0,0,0 0,0,0 0
+ticks 1400
+every 10
+spawn 0 Blade 50 32
+spawn 0 Blade 50 31
+spawn 0 Blade 49 32
+spawn 0 Blade 51 32
+spawn 0 Blade 49 31
+spawn 0 Blade 51 31
+spawn 0 Blade 50 30
+spawn 0 Blade 48 32
+spawn 0 Polearm 52 32
+spawn 0 Polearm 49 30
+spawn 0 Polearm 51 30
+spawn 0 Polearm 48 31
+spawn 0 Polearm 52 31
+spawn 0 Polearm 48 33
+spawn 0 Ranged 48 30
+spawn 0 Ranged 52 30
+spawn 0 Ranged 50 29
+spawn 0 Ranged 47 32
+spawn 0 Ranged 53 32
+spawn 0 Ranged 49 29
+spawn 1 Blade 61 32
+spawn 1 Blade 61 31
+spawn 1 Blade 60 32
+spawn 1 Blade 62 32
+spawn 1 Blade 61 33
+spawn 1 Blade 60 31
+spawn 1 Blade 62 31
+spawn 1 Blade 60 33
+spawn 1 Polearm 62 33
+spawn 1 Polearm 59 32
+spawn 1 Polearm 63 32
+spawn 1 Polearm 61 34
+spawn 1 Polearm 59 31
+spawn 1 Polearm 63 31
+spawn 1 Ranged 59 33
+spawn 1 Ranged 63 33
+spawn 1 Ranged 60 34
+spawn 1 Ranged 62 34
+spawn 1 Ranged 63 30
+spawn 1 Ranged 59 34
+cmd 3 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34 72 32 0 0 0 Advance
+cmd 40 0 Issue 35 0 0 0 0 41 Attack
+cmd 40 1 Issue 55 0 0 0 0 21 Attack
+cmd 45 1 IssueGroup 41,42,43,44,45,46,47,48 39 31 0 0 0 Advance
+cmd 60 0 IssueGroup 35,36,37,38,39,40 0 0 0 0 0 Retreat
+cmd 700 0 IssueGroup 35,36,37,38,39,40,21,22,23,24,25,26,27,28 72 32 0 0 0 Move

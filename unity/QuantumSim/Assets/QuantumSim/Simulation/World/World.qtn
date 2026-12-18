@@ -22,6 +22,16 @@ component WorldUnit
     Int32 Hero;
 }
 
+// AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.
+struct WorldMissile
+{
+    Int32 Attacker;
+    Int32 Team;
+    Int32 Role;
+    Int32 Target;
+    Int32 Arrives;
+}
+
 global
 {
     Int32 WMode;                    // 0 = not a world match (the spike slice), 1 = world
@@ -36,4 +46,10 @@ global
     Int32 WOutcome;                 // 0 none, 1 Victory, 2 Defeat, 3 Draw (seat 0's view, as the oracle)
     Int32 WOutcomeTick;
     dictionary<Int32, Int32> WTaken; // stock already loaded from a deposit: key = y * 1024 + x
+}
+
+// AI-241
+global
+{
+    list<WorldMissile> WMissiles;   // arrows in flight, in launch order
 }

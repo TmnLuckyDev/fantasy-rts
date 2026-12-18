@@ -94,6 +94,7 @@ namespace Quantum
             for (int r = 0; r < 3; r++) { g->WStock[r] = stock[r]; g->WWorkers[r] = workers[r]; g->Bank[r] = start[r]; g->Bank[3 + r] = start[r]; }
             g->WComputerSeat1 = rc.WorldComputerSeat1 ? 1 : 0; g->WMode = 1; g->Tick = 0; g->WOutcome = 0; g->WOutcomeTick = 0;
             g->WTaken = f.AllocateDictionary<int, int>();
+            g->WMissiles = f.AllocateList<WorldMissile>(); // AI-241
             var nav = WorldNav.Get(map);
             for (int i = 0; i < NavWorld.MaxCells; i++) g->NavMask[i] = 0;
             for (int y = 0; y < nav.H; y++) for (int x = 0; x < nav.W; x++) g->NavMask[y * nav.W + x] = (byte)(nav.Passable(x, y) ? 1 << NavWorld.Land : 0);
@@ -225,8 +226,9 @@ namespace Quantum
                 if (u->Role != WorldRules.Worker) return "not_worker";
                 u->Order = Gather; u->Resource = Math.Clamp(x, 0, 2); u->Work = 0; u->Cooldown = Valid(f, u->Resource, target) ? target : 0; ClearHold(f, u); return "";
             }
-            if (order == "Stop") { u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
+            if (order == "Stop") { ClearDefend(u); /* AI-241 */ u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
             if (order == "Move" || order == "Advance") return IssueMove(f, u, order, x, y); // AI-239
+            if (order == "Attack") return IssueAttack(f, a, u, target); // AI-241
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
@@ -246,6 +248,7 @@ namespace Quantum
             if (order == "Gather") return GroupGather(f, a, group, x, target);
             if (order == "Return") return GroupReturn(f, group);
             if (order == "Move" || order == "Advance" || order == "Retreat") return GroupMove(f, a, team, group, order, x, y); // AI-239
+            if (order == "Attack") return "unknown_order"; // AI-241: the oracle has no group Attack
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
@@ -303,6 +306,7 @@ namespace Quantum
             foreach (var p in group)
             {
                 var u = (WorldUnit*)p; if (u->Cargo <= 0) continue;
+                ClearDefend(u); // AI-241 (oracle GroupReturn)
                 int kind = Math.Clamp(u->CargoType, 0, 2);
                 if (!(u->Order == Gather && u->Resource == kind)) { u->Cooldown = Valid(f, kind, u->Cooldown) ? u->Cooldown : 0; u->TargetX = u->X; u->TargetY = u->Y; }
                 u->Order = Gather; u->Resource = kind; u->Work = 0; ClearHold(f, u);
@@ -314,14 +318,10 @@ namespace Quantum
         // The filter of one walker's step: hostile structures always block; in the First Land passage a Move waiting in a queue also treats a friendly walking Move as blocking.
         struct StepBlock : ICellFilter
         {
-            public Actors* A; public WorldUnit* Self; public bool Queue, FirstLand;
+            public Actors* A; public WorldUnit* Self; public bool Queue, FirstLand, Avoid; // AI-241: Avoid = a pursuer or an Attack/Defend walker treats every hostile entity as a wall
             public bool Blocked(int x, int y)
             {
-                for (int i = 0; i < A->N; i++)
-                {
-                    var e = A->A[i]; if (e->Hp <= 0 || e->X != x || e->Y != y) continue;
-                    if (e->Team != Self->Team && WorldRules.IsStructure(e->Role)) return true;
-                }
+                if (FoeAt(Self->Team, x, y, !Avoid)) return true; // AI-241: occupancy count instead of a scan of every actor (hostile structures always, hostile units while Avoid)
                 if (Queue && FirstLand && (x == 17 || x == 18) && y >= 11 && y <= 14)
                     for (int i = 0; i < A->N; i++)
                     {
@@ -332,29 +332,35 @@ namespace Quantum
             }
         }
 
-        static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny)
+        // AI-241: the step toward the order's goal; a pursuer (Attack on a visible target, Defend, Raid or Advance with a target) heads for its approach cell and treats hostile units as blocked.
+        static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny, out bool pursuing)
         {
             var nav = Nav(f);
-            if (a->Agent != null) { a->Agent->GoalX = u->TargetX; a->Agent->GoalY = u->TargetY; a->Agent->Class = NavWorld.Land; } // AI-239
-            nav.NextStep(NavWorld.Layer, u->X, u->Y, u->TargetX, u->TargetY, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route }, out nx, out ny);
+            var target = u->Order == Attack ? VisibleAttackTarget(f, a, u) : u->Order == Defend ? DefenseTarget(f, a, u) : u->Order == Raid ? RaidTarget(f, a, u) : u->Order == Advance ? NearestFoe(f, a, u) : null;
+            pursuing = target != null;
+            int gx = u->TargetX, gy = u->TargetY;
+            if (pursuing && !ApproachCell(f, a, u, target, out gx, out gy)) { gx = target->X; gy = target->Y; }
+            bool avoid = pursuing || u->Order == Attack || u->Order == Defend;
+            if (a->Agent != null) { a->Agent->GoalX = gx; a->Agent->GoalY = gy; a->Agent->Class = NavWorld.Land; } // AI-239
+            nav.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid }, out nx, out ny);
         }
 
         static void Walk(Frame f, Actors* a, WorldUnit* u)
         {
             int pace = Pace(f, u);
             u->Movement += 1; if (u->Movement < pace) return;
-            if (u->X == u->TargetX && u->Y == u->TargetY) { u->Movement = 0; u->Order = Idle; return; }
-            Next(f, a, u, false, out int nx, out int ny);
+            if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && NearestFoe(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
+            Next(f, a, u, false, out int nx, out int ny, out bool pursuing);
             if (nx == u->X && ny == u->Y)
             {
                 u->Movement = 0;
-                if (u->Order == Defend) ClearDefend(u); // AI-239 (oracle: F-090-02)
-                if (u->Order == Move || u->Order == Explore || u->Order == Advance || u->Order == Attack || u->Order == Defend) u->Order = Idle; // AI-239: no target is pursued yet (AI-241)
+                if (u->Order == Defend) { ClearDefend(u); u->Work = 0; } // oracle: F-090-02
+                if (u->Order == Move || u->Order == Explore || ((u->Order == Attack || u->Order == Advance || u->Order == Defend) && !pursuing)) u->Order = Idle; // a pursuer waits for a free in-reach cell
                 return;
             }
             // passage queue: a Move takes a free passage lane, else holds its stride for at most PassageWaitTicks
-            if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
-            u->Movement = 0; u->X = nx; u->Y = ny;
+            if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny, out _); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
+            u->Movement = 0; int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy); // AI-241
         }
 
         // The nearest own drop-off by squared cell distance: the Hall (a finished Settlement joins with AI-238).
@@ -406,15 +412,19 @@ namespace Quantum
             var g = f.Global;
             if (g->WOutcome != 0) return;
             g->Tick++;
+            CombatStepStart(f, a); // AI-241: scratch, retaliation timers, arrows due land
             for (int i = 0; i < a->N; i++)
             {
                 var u = a->A[i]; if (u->Hp <= 0) continue;
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
                 if (u->Order == Gather) GatherTick(f, a, u);
-                else if (u->Order == Move) Walk(f, a, u); // no strike in reach yet (combat arrives with AI-241)
+                else if (u->Order == Move) { StrikeInReach(f, a, u); Walk(f, a, u); } // AI-241
                 else if (u->Order == Advance) AdvanceTick(f, a, u); // AI-239
-                else if (u->Order == Raid) RaidTick(f, a, u); // AI-239 (Defend is set only by retaliation, AI-241; Guard and Idle have nothing to strike yet)
+                else if (u->Order == Raid) RaidTick(f, a, u); // AI-239
+                else if (u->Order == Attack) AttackTick(f, a, u); // AI-241
+                else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
+                else if (u->Order == Idle || u->Order == Guard) StrikeInReach(f, a, u); // AI-241
             }
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
