@@ -21,6 +21,19 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-18 (10:30): direction is Quantum all the way; AI-239 and AI-241 merged; PB-1 target
+- **User decision:** the whole game goes onto Photon Quantum 3. Our own lockstep (spike AI-286: WebGL hash equal over 6,400 ticks; a Realtime relay on the Quantum app works, round trip median 92 ms) is parked on `spike/ai-286-lockstep` as plan B. First target is **PB-1**, a playable Quantum match in the browser.
+- **Other user decisions:** PvP gathering at the mean of TS and First Land (D-268-02); offline skirmish uses `pvp1v1` (D-267-02); old worktrees from 4 to 13 December were deleted (93 removed, branches kept).
+- **Landed:**
+  - 6b76d88 AI-239 movement and group orders (six world scripts equal).
+  - 16be664 AI-241 combat core (nine world scripts equal).
+  - Docs: AI-256 information policy (friendly-only v1 recommended; awaiting user OK), AI-266 gap audit, AI-267/268 rulings, AI-278 nav ruleset decision (AI-248a/b split), AI-286 spike.
+- **Running:**
+  - Claude AI-248a, the Skirmish nav ruleset (`.tmp/quantum-spike-20261215`).
+  - Claude AI-249, the view seam (`.tmp/quantum-nav-20261217`).
+  - Codex at 14:21: AI-264, AI-246, AI-238 (then AI-240), and AI-265 graphic overhaul; wave 5 (AI-282, AI-242, AI-243) queued.
+- **Next action:** after AI-249, dispatch AI-250 (integration into `unity/`), then a PB-1 Web build on a Codex or Claude lane with a room-code lobby slice of AI-253.
+
 ### 2026-12-17 (19:30): Quantum command layer, nav wrapper, world economy merged
 - **Landed:**
   - 2b6f83f AI-236 command layer: `OrderCommand`, `SimCommands.Apply`, foreign-id rejection; 0 desyncs over two Photon clients.

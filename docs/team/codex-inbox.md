@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 10:30.
 
 ## How to read this
 
@@ -188,6 +188,26 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Record in one Unity process and replay in a second: checksums are identical on every tick.
   - A planted tamper is detected from its own tick.
   - `check-hygiene` passes, and the commit has no SDK, Builds or PhotonServerSettings files.
+
+### Wave 5 for Codex, Quantum Lane X (new 2026-12-18, 10:30)
+
+**Direction (user decision 2026-12-18):** the whole game goes onto Photon Quantum 3. The lockstep spike AI-286 is parked as plan B. The first target is milestone **PB-1**, a playable Quantum match in the browser. AI-241 (combat) is merged; Claude runs AI-248a (Skirmish nav ruleset) and AI-249 (view seam) now. Take these cards after your current Quantum cards (AI-238, AI-240, AI-246), in this order, each in its own worktree `.tmp/quantum-codex-ai-NNN`. Same rules as wave 3: new rules in new files; only append to the shared files under `// AI-NNN`. Anything that moves, spawns or kills an actor inside a step must call `NoteMoved` / `NoteDead` (see the AI-241 checkpoint), or the occupancy count desyncs.
+
+#### AI-282: Ruleset profiles in the generated tables (Ready for Codex; Lane X, SDK-free)
+
+- **Spec:** [AI-267/268 rulings](ai-267-pvp-ruleset-rulings.md), including the user decisions at the end (D-268-02: PvP gathering at the mean of TS and First Land; D-267-02: offline skirmish uses `pvp1v1`). This is the card that file calls "AI-278 (rulesets export)".
+- **Do:** a `rulesets` section in `rules-export.json` and the generated `Rulesets.g.cs`, with rows `first-land`, `skirmish-legacy` and `pvp1v1` and the columns listed in the rulings. Pick integer work ticks and loads for `pvp1v1` that hit the D-268-02 means, and list them.
+- **Gate:** P0 table equality; the `table_export` pin changes once (declared), and a `table_export_legacy` hash proves the old sections are unchanged.
+
+#### AI-242: Structures in combat on Quantum (Ready for Codex after AI-238 is pushed; Lane X)
+
+- AI-230 row AI-242: towers, walls, siege and fortress (Q-13), on the AI-241 combat core.
+- **Gate:** P1 tower and wall scripts equal at tolerance 0; all earlier world scripts stay equal.
+
+#### AI-243: Research, hall upgrades and progression on Quantum (Ready for Codex after AI-238 is pushed; Lane X)
+
+- AI-230 row AI-243 (Q-17), with the `pvp1v1` profile from AI-282 readable (hall tiers on, hero at Hall 3).
+- **Gate:** a P1 research/hall script equal to the oracle; the AI-221 accepted rows equal.
 
 ### Wave 4 for Codex: graphic overhaul (new 2026-12-18)
 
