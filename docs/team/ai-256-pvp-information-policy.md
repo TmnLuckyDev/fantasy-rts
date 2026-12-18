@@ -90,3 +90,10 @@ No Unity run, no build, no SDK or account contact. Plugin details, replay format
 - Remaining work or blockers: user decisions in section 4; plugin feasibility needs Photon support or the seat docs.
 - Recommended effort for next assignment: low to medium.
 - Exact next action: coordinator records decision 1 (friendly-only v1) and adds a lobby policy-text line to AI-253's scope; defer AI-256b until the user decides on ranked.
+
+## User decision (2026-12-18): D-256-01, v1 PvP scope
+
+- v1 ships **unranked matches only**. There is no ladder, rating or prizes; the policy text from this document applies.
+- **Friend matches by room code:** a player creates a room and sends its code to a friend, who joins with the code. This is the only way to find an opponent in v1.
+- **Later, not in v1:** ranked play and matchmaking (searching for an opponent). They wait for the ranked gate in this document (replay audit and the related hosting decision).
+- Consequence for AI-253: the session card's first slice is create room, show and copy the code, join by code, ready and start, opponent left, result. Quick match and ranked are out of its first slice.
