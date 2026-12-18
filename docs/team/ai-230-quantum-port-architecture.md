@@ -327,3 +327,90 @@ AI-237 found that the oracle does wire `FirstMatchNav` into movement. On the fiv
 - Still `not_yet`: Explore (fog, AI-240), Board and Unload and ships/Transport/Warship orders (AI-245), Attack and combat (AI-241), Build, Train, Repair and the construction families (AI-238), research, heroes, abilities.
 - Merge note: Codex AI-238 edits the same world files; my `WorldSim.cs` edits are small marked lines (class `partial`, `Actors.Agent`, Spawn, Issue, IssueGroup, Walk, Step). AI-238's trained units must go through `WorldSim.Spawn` to get a NavAgent.
 - Exact next action: coordinator merges `q-c/ai-239-movement-orders` (after or with AI-238, resolving the `WorldSim.cs` hunks), then decides between the oracle-exact route step and a flagged hop-only skirmish ruleset before the AI-254 performance gate; AI-241 (combat) starts next in Lane C.
+
+## AI-278 nav ruleset decision (2026-12-18)
+
+Game Architect, docs only. No code, no measurement run in this session: every number marked "estimate" is derived from the AI-235 and AI-239 measurements above and must be measured by the card that implements it.
+
+### Recommendation
+
+**Option (b), with one refinement.** Add a flagged `NavRuleset` to the match setup: `Oracle` (First Land, AI-009 and every oracle-parity script, exactly as today) and `Skirmish` (all PvP and all large-army matches). `Skirmish` drops the A* route step, uses only shared hop fields (AI-262 ruling 1), and applies the section 3.2 FF-to-SLOT rule: one field per group goal, units sorted by that field's cost, a short local step into the slot. Parity for `Skirmish` is gated by P3 invariants, a bounded-divergence gate against the oracle, and Quantum-vs-Quantum golden files. The route-step code stays in the build behind the `Oracle` flag. The flag is part of the checksummed frame and of the room properties, so two clients cannot disagree on it.
+
+### 1. Options
+
+- **(a) Oracle exact everywhere.** The A* route step with per-unit slots, as AI-239 ported it.
+- **(b) Flagged `Skirmish` ruleset.** Hop fields only, FF-to-SLOT, oracle kept for First Land.
+- **(c) Other deterministic options considered:**
+  - (c1) An octile (1000/1414) shared field instead of A*. The AI-235 library already proved the field cost equals the A* cost on 480 pairs per map, so the path shape stays closest to the oracle. It is the same cost as a hop field. It is kept as a **parameter of (b)** (`NavCosts.Octile`), not a separate ruleset. `Walk` still moves one cell per Pace, so octile costs change only which route is picked, not speed.
+  - (c2) Memoising the route step per (unit, goal). Rejected: AI-239 finding 1 says it cannot be memoised across steps without tie risk, and per-unit goals still need about 1,000 entries.
+  - (c3) Capping A* work per tick or building fields lazily with a budget. Rejected by section 3.1 point 1: state-dependent budgets desync after rollback.
+  - (c4) Hierarchical pathfinding (HPA*). Rejected as over-scoped: a new algorithm, a new parity story, and no evidence it beats shared fields at 16,384 cells.
+
+### 2. Comparison
+
+| | (a) Oracle exact | (b) Skirmish ruleset (recommended) | (c1) as parameter of (b) |
+|---|---|---|---|
+| Paths | A* octile route per step, per-unit slot goals | Shortest in hops, diagonal preferred on ties, around obstacles may hug walls differently. Open ground: same as the oracle | Octile-shortest, closest to the oracle shape. Ties can still differ |
+| Congestion | Units of a group fan out to different cells early | A group shares one field, so it streams down the same lane and queues harder at a choke. The passage queue (wait 20) and occupancy are unchanged. Arrival blob is then spread by slot seeking inside the radius | As (b) |
+| Fairness | Equal for both seats | Equal for both seats: same field, same tie-break, no per-seat input. Nothing reads fog, so no information leak (AI-256 unaffected) | As (b) |
+| Group size | Refused above 81 units (`no_room`) | Slot radius grows until free slots at least equal group size, so 1,000 is possible (RTS expert sets the limit) | As (b) |
+| Parity | P1 and P2 equal everywhere | `Oracle` scripts equal as today. `Skirmish` movement and combat lose oracle equality (below) | As (b) |
+| Cost against 3.5 | avg 25.8, p95 119.6, p99 180, worst 274 ms (measured, AI-239). Misses the 12 ms editor proxy by 10x | Estimate: avg 1.5 to 2.5, p95 3 to 6, p99 bounded by goals per tick times 0.5 ms (7,168-cell map) to 1.1 ms (16,384 cells). Basis: hop-only measured avg 5.1 / p95 16.9 with 6,027 builds; shared goals cut builds to about one per group order (about 200 for that scenario) | As (b), the same |
+| Memory | About 1,000 fields: 28 KB (112 x 64) to 64 KB (128 x 128) each, up to 80 MB | 256 fields in `ushort` = 8 MB on 128 x 128 (the 64 KB `int` field halves to 32 KB: hop cost at most 16,384 fits `ushort`). With `int` it is 16 MB, still acceptable | Octile cost up to about 23,000 per path still fits `ushort`, check in the card |
+
+Why (a) is out for scale: the oracle route step is 88% of the tick, the slot rule needs about 80 MB, and groups above 81 are refused. It fails section 3.5 by an order of magnitude, not a margin. Why the hop-only measurement alone is not enough: it still used per-unit slots (1,280 fields) and its p95 16.9 ms is above the 12 ms proxy, so (b) is only valid together with FF-to-SLOT.
+
+**FF-to-SLOT definition (for the card, deterministic, no state-dependent budget):**
+1. A group order has one goal cell. All units use the shared field `(goal, class, NavHash)` until their cell is within the slot radius `r` (start 6, grown ring by ring until free slots at least equal group size).
+2. At command time (one time, not per tick): collect free reachable open cells inside `r` from the shared field, order them by (field cost, y, x). Order the units by (field cost at the unit's cell, id). The k-th unit takes the k-th slot. This replaces the oracle's per-unit path-distance matching and costs O(n log n) once per order.
+3. Inside `r` the unit takes a greedy local step toward its slot (same neighbour order as the oracle, occupancy filter, passage queue kept). If it makes no progress for 20 ticks or the slot is occupied by a friendly unit that is idle, it settles at the nearest free cell and goes Idle. No local BFS per tick.
+4. Slot goals are written into `NavAgent` (goal cell stays the group goal, slot is a second pair of ints), so frame size grows by 8 bytes per unit (about 8 KB at 1,000).
+5. Burst ticks stay (AI-235 finding 2): N group orders in one tick cost N field builds. The gate below measures the worst tick, and the card may stagger orders at the command layer only if the stagger is a rule of the ruleset (identical on all clients), never a cache-dependent budget.
+
+### 3. Parity consequences
+
+- **P0, P4:** unaffected.
+- **P1 areas that do not read routing** (economy, construction, production, fog, research): unchanged. Their scripts run under `Oracle`, so they stay equal to the oracle at tolerance 0.
+- **P1 movement and combat on the five file maps:** under `Skirmish` they lose oracle equality (the route step and the slot rule differ). The existing `p1-movement-ashford/pinewatch` scripts keep running under `Oracle` and stay equal, which keeps the route-step code honest while it exists. New `Skirmish` movement and combat scripts are Quantum-vs-Quantum golden files with committed checksum lines.
+- **First Land under `Skirmish`:** also not oracle-equal (slot rule). First Land and AI-009 stay `Oracle`. The ruleset is chosen by the match setup, never by map name inside the rules.
+- **P2:** whole-match oracle equality stays for first-land and file-map matches under `Oracle` (AI-247, AI-257). `Skirmish` P2 is a Quantum golden per race pair.
+- **P3 (the gate for `Skirmish`):** the existing invariants plus: no unit ever stands on a blocked cell, no two units share a cell, every step passes `CanStep`, flush-every-tick checksum equal, every unit of a group order ends within `r` of the goal or Idle at a legal cell within a tick bound, kill and death conservation.
+- **Bounded-divergence gate (new, so "different" cannot become "worse" unseen):** on 200 orders sampled per file map (seeded, group sizes 1, 10, 60), run the same order under `Oracle` and `Skirmish`. Report per order the arrival tick of the last unit and the walked cells per unit. Proposed pass: median arrival-tick difference within 10%, p95 within 25%, no order that arrives under `Oracle` and fails under `Skirmish`. The thresholds are proposals for the RTS expert to confirm or change.
+- After AI-257 retirement, `Oracle` keeps only First Land and the AI-009 pins (already the plan); the route-step branch is deleted from the shipping sim with the oracle only if the user decides under open decision 8.
+
+### 4. Card changes
+
+1. **AI-248 owns the ruleset, but it is split.** The nav part moves out as **AI-248a "Skirmish nav ruleset"** (the coordinator allocates a real ID if the `a` suffix is not accepted): `NavRuleset` flag in `RuntimeConfig` and a checksummed frame field, `Skirmish` hop-only routing, FF-to-SLOT, slot radius growth, `ushort` fields and a capacity of 256, the bounded-divergence gate, the Skirmish goldens. Lane C, effort high.
+2. **AI-248a depends on AI-239 only and moves before AI-241**, so combat is built and benched on the final routing, and before AI-254. It does not wait for AI-247. Lane C is one writer on `WorldSim.cs` and `WorldNav.cs`, so order it AI-248a then AI-241.
+3. **AI-248b** keeps the rest of the old AI-248: population cap up to 500/2,000, heroes, optional scan stagger (RTS expert ruling), the 1,000-unit scenario with real rules. It still depends on AI-247 and AI-248a. AI-254 depends on AI-248a and AI-248b.
+4. **AI-253 (session):** `NavRuleset` is a room property, part of the version handshake and the checksum. A client with a different value is rejected at join. PvP rooms always use `Skirmish`.
+5. **AI-249 and AI-252:** offline First Land (AI-009) uses `Oracle`. Offline skirmish uses `Skirmish`. The flag-switch-back-to-oracle gate in AI-252 stays for First Land only.
+6. **AI-239 stays Done.** Its `CacheCapacity` of 1,280 is lowered to 256 only under `Skirmish`. Its `SkipRouteStep` bench switch is replaced by the real flag.
+
+### 5. New gate lines (proposed, computed the same way by Playtester and Reviewer)
+
+- **G-N1 (cost, editor Mono proxy):** `WorldScaleBench` on Twinmere Basin, 500 per team, about 1,020 alive, groups of 64 re-ordered every 100 ticks by real `IssueGroup`, 1,200 ticks, first 20 dropped, three runs: p95 below 12 ms and average below 5 ms in every run. Worst tick is reported, not gated, until measured. The same scenario on a synthetic 128 x 128 map must also pass.
+- **G-N2 (memory):** field cache at most 256 entries, at most 8 MB of field data on 128 x 128 (reported as bytes), and a count of builds no greater than 1.5 times the distinct (goal, class, NavHash) keys used.
+- **G-N3 (determinism):** flush-every-tick checksum equal, two clients equal, Mono vs wasm shared checksum frames equal (P4).
+- **G-N4 (oracle unchanged):** all `Oracle` P1 and P2 scripts still `diffs=0`, AI-009 pins and 420 fixture keys unchanged.
+- **G-N5 (bounded divergence):** the section 3 divergence gate above.
+- **G-N6 (browser):** AI-254 keeps the section 3.5 numbers unchanged (p95 below 25 ms, average below 10 ms, 0 checksum errors). Pixel 3 stays Blocked on AI-011.
+
+### 6. Who decides
+
+- **The user does not need to decide.** This is an internal ruleset flag with no effect on purchases, information or progression, and the flagged `Oracle` ruleset preserves the first-proof match exactly. The only user-level item is the existing open decision 8, which is unchanged.
+- **RTS expert (game-rts-gameplay-expert) rules on, inside AI-248a before the gate is called Done:** (1) hop versus octile paths on the five file maps (visual hugging of walls, `NavCosts` parameter); (2) arrival shape: slot ordering by field cost, start radius 6 and growth rule, the arrival blob's look at 100 and 1,000 units; (3) the divergence thresholds in G-N5; (4) the upper group size per order; (5) whether the optional scan stagger is allowed (unchanged from AI-248). Evidence the expert needs: golden-file replays of two to three orders per map rendered through the Unity view, not numbers alone.
+- **Risks to watch:** a group sharing one field can funnel harder at the First Land-style passage on a large map (the passage queue and wait 20 apply unchanged), and a changed `NavHash` still invalidates every field in one tick (AI-235 finding 2, unresolved; finer invalidation is a later card, not in AI-248a).
+
+### Not verified
+
+All Skirmish cost numbers are estimates. No code was changed and no test was run in AI-278.
+
+### AI-278 / Game Architect
+- Status: Done
+- Completed: Decided the nav ruleset for Quantum skirmish and PvP; appended this section.
+- Decisions and files changed: option (b) with octile as a parameter; AI-248 split into AI-248a (nav, before AI-241 and AI-254) and AI-248b; this file only, uncommitted.
+- Validation and results: docs only, no check run; numbers are derived from the AI-235 and AI-239 checkpoints.
+- Remaining work or blockers: coordinator updates backlog and checkpoint, allocates an ID for AI-248a if needed; RTS expert rulings listed in section 6.
+- Recommended effort for next assignment: high (AI-248a: coupled sim, parity and performance).
+- Exact next action: coordinator records AI-248a, then Lane C starts it after merging AI-239 and before AI-241.
