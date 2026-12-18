@@ -1,16 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using AshAndIron.Game;
 
 namespace AshAndIron.Game.Rules
 {
+    public enum ComputerStrategy { Unassigned, Balanced, Rush, Defensive, Counter, Expansion }
+
     // AI-135 (D-133-06, D-133-03): the skirmish computer, Phaser server/computer.ts think() with progression off, ported for the
     // kinds Unity has. FirstMatchSimulation.ThinkComputer hands over here when
     // RulesetOf(s) == Skirmish; first-land keeps the AI-009 script byte for byte. Order as Phaser: workers, build, gather,
     // train, maneuver. Every write is to a computer-seat entity.
     // Checkpoint (Phaser ComputerCheckpoint, D-135-02, no save-format change): the computer Hall's `work` is nextAssault
     // (0 = the plan's first wave, so tick 0 and older saves read right) and its `cargo` the recruit count; the attacking set
-    // is the units on order "Raid" (a wave is never retasked).
+    // is the units on order "Raid" (a wave is never retasked). AI-264 saves the strategy in the skirmish Hall's
+    // cargoType (a worker-only field elsewhere); zero is the legacy value and is reconstructed from the map.
     public static class FirstMatchComputer
     {
         public readonly struct Plan
@@ -49,11 +53,33 @@ namespace AshAndIron.Game.Rules
         public static MatchUnit Hall(MatchState s) => s.units.Find(u => u.team == FirstMatchRaces.ComputerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
         public static int NextAssault(MatchState s) { var h = Hall(s); return h == null || h.work <= 0 ? Of(s).FirstWaveTick : h.work; }
 
+        // File maps have fixed terrain and no random seed. Use their existing unsigned checksum as the map seed.
+        static ComputerStrategy StrategyForMap(MapTerrain terrain) =>
+            terrain != null && uint.TryParse(terrain.Map.Checksum, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint seed)
+                ? (ComputerStrategy)((int)ComputerStrategy.Balanced + (int)(seed % 5))
+                : ComputerStrategy.Balanced;
+
+        internal static void InitializeStrategy(MatchState s)
+        {
+            var terrain = FirstMatchTerrain.Of(s);
+            if (terrain != null) EnsureStrategy(Hall(s), terrain);
+        }
+
+        static ComputerStrategy EnsureStrategy(MatchUnit hall, MapTerrain terrain)
+        {
+            var saved = (ComputerStrategy)hall.cargoType;
+            if (saved >= ComputerStrategy.Balanced && saved <= ComputerStrategy.Expansion) return saved;
+            var strategy = StrategyForMap(terrain);
+            hall.cargoType = (int)strategy;
+            return strategy;
+        }
+
         public static void Think(MatchState s)
         {
             const int team = FirstMatchRaces.ComputerTeam;
             var terrain = FirstMatchTerrain.Of(s); var hall = Hall(s);
             if (terrain == null || hall == null) return;
+            var strategy = EnsureStrategy(hall, terrain);
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
@@ -75,10 +101,13 @@ namespace AshAndIron.Game.Rules
             var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((a, b) => a.id.CompareTo(b.id));
             if (FirstMatchProgression.Enabled(s) && !saving) Research(s, team);
             if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
-            // AI-187 (computer.ts:187-189): a hero (Vanguard; Pathfinder is the counter strategy, which Unity has not) once the army is 8
-            // and the hall is idle; the rules keep it to one live or queued hero.
+            // AI-264 (computer.ts:187-189): the counter strategy changes only the classic hero kind.
+            // Train still checks population, resources, progression and live or queued heroes.
             if (army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
-                FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Vanguard), out _);
+            {
+                Role hero = !later && strategy == ComputerStrategy.Counter ? Role.Pathfinder : Role.Vanguard;
+                FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, hero), out _);
+            }
             if (!saving) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
             if (later) { Cast(s, army); Escort(s, army); }
             else CastClassicHero(s, army);

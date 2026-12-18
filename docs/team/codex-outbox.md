@@ -2,6 +2,15 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-264 / Codex game coder (2026-12-18)
+
+- Status: In Progress. Dependencies AI-261 and AI-228 are merged on base `00477dd`.
+- Branch: `codex/ai-264-computer-pathfinder`.
+- Changes: `FirstMatchComputer.cs`, `FirstMatchSimulation.cs` and the new ComputerPathfinder fixture. The unsigned fixed-map checksum serves as the seed. Ironbreak Pass uses counter and Twinmere Basin uses balanced. The computer Hall saves the strategy in its existing `cargoType` slot and derives it from the map for older skirmish saves.
+- Fixture: Unity 6000.6.5f1, Windows batch mode. The first run rejected the added top-level save field in the First Land JSON identity check. The Hall field replaces that addition. The retry is running in `.tmp/codex-ai-264-unity/ai-264-fixture-retry.log`.
+- Environment: the generated Unity Library cache was moved to D: because C: ran out of space during concurrent imports. The project still runs from the designated worktree.
+- Exact next action: read the retry result and compare the fixture's AI pins against `.tmp/pins-current.txt`.
+
 ### AI-259 finished by Claude (2026-12-17)
 
 - Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).
