@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 10:30.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 11:40.
 
 ## How to read this
 
@@ -188,6 +188,16 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Record in one Unity process and replay in a second: checksums are identical on every tick.
   - A planted tamper is detected from its own tick.
   - `check-hygiene` passes, and the commit has no SDK, Builds or PhotonServerSettings files.
+
+### IMPORTANT, 2026-12-18 11:40: Quantum now lives in the main Unity project (AI-250b)
+
+- The Quantum sim moved from `unity/QuantumSim/Assets/QuantumSim/` to **`unity/Assets/QuantumSim/`** (`Simulation`, `Data`, `Editor`, `Harness`, `View`, `Driver`). The registration files are now `unity/Assets/QuantumUser/Simulation/*.User.cs`. Parity data and tools stay in `unity/QuantumSim/Parity` and `unity/QuantumSim/Tools`. The separate sim Unity project is gone, so every Unity batch run uses `-projectPath <worktree>\unity`.
+- **Every worktree of the main project now needs the SDK**, including the non-Quantum cards (AI-264, AI-265). The main project does not compile until bootstrap has run once. Run it with an explicit package path, so the bootstrap never looks in `C:\projects\_sdk\`:
+  `powershell -File unity\QuantumSim\Tools\bootstrap.ps1 -SkipParity -ForceCodegen -SdkPackage "c:\projects\Ash and Iron\.tmp\quantum sdk\Photon-Quantum-3.1.0-Stable-2313.unitypackage"`
+  Never commit the imported SDK (`unity/Assets/Photon/**`), `PhotonServerSettings` or generated QuantumUser files; `Tools/check-hygiene.mjs` must print `HYGIENE_OK`.
+- **Rebasing across the move:** git renames the files you modified, but new files you added stay at the old path. Move them with `git mv` to the new path before pushing (this happened to AI-248a's files).
+- AI-250a changed `FirstMatchRuntime.cs`: orders go through `Sink.Submit(FirstMatchOrders.Of(...))`. AI-265 must rebase over it.
+- Merged since wave 5: AI-248a (Skirmish nav ruleset), AI-249 (view seam), AI-250a and AI-250b. `?backend=quantum` starts a local Quantum match on the real game screen.
 
 ### Wave 5 for Codex, Quantum Lane X (new 2026-12-18, 10:30)
 
