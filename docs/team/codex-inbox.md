@@ -203,7 +203,7 @@ The user wants the whole game to look clearly better. This is a large card. Run 
   - [AI-177 landmark polish](ai-177-landmark-polish.md) and [AI-182 lobby and build panel art](ai-182-lobby-and-build-panel-art.md).
 - **Area:** Unity presentation only: `unity/Assets/AshAndIron/Runtime/` (art, HUD, FX, camera, lighting, materials and shaders) and new art assets under `unity/Assets/AshAndIron/`. **Do not touch** `unity/Assets/AshAndIron/Simulation/**`, `unity/QuantumSim/**`, `src/**` or the AI-043 files (`src/client/art.ts`, `src/client/battle.ts`, `unity/scripts/export-reference-art.mjs`; they need explicit user approval).
 - **Slices (suggested order; each one is a commit):**
-  1. **Audit:** capture the current build at 412x915 portrait and landscape (First Land and one file map, a fight, the HUD with a hero selected), score the AI-040 pillars, and write a short plan with before captures in `docs/team/ai-265-graphic-overhaul.md`.
+  1. **Audit:** capture the current build at 412x915 portrait and landscape (First Land and one file map, a fight, the HUD with a hero selected), score the AI-040 pillars, and write a short plan in `docs/team/ai-265-graphic-overhaul.md` (captures stay in `.tmp/ai-265/`).
   2. **Terrain:** painted ground with value separation (grass, dirt, roads, water, cliffs), soft tile transitions instead of hard squares, soft fog edges, no grey off-map strip.
   3. **Units and heroes:** the AI-197 fix requests 1-3 and 5; team colour readable in grayscale at phone zoom; heroes distinct from regular units.
   4. **Buildings and props:** stronger silhouettes and contact shadows for every race's buildings, mines, trees and rocks; resource sites clearly important.
@@ -213,7 +213,7 @@ The user wants the whole game to look clearly better. This is a large card. Run 
   - Pins must stay unchanged, apart from declared presentation or text pins; list each in the report.
   - Phone budget: keep the Web build within 20 % of its current size (7.7 MB) and do not lower the frame rate; record the frame time before and after on the same machine.
   - Claude agents may also be working in `Runtime/`. Prefer new files for new art (for example `FirstMatchTerrainArt.cs`, `FirstMatchFxArt.cs`), and keep edits to `FirstMatchRuntime.cs` and `FirstMatchHud.cs` small.
-- **Gate (per slice):** one fixture run with the pin check; one Web build served on 4243 with `node unity/scripts/check-web.mjs http://127.0.0.1:4243/ --mobile` PASS; before/after captures at 412x915 saved under `docs/team/ai-265/` (small PNGs only, at most 300 KB each). Add the pillar scores after each slice to the AI-265 doc.
+- **Gate (per slice):** one fixture run with the pin check; one Web build served on 4243 with `node unity/scripts/check-web.mjs http://127.0.0.1:4243/ --mobile` PASS; before/after captures at 412x915 saved under `.tmp/ai-265/` (not committed; art-preview PNGs are never committed), with their paths listed in the AI-265 doc. Add the pillar scores after each slice to the AI-265 doc.
 
 ### Wave 3 for Codex, Quantum Lane X (new 2026-12-17, 19:30)
 
