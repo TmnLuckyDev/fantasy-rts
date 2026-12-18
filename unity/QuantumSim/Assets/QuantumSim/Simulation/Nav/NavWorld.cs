@@ -9,7 +9,7 @@ namespace Quantum
 
     public static unsafe class NavWorld
     {
-        public const int Land = 0, MaxCells = 16384, CacheCapacity = 128;
+        public const int Land = 0, MaxCells = 16384, CacheCapacity = 1280; // AI-239: oracle group slots give every walker its own goal cell, so 1,000 walkers need about 1,000 fields in flight (capacity 128 thrashed: 117k builds in 1,200 ticks)
         static readonly FlowFieldCache cache = new FlowFieldCache(CacheCapacity, NavCosts.Hops);
         [ThreadStatic] static BlockerLayer layer;
         public static volatile bool FlushEveryTick; // gate hook (AI-235b): the cache is emptied at the start of every Update; results must not change

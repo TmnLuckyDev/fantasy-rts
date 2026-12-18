@@ -1,0 +1,129 @@
+// AI-239 (Q-9, Q-10): movement and group orders of the world, a port of the order families of FirstMatchSimulation that only walk: a single Move or Advance, the group
+// Move / Advance / Retreat with its formation slots (GroupSlots, SlotFree), the Raid route walk and the Advance walk. Routing is the shared hop flow field of
+// NavWorld (goal, class and NavHash keyed) plus, on the five file maps, the oracle's A* route step in WorldNav; the passage queue stays in WorldSim.Walk / StepBlock.
+// Integer logic only; every rule state lives in the Frame (WorldUnit and the NavAgent goal).
+// Not yet real, by design (owner in brackets): target acquisition of Advance, Raid and Defend, which needs sight and combat (AI-240 fog, AI-241 combat: until then
+// an Advance walks like a Move and ends Idle at its cell, a Raid walks its route and holds at its end); ships (water class, AI-245); Explore (fog, AI-240);
+// Board and Unload (ferries, AI-245). Defend is set only by retaliation (CallDefenders, AI-241), Guard only by the computer (AI-247): both are inert here.
+namespace Quantum
+{
+    using System;
+    using Photon.Deterministic;
+
+    public static unsafe partial class WorldSim
+    {
+        public const int GroupSlotSteps = 4, RaidAcquireCells = 3;
+        public static readonly string[] RoleNames = { "Worker", "Blade", "Polearm", "Ranged", "Scout", "Headquarters", "Barracks", "Range", "Farm", "Smithy", "Tower", "Wall", "Siege", "Elite", "Heavy", "Vanguard", "Pathfinder", "Marksman", "Settlement", "Port", "Transport", "Warship", "Support" }; // oracle Role enum names
+        static readonly int[] RaidWaypointX = { 24, 19, 14, 9 }; // First Land raid route along y = 13 (RaidTick, terrain == null)
+
+        // A cell an order may name: open ground on the map and not blocked in the frame's dynamic blocker layer (Global->NavMask, land bit). The oracle has only the static
+        // rule (FirstMatchTerrain.IsPassable); NavMask equals the static map until buildings and walls write it (AI-238), so both agree today. Out of bounds is closed.
+        public static bool OpenCell(Frame f, int x, int y)
+        {
+            var nav = Nav(f);
+            return nav.Passable(x, y) && (f.Global->NavMask[y * nav.W + x] & (1 << NavWorld.Land)) != 0;
+        }
+
+        // Sight stub (AI-240 replaces it): the oracle's TeamSeesCell answers true for the computer seat and for a cell the human seat sees now. Without fog every cell counts as seen,
+        // so a hostile unit on a slot cell blocks it even in fog; this only matters for a group order next to an unseen enemy.
+        static bool SeatSeesCell(Frame f, int team, int x, int y) => true;
+
+        static void ClearDefend(WorldUnit* u) { if (u->Order == Defend) { u->Cargo = 0; u->Queued = 0; } } // F-076-01: Defend borrows Cargo (anchor) and Queued (expiry)
+        static bool IsShip(int role) => role == WorldRules.Transport || role == WorldRules.Warship;
+
+        // Single Move or Advance (FirstMatchSimulation.Issue): an Advance needs a combat unit, the cell must be open land.
+        static string IssueMove(Frame f, WorldUnit* u, string order, int x, int y)
+        {
+            if (IsShip(u->Role)) return NotYet; // water class, AI-245
+            if (order == "Advance" && !WorldRules.IsCombat(u->Role)) return "not_combat";
+            if (!OpenCell(f, x, y)) return "blocked";
+            ClearDefend(u); u->Order = order == "Advance" ? Advance : Move; u->TargetX = x; u->TargetY = y; u->Work = 0; ClearHold(f, u); return "";
+        }
+
+        static int IndexOf(Actors* a, int id)
+        {
+            int lo = 0, hi = a->N - 1;
+            while (lo <= hi) { int mid = (lo + hi) >> 1, v = a->A[mid]->Id; if (v == id) return mid; if (v < id) lo = mid + 1; else hi = mid - 1; }
+            return -1;
+        }
+
+        // Group Move, Advance or Retreat, accepted as a whole: every unit gets its own slot near the destination and a plain Move (Advance for a combat unit under an Advance
+        // order) that replaces its previous order. Slots: free cells within GroupSlotSteps path steps of the destination, nearest by path, then squared distance, then lower y,
+        // then lower x. The nearest unit by path to the destination (ties by lower id) takes the nearest slot. A group of more than the free slots (at most 81) is refused "no_room".
+        static string GroupMove(Frame f, Actors* a, int team, System.Collections.Generic.List<IntPtr> group, string order, int x, int y)
+        {
+            foreach (var p in group) if (IsShip(((WorldUnit*)p)->Role)) return NotYet; // ships sail on water: AI-245
+            if (order == "Retreat")
+            {
+                WorldUnit* hq = null;
+                for (int i = 0; i < a->N && hq == null; i++) { var v = a->A[i]; if (v->Team == team && v->Hp > 0 && v->Role == WorldRules.Headquarters) hq = v; }
+                if (hq == null) return "no_headquarters";
+                x = hq->X; y = hq->Y;
+            }
+            else if (!OpenCell(f, x, y)) return "blocked_destination";
+
+            int n = group.Count; var nav = Nav(f);
+            bool* inGroup = stackalloc bool[MaxActors]; for (int i = 0; i < a->N; i++) inGroup[i] = false;
+            foreach (var p in group) { int at = IndexOf(a, ((WorldUnit*)p)->Id); if (at >= 0) inGroup[at] = true; }
+
+            int side = 2 * GroupSlotSteps + 1; var keys = new long[side * side]; int slots = 0;
+            for (int cy = y - GroupSlotSteps; cy <= y + GroupSlotSteps; cy++)
+                for (int cx = x - GroupSlotSteps; cx <= x + GroupSlotSteps; cx++)
+                {
+                    if (!OpenCell(f, cx, cy)) continue;
+                    int d = nav.Distance(cx, cy, x, y);
+                    if (d < 0 || d > GroupSlotSteps || !SlotFree(f, a, team, inGroup, cx, cy)) continue;
+                    keys[slots++] = ((long)d << 40) | ((long)((cx - x) * (cx - x) + (cy - y) * (cy - y)) << 20) | ((long)cy << 10) | (long)cx;
+                }
+            if (slots < n) return "no_room";
+            Array.Sort(keys, 0, slots);
+
+            var order2 = new long[n]; var units = new IntPtr[n];
+            for (int i = 0; i < n; i++) { var u = (WorldUnit*)group[i]; units[i] = group[i]; order2[i] = ((long)(nav.Distance(u->X, u->Y, x, y) + 1) << 32) | (uint)u->Id; } // distance -1 (unreachable) sorts first, as the oracle's int compare
+            Array.Sort(order2, units);
+            for (int i = 0; i < n; i++)
+            {
+                var u = (WorldUnit*)units[i]; long k = keys[i];
+                ClearDefend(u); u->Order = order == "Advance" && WorldRules.IsCombat(u->Role) ? Advance : Move;
+                u->TargetX = (int)(k & 1023); u->TargetY = (int)((k >> 10) & 1023); u->Work = 0;
+                ClearHold(f, u); // a queued stride resumes next tick, never carries a wait
+            }
+            return "";
+        }
+
+        // A slot cell is free of structures, of friendly units outside the group and of the destination of another friendly Move or Advance; a hostile unit or structure on it counts
+        // while the seat sees the cell. (Elf ambush concealment, PassesAmbush, arrives with AI-245.)
+        static bool SlotFree(Frame f, Actors* a, int team, bool* inGroup, int x, int y)
+        {
+            bool seen = SeatSeesCell(f, team, x, y);
+            for (int i = 0; i < a->N; i++)
+            {
+                var v = a->A[i]; if (v->Hp <= 0 || inGroup[i]) continue;
+                if (v->Team != team) { if (seen && v->X == x && v->Y == y) return false; continue; }
+                if ((v->X == x && v->Y == y) || ((v->Order == Move || v->Order == Advance) && v->TargetX == x && v->TargetY == y)) return false;
+            }
+            return true;
+        }
+
+        // Advance (attack-move): the order keeps its destination in TargetX/Y. Target acquisition (the nearest visible hostile combat unit within RaidAcquireCells, then strike or
+        // close in) needs sight and combat and arrives with AI-240 / AI-241; with none acquired it is the oracle's "no target" branch: walk, and end Idle at the cell like a Move.
+        static void AdvanceTick(Frame f, Actors* a, WorldUnit* u) => Walk(f, a, u);
+
+        // Raid with no target (RaidTick): on First Land the route y = 13 through x 24, 19, 14, 9 (Work = waypoint index), on a file map the start cell of the enemy seat's Hall;
+        // within RaidAcquireCells of it (Work = 4) the route is done and the raider holds. Targets (units, Hard workers, the Hall once seen) arrive with AI-241.
+        static void RaidTick(Frame f, Actors* a, WorldUnit* u)
+        {
+            if (u->Work >= 4) return;
+            var nav = Nav(f);
+            if (!nav.Route)
+            {
+                u->TargetX = RaidWaypointX[u->Work]; u->TargetY = 13;
+                if (u->X == u->TargetX && u->Y == u->TargetY) u->Work++; else Walk(f, a, u);
+                return;
+            }
+            nav.Base(1 - u->Team, out int bx, out int by);
+            u->TargetX = bx; u->TargetY = by;
+            if ((u->X - bx) * (u->X - bx) + (u->Y - by) * (u->Y - by) <= RaidAcquireCells * RaidAcquireCells) u->Work = 4; else Walk(f, a, u);
+        }
+    }
+}

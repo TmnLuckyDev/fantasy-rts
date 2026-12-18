@@ -12,7 +12,7 @@ $runner = Join-Path $proj 'Tools\OracleRunner'
 dotnet build -c Release $runner -v q --nologo | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host 'WORLD_PARITY_FAILED oracle build'; exit 1 }
 $dll = Get-ChildItem (Join-Path $runner 'bin\Release') -Recurse -Filter OracleRunner.dll | Select-Object -First 1
-$scripts = Get-ChildItem (Join-Path $proj 'Parity') -Filter 'p1-economy-*.replay' | Sort-Object Name
+$scripts = Get-ChildItem (Join-Path $proj 'Parity') -Filter 'p1-*.replay' | Sort-Object Name
 $in = @(); $quantum = @()
 foreach ($s in $scripts) {
     $name = $s.BaseName

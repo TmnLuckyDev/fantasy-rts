@@ -14,7 +14,7 @@ namespace Quantum
     using AshAndIron.QuantumData;
     using Photon.Deterministic;
 
-    public static unsafe class WorldSim
+    public static unsafe partial class WorldSim // AI-239: partial, the movement rules are in WorldMove.cs
     {
         public const int Idle = 0, Stop = 1, Move = 2, Advance = 3, Attack = 4, Gather = 5, Build = 6, Repair = 7, Explore = 8, Defend = 9, Raid = 10, Guard = 11, Board = 12, Pickup = 13, Building = 14, Ready = 15;
         static readonly string[] OrderNames = { "Idle", "Stop", "Move", "Advance", "Attack", "Gather", "Build", "Repair", "Explore", "Defend", "Raid", "Guard", "Board", "Pickup", "Building", "Ready" };
@@ -23,7 +23,7 @@ namespace Quantum
         public const string NotYet = "not_yet";
         public static readonly int[] GatherWorkTicks = { 42, 48, 60 }, GatherAmount = { 25, 25, 25 }; // FirstMatchSimulation: AI-188 work ticks, AI-205 base loads
 
-        public struct Actors { public WorldUnit** A; public EntityRef* E; public int N; }
+        public struct Actors { public WorldUnit** A; public EntityRef* E; public int N; public NavAgent* Agent; } // AI-239: Agent = routing state of the unit being stepped (set by Step)
 
         public static void Collect(Frame f, Actors* a)
         {
@@ -58,6 +58,7 @@ namespace Quantum
         {
             var e = f.Create();
             f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = WorldRules.SpawnHp(Race(f, team), role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
+            if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = NavWorld.Land }); // AI-239: every walker carries its goal cell and class
             return e;
         }
 
@@ -216,7 +217,7 @@ namespace Quantum
         public static string Issue(Frame f, Actors* a, int team, int id, string order, int x, int y, int target)
         {
             var u = Find(a, id);
-            if (u == null || u->Team != team || u->Hp <= 0) return "no_unit";
+            if (u == null || u->Team != team || u->Hp <= 0 || WorldRules.IsBuilding(u->Role)) return "no_unit"; // AI-239: a building is not an order target
             if (u->Role == WorldRules.Headquarters) return "hq";
             if (order == "Return") return IssueGroup(f, a, team, new[] { id }, order, x, y, target);
             if (order == "Gather")
@@ -225,15 +226,11 @@ namespace Quantum
                 u->Order = Gather; u->Resource = Math.Clamp(x, 0, 2); u->Work = 0; u->Cooldown = Valid(f, u->Resource, target) ? target : 0; ClearHold(f, u); return "";
             }
             if (order == "Stop") { u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
-            if (order == "Move")
-            {
-                if (!Nav(f).Passable(x, y)) return "blocked";
-                u->Order = Move; u->TargetX = x; u->TargetY = y; u->Work = 0; ClearHold(f, u); return "";
-            }
+            if (order == "Move" || order == "Advance") return IssueMove(f, u, order, x, y); // AI-239
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
-        static bool KnownOrder(string order) => order == "Attack" || order == "Advance" || order == "Explore" || order == "Repair" || order == "Board" || order == "Unload" || order == "Retreat" || order == "Build";
+        static bool KnownOrder(string order) => order == "Attack" || order == "Explore" || order == "Repair" || order == "Board" || order == "Unload" || order == "Build"; // AI-239: Move, Advance and Retreat are real (a single Retreat is "unknown_order" as in the oracle)
 
         public static string IssueGroup(Frame f, Actors* a, int team, int[] ids, string order, int x, int y, int target)
         {
@@ -243,12 +240,13 @@ namespace Quantum
             {
                 var u = Find(a, ids[i]);
                 for (int k = 0; k < i; k++) if (ids[k] == ids[i]) return "duplicate";
-                if (u == null || u->Team != team || u->Hp <= 0 || u->Role == WorldRules.Headquarters) return "actor";
+                if (u == null || u->Team != team || u->Hp <= 0 || u->Role == WorldRules.Headquarters || WorldRules.IsBuilding(u->Role)) return "actor";
                 group.Add((IntPtr)u);
             }
             if (order == "Gather") return GroupGather(f, a, group, x, target);
             if (order == "Return") return GroupReturn(f, group);
-            return KnownOrder(order) || order == "Move" ? NotYet : "unknown_order";
+            if (order == "Move" || order == "Advance" || order == "Retreat") return GroupMove(f, a, team, group, order, x, y); // AI-239
+            return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
         // Group Gather: every worker gets a standing cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then y, x; the ring
@@ -337,6 +335,7 @@ namespace Quantum
         static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny)
         {
             var nav = Nav(f);
+            if (a->Agent != null) { a->Agent->GoalX = u->TargetX; a->Agent->GoalY = u->TargetY; a->Agent->Class = NavWorld.Land; } // AI-239
             nav.NextStep(NavWorld.Layer, u->X, u->Y, u->TargetX, u->TargetY, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route }, out nx, out ny);
         }
 
@@ -349,11 +348,12 @@ namespace Quantum
             if (nx == u->X && ny == u->Y)
             {
                 u->Movement = 0;
-                if (u->Order == Move || u->Order == Explore) u->Order = Idle;
+                if (u->Order == Defend) ClearDefend(u); // AI-239 (oracle: F-090-02)
+                if (u->Order == Move || u->Order == Explore || u->Order == Advance || u->Order == Attack || u->Order == Defend) u->Order = Idle; // AI-239: no target is pursued yet (AI-241)
                 return;
             }
             // passage queue: a Move takes a free passage lane, else holds its stride for at most PassageWaitTicks
-            if (u->Order == Move && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny); if (nx == u->X && ny == u->Y) return; }
+            if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
             u->Movement = 0; u->X = nx; u->Y = ny;
         }
 
@@ -410,8 +410,11 @@ namespace Quantum
             {
                 var u = a->A[i]; if (u->Hp <= 0) continue;
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
+                a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
                 if (u->Order == Gather) GatherTick(f, a, u);
                 else if (u->Order == Move) Walk(f, a, u); // no strike in reach yet (combat arrives with AI-241)
+                else if (u->Order == Advance) AdvanceTick(f, a, u); // AI-239
+                else if (u->Order == Raid) RaidTick(f, a, u); // AI-239 (Defend is set only by retaliation, AI-241; Guard and Idle have nothing to strike yet)
             }
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);

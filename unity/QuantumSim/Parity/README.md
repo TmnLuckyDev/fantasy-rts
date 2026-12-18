@@ -57,3 +57,12 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 |---|---|---|---|---|---|---|---|
 | AI-224 legacy labels | Quantum slice owner | Units / legacy | AI-224 Defend checkpoints | Oracle Defend / slice Idle | The slice omits retaliation labels and their encoded anchor | `--defend-as-idle` (legacy only) | AI-224 slice parity |
 | AI-237 none | Quantum world | Economy / P1 | all three p1-economy scripts | none: 0 diffs at tolerance 0 in match, units, bank, buildings | none | none | `Tools/world-parity.ps1` |
+
+## AI-239 movement scripts and register rows
+
+`p1-movement-first-land`, `p1-movement-ashford` (file map, A* route step) and `p1-movement-pinewatch` (file map, 90 extra units, a refused `no_room` group) come from `gen-p1-movement.mjs`. Header rows `spawn <seat> <Role> <x> <y>` (between `every` and the first `cmd`) add extra units at tick 0 on both sides (OracleRunner and `WorldParity.Make`), so groups have 10+ members. They cover group Move, Advance and Retreat with slots, slot sharing between groups, the First Land passage queue (up to 13 units inside it), and rejections (rock cell, duplicate, foreign id, Hall id, single Retreat, single worker Advance). Contact is avoided: no hostile combat unit within 3 cells of a mover.
+
+| ID | Owner | Area/tier | Scenario and tick | Expected / observed | Reason | Compare flag | Fixture |
+|---|---|---|---|---|---|---|---|
+| AI-239 none | Quantum world | Movement / P1 | all three p1-movement scripts | none: 0 diffs at tolerance 0 | none | none | `Tools/world-parity.ps1` |
+| AI-239 stubs | Quantum world | Movement / known gaps | Advance/Raid/Defend target acquisition; slot visibility; Elf ambush | not modelled: Advance walks like a Move, a hostile on a slot cell blocks it even in fog | needs fog (AI-240) and combat (AI-241) | none | `WorldMoveTest` (Raid route) |

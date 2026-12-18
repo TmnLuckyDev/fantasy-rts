@@ -28,6 +28,8 @@ namespace Quantum
         static readonly int[] RouteY = { 0, 0, 1, -1, 1, -1, -1, 1 };
         const int Straight = 1000, Diagonal = 1414;
 
+        public static bool SkipRouteStep; // AI-239: bench-only switch (never set by a rule): measures the hop field alone, which is NOT oracle parity on file maps
+        public static long RouteTicks, RouteCalls; // AI-239: bench diagnostics (time in the oracle route step, calls)
         public readonly int Index, W, H;
         public readonly TerrainMap Map;
         public readonly bool Route; // false only for First Land
@@ -109,11 +111,13 @@ namespace Quantum
             if (x == tx && y == ty) return;
             if (Route) { tx = Math.Clamp(tx, 0, W - 1); ty = Math.Clamp(ty, 0, H - 1); }
             var field = NavWorld.Field(tx, ty, NavWorld.Land);
-            if (Route)
+            if (Route && !SkipRouteStep)
             {
                 int current = field.CostAt(x, y);
                 bool routed; int sx, sy;
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); // AI-239: diagnostic only (bench), never read by a rule
                 lock (this) routed = RouteStep(x, y, tx, ty, current, out sx, out sy);
+                RouteTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0; RouteCalls++;
                 if (routed && field.CostAt(sx, sy) >= 0 && !blocked.Blocked(sx, sy)) { ox = sx; oy = sy; return; }
             }
             field.NextStep(layer, x, y, blocked, out ox, out oy);

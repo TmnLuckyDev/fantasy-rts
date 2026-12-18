@@ -35,7 +35,15 @@ namespace AshAndIron.QuantumSpike.Editor
             WorldPopulationCap = s.PopulationCap, WorldStarting = s.Starting, WorldStock = s.Stock, WorldWorkers = s.Workers, WorldProgression = s.Progression
         };
 
-        public static FrameEmulator Make(SimScript s) => new FrameEmulator(new FrameEmulator.Args
+        // AI-239: the script's `spawn` rows (extra units at tick 0, ids from NextId) are added here, so every caller sees the same start as the oracle runner.
+        public static FrameEmulator Make(SimScript s)
+        {
+            var e = Create(s); var frame = e.Frame;
+            foreach (var sp in s.Spawns) WorldSim.Spawn(frame, frame.Global->NextId++, sp.Seat, sp.Role, sp.X, sp.Y);
+            return e;
+        }
+
+        static FrameEmulator Create(SimScript s) => new FrameEmulator(new FrameEmulator.Args
         {
             Systems = new SystemBase[] { new CommandSystem(), new SliceSystem(), new WorldSystem() }, SimulationConfig = FrameEmulator.CreateSimulationConfig(), RuntimeConfig = ConfigOf(s),
             SessionConfig = new DeterministicSessionConfig { PlayerCount = 2, UpdateFPS = 20 }

@@ -1,0 +1,58 @@
+AIREPLAY 1
+setup human orc normal
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 1800
+every 10
+spawn 0 Blade 5 12
+spawn 0 Blade 6 12
+spawn 0 Blade 7 12
+spawn 0 Blade 5 13
+spawn 0 Blade 6 13
+spawn 0 Blade 7 13
+spawn 0 Blade 5 14
+spawn 0 Blade 6 14
+spawn 0 Blade 7 14
+spawn 0 Blade 6 15
+spawn 0 Blade 5 11
+spawn 0 Blade 6 11
+spawn 0 Blade 7 11
+spawn 0 Blade 8 11
+spawn 0 Blade 8 13
+spawn 0 Blade 9 13
+spawn 0 Blade 9 12
+spawn 0 Blade 9 14
+spawn 0 Blade 6 16
+spawn 0 Blade 7 16
+spawn 1 Blade 29 11
+spawn 1 Blade 30 11
+spawn 1 Blade 29 12
+spawn 1 Blade 30 12
+spawn 1 Blade 29 13
+spawn 1 Blade 30 13
+spawn 1 Blade 29 14
+spawn 1 Blade 30 14
+spawn 1 Blade 29 15
+spawn 1 Blade 30 15
+cmd 0 0 IssueGroup 1,5 10 10 0 0 0 Move
+cmd 0 0 Issue 2 0 0 0 0 0 Move
+cmd 0 0 IssueGroup 12,13,14 0 0 0 0 0 Move
+cmd 0 0 IssueGroup 5,5 10 10 0 0 0 Move
+cmd 0 0 IssueGroup 5,35 10 10 0 0 0 Move
+cmd 0 0 Issue 7 10 10 0 0 0 Move
+cmd 0 0 Issue 2 10 10 0 0 0 Advance
+cmd 0 0 Issue 5 0 0 0 0 0 Retreat
+cmd 0 0 IssueGroup 5,6 0 0 0 0 0 Unknown
+cmd 1 0 IssueGroup 5,6,12,13,14,15,16,17,18,19,20,21 19 13 0 0 0 Move
+cmd 2 1 IssueGroup 32,33,34,35,36,37,38,39,40,41 24 18 0 0 0 Move
+cmd 2 1 IssueGroup 8,9,10 31 20 0 0 0 Move
+cmd 3 0 IssueGroup 22,23,24,25,26,27,28,29,30,31 19 13 0 0 0 Move
+cmd 400 0 IssueGroup 5,6,12,13,14,15,16,17,18,19,20,21 7 13 0 0 0 Advance
+cmd 405 0 IssueGroup 22,23,24,25,26,27,28,29,30,31 8 15 0 0 0 Advance
+cmd 700 0 IssueGroup 2,3,4,5 12 10 0 0 0 Advance
+cmd 900 0 IssueGroup 5,6,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,2,3,4 0 0 0 0 0 Retreat
+cmd 1000 1 IssueGroup 8,9,10,32,33,34,35,36,37,38,39,40,41 0 0 0 0 0 Retreat
+cmd 1200 0 IssueGroup 22,23,24 18 12 0 0 0 Move
+cmd 1201 0 IssueGroup 25,26 18 12 0 0 0 Move
+cmd 1250 0 Issue 27 18 12 0 0 0 Move
+cmd 1400 0 IssueGroup 12,13 25 22 0 0 0 Advance
+cmd 1500 0 Issue 22 3 3 0 0 0 Move

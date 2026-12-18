@@ -63,10 +63,12 @@ static class Program
         rules.progression = settings[6] == "1";
 
         var commands = new List<MatchCommand>();
+        var spawns = new List<string[]>(); // AI-239: `spawn <seat> <Role> <x> <y>` extra units at tick 0
         int previous = 0;
         for (int i = 5; i < rows.Length; i++)
         {
             if (rows[i].Length == 0) continue;
+            if (rows[i].StartsWith("spawn ")) { var sp = rows[i].Split(' '); if (sp.Length != 5 || commands.Count > 0 || !Enum.TryParse(sp[2], out Role _)) throw new FormatException("Invalid spawn on line " + (i + 1)); spawns.Add(sp); continue; }
             var f = rows[i].Split(new[] { ' ' }, 11);
             if (f.Length < 10 || f[0] != "cmd" || !Enum.TryParse(f[3], out MatchCommandKind kind)
                 || !Enum.IsDefined(typeof(MatchCommandKind), kind))
@@ -79,6 +81,7 @@ static class Program
         }
 
         var state = FirstMatchSimulation.NewMatch(config, rules);
+        foreach (var sp in spawns) { string kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, Number(sp[1])), Enum.Parse<Role>(sp[2])); FirstMatchSimulation.Add(state, state.nextId++, Number(sp[1]), kind, Number(sp[3]), Number(sp[4]), FirstMatchRaces.SpawnHp(kind)); }
         int at = 0, accepted = 0, rejected = 0;
         Action<MatchState> think = computer ? null : (Action<MatchState>)(_ => { });
         using (var writer = new StreamWriter(output, false, new UTF8Encoding(false)) { NewLine = "\n" })

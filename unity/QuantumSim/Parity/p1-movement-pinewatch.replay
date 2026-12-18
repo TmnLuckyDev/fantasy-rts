@@ -1,0 +1,109 @@
+AIREPLAY 1
+setup elf orc normal
+settings pinewatch-vale 500 180,110,60 0,0,0 0,0,0 0
+ticks 2400
+every 10
+spawn 0 Blade 12 10
+spawn 0 Blade 11 10
+spawn 0 Blade 13 10
+spawn 0 Blade 10 10
+spawn 0 Blade 14 10
+spawn 0 Blade 12 9
+spawn 0 Blade 11 9
+spawn 0 Blade 13 9
+spawn 0 Blade 10 9
+spawn 0 Blade 14 9
+spawn 0 Blade 9 10
+spawn 0 Blade 15 10
+spawn 0 Blade 12 8
+spawn 0 Blade 11 8
+spawn 0 Blade 13 8
+spawn 0 Blade 8 11
+spawn 0 Blade 9 9
+spawn 0 Blade 15 9
+spawn 0 Blade 10 8
+spawn 0 Blade 14 8
+spawn 0 Blade 8 10
+spawn 0 Blade 16 10
+spawn 0 Blade 12 7
+spawn 0 Blade 9 8
+spawn 0 Blade 15 8
+spawn 0 Blade 8 9
+spawn 0 Blade 16 9
+spawn 0 Blade 11 7
+spawn 0 Blade 13 7
+spawn 0 Blade 7 11
+spawn 0 Blade 10 7
+spawn 0 Blade 14 7
+spawn 0 Blade 7 10
+spawn 0 Blade 17 10
+spawn 0 Blade 8 8
+spawn 0 Blade 16 8
+spawn 0 Blade 9 7
+spawn 0 Blade 15 7
+spawn 0 Blade 7 9
+spawn 0 Blade 17 9
+spawn 0 Blade 12 6
+spawn 0 Blade 6 12
+spawn 0 Blade 11 6
+spawn 0 Blade 13 6
+spawn 0 Blade 6 11
+spawn 0 Blade 18 11
+spawn 0 Blade 10 6
+spawn 0 Blade 14 6
+spawn 0 Blade 6 10
+spawn 0 Blade 18 10
+spawn 0 Blade 8 7
+spawn 0 Blade 16 7
+spawn 0 Blade 7 8
+spawn 0 Blade 17 8
+spawn 0 Blade 9 6
+spawn 0 Blade 15 6
+spawn 0 Blade 6 9
+spawn 0 Blade 18 9
+spawn 0 Blade 12 5
+spawn 0 Blade 5 12
+spawn 0 Blade 11 5
+spawn 0 Blade 13 5
+spawn 0 Blade 7 7
+spawn 0 Blade 17 7
+spawn 0 Blade 5 11
+spawn 0 Blade 19 11
+spawn 0 Blade 5 13
+spawn 0 Blade 8 6
+spawn 0 Blade 16 6
+spawn 0 Blade 6 8
+spawn 0 Blade 18 8
+spawn 0 Blade 10 5
+spawn 0 Blade 14 5
+spawn 0 Blade 5 10
+spawn 0 Blade 19 10
+spawn 0 Blade 5 14
+spawn 0 Blade 9 5
+spawn 0 Blade 15 5
+spawn 0 Blade 5 9
+spawn 0 Blade 19 9
+spawn 0 Blade 7 6
+spawn 0 Blade 17 6
+spawn 0 Blade 6 7
+spawn 0 Blade 18 7
+spawn 0 Blade 12 4
+spawn 0 Blade 4 12
+spawn 0 Blade 20 12
+spawn 0 Blade 11 4
+spawn 0 Blade 13 4
+spawn 0 Blade 8 5
+spawn 1 Blade 101 53
+spawn 1 Blade 100 53
+spawn 1 Blade 102 53
+spawn 1 Blade 101 54
+spawn 1 Blade 100 54
+spawn 1 Blade 102 54
+cmd 1 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110 30 30 0 0 0 Move
+cmd 2 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60 30 30 0 0 0 Move
+cmd 3 0 IssueGroup 61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101 30 30 0 0 0 Advance
+cmd 4 1 IssueGroup 111,112,113,114,115,116,8,9,10 93 52 0 0 0 Move
+cmd 600 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60 55 33 0 0 0 Advance
+cmd 601 0 IssueGroup 2,3,4,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80 55 33 0 0 0 Move
+cmd 1400 0 IssueGroup 21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80 0 0 0 0 0 Retreat
+cmd 1401 1 IssueGroup 111,112,113,114,115,116 0 0 0 0 0 Retreat

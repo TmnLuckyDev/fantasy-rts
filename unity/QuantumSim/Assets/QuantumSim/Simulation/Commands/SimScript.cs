@@ -12,6 +12,9 @@ namespace Quantum
         public struct Row { public int Tick, Seat; public SimOrder Order; }
 
         public readonly List<Row> Rows = new List<Row>();
+        // AI-239: test-only extra units at tick 0 (rows `spawn <seat> <Role> <x> <y>` between the header and the first cmd); the oracle runner adds the same units (ids from nextId).
+        public struct Spawn { public int Seat, Role, X, Y; }
+        public readonly List<Spawn> Spawns = new List<Spawn>();
         public int Ticks, Every = 100;
         public bool NoComputer;
         // AI-237: the setup and settings rows (MatchSetup / MatchSettings of the oracle). "-" in the file means the empty string.
@@ -35,6 +38,12 @@ namespace Quantum
             for (int i = 5; i < rows.Length; i++)
             {
                 if (rows[i].Length == 0) continue;
+                if (rows[i].StartsWith("spawn ")) // AI-239
+                {
+                    var sp = rows[i].Split(' '); int role = Array.IndexOf(WorldSim.RoleNames, sp[2]);
+                    if (sp.Length != 5 || role < 0 || s.Rows.Count > 0) throw new FormatException("bad spawn line " + (i + 1));
+                    s.Spawns.Add(new Spawn { Seat = int.Parse(sp[1], ic), Role = role, X = int.Parse(sp[3], ic), Y = int.Parse(sp[4], ic) }); continue;
+                }
                 var f = rows[i].Split(new[] { ' ' }, 11);
                 if (f.Length < 10 || f[0] != "cmd") throw new FormatException("bad command line " + (i + 1));
                 int kind = SimKind.Parse(f[3]); if (kind < 0) throw new FormatException("unknown kind " + f[3] + " line " + (i + 1));
