@@ -21,6 +21,30 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Role handoffs
 
+### 2026-12-18 (12:20): PB-1 step 1 live (milestone 22); Claude out until Sunday; Codex leads (wave 6)
+- **Landed today:**
+  - AI-248a: Skirmish nav, 1,000 units p95 about 3 ms in the editor.
+  - AI-249: view seam.
+  - AI-250a: Runtime on the seam.
+  - AI-250b: Quantum moved into `unity/Assets/QuantumSim`, plus the local driver; `?backend=quantum` plays a Quantum match.
+  - Milestone 22 is built from dba4acb. It is frozen in `.tmp/playtest22-20261218` and served on 4220; check-web mobile PASS. Pins are 571 lines, unchanged; `.tmp/pins-current.txt` was refreshed from m22. The Web build is 14.98 MB (it was 8.0 MB before Quantum).
+- **User decisions:**
+  - D-256-01: v1 is unranked, with friend matches by room code; ranked and matchmaking come later.
+  - D-268-03: gathering at half the current rate in every mode, superseding D-268-02.
+  - Sticky build placement (stay in build mode until DONE). This is in AI-287.
+- **In progress, Claude:**
+  - AI-253a, the room-code online slice. The work is uncommitted in `.tmp/quantum-nav-20261217` on branch `q-c/ai-253a-room-code`; the agent stopped at the 5-hour limit. It needs the AppId (local PhotonServerSettings only), so it stays with Claude.
+  - AI-287 had no progress and moved to Codex.
+- **Codex:**
+  - The current cards are AI-264, AI-246, AI-238, AI-240 and the AI-265 slices.
+  - Wave 6 is in the inbox, in priority order: AI-289 half gathering, AI-287 build UX, the AI-238 queue follow-up, AI-282, AI-242, AI-243, AI-244, AI-245, AI-273, AI-275, AI-269.
+  - Until Sunday, Codex merges its own passing cards into `codex/integration-20261219`, with the pin baseline in `docs/team/codex-pins-baseline.txt`.
+- **Exact next action (Sunday):**
+  1. `git fetch`, then read `codex-outbox.md` on `origin/codex/integration-20261219`, and check the AppId and SDK hygiene on every commit.
+  2. Merge the integration branch into `ai-004-first-unity-match`, run the fixture, take the pin baseline from Codex, and push.
+  3. Resume AI-253a: SendMessage to its agent, or re-dispatch with the AI-250b checkpoint plus the uncommitted diff in `.tmp/quantum-nav-20261217`.
+  4. Build milestone 23 and send the RTS expert the AI-248a rulings (five questions in its checkpoint).
+
 ### 2026-12-18 (10:30): direction is Quantum all the way; AI-239 and AI-241 merged; PB-1 target
 - **User decision:** the whole game goes onto Photon Quantum 3. Our own lockstep (spike AI-286: WebGL hash equal over 6,400 ticks; a Realtime relay on the Quantum app works, round trip median 92 ms) is parked on `spike/ai-286-lockstep` as plan B. First target is **PB-1**, a playable Quantum match in the browser.
 - **Other user decisions:** PvP gathering at the mean of TS and First Land (D-268-02); offline skirmish uses `pvp1v1` (D-267-02); old worktrees from 4 to 13 December were deleted (93 removed, branches kept).
