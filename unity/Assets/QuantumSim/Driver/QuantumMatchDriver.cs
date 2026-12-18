@@ -1,16 +1,20 @@
 // AI-250b: the Quantum match behind IMatchSession. GameMode.Local: one machine, no Photon connection and no AppId; seat 1 is the in-sim computer (WorldComputerSeat1).
 // The Runtime owns the frame loop and calls Update(dt) once per rendered frame; the QuantumRunner behaves as the SDK's own Update drives the session clock.
-// Registered as "quantum" from this assembly at load, so the Runtime never references Quantum. A room-code match (AI-253) is the same driver with Mode Room.
+// Registered as "quantum" from this assembly at load, so the Runtime never references Quantum.
+// AI-253a: Mode Room is the room-code match (D-256-01, unranked): ConnectToRoomAsync with the code as the room name (2 players, EU), the creator's RuntimeConfig in the room properties
+// (the joiner reads it, so both clients start the same config), READY flags as player properties, the host starts first and the guest follows, so the host is slot 0.
 namespace AshAndIron.QuantumSim.Driver
 {
     using System;
     using AshAndIron.Game.View;
     using AshAndIron.QuantumSim.View;
+    using Photon.Client;
     using Photon.Deterministic;
+    using Photon.Realtime;
     using Quantum;
     using UnityEngine;
 
-    public sealed class QuantumMatchDriver : IMatchSession
+    public sealed class QuantumMatchDriver : IRoomSession
     {
         public const string BackendName = "quantum";
 
@@ -24,30 +28,54 @@ namespace AshAndIron.QuantumSim.Driver
         bool paused, stopped;
         int slot;
         GameObject host;
+        // AI-253a room state
+        bool room, isHost, starting, localReady, opponentLeft, connLost, announced;
+        string code = "", error = "";
+        RoomPhase phase;
+        RoomSetup setup;
+        RealtimeClient client;
+        ConnectionServiceScope scope;
+        IMatchView roomView;
+        float leftFor;
 
         public QuantumMatchDriver() { sink = new QuantumCommandSink(0, Send); }
 
         public string Name => BackendName;
-        public IMatchView View => view;
+        public IMatchView View => roomView ?? view;
         public IMatchCommandSink Sink => sink;
-        public bool Running => runner != null && runner.Game != null && runner.Game.Frames.Predicted != null && !stopped;
-        public string Status => status;
+        public bool Running => runner != null && runner.Game != null && runner.Game.Frames.Predicted != null && !stopped && (!room || phase == RoomPhase.Running);
+        public string Status => room ? RoomStatus() : status;
 
+        // A room match never pauses: the session clock is shared, so the HUD's pause is not applied.
         public bool Paused
         {
-            get => paused;
-            set { if (paused == value) return; paused = value; if (runner != null) runner.IsSessionUpdateDisabled = value; }
+            get => !room && paused;
+            set { if (room || paused == value) return; paused = value; if (runner != null) runner.IsSessionUpdateDisabled = value; }
         }
+
+        public RoomPhase Phase => phase;
+        public string RoomCode => code;
+        public bool IsHost => isHost;
+        public int Players => client?.CurrentRoom?.PlayerCount ?? 0;
+        public bool LocalReady => localReady;
+        public bool OpponentReady { get { var r = client?.CurrentRoom; if (r == null) return false; foreach (var p in r.Players.Values) if (!p.IsLocal && ReadyOf(p)) return true; return false; } }
+        public RoomSetup Setup => setup;
+        public int Slot => slot;
+        public string Error => error;
+        public bool OpponentLeft => opponentLeft;
+
+        string RoomStatus() => phase == RoomPhase.Connecting ? "connecting" : phase == RoomPhase.Failed ? error : phase == RoomPhase.Running ? (view.Outcome != ViewOutcome.None || opponentLeft ? "ended" : "running") : phase == RoomPhase.None ? "" : "waiting for room";
+        static bool ReadyOf(Player p) { var c = p.CustomProperties; return c != null && c.ContainsKey("rdy") && Convert.ToInt32(c["rdy"]) == 1; }
 
         DeterministicCommandSendResult Send(DeterministicCommand c)
         {
             var g = runner?.Game;
-            return g == null || stopped ? DeterministicCommandSendResult.FailedTooBig : g.AddCommand(slot, c);
+            return g == null || stopped || slot < 0 ? DeterministicCommandSendResult.FailedTooBig : g.AddCommand(0, c) /* AI-253a: the index among the LOCAL players, not the seat: slot 1 sent as player 1 and the plugin answered Player not found */;
         }
 
         public bool Start(MatchSessionRequest r)
         {
-            if (r.Mode != MatchSessionMode.Local) { status = "Room matches arrive with AI-253"; return false; }
+            if (r.Mode == MatchSessionMode.Room) return StartRoom(r);
             status = "starting"; stopped = false;
             var cfg = new RuntimeConfig
             {
@@ -82,12 +110,143 @@ namespace AshAndIron.QuantumSim.Driver
             catch (Exception e) { status = "Quantum match failed: " + e.Message; Debug.LogError("AI250B_SESSION_FAILED " + e); }
         }
 
+
+        // ---- AI-253a: the room-code match ------------------------------------------------------------------------------------------------
+        bool StartRoom(MatchSessionRequest r)
+        {
+            Application.runInBackground = true; // the shared session clock must not stall in a background tab
+            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; starting = false; localReady = false; announced = false;
+            isHost = string.IsNullOrEmpty(r.RoomCode);
+            code = isHost ? RoomCodes.New() : RoomCodes.Normalize(r.RoomCode);
+            if (!RoomCodes.Valid(code)) { Fail("That is not a room code. It has 5 letters or digits."); return false; }
+            if (isHost)
+            {
+                setup = new RoomSetup { Map = string.IsNullOrEmpty(r.Map) ? "first-land" : r.Map, Race0 = string.IsNullOrEmpty(r.Race) ? "human" : r.Race, Race1 = string.IsNullOrEmpty(r.Opponent) ? ((string.IsNullOrEmpty(r.Race) || r.Race == "human") ? "orc" : "human") : r.Opponent, Cap = r.PopulationCap };
+                if (r.Starting != null && r.Starting.Length >= 3) { setup.Gold = r.Starting[0]; setup.Wood = r.Starting[1]; setup.Stone = r.Starting[2]; }
+            }
+            SetPhase(RoomPhase.Connecting);
+            RunRoom();
+            return true;
+        }
+
+        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
+        void Fail(string text) { error = text; SetPhase(RoomPhase.Failed); status = text; Debug.LogWarning("AI253A_ROOM_FAILED " + text); }
+
+        static string Friendly(Exception e)
+        {
+            if (e is OperationException oe)
+                return oe.ErrorCode == ErrorCode.GameDoesNotExist ? "No room with that code. Check it and try again." : oe.ErrorCode == ErrorCode.GameFull ? "That room is full." : oe.ErrorCode == ErrorCode.GameClosed ? "That room is closed." : "Could not join the room (" + oe.ErrorCode + ").";
+            if (e is DisconnectException || e is OperationTimeoutException) return "Could not reach the game servers. Check your connection.";
+            if (e is AuthenticationFailedException) return "The game servers refused the connection.";
+            return "Could not open the room: " + e.Message;
+        }
+
+        void Subscribe()
+        {
+            host = new GameObject("AshAndIron Quantum match"); host.hideFlags = HideFlags.HideAndDontSave;
+            QuantumCallback.Subscribe(host, (CallbackPollInput c) => { }); // the game takes commands only (the listener must be a UnityEngine.Object)
+            QuantumCallback.Subscribe(host, (CallbackChecksumComputed c) => { if (c.Frame % 60 == 0) Debug.Log("AI253A_CHECKSUM slot=" + slot + " tick=" + c.Frame + " value=" + ((uint)c.Checksum).ToString("X8")); });
+            QuantumCallback.Subscribe(host, (CallbackChecksumError c) => { Debug.LogWarning("AI253A_CHECKSUM_ERROR slot=" + slot + " tick=" + c.Error.Tick); error = "The two games went out of sync."; });
+            QuantumCallback.Subscribe(host, (CallbackPluginDisconnect c) => { Debug.LogWarning("AI253A_PLUGIN_DISCONNECT " + c.Reason); connLost = true; });
+        }
+
+        async void RunRoom()
+        {
+            try
+            {
+                Subscribe();
+                var photon = new AppSettings(PhotonServerSettings.Global.AppSettings); photon.FixedRegion = "eu";
+                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = RoomCodes.RoomName(code), UserId = Guid.NewGuid().ToString(), CanOnlyJoin = !isHost };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() } };
+                var c = await MatchmakingExtensions.ConnectToRoomAsync(a);
+                if (stopped) { try { c.Disconnect(); } catch { } return; }
+                client = c; scope = new ConnectionServiceScope(client);
+                if (!isHost)
+                {
+                    var props = client.CurrentRoom.CustomProperties;
+                    var cfg = props != null && props.ContainsKey("cfg") ? props["cfg"] as string : null;
+                    if (!RoomSetup.TryParse(cfg, out setup, out var why)) { Fail(why); return; }
+                }
+                Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1);
+                SetPhase(RoomPhase.Waiting);
+            }
+            catch (Exception e) { if (!stopped) Fail(Friendly(e)); }
+        }
+
+        public void SetReady(bool ready)
+        {
+            if (!room || client == null || phase == RoomPhase.Starting || phase == RoomPhase.Running || phase == RoomPhase.Failed) return;
+            if (ready && Players < 2) return;
+            localReady = ready; client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "rdy", ready ? 1 : 0 } });
+            Debug.Log("AI253A_READY " + (ready ? 1 : 0));
+        }
+
+        bool GoSeen { get { var p = client?.CurrentRoom?.CustomProperties; return p != null && p.ContainsKey("go"); } }
+
+        // One frame of the lobby and of a running room: who is in, who is ready, start the simulation when both are, notice an opponent who left.
+        void RoomUpdate(float dt)
+        {
+            if (client == null || phase == RoomPhase.Failed || phase == RoomPhase.Connecting) return;
+            if (!client.IsConnected && phase != RoomPhase.Running) { Fail("The connection to the game servers was lost."); return; }
+            int n = Players;
+            if (phase == RoomPhase.Running)
+            {
+                leftFor = n < 2 ? leftFor + dt : 0f;
+                if (!opponentLeft && leftFor >= 1f) { opponentLeft = true; Debug.Log("AI253A_OPPONENT_LEFT tick=" + view.Tick); }
+                return;
+            }
+            if (starting) return;
+            if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "rdy", 0 } }); } return; }
+            if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); if (isHost || GoSeen) StartSim(); }
+            else SetPhase(RoomPhase.Lobby);
+        }
+
+        async void StartSim()
+        {
+            starting = true; SetPhase(RoomPhase.Starting);
+            try
+            {
+                var cfg = RoomConfig(setup);
+                var args = new SessionRunner.Arguments(); args.InitForMultiplayer(cfg, client, client.UserId);
+                var started = (QuantumRunner)await SessionRunner.StartAsync(args);
+                if (stopped) { started.Shutdown(); return; }
+                runner = started;
+                runner.Game.AddPlayer(new RuntimePlayer());
+                scope?.Dispose(); scope = null; // from here the runner services the connection
+                Debug.Log("AI253A_SESSION_STARTED host=" + (isHost ? 1 : 0));
+            }
+            catch (Exception e) { if (!stopped) Fail("Could not start the match: " + e.Message); }
+        }
+
+        static RuntimeConfig RoomConfig(RoomSetup s)
+        {
+            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav };
+            if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
+            if (s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
+            return cfg;
+        }
+
+        // The slot appears once the server has seated the local player; the view is then made relative to it and the host tells the guest to follow.
+        bool ResolveSlot()
+        {
+            if (slot >= 0) return true;
+            var local = runner.Game.Session.LocalPlayers; if (local == null || local.Count == 0) return false;
+            slot = (int)local[0];
+            roomView = new RoomMatchView(view, slot, () => opponentLeft);
+            if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
+            SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
+            return true;
+        }
+
         public void Update(float dt)
         {
-            if (stopped || runner == null || runner.Game == null || runner.Game.Frames.Predicted == null) return;
+            if (stopped) return;
+            if (room) RoomUpdate(dt);
+            if (runner == null || runner.Game == null || runner.Game.Frames.Predicted == null) return;
+            if (room && !ResolveSlot()) return;
             sink.Flush(); // orders reach the next sim step, in push order, each once
             view.Update(runner.Game);
-            if (view.Outcome != ViewOutcome.None && status == "running") status = "ended";
+            if (!room && view.Outcome != ViewOutcome.None && status == "running") status = "ended";
         }
 
         public void Stop()
@@ -97,6 +256,10 @@ namespace AshAndIron.QuantumSim.Driver
             if (host != null) UnityEngine.Object.Destroy(host);
             sink.Clear();
             if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.Message); } runner = null; }
+            try { scope?.Dispose(); } catch { }
+            scope = null;
+            if (client != null) { try { client.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.Message); } client = null; } // leaving the room is what tells the other player
+            if (room) { phase = RoomPhase.None; roomView = null; }
         }
     }
 }

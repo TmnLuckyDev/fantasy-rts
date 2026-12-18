@@ -1,0 +1,166 @@
+using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-253a: PLAY ONLINE. The lobby of the room-code match (D-256-01, unranked): create a room and share its code, or join with a code; both players READY; the match starts.
+    // Logic and drawing only; the session is an IRoomSession from the registered "quantum" backend, so nothing here references Quantum or Photon.
+    // Cancel works at every step (BACK, the CANCEL buttons and Esc): it leaves the room. The Runtime calls OnlineUpdate every frame and adopts the room through PendingRoom.
+    public sealed partial class FirstMatchFlow
+    {
+        public const string OnlineBackend = "quantum";
+        public bool OnlineVisible;
+        public IRoomSession PendingRoom; // set only while a room match is being launched; FirstMatchRuntime.StartSessionIfRequested adopts it
+        OnlineStep onlineStep;
+        string joinCode = "", onlineNote = "";
+        IRoomSession room;
+        GUIStyle codeStyle, codeFrame; int codeUnits = -1;
+
+        public static bool OnlineAvailable => MatchBackends.Has(OnlineBackend);
+        public OnlineStep Step => onlineStep;
+        public string JoinCode => joinCode;
+        public IRoomSession Room => room;
+
+        public bool OpenOnline(float now)
+        {
+            if (!OnlineAvailable || !SetupVisible || ConfirmVisible || SettingsVisible || !Accept(now)) return false;
+            OnlineVisible = true; onlineStep = OnlineStep.Menu; joinCode = ""; onlineNote = ""; ToastText = "";
+            Debug.Log("AI253A_LOBBY action=open"); return true;
+        }
+
+        // Back, Esc and every CANCEL: one step back; from the room step it leaves the room; from the menu step it closes the online screen.
+        public void OnlineBack()
+        {
+            if (onlineStep == OnlineStep.Room) { LeaveRoom(); onlineStep = OnlineStep.Menu; Debug.Log("AI253A_LOBBY action=cancel-room"); }
+            else if (onlineStep == OnlineStep.Join) { onlineStep = OnlineStep.Menu; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=cancel-join"); }
+            else { OnlineVisible = false; onlineNote = ""; Debug.Log("AI253A_LOBBY action=close"); }
+        }
+
+        void LeaveRoom() { if (room != null) { try { room.Stop(); } catch (System.Exception e) { Debug.LogWarning("AI253A_LEAVE " + e.Message); } } room = null; onlineNote = ""; }
+
+        bool OpenRoom(MatchSessionRequest req)
+        {
+            LeaveRoom();
+            var s = MatchBackends.Create(OnlineBackend) as IRoomSession;
+            if (s == null) { onlineNote = "Online matches are not available in this build."; return false; }
+            if (!s.Start(req)) { onlineNote = s.Status.Length > 0 ? s.Status : "Could not open the room."; return false; }
+            room = s; onlineStep = OnlineStep.Room; onlineNote = "";
+            Debug.Log("AI253A_ROOM_CODE code=" + s.RoomCode + " role=" + (s.IsHost ? "host" : "guest")); // the same text the screen shows
+            return true;
+        }
+
+        public bool CreateRoom(float now)
+        {
+            if (!Accept(now)) return false;
+            var st = StartSettings;
+            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting });
+        }
+
+        public bool JoinRoom(float now)
+        {
+            if (!RoomCodes.Valid(joinCode)) { onlineNote = "A room code has " + RoomCodes.Length + " characters."; return false; }
+            if (!Accept(now)) return false;
+            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = joinCode });
+        }
+
+        public void AddJoinChar(string s) { joinCode = RoomCodes.Normalize(joinCode + s); onlineNote = ""; }
+        public void DelJoinChar() { if (joinCode.Length > 0) joinCode = joinCode.Substring(0, joinCode.Length - 1); onlineNote = ""; }
+
+        // Every frame, before the lobby blocks the match: drive the session while we are in the lobby, and launch when it is running with a seat.
+        public void OnlineUpdate(float dt)
+        {
+            if (room == null || !OnlineVisible) return;
+            room.Update(dt);
+            if (room.Phase == RoomPhase.Running && room.Slot >= 0) LaunchRoom();
+        }
+
+        void LaunchRoom()
+        {
+            var r = room; var s = r.Setup; int slot = r.Slot;
+            var m = FirstMatchSetup.SkirmishFor(s.Map);
+            if (s.Cap > 0) m.populationCap = s.Cap;
+            if (s.Gold > 0 || s.Wood > 0 || s.Stone > 0) m.starting = new[] { s.Gold, s.Wood, s.Stone };
+            var oldChoice = Choice; bool oldMirror = FirstMatchSetup.MirrorPlayable;
+            Choice = new MatchSetup { playerRace = s.RaceFor(slot), opponentRace = s.OtherRaceFor(slot), difficulty = oldChoice.difficulty };
+            FirstMatchSetup.MirrorPlayable = true; againSettings = m; PendingRoom = r;
+            bool ok;
+            try { ok = Launch(); } finally { Choice = oldChoice; FirstMatchSetup.MirrorPlayable = oldMirror; againSettings = null; PendingRoom = null; }
+            Debug.Log("AI253A_LAUNCH slot=" + slot + " ok=" + (ok ? 1 : 0) + " player=" + s.RaceFor(slot) + " opponent=" + s.OtherRaceFor(slot) + " map=" + s.Map);
+            if (ok) { room = null; OnlineVisible = false; onlineStep = OnlineStep.Menu; return; } // the Runtime owns the session now
+            LeaveRoom(); onlineStep = OnlineStep.Menu; Toast("Could not start the online match.");
+        }
+
+        // ---- drawing ----
+        void OnlineStyles(float scale)
+        {
+            if (codeStyle != null && codeUnits == styleUnits) return;
+            codeUnits = styleUnits;
+            codeStyle = new GUIStyle(lobbyTitle) { alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
+            codeStyle.normal.textColor = Hex("#EFBD71");
+        }
+
+        void DrawOnline(HudLayout h, float now)
+        {
+            Backdrop(h); OnlineStyles(h.Scale);
+            var l = FirstMatchOnlineScreen.Compute(h, onlineStep); var p = l.Panel; var e = Event.current;
+            for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
+            GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
+            Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
+            if (onlineStep == OnlineStep.Menu)
+            {
+                GUI.Label(l.Title, FirstMatchOnlineScreen.MenuTitle, lobbyHeader);
+                GUI.Label(l.Info, FirstMatchOnlineScreen.MenuInfo, cardBlurb);
+                if (Btn(l.Primary, "CREATE ROOM", lobbyPrimary, true)) CreateRoom(now);
+                else if (Btn(l.Secondary, "JOIN ROOM", lobbySecondary)) { onlineStep = OnlineStep.Join; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=join-open"); }
+                else if (Btn(l.Tertiary, "BACK", lobbySecondary)) OnlineBack();
+                if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
+            }
+            else if (onlineStep == OnlineStep.Join)
+            {
+                GUI.Label(l.Title, "Join a room", lobbyHeader);
+                Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(joinCode, RoomCodes.Length), codeStyle);
+                for (int i = 0; i < l.Keys.Length; i++) if (Btn(l.Keys[i], FirstMatchOnlineScreen.Alphabet[i].ToString(), lobbyWrap, false, false)) AddJoinChar(FirstMatchOnlineScreen.Alphabet[i].ToString());
+                if (Btn(l.Cancel, "CANCEL", lobbySecondary)) OnlineBack();
+                else if (Btn(l.Del, "DEL", lobbySecondary)) DelJoinChar();
+                else { bool full = joinCode.Length == RoomCodes.Length; var old = GUI.color; if (!full) GUI.color = new Color(1, 1, 1, .45f); bool go = Btn(l.Go, "JOIN", lobbyPrimary, full); GUI.color = old; if (go && full) JoinRoom(now); }
+                if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
+                if (e.type == EventType.KeyDown) // a desktop keyboard types the code too
+                {
+                    if (e.keyCode == KeyCode.Backspace) { DelJoinChar(); e.Use(); }
+                    else if ((e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) && joinCode.Length == RoomCodes.Length) { JoinRoom(now); e.Use(); }
+                    else if (e.character != 0) { AddJoinChar(e.character.ToString()); e.Use(); }
+                }
+            }
+            else DrawRoom(l, now);
+        }
+
+        void DrawRoom(OnlineLayout l, float now)
+        {
+            var r = room;
+            if (r == null) { onlineStep = OnlineStep.Menu; return; }
+            bool host = r.IsHost, failed = r.Phase == RoomPhase.Failed;
+            GUI.Label(l.Title, host ? "Your room" : "Room joined", lobbyHeader);
+            Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle);
+            if (Btn(l.Copy, copiedUntil > Time.unscaledTime ? "COPIED" : "COPY", lobbySecondary)) { Clipboard.Copy(r.RoomCode); copiedUntil = Time.unscaledTime + 2f; Debug.Log("AI253A_LOBBY action=copy"); }
+            var s = r.Setup;
+            if (s != null) GUI.Label(l.Summary, FirstMatchRaces.FactionName(s.Race0) + " vs " + FirstMatchRaces.FactionName(s.Race1) + "  ·  " + FirstMatchSetup.ShortName(s.Map) + "  ·  " + r.Players + "/2 in the room", info2);
+            GUI.Label(l.Status, FirstMatchOnlineScreen.StatusLine(r.Phase, host, r.Players, r.LocalReady, r.OpponentReady, r.Error), failed ? errorStyle : cardBlurb);
+            bool canReady = r.Phase == RoomPhase.Lobby;
+            { var old = GUI.color; if (!canReady) GUI.color = new Color(1, 1, 1, .45f); bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", lobbyPrimary, canReady); GUI.color = old; if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
+            if (Btn(l.Secondary, "CANCEL", lobbySecondary)) OnlineBack();
+        }
+        float copiedUntil;
+    }
+
+    // COPY: the system clipboard. In the browser GUIUtility.systemCopyBuffer is unreliable, so a one-line jslib (Plugins/WebGL/AshClipboard.jslib) writes it inside the click.
+    static class Clipboard
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AshClipboardWrite(string text);
+        public static void Copy(string text) { try { AshClipboardWrite(text); } catch { GUIUtility.systemCopyBuffer = text; } }
+#else
+        public static void Copy(string text) { GUIUtility.systemCopyBuffer = text; }
+#endif
+    }
+}

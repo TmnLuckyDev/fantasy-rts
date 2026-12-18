@@ -5,7 +5,7 @@ namespace AshAndIron.Game
     // AI-182a: the lobby. Tag, TitleA/TitleB (the two title lines), Ornament, Header, Footer and Info are draw slots; Panel is the war table.
     public struct SetupLayout
     {
-        public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Footer;
+        public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Online, Footer; // AI-253a: Online = PLAY ONLINE (empty rect when the build has no online match)
         public Rect[] Cards, Difficulty;
         public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel
     }
@@ -34,7 +34,7 @@ namespace AshAndIron.Game
         // AI-182a: Play now, or Resume and New match side by side with a save. Portrait anchors the panel to the bottom and centres the
         // title above it; landscape centres the whole stack. Layout units are about dp (Scale 1 = 420x740).
         // AI-161p: `cards` race cards, two per row (Human and Orc today: one row, the AI-182a layout unchanged).
-        public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2)
+        public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2, bool online = false)
         {
             var l = new SetupLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
@@ -48,9 +48,11 @@ namespace AshAndIron.Game
             if (landscape) avail -= fu * 1.3f + 4 + 27 + 12 + 22f * 2.16f; // landscape keeps the title block above the panel, at its minimum size
             // AI-208: five race cards plus the OPPONENT row do not fit a phone with the blurb cards, so when the full lobby is taller than the
             // screen the cards draw icon + name only, with tighter gaps and padding.
-            float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (canReturn ? vgap + ctl : 0) + 5 + msgH + p;
+            bool split = false; // AI-253a: on a screen where even the compact lobby is full, PLAY ONLINE shares the OPPONENT row instead of taking a row of its own
+            float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (online && !split ? vgap + ctl : 0) + (canReturn ? vgap + ctl : 0) + 5 + msgH + p;
             l.Compact = cards > 2 && PanelH(cardFull, g, pad) > avail;
             float vg = l.Compact ? 6 : g, cardH = l.Compact ? 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8 : cardFull; if (l.Compact) pad = 12;
+            split = online && l.Compact && PanelH(cardH, vg, pad) > avail;
             w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
             float panelH = PanelH(cardH, vg, pad);
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
@@ -78,7 +80,10 @@ namespace AshAndIron.Game
             for (int i = 0; i < 3; i++) l.Difficulty[i] = new Rect(x0 + i * (dw + 6), y, dw, ctl);
             y += ctl + vg;
             l.Map = new Rect(x0, y, cw, ctl); l.Settings = new Rect(x0 + cw + g, y, cw, ctl); y += ctl + vg;
-            l.Opponent = new Rect(x0, y, w0, ctl); y += ctl; // AI-208: OPPONENT: <race>, one full-width row cycling the computer's race
+            l.Opponent = new Rect(x0, y, w0, ctl); // AI-208: OPPONENT: <race>, one full-width row cycling the computer's race
+            if (online && split) { float ow = (w0 - g) * .58f; l.Opponent = new Rect(x0, y, ow, ctl); l.Online = new Rect(x0 + ow + g, y, w0 - ow - g, ctl); y += ctl; } // AI-253a
+            else if (online) { y += ctl + vg; l.Online = new Rect(x0, y, w0, ctl); y += ctl; }
+            else y += ctl;
             if (canReturn) { y += vg; l.Back = new Rect(x0, y, w0, ctl); y += ctl; }
             y += 5; l.Info = new Rect(x0, y, w0, msgH);
             l.Footer = new Rect(x, py + panelH + 6, pw, footH);

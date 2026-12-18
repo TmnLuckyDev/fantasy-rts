@@ -13,6 +13,7 @@ namespace AshAndIron.Game
     {
         IMatchSession session;
         int shadowTick = int.MinValue;
+        bool centerOnBase; // AI-253a: a room match opens on the local player's own headquarters (the base of seat 1 is the far corner)
 
         // The backend the page asked for: ?backend=quantum in the URL, or -backend quantum on a desktop command line. "" = the oracle.
         public static string RequestedBackend()
@@ -38,6 +39,7 @@ namespace AshAndIron.Game
         // Called right after a normal start built `state`: when a registered backend was asked for, hand the match to it. False = stay on the oracle.
         bool StartSessionIfRequested(MatchSetup choice, MatchSettings settings)
         {
+            if (flow != null && flow.PendingRoom != null) return AdoptRoom(flow.PendingRoom); // AI-253a: the lobby already holds a running room session
             var name = RequestedBackend(); if (name.Length == 0 || name == "oracle") return false;
             var s = MatchBackends.Create(name);
             if (s == null) { notice="Backend \""+name+"\" is not available in this build."; Debug.LogWarning("AI250B_BACKEND_MISSING "+name); return false; }
@@ -54,6 +56,20 @@ namespace AshAndIron.Game
             return true;
         }
 
+        // AI-253a: the room session the lobby started (both players ready, a seat assigned) becomes the match. The shadow was built from the choice for this seat and the
+        // view is already seen from this seat (seat 0 = me), so everything after this is the Local path.
+        bool AdoptRoom(IRoomSession room)
+        {
+            session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true;
+            state.units.Clear(); state.buildings.Clear();
+            for (int i = 0; i < state.humanVisibility.Length; i++) state.humanVisibility[i] = 2; // no fog in the world yet (D-256-01: friendly match, everything visible)
+            Debug.Log("AI253A_SESSION_ADOPTED code=" + room.RoomCode + " slot=" + room.Slot + " host=" + (room.IsHost ? 1 : 0));
+            return true;
+        }
+
+        // The result screen is over and the menu is back: leave the room (the other player sees it as a departure only after their own match has ended).
+        void LeaveEndedSession() { if (session != null && flow != null && flow.SetupVisible && state != null && state.outcome.Length > 0) StopSession(); }
+
         // One rendered frame of a session match: the session clock, then the shadow, then the per-tick presentation hooks the oracle runs inside Tick().
         void SessionFrame()
         {
@@ -64,13 +80,14 @@ namespace AshAndIron.Game
             if (v.Tick == shadowTick) return;
             shadowTick = v.Tick;
             FillShadow(state, v);
+            if (centerOnBase) { var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)); if (hall != null) { gameCamera.transform.position = new Vector3(hall.x, gameCamera.transform.position.y, hall.y - CameraGroundForward); centerOnBase = false; } }
             presentation?.ObserveCombat(state);
             attackAlert.Observe(state);
             ShowViewRejections();
             if (v.Outcome != ViewOutcome.None && state.outcome.Length == 0)
             {
                 state.outcome = v.Outcome == ViewOutcome.Victory ? "Victory" : v.Outcome == ViewOutcome.Defeat ? "Defeat" : "Draw";
-                paused = true; notice = state.outcome + ". Headquarters destroyed.";
+                paused = true; notice = state.outcome + (v.OutcomeReason == "opponent_left" ? ". Your opponent left the match." : ". Headquarters destroyed."); // AI-253a: the reason of a room match's end
             }
         }
 

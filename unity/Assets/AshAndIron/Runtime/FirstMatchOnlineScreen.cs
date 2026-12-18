@@ -1,0 +1,87 @@
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-253a: PLAY ONLINE (room-code match). Pure layout in HUD layout units, like FirstMatchSetupScreen: three steps in one war-table panel.
+    //   Menu: CREATE ROOM, JOIN ROOM, BACK.   Join: the code, a keypad of the 31 code characters, CANCEL / DEL / JOIN.   Room: the code and COPY, the match line, the status, READY, CANCEL.
+    // Every button is at least ControlH (48 dp) high and, on the keypad, wide. scripts/menu-geometry.mjs mirrors Compute (keep in sync).
+    public enum OnlineStep { Menu = 0, Join = 1, Room = 2 }
+
+    public struct OnlineLayout
+    {
+        public Rect Panel, Title, Info, Code, Copy, Summary, Status, Primary, Secondary, Tertiary, Del, Go, Cancel;
+        public Rect[] Keys;
+        public int Cols;
+        public float Bottom;
+    }
+
+    public static class FirstMatchOnlineScreen
+    {
+        public const string Alphabet = AshAndIron.Game.View.RoomCodes.Alphabet;
+        public const string MenuTitle = "Play online", MenuInfo = "A friendly match against a friend, not ranked. Create a room and send its code, or join with a code you were sent.";
+
+        public static OnlineLayout Compute(HudLayout h, OnlineStep step)
+        {
+            var l = new OnlineLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
+            float pw = Mathf.Min(inner - 32, step == OnlineStep.Join ? 760 : 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
+            float y = pad; // relative to the panel top
+            l.Title = new Rect(x0, y, w0, titleH); y += titleH + 6;
+            if (step == OnlineStep.Menu)
+            {
+                l.Info = new Rect(x0, y, w0, fu * 3.9f); y += fu * 3.9f + g;
+                l.Primary = new Rect(x0, y, w0, prim); y += prim + g;
+                l.Secondary = new Rect(x0, y, w0, ctl); y += ctl + g;
+                l.Tertiary = new Rect(x0, y, w0, ctl); y += ctl;
+            }
+            else if (step == OnlineStep.Join)
+            {
+                l.Code = new Rect(x0, y, w0, Mathf.Max(56, ctl)); y += l.Code.height + g;
+                int cols = Mathf.Max(4, Mathf.FloorToInt((w0 + 4) / (ctl + 4))), n = Alphabet.Length, rows = (n + cols - 1) / cols; float kw = (w0 - (cols - 1) * 4) / cols;
+                l.Cols = cols; l.Keys = new Rect[n];
+                for (int i = 0; i < n; i++) l.Keys[i] = new Rect(x0 + (i % cols) * (kw + 4), y + (i / cols) * (ctl + 4), kw, ctl);
+                y += rows * (ctl + 4) - 4 + g;
+                float bw = (w0 - 16) / 3f;
+                l.Cancel = new Rect(x0, y, bw, ctl); l.Del = new Rect(x0 + bw + 8, y, bw, ctl); l.Go = new Rect(x0 + 2 * (bw + 8), y, bw, ctl); y += ctl;
+            }
+            else
+            {
+                float codeH = Mathf.Max(72, fu * 4.6f), copyW = Mathf.Max(96, ctl * 2);
+                l.Code = new Rect(x0, y, w0 - copyW - 8, codeH); l.Copy = new Rect(x0 + w0 - copyW, y, copyW, codeH); y += codeH + g;
+                l.Summary = new Rect(x0, y, w0, fu * 2.6f); y += fu * 2.6f + 4;
+                l.Status = new Rect(x0, y, w0, fu * 3.9f); y += fu * 3.9f + g;
+                l.Primary = new Rect(x0, y, w0, prim); y += prim + g;
+                l.Secondary = new Rect(x0, y, w0, ctl); y += ctl;
+            }
+            float panelH = y + pad, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
+            l.Panel = new Rect(x, py, pw, panelH);
+            l.Title.y += py; l.Info.y += py; l.Code.y += py; l.Copy.y += py; l.Summary.y += py; l.Status.y += py; l.Primary.y += py; l.Secondary.y += py; l.Tertiary.y += py; l.Del.y += py; l.Go.y += py; l.Cancel.y += py;
+            if (l.Keys != null) for (int i = 0; i < l.Keys.Length; i++) l.Keys[i].y += py;
+            l.Bottom = l.Panel.yMax;
+            return l;
+        }
+
+        // "K 7 M _ _": the typed characters, then a dash for each one still missing.
+        public static string Spaced(string code, int length)
+        {
+            var b = new System.Text.StringBuilder();
+            for (int i = 0; i < length; i++) { if (i > 0) b.Append(' '); b.Append(i < code.Length ? code[i] : '_'); }
+            return b.ToString();
+        }
+
+        // The status line of the room step, from the session's facts. Pure so a fixture can pin the words.
+        public static string StatusLine(AshAndIron.Game.View.RoomPhase phase, bool host, int players, bool localReady, bool opponentReady, string error)
+        {
+            switch (phase)
+            {
+                case AshAndIron.Game.View.RoomPhase.Connecting: return "Connecting to the game servers...";
+                case AshAndIron.Game.View.RoomPhase.Failed: return error.Length > 0 ? error : "Something went wrong.";
+                case AshAndIron.Game.View.RoomPhase.Waiting: return host ? "Waiting for your opponent. Send them the code above." : "Joined. Waiting for the host.";
+                case AshAndIron.Game.View.RoomPhase.Lobby: return localReady ? "You are ready. Waiting for your opponent to be ready." : opponentReady ? "Your opponent is ready. Tap READY to start." : "Your opponent joined. Tap READY when you are.";
+                case AshAndIron.Game.View.RoomPhase.Starting: return "Both ready. Starting the match...";
+                case AshAndIron.Game.View.RoomPhase.Running: return "Starting the match...";
+                default: return "";
+            }
+        }
+    }
+}
