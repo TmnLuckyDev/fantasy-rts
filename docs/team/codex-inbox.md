@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-17, 19:30.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18.
 
 ## How to read this
 
@@ -188,6 +188,32 @@ AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (
   - Record in one Unity process and replay in a second: checksums are identical on every tick.
   - A planted tamper is detected from its own tick.
   - `check-hygiene` passes, and the commit has no SDK, Builds or PhotonServerSettings files.
+
+### Wave 4 for Codex: graphic overhaul (new 2026-12-18)
+
+#### AI-265: Graphic overhaul of the Unity match (Ready for Codex; main project, user-facing)
+
+The user wants the whole game to look clearly better. This is a large card. Run it in slices on one branch `codex/ai-265-graphic-overhaul`, in worktree `.tmp/codex-ai-265-unity`, and commit and push after each slice so the coordinator can merge them as they land.
+
+- **Owners:** `game_coder`, with your art agents for direction and review. Use high effort only where a slice is hard; the art is presentation only.
+- **Style target:** an original, hand-painted fantasy RTS look with Warcraft III-era readability as a *style quality* reference only: chunky readable silhouettes, saturated team colour, warm painted terrain with clear value separation, bold framed HUD, strong selection and combat feedback at phone zoom. **Never copy** Warcraft III (or any other game's) assets, icons, unit designs, fonts, UI layouts or names. All art must be original, made in code or by you.
+- **Read first:**
+  - [AI-040 style baseline](ai-040-wc3-style-baseline.md) (pillar scores, originality guards);
+  - [AI-197 art review](ai-197-art-review-m13.md) (ranked fix requests 1-5);
+  - [AI-177 landmark polish](ai-177-landmark-polish.md) and [AI-182 lobby and build panel art](ai-182-lobby-and-build-panel-art.md).
+- **Area:** Unity presentation only: `unity/Assets/AshAndIron/Runtime/` (art, HUD, FX, camera, lighting, materials and shaders) and new art assets under `unity/Assets/AshAndIron/`. **Do not touch** `unity/Assets/AshAndIron/Simulation/**`, `unity/QuantumSim/**`, `src/**` or the AI-043 files (`src/client/art.ts`, `src/client/battle.ts`, `unity/scripts/export-reference-art.mjs`; they need explicit user approval).
+- **Slices (suggested order; each one is a commit):**
+  1. **Audit:** capture the current build at 412x915 portrait and landscape (First Land and one file map, a fight, the HUD with a hero selected), score the AI-040 pillars, and write a short plan with before captures in `docs/team/ai-265-graphic-overhaul.md`.
+  2. **Terrain:** painted ground with value separation (grass, dirt, roads, water, cliffs), soft tile transitions instead of hard squares, soft fog edges, no grey off-map strip.
+  3. **Units and heroes:** the AI-197 fix requests 1-3 and 5; team colour readable in grayscale at phone zoom; heroes distinct from regular units.
+  4. **Buildings and props:** stronger silhouettes and contact shadows for every race's buildings, mines, trees and rocks; resource sites clearly important.
+  5. **Feedback and FX:** selection rings, order markers, hit flashes, projectile trails, spell glows, death and construction effects (AI-040 Feedback scored 1/5).
+  6. **HUD frame:** carved or metal-and-wood framing, round framed portrait, grouped command buttons, AI-197 request 4 (label brightness, no clipping, 14 sp minimum). Keep 48 dp touch targets and safe areas. If you change the lobby or setup geometry, update `unity/scripts/menu-geometry.mjs`.
+- **Rules:**
+  - Pins must stay unchanged, apart from declared presentation or text pins; list each in the report.
+  - Phone budget: keep the Web build within 20 % of its current size (7.7 MB) and do not lower the frame rate; record the frame time before and after on the same machine.
+  - Claude agents may also be working in `Runtime/`. Prefer new files for new art (for example `FirstMatchTerrainArt.cs`, `FirstMatchFxArt.cs`), and keep edits to `FirstMatchRuntime.cs` and `FirstMatchHud.cs` small.
+- **Gate (per slice):** one fixture run with the pin check; one Web build served on 4243 with `node unity/scripts/check-web.mjs http://127.0.0.1:4243/ --mobile` PASS; before/after captures at 412x915 saved under `docs/team/ai-265/` (small PNGs only, at most 300 KB each). Add the pillar scores after each slice to the AI-265 doc.
 
 ### Wave 3 for Codex, Quantum Lane X (new 2026-12-17, 19:30)
 
