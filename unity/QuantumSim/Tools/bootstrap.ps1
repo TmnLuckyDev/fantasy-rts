@@ -10,7 +10,9 @@ $proj = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path   # AI-250b: the Q
 $unity = if ($env:ASHIRON_UNITY) { $env:ASHIRON_UNITY } else { 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe' }
 $logs = Join-Path $proj 'Logs'; New-Item -ItemType Directory -Force $logs | Out-Null
 $stash = Join-Path $logs 'bootstrap-stash'
+$editorStash = Join-Path $logs 'bootstrap-game-editor'
 $assets = Join-Path $proj 'Assets'
+$gameEditor = Join-Path $assets 'AshAndIron\Editor'
 $qs = Join-Path $assets 'QuantumSim'
 $userSim = Join-Path $assets 'QuantumUser\Simulation'
 $regs = @('CommandSetup.User.cs', 'SystemSetup.User.cs')
@@ -49,14 +51,22 @@ function Restore-Stash {
     }
     Remove-Item $stash -Recurse -Force
 }
+function Restore-GameEditor {
+    if (Test-Path $editorStash) { Move-Item -LiteralPath $editorStash -Destination $gameEditor }
+    if (Test-Path "$editorStash.meta") { Move-Item -LiteralPath "$editorStash.meta" -Destination "$gameEditor.meta" }
+}
 $stockCommand = "namespace Quantum`n{`n    using System.Collections.Generic;`n    using Photon.Deterministic;`n    public static partial class DeterministicCommandSetup`n    {`n        static partial void AddCommandFactoriesUser(ICollection<IDeterministicCommandFactory> factories, RuntimeConfig gameConfig, SimulationConfig simulationConfig) { }`n    }`n}`n"
 $stockSystem = "namespace Quantum`n{`n    using System.Collections.Generic;`n    public static partial class DeterministicSystemSetup`n    {`n        static partial void AddSystemsUser(ICollection<SystemBase> systems, RuntimeConfig gameConfig, SimulationConfig simulationConfig, SystemsConfig systemsConfig) { }`n    }`n}`n"
 
 Restore-Stash
+Restore-GameEditor
 $hidden = Join-Path $assets 'QuantumSim~'; $hiddenMeta = Join-Path $assets 'QuantumSim.meta~'
 if ((Test-Path $hidden) -and -not (Test-Path $qs)) { Move-Item $hidden $qs; if (Test-Path $hiddenMeta) { Move-Item $hiddenMeta (Join-Path $assets 'QuantumSim.meta') } }
 
 try {
+    # Game editor fixtures can reference Quantum types that import and codegen temporarily hide.
+    Move-Item -LiteralPath $gameEditor -Destination $editorStash
+    Move-Item -LiteralPath "$gameEditor.meta" -Destination "$editorStash.meta"
     # (a) SDK import. Everything under Assets/QuantumSim is hidden: it cannot compile before the SDK exists.
     if (-not (Test-Path (Join-Path $assets 'Photon\Quantum'))) {
         if (-not $SdkPackage) {
@@ -94,9 +104,10 @@ try {
     } else { Say 'user files and codegen already present' }
 
     # (e) simulation config; this launch also compiles the full project with the restored sources
+    Restore-GameEditor
     Say 'ConfigureSim'
     Invoke-Unity 'configure' @('-executeMethod', 'AshAndIron.QuantumSpike.Editor.SpikeSetup.ConfigureSim', '-configureSimOnly') 1800 'SPIKE_SIM_CONFIG'
-} finally { Restore-Stash }
+} finally { Restore-Stash; Restore-GameEditor }
 
 # (f) smoke: slice parity
 if (-not $SkipParity) { & (Join-Path $PSScriptRoot 'parity.ps1'); if ($LASTEXITCODE -ne 0) { throw 'slice parity failed' } }
