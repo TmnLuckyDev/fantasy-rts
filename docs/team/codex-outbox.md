@@ -1,10 +1,18 @@
 # Codex outbox
 
+### AI-240 / Codex game coder (2026-12-19)
+
+- Status: Done. Branch `q-x/ai-240-fog`, implementation `f8c16d6` and combined build `570855e` with AI-238.
+- Changed files are scoped to the Quantum world schema, fog/scout movement, combat and placement, command capabilities, P1 scenario generator and two replays. The simulation tracks explored terrain and live sight per human seat, uses generated sight radii, supports single and group Explore, and applies Elf forest concealment and placement visibility.
+- Windows Unity 6000.6.5f1 with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK`. P1 reported `WORLD_PARITY_OK` with 14 scripts and 2,414 exact checkpoints across match, units, bank, queues, fog and buildings. The concealed Elf attack was refused until detection. A scouting case refused an unexplored site and accepted it once remembered. The AI-224 slice reported `PARITY_EQUAL` across 120 checkpoints.
+- `FirstMatchFixtureVerifier.RunOpeningEconomy` passed with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 572 AI-246 baseline pins match with zero additions or changes. AI-251 owns rendered fog and HUD wiring. Rendered build, camera, touch and device checks remain pending at the milestone level.
+- Exact next action. Merge `q-x/ai-240-fog` into the Codex integration branch.
+
 ## Integration status
 
-- 2026-12-19. AI-264, AI-246, AI-238 and AI-265 terrain are integrated. The latest merge is `22aab69`. No open Git conflicts.
-- Last green fixture: AI-265 terrain integration, Unity 6000.6.5f1 Windows Win64 batch, exit 0. The 571 `.tmp/pins-current.txt` lines and the published `AI264_COMPUTER_PATHFINDER` line match. Evidence: `.tmp/codex-ai-265-integration/unity/Logs/ai265-terrain-current-fixture.log`.
-- Quantum codegen and configure passed on the combined AI-238 tip with the explicit Quantum 3.1.0 SDK package. AI-240 remains in its assigned worktree. Next AI-265 action is to complete the unit slice timing check before merging it.
+- 2026-12-19. AI-264, AI-246, AI-238, AI-265 terrain and AI-240 are integrated. AI-240 passed its branch gates at `47b6df6`. No open Git conflicts.
+- Last green integration fixture before AI-240 was the AI-265 terrain fixture at `22aab69`, with all 572 pins matching. AI-238 also passed with all 572 pins in `unity/Logs/integration-ai238-fixture.log.pins.txt`.
+- Next action: run the AI-240 integration fixture and compare against those 572 pins. AI-289 follows.
 
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 

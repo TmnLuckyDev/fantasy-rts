@@ -78,13 +78,36 @@ namespace Quantum
             return (structuresOnly ? c.Str[cell] : c.Ent[cell]) > 0;
         }
 
-        // The oracle's Taken: a live entity other than `u` stands on the cell (own seat always, hostile while the seat sees the cell: AI-240 hook).
+        // Physical occupancy for spawn rules. Pursuit uses the seat's information below.
         static bool TakenCell(WorldUnit* u, int x, int y)
         {
             var c = cs; if (x < 0 || y < 0 || x >= c.W || y >= c.H) return false;
             int cell = (y * c.W + x) * 2, n = c.Ent[cell] + c.Ent[cell + 1];
             if (u->X == x && u->Y == y) n--;
             return n > 0;
+        }
+
+        // AI-240: validate the hostile occupant when the terrain is visible and the opposing race can conceal its units.
+        static bool SeesHostileAt(Frame f, Actors* a, int team, int x, int y)
+        {
+            if (!FoeAt(team, x, y, false) || !SeatSeesCell(f, team, x, y)) return false;
+            if (f.Global->WRace[1 - team] != WorldRules.Elf || FoeAt(team, x, y, true)) return true;
+            for (int i = 0; i < a->N; i++)
+            {
+                var other = a->A[i];
+                if (other->Team != team && other->Hp > 0 && other->X == x && other->Y == y &&
+                    WorldFog.PassesAmbush(f, team, other)) return true;
+            }
+            return false;
+        }
+
+        // AI-240: an approach slot sees own actors and detectable hostiles.
+        static bool ApproachCellTaken(Frame f, Actors* a, WorldUnit* u, int x, int y)
+        {
+            var c = cs; if (x < 0 || y < 0 || x >= c.W || y >= c.H) return false;
+            int cell = (y * c.W + x) * 2, n = c.Ent[cell + u->Team];
+            if (u->X == x && u->Y == y) n--;
+            return n > 0 || SeesHostileAt(f, a, u->Team, x, y);
         }
     }
 }

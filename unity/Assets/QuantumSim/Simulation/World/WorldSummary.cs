@@ -1,5 +1,5 @@
 // AI-237: the parity summary of a world match, the Quantum side of the version 2 JSON Lines spec (Parity/README.md, AI-232). One JSON object per checkpoint, the same
-// member names and order as Tools/OracleRunner. Fog remains a placeholder until AI-240.
+// member names and order as Tools/OracleRunner.
 namespace Quantum
 {
     using System.Text;
@@ -32,7 +32,9 @@ namespace Quantum
             b.Append("],\"used\":[").Append(g->WUsed[0]).Append(',').Append(g->WUsed[1]).Append("],\"reserved\":[").Append(g->WReserved[0]).Append(',').Append(g->WReserved[1])
                 .Append("]},");
             AppendQueues(b, f, &a); // AI-238
-            b.Append(",\"fog\":[[0,0,0],[0,0,0]],\"buildings\":[");
+            b.Append(",\"fog\":");
+            WorldFog.AppendCounts(f, b); // AI-240
+            b.Append(",\"buildings\":[");
             first = true;
             for (int i = 0; i < a.N; i++)
             {

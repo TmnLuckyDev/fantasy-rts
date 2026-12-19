@@ -6,8 +6,8 @@ namespace AshAndIron.QuantumSim.View
 
     public static class QuantumCapabilities
     {
-        static readonly string[] SingleOrders = { "Gather", "Return", "Stop", "Move", "Advance", "Attack", "Repair" };
-        static readonly string[] GroupOrders = { "Gather", "Return", "Move", "Advance", "Retreat", "Build", "Repair" };
+        static readonly string[] SingleOrders = { "Gather", "Return", "Stop", "Move", "Advance", "Attack", "Repair", "Explore" }; // AI-240
+        static readonly string[] GroupOrders = { "Gather", "Return", "Move", "Advance", "Retreat", "Build", "Repair", "Explore" }; // AI-240
 
         public static bool Supports(int kind, string extra)
         {

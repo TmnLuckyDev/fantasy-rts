@@ -1,7 +1,7 @@
 // AI-237 (Q-7, Q-8): the world, seats and economy of the full rules port, a port of FirstMatchSimulation for the economy families: the match start (NewMatch for First
 // Land, NewSkirmish for the file maps), bank, population counters, the three gather loops (work ticks, race loads, finite stock, worker limits, tapped deposits), the
 // drop-off, Return, Stop, the walk, and the outcome from the living headquarters of each seat. Integer logic only; every rule state lives in the Frame.
-// Construction and production rules (AI-238), group movement (AI-239) and combat (AI-241) are in their own files in this directory.
+// Construction and production (AI-238), group movement (AI-239), fog and scouting (AI-240) and combat (AI-241) are in their own files.
 namespace Quantum
 {
     using System;
@@ -132,6 +132,7 @@ namespace Quantum
                 g->NextId = SkirmishFirstFreeId; g->WUsed[0] = SkirmishUsed; g->WUsed[1] = SkirmishUsed;
             }
             g->WReserved[0] = 0; g->WReserved[1] = 0;
+            WorldFog.Recompute(f); // AI-240: initial fog precedes the first tick's orders.
         }
 
         static bool Occupied(List<int[]> placed, int x, int y) { foreach (var c in placed) if (c[0] == x && c[1] == y) return true; return false; }
@@ -226,10 +227,11 @@ namespace Quantum
             if (order == "Stop") { ClearDefend(u); /* AI-241 */ u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
             if (order == "Move" || order == "Advance") { var r = IssueMove(f, u, order, x, y); if (r == "" && f.Global->WNavRuleset == 1) SkirmishSingle(f, a, u, x, y); return r; } // AI-239, AI-248a
             if (order == "Attack") return IssueAttack(f, a, u, target); // AI-241
+            if (order == "Explore") return IssueExplore(f, u); // AI-240
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
-        static bool KnownOrder(string order) => order == "Attack" || order == "Explore" || order == "Repair" || order == "Board" || order == "Unload" || order == "Build"; // AI-239: Move, Advance and Retreat are real (a single Retreat is "unknown_order" as in the oracle)
+        static bool KnownOrder(string order) => order == "Repair" || order == "Board" || order == "Unload" || order == "Build"; // AI-240: implemented families dispatch before this check.
 
         public static string IssueGroup(Frame f, Actors* a, int team, int[] ids, string order, int x, int y, int target)
         {
@@ -248,6 +250,7 @@ namespace Quantum
             if (order == "Build") return BuildRules.Resume(f, a, team, ids, x, y);
             if (order == "Move" || order == "Advance" || order == "Retreat") return GroupMove(f, a, team, group, order, x, y); // AI-239
             if (order == "Attack") return "unknown_order"; // AI-241: the oracle has no group Attack
+            if (order == "Explore") return GroupExplore(f, group); // AI-240
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
@@ -317,10 +320,10 @@ namespace Quantum
         // The filter of one walker's step: hostile structures always block; in the First Land passage a Move waiting in a queue also treats a friendly walking Move as blocking.
         struct StepBlock : ICellFilter
         {
-            public Actors* A; public WorldUnit* Self; public bool Queue, FirstLand, Avoid; // AI-241: Avoid = a pursuer or an Attack/Defend walker treats every hostile entity as a wall
+            public Frame F; public Actors* A; public WorldUnit* Self; public bool Queue, FirstLand, Avoid; // AI-240: a pursuer treats visible hostile units as blocked.
             public bool Blocked(int x, int y)
             {
-                if (FoeAt(Self->Team, x, y, !Avoid)) return true; // AI-241: occupancy count instead of a scan of every actor (hostile structures always, hostile units while Avoid)
+                if (FoeAt(Self->Team, x, y, true) || (Avoid && SeesHostileAt(F, A, Self->Team, x, y))) return true; // AI-240
                 if (Queue && FirstLand && (x == 17 || x == 18) && y >= 11 && y <= 14)
                     for (int i = 0; i < A->N; i++)
                     {
@@ -343,12 +346,13 @@ namespace Quantum
             bool avoid = pursuing || u->Order == Attack || u->Order == Defend;
             if (a->Agent != null) { a->Agent->GoalX = gx; a->Agent->GoalY = gy; a->Agent->Class = NavWorld.Land; } // AI-239
             if (!pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance)) // AI-248a: FF-to-SLOT
-            { SkirmishNext(f, a, u, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = false }, queue, out nx, out ny); return; }
-            nav.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, new StepBlock { A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid }, out nx, out ny);
+            { SkirmishNext(f, a, u, new StepBlock { F = f, A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = false }, queue, out nx, out ny); return; }
+            nav.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, new StepBlock { F = f, A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid }, out nx, out ny); // AI-240
         }
 
         static void Walk(Frame f, Actors* a, WorldUnit* u)
         {
+            WorldFog.NoteWalk(f, u); // AI-240: includes ticks spent accumulating a stride.
             int pace = Pace(f, u);
             u->Movement += 1; if (u->Movement < pace) return;
             if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && NearestFoe(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
@@ -421,6 +425,7 @@ namespace Quantum
             for (int i = 0; i < a->N; i++)
             {
                 var u = a->A[i]; if (u->Hp <= 0) continue;
+                WorldFog.ResetWalk(f, u); // AI-240
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
                 if (u->Order == Gather) GatherTick(f, a, u);
@@ -429,6 +434,7 @@ namespace Quantum
                 else if (u->Order == Repair) BuildRules.RepairTick(f, a, u);
                 else if (u->Order == Move) { StrikeInReach(f, a, u); Walk(f, a, u); } // AI-241
                 else if (u->Order == Advance) AdvanceTick(f, a, u); // AI-239
+                else if (u->Order == Explore) ExploreTick(f, a, u); // AI-240
                 else if (u->Order == Raid) RaidTick(f, a, u); // AI-239
                 else if (u->Order == Attack) AttackTick(f, a, u); // AI-241
                 else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
@@ -442,6 +448,7 @@ namespace Quantum
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
             int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
             if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; }
+            WorldFog.Recompute(f); // AI-240: commands and the next step read the final sight of this tick.
         }
         // AI-238: construction and repair share the existing walk and stride handling.
         internal static void BuildWalk(Frame f, Actors* a, WorldUnit* worker) => Walk(f, a, worker);
@@ -452,9 +459,4 @@ namespace Quantum
         internal static void NoteProductionSpawn(WorldUnit* unit) => cs.Ent[(unit->Y * cs.W + unit->X) * 2 + unit->Team]++;
     }
 
-    // Seat fog stub (AI-240 replaces it): every deposit counts as explored. Only the worker-limit deposit choice of a human seat reads it in the oracle.
-    public static unsafe class WorldFog
-    {
-        public static bool Unexplored(Frame f, int team, int x, int y) => false;
-    }
 }

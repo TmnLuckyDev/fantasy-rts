@@ -2,10 +2,8 @@
 // TargetGrid, the Attack order, Advance and Raid acquisition, melee strikes, ranged shots and arrows in flight (FirstMatchMissiles), worker and scout retaliation, CallDefenders and the
 // Defend order, the damage formula and the pursuit step (ApproachCell). Order of a tick as the oracle: tick++, worker retaliation timers lapse, arrows due land, then every actor in id
 // order. Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
-// Visibility: every `Sees` answers through SeatSeesCell, which is still true for every cell (AI-240 replaces it with the seat fog and the computer seat's live sight). The strike
-// reach of a combat unit lies inside its own sight, so target choice only differs from the oracle for a Siege Engine against a far structure (AI-242) and for a target that left
-// the persisted fog during the same tick; scripts keep those apart. Not here, by design: towers and walls (AI-242), research, hero and ability bonuses (AI-243..245), Elf ambush
-// (AI-245), the Hard raider's worker preference (computer, AI-247), ships, stats and corpses.
+// Visibility is owned by AI-240. Towers and walls (AI-242), research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
+// (computer, AI-247), ships, stats and corpses arrive separately.
 namespace Quantum
 {
     using System;
@@ -23,7 +21,7 @@ namespace Quantum
         static int PopOf(int r) => r == WorldRules.Siege || r == WorldRules.Heavy || r == WorldRules.Warship ? 2 : 1; // FirstMatchTroops.Pop
 
         // AI-240 hook: the oracle's TeamSees (persisted fog for a human seat, live sight for the computer seat) and TeamSeesCell.
-        static bool Sees(Frame f, int team, WorldUnit* target) => SeatSeesCell(f, team, target->X, target->Y);
+        static bool Sees(Frame f, int team, WorldUnit* target) => WorldFog.Sees(f, team, target);
         static bool CanSee(Frame f, WorldUnit* attacker, WorldUnit* target) => attacker != null && target != null && attacker->Team != target->Team && target->Hp > 0 && Sees(f, attacker->Team, target);
 
         // AI-036: one reach predicate for every strike: base range plus the target radius in simulation units (32 per cell), at least one cell, compared on squared integers.
@@ -89,6 +87,7 @@ namespace Quantum
 
         static void Strike(Frame f, Actors* a, WorldUnit* u, WorldUnit* b)
         {
+            WorldFog.Reveal(f, u); // AI-240: a ranged ambusher is exposed when it fires.
             u->Cooldown = RowOf(f, u).CooldownTicks;
             if (IsRangedRole(u->Role)) { Launch(f, u, b); return; } // the arrow lands FlightTicks later; no damage now
             Damage(f, a, u->Team, u->Role, b, 0);
@@ -103,6 +102,7 @@ namespace Quantum
             int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
             b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust);
+            if (alive) WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
             if (alive && b->Hp <= 0) NoteDead(b);
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));
         }
@@ -204,7 +204,7 @@ namespace Quantum
             if (!WorldRules.IsCombat(u->Role)) return "not_combat";
             var e = Find(a, targetId);
             if (e == null || e->Team == u->Team) return "bad_target";
-            if (e->Hp <= 0 || !Sees(f, u->Team, e)) return "hidden";
+            if (e->Hp <= 0 || !SeatSeesCell(f, u->Team, e->X, e->Y) || !WorldFog.PassesAmbush(f, u->Team, e)) return "hidden"; // AI-240
             ClearDefend(u); u->Order = Attack; u->TargetX = e->X; u->TargetY = e->Y; u->Work = targetId; return "";
         }
 
@@ -236,7 +236,7 @@ namespace Quantum
 
         // ---- pursuit ---------------------------------------------------------------------------------------------------------------------------
         // The free cell from which `u` is in reach of `t`: nearest by hop path from u (static terrain, 8-connected, no corner cutting), ties by lower y then lower x, never the target's
-        // own cell. Free means no other live entity there. The oracle asks a field per candidate; the same distances come from one breadth-first search from u that stops at the first
+        // own cell. Free means no friendly or visible hostile there (AI-240). The oracle asks a field per candidate; the same distances come from one breadth-first search from u that stops at the first
         // level holding a candidate. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
         {
@@ -247,7 +247,7 @@ namespace Quantum
                 for (int x = ox; x <= t->X + w; x++)
                 {
                     int at = (y - oy) * side + (x - ox); cand[at] = 0;
-                    if ((x == t->X && y == t->Y) || !nav.Passable(x, y) || !Reaches(f, u, x, y, t) || TakenCell(u, x, y)) continue;
+                    if ((x == t->X && y == t->Y) || !nav.Passable(x, y) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
                     cand[at] = 1; count++;
                 }
             if (count == 0) return false;

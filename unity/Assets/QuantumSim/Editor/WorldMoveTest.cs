@@ -58,7 +58,7 @@ namespace AshAndIron.QuantumSpike.Editor
                 var f = e.Frame;
                 e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 0, 0, "Explore")); e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 0, 0, "Board")); e.AddCommand(0, Cmd(SimKind.Issue, "2", 9, 9, "Retreat"));
                 e.AddCommand(0, Cmd(SimKind.Issue, "2", 9, 9, "Advance")); e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,1", 9, 9, "Move")); e.Step();
-                Check(f.Global->Accepted == 0 && f.Global->Rejected == 5 && f.Global->NotYetRejected == 2, "Explore and Board not_yet (2), Retreat, Advance and a Hall id refused");
+                Check(f.Global->Accepted == 0 && f.Global->Rejected == 5 && f.Global->NotYetRejected == 1, "Board not_yet; workers cannot Explore or Advance singly, Retreat singly is unknown, Hall id refused"); // AI-240
                 e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 0, 0, "Retreat")); e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 10, 10, "Advance")); e.Step();
                 Check(f.Global->Accepted == 2 && Unit(f, 2)->Order == WorldSim.Move && Unit(f, 3)->Order == WorldSim.Move, "a group Retreat and a group Advance of workers walk as Move");
             }
