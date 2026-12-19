@@ -6,7 +6,7 @@
 - Last green fixture: AI-246 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the green AI-264 integration fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai246-fixture.log` and `unity/Logs/integration-ai264-fixture.log.pins.txt` in the integration worktree.
 - Integration bootstrap passed after temporarily stashing the game editor fixtures during import and code generation (`0bee816`) and regenerating the local Bee cache after a write error.
 - AI-246 passed the cross-process replay gate. AI-238 passed construction and slice parity and is pushed as `75b6ea1`. AI-240 combines both ports in its own worktree and is waiting for Unity.
-- Codex paused at 90% primary and 30% secondary. Exact next action: merge AI-238 from `q-x/ai-238-construction-production` at `75b6ea1`, regenerate its Quantum schema locally and run the integration fixture against the 572-pin baseline. Finish AI-240's Unity gate next, then start Wave 6 at AI-289. Wave 7 is queued.
+- AI-238 is integrated. HYGIENE_OK. Next action is to regenerate the Quantum schema and run the pending Unity integration fixture against the 572-pin baseline.
 
 ### AI-264 / Codex game coder
 
