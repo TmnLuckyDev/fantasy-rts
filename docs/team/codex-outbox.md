@@ -2,11 +2,9 @@
 
 ## Integration status
 
-- 2026-12-19. Synced with upstream at `1b4f3de`. AI-264 and AI-246 are integrated. The latest merge is `467f112`. No open Git conflicts.
-- Last green fixture: AI-246 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the green AI-264 integration fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai246-fixture.log` and `unity/Logs/integration-ai264-fixture.log.pins.txt` in the integration worktree.
-- Integration bootstrap passed after temporarily stashing the game editor fixtures during import and code generation (`0bee816`) and regenerating the local Bee cache after a write error.
-- AI-246 passed the cross-process replay gate. AI-238 passed construction and slice parity and is pushed as `75b6ea1`. AI-240 combines both ports in its own worktree and is waiting for Unity.
-- AI-238 is integrated. HYGIENE_OK. Next action is to regenerate the Quantum schema and run the pending Unity integration fixture against the 572-pin baseline.
+- 2026-12-19. AI-264, AI-246 and AI-238 passed on `codex/integration-20261219`. Latest merge `2e7be4f` (AI-238). Upstream was fetched at `9b19881`. No open Git conflicts.
+- Last green fixture: `unity/Logs/integration-ai238-fixture.log`, Unity 6000.6.5f1 Windows batch, exit 0. `AI004_OPENING_FIXTURES_SUCCEEDED` and all 572 pins match `unity/Logs/integration-ai246-fixture.log.pins.txt` (571 milestone 22 pins plus AI-264).
+- AI-238 schema bootstrap reported `BOOTSTRAP_OK` after rebuilding the local Bee cache. AI-240 passed world and slice parity in its worktree and is running its opening fixture. Next action: wait for the AI-240 branch report and fixture result, then merge and verify the integration tip.
 
 ### AI-264 / Codex game coder
 
@@ -25,7 +23,7 @@
 
 - Gate passed on `q-x/ai-238-construction-production` at `75b6ea1` (pushed). Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
 - Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 reported `BOOTSTRAP_OK`, `AI238_BUILD_PARITY_OK scripts=6` (1,056 exact checkpoints, including seat 1 building and training) and `PARITY_EQUAL` for the AI-224 slice at all 120 checkpoints. Evidence is in `.tmp/quantum-codex-ai-238/unity/QuantumSim/Logs/`. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone.
-- Exact next action: merge after AI-246 and run the integration fixture against the AI-264 pins. Quantum still needs `PickIdleBuilder` and queue and rally presentation for the Wave 6 follow-up.
+- Integration merge `2e7be4f` passed the opening fixture with all 572 pins matching. The Wave 6 follow-up covers `PickIdleBuilder` and queue and rally presentation.
 
 ### AI-240 / Codex game coder
 
