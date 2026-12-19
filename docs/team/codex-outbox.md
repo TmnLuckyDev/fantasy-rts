@@ -155,3 +155,14 @@
 - Web build and mobile check: Pending. Chromium is available through the checkout's existing Playwright installation.
 - Exact next action: From `.tmp/codex-ai-227-unity`, run `rg '^AI004_OPENING_FIXTURES_SUCCEEDED' unity/Logs/ai227-fixture.log` and compare the completed pin list with `../pins-current.txt`. Reuse this fixture run. Then run `FirstMatchWebBuild.BuildWeb`, serve on 4240, run `node unity/scripts/check-web.mjs http://127.0.0.1:4240/ --mobile`, and stop the server.
 
+
+### AI-289 plan
+
+- Klar til implementering. Ejer: Game Coder. D-268-03 styrer First Land, skirmish, PvP og computeren. AI-282 genbruger de nye skirmish-værdier til `pvp1v1`.
+- `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs:607,627–628` (D-188-01/D-205-01): guld/træ/sten 42/48/60 → 84/96/120 work ticks, grundlast 25/25/25. Racejusteringer ligger i `FirstMatchRaces.Dwarf.cs:51` (dværgesten 29, Undead 23).
+- `unity/Assets/AshAndIron/Data/rules-export.json` har ingen indsamlingsrækker i dag. Tilføj dem via `Editor/FirstMatchTableExport.cs` (AI-233), og regenerér `unity/Assets/QuantumSim/Data/RulesTables.g.cs`.
+- `unity/Assets/QuantumSim/Data/SliceTables.g.cs:19–20` har kun guld, 42 → 84 ticks og last 25. Lad `unity/QuantumSim/Tools/import-rules.mjs:46–47` læse eksporten, og erstat dubletten i `unity/Assets/QuantumSim/Simulation/World/WorldSim.cs:20,393–394` med tabellen.
+- Forvent nye økonomi- og åbningspins, især `AI117B_GATHER`, `AI211_FIRST_LAND`, `AI135_SKIRMISH_PASSIVE` og `AI161F_MATRIX`. Opdatér tick-asserts i `FirstMatchFixtureVerifier.cs:4505,4660`, og registrér de faktiske ændringer i `docs/team/codex-pins-baseline.txt`.
+- Regenerér især `unity/QuantumSim/Parity/p1-economy-{ashford,first-land,pinewatch}.expected.jsonl`. Tjek øvrige P1-filer og slice-baselines `ai-221/222.expected.jsonl` for afledte ændringer. Kræv `PARITY_EQUAL` for world og slice.
+- Behold computerens tærskler som udgangspunkt. Justér kun ud fra AI161F's 25 racepar (ingen stall) og AI-135's bølgemål, hvis byggeri eller angreb går i stå eller falder uden for målene. Mål First Land-tid til 6/12/24 hærenheder før og efter.
+- Næste skridt: ændr de tre work ticks i simulationen, og kør indsamlingsfixtures. Planen er verificeret med git grep.
