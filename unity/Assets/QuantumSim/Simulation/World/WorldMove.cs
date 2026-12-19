@@ -2,7 +2,7 @@
 // Move / Advance / Retreat with its formation slots (GroupSlots, SlotFree), the Raid route walk and the Advance walk. Routing is the shared hop flow field of
 // NavWorld (goal, class and NavHash keyed) plus, on the five file maps, the oracle's A* route step in WorldNav; the passage queue stays in WorldSim.Walk / StepBlock.
 // Integer logic only; every rule state lives in the Frame (WorldUnit and the NavAgent goal).
-// Not yet real, by design (owner in brackets): ships (water class, AI-245); Explore (fog, AI-240); Board and Unload (ferries, AI-245). Target acquisition of Advance and Raid and the Defend
+// Ships (water class), Board, and Unload arrive with AI-245. Target acquisition of Advance and Raid and the Defend
 // walk are real since AI-241 (CombatRules.cs); Guard is set only by the computer (AI-247).
 namespace Quantum
 {
@@ -23,9 +23,8 @@ namespace Quantum
             return nav.Passable(x, y) && (f.Global->NavMask[y * nav.W + x] & (1 << NavWorld.Land)) != 0;
         }
 
-        // Sight stub (AI-240 replaces it): the oracle's TeamSeesCell answers true for the computer seat and for a cell the human seat sees now. Without fog every cell counts as seen,
-        // so a hostile unit on a slot cell blocks it even in fog; this only matters for a group order next to an unseen enemy.
-        static bool SeatSeesCell(Frame f, int team, int x, int y) => true;
+        // AI-240: the oracle's occupancy policy for a cell, separate from detecting a concealed actor.
+        static bool SeatSeesCell(Frame f, int team, int x, int y) => WorldFog.SeesCell(f, team, x, y);
 
         static void ClearDefend(WorldUnit* u) { if (u->Order == Defend) { u->Cargo = 0; u->Queued = 0; } } // F-076-01: Defend borrows Cargo (anchor) and Queued (expiry)
         static bool IsShip(int role) => role == WorldRules.Transport || role == WorldRules.Warship;
@@ -92,14 +91,14 @@ namespace Quantum
         }
 
         // A slot cell is free of structures, of friendly units outside the group and of the destination of another friendly Move or Advance; a hostile unit or structure on it counts
-        // while the seat sees the cell. (Elf ambush concealment, PassesAmbush, arrives with AI-245.)
+        // while the seat can see it (AI-240).
         static bool SlotFree(Frame f, Actors* a, int team, bool* inGroup, int x, int y)
         {
             bool seen = SeatSeesCell(f, team, x, y);
             for (int i = 0; i < a->N; i++)
             {
                 var v = a->A[i]; if (v->Hp <= 0 || inGroup[i]) continue;
-                if (v->Team != team) { if (seen && v->X == x && v->Y == y) return false; continue; }
+                if (v->Team != team) { if (seen && v->X == x && v->Y == y && WorldFog.PassesAmbush(f, team, v)) return false; continue; } // AI-240
                 if ((v->X == x && v->Y == y) || ((v->Order == Move || v->Order == Advance) && v->TargetX == x && v->TargetY == y)) return false;
             }
             return true;

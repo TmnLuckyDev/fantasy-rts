@@ -8,8 +8,8 @@ namespace AshAndIron.QuantumSim.View
     {
         // SimKind / MatchCommandKind values (same names, same order).
         const int Issue = 0, IssueGroup = 1;
-        static readonly string[] SingleOrders = { "Gather", "Return", "Stop", "Move", "Advance", "Attack" };
-        static readonly string[] GroupOrders = { "Gather", "Return", "Move", "Advance", "Retreat" };
+        static readonly string[] SingleOrders = { "Gather", "Return", "Stop", "Move", "Advance", "Attack", "Explore" }; // AI-240
+        static readonly string[] GroupOrders = { "Gather", "Return", "Move", "Advance", "Retreat", "Explore" }; // AI-240
 
         public static bool Supports(int kind, string extra)
         {

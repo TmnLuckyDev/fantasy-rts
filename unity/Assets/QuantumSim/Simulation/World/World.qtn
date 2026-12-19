@@ -20,6 +20,9 @@ component WorldUnit
     Int32 Resource;
     Int32 Queued;
     Int32 Hero;
+    // AI-240: the AI-261 concealment window and last Advance/Raid walking state.
+    Int32 AmbushRevealedUntil;
+    Int32 AmbushWalking;
 }
 
 // AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.
@@ -58,4 +61,11 @@ global
 global
 {
     Int32 WNavRuleset;
+}
+
+// AI-240: two seats, each with 16,384 cells (NavWorld.MaxCells) per bitset.
+global
+{
+    array<UInt64>[512] WFogVisible;
+    array<UInt64>[512] WFogExplored;
 }

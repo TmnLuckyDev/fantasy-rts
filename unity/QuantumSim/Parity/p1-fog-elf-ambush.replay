@@ -1,0 +1,11 @@
+AIREPLAY 1
+setup human elf normal nocomputer
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 100
+every 1
+spawn 1 Blade 3 17
+spawn 0 Scout 10 17
+cmd 1 0 Issue 5 0 0 0 0 12 Attack
+cmd 2 0 Issue 13 6 17 0 0 0 Move
+cmd 33 0 Issue 5 0 0 0 0 12 Attack
+cmd 60 0 Issue 13 10 17 0 0 0 Move

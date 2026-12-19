@@ -49,7 +49,7 @@ namespace Quantum
             for (int i = 0; i < a->N; i++)
             {
                 var v = a->A[i]; if (v->Hp <= 0 || inGroup[i]) continue;
-                if (v->Team != team) { if (nav.InBounds(v->X, v->Y) && SeatSeesCell(f, team, v->X, v->Y)) bad[v->Y * w + v->X] = 1; continue; }
+                if (v->Team != team) { if (nav.InBounds(v->X, v->Y) && SeatSeesCell(f, team, v->X, v->Y) && WorldFog.PassesAmbush(f, team, v)) bad[v->Y * w + v->X] = 1; continue; } // AI-240
                 if (nav.InBounds(v->X, v->Y)) bad[v->Y * w + v->X] = 1;
                 if ((v->Order == Move || v->Order == Advance) && nav.InBounds(v->TargetX, v->TargetY)) bad[v->TargetY * w + v->TargetX] = 1;
             }

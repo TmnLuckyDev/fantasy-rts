@@ -73,6 +73,12 @@ namespace Quantum
             return NavWorld.Field(Math.Clamp(tx, 0, W - 1), Math.Clamp(ty, 0, H - 1), NavWorld.Land).CostAt(x, y);
         }
 
+        // AI-240: choosing an Explore goal reads public terrain only. The returned field is immutable.
+        internal int[] ExploreDistances(int x, int y)
+        {
+            lock (this) return Field(x, y);
+        }
+
         // Static terrain only (no units, no buildings), used once per map to order the deposit lists. Not a routing path.
         int[] Field(int tx, int ty)
         {
