@@ -1,0 +1,21 @@
+AIREPLAY 1
+setup dwarf undead normal nocomputer
+settings ashford-original 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 660
+every 5
+cmd 1 1 Build 8 84 27 0 0 0 Crypt
+cmd 1 1 Build 9 84 29 0 0 0 Graveyard
+cmd 2 1 Train 7 0 0 0 0 0 Thrall
+cmd 3 1 Train 7 0 0 0 0 0 Grave Wisp
+cmd 4 1 RallySet 7 85 30 0 0 0 -
+cmd 5 0 Build 3 6 8 0 0 0 Iron Barracks
+cmd 5 0 Build 2 8 15 0 0 0 Deep Mine
+cmd 10 1 IssueGroup 8,9 21 -1 0 0 0 Build
+cmd 11 1 QueueBuild 10,21,22 0 0 0 0 0 -
+cmd 230 1 Train 21 0 0 0 0 0 Skeleton Warrior
+cmd 231 1 Train 21 0 0 0 0 0 Bone Archer
+cmd 232 1 Train 21 0 0 0 0 0 Ghoul
+cmd 235 1 CancelNewest 21 0 0 0 0 0 -
+cmd 242 0 Train 23 0 0 0 0 0 Ironbreaker
+cmd 244 1 RallySet 21 85 25 0 0 0 -
+cmd 550 1 Demolish 22 0 0 0 0 0 -

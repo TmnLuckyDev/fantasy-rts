@@ -59,3 +59,15 @@ global
 {
     Int32 WNavRuleset;
 }
+
+// AI-238: attached only to queue owners and producers with pending orders or a rally.
+component WorldBuildState
+{
+    array<Int32>[30] TrainRoles;
+    Int32 HasRally;
+    Int32 RallyX;
+    Int32 RallyY;
+    Int32 ActiveSite;
+    Int32 WaitingSites;
+    array<Int32>[7] Sites;
+}

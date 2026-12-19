@@ -1,0 +1,37 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 1170
+every 5
+cmd 1 0 Build 2 9 9 0 0 0 Barracks
+cmd 1 0 Build 3 9 16 0 0 0 Farm
+cmd 1 0 Build 4 11 16 0 0 0 Blacksmith
+cmd 2 0 Issue 3 0 0 0 0 0 Stop
+cmd 2 0 Issue 4 0 0 0 0 0 Stop
+cmd 2 0 QueueBuild 3,13,14 0 0 0 0 0 -
+cmd 3 0 Train 1 0 0 0 0 0 Peasant
+cmd 3 0 ScoutTrain - 0 0 0 0 0 -
+cmd 3 0 CancelNewest 1 0 0 0 0 0 -
+cmd 6 0 RallySet 1 5 7 0 0 0 -
+cmd 10 0 Issue 2 0 0 0 0 12 Repair
+cmd 25 0 Build 4 10 18 0 0 0 Settlement
+cmd 45 0 CancelFoundation 15 0 0 0 0 0 -
+cmd 48 0 Build 4 10 18 0 0 0 Settlement
+cmd 130 0 RallyClear 1 0 0 0 0 0 -
+cmd 220 0 Train 12 0 0 0 0 0 Footman
+cmd 220 0 Train 12 0 0 0 0 0 Pikeman
+cmd 220 0 CancelNewest 12 0 0 0 0 0 -
+cmd 221 0 Train 12 0 0 0 0 0 Pikeman
+cmd 222 0 RallySet 12 12 9 0 0 0 -
+cmd 400 0 BuildWallLine 2 12 12 14 12 0 -
+cmd 525 0 Dismiss 17 0 0 0 0 0 -
+cmd 575 0 Train 12 0 0 0 0 0 Footman
+cmd 576 0 Demolish 12 0 0 0 0 0 -
+cmd 600 0 Issue 5 0 0 0 0 0 Stop
+cmd 600 0 Issue 6 0 0 0 0 0 Stop
+cmd 600 0 Issue 18 0 0 0 0 0 Stop
+cmd 600 0 Issue 22 0 0 0 0 0 Stop
+cmd 600 1 Issue 11 8 13 0 0 0 Move
+cmd 910 1 Issue 11 0 0 0 0 1 Attack
+cmd 970 1 Issue 11 0 0 0 0 0 Stop
+cmd 975 0 IssueGroup 2,3 0 0 0 0 1 Repair

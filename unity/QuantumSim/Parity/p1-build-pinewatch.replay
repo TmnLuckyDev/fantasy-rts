@@ -1,0 +1,22 @@
+AIREPLAY 1
+setup elf orc normal nocomputer
+settings pinewatch-vale 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 720
+every 5
+cmd 1 0 Build 2 6 3 0 0 0 Blade Circle
+cmd 1 0 Build 3 4 5 0 0 0 Sacred Tree
+cmd 2 0 Issue 2 0 0 0 0 0 Stop
+cmd 3 0 IssueGroup 2,4 21 -1 0 0 0 Build
+cmd 4 0 Build 4 4 9 0 0 0 Settlement
+cmd 5 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 6 0 RallySet 1 5 9 0 0 0 -
+cmd 7 0 ScoutTrain - 0 0 0 0 0 -
+cmd 8 0 ScoutCancel - 0 0 0 0 0 -
+cmd 140 0 Build 3 9 3 0 0 0 Ranger Lodge
+cmd 220 0 Train 21 0 0 0 0 0 Bladedancer
+cmd 222 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 275 0 Issue 4 0 0 0 0 0 Gather
+cmd 340 0 Train 24 0 0 0 0 0 Sylvan Archer
+cmd 345 0 RallySet 24 9 1 0 0 0 -
+cmd 350 0 Train 24 0 0 0 0 0 Forest Sentinel
+cmd 351 0 CancelNewest 24 0 0 0 0 0 -
