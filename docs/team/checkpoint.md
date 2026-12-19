@@ -4,6 +4,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Current snapshot
 
+- **AI-265 (In Progress)** The graphic overhaul terrain slice passed the 572-pin integration fixture. Unit art is next. See [the assignment report](ai-265-graphic-overhaul.md).
+
 - **Updated** 2026-12-11. The current status and dependency map is [end-state-map.md](end-state-map.md); it separates active Runtime/Simulation locks, external blockers and the final skirmish product gate.
 - **User decisions** Start the Unity project in this repo and use an eight-year-old Android phone as the baseline. The team selected the 2018 Google Pixel 3 with stock Android 12. Physical access remains pending.
 - **Working direction** Offline portrait Human-versus-Orc on Android, with the current Phaser game as the gameplay reference. Retain Node authority for the recommended later online phase.

@@ -2,18 +2,16 @@
 
 ## Integration status
 
-- 2026-12-19. Synced with upstream at `1b4f3de`. AI-264 and AI-246 are integrated. The latest merge is `467f112`. No open Git conflicts.
-- Last green fixture: AI-246 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the green AI-264 integration fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai246-fixture.log` and `unity/Logs/integration-ai264-fixture.log.pins.txt` in the integration worktree.
-- Integration bootstrap passed after temporarily stashing the game editor fixtures during import and code generation (`0bee816`) and regenerating the local Bee cache after a write error.
-- AI-246 passed the cross-process replay gate. AI-238 passed construction and slice parity and is pushed as `75b6ea1`. AI-240 combines both ports in its own worktree and is waiting for Unity.
-- AI-238 is integrated. HYGIENE_OK. Next action is to regenerate the Quantum schema and run the pending Unity integration fixture against the 572-pin baseline.
+- 2026-12-19. AI-264, AI-246, AI-238 and AI-265 terrain are integrated. The latest merge is `22aab69`. No open Git conflicts.
+- Last green fixture: AI-265 terrain integration, Unity 6000.6.5f1 Windows Win64 batch, exit 0. The 571 `.tmp/pins-current.txt` lines and the published `AI264_COMPUTER_PATHFINDER` line match. Evidence: `.tmp/codex-ai-265-integration/unity/Logs/ai265-terrain-current-fixture.log`.
+- Quantum codegen and configure passed on the combined AI-238 tip with the explicit Quantum 3.1.0 SDK package. AI-240 remains in its assigned worktree. Next AI-265 action is to complete the unit slice timing check before merging it.
 
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
 - Status: Terrain gate passed. AI-265 remains In Progress on `codex/ai-265-graphic-overhaul`. Dependencies are AI-250a/b and the current upstream AI-253a runtime.
 - The original painted terrain covers First Land and loaded maps. Fog feathers within revealed cells and the camera fill meets the map perimeter. Terrain scored 3/5 at 412 ? 915. See [the terrain checkpoint](ai-265-graphic-overhaul.md#terrain-checkpoint--2026-12-19).
 - Unity 6000.6.5f1 on Windows. SDK bootstrap, opening fixture, all 571 pins, WebGL build and Pixel 7 mobile startup passed. The compressed player is 14,988,127 bytes (+0.08% versus Quantum-enabled M22). Paired First Land frame intervals improved from 66.6/66.8 ms median/p95 to 33.4/50.1 ms in Chromium.
-- Exact next action: merge terrain into `codex/integration-20261219`, run its fixture and publish the integration tip. Use the frozen terrain player for the unit slice before captures.
+- Integration fixture passed with 572 pins. Next action: use the frozen terrain player for the unit slice comparison.
 
 ### AI-265 / Codex game coder (2026-12-18)
 
