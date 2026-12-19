@@ -2,6 +2,13 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-265 slice 3 / Codex game coder (2026-12-19)
+
+- Status: In Progress. The unit and hero art checkpoint is pushed on `codex/ai-265-graphic-overhaul`. The published terrain slice is `ffd84bd`.
+- Unity 6000.6.5f1 on Windows, WebGL target. The unit opening fixture passed with all 571 pins matching. Original role and seat-readability changes are in Runtime; the 412 ? 915 baseline captures use a disposable save. The candidate WebGL build was running at the cutoff. The mobile gate, candidate captures, visual scores and integration remain pending.
+- The terrain merge passed the 571-pin fixture in the separate AI-265 integration worktree. Origin advanced to `00cb10a` with AI-264 and AI-246 and a 572-pin baseline. Terrain has yet to pass that combined tip.
+- Paused at the reported shared 90% primary quota. Exact next action after reset: merge the current published integration tip into the detached AI-265 terrain merge, run its 572-pin fixture and push if green. Then resume the units build and its mobile gate. See [the full checkpoint](ai-265-graphic-overhaul.md#units-and-heroes-checkpoint--2026-12-19).
+
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
 - Status: Terrain gate passed. AI-265 remains In Progress on `codex/ai-265-graphic-overhaul`. Dependencies are AI-250a/b and the current upstream AI-253a runtime.
