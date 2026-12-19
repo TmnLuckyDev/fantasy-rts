@@ -3,17 +3,17 @@
 ## Integration status
 
 - 2026-12-19. Synced with upstream at `1b4f3de` and merged AI-264 locally at `71dcafb`. No open Git conflicts.
-- Last green fixture: AI-264 card branch, Unity 6000.6.5f1 Windows batch. The 571 milestone 22 pins in `.tmp/pins-current.txt` match in order with one declared addition, `AI264_COMPUTER_PATHFINDER`.
-- Integration bootstrap hit CS0234 while the upstream AI-253a editor fixture referenced temporarily hidden Quantum code. Commit `0bee816` keeps game editor scripts outside Assets during import and code generation and restores them before project configuration. The integration fixture and pin comparison are pending.
-- AI-246 passed the cross-process replay gate. AI-238 is validating Quantum parity. AI-240 is in progress in a separate worktree.
-- Exact next action: with the Unity slot clear, run the integration bootstrap using the explicit SDK package, then run `FirstMatchFixtureVerifier.RunOpeningEconomy` and compare against the AI-264 card's corrected fixture pins.
+- Last green fixture: AI-264 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the corrected AI-264 fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai264-fixture.log` in the integration worktree.
+- Integration bootstrap passed after temporarily stashing the game editor fixtures during import and code generation (`0bee816`) and regenerating the local Bee cache after a write error.
+- AI-246 passed the cross-process replay gate. AI-238 passed construction and slice parity and is pushed as `75b6ea1`. AI-240 combines both ports in its own worktree and is waiting for Unity.
+- Exact next action: merge AI-246 and run the integration fixture against the 572-pin AI-264 baseline.
 
 ### AI-264 / Codex game coder
 
 - Card gate passed on `codex/ai-264-computer-pathfinder` at `f813a3e`. AI-261 and AI-228 are the dependencies.
 - The Human/Orc skirmish computer saves its map-checksum strategy in the Hall's existing cargo field and can derive it for older saves. Ironbreak Pass selected Pathfinder on all three difficulties. Twinmere Basin selected Vanguard.
 - Unity 6000.6.5f1 Windows batch emitted the full fixture success marker and `computer_pathfinder=1`. On Normal with a legal custom bank of 950/500/300, Pathfinder spawned and cast Arrow Storm at tick 1080. All 571 milestone 22 pins matched and the determinism lint passed.
-- Evidence: `.tmp/codex-ai-264-unity/unity/Logs/ai-264-20261219-fixture-corrected.log`. Exact next action: verify pins on the integration merge.
+- Integration gate passed. Evidence: `.tmp/codex-ai-264-unity/unity/Logs/ai-264-20261219-fixture-corrected.log` and `unity/Logs/integration-ai264-fixture.log` in the integration worktree.
 
 ### AI-246 / Codex game coder
 
@@ -23,14 +23,15 @@
 
 ### AI-238 / Codex game coder
 
-- In Progress on `q-x/ai-238-construction-production` at `d4c3b99`. Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
-- OracleRunner accepted 31, 13 and 16 orders on those maps. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone. Evidence in the card worktree. Unity batch bootstrap and parity are pending.
-- Exact next action: finish explicit-path bootstrap and run the construction parity gate from the card worktree.
+- Gate passed on `q-x/ai-238-construction-production` at `75b6ea1` (pushed). Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
+- Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 reported `BOOTSTRAP_OK`, `AI238_BUILD_PARITY_OK scripts=6` (1,056 exact checkpoints, including seat 1 building and training) and `PARITY_EQUAL` for the AI-224 slice at all 120 checkpoints. Evidence is in `.tmp/quantum-codex-ai-238/unity/QuantumSim/Logs/`. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone.
+- Exact next action: merge after AI-246 and run the integration fixture against the AI-264 pins. Quantum still needs `PickIdleBuilder` and queue and rally presentation for the Wave 6 follow-up.
 
 ### AI-240 / Codex game coder
 
-- In Progress on `q-x/ai-240-fog` in `.tmp/quantum-codex-ai-240`. Uses AI-237 and AI-239. The AI-246 replay gate has passed.
-- Exact next action: port per-seat visibility and Elf concealment and prepare the fog parity script before taking the Unity slot.
+- In Progress on `q-x/ai-240-fog` in `.tmp/quantum-codex-ai-240`. Pushed tip `570855e` combines AI-240 with the passing AI-238 port. Uses AI-237 and AI-239. The AI-246 replay gate has passed.
+- All 14 Oracle replays ran. The Ashford replay scouts on both seats, preserves fog memory and rejects placement in unknown terrain before accepting it on remembered ground. The forest replay rejects an attack against a concealed Elf and accepts it after Scout detection.
+- Exact next action: bootstrap with the explicit SDK path, then run world and slice parity with Unity once the editor slot is free.
 
 ### AI-259 finished by Claude (2026-12-17)
 
