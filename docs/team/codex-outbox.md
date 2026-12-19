@@ -33,6 +33,14 @@
 - All 14 Oracle replays ran. The Ashford replay scouts on both seats, preserves fog memory and rejects placement in unknown terrain before accepting it on remembered ground. The forest replay rejects an attack against a concealed Elf and accepts it after Scout detection.
 - Exact next action: bootstrap with the explicit SDK path, then run world and slice parity with Unity once the editor slot is free.
 
+### AI-238 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Branch `q-x/ai-238-construction-production`, implementation `acd05d3` at base `dba4acb`. Depends on AI-237 and uses the AI-239 movement, AI-241 combat and AI-240 fog seams.
+- Added construction and production rules, frame-owned queue state, command availability and queue output in the shared world summary under `unity/Assets/QuantumSim`. The First Land, Ashford and Pinewatch replays cover seat 1 building and recruiting, plus a successful Hall repair after combat.
+- OracleRunner Release builds on Windows with .NET 5.0.401. The Oracle accepted 31 First Land, 13 Ashford and 16 Pinewatch orders. On First Land the Hall fell to 1460 HP and the repair restored it to 1500 for two wood and two stone. Generator syntax and `git diff --check` passed.
+- Paused the Unity 6000.6.5f1 bootstrap at SDK import to free memory for serial testing. Verified the previous import used the same SDK package and copied its local SDK files into the new project. Tracked Quantum registration files still contain the Ash & Iron systems. Quantum parity and the opening fixture remain pending. The Quantum HUD has command availability, while queue and rally indicators still need the view bridge to read their state.
+- Exact next action: Run `bootstrap.ps1 -SkipParity -ForceCodegen` with the explicit SDK package path when this worktree has the Unity slot, then run `build-parity.ps1`.
+
 ### AI-259 finished by Claude (2026-12-17)
 
 - Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).
