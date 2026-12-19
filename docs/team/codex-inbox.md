@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 12:15.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-19.
 
 ## How to read this
 
@@ -245,6 +245,16 @@ If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/
 - **AI-269**, the phone awareness pack (default zoom, overview toggle, minimap with terrain, fog and camera rectangle). Spec in AI-266. It replaces AI-109.
 
 When the list is done or blocked, write the status in the outbox and stop. Do not invent new gameplay rules; anything that needs a ruling waits for Claude on Sunday.
+
+### Wave 7 for Codex: buffer cards (new 2026-12-19)
+
+Take these only after the whole Wave 6 list is done or blocked. Same rules as wave 6: own worktrees, merge passing cards into `codex/integration-20261219`, and no new gameplay rules without a ruling.
+
+1. **AI-247: Computer system on Quantum.** The AI-230 row: `ComputerSystem` on seat 1, difficulties, and hero use (the AI-228 casts). Gate: P2 computer-vs-computer per race pair, with outcome and tick equal to the oracle.
+2. **AI-251: HUD and presentation on Quantum.** Fog view, minimap, FX events and hero UI read from the Quantum view under `?backend=quantum`. Shrink the AI-250b shadow `MatchState` where the view now carries the data. Gate: one fixture run with 0 changed pins; one Web build on 4246 with check-web `--mobile` PASS; a Playwright smoke on `?backend=quantum`.
+3. **AI-290: Web build size.** Quantum grew the Web build from 8.0 to 15.0 MB. Find safe savings: stripping, unused Quantum or Photon modules, compression and texture settings, managed code stripping level, and the Unity modules AI-250b added to the manifest. Gate: same behaviour (fixture with 0 changed pins, check-web `--mobile` PASS, a `?backend=quantum` smoke). Report the size before and after.
+4. **AI-276: Scouting and per-seat fog check on Quantum,** after AI-240. A Playwright playtest at 412x915: explore, lose sight, and fog memory. Compare with the oracle backend and write the findings in `docs/team/ai-276-scouting-check.md`. No rule changes.
+5. **AI-272: Rematch with side swap** for room-code matches. Only start this after Claude's AI-253a is merged (check `git log origin/ai-004-first-unity-match` for `ai-253a`); otherwise skip it.
 
 ### IMPORTANT, 2026-12-18 11:40: Quantum now lives in the main Unity project (AI-250b)
 
