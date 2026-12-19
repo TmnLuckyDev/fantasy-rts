@@ -246,6 +246,28 @@ If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/
 
 When the list is done or blocked, write the status in the outbox and stop. Do not invent new gameplay rules; anything that needs a ruling waits for Claude on Sunday.
 
+### Model and reasoning per card (coordinator, 2026-12-19)
+
+Use the cheapest setting that can pass the card's gate. The role defaults are in `.codex/agents/*.toml`. When a card below asks for more or less than its role's default, start that agent with the override (for example `model_reasoning_effort="high"`). If a card fails its gate twice on the listed setting, raise it one step and say so in the report.
+
+| Card | Role | Model | Reasoning | Why |
+|---|---|---|---|---|
+| AI-238 construction and production, AI-238 follow-up | game_coder | gpt-6.2-sol | high | Pinned sim port; P1 parity at tolerance 0 |
+| AI-289 half gathering | game_coder | gpt-6.2-sol | high | Re-pins, Quantum tables, computer retune |
+| AI-242 structures, AI-243 research, AI-244 heroes, AI-245 abilities, AI-247 computer | game_coder | gpt-6.2-sol | high | Pinned sim port; exact parity |
+| AI-240 fog, AI-246 replay tooling, AI-282 rulesets | game_coder | gpt-6.2-sol | medium | Bounded logic with clear gates |
+| AI-264 computer Pathfinder | game_coder | gpt-6.2-sol | medium | Small rule; re-pins are declared |
+| AI-287 build menu UX, AI-273 command card, AI-275 HUD identity, AI-269 awareness pack | game_coder | gpt-6.2-sol | medium | Runtime and HUD only, 0 pins |
+| AI-251 HUD on Quantum, AI-272 rematch | game_coder | gpt-6.2-sol | medium | Integration on existing seams |
+| AI-290 Web build size | game_coder | gpt-reserve | medium | Settings and stripping, measured |
+| AI-265 graphic overhaul (code) | game_coder | gpt-6.2-sol | medium | Presentation code |
+| AI-265 art direction, review, captures | game_art_director or game_wc3_style_expert | gpt-6.1-terra | medium | Visual judgement |
+| AI-276 scouting check, all Playwright playtests and captures | game_playtester | gpt-6.1-terra | low | Driving the browser, short reports |
+| Code review of a finished card | game_reviewer | gpt-reserve | medium | Diff reading |
+| Looking up how the TS game does something | game_ash_and_iron_expert | gpt-reserve | low | Source reading |
+
+The lead session itself runs on gpt-6.2-sol with medium reasoning. Keep it as a dispatcher: read, plan, start agents and merge. Do not do the heavy coding in the lead session.
+
 ### Wave 7 for Codex: buffer cards (new 2026-12-19)
 
 Take these only after the whole Wave 6 list is done or blocked. Same rules as wave 6: own worktrees, merge passing cards into `codex/integration-20261219`, and no new gameplay rules without a ruling.
