@@ -22,6 +22,7 @@ namespace AshAndIron.Game.Rules
         {
             var s = NewMatchCore(setup, settings);
             if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222 (Q-P5): seat 1 is a second human
+            else FirstMatchComputer.InitializeStrategy(s);
             return s;
         }
 
@@ -75,6 +76,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchProgression.Start(s);
             FirstMatchDeposits.Ensure(s); // AI-118
             if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222
+            else FirstMatchComputer.InitializeStrategy(s);
             return s;
         }
 

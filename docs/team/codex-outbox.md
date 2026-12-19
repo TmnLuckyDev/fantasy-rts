@@ -41,6 +41,16 @@
 - Status: Waiting for AI-246 verification. Owner: Codex. Depends on AI-237 and AI-239 for world and movement, AI-246 for the assigned handoff sequence.
 - Exact next action: after the AI-246 gate passes, create `q-x/ai-240-fog` in its own worktree from the green integration branch and bootstrap it with the specified local SDK package.
 
+### AI-264 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Branch `codex/ai-264-computer-pathfinder`, implementation `e411168` plus this checkpoint. Dependencies AI-261 and AI-228 are merged.
+- The Human/Orc skirmish computer saves its map-checksum strategy in the Hall's existing `cargoType` slot and derives it for old saves. First Land and the other races keep their original path. Ironbreak Pass selects Pathfinder and Twinmere Basin selects Vanguard.
+- Unity 6000.6.5f1 Windows batch bootstrap passed. The full opening fixture stopped on Twinmere Basin with default starting resources after 560 pins. The 25 AI161F matrix rows matched the milestone 22 baseline. The run's only differing pin was the AI216 skirmish hash because the Undead Hall also stored strategy. Storage is now limited to Human and Orc.
+- The fixture now uses the legal custom starting bank 950/500/300. A .NET Release probe of the same fixture logic queued Pathfinder on all three difficulties, queued Vanguard in the control, and observed recruitment and Arrow Storm at tick 1080 on Normal. The passive default-bank probe ended before either hero was affordable under the existing recruit policy.
+- Evidence: `unity/Logs/ai-264-20261219-fixture.log` and the local probe under `unity/Logs/ai264-probe/`.
+- Quota checkpoint (primary 91%, secondary 14%): "AI264_COMPUTER_PATHFINDER map=ironbreak-pass difficulties=3 control=vanguard spawn_tick=1080 cast_tick=1080" in the corrected Unity log. The full fixture printed AI004_OPENING_FIXTURES_SUCCEEDED. All 571 milestone 22 pins match, with one new AI264 pin.
+- Exact next action: Resume the integration bootstrap, merge AI-264, and run the integration fixture and pin comparison.
+
 ### AI-259 finished by Claude (2026-12-17)
 
 - Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).
