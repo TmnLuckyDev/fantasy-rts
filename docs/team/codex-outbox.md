@@ -43,7 +43,7 @@
 
 - Gate passed on `q-x/ai-238-construction-production` at `75b6ea1` (pushed). Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
 - Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 reported `BOOTSTRAP_OK`, `AI238_BUILD_PARITY_OK scripts=6` (1,056 exact checkpoints, including seat 1 building and training) and `PARITY_EQUAL` for the AI-224 slice at all 120 checkpoints. Evidence is in `.tmp/quantum-codex-ai-238/unity/QuantumSim/Logs/`. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone.
-- Exact next action: merge after AI-246 and run the integration fixture against the AI-264 pins. Quantum still needs `PickIdleBuilder` and queue and rally presentation for the Wave 6 follow-up.
+- Integration merge `2e7be4f` passed the opening fixture with all 572 pins matching. The Wave 6 follow-up covers `PickIdleBuilder` and queue and rally presentation.
 
 ### AI-240 / Codex game coder
 
