@@ -196,6 +196,15 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | [AI-087c](ai-087-contextual-command-card.md) | P2 | 320x568: the selection hint "Tap ground: group move" is clipped at the X | Fold into AI-110: the clipped hint (420x740 and 320x568); a selection-emptied log line with the reason; a larger enemy tap radius when attacking (Grunts are about 20 CSS px); a toast or no-disarm on an armed tap on a friend; the 0 ms MENU-to-SAVE double-tap leak | Done in AI-110 | AI-087 |
 | [AI-095b](ai-093-step2-seats.md#review) | P1 | Orc art part 2: painted Cleaver, Spearman, Hunting Grounds and Boar Farm rows in `FirstMatchKindArt`. `RaceOf(MatchUnit)` reads the seats block (F-093-05). `IsStructure` and sort order cover the Orc buildings in `AshAndIronPresentation`. AI-149 F-1 confirmed: own Grunts and War Barracks draw as blue Human art; Cleaver, Spearman, Hunting Grounds draw as the purple "?" placeholder; the POP square is blue for an Orc player | Game Coder (Sonnet) | Done (d2b81db): seat-based race art, Orc-only kinds pinned to Orc art, original art for Cleaver, Spearman, Hunting Grounds, Boar Farm, Blacksmith/War Forge and Guard/Watch Tower, `IsStructure` from the races table, HP bar max via `MaxHp`. 402 keys pre-rebase; the post-rebase tree is verified by AI-148's end run. The POP colour and CombatFx `MaxHp` went to AI-148. Not yet seen in a render | AI-127, AI-093 s2 |
 
+## Codex integration assignments
+
+| ID | Assignment | Owner | Status | Depends on |
+| --- | --- | --- | --- | --- |
+| [AI-264](codex-outbox.md#ai-264--codex-game-coder) | Computer recruits Pathfinder on counter maps | Codex game coder | In Progress · integration fixture pending | AI-261, AI-228 |
+| [AI-246](codex-outbox.md#ai-246--codex-game-coder) | Quantum replay and desync tooling | Codex game coder | In Progress · replay gate passed | AI-231, AI-236, AI-237, AI-250b |
+| [AI-238](codex-outbox.md#ai-238--codex-game-coder) | Quantum construction and production | Codex game coder | In Progress · Quantum parity pending | AI-237, AI-239, AI-241 |
+| [AI-240](codex-outbox.md#ai-240--codex-game-coder) | Quantum fog and scouting | Codex game coder | In Progress | AI-237, AI-239, AI-246 |
+
 ## Next assignments for Claude
 
 The cards AI-048–AI-055 are queued. Start an eligible card only after its dependencies are satisfied and the current checkpoint allows another assignment. AI-048 and AI-049 can follow the existing HUD work independently. AI-050 informs AI-051. AI-052 and AI-053 can advance separately while the first-match feedback is collected. Run AI-055 on one frozen build once the required changes are available. Keep one writer per shared runtime or art file.
