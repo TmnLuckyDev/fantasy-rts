@@ -2,6 +2,15 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-246 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Depends on AI-231 SDK setup, AI-236 command dispatch, AI-237 world dispatch and AI-250b main-project migration.
+- Branch: `q-x/ai-246-replay-tooling`, rebased to `dba4acb`.
+- Changed files: `unity/Assets/QuantumSim/Editor/Replay/` and `unity/QuantumSim/Tools/{replay-gate.ps1,compare-replay-checksums.mjs}`. The recorder preserves AI-221 setup and spawn rows and captures the decoded orders in verified frames. The gate uses the main Unity project.
+- Checks: Node and PowerShell syntax pass. The comparator passed equality, first-component divergence and truncated-trace checks. SDK 3.1.0 assembly metadata confirms the checksum serializer APIs. The tracked registrations match `dba4acb`.
+- Unity 6000.6.5f1 Windows batch: The serialized retry passed the SDK import, user-file install and forced `.qtn` generation after the first run stalled during concurrent script compilation. `ConfigureSim` is compiling the restored sources. Logs are in `unity/Logs/bootstrap-*.log`.
+- Exact next action: After `BOOTSTRAP_OK`, run `powershell -File unity/QuantumSim/Tools/replay-gate.ps1` for `AI246_REPLAY_GATE_OK`, then run `FirstMatchFixtureVerifier.RunOpeningEconomy` and compare against `.tmp/pins-current.txt`.
+
 ### AI-259 finished by Claude (2026-12-17)
 
 - Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).
