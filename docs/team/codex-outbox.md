@@ -1,18 +1,25 @@
 # Codex outbox
 
+## Integration status
+
+- 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit and hero slices are integrated. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
+- Last green fixture: AI-240 integration `b8d127e`, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins matched the AI-238 integration baseline. Evidence is in `unity/Logs/integration-ai240-fixture.log` and `unity/Logs/integration-ai238-fixture.log.pins.txt`. The published AI-265 unit integration also passed with 572 pins.
+- Wave 6 starts with AI-289 on `codex/ai-289-half-gathering`. Next action: verify its economy, exact parity and WebGL gates, then integrate and publish its new pin baseline.
+
 ### AI-240 / Codex game coder (2026-12-19)
 
 - Status: Done. Branch `q-x/ai-240-fog`, implementation `f8c16d6` and combined build `570855e` with AI-238.
 - Changed files are scoped to the Quantum world schema, fog/scout movement, combat and placement, command capabilities, P1 scenario generator and two replays. The simulation tracks explored terrain and live sight per human seat, uses generated sight radii, supports single and group Explore, and applies Elf forest concealment and placement visibility.
 - Windows Unity 6000.6.5f1 with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK`. P1 reported `WORLD_PARITY_OK` with 14 scripts and 2,414 exact checkpoints across match, units, bank, queues, fog and buildings. The concealed Elf attack was refused until detection. A scouting case refused an unexplored site and accepted it once remembered. The AI-224 slice reported `PARITY_EQUAL` across 120 checkpoints.
 - `FirstMatchFixtureVerifier.RunOpeningEconomy` passed with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 572 AI-246 baseline pins match with zero additions or changes. AI-251 owns rendered fog and HUD wiring. Rendered build, camera, touch and device checks remain pending at the milestone level.
-- Exact next action. Merge `q-x/ai-240-fog` into the Codex integration branch.
+- Integration merge `b8d127e` passed the opening fixture with all 572 pins matching. Evidence is in `unity/Logs/integration-ai240-fixture.log`.
 
-## Integration status
+### AI-265 slice 3 / Codex game coder (2026-12-19)
 
-- 2026-12-19. AI-264, AI-246, AI-238, AI-265 terrain and AI-240 are integrated. AI-240 passed its branch gates at `47b6df6`. No open Git conflicts.
-- Last green integration fixture before AI-240 was the AI-265 terrain fixture at `22aab69`, with all 572 pins matching. AI-238 also passed with all 572 pins in `unity/Logs/integration-ai238-fixture.log.pins.txt`.
-- Next action: run the AI-240 integration fixture and compare against those 572 pins. AI-289 follows.
+- Status: Unit and hero gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on the passing terrain player at `ffd84bd`. The terrain integration is published at `852f9f0` with all 572 combined pins matching.
+- Unity 6000.6.5f1 Windows WebGL opening fixture passed all 571 card pins. `check-web --mobile` passed on 4243. The 15,004,824-byte compressed player is up 0.11% from terrain. Paired First Land timing was 33.4/50.1 ms median/p95 on both builds.
+- Original silhouettes and value-separated ownership were reviewed at 412 x 915. The sampled roles and ownership score 4/5. Details and before/after paths are in [the graphics report](ai-265-graphic-overhaul.md#units-and-heroes-verification--2026-12-19).
+- Integration fixture passed with 572 pins at `d6b5525`. Exact next action: finish the building and resource-site WebGL gate on the card branch.
 
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
@@ -45,12 +52,6 @@
 - Gate passed on `q-x/ai-238-construction-production` at `75b6ea1` (pushed). Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
 - Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 reported `BOOTSTRAP_OK`, `AI238_BUILD_PARITY_OK scripts=6` (1,056 exact checkpoints, including seat 1 building and training) and `PARITY_EQUAL` for the AI-224 slice at all 120 checkpoints. Evidence is in `.tmp/quantum-codex-ai-238/unity/QuantumSim/Logs/`. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone.
 - Integration merge `2e7be4f` passed the opening fixture with all 572 pins matching. The Wave 6 follow-up covers `PickIdleBuilder` and queue and rally presentation.
-
-### AI-240 / Codex game coder
-
-- In Progress on `q-x/ai-240-fog` in `.tmp/quantum-codex-ai-240`. Pushed tip `570855e` combines AI-240 with the passing AI-238 port. Uses AI-237 and AI-239. The AI-246 replay gate has passed.
-- All 14 Oracle replays ran. The Ashford replay scouts on both seats, preserves fog memory and rejects placement in unknown terrain before accepting it on remembered ground. The forest replay rejects an attack against a concealed Elf and accepts it after Scout detection.
-- Exact next action: bootstrap with the explicit SDK path, then run world and slice parity with Unity once the editor slot is free.
 
 ### AI-238 / Codex game coder (2026-12-19)
 

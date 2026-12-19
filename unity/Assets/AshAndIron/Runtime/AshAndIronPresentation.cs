@@ -602,12 +602,14 @@ namespace AshAndIron.Game
         }
 
         // AI-095: a table lookup by kind and race (FirstMatchKindArt). Props keep the plain Resources cache below.
-        readonly Dictionary<(string, int, int), Sprite> kindSprites = new Dictionary<(string, int, int), Sprite>();
+        readonly Dictionary<(string, int, int, int), Sprite> kindSprites = new Dictionary<(string, int, int, int), Sprite>();
 
         public Sprite SpriteFor(MatchUnit entity)
         {
-            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity, seats), FirstMatchKindArt.Frame(entity));
-            if (!kindSprites.TryGetValue(key, out var sprite) || sprite == null) kindSprites[key] = sprite = FirstMatchKindArt.Build(key.Item1, key.Item2, key.Item3);
+            var owner = FirstMatchKindArt.OwnerForArt(entity.kind, entity.team);
+            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity, seats), FirstMatchKindArt.Frame(entity), owner);
+            if (!kindSprites.TryGetValue(key, out var sprite) || sprite == null)
+                kindSprites[key] = sprite = FirstMatchKindArt.Build(key.Item1, key.Item2, key.Item3, owner);
             return sprite;
         }
 

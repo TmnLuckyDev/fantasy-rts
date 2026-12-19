@@ -83,11 +83,17 @@ namespace AshAndIron.Game
             return entry.Mode == Frames.Worker ? (e.movement / 4) % 2 : entry.Mode == Frames.Blade ? ((e.cooldown > 7 || e.movement > 4) ? 1 : 0) : 0;
         }
 
-        public static Sprite Build(string kind, int race, int frame)
+        internal static int OwnerForArt(string kind, int owner)
+        {
+            return kind is Rules.FirstMatchRaces.AxeThrower or Rules.FirstMatchRaces.Ogre
+                or Rules.FirstMatchRaces.SiegeEngine or Rules.FirstMatchRaces.WarshipKind ? owner : -1;
+        }
+
+        public static Sprite Build(string kind, int race, int frame, int owner = -1)
         {
             if (!TryGet(kind, out var entry)) return Placeholder(kind);
             if (entry.FixedRace != null && entry.Painted) race = Rules.FirstMatchRaces.RaceIndex(entry.FixedRace); // AI-161p: any of the five
-            if (entry.Painted) return Painted(entry.Stem, race, frame);
+            if (entry.Painted) return Painted(entry.Stem, race, frame, OwnerForArt(kind, owner));
             var r = entry.FixedRace ?? RaceName(race);
             var sprite = Resources.Load<Sprite>(ArtRoot + r + "-" + entry.Stem + "-" + (entry.Mode == Frames.Static ? 0 : frame));
             return sprite != null ? sprite : Placeholder(kind);
@@ -119,13 +125,17 @@ namespace AshAndIron.Game
         // The three tones painted as team colour, for the readability fixtures.
         public static Color32[] TeamTones(int race) { var r = TeamRamp(race); return new[] { r.L, r.M, r.D }; }
 
-        static readonly Dictionary<(string, int, int), Sprite> painted = new Dictionary<(string, int, int), Sprite>();
+        // Light cobalt linen and dark red leather separate by value in a mirror match.
+        static readonly Ramp BlueLinen = new Ramp(223, 242, 255, 139, 192, 230, 56, 102, 160);
+        static readonly Ramp RedLeather = new Ramp(227, 128, 99, 122, 49, 52, 72, 33, 45);
+        static readonly Dictionary<(string, int, int, int), Sprite> painted = new Dictionary<(string, int, int, int), Sprite>();
 
-        public static Sprite Painted(string stem, int race, int frame)
+        public static Sprite Painted(string stem, int race, int frame, int owner = -1)
         {
-            var key = (stem, race, frame);
+            var key = (stem, race, frame, owner);
             if (painted.TryGetValue(key, out var cached) && cached != null) return cached;
             var team = TeamRamp(race);
+            var cloth = owner == 0 ? BlueLinen : owner == 1 ? RedLeather : team;
             Sprite s = null;
             PaintDwarf(stem, team, race, frame, ref s); if (s == null) PaintElf(stem, team, race, frame, ref s); if (s == null) PaintUndead(stem, team, race, frame, ref s); // AI-161p
             if (s == null) switch (stem)
@@ -143,14 +153,14 @@ namespace AshAndIron.Game
                 case "harbor": s = Harbor(team); break;
                 case "warport": s = WarPort(team); break;
                 case "transport": s = Transport(team, race); break;
-                case "warship": s = Warship(team, race, frame); break;
+                case "warship": s = Warship(cloth, race, frame); break;
                 case "settlement": s = Settlement(team); break;
                 case "ogreden": s = OgreDen(team); break;
-                case "siege": s = Siege(team, race, frame); break;
+                case "siege": s = Siege(cloth, race, frame); break;
                 case "knight": s = Knight(team, frame); break;
-                case "ogre": s = Ogre(team, frame); break;
+                case "ogre": s = Ogre(cloth, frame); break;
                 case "crossbow": s = Crossbowman(team, frame); break;
-                case "axethrower": s = AxeThrower(team, frame); break;
+                case "axethrower": s = AxeThrower(cloth, frame); break;
                 case "aldren": s = Aldren(team, frame); break;
                 case "nera": s = Nera(team, frame); break;
                 case "gorak": s = Gorak(team, frame); break;
@@ -227,12 +237,17 @@ namespace AshAndIron.Game
             p.Shade(14, 27, 16, 31 - swing, Leather); p.Shade(18, 27, 20, 31 + swing, Leather);
             p.Rect(13, 32 - swing, 16, 33 - swing, Leather.D); p.Rect(18, 32 + swing - 1, 21, 33, Leather.D);
             // tabard over a steel mail shirt
-            // AI-199: a dark iron mail shirt (a lower value than the Archer's hood) under a narrow team tabard, a leather bolt case on the back
-            p.Shade(11, 14, 23, 26, Iron); p.Rect(12, 15, 22, 15, Steel.M); p.Shade(15, 14, 19, 26, t); p.Rect(12, 21, 22, 21, Leather.D); p.Rect(16, 21, 18, 21, Brass.M);
+            // Bright plate and a short bolt case break up the Archer's continuous hood and leather.
+            p.Shade(11, 14, 23, 26, Steel); p.Rect(12, 15, 22, 15, Steel.M); p.Shade(15, 14, 19, 26, t); p.Rect(12, 21, 22, 21, Leather.D); p.Rect(16, 21, 18, 21, Brass.M);
             p.Shade(24, 13, 27, 25, Leather); p.Rect(24, 11, 24, 13, Bone.L); p.Rect(26, 10, 26, 13, Bone.L); p.Rect(24, 10, 24, 10, Steel.L); p.Rect(26, 9, 26, 9, Steel.L);
             // crossbow: a long thick stock held level at the chest, a short stiff prod across its front, string, bolt on the rail
             p.Shade(0, 15, 15, 18, Wood); p.Rect(0, 14, 15, 14, Wood.D); p.Rect(7, 15, 9, 15, Brass.M); p.Rect(1, 16, 6, 16, Wood.L);
-            p.Rect(2, 10, 3, 23, Steel.M); p.Rect(2, 10, 2, 23, Steel.L); p.Rect(3, 10, 3, 23, Steel.D); p.Rect(4, 9, 5, 10, Steel.D); p.Rect(4, 23, 5, 24, Steel.D);
+            p.Line(7, 9, 2, 13, Iron.D);
+            p.Line(2, 13, 2, 20, Iron.D);
+            p.Line(2, 20, 7, 24, Iron.D);
+            p.Rect(3, 13, 4, 20, Steel.L);
+            p.Rect(4, 10, 7, 12, Steel.M);
+            p.Rect(4, 21, 7, 23, Steel.M);
             if (frame == 0) { p.Line(5, 10, 12, 16, Bone.M); p.Line(12, 16, 5, 23, Bone.M); p.Rect(0, 13, 9, 13, Steel.L); p.Rect(0, 13, 0, 13, Iron.L); p.Rect(7, 12, 9, 12, Bone.L); }
             else p.Line(5, 10, 5, 23, Bone.M);
             // arms to the stock
@@ -255,7 +270,12 @@ namespace AshAndIron.Game
             // harness with a team sash, bare green arms
             p.Shade(11, 14, 23, 26, Leather); p.Line(12, 14, 22, 26, t.M); p.Line(13, 14, 23, 26, t.L); p.Line(12, 15, 22, 27, t.D); p.Rect(12, 21, 22, 21, Leather.D);
             // AI-199: a team-colour shoulder cloth (13 x 5 px) and a hanging loin cloth (7 x 7 px), light against the dark leather so they read in grayscale
-            p.Shade(11, 14, 23, 18, t); p.Rect(11, 14, 23, 14, t.L); p.Rect(14, 18, 20, 18, t.D); p.Shade(14, 24, 20, 30, t); p.Rect(14, 24, 20, 24, t.L); p.Rect(17, 29, 17, 30, t.D);
+            p.Shade(11, 14, 23, 21, t);
+            p.Rect(12, 14, 22, 14, t.L);
+            p.Rect(13, 21, 21, 21, t.D);
+            p.Shade(13, 24, 21, 31, t);
+            p.Rect(14, 24, 20, 24, t.L);
+            p.Rect(17, 29, 17, 31, t.D);
             p.Rect(24, 22, 26, 24, Iron.M); p.Rect(24, 21, 27, 21, Iron.L); p.Rect(24, 24, 25, 26, Wood.M); // belt axe
             if (frame == 0)
             {
@@ -388,7 +408,10 @@ namespace AshAndIron.Game
             for (var x = 5; x < 39; x += 6) { p.Disc(x + 1.5f, 20.5f, 2.6f, t.M); p.Rect(x + 1, 19, x + 1, 19, t.L); p.Rect(x + 1, 22, x + 2, 22, t.D); } // shields
             p.Rect(41, 22, 45, 24, Steel.M); p.Rect(41, 22, 45, 22, Steel.L); p.Rect(41, 24, 45, 24, Steel.D); p.Set(45, 23, Steel.L); // ram
             p.Rect(0, 14, 2, 17, Wood.D); p.Rect(0, 12, 1, 14, Wood.M);
-            p.Rect(18, 3, 19, 16, Wood.D); p.Rect(18, 3, 18, 16, Wood.M); p.Rect(10, 5, 28, 9, t.M); p.Rect(10, 5, 28, 5, t.L); p.Rect(10, 9, 28, 9, t.D); p.Rect(10, 7, 28, 7, Bone.L); // AI-199: team sail with a light stripe
+            p.Rect(18, 3, 19, 16, Wood.D); p.Rect(18, 3, 18, 16, Wood.M); p.Shade(10, 4, 28, 13, Bone);
+            p.Shade(11, 5, 27, 12, t);
+            p.Rect(11, 5, 27, 5, t.L);
+            p.Rect(11, 12, 27, 12, t.D);
             p.Rect(18, 0, 18, 3, Wood.D); p.Pennant(19, 0, 8, 4, t);
             if (frame == 0) { p.Shade(30, 13, 38, 16, Wood); p.Line(30, 14, 38, 11, Steel.M); p.Line(31, 14, 39, 11, Steel.L); }
             else { p.Shade(28, 13, 36, 16, Wood); p.Line(28, 14, 36, 11, Steel.M); p.Disc(39, 11, 2.3f, Brass.L); p.Line(38, 10, 45, 7, Steel.L); p.Set(44, 8, Brass.M); }
@@ -487,7 +510,11 @@ namespace AshAndIron.Game
             p.Shade(9, 33, 35, 42, t); p.Rect(9, 33, 35, 33, Brass.M); p.Rect(9, 34, 35, 35, t.L); p.Rect(22, 34, 22, 42, t.D); // team hide kilt, light top band
             p.Shade(2, 18, 10, 30, Orcish); p.Shade(34, 18, 42, 30, Orcish); // shoulders
             for (var i = 0; i < 22; i++) { p.Rect(10 + i, 20 + i * 12 / 22, 13 + i, 22 + i * 12 / 22, t.M); p.Set(10 + i, 20 + i * 12 / 22, t.L); } // AI-199: a team war sash across the chest (3 px wide, 22 px long)
-            p.Shade(2, 30, 8, 38, Orcish); p.Rect(2, 36, 8, 38, Skin.D);
+            p.Shade(2, 30, 8, 38, Orcish);
+            p.Rect(2, 36, 8, 38, Skin.D);
+            p.Shade(2, 19, 10, 27, t);
+            p.Rect(3, 19, 9, 19, t.L);
+            p.Rect(3, 27, 9, 27, t.D);
             p.Shade(36, 28 - up * 6, 42, 36 - up * 6, Orcish);
             // club
             p.Shade(38, 10 - up * 8, 43, 30 - up * 6, Wood); p.Shade(35, 2 - up * 2, 45, 12 - up * 8, Iron); for (var i = 0; i < 3; i++) p.Rect(34 + i * 5, 1 - up * 2, 35 + i * 5, 2 - up * 2, Steel.M);
@@ -543,7 +570,7 @@ namespace AshAndIron.Game
         static Sprite Nera(Ramp t, int frame)
         {
             var p = new Px(46, 56); int draw = frame == 1 ? 1 : 0;
-            Cloak(p, t, 14, 51, 15, 30, 9, 36);
+            Cloak(p, t, 14, 51, 15, 28, 12, 41);
             p.Shade(17, 43, 21, 52, Leather); p.Shade(25, 43, 29, 52, Leather); p.Shade(15, 50, 22, 53, Wood); p.Shade(24, 50, 31, 53, Wood);
             p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Brass.M); p.Rect(21, 22, 24, 44, t.M);
             p.Shade(33, 10, 37, 30, Leather); p.Rect(34, 7, 36, 10, t.L); p.Rect(33, 6, 33, 9, Steel.L); // quiver with feathers
@@ -579,9 +606,17 @@ namespace AshAndIron.Game
         static Sprite Vesha(Ramp t, int frame)
         {
             var p = new Px(46, 56); int draw = frame == 1 ? 1 : 0; var ember = new Color32(255, 150, 54, 255); var emberL = new Color32(255, 214, 120, 255);
-            Cloak(p, t, 14, 51, 15, 30, 8, 37);
+            Cloak(p, t, 17, 48, 16, 29, 5, 33);
+            // Split armoured mantle and tall quiver separate Emberbow from Pathfinder.
+            p.Line(30, 17, 39, 9, Iron.M);
+            p.Line(31, 23, 40, 11, Iron.D);
+            p.Rect(36, 7, 38, 13, Leather.M);
+            p.Rect(37, 5, 38, 9, ember);
+            p.Rect(40, 4, 40, 10, emberL);
             p.Shade(17, 43, 21, 52, Leather); p.Shade(25, 43, 29, 52, Leather); p.Shade(15, 50, 22, 53, Iron); p.Shade(24, 50, 31, 53, Iron);
-            p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Iron.L); p.Rect(21, 22, 24, 44, t.M); p.Shade(13, 18, 19, 25, Iron); p.Shade(26, 18, 32, 25, Iron);
+            p.Shade(15, 22, 30, 44, Leather); p.Rect(15, 36, 30, 37, Iron.L); p.Rect(21, 22, 24, 44, t.M); p.Shade(11, 17, 19, 25, Iron);
+            p.Shade(26, 16, 34, 24, Iron);
+            p.Line(28, 17, 34, 13, Steel.L);
             for (var y = 4; y <= 46; y++) { var dd = (y - 25) / 21f; var x = 11 - Mathf.RoundToInt(5f * (1f - dd * dd)); p.Set(x, y, Iron.M); p.Set(x + 1, y, Iron.D); if (y % 6 == 0) p.Set(x - 1, y, ember); }
             p.Line(11, 4, 11 + draw * 9, 25, emberL); p.Line(11 + draw * 9, 25, 11, 46, emberL);
             p.Rect(12, 24, 17, 28, Orcish.M);
