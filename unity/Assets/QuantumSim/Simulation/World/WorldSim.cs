@@ -1,7 +1,7 @@
 // AI-237 (Q-7, Q-8): the world, seats and economy of the full rules port, a port of FirstMatchSimulation for the economy families: the match start (NewMatch for First
 // Land, NewSkirmish for the file maps), bank, population counters, the three gather loops (work ticks, race loads, finite stock, worker limits, tapped deposits), the
-// drop-off, Return, Stop, a single Move, the walk, and the outcome from the living headquarters of each seat. Integer logic only; every state lives in the Frame.
-// Group movement (AI-239), fog and scouting (AI-240) and combat (AI-241) are in their own files in this directory.
+// drop-off, Return, Stop, the walk, and the outcome from the living headquarters of each seat. Integer logic only; every rule state lives in the Frame.
+// Construction and production (AI-238), group movement (AI-239), fog and scouting (AI-240) and combat (AI-241) are in their own files.
 namespace Quantum
 {
     using System;
@@ -246,6 +246,8 @@ namespace Quantum
             }
             if (order == "Gather") return GroupGather(f, a, group, x, target);
             if (order == "Return") return GroupReturn(f, group);
+            // AI-238: resume an abandoned foundation with the nearest selected worker.
+            if (order == "Build") return BuildRules.Resume(f, a, team, ids, x, y);
             if (order == "Move" || order == "Advance" || order == "Retreat") return GroupMove(f, a, team, group, order, x, y); // AI-239
             if (order == "Attack") return "unknown_order"; // AI-241: the oracle has no group Attack
             if (order == "Explore") return GroupExplore(f, group); // AI-240
@@ -368,7 +370,7 @@ namespace Quantum
             u->Movement = 0; int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy); // AI-241
         }
 
-        // The nearest own drop-off by squared cell distance: the Hall (a finished Settlement joins with AI-238).
+        // The Hall is the first drop-off candidate. A finished Settlement can win on distance.
         static WorldUnit* DropOff(Actors* a, WorldUnit* u)
         { for (int i = 0; i < a->N; i++) if (a->A[i]->Team == u->Team && a->A[i]->Role == WorldRules.Headquarters) return a->A[i]; return null; }
 
@@ -397,6 +399,8 @@ namespace Quantum
                 u->Cargo = limited ? Take(f, u->Resource, gx, gy, load) : load; u->CargoType = u->Resource; u->Work = 0;
             }
             var hq = DropOff(a, u);
+            // AI-238: the Hall wins ties against finished Settlements.
+            hq = BuildRules.NearestSettlement(a, u, hq);
             if (hq != null && D2(u->X, u->Y, hq->X, hq->Y) <= 4) { f.Global->Bank[u->Team * 3 + u->CargoType] += u->Cargo; u->Cargo = 0; u->Work = 0; }
             else if (hq != null)
             {
@@ -425,6 +429,9 @@ namespace Quantum
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
                 if (u->Order == Gather) GatherTick(f, a, u);
+                // AI-238: workers act before queue advancement and recruitment.
+                else if (u->Order == Build) BuildRules.BuildTick(f, a, u);
+                else if (u->Order == Repair) BuildRules.RepairTick(f, a, u);
                 else if (u->Order == Move) { StrikeInReach(f, a, u); Walk(f, a, u); } // AI-241
                 else if (u->Order == Advance) AdvanceTick(f, a, u); // AI-239
                 else if (u->Order == Explore) ExploreTick(f, a, u); // AI-240
@@ -433,12 +440,23 @@ namespace Quantum
                 else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
                 else if (u->Order == Idle || u->Order == Guard) StrikeInReach(f, a, u); // AI-241
             }
+            // AI-238: reconcile abandoned work and drop reservations before production.
+            BuildRules.AdvanceQueues(f, a);
+            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) BuildRules.DropReservations(f, a, a->A[i]);
+            BuildRules.Produce(f, a);
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
             int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
             if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; }
             WorldFog.Recompute(f); // AI-240: commands and the next step read the final sight of this tick.
         }
+        // AI-238: construction and repair share the existing walk and stride handling.
+        internal static void BuildWalk(Frame f, Actors* a, WorldUnit* worker) => Walk(f, a, worker);
+        internal static void BuildClearHold(Frame f, WorldUnit* worker) => ClearHold(f, worker);
+
+        // Production follows combat. Later producers need the new occupancy immediately, while targets are rebuilt next tick.
+        internal static bool ProductionCellTaken(WorldUnit* producer, int x, int y) => TakenCell(producer, x, y);
+        internal static void NoteProductionSpawn(WorldUnit* unit) => cs.Ent[(unit->Y * cs.W + unit->X) * 2 + unit->Team]++;
     }
 
 }

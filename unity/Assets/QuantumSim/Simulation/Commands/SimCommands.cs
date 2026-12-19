@@ -72,6 +72,21 @@ namespace Quantum
             string reason;
             switch (o.Kind)
             {
+                // AI-238: player construction and production families.
+                case SimKind.Issue when extra == "Repair": reason = BuildRules.Repair(f, w, seat, new[] { o.Ids[0] }, o.Target); break;
+                case SimKind.IssueGroup when extra == "Repair": reason = BuildRules.Repair(f, w, seat, o.Ids, o.Target); break;
+                case SimKind.Build: reason = BuildRules.Place(f, w, seat, o.Ids[0], extra, o.X, o.Y); break;
+                case SimKind.BuildWallLine: reason = BuildRules.WallLine(f, w, seat, o.Ids[0], o.X, o.Y, o.X2, o.Y2); break;
+                case SimKind.QueueBuild: reason = BuildRules.QueueBuild(f, w, seat, o.Ids); break;
+                case SimKind.CancelFoundation: reason = BuildRules.CancelFoundation(f, w, seat, o.Ids[0]); break;
+                case SimKind.Demolish: reason = BuildRules.Demolish(f, w, seat, o.Ids[0]); break;
+                case SimKind.Dismiss: reason = BuildRules.Dismiss(f, w, seat, o.Ids); break;
+                case SimKind.Train: reason = BuildRules.Train(f, w, seat, o.Ids[0], extra); break;
+                case SimKind.CancelNewest: reason = BuildRules.CancelNewest(f, w, seat, o.Ids[0], false); break;
+                case SimKind.ScoutTrain: reason = BuildRules.ScoutTrain(f, w, seat); break;
+                case SimKind.ScoutCancel: reason = BuildRules.CancelNewest(f, w, seat, 0, true); break;
+                case SimKind.RallySet: reason = BuildRules.Rally(f, w, seat, o.Ids[0], o.X, o.Y, false); break;
+                case SimKind.RallyClear: reason = BuildRules.Rally(f, w, seat, o.Ids[0], 0, 0, true); break;
                 case SimKind.Issue: reason = WorldSim.Issue(f, w, seat, o.Ids[0], extra, o.X, o.Y, o.Target); break;
                 case SimKind.IssueGroup: reason = WorldSim.IssueGroup(f, w, seat, o.Ids, extra, o.X, o.Y, o.Target); break;
                 default: reason = WorldSim.NotYet; break;
@@ -80,7 +95,8 @@ namespace Quantum
         }
 
         // Team of a live entity id, or -1 when it does not exist (dead or never created).
-        static int OwnerOf(WorldSim.Actors* w, int id) { var u = WorldSim.Find(w, id); return u == null ? -1 : u->Team; }
+        // AI-238: construction and dismissal commands mark removals until the world step sweeps them.
+        static int OwnerOf(WorldSim.Actors* w, int id) { var u = WorldSim.Find(w, id); return u == null || u->Hp <= 0 ? -1 : u->Team; }
         static int OwnerOf(SliceSim.Actors* a, int id) { var u = Find(a, id); return u == null ? -1 : u->Team; }
 
         static int Op(string extra) => extra == "Move" ? SliceSim.Move : extra == "Attack" ? SliceSim.Attack : extra == "Gather" ? SliceSim.Gather : extra == "Stop" ? SliceSim.Stop : -1;
