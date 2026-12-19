@@ -4,7 +4,14 @@
 
 - 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit and hero slices are integrated. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
 - Last green fixture: AI-240 integration `b8d127e`, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins matched the AI-238 integration baseline. Evidence is in `unity/Logs/integration-ai240-fixture.log` and `unity/Logs/integration-ai238-fixture.log.pins.txt`. The published AI-265 unit integration also passed with 572 pins.
-- Wave 6 starts with AI-289 on `codex/ai-289-half-gathering`. Next action: verify its economy, exact parity and WebGL gates, then integrate and publish its new pin baseline.
+- Codex stopped at 90% primary and 45% secondary. AI-289 is in progress on `codex/ai-289-half-gathering` with implementation `3246a97` published. Wave 6 resumes there before AI-287. Wave 7 is queued.
+
+### AI-289 / Codex game coder (2026-12-19)
+
+- Owner: Codex Game Coder. In progress. Depends on D-268-03 and the AI-238/AI-240 integration. Gold, wood and stone work now takes 84/96/120 ticks. The shared Oracle and Quantum table exports and affected parity expectations were regenerated on the card branch.
+- `BOOTSTRAP_OK` and `P0_RULE_TABLES_EQUAL 2453` passed in Windows Unity 6000.6.5f1 with Quantum 3.1.0. The portable probe kept first raids at tick 1501 in all 25 race pairs. First Land trained 6/12/24 new Footmen at ticks 793/1089/1659 before and 1083/1403/2230 after in the documented benchmark.
+- The opening fixture stopped on the old raid gather totals at tick 3000. The new totals are 625/575/400 versus 1000/925/625. The determinism lint also flagged the missing adjacent `det-ok` justification after the comment edit. Final pins, world and slice parity, WebGL/mobile on 4244, and integration are pending.
+- Exact next action: resume `.tmp/codex-ai-289-unity` and use the latest card outbox to correct the lint comment and the first changed fixture expectation. Run the focused checks, then finish the card gates in inbox order.
 
 ### AI-240 / Codex game coder (2026-12-19)
 
