@@ -2,12 +2,42 @@
 
 ## Integration status
 
-- 2026-12-19 `codex/integration-20261219` is based on `96017cb`. Current-wave merges are pending. No merge conflicts are open.
-- Last green reference: milestone 22 at `dba4acb`, with 571 pins in the repository root's `.tmp/pins-current.txt`. The integration worktree's Unity 6000.6.5f1 Windows bootstrap is running.
-- AI-264, AI-246 and AI-238 resumed in their existing Codex worktrees. AI-240 waits for AI-246. AI-273, AI-275 and AI-269 require AI-265 slice 6.
-- The local quota script returned no usage data. Next action: verify the AI-264 opening fixture and compare its pins to the milestone 22 baseline.
+- 2026-12-19, `codex/integration-20261219` is based on `96017cb`. Current-wave merges are pending. No merge conflicts are open.
+- Last green reference: milestone 22 at `dba4acb`, with 571 pins in the repository root's `.tmp/pins-current.txt`. The integration bootstrap was paused during SDK import to free RAM. Resume with the explicit SDK package path from the inbox.
+- AI-264 `e399593`, AI-246 `71a4791` and AI-238 `d4c3b99` are pushed on their own branches. AI-264 is rerunning its corrected fixture. AI-246 is in the bootstrap and gate sequence. AI-238's Oracle scripts passed, with its Unity checks still pending.
+- AI-240 waits for the AI-246 gate. Wave 6 is queued in inbox order. AI-273, AI-275 and AI-269 depend on AI-265 slice 6.
+- Latest quota checkpoint: primary 83%, secondary 13%. Exact next action: read `.tmp/codex-ai-264-unity/unity/Logs/ai-264-20261219-fixture-corrected.log` and compare the completed run to the milestone 22 pins before merging.
 
-Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
+### AI-264 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Branch `codex/ai-264-computer-pathfinder`, implementation `e411168` plus this checkpoint. Dependencies AI-261 and AI-228 are merged.
+- The Human/Orc skirmish computer saves its map-checksum strategy in the Hall's existing `cargoType` slot and derives it for old saves. First Land and the other races keep their original path. Ironbreak Pass selects Pathfinder and Twinmere Basin selects Vanguard.
+- Unity 6000.6.5f1 Windows batch bootstrap passed. The full opening fixture stopped on Twinmere Basin with default starting resources after 560 pins. The 25 AI161F matrix rows matched the milestone 22 baseline. The run's only differing pin was the AI216 skirmish hash because the Undead Hall also stored strategy. Storage is now limited to Human and Orc.
+- The fixture now uses the legal custom starting bank 950/500/300. A .NET Release probe of the same fixture logic queued Pathfinder on all three difficulties, queued Vanguard in the control, and observed recruitment and Arrow Storm at tick 1080 on Normal. The passive default-bank probe ended before either hero was affordable under the existing recruit policy.
+- Evidence: `unity/Logs/ai-264-20261219-fixture.log` and the local probe under `unity/Logs/ai264-probe/`.
+- Exact next action: run the opening fixture again with the corrected scenario, compare all pins against `.tmp/pins-current.txt`, and integrate only if the gate passes.
+
+### AI-246 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Depends on AI-231 SDK setup, AI-236 command dispatch, AI-237 world dispatch and AI-250b main-project migration.
+- Branch: `q-x/ai-246-replay-tooling`, rebased to `dba4acb`.
+- Changed files: `unity/Assets/QuantumSim/Editor/Replay/` and `unity/QuantumSim/Tools/{replay-gate.ps1,compare-replay-checksums.mjs}`. The recorder preserves AI-221 setup and spawn rows and captures the decoded orders in verified frames. The gate uses the main Unity project.
+- Checks: Node and PowerShell syntax pass. The comparator passed equality, first-component divergence and truncated-trace checks. SDK 3.1.0 assembly metadata confirms the checksum serializer APIs. The tracked registrations match `dba4acb`.
+- Unity 6000.6.5f1 Windows batch: The serialized retry passed the SDK import, user-file install and forced `.qtn` generation after the first run stalled during concurrent script compilation. `ConfigureSim` is compiling the restored sources. Logs are in `unity/Logs/bootstrap-*.log`.
+- Exact next action: After `BOOTSTRAP_OK`, run `powershell -File unity/QuantumSim/Tools/replay-gate.ps1` for `AI246_REPLAY_GATE_OK`, then run `FirstMatchFixtureVerifier.RunOpeningEconomy` and compare against `.tmp/pins-current.txt`.
+
+### AI-238 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Branch `q-x/ai-238-construction-production`, implementation `acd05d3` at base `dba4acb`. Depends on AI-237 and uses the AI-239 movement, AI-241 combat and AI-240 fog seams.
+- Added construction and production rules, frame-owned queue state, command availability and queue output in the shared world summary under `unity/Assets/QuantumSim`. The First Land, Ashford and Pinewatch replays cover seat 1 building and recruiting, plus a successful Hall repair after combat.
+- OracleRunner Release builds on Windows with .NET 5.0.401. The Oracle accepted 31 First Land, 13 Ashford and 16 Pinewatch orders. On First Land the Hall fell to 1460 HP and the repair restored it to 1500 for two wood and two stone. Generator syntax and `git diff --check` passed.
+- Paused the Unity 6000.6.5f1 bootstrap at SDK import to free memory for serial testing. Verified the previous import used the same SDK package and copied its local SDK files into the new project. Tracked Quantum registration files still contain the Ash & Iron systems. Quantum parity and the opening fixture remain pending. The Quantum HUD has command availability, while queue and rally indicators still need the view bridge to read their state.
+- Exact next action: Run `bootstrap.ps1 -SkipParity -ForceCodegen` with the explicit SDK package path when this worktree has the Unity slot, then run `build-parity.ps1`.
+
+### AI-240 / Codex (2026-12-19)
+
+- Status: Waiting for AI-246 verification. Owner: Codex. Depends on AI-237 and AI-239 for world and movement, AI-246 for the assigned handoff sequence.
+- Exact next action: after the AI-246 gate passes, create `q-x/ai-240-fog` in its own worktree from the green integration branch and bootstrap it with the specified local SDK package.
 
 ### AI-259 finished by Claude (2026-12-17)
 
