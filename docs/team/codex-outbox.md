@@ -4,9 +4,9 @@
 
 - 2026-12-19, `codex/integration-20261219` is based on `96017cb`. Current-wave merges are pending. No merge conflicts are open.
 - Last green reference: milestone 22 at `dba4acb`, with 571 pins in the repository root's `.tmp/pins-current.txt`. The integration bootstrap was paused during SDK import to free RAM. Resume with the explicit SDK package path from the inbox.
-- AI-264 `e399593`, AI-246 `71a4791` and AI-238 `d4c3b99` are pushed on their own branches. AI-264 is rerunning its corrected fixture. AI-246 is in the bootstrap and gate sequence. AI-238's Oracle scripts passed, with its Unity checks still pending.
+- AI-264 f813a3e, AI-246 81bfeac and AI-238 d4c3b99 are pushed on their own branches. AI-264: The full fixture printed AI004_OPENING_FIXTURES_SUCCEEDED. All 571 milestone 22 pins match, with one new AI264 pin. AI-246 passed the two-process replay gate. AI-238 passed the Oracle scripts, with Unity checks pending.
 - AI-240 waits for the AI-246 gate. Wave 6 is queued in inbox order. AI-273, AI-275 and AI-269 depend on AI-265 slice 6.
-- Latest quota checkpoint: primary 83%, secondary 13%. Exact next action: read `.tmp/codex-ai-264-unity/unity/Logs/ai-264-20261219-fixture-corrected.log` and compare the completed run to the milestone 22 pins before merging.
+- Stopped at 91% primary and 14% secondary. Exact next action: Resume the integration bootstrap, merge AI-264, and run the integration fixture and pin comparison.
 
 ### AI-264 / Codex game coder (2026-12-19)
 
@@ -15,16 +15,18 @@
 - Unity 6000.6.5f1 Windows batch bootstrap passed. The full opening fixture stopped on Twinmere Basin with default starting resources after 560 pins. The 25 AI161F matrix rows matched the milestone 22 baseline. The run's only differing pin was the AI216 skirmish hash because the Undead Hall also stored strategy. Storage is now limited to Human and Orc.
 - The fixture now uses the legal custom starting bank 950/500/300. A .NET Release probe of the same fixture logic queued Pathfinder on all three difficulties, queued Vanguard in the control, and observed recruitment and Arrow Storm at tick 1080 on Normal. The passive default-bank probe ended before either hero was affordable under the existing recruit policy.
 - Evidence: `unity/Logs/ai-264-20261219-fixture.log` and the local probe under `unity/Logs/ai264-probe/`.
-- Exact next action: run the opening fixture again with the corrected scenario, compare all pins against `.tmp/pins-current.txt`, and integrate only if the gate passes.
+- Quota checkpoint (primary 91%, secondary 14%): "AI264_COMPUTER_PATHFINDER map=ironbreak-pass difficulties=3 control=vanguard spawn_tick=1080 cast_tick=1080" in the corrected Unity log. The full fixture printed AI004_OPENING_FIXTURES_SUCCEEDED. All 571 milestone 22 pins match, with one new AI264 pin.
+- Exact next action: Resume the integration bootstrap, merge AI-264, and run the integration fixture and pin comparison.
 
 ### AI-246 / Codex game coder (2026-12-19)
 
 - Status: In Progress. Depends on AI-231 SDK setup, AI-236 command dispatch, AI-237 world dispatch and AI-250b main-project migration.
-- Branch: `q-x/ai-246-replay-tooling`, rebased to `dba4acb`.
+- Branch: `q-x/ai-246-replay-tooling` at `71a4791` (pushed), based on `dba4acb`.
 - Changed files: `unity/Assets/QuantumSim/Editor/Replay/` and `unity/QuantumSim/Tools/{replay-gate.ps1,compare-replay-checksums.mjs}`. The recorder preserves AI-221 setup and spawn rows and captures the decoded orders in verified frames. The gate uses the main Unity project.
-- Checks: Node and PowerShell syntax pass. The comparator passed equality, first-component divergence and truncated-trace checks. SDK 3.1.0 assembly metadata confirms the checksum serializer APIs. The tracked registrations match `dba4acb`.
-- Unity 6000.6.5f1 Windows batch: The serialized retry passed the SDK import, user-file install and forced `.qtn` generation after the first run stalled during concurrent script compilation. `ConfigureSim` is compiling the restored sources. Logs are in `unity/Logs/bootstrap-*.log`.
-- Exact next action: After `BOOTSTRAP_OK`, run `powershell -File unity/QuantumSim/Tools/replay-gate.ps1` for `AI246_REPLAY_GATE_OK`, then run `FirstMatchFixtureVerifier.RunOpeningEconomy` and compare against `.tmp/pins-current.txt`.
+- Unity 6000.6.5f1 on Windows Standalone in batch mode, Photon Quantum 3.1.0. `BOOTSTRAP_OK` and `HYGIENE_OK files=1456` passed.
+- Replay gate: `AI246_REPLAY_GATE_OK`. Separate Unity processes matched all 1,501 checksum rows across 1,500 ticks and 27 commands (20 accepted, 7 rejected). The changed Move first diverged in `WorldUnit` on result tick 301, immediately after command tick 300. Evidence is in `unity/Logs/replay-gate/`.
+- Opening fixture: Running. Evidence will be in `unity/Logs/ai246-opening-fixture.log`.
+- Exact next action: Check `FirstMatchFixtureVerifier.RunOpeningEconomy` for `AI004_OPENING_FIXTURES_SUCCEEDED` and compare the extracted pins byte for byte with `.tmp/pins-current.txt`.
 
 ### AI-238 / Codex game coder (2026-12-19)
 
