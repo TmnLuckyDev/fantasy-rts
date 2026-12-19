@@ -5,7 +5,7 @@ using AshAndIron.Game;
 
 namespace AshAndIron.Game.Rules
 {
-    public enum ComputerStrategy { Unassigned, Balanced, Rush, Defensive, Counter, Expansion }
+    public enum ComputerStrategy { Balanced, Rush, Defensive, Counter, Expansion }
 
     // AI-135 (D-133-06, D-133-03): the skirmish computer, Phaser server/computer.ts think() with progression off, ported for the
     // kinds Unity has. FirstMatchSimulation.ThinkComputer hands over here when
@@ -13,8 +13,8 @@ namespace AshAndIron.Game.Rules
     // train, maneuver. Every write is to a computer-seat entity.
     // Checkpoint (Phaser ComputerCheckpoint, D-135-02, no save-format change): the computer Hall's `work` is nextAssault
     // (0 = the plan's first wave, so tick 0 and older saves read right) and its `cargo` the recruit count; the attacking set
-    // is the units on order "Raid" (a wave is never retasked). AI-264 saves the strategy in the skirmish Hall's
-    // cargoType (a worker-only field elsewhere); zero is the legacy value and is reconstructed from the map.
+    // is the units on order "Raid" (a wave is never retasked). AI-264 saves the Human or Orc strategy in the skirmish Hall's
+    // cargoType (a worker-only field elsewhere). Zero encodes Balanced and is also what older saves have.
     public static class FirstMatchComputer
     {
         public readonly struct Plan
@@ -56,19 +56,21 @@ namespace AshAndIron.Game.Rules
         // File maps have fixed terrain and no random seed. Use their existing unsigned checksum as the map seed.
         static ComputerStrategy StrategyForMap(MapTerrain terrain) =>
             terrain != null && uint.TryParse(terrain.Map.Checksum, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint seed)
-                ? (ComputerStrategy)((int)ComputerStrategy.Balanced + (int)(seed % 5))
+                ? (ComputerStrategy)(seed % 5)
                 : ComputerStrategy.Balanced;
 
         internal static void InitializeStrategy(MatchState s)
         {
             var terrain = FirstMatchTerrain.Of(s);
-            if (terrain != null) EnsureStrategy(Hall(s), terrain);
+            if (terrain == null || Later(FirstMatchRaces.RaceOf(s, FirstMatchRaces.ComputerTeam))) return;
+            var hall = Hall(s);
+            if (hall != null) hall.cargoType = (int)StrategyForMap(terrain);
         }
 
         static ComputerStrategy EnsureStrategy(MatchUnit hall, MapTerrain terrain)
         {
             var saved = (ComputerStrategy)hall.cargoType;
-            if (saved >= ComputerStrategy.Balanced && saved <= ComputerStrategy.Expansion) return saved;
+            if (saved >= ComputerStrategy.Rush && saved <= ComputerStrategy.Expansion) return saved;
             var strategy = StrategyForMap(terrain);
             hall.cargoType = (int)strategy;
             return strategy;
@@ -79,11 +81,11 @@ namespace AshAndIron.Game.Rules
             const int team = FirstMatchRaces.ComputerTeam;
             var terrain = FirstMatchTerrain.Of(s); var hall = Hall(s);
             if (terrain == null || hall == null) return;
-            var strategy = EnsureStrategy(hall, terrain);
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
             bool later = Later(race); // AI-161f: Dwarf, Elf and Undead use their own economy, production and ability rules.
+            var strategy = later ? ComputerStrategy.Balanced : EnsureStrategy(hall, terrain);
             int target = plan.Workers + ((later && race == FirstMatchRaces.Undead) || (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick) ? 1 : 0); // computer.ts:132
             if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
             // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
@@ -105,7 +107,7 @@ namespace AshAndIron.Game.Rules
             // Train still checks population, resources, progression and live or queued heroes.
             if (army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
             {
-                Role hero = !later && strategy == ComputerStrategy.Counter ? Role.Pathfinder : Role.Vanguard;
+                Role hero = strategy == ComputerStrategy.Counter ? Role.Pathfinder : Role.Vanguard;
                 FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, hero), out _);
             }
             if (!saving) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }

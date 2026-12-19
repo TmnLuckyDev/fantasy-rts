@@ -2,14 +2,14 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
-### AI-264 / Codex game coder (2026-12-18)
+### AI-264 / Codex game coder (2026-12-19)
 
-- Status: In Progress. Dependencies AI-261 and AI-228 are merged on base `00477dd`.
-- Branch: `codex/ai-264-computer-pathfinder`.
-- Changes: `FirstMatchComputer.cs`, `FirstMatchSimulation.cs` and the new ComputerPathfinder fixture. The unsigned fixed-map checksum serves as the seed. Ironbreak Pass uses counter and Twinmere Basin uses balanced. The computer Hall saves the strategy in its existing `cargoType` slot and derives it from the map for older skirmish saves.
-- Fixture: Unity 6000.6.5f1, Windows batch mode. The first run rejected the added top-level save field in the First Land JSON identity check. The Hall field replaces that addition. The retry is running in `.tmp/codex-ai-264-unity/ai-264-fixture-retry.log`.
-- Environment: the generated Unity Library cache was moved to D: because C: ran out of space during concurrent imports. The project still runs from the designated worktree.
-- Exact next action: read the retry result and compare the fixture's AI pins against `.tmp/pins-current.txt`.
+- Status: In Progress. Branch `codex/ai-264-computer-pathfinder`, implementation `e411168` plus this checkpoint. Dependencies AI-261 and AI-228 are merged.
+- The Human/Orc skirmish computer saves its map-checksum strategy in the Hall's existing `cargoType` slot and derives it for old saves. First Land and the other races keep their original path. Ironbreak Pass selects Pathfinder and Twinmere Basin selects Vanguard.
+- Unity 6000.6.5f1 Windows batch bootstrap passed. The full opening fixture stopped on Twinmere Basin with default starting resources after 560 pins. The 25 AI161F matrix rows matched the milestone 22 baseline. The run's only differing pin was the AI216 skirmish hash because the Undead Hall also stored strategy. Storage is now limited to Human and Orc.
+- The fixture now uses the legal custom starting bank 950/500/300. A .NET Release probe of the same fixture logic queued Pathfinder on all three difficulties, queued Vanguard in the control, and observed recruitment and Arrow Storm at tick 1080 on Normal. The passive default-bank probe ended before either hero was affordable under the existing recruit policy.
+- Evidence: `unity/Logs/ai-264-20261219-fixture.log` and the local probe under `unity/Logs/ai264-probe/`.
+- Exact next action: run the opening fixture again with the corrected scenario, compare all pins against `.tmp/pins-current.txt`, and integrate only if the gate passes.
 
 ### AI-259 finished by Claude (2026-12-17)
 

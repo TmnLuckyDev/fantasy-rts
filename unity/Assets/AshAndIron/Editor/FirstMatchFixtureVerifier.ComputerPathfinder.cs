@@ -11,8 +11,11 @@ public static partial class FirstMatchFixtureVerifier
         const int player = FirstMatchRaces.PlayerTeam;
         var counter = FirstMatchSettings.SkirmishDefaults();
         counter.map = FirstMatchSettings.IronbreakPass;
+        // Pick a legal custom bank: on the default opening both strategies spend their gold on regular recruits before they can pay for a hero.
+        counter.starting = new[] { 950, 500, 300 };
         var balanced = FirstMatchSettings.SkirmishDefaults();
         balanced.map = FirstMatchSettings.TwinmereBasin;
+        balanced.starting = counter.starting;
         var control = FirstMatchSimulation.NewMatch(new MatchSetup(), balanced);
         Equal(ComputerStrategy.Balanced, (ComputerStrategy)FirstMatchComputer.Hall(control).cargoType, "AI-264 balanced map");
         Ai264QueueHero(control, Role.Vanguard);
@@ -22,7 +25,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var game = FirstMatchSimulation.NewMatch(new MatchSetup { difficulty = difficulty }, counter);
             Equal(ComputerStrategy.Counter, (ComputerStrategy)FirstMatchComputer.Hall(game).cargoType, "AI-264 counter map");
-            if (difficulty == MatchSetup.Easy) FirstMatchComputer.Hall(game).cargoType = (int)ComputerStrategy.Unassigned; // legacy save
+            if (difficulty == MatchSetup.Easy) FirstMatchComputer.Hall(game).cargoType = 0; // older save on a counter map
             Ai264QueueHero(game, Role.Pathfinder);
             if (difficulty != MatchSetup.Normal) continue;
 
