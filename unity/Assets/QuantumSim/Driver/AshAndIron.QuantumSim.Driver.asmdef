@@ -6,7 +6,7 @@
     "excludePlatforms": [],
     "allowUnsafeCode": true,
     "overrideReferences": true,
-    "precompiledReferences": [ "Quantum.Engine.dll", "Quantum.Log.dll" ],
+    "precompiledReferences": [ "Quantum.Engine.dll", "Quantum.Log.dll", "PhotonClient.dll" ],
     "autoReferenced": true,
     "defineConstraints": [],
     "versionDefines": [],

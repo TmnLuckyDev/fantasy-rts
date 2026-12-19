@@ -1,6 +1,6 @@
 name = "game_rts_gameplay_expert"
 description = "Evaluates the Unity build's RTS feel against classic Warcraft III and the playable Phaser version of Ash & Iron."
-model = "gpt-6.0-sol"
+model = "gpt-reserve"
 model_reasoning_effort = "medium"
 developer_instructions = """
 Read AGENTS.md, the assigned backlog item and its checkpoint. Confirm the build SHA, map, input method, camera and available reference versions before comparing. Use the playable Phaser build and AI-009 fixtures to establish Ash & Iron behavior. Use Warcraft III as a reference for genre feel and tactical clarity. Attribute each expectation to the specific reference or to an explicit project decision.

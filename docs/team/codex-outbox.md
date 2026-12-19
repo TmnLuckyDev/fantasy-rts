@@ -41,6 +41,19 @@
 - Status: Waiting for AI-246 verification. Owner: Codex. Depends on AI-237 and AI-239 for world and movement, AI-246 for the assigned handoff sequence.
 - Exact next action: after the AI-246 gate passes, create `q-x/ai-240-fog` in its own worktree from the green integration branch and bootstrap it with the specified local SDK package.
 
+### AI-265 slice 2 / Codex game coder (2026-12-19)
+
+- Status: Terrain gate passed. AI-265 remains In Progress on `codex/ai-265-graphic-overhaul`. Dependencies are AI-250a/b and the current upstream AI-253a runtime.
+- The original painted terrain covers First Land and loaded maps. Fog feathers within revealed cells and the camera fill meets the map perimeter. Terrain scored 3/5 at 412 ? 915. See [the terrain checkpoint](ai-265-graphic-overhaul.md#terrain-checkpoint--2026-12-19).
+- Unity 6000.6.5f1 on Windows. SDK bootstrap, opening fixture, all 571 pins, WebGL build and Pixel 7 mobile startup passed. The compressed player is 14,988,127 bytes (+0.08% versus Quantum-enabled M22). Paired First Land frame intervals improved from 66.6/66.8 ms median/p95 to 33.4/50.1 ms in Chromium.
+- Exact next action: merge terrain into `codex/integration-20261219`, run its fixture and publish the integration tip. Use the frozen terrain player for the unit slice before captures.
+
+### AI-265 / Codex game coder (2026-12-18)
+
+- Status: In Progress. Audit checkpoint on `codex/ai-265-graphic-overhaul` (base `445d533`). Dependencies, scores and evidence are in [the graphic overhaul report](ai-265-graphic-overhaul.md).
+- Verified the live milestone 21 baseline and captured First Land, Ashford Classic and D20 melee in both orientations plus Aldren selected in portrait. Landscape hero selection and serial timing remain pending. The docs-only checkpoint cites the existing milestone startup pass.
+- Exact next action: rerun `node .tmp/ai-265/detail.mjs 915x412 hero` with the corrected landscape Play tap and verify the selected card.
+
 ### AI-259 finished by Claude (2026-12-17)
 
 - Status: Ready for review. Branch `ai-259-finish` (Codex `db5c6b3` plus one fix commit).

@@ -109,7 +109,7 @@ namespace AshAndIron.Game
             if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
             gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0);
             gameCamera.clearFlags=CameraClearFlags.SolidColor;
-            gameCamera.backgroundColor=Color.black;
+            gameCamera.backgroundColor=FirstMatchTerrainArt.Horizon;
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             presentation=new AshAndIronPresentation(gameCamera,materials);
             presentation.BuildWorld();
@@ -157,6 +157,7 @@ namespace AshAndIron.Game
         {
             telemetry?.Frame(state?.tick??0);
             DrainCardTouches();
+            flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
@@ -859,7 +860,7 @@ namespace AshAndIron.Game
 
         void RenderUnits()
         {
-            var fog=MatchView.Visibility;if(fog!=null)presentation?.UpdateFog(fog); // AI-250a: the fog grid through the view (null = a rule set with no fog yet: nothing to draw)
+            presentation?.UpdateFog(MatchView.Visibility); // AI-250a: null from the view means no fog.
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
             foreach (var u in state.units)

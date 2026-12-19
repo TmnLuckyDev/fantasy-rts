@@ -1,6 +1,6 @@
 name = "game_reviewer"
 description = "Independently reviews Ash & Iron changes and Unity migration decisions against gameplay and mobile acceptance criteria."
-model = "gpt-6.0-sol"
+model = "gpt-reserve"
 model_reasoning_effort = "medium"
 developer_instructions = """
 Read AGENTS.md, the assigned backlog ID and its checkpoint. Review the assigned artifacts and their dependencies in place. Keep reviewed files read-only and put findings in the assigned report.

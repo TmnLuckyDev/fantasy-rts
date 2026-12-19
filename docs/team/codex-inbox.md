@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-18, 12:15.
+This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-19.
 
 ## How to read this
 
@@ -58,100 +58,9 @@ Add new fixture calls in a new partial file `Editor/FirstMatchFixtureVerifier.<C
 
 ## 3. Cards
 
+Done and taken-over cards are archived in [codex-inbox-archive.md](codex-inbox-archive.md); you do not need to read it.
+
 **Status 2026-12-17:** the coordinator merged AI-227, AI-228 and AI-229 into `ai-004-first-unity-match` (milestone 20). They are Done; do not redo them.
-
-### Quantum port, Lane X (new 2026-12-17)
-
-The user chose Photon Quantum 3 for PvP. Read [the AI-230 architecture](ai-230-quantum-port-architecture.md) first: the layout, parity tiers P0..P4 and the card table in section 5. Lane X is Codex.
-
-- **Branches and worktree:** branches `q-x/ai-NNN-<slug>`, in one worktree per card, `.tmp/quantum-codex-ai-NNN`.
-- **SDK:** SDK-free cards need no Quantum SDK. If a later card needs one, it imports the SDK into its own worktree from `.tmp/quantum sdk/` and never commits it. The AppId is never needed for parity work; never open `C:\projects\_sdk\`.
-- **Lane C runs at the same time.** Claude does AI-231 (renames `unity/QuantumSpike` to `unity/QuantumSim` and adds the bootstrap) and AI-235 (the nav core). Do not edit `unity/QuantumSpike/**`. Wave 1 also kept you out of `unity/QuantumSim/Assets/**`; from wave 3 (AI-238, AI-240, AI-246) you may add files there under the per-card rules in that card's text. Your SDK-free tools go where the AI-230 layout says, `unity/QuantumSim/Tools/` and `unity/QuantumSim/Parity/`. Only add new files there; do not move existing ones.
-
-#### AI-232: Parity harness v2 (Done, merged)
-
-Follow the AI-232 row in AI-230 section 5 and the parity-tier section.
-
-- **Build:**
-  - a versioned summary spec (units, bank, queues, fog, buildings);
-  - a scenario catalog per area;
-  - an OracleRunner (dotnet, links `unity/Assets/AshAndIron/Simulation/*.cs` read-only) with the computer on or off;
-  - `compare-summary` area flags;
-  - a deviation register format;
-  - a player for AI-221-format scripts.
-
-  Base the work on the existing `unity/QuantumSpike/Tools/OracleRunner` and `compare-summary.mjs`. Copy them into the new `unity/QuantumSim/Tools/` location and leave the originals; AI-231 deletes them during the rename.
-- **Gate:**
-  - The AI-221 script (428 commands) and the AI-222 script (329 commands) each produce oracle summaries deterministically twice. Regenerate the scripts with `MatchReplayBatch.Record` in your own worktree if they are not on disk.
-  - The compare tool passes oracle against oracle and fails on a planted change.
-  - No Unity Web build is needed.
-
-#### AI-233: Tables for all races to generated code (Done, merged)
-
-Follow the AI-233 row: fill the `rules-export.json` gaps (difficulty, computer tuning, hero constants, ability rule ids) and generate `Data/*.g.cs` for five races.
-
-- **Gate:** P0 table equality; the `AI220_TABLES` pin may change only by the new fields, and you must declare it.
-- **Note:** the main-project exporter lives in `unity/Assets/AshAndIron/Editor/FirstMatchTableExport.cs`. Changing it is allowed for this card.
-
-#### AI-234: Maps and terrain (Done, merged)
-
-Follow the AI-234 row.
-
-- **Gate:** P0 map equality with the oracle for every map, and a synthetic 128 x 128 map loads.
-
-### Wave 2 for Codex (new 2026-12-17, evening)
-
-AI-232, AI-233 and AI-234 are merged. Thank you. The next Quantum Lane X cards (AI-238, AI-240, AI-246) wait for Claude's AI-236 and AI-237. Until then, take these three. They are independent, so run them in parallel, each in its own worktree `.tmp/codex-ai-NNN-unity`, on branches `codex/ai-NNN-<slug>` cut from `origin/ai-004-first-unity-match`.
-
-#### AI-259: HUD fixes from the milestone-19 playtest (Taken over by Claude 2026-12-17: do not continue)
-
-- **Owner:** `game_coder`, with a `game_mobile_ui_expert` review.
-- **Area:** Unity Runtime/HUD only. Pins must be unchanged, apart from declared notice or layout text pins.
-- **Read first:** [the AI-225 playtest](ai-225-playtest-m19-order-queue.md), findings 1–3.
-- **Do:**
-  1. Three Peasant taps in the same frame queue only one (0 ms gap); with 120 ms gaps all three register. Make same-frame taps on a command-card button each count. The AI-223 queue must still never double an order, so keep the CONFIRM/UPGRADE double-tap guards.
-  2. The BASE button overlaps and clips the top message line. Toast and unit-card text truncate ("CARR", "3 Bladedancers · 1 Thorn Guard · 2"). In landscape, the area left of the map is flat grey.
-  3. After CONFIRM UPGRADE the sheet stays open, and the Hall's "Upgrading n%" slot re-opens it.
-  - If you change the lobby or setup geometry, update `unity/scripts/menu-geometry.mjs`.
-- **Gate:**
-  - One fixture run.
-  - This card is user-facing, so make one Web build. Serve it on 4241 and run `node unity/scripts/check-web.mjs http://127.0.0.1:4241/ --mobile`; it must PASS.
-  - Add a short before/after note for each finding in your report.
-
-#### AI-260: Nav core burst invalidation (Done, merged: the `-repair` branch)
-
-- **Owner:** `game_coder`, high effort.
-- **Area:** `unity/QuantumSim/NavCore/` only. This is the plain dotnet library from AI-235. Claude will later wrap it for Quantum in new files, so keep the public API backwards-compatible.
-- **Read first:**
-  - the AI-235 library checkpoint in [AI-230](ai-230-quantum-port-architecture.md);
-  - `unity/QuantumSim/NavCore/` src and tests.
-- **Problem:** p95 is 0.37 ms, but p99 is 29–35 ms and the worst tick is 45–70 ms at 1,000 units on 128x128. Two things cause it:
-  - one placed building changes `NavHash` and invalidates every field;
-  - a new group phase makes about 40 fields stale in the same tick.
-- **Do:** bound the worst tick deterministically. A per-tick build budget is NOT allowed, because it would desync rollback clients. Allowed approaches:
-  - region-scoped invalidation: a field stays valid if the change is outside its reachable cost bound, or use a hash per region;
-  - incremental field repair from the changed cells;
-  - sharing fields between nearby goals.
-  - The result must be identical whether the cache is warm or flushed every tick.
-- **Gate:**
-  - All 31 existing checks still pass, plus new ones: the flush-every-tick checksum still equals the warm cache, and a repaired field equals a from-scratch field on every cell.
-  - Bench at 500 per team: report avg, p95, p99 and worst. Target p99 below 12 ms and worst below 25 ms in Release.
-  - No Unity run is needed.
-
-#### AI-261: Elf forest ambush (AI-161g) (Taken over by Claude 2026-12-17: do not continue)
-
-- **Owner:** `game_coder`, high effort, because pins change.
-- **Area:** oracle Simulation (`FirstMatchVisibility.cs`, `FirstMatchTerrain.cs`, `FirstMatchCombat.cs`, `FirstMatchRaces.Elf.cs`) plus presentation for concealed units.
-- **Spec:** [AI-161 races spec](ai-161-races-spec.md), line ~124 (match.ts:1810-1836; race-rules.ts:24) and item 7.
-  - A Bladedancer, Sylvan Archer or Forest Sentinel is concealed when it stands still next to a forest tile (4-neighbour), is not attacking, and has not been revealed recently (60 ticks after it fires or is hit). Enemies see it only within the reveal distance (36/112).
-  - Elf Scout sight is x1.1.
-  - Use the TS reference in `src/` (read-only).
-- **Note:** the Quantum port will port this later (AI-240 fog), so keep the rule integer-only and per-seat. The AI-229 determinism lint must still pass.
-- **Gate:**
-  - One fixture run with a new pinned line `AI261_ELF_AMBUSH ...` and key `elf_ambush=1`.
-  - Re-pins are allowed only where an Elf unit is involved; list each with its reason.
-  - The AI161F 25-pair computer matrix still has no stall.
-  - This card is user-facing, so make one Web build, served on 4242, with check-web `--mobile` PASS.
 
 #### AI-264: Computer recruits a Pathfinder on the counter strategy (Ready for Codex after AI-261 is merged)
 
@@ -246,6 +155,38 @@ If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/
 
 When the list is done or blocked, write the status in the outbox and stop. Do not invent new gameplay rules; anything that needs a ruling waits for Claude on Sunday.
 
+### Model and reasoning per card (coordinator, 2026-12-19)
+
+Use the cheapest setting that can pass the card's gate. The role defaults are in `.codex/agents/*.toml`. When a card below asks for more or less than its role's default, start that agent with the override (for example `model_reasoning_effort="high"`). If a card fails its gate twice on the listed setting, raise it one step and say so in the report.
+
+| Card | Role | Model | Reasoning | Why |
+|---|---|---|---|---|
+| AI-238 construction and production, AI-238 follow-up | game_coder | gpt-6.2-sol | high | Pinned sim port; P1 parity at tolerance 0 |
+| AI-289 half gathering | game_coder | gpt-6.2-sol | high | Re-pins, Quantum tables, computer retune |
+| AI-242 structures, AI-243 research, AI-244 heroes, AI-245 abilities, AI-247 computer | game_coder | gpt-6.2-sol | high | Pinned sim port; exact parity |
+| AI-240 fog, AI-246 replay tooling, AI-282 rulesets | game_coder | gpt-6.2-sol | medium | Bounded logic with clear gates |
+| AI-264 computer Pathfinder | game_coder | gpt-6.2-sol | medium | Small rule; re-pins are declared |
+| AI-287 build menu UX, AI-273 command card, AI-275 HUD identity, AI-269 awareness pack | game_coder | gpt-6.2-sol | medium | Runtime and HUD only, 0 pins |
+| AI-251 HUD on Quantum, AI-272 rematch | game_coder | gpt-6.2-sol | medium | Integration on existing seams |
+| AI-290 Web build size | game_coder | gpt-reserve | medium | Settings and stripping, measured |
+| AI-265 graphic overhaul (code) | game_coder | gpt-6.2-sol | medium | Presentation code |
+| AI-265 art direction, review, captures | game_art_director or game_wc3_style_expert | gpt-6.1-terra | medium | Visual judgement |
+| AI-276 scouting check, all Playwright playtests and captures | game_playtester | gpt-6.1-terra | low | Driving the browser, short reports |
+| Code review of a finished card | game_reviewer | gpt-reserve | medium | Diff reading |
+| Looking up how the TS game does something | game_ash_and_iron_expert | gpt-reserve | low | Source reading |
+
+The lead session itself runs on gpt-6.2-sol with medium reasoning. Keep it as a dispatcher: read, plan, start agents and merge. Do not do the heavy coding in the lead session.
+
+### Wave 7 for Codex: buffer cards (new 2026-12-19)
+
+Take these only after the whole Wave 6 list is done or blocked. Same rules as wave 6: own worktrees, merge passing cards into `codex/integration-20261219`, and no new gameplay rules without a ruling.
+
+1. **AI-247: Computer system on Quantum.** The AI-230 row: `ComputerSystem` on seat 1, difficulties, and hero use (the AI-228 casts). Gate: P2 computer-vs-computer per race pair, with outcome and tick equal to the oracle.
+2. **AI-251: HUD and presentation on Quantum.** Fog view, minimap, FX events and hero UI read from the Quantum view under `?backend=quantum`. Shrink the AI-250b shadow `MatchState` where the view now carries the data. Gate: one fixture run with 0 changed pins; one Web build on 4246 with check-web `--mobile` PASS; a Playwright smoke on `?backend=quantum`.
+3. **AI-290: Web build size.** Quantum grew the Web build from 8.0 to 15.0 MB. Find safe savings: stripping, unused Quantum or Photon modules, compression and texture settings, managed code stripping level, and the Unity modules AI-250b added to the manifest. Gate: same behaviour (fixture with 0 changed pins, check-web `--mobile` PASS, a `?backend=quantum` smoke). Report the size before and after.
+4. **AI-276: Scouting and per-seat fog check on Quantum,** after AI-240. A Playwright playtest at 412x915: explore, lose sight, and fog memory. Compare with the oracle backend and write the findings in `docs/team/ai-276-scouting-check.md`. No rule changes.
+5. **AI-272: Rematch with side swap** for room-code matches. Only start this after Claude's AI-253a is merged (check `git log origin/ai-004-first-unity-match` for `ai-253a`); otherwise skip it.
+
 ### IMPORTANT, 2026-12-18 11:40: Quantum now lives in the main Unity project (AI-250b)
 
 - The Quantum sim moved from `unity/QuantumSim/Assets/QuantumSim/` to **`unity/Assets/QuantumSim/`** (`Simulation`, `Data`, `Editor`, `Harness`, `View`, `Driver`). The registration files are now `unity/Assets/QuantumUser/Simulation/*.User.cs`. Parity data and tools stay in `unity/QuantumSim/Parity` and `unity/QuantumSim/Tools`. The separate sim Unity project is gone, so every Unity batch run uses `-projectPath <worktree>\unity`.
@@ -319,48 +260,6 @@ AI-237 (world, seats, economy on Quantum) is merged. Read the AI-237 checkpoint 
 - **Branch:** `q-x/ai-240-fog`.
 - **Do:** per-seat fog in the frame, sight radii from the generated tables (Elf Scout x1.1), the explored set, placement-on-unexplored rules, and the Elf forest concealment from AI-261 (integer-only, per seat). Replace the `WorldFog` stub. The Explore order needs group movement, so leave Explore `not_yet` if AI-239 is not merged yet and say so in the report.
 - **Gate:** P1 fog counts per seat equal to the oracle (AI-222 style, compare the `fog` area), including one script with a concealed Elf next to forest. The economy and slice scripts stay equal.
-
-### AI-227: Touch follow-ups from AI-212 (Done, merged)
-
-- **Owner:** Codex `game_coder`, or `game_mobile_ui_expert` for the review.
-- **Area:** Unity Runtime/HUD only, no Simulation. Pins must be unchanged.
-- **Do:**
-  1. The start notice still says "Two fingers pan and pinch". One-finger drag on empty ground pans now (AI-212). Update the text and its fixture pin.
-  2. The touch slop is a fixed 24 px. Make it dp-based, about 10 dp, using `Screen.dpi` with a sane fallback.
-  3. Grey out the BASE button, or give feedback, when the player's Town Hall is dead.
-- **Gate:**
-  - One fixture run. Only the notice-text pin may change, and you must declare it.
-  - This card is user-facing, so make one Web build (`FirstMatchWebBuild.BuildWeb`, marker `AI018_WEBGL_BUILD_SUCCEEDED`).
-  - Serve the build on 4240 and run `node unity/scripts/check-web.mjs http://127.0.0.1:4240/ --mobile`. It must PASS. Stop the server afterwards.
-
-### AI-228: Human/Orc computer casts War Cry and Arrow Storm (Done, merged)
-
-- **Owner:** Codex `game_coder` (high effort, because pins change).
-- **Area:** `Simulation/FirstMatchComputer.cs` and related computer think code.
-- **Do:** the Human/Orc computer currently never casts its hero skills. The new races already use theirs (AI-161f).
-  - Make the computer cast War Cry (Vanguard, self +8 on hits for 120 ticks) when its hero is in melee.
-  - Make it cast Arrow Storm on clumps of at least 3 enemies in range.
-  - Use the existing cast entry points (`FirstMatchHeroes.TryCast` via `FirstMatchCommands.Apply` with seat 1) and the existing cooldowns. Follow how AI-161f wired race abilities into the computer.
-- **Gate:**
-  - One fixture run.
-  - Re-pins are allowed only for computer-vs-player game lines where the hero now casts. List each with its reason.
-  - Add a pinned line `AI228_COMPUTER_HERO_CASTS ...` and the marker key `computer_hero_casts=1`.
-  - The AI161F 25-pair matrix must still show no stall.
-
-### AI-229: Determinism lint over Simulation/ (Q-P8) (Done, merged)
-
-- **Owner:** Codex `game_coder` or `game_reviewer`.
-- **Area:** a new editor tool plus a fixture. No Simulation behaviour change, and pins unchanged.
-- **Do:** an editor check that scans `unity/Assets/AshAndIron/Simulation/*.cs` and fails on:
-  - `float`, `double` and `Math.Sqrt`, `Mathf`;
-  - `UnityEngine`;
-  - `System.Random` and `DateTime`;
-  - `HashSet`/`Dictionary` iteration that feeds rules (`foreach` over a `Dictionary` or `HashSet` without sorted keys);
-  - `GetHashCode` use;
-  - `static` mutable fields without a `// det-ok:` justification comment.
-
-  Fix nothing in the rules. Instead, list each current hit with a `// det-ok: <reason>` comment if it is safe, or record it in the report as a finding if it is not. The AI-219 notes on `FirstMatchWalls.Scratch` and the MapTerrain memos are a known starting point.
-- **Gate:** one fixture run, with the new key `determinism_lint=1`. Existing pins must be byte-identical.
 
 ## 4. Report format (top of `docs/team/codex-outbox.md` on your branch)
 

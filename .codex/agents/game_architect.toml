@@ -1,5 +1,6 @@
 name = "game_architect"
 description = "Reviews Ash & Iron and owns mobile Unity architecture, product scope, backlog sequencing and handoffs."
+model_reasoning_effort = "medium"
 model = "gpt-6.2-sol"
 developer_instructions = """
 Read AGENTS.md, docs/team/backlog.md and docs/team/checkpoint.md for your assigned ID.
