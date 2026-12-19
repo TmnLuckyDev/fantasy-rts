@@ -1,5 +1,15 @@
 # Codex outbox
 
+### AI-289 / Codex game coder (2026-12-19)
+
+- Status: In progress on `codex/ai-289-half-gathering`, based on `b8d127e`. D-268-03 follows AI-238 construction and AI-240 fog. AI-282 can use the generated economy row for the PvP profile.
+- Gold, wood, and stone work takes 84/96/120 ticks. Base loads are 25/25/25, Dwarf stone is 29, and Undead loads are 23. The oracle exports the shared row for the Quantum world and slice. Both seats use it in First Land and legacy skirmish, including the computer and two-human games.
+- First Land benchmark at 20 Hz. A6/A12/A24 went from 793/1089/1659 ticks (39.65/54.45/82.95 s) to 1083/1403/2230 ticks (54.15/70.15/111.50 s). The .NET probe counts newly trained Human Footmen with computer thinking paused, the first Barracks ordered at tick 0, workers trained to eight (gold, gold, wood, stone, gold, gold, gold, wood), Farms ordered at three free population, and a second Barracks ordered after two trained Footmen and five workers. Logs and the probe are under `.tmp/ai-289` in the assignment worktree.
+- The .NET probe's 25 passive AI161F matchups all still ended in Defeat and sent their first wave at 1501. For the AI135 Human and Orc computers, wave starts remain 1501/2061, sizes shift from 7/7 to 7/4, delivery ticks by Defeat move from 115 to 70, and Defeat moves from 2742/2740 to 2767/2767. The fixture lowers the old delivery floor from 100 to 50 for D-268-03 and keeps the existing construction and wave thresholds.
+- The oracle regenerated AI-221, AI-222 and all three P1 economy expectations. The First Land and Pinewatch Return commands move from 650 to 690 and 500 to 540 to catch loaded workers. Movement and combat expectations match semantically. Both generated rule tables are current, and `HYGIENE_OK` passed. Unity uses 6000.6.5f1 on Windows with the local Quantum 3.1.0 SDK.
+- Pending: opening suite and declared AI-240 baseline diff, world and slice parity, WebGL/mobile on 4244, branch publication. At checkpoint the reported quota was primary 85% and secondary 45%.
+- Exact next action: Run `../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai289-fixture.log` with the local Unity licence after `BOOTSTRAP_OK`, then classify differences against `../codex-integration-20261219/unity/Logs/integration-ai240-fixture.log.pins.txt`.
+
 ### AI-240 / Codex game coder (2026-12-19)
 
 - Status: Done. Branch `q-x/ai-240-fog`, implementation `f8c16d6` and combined build `570855e` with AI-238.

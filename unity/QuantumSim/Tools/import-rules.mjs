@@ -43,8 +43,10 @@ o += '        public SliceRow(string name, ' + fields.map((f) => 'int ' + f).joi
 o += '    public static class SliceTables\n    {\n';
 o += `        public const string RulesSha = "${sha}";\n`;
 o += '        public const int Width = ' + grid.width + ', Height = ' + grid.height + ';\n';
-o += '        // Code constants of FirstMatchSimulation that are not in the export: GatherWorkTicks[0] 42, GatherAmount[0] 25, PassageWaitTicks 20, UnitRadius 9, drop-off reach d2 <= 4, strike units per cell 32.\n';
-o += '        public const int GatherWorkTicks = 42, GatherAmount = 25, PassageWaitTicks = 20, UnitRadius = 9, DropOffReach2 = 4, UnitsPerCell = 32, DepositGoldY = 9, DepositGoldX0 = 2, DepositGoldX1 = 33;\n';
+const gold = rules.resources.indexOf('Gold');
+if (gold < 0) throw new Error('Missing Gold resource');
+o += `        public const int GatherWorkTicks = ${rules.economy.gatherWorkTicks[gold]}, GatherAmount = ${rules.economy.gatherLoad[gold]};\n`;
+o += '        public const int PassageWaitTicks = 20, UnitRadius = 9, DropOffReach2 = 4, UnitsPerCell = 32, DepositGoldY = 9, DepositGoldX0 = 2, DepositGoldX1 = 33;\n';
 o += '        // Index: team * 4 + role (0 Worker, 1 Blade, 2 Headquarters, 3 Barracks); team 0 = human kinds, team 1 = orc kinds.\n';
 o += '        public static readonly SliceRow[] Rows = new SliceRow[]\n        {\n';
 for (const r of rows) o += `            new SliceRow("${r.name}", ${fields.map((f) => r[f]).join(', ')}),\n`;

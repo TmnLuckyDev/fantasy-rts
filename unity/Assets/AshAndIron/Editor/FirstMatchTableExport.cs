@@ -64,6 +64,8 @@ public static class FirstMatchTableExport
         w.Int("barracksMaxHitPoints", FirstMatchEconomy.BarracksMaxHitPoints); w.Int("footmanGoldCost", FirstMatchEconomy.FootmanGoldCost);
         w.Int("footmanRecruitTicks", FirstMatchEconomy.FootmanRecruitTicks); w.Int("farmWoodCost", FirstMatchEconomy.FarmWoodCost);
         w.Int("farmStoneCost", FirstMatchEconomy.FarmStoneCost); w.Int("farmBuildTicks", FirstMatchEconomy.FarmBuildTicks);
+        w.Ints("gatherWorkTicks", FirstMatchSimulation.GatherWorkTicks);
+        w.Ints("gatherLoad", FirstMatchSimulation.GatherAmount);
         w.End();
 
         w.Obj("races");
