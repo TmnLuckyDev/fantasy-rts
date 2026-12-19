@@ -4,10 +4,10 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 
 ### AI-265 slice 3 / Codex game coder (2026-12-19)
 
-- Status: In Progress. The unit and hero art checkpoint is pushed on `codex/ai-265-graphic-overhaul`. The published terrain slice is `ffd84bd`.
-- Unity 6000.6.5f1 on Windows, WebGL target. The unit opening fixture passed with all 571 pins matching. Original role and seat-readability changes are in Runtime; the 412 ? 915 baseline captures use a disposable save. The candidate WebGL build was running at the cutoff. The mobile gate, candidate captures, visual scores and integration remain pending.
-- The terrain merge passed the 571-pin fixture in the separate AI-265 integration worktree. Origin advanced to `00cb10a` with AI-264 and AI-246 and a 572-pin baseline. Terrain has yet to pass that combined tip.
-- Paused at the reported shared 90% primary quota. Exact next action after reset: merge the current published integration tip into the detached AI-265 terrain merge, run its 572-pin fixture and push if green. Then resume the units build and its mobile gate. See [the full checkpoint](ai-265-graphic-overhaul.md#units-and-heroes-checkpoint--2026-12-19).
+- Status: Unit and hero gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on the passing terrain player at `ffd84bd`. The terrain integration is published at `852f9f0` with all 572 combined pins matching.
+- Unity 6000.6.5f1 Windows WebGL opening fixture passed all 571 card pins. `check-web --mobile` passed on 4243. The 15,004,824-byte compressed player is up 0.11% from terrain. Paired First Land timing was 33.4/50.1 ms median/p95 on both builds.
+- Original silhouettes and value-separated ownership were reviewed at 412 x 915. The sampled roles and ownership score 4/5. Details and before/after paths are in [the graphics report](ai-265-graphic-overhaul.md#units-and-heroes-verification--2026-12-19).
+- Exact next action: merge the unit slice into the published integration tip and rerun the 572-pin fixture. The building slice fixture is next on the card branch.
 
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
