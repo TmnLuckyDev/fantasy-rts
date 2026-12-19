@@ -1,5 +1,12 @@
 # Codex outbox
 
+## Integration status
+
+- 2026-12-19 `codex/integration-20261219` is based on `96017cb`. Current-wave merges are pending. No merge conflicts are open.
+- Last green reference: milestone 22 at `dba4acb`, with 571 pins in the repository root's `.tmp/pins-current.txt`. The integration worktree's Unity 6000.6.5f1 Windows bootstrap is running.
+- AI-264, AI-246 and AI-238 resumed in their existing Codex worktrees. AI-240 waits for AI-246. AI-273, AI-275 and AI-269 require AI-265 slice 6.
+- The local quota script returned no usage data. Next action: verify the AI-264 opening fixture and compare its pins to the milestone 22 baseline.
+
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
 ### AI-259 finished by Claude (2026-12-17)
