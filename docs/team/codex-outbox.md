@@ -6,6 +6,13 @@
 - Last green fixture: AI-265 terrain integration, Unity 6000.6.5f1 Windows Win64 batch, exit 0. The 571 `.tmp/pins-current.txt` lines and the published `AI264_COMPUTER_PATHFINDER` line match. Evidence: `.tmp/codex-ai-265-integration/unity/Logs/ai265-terrain-current-fixture.log`.
 - Quantum codegen and configure passed on the combined AI-238 tip with the explicit Quantum 3.1.0 SDK package. AI-240 remains in its assigned worktree. Next AI-265 action is to complete the unit slice timing check before merging it.
 
+### AI-265 slice 3 / Codex game coder (2026-12-19)
+
+- Status: Unit and hero gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on the passing terrain player at `ffd84bd`. The terrain integration is published at `852f9f0` with all 572 combined pins matching.
+- Unity 6000.6.5f1 Windows WebGL opening fixture passed all 571 card pins. `check-web --mobile` passed on 4243. The 15,004,824-byte compressed player is up 0.11% from terrain. Paired First Land timing was 33.4/50.1 ms median/p95 on both builds.
+- Original silhouettes and value-separated ownership were reviewed at 412 x 915. The sampled roles and ownership score 4/5. Details and before/after paths are in [the graphics report](ai-265-graphic-overhaul.md#units-and-heroes-verification--2026-12-19).
+- Exact next action: merge the unit slice into the published integration tip and rerun the 572-pin fixture. The building slice fixture is next on the card branch.
+
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
 - Status: Terrain gate passed. AI-265 remains In Progress on `codex/ai-265-graphic-overhaul`. Dependencies are AI-250a/b and the current upstream AI-253a runtime.
