@@ -157,6 +157,7 @@ namespace AshAndIron.Game
         {
             telemetry?.Frame(state?.tick??0);
             DrainCardTouches();
+            flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {

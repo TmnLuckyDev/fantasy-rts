@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // AI-092: main menu (setup), replace-save confirmation and result screens, plus the choice they edit.
     // Presentation only; matches start through FirstMatchSetup.Start. Every transition takes an explicit `now` so a double
     // tap inside LockSeconds gives exactly one transition.
-    public sealed class FirstMatchFlow
+    public sealed partial class FirstMatchFlow
     {
         public const float ToastSeconds = 2.5f, LockSeconds = .35f;
         public static bool Enabled = true;
@@ -186,6 +186,7 @@ namespace AshAndIron.Game
         // then the result screen (to the menu). On the first menu nothing is left to close.
         public bool Back(float now)
         {
+            if (OnlineVisible) { OnlineBack(); return true; } // AI-253a
             if (ConfirmVisible) { CancelConfirm(); return true; }
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
             if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE
@@ -256,7 +257,7 @@ namespace AshAndIron.Game
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
             if (!(SetupVisible || ResultVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && HowVisible) DrawHow(h); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -354,7 +355,7 @@ namespace AshAndIron.Game
         void DrawSetup(HudLayout h, float now)
         {
             var offered = FirstMatchSetup.Offered(); // AI-161p: one card per registered race, Phaser order
-            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count);
+            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count, OnlineAvailable);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
             int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
             if (l.ShowTitle) // AI-203b: no title ghosting behind the panel when there is no room
@@ -406,6 +407,7 @@ namespace AshAndIron.Game
             if (Btn(l.Map, "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), lobbyWrap)) ToggleMap();
             if (!done && Btn(l.Opponent, "OPPONENT: " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), lobbyWrap)) CycleOpponent();
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
+            if (!done && OnlineAvailable && Btn(l.Online, "PLAY ONLINE", lobbySecondary)) { OpenOnline(now); done = true; } // AI-253a
             if (!done && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
             if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
             string foot = "Solo vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)) + " computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);

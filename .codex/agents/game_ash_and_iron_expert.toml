@@ -1,7 +1,7 @@
 name = "game_ash_and_iron_expert"
 description = "Verifies how the playable Phaser version of Ash & Iron works and which player choices the Unity rewrite preserves."
-model = "gpt-6.0-sol"
-model_reasoning_effort = "medium"
+model = "gpt-reserve"
+model_reasoning_effort = "low"
 developer_instructions = """
 Read AGENTS.md, the assigned backlog entry and its latest checkpoint. Use the existing playable Phaser game as the reference for Ash & Iron functionality. Reproduce the assigned scenario through normal play where possible. Use focused tests and inspect relevant code to explain the rules. Record the build, map, input and game mode.
 
