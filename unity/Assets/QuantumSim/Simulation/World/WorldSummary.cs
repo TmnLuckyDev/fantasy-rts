@@ -1,6 +1,5 @@
 // AI-237: the parity summary of a world match, the Quantum side of the version 2 JSON Lines spec (Parity/README.md, AI-232). One JSON object per checkpoint, the same
-// member names and order as Tools/OracleRunner. Areas with no Quantum rules yet are written empty: `queues` (AI-238) and `fog` (AI-240) are placeholders, so a compare
-// must not select them until those cards land.
+// member names and order as Tools/OracleRunner. Fog remains a placeholder until AI-240.
 namespace Quantum
 {
     using System.Text;
@@ -31,7 +30,9 @@ namespace Quantum
             b.Append("],\"bank\":{\"bank\":[");
             for (int i = 0; i < 6; i++) { if (i > 0) b.Append(','); b.Append(g->Bank[i]); }
             b.Append("],\"used\":[").Append(g->WUsed[0]).Append(',').Append(g->WUsed[1]).Append("],\"reserved\":[").Append(g->WReserved[0]).Append(',').Append(g->WReserved[1])
-                .Append("]},\"queues\":{\"producers\":[],\"workers\":[]},\"fog\":[[0,0,0],[0,0,0]],\"buildings\":[");
+                .Append("]},");
+            AppendQueues(b, f, &a); // AI-238
+            b.Append(",\"fog\":[[0,0,0],[0,0,0]],\"buildings\":[");
             first = true;
             for (int i = 0; i < a.N; i++)
             {
@@ -41,6 +42,48 @@ namespace Quantum
                     .Append(",\"hp\":").Append(u->Hp).Append(",\"order\":\"").Append(WorldSim.OrderName(u->Order)).Append("\",\"work\":").Append(u->Work).Append('}');
             }
             return b.Append("]}").ToString();
+        }
+
+        static void AppendQueues(StringBuilder text, Frame f, WorldSim.Actors* a)
+        {
+            text.Append("\"queues\":{\"producers\":[");
+            bool comma = false;
+            for (int i = 0; i < a->N; i++)
+            {
+                var producer = a->A[i];
+                if (producer->Hp <= 0 || producer->Queued == 0 || !WorldRules.IsStructure(producer->Role)) continue;
+                var state = BuildRules.State(f, a, producer->Id);
+                if (comma) text.Append(',');
+                comma = true;
+                text.Append("{\"id\":").Append(producer->Id).Append(",\"remainingTicks\":").Append(producer->Cooldown)
+                    .Append(",\"kinds\":[");
+                for (int j = 0; j < producer->Queued; j++)
+                {
+                    if (j != 0) text.Append(',');
+                    text.Append('"').Append(WorldRules.Kind(f.Global->WRace[producer->Team], BuildRules.QueuedRole(state, j))).Append('"');
+                }
+                text.Append("]}");
+            }
+            text.Append("],\"workers\":[");
+            comma = false;
+            for (int i = 0; i < a->N; i++)
+            {
+                var worker = a->A[i];
+                if (worker->Hp <= 0 || worker->Role != WorldRules.Worker) continue;
+                var state = BuildRules.State(f, a, worker->Id);
+                if (state == null || state->ActiveSite == 0) continue;
+                if (comma) text.Append(',');
+                comma = true;
+                text.Append("{\"worker\":").Append(worker->Id).Append(",\"active\":").Append(state->ActiveSite)
+                    .Append(",\"sites\":[");
+                for (int j = 0; j < state->WaitingSites; j++)
+                {
+                    if (j != 0) text.Append(',');
+                    text.Append(state->Sites[j]);
+                }
+                text.Append("]}");
+            }
+            text.Append("]}");
         }
     }
 }

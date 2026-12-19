@@ -2,44 +2,11 @@
 
 ## Integration status
 
-- 2026-12-19, `codex/integration-20261219` is based on `96017cb`. Current-wave merges are pending. No merge conflicts are open.
-- Last green reference: milestone 22 at `dba4acb`, with 571 pins in the repository root's `.tmp/pins-current.txt`. The integration bootstrap was paused during SDK import to free RAM. Resume with the explicit SDK package path from the inbox.
-- AI-264 f813a3e, AI-246 81bfeac and AI-238 d4c3b99 are pushed on their own branches. AI-264: The full fixture printed AI004_OPENING_FIXTURES_SUCCEEDED. All 571 milestone 22 pins match, with one new AI264 pin. AI-246 passed the two-process replay gate. AI-238 passed the Oracle scripts, with Unity checks pending.
-- AI-240 waits for the AI-246 gate. Wave 6 is queued in inbox order. AI-273, AI-275 and AI-269 depend on AI-265 slice 6.
-- Stopped at 91% primary and 14% secondary. Exact next action: Resume the integration bootstrap, merge AI-264, and run the integration fixture and pin comparison.
-
-### AI-264 / Codex game coder (2026-12-19)
-
-- Status: In Progress. Branch `codex/ai-264-computer-pathfinder`, implementation `e411168` plus this checkpoint. Dependencies AI-261 and AI-228 are merged.
-- The Human/Orc skirmish computer saves its map-checksum strategy in the Hall's existing `cargoType` slot and derives it for old saves. First Land and the other races keep their original path. Ironbreak Pass selects Pathfinder and Twinmere Basin selects Vanguard.
-- Unity 6000.6.5f1 Windows batch bootstrap passed. The full opening fixture stopped on Twinmere Basin with default starting resources after 560 pins. The 25 AI161F matrix rows matched the milestone 22 baseline. The run's only differing pin was the AI216 skirmish hash because the Undead Hall also stored strategy. Storage is now limited to Human and Orc.
-- The fixture now uses the legal custom starting bank 950/500/300. A .NET Release probe of the same fixture logic queued Pathfinder on all three difficulties, queued Vanguard in the control, and observed recruitment and Arrow Storm at tick 1080 on Normal. The passive default-bank probe ended before either hero was affordable under the existing recruit policy.
-- Evidence: `unity/Logs/ai-264-20261219-fixture.log` and the local probe under `unity/Logs/ai264-probe/`.
-- Quota checkpoint (primary 91%, secondary 14%): "AI264_COMPUTER_PATHFINDER map=ironbreak-pass difficulties=3 control=vanguard spawn_tick=1080 cast_tick=1080" in the corrected Unity log. The full fixture printed AI004_OPENING_FIXTURES_SUCCEEDED. All 571 milestone 22 pins match, with one new AI264 pin.
-- Exact next action: Resume the integration bootstrap, merge AI-264, and run the integration fixture and pin comparison.
-
-### AI-246 / Codex game coder (2026-12-19)
-
-- Status: In Progress. Depends on AI-231 SDK setup, AI-236 command dispatch, AI-237 world dispatch and AI-250b main-project migration.
-- Branch: `q-x/ai-246-replay-tooling` at `71a4791` (pushed), based on `dba4acb`.
-- Changed files: `unity/Assets/QuantumSim/Editor/Replay/` and `unity/QuantumSim/Tools/{replay-gate.ps1,compare-replay-checksums.mjs}`. The recorder preserves AI-221 setup and spawn rows and captures the decoded orders in verified frames. The gate uses the main Unity project.
-- Unity 6000.6.5f1 on Windows Standalone in batch mode, Photon Quantum 3.1.0. `BOOTSTRAP_OK` and `HYGIENE_OK files=1456` passed.
-- Replay gate: `AI246_REPLAY_GATE_OK`. Separate Unity processes matched all 1,501 checksum rows across 1,500 ticks and 27 commands (20 accepted, 7 rejected). The changed Move first diverged in `WorldUnit` on result tick 301, immediately after command tick 300. Evidence is in `unity/Logs/replay-gate/`.
-- Opening fixture: Running. Evidence will be in `unity/Logs/ai246-opening-fixture.log`.
-- Exact next action: Check `FirstMatchFixtureVerifier.RunOpeningEconomy` for `AI004_OPENING_FIXTURES_SUCCEEDED` and compare the extracted pins byte for byte with `.tmp/pins-current.txt`.
-
-### AI-238 / Codex game coder (2026-12-19)
-
-- Status: In Progress. Branch `q-x/ai-238-construction-production`, implementation `acd05d3` at base `dba4acb`. Depends on AI-237 and uses the AI-239 movement, AI-241 combat and AI-240 fog seams.
-- Added construction and production rules, frame-owned queue state, command availability and queue output in the shared world summary under `unity/Assets/QuantumSim`. The First Land, Ashford and Pinewatch replays cover seat 1 building and recruiting, plus a successful Hall repair after combat.
-- OracleRunner Release builds on Windows with .NET 5.0.401. The Oracle accepted 31 First Land, 13 Ashford and 16 Pinewatch orders. On First Land the Hall fell to 1460 HP and the repair restored it to 1500 for two wood and two stone. Generator syntax and `git diff --check` passed.
-- Paused the Unity 6000.6.5f1 bootstrap at SDK import to free memory for serial testing. Verified the previous import used the same SDK package and copied its local SDK files into the new project. Tracked Quantum registration files still contain the Ash & Iron systems. Quantum parity and the opening fixture remain pending. The Quantum HUD has command availability, while queue and rally indicators still need the view bridge to read their state.
-- Exact next action: Run `bootstrap.ps1 -SkipParity -ForceCodegen` with the explicit SDK package path when this worktree has the Unity slot, then run `build-parity.ps1`.
-
-### AI-240 / Codex (2026-12-19)
-
-- Status: Waiting for AI-246 verification. Owner: Codex. Depends on AI-237 and AI-239 for world and movement, AI-246 for the assigned handoff sequence.
-- Exact next action: after the AI-246 gate passes, create `q-x/ai-240-fog` in its own worktree from the green integration branch and bootstrap it with the specified local SDK package.
+- 2026-12-19. Synced with upstream at `1b4f3de`. AI-264 and AI-246 are integrated. The latest merge is `467f112`. No open Git conflicts.
+- Last green fixture: AI-246 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the green AI-264 integration fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai246-fixture.log` and `unity/Logs/integration-ai264-fixture.log.pins.txt` in the integration worktree.
+- Integration bootstrap passed after temporarily stashing the game editor fixtures during import and code generation (`0bee816`) and regenerating the local Bee cache after a write error.
+- AI-246 passed the cross-process replay gate. AI-238 passed construction and slice parity and is pushed as `75b6ea1`. AI-240 combines both ports in its own worktree and is waiting for Unity.
+- AI-238 is integrated. HYGIENE_OK. Next action is to regenerate the Quantum schema and run the pending Unity integration fixture against the 572-pin baseline.
 
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
@@ -53,6 +20,39 @@
 - Status: In Progress. Audit checkpoint on `codex/ai-265-graphic-overhaul` (base `445d533`). Dependencies, scores and evidence are in [the graphic overhaul report](ai-265-graphic-overhaul.md).
 - Verified the live milestone 21 baseline and captured First Land, Ashford Classic and D20 melee in both orientations plus Aldren selected in portrait. Landscape hero selection and serial timing remain pending. The docs-only checkpoint cites the existing milestone startup pass.
 - Exact next action: rerun `node .tmp/ai-265/detail.mjs 915x412 hero` with the corrected landscape Play tap and verify the selected card.
+
+### AI-264 / Codex game coder
+
+- Card gate passed on `codex/ai-264-computer-pathfinder` at `f813a3e`. AI-261 and AI-228 are the dependencies.
+- The Human/Orc skirmish computer saves its map-checksum strategy in the Hall's existing cargo field and can derive it for older saves. Ironbreak Pass selected Pathfinder on all three difficulties. Twinmere Basin selected Vanguard.
+- Unity 6000.6.5f1 Windows batch emitted the full fixture success marker and `computer_pathfinder=1`. On Normal with a legal custom bank of 950/500/300, Pathfinder spawned and cast Arrow Storm at tick 1080. All 571 milestone 22 pins matched and the determinism lint passed.
+- Integration gate passed. Evidence: `.tmp/codex-ai-264-unity/unity/Logs/ai-264-20261219-fixture-corrected.log` and `unity/Logs/integration-ai264-fixture.log` in the integration worktree.
+
+### AI-246 / Codex game coder
+
+- Card gate passed on `q-x/ai-246-replay-tooling` at `81bfeac` (pushed). Replay editor tooling records verified-frame orders with an AI-221-compatible header and compares tick and component checksums. Dependencies are AI-231, AI-236, AI-237 and AI-250b.
+- Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 produced `AI246_REPLAY_GATE_OK`. All 1,501 rows matched across separate processes, covering 1,500 ticks and 27 commands. A changed Move diverged in `WorldUnit` at result tick 301, immediately after command tick 300.
+- Integrated at `467f112`. The opening fixture completed with all 572 pins matching. Replay evidence: `.tmp/quantum-codex-ai-246/unity/Logs/replay-gate/`.
+
+### AI-238 / Codex game coder
+
+- Gate passed on `q-x/ai-238-construction-production` at `75b6ea1` (pushed). Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
+- Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 reported `BOOTSTRAP_OK`, `AI238_BUILD_PARITY_OK scripts=6` (1,056 exact checkpoints, including seat 1 building and training) and `PARITY_EQUAL` for the AI-224 slice at all 120 checkpoints. Evidence is in `.tmp/quantum-codex-ai-238/unity/QuantumSim/Logs/`. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone.
+- Exact next action: merge after AI-246 and run the integration fixture against the AI-264 pins. Quantum still needs `PickIdleBuilder` and queue and rally presentation for the Wave 6 follow-up.
+
+### AI-240 / Codex game coder
+
+- In Progress on `q-x/ai-240-fog` in `.tmp/quantum-codex-ai-240`. Pushed tip `570855e` combines AI-240 with the passing AI-238 port. Uses AI-237 and AI-239. The AI-246 replay gate has passed.
+- All 14 Oracle replays ran. The Ashford replay scouts on both seats, preserves fog memory and rejects placement in unknown terrain before accepting it on remembered ground. The forest replay rejects an attack against a concealed Elf and accepts it after Scout detection.
+- Exact next action: bootstrap with the explicit SDK path, then run world and slice parity with Unity once the editor slot is free.
+
+### AI-238 / Codex game coder (2026-12-19)
+
+- Status: In Progress. Branch `q-x/ai-238-construction-production`, implementation `acd05d3` at base `dba4acb`. Depends on AI-237 and uses the AI-239 movement, AI-241 combat and AI-240 fog seams.
+- Added construction and production rules, frame-owned queue state, command availability and queue output in the shared world summary under `unity/Assets/QuantumSim`. The First Land, Ashford and Pinewatch replays cover seat 1 building and recruiting, plus a successful Hall repair after combat.
+- OracleRunner Release builds on Windows with .NET 5.0.401. The Oracle accepted 31 First Land, 13 Ashford and 16 Pinewatch orders. On First Land the Hall fell to 1460 HP and the repair restored it to 1500 for two wood and two stone. Generator syntax and `git diff --check` passed.
+- Paused the Unity 6000.6.5f1 bootstrap at SDK import to free memory for serial testing. Verified the previous import used the same SDK package and copied its local SDK files into the new project. Tracked Quantum registration files still contain the Ash & Iron systems. Quantum parity and the opening fixture remain pending. The Quantum HUD has command availability, while queue and rally indicators still need the view bridge to read their state.
+- Exact next action: Run `bootstrap.ps1 -SkipParity -ForceCodegen` with the explicit SDK package path when this worktree has the Unity slot, then run `build-parity.ps1`.
 
 ### AI-259 finished by Claude (2026-12-17)
 
@@ -168,3 +168,14 @@
 - Web build and mobile check: Pending. Chromium is available through the checkout's existing Playwright installation.
 - Exact next action: From `.tmp/codex-ai-227-unity`, run `rg '^AI004_OPENING_FIXTURES_SUCCEEDED' unity/Logs/ai227-fixture.log` and compare the completed pin list with `../pins-current.txt`. Reuse this fixture run. Then run `FirstMatchWebBuild.BuildWeb`, serve on 4240, run `node unity/scripts/check-web.mjs http://127.0.0.1:4240/ --mobile`, and stop the server.
 
+
+### AI-289 plan
+
+- Klar til implementering. Ejer: Game Coder. D-268-03 styrer First Land, skirmish, PvP og computeren. AI-282 genbruger de nye skirmish-værdier til `pvp1v1`.
+- `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs:607,627–628` (D-188-01/D-205-01): guld/træ/sten 42/48/60 → 84/96/120 work ticks, grundlast 25/25/25. Racejusteringer ligger i `FirstMatchRaces.Dwarf.cs:51` (dværgesten 29, Undead 23).
+- `unity/Assets/AshAndIron/Data/rules-export.json` har ingen indsamlingsrækker i dag. Tilføj dem via `Editor/FirstMatchTableExport.cs` (AI-233), og regenerér `unity/Assets/QuantumSim/Data/RulesTables.g.cs`.
+- `unity/Assets/QuantumSim/Data/SliceTables.g.cs:19–20` har kun guld, 42 → 84 ticks og last 25. Lad `unity/QuantumSim/Tools/import-rules.mjs:46–47` læse eksporten, og erstat dubletten i `unity/Assets/QuantumSim/Simulation/World/WorldSim.cs:20,393–394` med tabellen.
+- Forvent nye økonomi- og åbningspins, især `AI117B_GATHER`, `AI211_FIRST_LAND`, `AI135_SKIRMISH_PASSIVE` og `AI161F_MATRIX`. Opdatér tick-asserts i `FirstMatchFixtureVerifier.cs:4505,4660`, og registrér de faktiske ændringer i `docs/team/codex-pins-baseline.txt`.
+- Regenerér især `unity/QuantumSim/Parity/p1-economy-{ashford,first-land,pinewatch}.expected.jsonl`. Tjek øvrige P1-filer og slice-baselines `ai-221/222.expected.jsonl` for afledte ændringer. Kræv `PARITY_EQUAL` for world og slice.
+- Behold computerens tærskler som udgangspunkt. Justér kun ud fra AI161F's 25 racepar (ingen stall) og AI-135's bølgemål, hvis byggeri eller angreb går i stå eller falder uden for målene. Mål First Land-tid til 6/12/24 hærenheder før og efter.
+- Næste skridt: ændr de tre work ticks i simulationen, og kør indsamlingsfixtures. Planen er verificeret med git grep.
