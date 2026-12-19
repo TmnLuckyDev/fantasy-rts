@@ -337,7 +337,15 @@ namespace AshAndIron.Game
             p.Rect(21, 27, 23, 29, Brass.L); p.Rect(20, 28, 20, 31, Brass.M); p.Rect(24, 28, 24, 31, Brass.M); p.Rect(20, 31, 20, 31, Brass.L); p.Rect(24, 31, 24, 31, Brass.L); // horseshoe
             for (var r = 0; r < 11; r++) { var y = 9 + r; var hw = 6 + Mathf.RoundToInt(1.8f * r); for (var x = 23 - hw; x <= 22 + hw; x++) p.Set(x, y, x == 23 - hw ? t.L : (r & 1) == 1 ? t.D : t.M); }
             p.Rect(1, 19, 44, 20, t.D); p.Rect(1, 19, 44, 19, t.M);
-            p.Rect(23, 0, 23, 9, Wood.D); p.Pennant(24, 1, 8, 5, t);
+            p.Rect(23, 0, 23, 9, Wood.D);
+            p.Pennant(24, 1, 8, 5, t);
+            // Vented hay lanterns give the broad stable roof two visible breaks.
+            for (int x = 10; x <= 34; x += 24)
+            {
+                p.Shade(x - 2, 13, x + 2, 17, Wood);
+                p.Rect(x - 1, 14, x + 1, 16, Iron.D);
+                p.Rect(x - 3, 12, x + 3, 13, t.L);
+            }
             // AI-201: a large bone-white horse head (14 x 11 px, facing left, dark mane) on the gable, and a paddock fence (three posts, two rails) on each side
             p.Rect(24, 9, 25, 11, Bone.M); p.Rect(24, 9, 24, 9, Bone.L); p.Rect(21, 11, 25, 15, Bone.M); p.Rect(21, 11, 25, 11, Bone.L); p.Rect(24, 12, 28, 19, Bone.M); p.Rect(17, 14, 21, 17, Bone.M); p.Rect(17, 14, 21, 14, Bone.L); p.Rect(17, 17, 21, 17, Bone.D); p.Rect(28, 12, 28, 19, Bone.D);
             p.Rect(26, 11, 27, 19, Wood.D); p.Rect(26, 11, 26, 14, Wood.M); p.Set(22, 12, HeroDark); p.Set(17, 15, HeroDark); p.Set(18, 15, HeroDark);

@@ -21,6 +21,12 @@
 - `FirstMatchFixtureVerifier.RunOpeningEconomy` passed with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 572 AI-246 baseline pins match with zero additions or changes. AI-251 owns rendered fog and HUD wiring. Rendered build, camera, touch and device checks remain pending at the milestone level.
 - Integration merge `b8d127e` passed the opening fixture with all 572 pins matching. Evidence is in `unity/Logs/integration-ai240-fixture.log`.
 
+### AI-265 slice 4 / Codex game coder (2026-12-19)
+
+- Status: Building and landmark gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on unit art `49ad023`. Added shared structure contact shadows, Stables roof vents and slightly larger mine and quarry sprites.
+- Unity 6000.6.5f1 Windows WebGL fixture, all 571 pins, `HYGIENE_OK`, build and Pixel 7 startup on 4243 passed. Compressed player 15,006,177 bytes. First Land was 33.3/50.0 ms before and 33.4/50.0 ms after. Materials 3/5 and landmarks 4/5. The vents remain subtle at gameplay zoom. Matched First Land and Ashford captures are listed in [the graphics report](ai-265-graphic-overhaul.md#buildings-and-landmarks--2026-12-19).
+- Exact next action: merge against the public AI-240 integration and run its fixture. Preserve the frozen building player for the FX comparison.
+
 ### AI-265 slice 3 / Codex game coder (2026-12-19)
 
 - Status: Unit and hero gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on the passing terrain player at `ffd84bd`. The terrain integration is published at `852f9f0` with all 572 combined pins matching.
