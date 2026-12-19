@@ -9,7 +9,8 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 - Unity 6000.6.5f1 Windows batch bootstrap passed. The full opening fixture stopped on Twinmere Basin with default starting resources after 560 pins. The 25 AI161F matrix rows matched the milestone 22 baseline. The run's only differing pin was the AI216 skirmish hash because the Undead Hall also stored strategy. Storage is now limited to Human and Orc.
 - The fixture now uses the legal custom starting bank 950/500/300. A .NET Release probe of the same fixture logic queued Pathfinder on all three difficulties, queued Vanguard in the control, and observed recruitment and Arrow Storm at tick 1080 on Normal. The passive default-bank probe ended before either hero was affordable under the existing recruit policy.
 - Evidence: `unity/Logs/ai-264-20261219-fixture.log` and the local probe under `unity/Logs/ai264-probe/`.
-- Exact next action: run the opening fixture again with the corrected scenario, compare all pins against `.tmp/pins-current.txt`, and integrate only if the gate passes.
+- Quota checkpoint (primary 91%, secondary 14%): "AI264_COMPUTER_PATHFINDER map=ironbreak-pass difficulties=3 control=vanguard spawn_tick=1080 cast_tick=1080" in the corrected Unity log. The full fixture printed AI004_OPENING_FIXTURES_SUCCEEDED. All 571 milestone 22 pins match, with one new AI264 pin.
+- Exact next action: Resume the integration bootstrap, merge AI-264, and run the integration fixture and pin comparison.
 
 ### AI-259 finished by Claude (2026-12-17)
 
