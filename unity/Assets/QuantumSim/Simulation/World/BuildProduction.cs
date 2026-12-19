@@ -149,7 +149,7 @@ namespace Quantum
             var p = Producer(a, team, id);
             if (p == null) return "rally_not_producer";
             if (p->Role != Headquarters && (p->Order != WorldSim.Ready ||
-                (p->Role != Barracks && p->Role != Range && p->Role != Elite && p->Role != Port)))
+                (p->Role != Barracks && p->Role != WorldRules.Range && p->Role != Elite && p->Role != Port)))
                 return "rally_not_producer";
             var nav = WorldSim.Nav(f);
             if (!clear && !(p->Role == Port ? nav.Map.IsWater(x, y) : nav.Passable(x, y))) return "rally_blocked";
