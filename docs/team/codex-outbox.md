@@ -2,9 +2,22 @@
 
 ## Integration status
 
-- 2026-12-19. AI-264, AI-246 and AI-238 passed on `codex/integration-20261219`. Latest merge `2e7be4f` (AI-238). Upstream was fetched at `9b19881`. No open Git conflicts.
-- Last green fixture: `unity/Logs/integration-ai238-fixture.log`, Unity 6000.6.5f1 Windows batch, exit 0. `AI004_OPENING_FIXTURES_SUCCEEDED` and all 572 pins match `unity/Logs/integration-ai246-fixture.log.pins.txt` (571 milestone 22 pins plus AI-264).
-- AI-238 schema bootstrap reported `BOOTSTRAP_OK` after rebuilding the local Bee cache. AI-240 passed world and slice parity in its worktree and is running its opening fixture. Next action: wait for the AI-240 branch report and fixture result, then merge and verify the integration tip.
+- 2026-12-19. AI-264, AI-246, AI-238 and AI-265 terrain are integrated. The latest merge is `22aab69`. No open Git conflicts.
+- Last green fixture: AI-265 terrain integration, Unity 6000.6.5f1 Windows Win64 batch, exit 0. The 571 `.tmp/pins-current.txt` lines and the published `AI264_COMPUTER_PATHFINDER` line match. Evidence: `.tmp/codex-ai-265-integration/unity/Logs/ai265-terrain-current-fixture.log`.
+- Quantum codegen and configure passed on the combined AI-238 tip with the explicit Quantum 3.1.0 SDK package. AI-240 remains in its assigned worktree. Next AI-265 action is to complete the unit slice timing check before merging it.
+
+### AI-265 slice 2 / Codex game coder (2026-12-19)
+
+- Status: Terrain gate passed. AI-265 remains In Progress on `codex/ai-265-graphic-overhaul`. Dependencies are AI-250a/b and the current upstream AI-253a runtime.
+- The original painted terrain covers First Land and loaded maps. Fog feathers within revealed cells and the camera fill meets the map perimeter. Terrain scored 3/5 at 412 ? 915. See [the terrain checkpoint](ai-265-graphic-overhaul.md#terrain-checkpoint--2026-12-19).
+- Unity 6000.6.5f1 on Windows. SDK bootstrap, opening fixture, all 571 pins, WebGL build and Pixel 7 mobile startup passed. The compressed player is 14,988,127 bytes (+0.08% versus Quantum-enabled M22). Paired First Land frame intervals improved from 66.6/66.8 ms median/p95 to 33.4/50.1 ms in Chromium.
+- Integration fixture passed with 572 pins. Next action: use the frozen terrain player for the unit slice comparison.
+
+### AI-265 / Codex game coder (2026-12-18)
+
+- Status: In Progress. Audit checkpoint on `codex/ai-265-graphic-overhaul` (base `445d533`). Dependencies, scores and evidence are in [the graphic overhaul report](ai-265-graphic-overhaul.md).
+- Verified the live milestone 21 baseline and captured First Land, Ashford Classic and D20 melee in both orientations plus Aldren selected in portrait. Landscape hero selection and serial timing remain pending. The docs-only checkpoint cites the existing milestone startup pass.
+- Exact next action: rerun `node .tmp/ai-265/detail.mjs 915x412 hero` with the corrected landscape Play tap and verify the selected card.
 
 ### AI-264 / Codex game coder
 

@@ -109,7 +109,7 @@ namespace AshAndIron.Game
             if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
             gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0);
             gameCamera.clearFlags=CameraClearFlags.SolidColor;
-            gameCamera.backgroundColor=Color.black;
+            gameCamera.backgroundColor=FirstMatchTerrainArt.Horizon;
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             presentation=new AshAndIronPresentation(gameCamera,materials);
             presentation.BuildWorld();
@@ -860,7 +860,7 @@ namespace AshAndIron.Game
 
         void RenderUnits()
         {
-            var fog=MatchView.Visibility;if(fog!=null)presentation?.UpdateFog(fog); // AI-250a: the fog grid through the view (null = a rule set with no fog yet: nothing to draw)
+            presentation?.UpdateFog(MatchView.Visibility); // AI-250a: null from the view means no fog.
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
             foreach (var u in state.units)
