@@ -25,7 +25,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - [Integration status and card reports](codex-outbox.md) record AI-264, AI-246, AI-238 and AI-240. The AI-264 card fixture and AI-246 replay gate passed.
 - Integration includes upstream `1b4f3de` and the AI-264 merge. Bootstrap and the integrated opening fixture passed. The fixture matched all 572 AI-264 pins. AI-238 passed construction and slice parity. AI-240 passed its Oracle scenarios and is waiting for its Unity gate.
-- Exact next action: merge AI-246 and run the opening fixture and pin comparison on the integration tip.
+- Quota cutoff at 90% primary and 30% secondary. AI-246 is merged at `467f112` and its integration fixture matched all 572 AI-264 pins. Exact next action: merge AI-238 from `75b6ea1`, regenerate the Quantum schema locally and run the integration fixture against those pins.
 
 ### 2026-12-18 (12:20): PB-1 step 1 live (milestone 22); Claude out until Sunday; Codex leads (wave 6)
 - **Landed today:**

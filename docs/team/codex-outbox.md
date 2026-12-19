@@ -2,11 +2,11 @@
 
 ## Integration status
 
-- 2026-12-19. Synced with upstream at `1b4f3de` and merged AI-264 locally at `71dcafb`. No open Git conflicts.
-- Last green fixture: AI-264 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the corrected AI-264 fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai264-fixture.log` in the integration worktree.
+- 2026-12-19. Synced with upstream at `1b4f3de`. AI-264 and AI-246 are integrated. The latest merge is `467f112`. No open Git conflicts.
+- Last green fixture: AI-246 integration, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins match the green AI-264 integration fixture. The baseline is the 571 milestone 22 pins in `.tmp/pins-current.txt` plus `AI264_COMPUTER_PATHFINDER`. Evidence: `unity/Logs/integration-ai246-fixture.log` and `unity/Logs/integration-ai264-fixture.log.pins.txt` in the integration worktree.
 - Integration bootstrap passed after temporarily stashing the game editor fixtures during import and code generation (`0bee816`) and regenerating the local Bee cache after a write error.
 - AI-246 passed the cross-process replay gate. AI-238 passed construction and slice parity and is pushed as `75b6ea1`. AI-240 combines both ports in its own worktree and is waiting for Unity.
-- Exact next action: merge AI-246 and run the integration fixture against the 572-pin AI-264 baseline.
+- Codex paused at 90% primary and 30% secondary. Exact next action: merge AI-238 from `q-x/ai-238-construction-production` at `75b6ea1`, regenerate its Quantum schema locally and run the integration fixture against the 572-pin baseline. Finish AI-240's Unity gate next, then start Wave 6 at AI-289. Wave 7 is queued.
 
 ### AI-264 / Codex game coder
 
@@ -19,7 +19,7 @@
 
 - Card gate passed on `q-x/ai-246-replay-tooling` at `81bfeac` (pushed). Replay editor tooling records verified-frame orders with an AI-221-compatible header and compares tick and component checksums. Dependencies are AI-231, AI-236, AI-237 and AI-250b.
 - Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 produced `AI246_REPLAY_GATE_OK`. All 1,501 rows matched across separate processes, covering 1,500 ticks and 27 commands. A changed Move diverged in `WorldUnit` at result tick 301, immediately after command tick 300.
-- Evidence: `.tmp/quantum-codex-ai-246/unity/Logs/replay-gate/`. The prior opening fixture log ends mid-run. Exact next action: after the AI-264 integration fixture is green, merge AI-246 and run the integration fixture against the same pins.
+- Integrated at `467f112`. The opening fixture completed with all 572 pins matching. Replay evidence: `.tmp/quantum-codex-ai-246/unity/Logs/replay-gate/`.
 
 ### AI-238 / Codex game coder
 

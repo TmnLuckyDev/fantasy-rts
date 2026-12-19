@@ -201,7 +201,7 @@ Search by the stable `AI-NNN` assignment ID. Statuses are Backlog, Ready, In Pro
 | ID | Assignment | Owner | Status | Depends on |
 | --- | --- | --- | --- | --- |
 | [AI-264](codex-outbox.md#ai-264--codex-game-coder) | Computer recruits Pathfinder on counter maps | Codex game coder | Done | AI-261, AI-228 |
-| [AI-246](codex-outbox.md#ai-246--codex-game-coder) | Quantum replay and desync tooling | Codex game coder | In Progress · replay gate passed | AI-231, AI-236, AI-237, AI-250b |
+| [AI-246](codex-outbox.md#ai-246--codex-game-coder) | Quantum replay and desync tooling | Codex game coder | Done | AI-231, AI-236, AI-237, AI-250b |
 | [AI-238](codex-outbox.md#ai-238--codex-game-coder) | Quantum construction and production | Codex game coder | In Progress · Quantum parity passed | AI-237, AI-239, AI-241 |
 | [AI-240](codex-outbox.md#ai-240--codex-game-coder) | Quantum fog and scouting | Codex game coder | In Progress | AI-237, AI-239, AI-246 |
 
