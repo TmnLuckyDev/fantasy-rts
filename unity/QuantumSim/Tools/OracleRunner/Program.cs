@@ -133,7 +133,15 @@ static class Program
                 workers = state.buildQueue.entries.OrderBy(e => e.worker).Select(e => new { e.worker, e.active, e.sites })
             },
             fog = new[] { FogCounts(state.humanVisibility), FogCounts(state.twoSeats.fog1) },
-            buildings = buildings.Select(b => new { b.id, b.team, b.kind, b.x, b.y, b.hp, b.order, b.work })
+            buildings = buildings.Select(b => new { b.id, b.team, b.kind, b.x, b.y, b.hp, b.order, b.work }),
+            progression = new
+            {
+                hall = Enumerable.Range(0, 2).Select(team => FirstMatchProgression.HallLevel(state, team)),
+                state.progression.hallLeft, state.progression.hallTotal,
+                research = Enumerable.Range(0, 2).Select(team => FirstMatchProgression.LineIds.Append(FirstMatchProgression.Fortress)
+                    .Select(line => FirstMatchProgression.Level(state, team, line))),
+                state.progression.jobs
+            }
         });
     }
 
