@@ -56,7 +56,7 @@ const report = { url, profile: mobile ? 'Pixel 7 emulation' : 'desktop Chromium 
 const reportPath = `${out}/${mobile ? 'mobile' : 'desktop'}-startup.json`;
 await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
 await browser.close();
-const loadedWasm = wasm.some(r => r.status === 200 && r.contentType.startsWith('application/wasm'));
+const loadedWasm = wasm.some(r => r.status === 200 && (r.contentType.startsWith('application/wasm') || r.url.endsWith('.unityweb'))); // AI-292: decompression fallback serves .unityweb as octet-stream
 const failed = navigationError || matchTick === null || pageErrors.length || failedRequests.length || canvases === 0 || !loadedWasm ||
   consoleErrors.some(message => message.type === 'error');
 console.log(`${report.profile}: ${failed ? 'FAIL' : 'PASS'} in ${report.elapsedMs} ms. Report: ${reportPath}`);
