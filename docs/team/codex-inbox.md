@@ -184,6 +184,16 @@ Use the cheapest setting that can pass the card's gate. The role defaults are in
 
 The lead session itself runs on gpt-6.2-sol with medium reasoning. Keep it as a dispatcher: read, plan, start agents and merge. Do not do the heavy coding in the lead session.
 
+### Wave 8 for Codex: mobile UI upgrades from the AI-300 playtest (new 2026-12-21)
+
+The user approved mobile HUD upgrades. Take these after Wave 6 (they touch the same Runtime and HUD files as AI-273 and AI-269, so do them after those). Source, with the problem, proposal and PvP note for each idea: [the AI-300 report](ai-300-mobile-ui-ideas.md). Model: gpt-6.2-sol, medium. Every card: Runtime and HUD only, one fixture run with 0 changed pins, a Web build with `check-web --mobile` PASS, a Playwright touch walkthrough at 390x844 with before and after captures, and touch targets of at least 48 dp. No computer-only helpers (the game is headed for PvP).
+
+1. **AI-303: Training UX** (I03, I05, I06). Batch training (x1/x5 or long-press), a queue icon strip with cancel-one, and reason toasts with a one-tap fix ("Population full. [Build Farm]"). Clear stale status text at match start and stop "Resource delivered." flooding the status line.
+2. **AI-304: Worker management** (I01, I02, I19). IDLE selects all idle workers; a worker split panel with Gold/Wood/Stone counts, +/- and income per resource.
+3. **AI-305: Combat feedback** (I11, I12, I10). Damage numbers, hit sparks, death puffs, directional attack alerts (edge arrow, tap to jump) and an order ripple. Coordinate the FX look with the art bible (`art-bible-wave2.md`); keep them cheap (pooled, particle caps).
+4. **AI-306: Selection and groups** (I13, I14, I15). Army group chips, unit-type chips, and a forgiving target resolver that highlights the target on touch-down.
+5. **AI-307: Camera** (I08, I22). A camera-follow toggle, centre on selection, and zoom steps. Fold this into AI-269 if AI-269 is still open.
+
 ### Wave 7 for Codex: buffer cards (new 2026-12-19)
 
 Take these only after the whole Wave 6 list is done or blocked. Same rules as wave 6: own worktrees, merge passing cards into `codex/integration-20261219`, and no new gameplay rules without a ruling.
