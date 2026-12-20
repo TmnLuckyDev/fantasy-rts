@@ -43,7 +43,39 @@ namespace Quantum
                 b.Append("{\"id\":").Append(u->Id).Append(",\"team\":").Append(u->Team).Append(",\"kind\":\"").Append(WorldSim.KindOf(f, u)).Append("\",\"x\":").Append(u->X).Append(",\"y\":").Append(u->Y)
                     .Append(",\"hp\":").Append(u->Hp).Append(",\"order\":\"").Append(WorldSim.OrderName(u->Order)).Append("\",\"work\":").Append(u->Work).Append('}');
             }
-            return b.Append("]}").ToString();
+            b.Append("],");
+            AppendProgression(b, f);
+            return b.Append('}').ToString();
+        }
+
+        static void AppendProgression(StringBuilder text, Frame f)
+        {
+            var g = f.Global;
+            text.Append("\"progression\":{\"hall\":[").Append(WorldProgression.HallLevel(f, 0)).Append(',').Append(WorldProgression.HallLevel(f, 1))
+                .Append("],\"hallLeft\":[").Append(g->WHallLeft[0]).Append(',').Append(g->WHallLeft[1])
+                .Append("],\"hallTotal\":[").Append(g->WHallTotal[0]).Append(',').Append(g->WHallTotal[1]).Append("],\"research\":[");
+            for (int team = 0; team < 2; team++)
+            {
+                if (team != 0) text.Append(',');
+                text.Append('[');
+                for (int line = 0; line < AshAndIron.QuantumData.RulesTables.Research.Lines.Count; line++)
+                {
+                    if (line != 0) text.Append(',');
+                    text.Append(WorldProgression.Level(f, team, line));
+                }
+                text.Append(']');
+            }
+
+            var jobs = f.ResolveList(g->WResearchJobs);
+            text.Append("],\"jobs\":[");
+            for (int i = 0; i < jobs.Count; i++)
+            {
+                if (i != 0) text.Append(',');
+                var job = jobs[i];
+                text.Append("{\"building\":").Append(job.Building).Append(",\"kind\":\"").Append(AshAndIron.QuantumData.RulesTables.Research.Lines[job.Line])
+                    .Append("\",\"left\":").Append(job.Left).Append(",\"total\":").Append(job.Total).Append('}');
+            }
+            text.Append("]}");
         }
 
         static void AppendQueues(StringBuilder text, Frame f, WorldSim.Actors* a)
