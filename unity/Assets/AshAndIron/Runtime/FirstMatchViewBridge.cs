@@ -90,6 +90,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
                 case FirstMatchCommandCard.Dismiss: case FirstMatchCommandCard.ConfirmDismiss: kind = MatchCommandKind.Dismiss; return true;
                 case FirstMatchCommandCard.Demolish: case FirstMatchCommandCard.ConfirmDemolish: kind = MatchCommandKind.Demolish; return true;
+                case FirstMatchCommandCard.AssignWorker: kind = MatchCommandKind.QueueBuild; return true;
                 case FirstMatchCommandCard.Build: kind = MatchCommandKind.Build; return true;
                 case FirstMatchCommandCard.Wall: kind = MatchCommandKind.BuildWallLine; return true;
                 case FirstMatchCommandCard.Upgrade: kind = MatchCommandKind.UpgradeHall; return true;
