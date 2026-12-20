@@ -22,6 +22,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-20 / AI-265 graphic overhaul
+
+- Codex Game Coder with art review. In Progress. Depends on AI-250a/b and the published AI-240 integration. Terrain, units, buildings and FX are integrated and the latest fixture passed 572 pins. See [the assignment report](ai-265-graphic-overhaul.md).
+- Exact next action: finish the HUD WebGL and mobile visual gate on 4243, then merge and run the integration fixture.
+
 
 ### 2026-12-19 · Codex integration
 

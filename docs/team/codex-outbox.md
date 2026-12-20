@@ -2,8 +2,8 @@
 
 ## Integration status
 
-- 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building and landmark slices are integrated. The AI-265 building merge is `102270a`. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
-- Last green fixture: AI-265 building integration `102270a` on 2026-12-20, Unity 6000.6.5f1 Windows Win64 batch. All 572 pins match the published AI-265 unit integration in order. Evidence: `unity/Logs/ai265-buildings-integration-fixture.log`.
+- 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building, landmark and FX slices are integrated. The FX merge is `c5170f2`. The AI-265 building merge is `102270a`. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
+- Last green fixture: AI-265 FX integration `c5170f2` on 2026-12-20, Unity 6000.6.5f1 Windows Win64 batch, exit 0. All 572 pins match the published baseline. Evidence: `unity/Logs/ai265-effects-integration-fixture.log`.
 - Resumed 2026-12-20. AI-289 is in progress on `codex/ai-289-half-gathering` at published checkpoint `97ad4a8`. The current batch is checking the revised opening fixture and exact Quantum world and slice parity. AI-289 WebGL on 4244 and integration are pending. Wave 6 continues with AI-287 after AI-289 passes or is blocked. Wave 7 is queued.
 
 ### AI-289 / Codex game coder (2026-12-19)
@@ -25,7 +25,7 @@
 
 - Status: FX gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Runtime commit `1e33bb1` adds original command glyphs and construction progress and combines simultaneous hit flashes on a target. Depends on the building player at `e0bdd7a` and AI-250a/b.
 - Unity 6000.6.5f1 Windows WebGL fixture, all 571 pins, `HYGIENE_OK`, build and Pixel 7 startup on 4243 passed. Compressed player 15,008,758 bytes. First Land was 33.4/50.0 ms before and 33.4/50.1 ms after. The 412 x 915 pair confirmed selection, movement, rejection, construction, cast, attack and a kill. Feedback scores 3/5. See [the graphics report](ai-265-graphic-overhaul.md#feedback-and-fx-verification--2026-12-20).
-- Exact next action: run the FX integration fixture against the published 572 pins and finish the HUD gate.
+- Exact next action: finish the HUD gate. The FX integration fixture passed with 572 unchanged pins.
 
 ### AI-265 slice 4 / Codex game coder (2026-12-19)
 
