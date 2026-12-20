@@ -103,3 +103,9 @@ AI-265 remains In Progress. Codex Game Coder owns the slice with art review. The
 Unity 6000.6.5f1 Windows WebGL opening fixture passed with all 571 pins unchanged. `HYGIENE_OK files=1467` passed. Logs are `unity/Logs/ai265-effects-fixture.log` and `unity/Logs/ai265-effects-web.log`. The building-only driver succeeded at 412 x 915 in Pixel 7 Chromium with CDP touch. Evidence is `.tmp/ai-265/codex/fx-draft/fx-before-final-*`. The candidate capture, size, timing and feedback score are pending. The building and landmark integration passed all 572 combined pins at `102270a` and was published at `436e1b3`.
 
 Exact next action: after the WebGL success marker, run `.tmp/ai-265/codex/run-effects-visual.ps1` with the candidate commit and inspect the paired FX captures.
+
+## Feedback and FX verification · 2026-12-20
+
+The candidate at `1e33bb1` passed the Unity 6000.6.5f1 Windows WebGL build and Pixel 7 startup check on 4243. The four compressed player files total 15,008,758 bytes, up 2,581 bytes (0.017%) from the frozen building player. Paired First Land median/p95 frame intervals were 33.4/50.0 ms before and 33.4/50.1 ms after. Evidence is in `.tmp/ai-265/codex/effects-paired-{before,after}-firstland-412x915-metric.json` and `mobile-effects-paired-after/mobile-startup.json`.
+
+The matched 412 x 915 captures and live recordings in `.tmp/ai-265/codex/fx-draft/fx-{before,after}-final-*` cover selection, movement, rejection, construction, cast, targeted attack and a kill. Both builds logged the same action outcomes. Feedback scores **3/5**. Move and attack read as different shapes. The cyan cast cue overlaps the selection ring at the caster's feet, while the hero outline and health remain clear. The worker can overlap the construction progress track from this angle. The fight was staged through a disposable local save. Exact next action: merge this branch into the published integration tip and compare its fixture pins, then verify the HUD slice.

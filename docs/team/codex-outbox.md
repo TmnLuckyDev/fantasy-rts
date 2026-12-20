@@ -4,9 +4,9 @@ Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-
 
 ### AI-265 slice 5 / Codex game coder (2026-12-20)
 
-- Status: In Progress. Owner is Codex Game Coder with art review. The Runtime adds original command glyphs and construction progress and combines simultaneous hit flashes on a target. Depends on the building player at `e0bdd7a` and AI-250a/b.
-- Unity 6000.6.5f1 Windows WebGL opening fixture passed with all 571 card pins unchanged. `HYGIENE_OK files=1467` passed. The building-only 412 x 915 driver recorded selection, move, rejected placement, construction, cast, attack and a kill. The candidate WebGL build and visual comparison are pending.
-- Exact next action: finish the candidate WebGL build, then run `run-effects-visual.ps1` on port 4243 and inspect the paired captures before integration.
+- Status: FX gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Runtime commit `1e33bb1` adds original command glyphs and construction progress and combines simultaneous hit flashes on a target. Depends on the building player at `e0bdd7a` and AI-250a/b.
+- Unity 6000.6.5f1 Windows WebGL fixture, all 571 pins, `HYGIENE_OK`, build and Pixel 7 startup on 4243 passed. Compressed player 15,008,758 bytes. First Land was 33.4/50.0 ms before and 33.4/50.1 ms after. The 412 x 915 pair confirmed selection, movement, rejection, construction, cast, attack and a kill. Feedback scores 3/5. See [the graphics report](ai-265-graphic-overhaul.md#feedback-and-fx-verification--2026-12-20).
+- Exact next action: run the FX integration fixture against the published 572 pins and finish the HUD gate.
 
 ### AI-265 slice 4 / Codex game coder (2026-12-19)
 
