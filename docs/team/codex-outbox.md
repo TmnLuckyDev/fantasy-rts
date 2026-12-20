@@ -1,5 +1,13 @@
 # Codex outbox
 
+### AI-238 follow-up / Codex game coder
+
+- Status In Progress. Replayed AI-238 implementation `15059bc` on the requested baseline `2bbbf5e`. The branch depends on AI-238 construction and AI-240 fog. AI-287 owns the HUD and touch path.
+- `BuildQueued` validates placement and queue capacity before spending in both simulations. Match views project the active and ordered waiting sites for the HUD. Existing assign, cancel and wall commands stay available through the match command sink.
+- The previous Windows Unity 6000.6.5f1 Standalone gate with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK` and 15 P1 scripts, 2,655 checkpoints equal at tolerance zero. The queue replay covers eight sites, duplicate and full rejection, active and waiting cancellation, same-tick append and transfer to an idle worker. It matched 241 checkpoints with 13 accepted and two rejected orders in each simulation.
+- The earlier composition is preserved at `q-x/ai-238-build-queue-followup-resume-checkpoint` (`4eb1336`). Both staged AI-287 fixture edits and local Unity churn are saved in stash commit `e03347179b0317f5e3a051d5b90555a7f9c447e1`.
+- Exact next action. Run the six-area P1 parity gate on the rebased branch.
+
 ### AI-289 / Codex game coder (2026-12-20)
 
 - Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.

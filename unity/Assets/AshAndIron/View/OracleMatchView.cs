@@ -53,7 +53,14 @@ namespace AshAndIron.Game
             foreach (var u in s.units)
             {
                 if (u.hp <= 0) continue;
-                if (FirstMatchRaces.IsHeadquarters(u.kind)) cur.Add(BuildingOf(u)); else cur.Add(new ViewUnit { Id = u.id, Seat = u.team, Kind = u.kind, X = u.x, Y = u.y, Fx = u.x, Fy = u.y, Hp = u.hp, Order = u.order, Cargo = u.cargo, CargoType = u.cargoType, Cooldown = u.cooldown });
+                if (FirstMatchRaces.IsHeadquarters(u.kind)) { cur.Add(BuildingOf(u)); continue; }
+                var queue = u.order == "Build" ? s.buildQueue?.entries?.Find(e => e.worker == u.id) : null;
+                cur.Add(new ViewUnit
+                {
+                    Id = u.id, Seat = u.team, Kind = u.kind, X = u.x, Y = u.y, Fx = u.x, Fy = u.y, Hp = u.hp,
+                    Order = u.order, Cargo = u.cargo, CargoType = u.cargoType, Cooldown = u.cooldown, Work = u.work,
+                    BuildQueueActive = queue?.active ?? 0, BuildQueueWaiting = queue?.sites?.ToArray()
+                });
             }
             foreach (var b in s.buildings) if (b.hp > 0) cur.Add(BuildingOf(b));
             cur.Sort();

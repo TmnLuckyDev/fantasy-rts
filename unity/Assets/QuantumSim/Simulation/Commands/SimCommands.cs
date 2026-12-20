@@ -76,9 +76,16 @@ namespace Quantum
                 case SimKind.Issue when extra == "Repair": reason = BuildRules.Repair(f, w, seat, new[] { o.Ids[0] }, o.Target); break;
                 case SimKind.IssueGroup when extra == "Repair": reason = BuildRules.Repair(f, w, seat, o.Ids, o.Target); break;
                 case SimKind.Build: reason = BuildRules.Place(f, w, seat, o.Ids[0], extra, o.X, o.Y); break;
+                case SimKind.BuildQueued:
+                    reason = BuildRules.PlaceQueued(f, w, seat, o.Ids[0], extra, o.X, o.Y);
+                    return reason == "" ? "" : Reject(f, seat, o, reason, o.Ids[0], 0);
                 case SimKind.BuildWallLine: reason = BuildRules.WallLine(f, w, seat, o.Ids[0], o.X, o.Y, o.X2, o.Y2); break;
-                case SimKind.QueueBuild: reason = BuildRules.QueueBuild(f, w, seat, o.Ids); break;
-                case SimKind.CancelFoundation: reason = BuildRules.CancelFoundation(f, w, seat, o.Ids[0]); break;
+                case SimKind.QueueBuild:
+                    reason = BuildRules.QueueBuild(f, w, seat, o.Ids);
+                    return reason == "" ? "" : Reject(f, seat, o, reason, o.Ids[0], 0);
+                case SimKind.CancelFoundation:
+                    reason = BuildRules.CancelFoundation(f, w, seat, o.Ids[0]);
+                    return reason == "" ? "" : Reject(f, seat, o, reason, o.Ids[0], 0);
                 case SimKind.Demolish: reason = BuildRules.Demolish(f, w, seat, o.Ids[0]); break;
                 case SimKind.Dismiss: reason = BuildRules.Dismiss(f, w, seat, o.Ids); break;
                 case SimKind.Train: reason = BuildRules.Train(f, w, seat, o.Ids[0], extra); break;

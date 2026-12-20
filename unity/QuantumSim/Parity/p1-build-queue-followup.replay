@@ -1,0 +1,20 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 240
+every 1
+cmd 1 0 BuildQueued 2 9 9 0 0 0 Farm
+cmd 1 0 BuildQueued 2 9 16 0 0 0 Farm
+cmd 2 0 BuildQueued 2 9 16 0 0 0 Farm
+cmd 3 0 BuildQueued 2 11 16 0 0 0 Farm
+cmd 3 0 BuildQueued 2 10 18 0 0 0 Farm
+cmd 3 0 BuildQueued 2 12 12 0 0 0 Farm
+cmd 3 0 BuildQueued 2 6 7 0 0 0 Farm
+cmd 3 0 BuildQueued 2 8 7 0 0 0 Farm
+cmd 3 0 BuildQueued 2 11 8 0 0 0 Farm
+cmd 4 0 BuildQueued 2 5 8 0 0 0 Farm
+cmd 5 0 CancelFoundation 13 0 0 0 0 0 -
+cmd 6 0 CancelFoundation 12 0 0 0 0 0 -
+cmd 6 0 BuildQueued 2 5 8 0 0 0 Farm
+cmd 8 0 QueueBuild 2,14,16,17,18,19,20 0 0 0 0 0 -
+cmd 8 0 QueueBuild 4,15 0 0 0 0 0 -
