@@ -8,7 +8,8 @@ Legend: **[PLACEHOLDER]** = user fills in; never filled by an agent. **verify** 
 
 - Free. No accounts, no in-app purchases, no ads, no chat, no ranked.
 - Opponent search is by room code only (friend matches), relayed through Photon (Exit Games) Quantum servers, EU region.
-- Photon sees IP addresses and gameplay inputs. Photon also assigns a connection/user id (AI-293 section 4: "an IP address and a user id"; verify exact fields).
+- Photon sees IP addresses and gameplay inputs. Photon also processes a user id that our game supplies when it connects (AI-293c: Photon says the id is "provided by Studio / Developer application"; verify in the connect code which value is sent and whether it persists per install).
+- RELEASE BLOCKER (AI-293c claim 22): the spike project `Packages/manifest.json` lists `com.unity.analytics` 3.8.2, `com.unity.modules.unityanalytics` and `com.unity.purchasing` 4.15.0. The "no analytics, no IAP SDK" statements below are only true if the release project excludes them. Check Packages/manifest.json and the merged Android manifest (and the iOS Privacy Report) before hosting this policy or submitting the forms.
 - Save data is stored locally on the device.
 - No analytics or crash SDK yet (AI-293 decision 9 still open; Section C marks the placeholder).
 - Planned Android manifest permissions: INTERNET and ACCESS_NETWORK_STATE only (AI-293 section 9b). No location, storage, camera, microphone, contacts, advertising id.
@@ -44,13 +45,13 @@ The controller of your information is [DEVELOPER NAME], [DEVELOPER ADDRESS OR CO
 
 ## 3. What information is handled
 
-**a) Online friend matches (room codes).** When you create or join a room, your device connects to Photon Quantum servers in the EU region. To make the match work, this service receives and processes:
-- your IP address and technical connection data (such as a connection or user identifier assigned by the service, timing and region);
+**a) Online friend matches (room codes).** When you create or join a room, your device connects to Photon Quantum game servers in Photon's Europe region (Amsterdam). To make the match work, this service receives and processes:
+- your IP address and a user identifier that the game supplies when it connects to Photon (not your name, email or an advertising ID) [VERIFY in the build which value is sent];
 - the room code you create or enter;
 - your game inputs (the orders you give during the match, for example moving or building), which are shared with your opponent so both devices run the same match;
 - the game version, so only compatible versions play together.
 
-We do not receive a copy of this data in a database of our own. The data is processed by Photon to run the match. [VERIFY: whether Photon dashboards give us any personal data (for example IP addresses in logs) and for how long Photon keeps connection logs; link Photon's own privacy policy and data-processing terms here: PLACEHOLDER URL.]
+We do not run our own database of match data. The data is processed by Photon on our behalf to run the match. Photon's privacy policy: https://www.photonengine.com/terms/privacyandcookiepolicy. For match data Photon acts as our processor, so contact us first and we will pass requests on. [VERIFY: whether the Photon dashboard gives us any personal data (for example IP addresses in logs).]
 
 **b) Data stored on your device.** The game saves progress, settings and similar information in local storage on your device. We cannot see it. Deleting the app or its data removes it.
 
@@ -77,8 +78,8 @@ We do not use your information for advertising, profiling, or automated decision
 
 ## 6. Who receives information
 
-- **Photon / Exit Games GmbH** (online play service, EU region): processes connection and match data on our behalf. [VERIFY company name, address and role as processor; PLACEHOLDER link to Photon's privacy policy.]
-- **Your opponent:** receives your in-match inputs and the room code you shared with them. They do not receive your IP address from us. [VERIFY: Quantum is relayed through servers, not peer to peer; confirm opponents cannot see each other's IP.]
+- **Photon (Exit Games Inc., USA, and Exit Games GmbH, Germany)** (online play service, using its Europe region): processes connection and match data on our behalf as a processor under a data processing addendum. Privacy policy: https://www.photonengine.com/terms/privacyandcookiepolicy. [VERIFY: our account has accepted the Photon DPA, https://www.photonengine.com/terms/dpa; Photon's sub-processors are listed at https://download.photonengine.com/subprocessors, confirm the list loads.]
+- **Your opponent:** receives your in-match inputs and the room code you shared with them. Online match traffic is relayed through Photon, so your opponent does not receive your IP address from us or from Photon's relay. [VERIFY with a two-device network capture; this is not a guarantee.]
 - **Hosting provider for this page and website:** [PLACEHOLDER, for example Render] may log visits to this page (IP address, time) under its own policy.
 - **Google or Apple**, for app distribution, under their own policies.
 - Authorities, only if the law requires it.
@@ -87,11 +88,11 @@ We do not sell personal information and do not share it for advertising.
 
 ## 7. International transfers
 
-We choose the EU region for online play. Photon, our own contact, and the store companies may process data in other countries. Where data leaves the EU or UK, we rely on the safeguards the provider offers, such as standard contractual clauses. [VERIFY with Photon's data-processing terms.]
+We choose Photon's Europe region for online play, but this does not mean data never leaves the EU. Exit Games Inc. is based in the USA, and Photon, our own contact, and the store companies may process data in other countries. Where data leaves the EU or UK, Photon relies on EU Standard Contractual Clauses and the UK addendum in its data processing addendum.
 
 ## 8. How long we keep information
 
-- **Match and connection data at Photon:** kept only as long as needed to run the match and for short-lived technical logs. [VERIFY Photon's retention period and state it as a number of days: PLACEHOLDER.]
+- **Match and connection data at Photon:** Photon keeps personal data for as long as needed to provide the service and does not publish a fixed period for connection logs. [PLACEHOLDER: retention period, after asking privacy@photonengine.com; state it as a number of days.]
 - **Room codes and match inputs:** not stored by us after the match ends. [VERIFY. Note: AI-256 Stage 1 plans a local command log and a report button that would upload a match log; if that ships, add a section describing report data and its retention BEFORE release.]
 - **Local save data:** stays on your device until you delete the app or its data.
 - **Emails to us:** [PLACEHOLDER, for example up to 12 months after the conversation ends].
@@ -108,7 +109,7 @@ Ash & Iron is not directed to children and is intended for people aged [13 / 16:
 
 ## 11. Security
 
-Online match traffic is sent over the Photon service. [VERIFY and state whether the connection is encrypted in transit: do not claim it until confirmed.] No online service is perfectly secure, and in a friend match, game state is shared between the two devices to run the match, so modified clients can see information the game normally hides. See the game's friendly-match rules.
+Online match traffic is sent over the Photon service. [Web version only, after checking the deployed build shows wss:// connections: "The web version connects to Photon over a secure WebSocket (WSS)." Make no encryption claim for the Android or iOS app until a capture or documented Quantum setting confirms it.] No online service is perfectly secure, and in a friend match, game state is shared between the two devices to run the match, so modified clients can see information the game normally hides. See the game's friendly-match rules.
 
 ## 12. Changes
 
@@ -138,10 +139,10 @@ Form basis: Google Play Console > App content > Data safety. Exact wording of qu
 
 | Question | Draft answer | Status |
 |---|---|---|
-| Does the app collect or share any of the required user data types? | Yes (online play sends IP and match data off the device) | verify: conservative answer. If Google accepts the ephemeral exemption, answer might be No, but Photon keeps connection logs. |
-| Is all collected data encrypted in transit? | Leave undecided until confirmed | verify: confirm Quantum/Photon transport uses encrypted transport (DTLS or WSS) in the actual build before answering Yes. |
+| Does the app collect or share any of the required user data types? | Yes (online play sends IP and match data off the device) | Conservative answer. Do not use the ephemeral exemption unless Photon confirms in writing it does not retain inputs or IP beyond the live session (AI-293c claim 13). |
+| Is all collected data encrypted in transit? | Leave undecided until confirmed | Do not tick Yes for the Android build until a capture shows a secure transport (WSS) or a documented Quantum setting confirms payload encryption (AI-293c claim 11). Option: force WSS (port 443) on all platforms. |
 | Do you provide a way to request data deletion? | Yes, by email to [CONTACT EMAIL], no accounts to delete | verify: the form asks for a deletion URL only if there are accounts; confirm the flow for no-account apps. |
-| Is data shared with third parties? | No (Photon acts as service provider/processor) | verify: depends on Photon's data processing terms. |
+| Is data shared with third parties? | No (Photon acts as service provider/processor) | Photon qualifies as a Google "service provider" (processes on our behalf), so not "sharing"; requires the Photon DPA to be accepted (AI-293c claims 4, 12). |
 | Does the app contain ads? | No | Fact (AI-293 and product rule) |
 | Account creation | No accounts; app access: no login needed | Fact |
 | Data used for tracking/advertising | No | Fact |
@@ -157,9 +158,9 @@ Data types, per category (collected = yes only where listed):
 | Health and fitness, messages, photos, audio, files, calendar, contacts | No | | | No chat in v1 |
 | Web browsing, search | No | | | |
 | App info and performance (crash logs, diagnostics, other performance data) | No for now; Yes if a crash SDK is added | App functionality, Analytics | | Placeholder: update before release if decision #9 adds crash reporting |
-| Device or other IDs | Yes (Photon connection/user id), verify | App functionality | No (required for online play; online play itself is optional) | verify: whether Photon's id counts as a device id. The game does not read the advertising ID. |
-| App activity (in-app actions, other actions) | Yes: game inputs transmitted to Photon and the opponent, verify | App functionality | Required for online play | verify: whether to choose "In-app actions" or "Other user-generated content". Not stored by us (verify Photon retention). |
-| Network information: IP address | Not a listed category on every form revision | App functionality | | verify: current form has no explicit IP type; Google guidance puts IP under "Device or other IDs" in some help text. Check the live form and the Play data safety help page. |
+| Device or other IDs | Yes: the random user id the game supplies to Photon, and the IP address (see next rows) | App functionality | No (required for online play; online play itself is optional) | Google: "Identifiers that relate to an individual device, browser or app". Keep Personal info > User IDs = No while the id is random and not tied to a person; change if it is tied to a name or account. The game does not read the advertising ID. |
+| App activity > App interactions | Yes: game inputs transmitted to Photon and the opponent | App functionality | Required for online play | Google: "Information about how a user interacts with the app". Not stored by us (Photon retention undocumented). |
+| IP address | Not a separate Play category: declare under Device or other IDs (conservative) | App functionality | | We do not use IP to infer location, so do not tick Approximate location. Re-check on the live form (AI-293c claim 14). |
 
 Linked to user identity? No accounts, so not linked to a name or account; verify how the form treats a Photon id.
 
@@ -173,9 +174,10 @@ Form basis: App Store Connect > App Privacy. Question wording and category names
 |---|---|---|
 | Do you or your third-party partners collect data from this app? | Yes (online play service receives IP address and match data) | verify; conservative. Apple counts third-party SDK collection. |
 | Data used to track you (ATT)? | No. No tracking, no ads, no data broker sharing. App Tracking Transparency prompt not needed. | Fact (no ads, no cross-app ids); verify nothing in Unity or Photon libraries tracks. |
-| Contact info, health, financial, location, sensitive info, contacts, user content, search/browsing history, purchases | Not collected | Fact for v1; user content: none (no chat, no uploads) |
-| Identifiers | Possibly "Device ID" if the Photon user id counts | verify. Probable answer: Yes, Device ID, not linked to identity, used for App Functionality, not for tracking. |
-| Usage data: Product Interaction | Possibly Yes (game inputs sent to the service) | verify; if answered Yes: App Functionality, not linked to identity, not used for tracking. |
+| Contact info, health, financial, location, sensitive info, contacts, search/browsing history, purchases | Not collected | Fact for v1 (no chat, no uploads). IP address is not its own label; we do not use it for location. |
+| Identifiers | Yes: Device ID (the random user id the game supplies, and the IP address if Photon retains it), not linked to identity, App Functionality, not for tracking | Conservative. Apple: "Such as the device's advertising identifier, or other device-level ID". If the id persists per install, "User ID" ("assigned user ID") may apply instead: decide after the connect code is checked (AI-293c claims 2, 18). |
+| User Content: Gameplay Content | Yes if Photon retains inputs, matching data or room codes (Apple: "saved games, multiplayer matching or gameplay logic"); App Functionality, not linked, not tracking | Photon retention is undocumented, so answer Yes. Apple "collect" = kept longer than needed to service the request in real time; if Photon confirms no retention, this and the next row may become No. |
+| Usage data: Product Interaction | Yes (game inputs sent to the service), App Functionality, not linked, not tracking | Same retention condition as above. |
 | Diagnostics: Crash Data / Performance Data | No now; Yes if a crash SDK is added (Apple crash reports collected by Apple itself are not yours) | placeholder, tied to decision #9 |
 | Other data types | No | |
 | Is collected data linked to the user's identity? | No (no accounts) | verify with how Photon user id is treated |
@@ -183,7 +185,7 @@ Form basis: App Store Connect > App Privacy. Question wording and category names
 | Account deletion in-app | Not applicable: no accounts | Fact (verify) |
 | Age rating | Questionnaire: fantasy violence; no gambling; no user-generated content; no chat | verify against the current questionnaire |
 
-Also for Apple (not labels but linked): `PrivacyInfo.xcprivacy` manifests from Unity and Photon SDKs and "required reason API" declarations (verify they ship; AI-293 section 5); export compliance `ITSAppUsesNonExemptEncryption` (verify).
+Also for Apple (not labels but linked): `PrivacyInfo.xcprivacy` manifests from Unity and Photon SDKs and "required reason API" declarations (AI-293c: no Photon-supplied PrivacyInfo.xcprivacy found in the spike project; run an Xcode archive and read the Privacy Report before iOS submission; AI-293 section 5); export compliance `ITSAppUsesNonExemptEncryption` (verify).
 
 ---
 

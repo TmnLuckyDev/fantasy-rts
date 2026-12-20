@@ -2,9 +2,11 @@
 
 ## Integration status
 
-- 2026-12-20. Integrated through upstream `2bbbf5e`, including AI-264, AI-246, AI-238, AI-240, AI-265 slices and AI-289. The former AI-289 conflict was in the outbox.
-- AI-289 passed the Windows Unity 6000.6.5f1 opening fixture with 572 pins and 50 declared re-pins, Quantum world and slice parity at tolerance zero, and WebGL mobile startup on 4244. The integration fixture against [the new baseline](codex-pins-baseline.txt) is pending.
-- AI-287 and the AI-238 queue follow-up resumed in their existing worktrees. AI-282 retains its checkpoint. Exact next action. Run the integration opening fixture, then take AI-287 through its gate.
+- 2026-12-20. AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289 are already upstream at `2bbbf5e`. This branch includes that baseline and coordinator inbox updates through `7bf68a2`. Both AI-289 outbox conflicts were resolved.
+- Last green fixture for this Unity tree is the AI-289 card opening fixture on Unity 6000.6.5f1 Windows Standalone. It matched [the 572-pin baseline](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints respectively. The integration run was stopped after over five minutes without output in Unity Bee while several Editors ran and available RAM fell below 1 GB. See `unity/Logs/integration-ai289-opening.log`.
+- AI-287 is the next Unity slot. AI-238 follow-up is rebased and pushed at `d51c215`; its all-case parity rerun is pending. AI-282 is rebased and working on tables. AI-265 HUD is a dependency for AI-273, AI-275 and AI-269.
+- The latest inbox adds AI-299 after AI-287 and AI-297 before AI-247. Claude took AI-290. AI-296 remains queued. Local Codex quota data was unavailable.
+- Exact next action. Complete the AI-287 gate in its worktree. Retry integration with one Codex Unity job at a time and compare the fixture against all 572 pins.
 
 ### AI-289 / Codex game coder (2026-12-20)
 
