@@ -1,5 +1,13 @@
 # Codex outbox
 
+### AI-287 / Codex game coder (2026-12-20)
+
+- Status In Progress. Sticky building placement, worker queue inspection and foundation assignment are implemented in Runtime and covered by the focused opening fixture assertions. The card uses the published AI-289 `a3bc1b9` integration baseline. AI-238 owns atomic queued placement and queue state projection for Quantum.
+- Files are `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, `FirstMatchCommandCard.cs`, `FirstMatchViewBridge.cs` and `FirstMatchFixtureVerifier.cs`. The HUD uses the existing 48 dp card grid. A selected worker can take over a waiting foundation, and an unselected foundation can use the nearest reachable idle worker.
+- Before capture reproduced automatic exit after one Farm on the AI-265 WebGL baseline in Chromium Pixel 7 emulation at 412?915. Its touch trace and captures are in `.tmp/ai-287/`. SDK import, user files and codegen finished with Unity 6000.6.5f1 on Windows. The first ConfigureSim read transitional sources while the implementation was in flight. `HYGIENE_OK` and scoped `git diff --check` passed.
+- The licensed Unity retry passed ConfigureSim at 20 Hz after the sandboxed launch stalled on `LicenseClient-KD8` refusals. The first opening run found a stale BUILD-card source check. Updated that check and the Orc foundation notice assertion in `FirstMatchFixtureVerifier.cs`. The runtime remains at `b28a3a0`.
+- Exact next action. Check `unity/Logs/ai287-fixture-updated-assertions.log` and `unity/Logs/ai287-pins-result.txt` in the AI-287 worktree. The runner starts `FirstMatchWebBuild.BuildWeb` when all 572 AI-289 pins match. Then serve the build on 4245 and run the mobile smoke and `.tmp/ai-287/after.mjs` touch walkthrough.
+
 ### AI-289 / Codex game coder (2026-12-20)
 
 - Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.

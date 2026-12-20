@@ -5363,7 +5363,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(k.LowerCols == 3 && k.HintSlots == 0 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.BuildHint, "three wide kinds; the hint is the BUILD notice, the upper slots hold the progression kinds (AI-130j)");
         c.BuildOpen = false; Equal("worker", CardOf(s, c).State, "BACK returns to the worker card");
         var src = RuntimeSource();
-        True(src.Contains("case FirstMatchCommandCard.Back:buildOpen=false;break;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab=\"\";CloseSheet();}") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
+        True(src.Contains("case FirstMatchCommandCard.Back:if(st==\"build-queue\")workerQueueOpen=false;else buildOpen=false;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
         True(AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(3, L(), -1, -1) && AshAndIron.Game.FirstMatchCommandCard.SelectionKey(-1, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1), "a selection change or deselect changes the key");
         s.bank[1] = 89; s.bank[2] = 45;
         False(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Barracks"), "89 wood cannot pay a Barracks: it is muted"); True(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Farm"), "the Farm is affordable");
@@ -8449,7 +8449,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var site = s.buildings.Find(b => b.kind == FirstMatchRaces.WarBarracks && b.team == 0); True(site != null && site.order == "Building", "a War Barracks foundation");
         Equal("foundation", CardOf(s, new AshAndIron.Game.CardContext { Site = site.id }).State, "the foundation card");
         var idle = FundedOpen(OrcPlayer()); var lone = Producer(idle, 45, 0, FirstMatchRaces.BoarFarm, 14, 12, "Building");
-        True(AshAndIron.Game.FirstMatchPlacement.SiteNotice(idle, lone, 0).Contains("Select a Peon, then RESUME"), "an abandoned Orc foundation asks for a Peon");
+        var assignment = AshAndIron.Game.FirstMatchPlacement.SiteNotice(idle, lone, 0);
+        True(assignment.Contains("BOAR FARM foundation") && assignment.Contains("ASSIGN WORKER sends the nearest idle worker"), "an abandoned Orc foundation names the building and offers ASSIGN WORKER");
         for (int t = 0; t < 600 && site.order != "Ready"; t++) FirstMatchSimulation.Step(s, NoThink);
         Equal("Ready", site.order, "the Peon completes it");
         var bk = CardOf(s, new AshAndIron.Game.CardContext { Site = site.id }); Equal("TRAIN GRUNT", bk.Slots[4], "the finished War Barracks offers TRAIN GRUNT");
