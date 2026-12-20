@@ -227,3 +227,10 @@
 - Regenerér især `unity/QuantumSim/Parity/p1-economy-{ashford,first-land,pinewatch}.expected.jsonl`. Tjek øvrige P1-filer og slice-baselines `ai-221/222.expected.jsonl` for afledte ændringer. Kræv `PARITY_EQUAL` for world og slice.
 - Behold computerens tærskler som udgangspunkt. Justér kun ud fra AI161F's 25 racepar (ingen stall) og AI-135's bølgemål, hvis byggeri eller angreb går i stå eller falder uden for målene. Mål First Land-tid til 6/12/24 hærenheder før og efter.
 - Næste skridt: ændr de tre work ticks i simulationen, og kør indsamlingsfixtures. Planen er verificeret med git grep.
+
+### AI-299 — In Progress
+
+- Owner: Codex Game Coder. Inbox: `7bf68a2`, Wave 6 item 2b. Worktree: `.tmp/codex-ai-299-unity`, branch `codex/ai-299-drag-wall`, base `236adaa` (AI-287 host gates pending).
+- Created the isolated worktree. Read the inbox spec and traced the existing wall preview, command sink, and touch arbitration in `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, and `FirstMatchGesture.cs`. No gameplay edits or runtime checks completed. Quota data was unavailable.
+- The coordinator withheld the Unity slot because of host memory pressure and previous stalls. Before/after captures, one fixture run with zero changed pins, a Web build with `check-web --mobile`, and a 412×915 Playwright walkthrough confirming one eight-segment and one diagonal drag remain pending. Keep captures in `.tmp/ai-299/`. Keep integration behind AI-287 host gates.
+- Next action: In the AI-299 worktree, add one-finger wall-drag ownership to `FirstMatchTouch.Frame`, preserving its two-finger camera path, then wire the existing wall preview and confirmation in `FirstMatchRuntime`.
