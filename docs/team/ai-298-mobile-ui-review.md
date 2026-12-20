@@ -87,3 +87,6 @@ F4 compression headers and loader UI, F5 gesture guards, apple meta tags, F6 ori
 3. Play Now, then within 60 s: tap Workers, tap Gold, open Build, place Barracks, tap Army, move it, pan and pinch.
 4. Pass if: no element inside the notch or home-indicator zone, every button at least 48 x 48 dp, zero accidental Dismiss in 20 attempts at normal speed, no page zoom/scroll/pull-to-refresh, no address-bar jump, and rotating the phone gives a rotate prompt or a usable landscape HUD.
 5. Screen record at 60 fps and count frames from touch to first visual feedback (AI-024).
+
+## AI-298a checkpoint (2026-12-21, Game Coder)
+Template-only fix for F1 (safe-area padding, 100dvh), F4 (progress bar with percent, in-page error instead of alert) and F5 (gesture guards, touch/callout/select CSS, apple/theme meta), plus F6 rotate-to-portrait overlay (landscape, max-height 500px, coarse pointer). Verified only against a stub createUnityInstance in Playwright WebKit and Chromium at 390x844 DSF 3 (progress 42%, error message, overlay flex in landscape and none on desktop; safe-area padding is 0 in headless, so env() insets are not exercised). The real Web build was NOT made: bootstrap failed twice (SDK import timeout 1800 s, then Unity Package Manager IPC timeout 30 s in the install step) while other Unity builds ran. Needs a real build plus a physical iPhone check.
