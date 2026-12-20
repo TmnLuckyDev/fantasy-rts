@@ -6,7 +6,8 @@
 - `BuildQueued` validates placement and queue capacity before spending in both simulations. Match views project the active and ordered waiting sites for the HUD. Existing assign, cancel and wall commands stay available through the match command sink.
 - The previous Windows Unity 6000.6.5f1 Standalone gate with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK` and 15 P1 scripts, 2,655 checkpoints equal at tolerance zero. The queue replay covers eight sites, duplicate and full rejection, active and waiting cancellation, same-tick append and transfer to an idle worker. It matched 241 checkpoints with 13 accepted and two rejected orders in each simulation.
 - The earlier composition is preserved at `q-x/ai-238-build-queue-followup-resume-checkpoint` (`4eb1336`). Both staged AI-287 fixture edits and local Unity churn are saved in stash commit `e03347179b0317f5e3a051d5b90555a7f9c447e1`.
-- Exact next action. Run the six-area P1 parity gate on the rebased branch.
+- Rebased implementation `d51c215` is published. OracleRunner wrote all 15 traces. The rebased queue oracle matched the prior Unity trace across all 241 checkpoints at tolerance zero. The licensed Unity retry stalled for more than three minutes during the second Bee compilation pass and emitted no Quantum traces. Only the AI-238 Unity process was stopped to free the host for AI-287. Logs are in `unity/QuantumSim/Logs/build-queue-followup-rebased/`.
+- Exact next action. Once the AI-287 Unity gate releases the host, run the six-area P1 gate from this worktree using `powershell -File unity/QuantumSim/Tools/world-parity.ps1 -Areas match,units,bank,queues,fog,buildings`.
 
 ### AI-289 / Codex game coder (2026-12-20)
 
