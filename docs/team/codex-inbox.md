@@ -133,6 +133,13 @@ Priority order, after finishing your current cards (AI-264, AI-246, AI-238, AI-2
   - Orders go through `IMatchCommandSink` (AI-250a), so the same UI works on the Quantum backend once AI-238 lands. Make sure `Supports(...)` can report these order kinds.
 - **Gate:** one fixture run with 0 changed pins (new source checks allowed). A Web build on 4245, with `check-web --mobile` PASS. A Playwright walkthrough at 412x915 places 4 farms in one go with one worker, cancels one, and assigns a second worker to an unfinished site. Before/after captures go to `.tmp/ai-287/` (not committed).
 
+#### 2b. AI-299: Drag to draw a wall line (new 2026-12-20; user-facing; do it right after AI-287 in the same files)
+
+- **User feedback (2026-12-20):** "Drag to build walls, so you do not have to tap many times to make a wall."
+- **What exists:** the AI-123 wall line in `FirstMatchPlacement.cs` (tap the start, CONFIRM, tap the end, CONFIRM; preview with segment count and stone cost). The simulation rule is done (`ai-123-walls-sim.md`).
+- **Do (Runtime and input only, no Simulation rule change):** in wall placement, a one-finger drag from the start cell draws the line live (the same preview: valid segments, stone cost, blocked cells marked), and lifting the finger leaves it ready for one CONFIRM. Keep the tap-tap flow as a fallback. The drag must not pan the camera while in wall placement; two fingers still pan or zoom. Snap to the 8 directions the wall line rule allows. Works with AI-287 sticky placement: after CONFIRM, stay in wall mode for the next line.
+- **Gate:** one fixture run with 0 changed pins. A Web build with `check-web --mobile` PASS. A Playwright touch walkthrough at 412x915 drags one 8-segment wall and one diagonal wall and confirms each with a single CONFIRM. Before and after captures go in `.tmp/ai-299/`.
+
 #### 3. AI-238 follow-up: build queue and assign on Quantum
 
 If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/assign and `PickIdleBuilder`, add them now with P1 scripts equal at tolerance 0, so AI-287 works on `?backend=quantum`.
