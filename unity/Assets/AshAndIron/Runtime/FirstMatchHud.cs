@@ -79,7 +79,7 @@ namespace AshAndIron.Game
             l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
             l.Base = new Rect(l.Menu.xMax + 6, ty + 6, l.ControlH + 4, l.ControlH); // AI-212
             l.Resources = new Rect[4];
-            float rw = Mathf.Min(72, (right - Margin + 2 - l.Base.xMax - Gap) / 4);
+            float rw = Mathf.Min(78 / Mathf.Min(1, scale), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
             float rx = right - Margin - 4 * rw + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 6, rw - 2, 34);
             bool wideNotice = right - l.Base.xMax >= 438;

@@ -4,7 +4,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 ## Current snapshot
 
-- **AI-265 (In Progress)** The graphic overhaul terrain, unit and hero slices passed the 572-pin integration fixture. Buildings and landmarks are next. See [the assignment report](ai-265-graphic-overhaul.md).
+- **AI-265 (In Progress)** Terrain, units, buildings and FX passed the 572-pin integration fixture. The HUD passed mobile startup and is rechecking resource text after correcting inherited clipping. See [the assignment report](ai-265-graphic-overhaul.md).
 
 - **Updated** 2026-12-11. The current status and dependency map is [end-state-map.md](end-state-map.md); it separates active Runtime/Simulation locks, external blockers and the final skirmish product gate.
 - **User decisions** Start the Unity project in this repo and use an eight-year-old Android phone as the baseline. The team selected the 2018 Google Pixel 3 with stock Android 12. Physical access remains pending.
@@ -67,7 +67,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-20 / AI-265 graphic overhaul
 
 - Codex Game Coder with art review. In Progress. Depends on AI-250a/b and the published AI-240 integration. Terrain, units, buildings and FX are integrated and the latest fixture passed 572 pins. See [the assignment report](ai-265-graphic-overhaul.md).
-- Exact next action: finish the HUD WebGL and mobile visual gate on 4243, then merge and run the integration fixture.
+- Exact next action: finish the corrected HUD fixture and the narrow and landscape visual checks on 4243, then merge and run the integration fixture.
 
 
 ### 2026-12-19 · Codex integration

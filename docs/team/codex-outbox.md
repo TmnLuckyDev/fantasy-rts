@@ -25,8 +25,8 @@
 ### AI-265 slice 6 / Codex game coder (2026-12-20)
 
 - Status: In Progress. Owner is Codex Game Coder with art review. Depends on the FX player at `1e33bb1`. Added an original bronze and slate HUD frame, round unit portraits, contiguous command trays and 4 px of name padding. The layout takes the extra space from the internal margin above the device inset.
-- Unity 6000.6.5f1 Windows WebGL opening fixture passed with 571 unchanged pins after correcting the inset height at 320 x 568. The FX integration is published at `27d754b` with 572 unchanged pins. HUD WebGL build and visual gate are pending.
-- Exact next action: run the paired HUD captures and `check-web --mobile` on 4243, then merge and verify the HUD integration.
+- Unity 6000.6.5f1 Windows WebGL opening fixture passed with 571 unchanged pins after correcting the inset height at 320 x 568. WebGL and Pixel 7 Chromium smoke on 4243 passed. The review scored the HUD 3/5 and found inherited resource clipping at 320 x 740 and 915 x 412. The responsive resource layout correction is in the current checkpoint. See [visual evidence](ai-265-graphic-overhaul.md#hud-visual-checkpoint--2026-12-20).
+- Exact next action: finish post-rebase SDK bootstrap, the 572-pin fixture and corrected WebGL capture gate on 4243 before integration.
 
 ### AI-289 / Codex game coder (2026-12-19)
 

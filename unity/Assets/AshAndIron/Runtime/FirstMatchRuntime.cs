@@ -1568,9 +1568,35 @@ namespace AshAndIron.Game
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}
         void DrawResource(Rect rect,Texture2D icon,string label,int value,int limit=-1)
         {
-            GUI.DrawTexture(new Rect(rect.x,rect.y+10,14,14),brassTexture);GUI.DrawTexture(new Rect(rect.x+2,rect.y+12,10,10),icon);
-            GUI.Label(new Rect(rect.x+17,rect.y,rect.width-17,17),label,resourceStyle);
-            GUI.Label(new Rect(rect.x+17,rect.y+16,rect.width-17,17),limit<0?value.ToString():value+"/"+limit,resourceStyle);
+            var title = new GUIContent(label);
+            var amount = new GUIContent(limit < 0 ? value.ToString() : value + "/" + limit);
+            float titleWidth = resourceStyle.CalcSize(title).x;
+            float amountWidth = resourceStyle.CalcSize(amount).x;
+            float lineHeight = Mathf.Max(17f, resourceStyle.fontSize * 1.15f);
+            float iconSize = resourceStyle.fontSize;
+            float iconColumn = iconSize + 3;
+            if (Mathf.Max(titleWidth, amountWidth) <= rect.width - iconColumn)
+            {
+                float iconY = rect.y + lineHeight - iconSize * .5f;
+                GUI.DrawTexture(new Rect(rect.x, iconY, iconSize, iconSize), brassTexture);
+                GUI.DrawTexture(new Rect(rect.x + 2, iconY + 2, iconSize - 4, iconSize - 4), icon);
+                rect.xMin += iconColumn;
+            }
+            else if (titleWidth > rect.width)
+            {
+                title.text = label.Substring(0, 3);
+            }
+
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, lineHeight), title, resourceStyle);
+            if (limit >= 0 && amountWidth > rect.width)
+            {
+                GUI.Label(new Rect(rect.x, rect.y + lineHeight, rect.width, lineHeight), value + "/", resourceStyle);
+                GUI.Label(new Rect(rect.x, rect.y + 2 * lineHeight, rect.width, lineHeight), limit.ToString(), resourceStyle);
+            }
+            else
+            {
+                GUI.Label(new Rect(rect.x, rect.y + lineHeight, rect.width, lineHeight), amount, resourceStyle);
+            }
         }
         // AI-087 panel: kind and id, HP (CARRY for workers only), HP bar, and the 48 dp X that deselects. A group shows its combat
         // kinds on line 1 and the rest on line 2. An enemy selected for information shows its kind and HP.
