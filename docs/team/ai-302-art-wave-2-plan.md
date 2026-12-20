@@ -116,3 +116,13 @@ Order of dependency: a, b, c (stop for the user), d, then e-h in parallel if cap
 5. **Unit scale on screen:** raise unit size by about 30-40 percent (fewer units visible) or keep the present zoom (smaller detail gain). Needs gameplay sign-off.
 6. **AI policy:** whether any AI-generated image may be used in shipped assets, concept only, or not at all.
 7. **Race order after Human** and whether the naval units are in the first wave.
+
+## User decisions (2026-12-21)
+
+The user chose to follow the art director's recommendations:
+
+- D-302-01 Production method: units and heroes are low-poly 3D models with hand-painted textures, baked offline to 4-facing sprite sheets (plus mirroring) with a team-colour mask pass. Buildings are hand-painted 2D or baked 3D, with 3 construction stages and 3 damage states. No real-time 3D in this wave.
+- D-302-02 Budget gates as recommended: at most +4 MB compressed over the post-AI-290 build, per-race lazy atlases, and frame time within 10% of the AI-265 First Land reference.
+- D-302-03 Sequence: AI-302a (art bible, provenance file, budgets), AI-302b (toolchain spike), then the Human vertical slice AI-302c with a hard stop for the user's sign-off before the other races.
+- D-302-04 AI policy: follow the plan's provenance rules. AI output may be used only as concept or texture input with a human repaint; the tool licence and the prompt are recorded; no franchise or artist names in prompts.
+- Still open (needed before AI-302c): who makes the assets (commissioned artist, in-house with agents, or hybrid), the money and time budget, and the unit on-screen scale (decide after the AI-302b spike). AI-302b needs Blender (free) installed on this machine; it is not installed yet.
