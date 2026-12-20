@@ -39,6 +39,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyQuantumShadow(keys); // AI-250b
         VerifyOnlineLobby(keys); // AI-253a
         VerifyHeroData(keys); // AI-301a
+        VerifyHeroLoadout(keys); // AI-301b
         return keys.ToString();
     }
 
