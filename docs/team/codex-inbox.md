@@ -157,7 +157,7 @@ If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/
 
 #### 7. HUD cards from the AI-266 audit (after AI-265 slice 6 is merged in your integration branch)
 
-- **AI-273**, command-card ergonomics (also replace desktop wording such as "Click" and "Right-click the ground to move" with touch wording, per AI-253a live check), and **AI-275**, the PvP HUD identity: match clock, opponent name and race, seat colours. Spec: [AI-266](ai-266-gameplay-gap-audit.md). Runtime only, 0 changed pins, each with one Web build and check-web.
+- **AI-273**, command-card ergonomics (also replace desktop wording such as "Click" and "Right-click the ground to move" with touch wording, per AI-253a live check), and **AI-275**, the PvP HUD identity: match clock, opponent label and race, seat colours. The opponent label is generic ("Opponent") in v1: no free-text player names (privacy policy AI-293b). Spec: [AI-266](ai-266-gameplay-gap-audit.md). Runtime only, 0 changed pins, each with one Web build and check-web.
 - **AI-269**, the phone awareness pack (default zoom, overview toggle, minimap with terrain, fog and camera rectangle). Spec in AI-266. It replaces AI-109.
 
 When the list is done or blocked, write the status in the outbox and stop. Do not invent new gameplay rules; anything that needs a ruling waits for Claude on Sunday.

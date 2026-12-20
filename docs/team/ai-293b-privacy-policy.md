@@ -1,6 +1,6 @@
 # AI-293b: Privacy policy and store data-safety drafts (Ash & Iron v1)
 
-Role: Game Marketing. Date: 2026-12-20. DRAFT ONLY. Not published, not legal advice. Inputs: `ai-293-store-release-plan.md` (sections 1, 4, 5, 8, 9b) and `ai-256-pvp-information-policy.md` (D-256-01).
+**Coordinator review 2026-12-20: APPROVED as to content (approval delegated by the user).** Hosting still needs the [PLACEHOLDER] values (user decisions AI-293 #2, #7, #9), the Photon retention answer and the DPA acceptance; the Security section option stays out until the web WSS check. Role: Game Marketing. Date: 2026-12-20. Originally a draft. Not published, not legal advice. Inputs: `ai-293-store-release-plan.md` (sections 1, 4, 5, 8, 9b) and `ai-256-pvp-information-policy.md` (D-256-01).
 
 Legend: **[PLACEHOLDER]** = user fills in; never filled by an agent. **verify** = I could not confirm it from repo docs or an official page. Recommend a lawyer or a privacy-template service review before hosting.
 
@@ -8,13 +8,13 @@ Legend: **[PLACEHOLDER]** = user fills in; never filled by an agent. **verify** 
 
 - Free. No accounts, no in-app purchases, no ads, no chat, no ranked.
 - Opponent search is by room code only (friend matches), relayed through Photon (Exit Games) Quantum servers, EU region.
-- Photon sees IP addresses and gameplay inputs. Photon also processes a user id that our game supplies when it connects (AI-293c: Photon says the id is "provided by Studio / Developer application"; verify in the connect code which value is sent and whether it persists per install).
-- RELEASE BLOCKER (AI-293c claim 22): the spike project `Packages/manifest.json` lists `com.unity.analytics` 3.8.2, `com.unity.modules.unityanalytics` and `com.unity.purchasing` 4.15.0. The "no analytics, no IAP SDK" statements below are only true if the release project excludes them. Check Packages/manifest.json and the merged Android manifest (and the iOS Privacy Report) before hosting this policy or submitting the forms.
+- Photon sees IP addresses and gameplay inputs. Photon also processes a user id that our game supplies when it connects. Verified 2026-12-20 (coordinator): `QuantumMatchDriver.cs:194` sends `UserId = Guid.NewGuid()`, a new random id for every connection; it is not stored and does not persist per install.
+- Resolved 2026-12-20 (coordinator): the release project `unity/Packages/manifest.json` contains no `com.unity.analytics`, `com.unity.modules.unityanalytics` or `com.unity.purchasing` (those were only in the old spike project). Re-check the merged Android manifest and the iOS Privacy Report at each release.
 - Save data is stored locally on the device.
 - No analytics or crash SDK yet (AI-293 decision 9 still open; Section C marks the placeholder).
 - Planned Android manifest permissions: INTERNET and ACCESS_NETWORK_STATE only (AI-293 section 9b). No location, storage, camera, microphone, contacts, advertising id.
 - Not child-directed; target age 13+ or 16+ is still a user decision (AI-293 decision 7).
-- Open: whether a player display name exists in v1 (assumed NO below; if yes, the policy and forms change; verify with the build).
+- No player display name or free-text field in v1 (verified 2026-12-20: no name field in Runtime or the Photon connect code). AI-275's opponent chip must show a generic label and the race only; a free-text name changes this policy and both forms.
 
 ---
 
@@ -46,7 +46,7 @@ The controller of your information is [DEVELOPER NAME], [DEVELOPER ADDRESS OR CO
 ## 3. What information is handled
 
 **a) Online friend matches (room codes).** When you create or join a room, your device connects to Photon Quantum game servers in Photon's Europe region (Amsterdam). To make the match work, this service receives and processes:
-- your IP address and a user identifier that the game supplies when it connects to Photon (not your name, email or an advertising ID) [VERIFY in the build which value is sent];
+- your IP address and a random identifier that the game creates fresh for each online connection (not your name, email or an advertising ID; it is not stored on your device and changes every time);
 - the room code you create or enter;
 - your game inputs (the orders you give during the match, for example moving or building), which are shared with your opponent so both devices run the same match;
 - the game version, so only compatible versions play together.
