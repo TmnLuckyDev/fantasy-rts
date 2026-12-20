@@ -2,8 +2,8 @@
 
 ## Integration status
 
-- 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit and hero slices are integrated. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
-- Last green fixture: AI-240 integration `b8d127e`, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins matched the AI-238 integration baseline. Evidence is in `unity/Logs/integration-ai240-fixture.log` and `unity/Logs/integration-ai238-fixture.log.pins.txt`. The published AI-265 unit integration also passed with 572 pins.
+- 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building and landmark slices are integrated. The AI-265 building merge is `102270a`. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
+- Last green fixture: AI-265 building integration `102270a` on 2026-12-20, Unity 6000.6.5f1 Windows Win64 batch. All 572 pins match the published AI-265 unit integration in order. Evidence: `unity/Logs/ai265-buildings-integration-fixture.log`.
 - Resumed 2026-12-20. AI-289 is in progress on `codex/ai-289-half-gathering` at published checkpoint `97ad4a8`. The current batch is checking the revised opening fixture and exact Quantum world and slice parity. AI-289 WebGL on 4244 and integration are pending. Wave 6 continues with AI-287 after AI-289 passes or is blocked. Wave 7 is queued.
 
 ### AI-289 / Codex game coder (2026-12-19)
@@ -20,6 +20,12 @@
 - Windows Unity 6000.6.5f1 with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK`. P1 reported `WORLD_PARITY_OK` with 14 scripts and 2,414 exact checkpoints across match, units, bank, queues, fog and buildings. The concealed Elf attack was refused until detection. A scouting case refused an unexplored site and accepted it once remembered. The AI-224 slice reported `PARITY_EQUAL` across 120 checkpoints.
 - `FirstMatchFixtureVerifier.RunOpeningEconomy` passed with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 572 AI-246 baseline pins match with zero additions or changes. AI-251 owns rendered fog and HUD wiring. Rendered build, camera, touch and device checks remain pending at the milestone level.
 - Integration merge `b8d127e` passed the opening fixture with all 572 pins matching. Evidence is in `unity/Logs/integration-ai240-fixture.log`.
+
+### AI-265 slice 4 / Codex game coder (2026-12-19)
+
+- Status: Building and landmark gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on unit art `49ad023`. Added shared structure contact shadows, Stables roof vents and slightly larger mine and quarry sprites.
+- Unity 6000.6.5f1 Windows WebGL fixture, all 571 pins, `HYGIENE_OK`, build and Pixel 7 startup on 4243 passed. Compressed player 15,006,177 bytes. First Land was 33.3/50.0 ms before and 33.4/50.0 ms after. Materials 3/5 and landmarks 4/5. The vents remain subtle at gameplay zoom. Matched First Land and Ashford captures are listed in [the graphics report](ai-265-graphic-overhaul.md#buildings-and-landmarks--2026-12-19).
+- Exact next action: verify the FX slice against the frozen building player. The integration fixture passed with 572 unchanged pins.
 
 ### AI-265 slice 3 / Codex game coder (2026-12-19)
 

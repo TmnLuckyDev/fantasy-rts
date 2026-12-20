@@ -84,10 +84,10 @@ namespace AshAndIron.Game
                 Prop("rock-" + ((y + 1) % 3), 18, y, 1.05f);
             }
 
-            Prop("mine-0", 2, 9, 1.7f);
-            Prop("mine-0", 33, 9, 1.7f);
-            Prop("quarry-0", 9, 18, 1.55f);
-            Prop("quarry-0", 26, 18, 1.55f);
+            Prop("mine-0", 2, 9, 1.85f);
+            Prop("mine-0", 33, 9, 1.85f);
+            Prop("quarry-0", 9, 18, 1.68f);
+            Prop("quarry-0", 26, 18, 1.68f);
             for (var i = 0; i < 3; i++)
             {
                 Prop("forest-" + i, 1.3f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
@@ -140,8 +140,8 @@ namespace AshAndIron.Game
                     case MapTile.Forest:
                         if (((x + y) & 1) == 0) Prop("forest-" + ((x * 13 + y * 7) % 3), x, y, 1.62f + ((x * 7 + y * 11) & 7) * .045f);
                         break;
-                    case MapTile.Mine: Prop("mine-0", x, y, 1.7f); break;
-                    case MapTile.Quarry: Prop("quarry-0", x, y, 1.55f); break;
+                    case MapTile.Mine: Prop("mine-0", x, y, 1.85f); break;
+                    case MapTile.Quarry: Prop("quarry-0", x, y, 1.68f); break;
                 }
             }
             BuildFog();
@@ -159,6 +159,16 @@ namespace AshAndIron.Game
             var scale = IsStructure(entity) ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
             art.transform.localScale = Vector3.one * scale;
             art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
+            if (IsStructure(entity) && renderer.sprite != null)
+            {
+                var outline = renderer.sprite.bounds;
+                var screenUp = camera.transform.up;
+                const float groundClearance = .025f;
+                float baseOnScreen = art.transform.localPosition.y * screenUp.y + outline.min.y * scale;
+                float contactZ = (baseOnScreen - groundClearance * screenUp.y) / Mathf.Max(.1f, screenUp.z);
+                FirstMatchStructureArt.AddContact(root.transform, new Vector3(0, groundClearance, contactZ),
+                    outline.size.x * scale * .84f, outline.size.y * scale * .34f);
+            }
             if (FirstMatchSimulation.IsWorker(entity)) workMotion[entity.id] = new WorkerMotion(art.transform, renderer.sortingOrder + 1);
 
             MakeRing(root.transform, entity, scale);
