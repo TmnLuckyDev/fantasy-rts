@@ -73,6 +73,35 @@ namespace AshAndIron.QuantumSpike.Editor
                 Check(far == 0, "every unit ends near the goal");
             }
 
+            // AI-248b: soft cap 200 per order (the first 200 by (field cost, id) move, the rest keep their order and the frame counts them), and no unit ends in a passage cell
+            using (var e = WorldParity.Make(big, Cfg(big, "skirmish")))
+            {
+                var f = e.Frame; var nav = WorldNav.Get(f.Global->WMap); nav.Base(0, out int bx, out int by); var ids = new List<int>(); int placed = 0;
+                Check(f.Global->WNavGroupCap == 200, "the cap is a ruleset value, default 200");
+                for (int d = 1; placed < 250 && d < 40; d++)
+                    for (int y = by - d; y <= by + d && placed < 250; y++)
+                        for (int x = bx - d; x <= bx + d && placed < 250; x++)
+                            if (Math.Max(Math.Abs(x - bx), Math.Abs(y - by)) == d && nav.Passable(x, y)) { int id = f.Global->NextId++; WorldSim.Spawn(f, id, 0, WorldRules.Blade, x, y); ids.Add(id); placed++; }
+                nav.Base(1, out int ex, out int ey); int gx = (bx + ex) / 2, gy = (by + ey) / 2; while (!nav.Passable(gx, gy)) gx++;
+                e.AddCommand(0, OrderCommand.Of(new SimOrder(SimKind.IssueGroup, ids.ToArray(), gx, gy, 0, "Move"))); e.Step();
+                int moving = 0; foreach (var id in ids) if (Unit(f, id)->Order == WorldSim.Move) moving++;
+                Check(f.Global->WNavAccepted == 200 && f.Global->WNavDeclined == 50 && moving == 200, "250 selected: 200 accepted, 50 declined and counted, only 200 move (moving " + moving + ")");
+            }
+            var af = Setup("first-land"); // AI-248b: the passage cells exist on First Land only
+            using (var e = WorldParity.Make(af, Cfg(af, "skirmish")))
+            {
+                var f = e.Frame; var nav = WorldNav.Get(f.Global->WMap); nav.Base(0, out int bx, out int by); var ids = new List<int>(); int placed = 0;
+                for (int d = 1; placed < 40 && d < 20; d++)
+                    for (int y = by - d; y <= by + d && placed < 40; y++)
+                        for (int x = bx - d; x <= bx + d && placed < 40; x++)
+                            if (Math.Max(Math.Abs(x - bx), Math.Abs(y - by)) == d && nav.Passable(x, y)) { int id = f.Global->NextId++; WorldSim.Spawn(f, id, 0, WorldRules.Blade, x, y); ids.Add(id); placed++; }
+                e.AddCommand(0, OrderCommand.Of(new SimOrder(SimKind.IssueGroup, ids.ToArray(), 17, 12, 0, "Move"))); e.Step();
+                int t = 0; while (t++ < 4000 && Walking(f)) e.Step();
+                int inPass = 0; foreach (var id in ids) { var u = Unit(f, id); if ((u->X == 17 || u->X == 18) && u->Y >= 11 && u->Y <= 14) inPass++; }
+                Debug.Log($"AI248B_PASSAGE units=40 ticks={t} endedInPassage={inPass}");
+                Check(inPass == 0, "no settled unit stands in a passage cell");
+            }
+
             // P3 invariants on the six scripts under Skirmish; two clients, the second with the cache flushed every tick, equal checksums each tick (first 700 ticks)
             foreach (var name in Scripts)
             {

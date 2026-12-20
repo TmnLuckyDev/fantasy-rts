@@ -61,6 +61,9 @@ global
 global
 {
     Int32 WNavRuleset;
+    Int32 WNavGroupCap;   // AI-248b: soft cap of units per group order under Skirmish (0 = none); the rest ignore the order
+    Int32 WNavAccepted;   // AI-248b: units that took a slot in the last Skirmish group order
+    Int32 WNavDeclined;   // AI-248b: units beyond the cap (the HUD log shows accepted / total)
 }
 
 // AI-240: two seats, each with 16,384 cells (NavWorld.MaxCells) per bitset.

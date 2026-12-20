@@ -88,7 +88,7 @@ namespace Quantum
             int[] workers = Ok(rc.WorldWorkers) && InRange(rc.WorldWorkers, 100) ? rc.WorldWorkers : new[] { 0, 0, 0 };
             for (int r = 0; r < 3; r++) { g->WStock[r] = stock[r]; g->WWorkers[r] = workers[r]; g->Bank[r] = start[r]; g->Bank[3 + r] = start[r]; }
             g->WComputerSeat1 = rc.WorldComputerSeat1 ? 1 : 0; g->WMode = 1; g->Tick = 0; g->WOutcome = 0; g->WOutcomeTick = 0;
-            g->WNavRuleset = rc.WorldNavRuleset == "skirmish" ? 1 : 0; // AI-248a
+            g->WNavRuleset = rc.WorldNavRuleset == "skirmish" ? 1 : 0; g->WNavGroupCap = rc.WorldNavGroupCap; // AI-248a, AI-248b
             g->WTaken = f.AllocateDictionary<int, int>();
             g->WMissiles = f.AllocateList<WorldMissile>(); // AI-241
             var nav = WorldNav.Get(map);

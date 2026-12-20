@@ -2,7 +2,7 @@
 //  - Routing is the shared hop field of (goal, class, NavHash) with no A* route step (WorldNav.NextStep skips it under Skirmish); fields are ushort, the cache holds 256 (NavWorld).
 //  - A group order has ONE goal: every unit's NavAgent.Group is the goal key and all units step down that one field until their cell is within the slot radius r of the goal
 //    (field cost <= r; r starts at 6 and grows by one until the free reachable cells inside r number at least the group size).
-//  - At command time, once: the free cells inside r are ordered by (field cost, y, x), the units by (field cost at their cell, id); the k-th unit takes the k-th slot (WorldUnit.Target).
+//  - At command time, once: the free cells inside r are ordered by (hop cost, squared distance to goal, y, x) (AI-248b), the units by (field cost at their cell, id); the k-th unit takes the k-th slot (WorldUnit.Target).
 //    Cost O(n log n) plus one pass over the actors; no per-unit path search.
 //  - Inside r a unit takes a greedy local step toward its slot (direct sign step first, then N, W, E, S, NW, NE, SW, SE; strictly nearer by Chebyshev distance; hostile structures and the
 //    passage queue block as in Walk). With no progress for 20 ticks, or when its slot holds a friendly unit that is not walking, it settles: the nearest cell free of other units within 8
@@ -15,6 +15,7 @@ namespace Quantum
 
     public static unsafe partial class WorldSim
     {
+        public const int SkirmishGroupCap = 200; // AI-248b: default of the ruleset value Global->WNavGroupCap (RuntimeConfig.WorldNavGroupCap)
         public const int SkirmishStartRadius = 6, SkirmishMaxRadius = 64, SkirmishStallTicks = 20, SkirmishSettleRadius = 8, SkirmishMaxSettles = 6;
         [ThreadStatic] static bool skHold; // scratch of one Next/Walk call: the unit waits near its slot (never read across calls)
         static readonly int[] SkDx = { 0, -1, 1, 0, -1, 1, -1, 1 }, SkDy = { -1, 0, 0, 1, -1, -1, 1, 1 }; // the oracle's flow-field neighbour order N, W, E, S, NW, NE, SW, SE
@@ -53,6 +54,12 @@ namespace Quantum
                 if (nav.InBounds(v->X, v->Y)) bad[v->Y * w + v->X] = 1;
                 if ((v->Order == Move || v->Order == Advance) && nav.InBounds(v->TargetX, v->TargetY)) bad[v->TargetY * w + v->TargetX] = 1;
             }
+            // AI-248b: soft cap per order. The first Cap units by the unit ordering below (field cost, id) take slots; the rest keep their previous order. Counts go to the frame (WNavAccepted / WNavDeclined) for the HUD log.
+            var rank = new long[n]; var units = new IntPtr[n];
+            for (int i = 0; i < n; i++) { var u = (WorldUnit*)group[i]; units[i] = group[i]; int c = field.CostAt(u->X, u->Y); rank[i] = ((long)(c < 0 ? int.MaxValue : c) << 32) | (uint)u->Id; } // unreachable units rank last
+            Array.Sort(rank, units);
+            int cap = f.Global->WNavGroupCap, m = cap > 0 && cap < n ? cap : n;
+            f.Global->WNavAccepted = m; f.Global->WNavDeclined = n - m;
             var keys = new long[w * h]; int slots = 0, r = SkirmishStartRadius;
             for (; ; r++)
             {
@@ -60,23 +67,20 @@ namespace Quantum
                 for (int cy = Math.Max(0, y - r); cy <= Math.Min(h - 1, y + r); cy++)
                     for (int cx = Math.Max(0, x - r); cx <= Math.Min(w - 1, x + r); cx++)
                     {
-                        if (bad[cy * w + cx] != 0 || !OpenCell(f, cx, cy)) continue;
+                        if (bad[cy * w + cx] != 0 || !OpenCell(f, cx, cy) || IsChoke(f, cx, cy)) continue; // AI-248b: no slot in a passage
                         int d = field.CostAt(cx, cy);
-                        if (d >= 0 && d <= r) keys[slots++] = ((long)d << 40) | ((long)cy << 20) | (long)cx;
+                        if (d >= 0 && d <= r) keys[slots++] = ((long)d << 40) | ((long)D2(cx, cy, x, y) << 20) | ((long)cy << 10) | (long)cx; // AI-248b: (hop cost, squared distance to goal, y, x)
                     }
-                if (slots >= n || r >= SkirmishMaxRadius) break;
+                if (slots >= m || r >= SkirmishMaxRadius) break;
             }
-            if (slots < n) return "no_room";
+            if (slots < m) { f.Global->WNavAccepted = 0; f.Global->WNavDeclined = n; return "no_room"; }
             Array.Sort(keys, 0, slots);
 
-            var rank = new long[n]; var units = new IntPtr[n];
-            for (int i = 0; i < n; i++) { var u = (WorldUnit*)group[i]; units[i] = group[i]; int c = field.CostAt(u->X, u->Y); rank[i] = ((long)(c < 0 ? int.MaxValue : c) << 32) | (uint)u->Id; } // unreachable units rank last
-            Array.Sort(rank, units);
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < m; i++)
             {
                 var u = (WorldUnit*)units[i]; long k = keys[i];
                 ClearDefend(u); u->Order = order == "Advance" && WorldRules.IsCombat(u->Role) ? Advance : Move;
-                u->TargetX = (int)(k & 0xFFFFF); u->TargetY = (int)((k >> 20) & 0xFFFFF); u->Work = 0;
+                u->TargetX = (int)(k & 0x3FF); u->TargetY = (int)((k >> 10) & 0x3FF); u->Work = 0;
                 ClearHold(f, u);
                 SkirmishGoal(AgentOf(f, a, u), x, y, r);
             }
@@ -103,7 +107,7 @@ namespace Quantum
             if (u->X == sx && u->Y == sy) return;
             if (!queue && Math.Max(Math.Abs(sx - u->X), Math.Abs(sy - u->Y)) <= 1 && FriendlyStillAt(a, u, sx, sy))
             {
-                if (LPhase(l) >= SkirmishMaxSettles) { u->TargetX = u->X; u->TargetY = u->Y; return; } // out of settles: end here
+                if (!CanSettle(f, u, LPhase(l))) { u->TargetX = u->X; u->TargetY = u->Y; return; } // out of settles: end here (AI-248b: never on a passage cell)
                 Settle(f, a, u, ag, field); sx = u->TargetX; sy = u->TargetY; l = ag->Local;
                 if (u->X == sx && u->Y == sy) return;
             }
@@ -139,13 +143,19 @@ namespace Quantum
             if (stall >= SkirmishStallTicks) // no progress for 20 ticks: settle (up to SkirmishMaxSettles times), then end where it stands
             {
                 nx = u->X; ny = u->Y;
-                if (phase < SkirmishMaxSettles) { Settle(f, a, u, ag, field); skHold = !(u->X == u->TargetX && u->Y == u->TargetY); }
+                if (CanSettle(f, u, phase)) { Settle(f, a, u, ag, field); skHold = !(u->X == u->TargetX && u->Y == u->TargetY); }
                 else { u->TargetX = u->X; u->TargetY = u->Y; ag->Local = LPack(r | keep, phase, 0); }
                 return;
             }
             ag->Local = LPack(r | keep, phase, stall);
             if (nx == u->X && ny == u->Y) skHold = true;
         }
+
+        // AI-248b: a settle is allowed while phase < SkirmishMaxSettles, plus one extra search (phase == SkirmishMaxSettles) when the unit would otherwise end on a passage cell.
+        static bool CanSettle(Frame f, WorldUnit* u, int phase) => phase < SkirmishMaxSettles || (phase == SkirmishMaxSettles && IsChoke(f, u->X, u->Y));
+
+        // AI-248b: choke cells are the nav's existing passage cells: the First Land passage (the file maps have no Route flag set, same test as StepBlock), columns 17-18, rows 11-14.
+        static bool IsChoke(Frame f, int x, int y) => !Nav(f).Route && (x == 17 || x == 18) && y >= 11 && y <= 14;
 
         // A friendly unit stands on the cell and is not walking (Idle, Stop, Guard, gathering...) or has reached its own slot there: the slot is taken for good.
         static bool FriendlyStillAt(Actors* a, WorldUnit* u, int x, int y)
@@ -194,7 +204,7 @@ namespace Quantum
             for (int cy = u->Y - rad; cy <= u->Y + rad; cy++)
                 for (int cx = u->X - rad; cx <= u->X + rad; cx++)
                 {
-                    if (!OpenCell(f, cx, cy)) continue;
+                    if (!OpenCell(f, cx, cy) || IsChoke(f, cx, cy)) continue; // AI-248b
                     int cell = (cy * w + cx) * 2, occ = c.Ent[cell] + c.Ent[cell + 1];
                     if (cx == u->X && cy == u->Y) occ--;
                     int d = D2(cx, cy, u->X, u->Y);
@@ -202,7 +212,7 @@ namespace Quantum
                     if (!GreedyReach(u->X, u->Y, cx, cy)) continue; // a settle cell must be reachable by the local step (no wall between)
                     bd = d; bx = cx; by = cy;
                 }
-            u->TargetX = bx; u->TargetY = by; ag->Best = Math.Min(255, Math.Max(Math.Abs(bx - u->X), Math.Abs(by - u->Y))) | (Math.Max(0, field.CostAt(u->X, u->Y)) << 8); ag->Local = LPack((ag->Local & (0xFF | LocalFlag)), Math.Min(SkirmishMaxSettles, LPhase(ag->Local) + 1), 0);
+            u->TargetX = bx; u->TargetY = by; ag->Best = Math.Min(255, Math.Max(Math.Abs(bx - u->X), Math.Abs(by - u->Y))) | (Math.Max(0, field.CostAt(u->X, u->Y)) << 8); ag->Local = LPack((ag->Local & (0xFF | LocalFlag)), Math.Min(SkirmishMaxSettles + 1, LPhase(ag->Local) + 1), 0);
         }
     }
 }
