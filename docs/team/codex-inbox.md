@@ -151,6 +151,8 @@ If AI-238 did not already port the build queue (`FirstMatchBuildQueue`), resume/
 - AI-230 row AI-244 (Q-14, Q-16): heroes, XP, levels, corpses, on the AI-241 combat core. Hero only at Hall 3 under `pvp1v1` (AI-267). Use the `NoteMoved`/`NoteDead` hooks.
 - **Gate:** a P1 hero script per race, equal at tolerance 0; all earlier world scripts stay equal.
 
+- **Hero data (new 2026-12-21):** Claude merged AI-301a/b/f (`98d52ea`). Hero and skill definitions now live as data in `Simulation/HeroTables.cs` (`HeroTables.Live` = today's 10 heroes) with the export `Data/heroes-export.json`. Read hero stats and signature abilities from that export or link the file in the Quantum generator, instead of copying constants. Plan: [AI-301 tech plan](ai-301-hero-customisation-tech-plan.md).
+
 #### 6. AI-245: Abilities and ferries on Quantum (after AI-244; Lane X)
 
 - The AI-230 row. **Gate:** P1 ability and ferry scripts equal.
@@ -183,6 +185,13 @@ Use the cheapest setting that can pass the card's gate. The role defaults are in
 | Looking up how the TS game does something | game_ash_and_iron_expert | gpt-reserve | low | Source reading |
 
 The lead session itself runs on gpt-6.2-sol with medium reasoning. Keep it as a dispatcher: read, plan, start agents and merge. Do not do the heavy coding in the lead session.
+
+### Hero customisation cards for Codex (new 2026-12-21)
+
+User decisions D-301-01..04 are at the end of [the AI-301 design](ai-301-hero-customisation-design.md). Cards and gates are in [the AI-301 tech plan](ai-301-hero-customisation-tech-plan.md) table.
+
+1. **AI-301g: Loadout picker UI** (setup and lobby). It can start now: it needs only AI-301b/f, which are merged. It offers both paths from D-301-03: set up your own loadout, or take the Auto kit. Hero names stay local (the opponent sees the archetype). gpt-6.2-sol, medium. Take it after AI-287/AI-299.
+2. **AI-301c, then AI-301d, then AI-301e** (skill interpreter, Quantum port, room handshake). Only after AI-244 and AI-245 are done. gpt-6.2-sol, high.
 
 ### Wave 8 for Codex: mobile UI upgrades from the AI-300 playtest (new 2026-12-21)
 
