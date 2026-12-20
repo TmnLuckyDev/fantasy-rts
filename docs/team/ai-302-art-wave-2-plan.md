@@ -125,4 +125,7 @@ The user chose to follow the art director's recommendations:
 - D-302-02 Budget gates as recommended: at most +4 MB compressed over the post-AI-290 build, per-race lazy atlases, and frame time within 10% of the AI-265 First Land reference.
 - D-302-03 Sequence: AI-302a (art bible, provenance file, budgets), AI-302b (toolchain spike), then the Human vertical slice AI-302c with a hard stop for the user's sign-off before the other races.
 - D-302-04 AI policy: follow the plan's provenance rules. AI output may be used only as concept or texture input with a human repaint; the tool licence and the prompt are recorded; no franchise or artist names in prompts.
-- Still open (needed before AI-302c): who makes the assets (commissioned artist, in-house with agents, or hybrid), the money and time budget, and the unit on-screen scale (decide after the AI-302b spike). AI-302b needs Blender (free) installed on this machine; it is not installed yet.
+- D-302-05 (2026-12-21) Who makes the assets: our own agents (Claude and Codex) with Blender, following the art bible and the provenance rules. No commissioned artist.
+- D-302-06 (2026-12-21) Time: no deadline; quality gates decide, not the calendar.
+- D-302-07 (2026-12-21) Unit on-screen scale: decided by the playtester (game-playtester) from the AI-302b spike, with the art director's and RTS expert's input; the playtester's verdict is final.
+- Blender: the user approved installing it with winget (2026-12-21).
