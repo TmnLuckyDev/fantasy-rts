@@ -185,3 +185,11 @@ Technical notes for the architect:
 5. Where does the player profile live: device only for now, or do we introduce an account service (needed for ranked and for roster across devices)?
 6. Do you want the wave-2 third archetype (Caster/Support) per race in scope, and should hero creation allow free naming (moderation implications in PvP)?
 7. Cosmetics: ok as unlocks by play only, with no future shop? 
+
+## User decisions (2026-12-20)
+
+- D-301-01 Fairness: sidegrade unlocks earned by play plus cosmetics. No power progression; every match starts at hero level 1.
+- D-301-02 Heroes per match: one hero now; a second hero later (wave 2, Town Hall level 2 gate).
+- D-301-03 Skill choice: the player either sets up a loadout before the match, or lets the game pick one ("Auto kit": a sensible preset per archetype, the Standard kit by default) for players who want less setup. Both paths produce the same validated loadout record.
+- D-301-04 Cosmetics: earned by play now; a cosmetic-only shop may come later (never power). A shop needs accounts, purchases and a privacy-policy update first.
+- Open, coordinator default until the user says otherwise: roster of 3 slots per race; hero names are local only (the opponent sees the archetype name, not a free-text name; see AI-293b); the profile is device-only in v1.
