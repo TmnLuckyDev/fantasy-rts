@@ -45,7 +45,7 @@ public static class FirstMatchWebBuild
         PlayerSettings.defaultWebScreenHeight = 740;
         PlayerSettings.WebGL.template = "PROJECT:AshIron";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
-        PlayerSettings.WebGL.decompressionFallback = false;
+        PlayerSettings.WebGL.decompressionFallback = true; // AI-292: runs on a plain static host without Content-Encoding headers
         EditorUserBuildSettings.development = false;
 
         var standard = Shader.Find("Standard")

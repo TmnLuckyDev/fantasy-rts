@@ -13,6 +13,7 @@ namespace AshAndIron.QuantumSim.Driver
     using Photon.Realtime;
     using Quantum;
     using UnityEngine;
+    using UnityEngine.Networking;
 
     public sealed class QuantumMatchDriver : IRoomSession
     {
@@ -150,12 +151,46 @@ namespace AshAndIron.QuantumSim.Driver
             QuantumCallback.Subscribe(host, (CallbackPluginDisconnect c) => { Debug.LogWarning("AI253A_PLUGIN_DISCONNECT " + c.Reason); connLost = true; });
         }
 
+        // AI-292: runtime AppId from photon-config.json next to the page (WebGL only), cached; the value is never logged.
+        [Serializable] class PhotonConfig { public string appIdQuantum; }
+        static string cachedAppId;
+        static async System.Threading.Tasks.Task<string> FetchAppId()
+        {
+            if (!string.IsNullOrEmpty(cachedAppId)) return cachedAppId;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                var url = new Uri(new Uri(Application.absoluteURL), "photon-config.json").ToString();
+                using (var req = UnityWebRequest.Get(url))
+                {
+                    var done = new System.Threading.Tasks.TaskCompletionSource<bool>();
+                    req.SendWebRequest().completed += _ => done.TrySetResult(true);
+                    await done.Task;
+                    if (req.result != UnityWebRequest.Result.Success) { Debug.LogWarning("AI292_CONFIG_FETCH_FAILED " + req.responseCode); return null; }
+                    var cfg = JsonUtility.FromJson<PhotonConfig>(req.downloadHandler.text);
+                    cachedAppId = cfg != null ? cfg.appIdQuantum : null;
+                }
+            }
+            catch (Exception) { Debug.LogWarning("AI292_CONFIG_FETCH_FAILED"); return null; }
+#else
+            await System.Threading.Tasks.Task.CompletedTask;
+#endif
+            return cachedAppId;
+        }
+
         async void RunRoom()
         {
             try
             {
                 Subscribe();
                 var photon = new AppSettings(PhotonServerSettings.Global.AppSettings); photon.FixedRegion = "eu";
+                if (string.IsNullOrEmpty(photon.AppIdQuantum)) // AI-292: the public web build carries no AppId; it is served next to the page as photon-config.json
+                {
+                    var id = await FetchAppId();
+                    if (stopped) return;
+                    if (string.IsNullOrEmpty(id)) { Fail("Online play is not configured on this build."); return; }
+                    photon.AppIdQuantum = id;
+                }
                 var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = RoomCodes.RoomName(code), UserId = Guid.NewGuid().ToString(), CanOnlyJoin = !isHost };
                 if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() } };
                 var c = await MatchmakingExtensions.ConnectToRoomAsync(a);

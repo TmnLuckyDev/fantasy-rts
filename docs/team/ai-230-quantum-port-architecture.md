@@ -528,3 +528,10 @@ All Skirmish cost numbers are estimates. No code was changed and no test was run
 - Untested or open: the final fixture run (`RunOpeningEconomy`, pins vs `.tmp/pins-current.txt`), `world-parity.ps1`, `check-hygiene.mjs` were not run on the final code; only the quick `RunOnlineLobby` (`online_lobby=1`, 476 checks) passed. The group Move script order of the last two runs (Army, MOVE, ground) logged no AI087_ORDER (the click sequence missed); a group Move was proven only in AI-250b Local mode. Screenshots in `.tmp/ai-253a/`. Not done: Android, HTTPS hosting, latency numbers, PAUSE is ignored in rooms, result-screen stats are zero, PLAY AGAIN starts a solo match.
 - For a PB-1 from two devices: host `unity/Builds/Web` over HTTPS (WebSocket to Photon needs a secure page off localhost), contains the client AppId by design; both devices need the same build (version handshake `ai253a-1`).
 - Exact next action: rebase onto origin tip 68186ff, run `FirstMatchFixtureVerifier.RunOpeningEconomy` once (0 changed pins), `world-parity.ps1`, `check-hygiene.mjs`, fix the Army/MOVE click sequence in `.tmp/ai-253a/two-clients.mjs`, rerun the two-client test once, then report.
+
+## AI-292
+
+- Public browser build: the Photon AppId is never in git. `QuantumMatchDriver.RunRoom` fetches `photon-config.json` (`{"appIdQuantum":"..."}`) next to the page when `PhotonServerSettings` has an empty `AppIdQuantum` (WebGL only, cached statically, value never logged). A missing or failed fetch fails the room with "Online play is not configured on this build." The publisher adds `photon-config.json` beside `index.html` at deploy time.
+- `FirstMatchWebBuild` now sets `decompressionFallback = true` (Gzip kept), so the build runs on a plain static host without `Content-Encoding` headers. Output files are `*.unityweb`; the WebGL template uses the `{{{ DATA_FILENAME }}}` family of macros instead of hardcoded `.gz` names.
+- `check-web.mjs` still requires `application/wasm` on the wasm response, which a plain host cannot give for `.unityweb`; the game itself starts and ticks.
+- No sim change; the opening fixture pins are unchanged (572 lines incl. AI264_COMPUTER_PATHFINDER).
