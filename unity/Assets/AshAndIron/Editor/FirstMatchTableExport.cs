@@ -217,8 +217,48 @@ public static class FirstMatchTableExport
         }
         w.End();
 
+        // AI-282: Add profiles after the existing sections so their original bytes can be checked.
+        w.Obj("rulesets");
+        WriteRuleset(w, 0, FirstMatchSettings.FirstLand, FirstMatchSettings.Defaults());
+        var skirmish = FirstMatchSettings.SkirmishDefaults();
+        WriteRuleset(w, 1, "skirmish-legacy", skirmish);
+        skirmish.progression = true;
+        skirmish.workers = new[] { 5, 0, 5 };
+        WriteRuleset(w, 2, "pvp1v1", skirmish);
+        w.End();
+
         w.End();
         return w;
+    }
+
+    static void WriteRuleset(Writer w, int id, string name, MatchSettings settings)
+    {
+        w.Obj(name);
+        w.Int("id", id);
+        w.Int("progression", settings.progression ? 1 : 0);
+        w.Int("maxHallLevel", FirstMatchProgression.MaxHallLevel);
+        w.Int("startGold", settings.starting[(int)ResourceKind.Gold]);
+        w.Int("startWood", settings.starting[(int)ResourceKind.Wood]);
+        w.Int("startStone", settings.starting[(int)ResourceKind.Stone]);
+        w.Int("popBase", 10); // FirstMatchSimulation.PopulationLimit
+        w.Int("popFarm", 10);
+        w.Int("popCap", settings.populationCap);
+        w.Int("workersGold", settings.workers[(int)ResourceKind.Gold]);
+        w.Int("workersWood", settings.workers[(int)ResourceKind.Wood]);
+        w.Int("workersStone", settings.workers[(int)ResourceKind.Stone]);
+        w.Int("stockGold", settings.stock[(int)ResourceKind.Gold]);
+        w.Int("stockWood", settings.stock[(int)ResourceKind.Wood]);
+        w.Int("stockStone", settings.stock[(int)ResourceKind.Stone]);
+        w.Int("randomStarts", settings.randomStarts ? 1 : 0);
+        w.Int("heroHallLevel", settings.progression ? FirstMatchProgression.MaxHallLevel : 1);
+        // D-268-03: Every profile uses the AI-289 gathering rate, including PvP.
+        w.Int("gatherTicksGold", FirstMatchSimulation.GatherWorkTicks[(int)ResourceKind.Gold]);
+        w.Int("gatherTicksWood", FirstMatchSimulation.GatherWorkTicks[(int)ResourceKind.Wood]);
+        w.Int("gatherTicksStone", FirstMatchSimulation.GatherWorkTicks[(int)ResourceKind.Stone]);
+        w.Int("gatherLoadGold", FirstMatchSimulation.GatherAmount[(int)ResourceKind.Gold]);
+        w.Int("gatherLoadWood", FirstMatchSimulation.GatherAmount[(int)ResourceKind.Wood]);
+        w.Int("gatherLoadStone", FirstMatchSimulation.GatherAmount[(int)ResourceKind.Stone]);
+        w.End();
     }
 
     static void WriteDifficulty(Writer w, string id, FirstMatchDifficulty.Knobs row)

@@ -22,7 +22,8 @@ static class Program
             foreach (var item in json.RootElement.EnumerateObject())
             {
                 if (item.Name == "maps") continue; // AI-234 validates map data independently.
-                count += Check(item.Value, Member(typeof(RulesTables), item.Name), item.Name);
+                object table = item.Name == "rulesets" ? Rulesets.Rows : Member(typeof(RulesTables), item.Name);
+                count += Check(item.Value, table, item.Name);
             }
             Console.WriteLine($"P0_RULE_TABLES_EQUAL races={RulesTables.Races.Count} leaves={count}");
             return 0;

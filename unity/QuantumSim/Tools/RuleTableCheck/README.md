@@ -6,8 +6,10 @@ From the repository root:
 
 ```powershell
 node unity/QuantumSim/Tools/generate-rule-tables.mjs
+node unity/QuantumSim/Tools/import-rules.mjs
 node unity/QuantumSim/Tools/generate-rule-tables.mjs --check
+node unity/QuantumSim/Tools/import-rules.mjs --check
 dotnet run -c Release --project unity/QuantumSim/Tools/RuleTableCheck -- unity/Assets/AshAndIron/Data/rules-export.json
 ```
 
-Race, kind and ability rows are keyed by ID. Role order is the order in `RulesTables.Roles`. The P0 check compiles the generated C# and compares every non-map JSON value. Lane X stages generated files under `Tools/Data` for the coordinator to integrate into `unity/Assets/QuantumSim/Data`.
+Race, kind and ability rows are keyed by ID. Role order is the order in `RulesTables.Roles`. `Rulesets.Rows` is keyed by profile name and includes the numeric profile ID in each row. The P0 check compiles the generated C# and compares every non-map JSON value.
