@@ -45,3 +45,15 @@ Driver: `.tmp/drive-253a-live.mjs` (copy in `.tmp/ai-253a-live/drive.mjs`; deriv
 ## Next action
 
 Run a short follow-up where A orders a group Move and B pans to A's base (or screenshots the minimap crop) to close the visual cross-visibility check, then reverse roles.
+
+## Follow-up 2026-12-20: visual cross-client check, finding 1, finding 2
+
+Same build and setup (Unity Web desktop Chromium, 2 contexts, 412x915, mouse). Evidence `.tmp/ai-253a-live/f2/` (room V5TNR; scripted army select failed because a worker was still selected, so gather was observed) and `.tmp/ai-253a-live/f3/` (clean run). Driver `.tmp/drive2-253a-live.mjs`. 0 console errors, 0 CHECKSUM_ERROR in both runs.
+
+- A army Move seen on B: PASS (actual-played, 1/1). A selected Army (2) via SELECT then Army, MOVE, ground tap; A shows "Group move accepted (2 units)". B tapped its minimap onto A's base and saw the same two Footmen walk right from the HQ (`B-p1-t3.png` vs `A-p1-t3.png`; same relative positions, cameras differ by a small pan). Workers and buildings identical on both.
+- B Grunt Move seen on A: PARTIAL / unverified. B's order was accepted ("Move order accepted", Grunt #11 selected), but B's camera was still parked on A's base after phase 1, so B's own screen did not show the grunt, and on A (minimap-panned to the orc base) I could not tell the grunt had moved. Needs a rerun with the ordering side's camera on its own units and a farther target.
+- Gather order visible on the other client: not re-shot. Workers gather in each client's own screenshots; cross-view still only covered by the matching checksums (ticks 540 and onward equal on A and B in this run).
+- Finding 1 resolved, NOT a bug. With zero input the bank is GOLD 180 / WOOD 110 / STONE 60 (`f2/A-r0-start.png`, `A-r1-idle20s.png`), i.e. 180/60 is the real starting bank for this match. One worker sent to GOLD went 180 to 255 (+75 per delivery, `A-r3`, `A-r4`). The first run's 780/460 at the end is plain income from 130 s of GOLD and STONE gathering by the scripted workers (the 180/60 screenshot was just the start state). 
+- Finding 2 resolved, by design. `docs/team/ai-009-first-slice-rules.md` line 13: Human army = Footman #5 and #6 (2 units), Orc army = Grunt #11 (1 unit). So Army (2) vs (1) and POP 5/10 vs 4/10 are expected (5 vs 4 starting units). Note this start is intentionally asymmetric in army size; flag to the game design owner only if PvP balance is a concern.
+- UI observation: the idle hint says "Right-click the ground to move" and "Click a unit..." on a touch-first layout (still desktop-mouse wording).
+- Gotcha for drivers: if a worker is selected, the bottom row is Gold/Wood/Stone/Build, so tapping the Army position re-assigns the worker to Gold. Clear the selection (X or SELECT) first.
