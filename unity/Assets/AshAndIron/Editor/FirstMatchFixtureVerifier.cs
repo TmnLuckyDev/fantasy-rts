@@ -8993,8 +8993,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // computer_reaches_base_every_site (AI-130h, D-130-02): on every start site of every loaded map the raid heads for the
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3576 human/normal:site=75,26,raid=1501,hall_hit=2289 human/hard:site=75,26,raid=1161,hall_hit=1950" +
-        " orc/easy:site=75,26,raid=2121,hall_hit=3572 orc/normal:site=75,26,raid=1501,hall_hit=2288 orc/hard:site=75,26,raid=1161,hall_hit=1954"; // AI-135 (D-135-01): the skirmish start and computer; AI-205 base load 25 (hard hall hits)
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3574 human/normal:site=75,26,raid=1501,hall_hit=2289 human/hard:site=75,26,raid=1161,hall_hit=2337" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=3568 orc/normal:site=75,26,raid=1501,hall_hit=2288 orc/hard:site=75,26,raid=1161,hall_hit=2324"; // AI-135 raid starts, D-268-03 harvest timing.
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();
