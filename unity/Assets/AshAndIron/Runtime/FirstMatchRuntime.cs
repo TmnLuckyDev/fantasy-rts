@@ -927,7 +927,7 @@ namespace AshAndIron.Game
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
             if(card==null)RefreshCard();
-            DrawTopFrame(h.Top);
+            DrawHudFrame(h.Top, true);
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
             if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
@@ -937,7 +937,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
             DrawAttackAlert(h);
             DrawBase(h.Base);
-            DrawBottomFrame(h.Bottom);
+            DrawHudFrame(h.Bottom, false);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchViewBridge.IdleWorkers(MatchView).Length;
             var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
@@ -968,6 +968,8 @@ namespace AshAndIron.Game
         void DrawCard(HudLayout h)
         {
             var k=card;var rects=FirstMatchCommandCard.Rects(h,k);
+            DrawCardTrays(rects, 0);
+            DrawCardTrays(rects, FirstMatchCommandCard.Cols);
             if(k.HintSlots>0)GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(k.Hint),hintStyle);
             for(int i=0;i<FirstMatchCommandCard.SlotCount;i++)
             {
@@ -1369,14 +1371,68 @@ namespace AshAndIron.Game
             GUI.Label(new Rect(r.x,r.y+2,r.width,r.height-capH-4),count.ToString(),idleNumStyle);
             GUI.Label(new Rect(r.x,r.yMax-capH-2,r.width,capH),FirstMatchSelection.IdleLabel,idleCapStyle);
         }
-        // AI-196: group plate = the most common kind's portrait with a gold "xN" badge.
-        void DrawGroupPlate(Rect r,MatchUnit rep,int count)
+        // AI-265: the cast frame keeps the silhouette inside the circular well.
+        void DrawPortraitWell(Rect rect, MatchUnit unit)
         {
-            GUI.DrawTexture(r,insetTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-4,r.width,4),FirstMatchRaces.RaceOf(state,rep.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());
-            var portrait=presentation?.Portrait(rep);if(portrait!=null)GUI.DrawTexture(r,portrait,ScaleMode.ScaleToFit,true);
-            badgeStyle.fontSize=fontUnits;var br=new Rect(r.x,r.yMax-fontUnits-6,r.width,fontUnits+4);var tc=badgeStyle.normal.textColor;
-            badgeStyle.normal.textColor=Color.black;GUI.Label(new Rect(br.x+1,br.y+1,br.width,br.height),"x"+count,badgeStyle);badgeStyle.normal.textColor=tc;GUI.Label(br,"x"+count,badgeStyle);
+            if (Event.current.type != EventType.Repaint) return;
+            bool orc = FirstMatchRaces.RaceOf(state, unit.team) == FirstMatchRaces.Orc;
+            var well = orc ? orcPortraitWell : humanPortraitWell;
+            GUI.DrawTexture(rect, well);
+            var portrait = presentation?.Portrait(unit);
+            if (portrait == null) return;
+            float size = Mathf.Min(rect.width, rect.height) * .70f;
+            var image = new Rect(rect.center.x - size * .5f, rect.center.y - size * .5f, size, size);
+            GUI.DrawTexture(image, portrait, ScaleMode.ScaleToFit, true);
         }
+
+        static Texture2D PortraitWell(int team)
+        {
+            const int size = 48;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Forged HUD portrait well", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + .5f) / size * 2 - 1;
+                float dy = (y + .5f) / size * 2 - 1;
+                float radius = Mathf.Sqrt(dx * dx + dy * dy);
+                float light = Mathf.Clamp01(.5f + .5f * (dy - dx * .45f));
+                Color color = Color.Lerp(Hex(0x101A1C), Hex(0x304B50), light);
+                if (radius >= .74f) color = Hex(0x18272A);
+                if (radius >= .79f) color = dy < -.56f ? Hex(team) : Color.Lerp(Hex(0x483021), Hex(0xC39359), light);
+                if (radius >= .91f) color = Color.Lerp(Hex(0x382820), Hex(0xE2B477), light);
+                if (radius >= .96f) color = Hex(0x211915);
+                color.a = Mathf.Clamp01((1 - radius) * size * .5f);
+                pixels[y * size + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        void DrawCardTrays(Rect[] rects, int start)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            int end = start + FirstMatchCommandCard.Cols;
+            while (start < end)
+            {
+                if (rects[start].width <= 0)
+                {
+                    start++;
+                    continue;
+                }
+                int last = start;
+                while (last + 1 < end && rects[last + 1].width > 0) last++;
+                Rect left = rects[start], right = rects[last];
+                var tray = Rect.MinMaxRect(left.xMin - 2, left.yMin - 1.5f, right.xMax + 2, right.yMax + 1.5f);
+                cardTrayStyle.Draw(tray, GUIContent.none, false, false, false, false);
+                start = last + 1;
+            }
+        }
+
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
 
         void DrawToast(HudLayout h,string text,GUIStyle style)
@@ -1428,7 +1484,8 @@ namespace AshAndIron.Game
         }
 
         // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).
-        GUIStyle p2Style,confirmStyle,closeStyle,chipStyle,idleNumStyle,idleCapStyle,badgeStyle;Texture2D bottomFillTex,bottomRuleTex,bottomLineTex,pieceFillTex,pieceEdgeTex;
+        GUIStyle p2Style,confirmStyle,closeStyle,chipStyle,idleNumStyle,idleCapStyle,cardTrayStyle;
+        Texture2D barSlate, bronzeHighlight, bronzeFace, bronzeShadow, pieceFillTex, humanPortraitWell, orcPortraitWell;
         static Color Hex(int rgb,float a=1f)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
         static Texture2D Tile(int top,int bottom,int border,float lift=0f)
         {
@@ -1456,20 +1513,40 @@ namespace AshAndIron.Game
         {
             buttonStyle=TierStyle(0x2A383C,0x1D282B,0xC69B68,0xFFF0CC,15); // AI-200: primary tier = gold trim, same gold as the panel rules
             p2Style=TierStyle(0x222F33,0x192326,0x7C6644,0xFFF0CC,14,.08f,0xC69B68); // AI-200: secondary tier = darker fill and dim trim, SAME label brightness as primary
-            modeOnStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFFFFF,14,.06f,0xFFF0CC);
-            armedStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFFFFF,14,.06f,0xFFF0CC);
+            modeOnStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFF0CC,14,.06f,0xFFF0CC);
+            armedStyle=TierStyle(0xA06A32,0x7A4A1F,0xEFBD71,0xFFF0CC,14,.06f,0xFFF0CC);
             systemButtonStyle=TierStyle(0x182326,0x182326,0x3B3326,0x8A8470,14,.04f,0x886E4D);
-            stopButtonStyle=TierStyle(0x241F21,0x241F21,0x7A4036,0xF0B3A3,14,.05f,0xD9705F);
-            confirmStyle=TierStyle(0x7A2E27,0x5A211C,0xD9705F,0xFFFFFF,14,.08f,0xFFF0CC);
+            stopButtonStyle=TierStyle(0x241F21,0x241F21,0x7A4036,0xFFF0CC,14,.05f,0xD9705F);
+            confirmStyle=TierStyle(0x7A2E27,0x5A211C,0xD9705F,0xFFF0CC,14,.08f,0xFFF0CC);
             idleNumStyle=new GUIStyle(GUI.skin.label){fontSize=24,fontStyle=FontStyle.Bold,alignment=TextAnchor.LowerCenter,clipping=TextClipping.Clip,normal={textColor=Hex(0xEFBD71)},padding=new RectOffset(0,0,0,0)};
             idleCapStyle=new GUIStyle(GUI.skin.label){fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.UpperCenter,clipping=TextClipping.Clip,normal={textColor=Hex(0xD4C7AF)},padding=new RectOffset(0,0,0,0)};
-            badgeStyle=new GUIStyle(GUI.skin.label){fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.LowerRight,clipping=TextClipping.Clip,normal={textColor=Hex(0xEFBD71)},padding=new RectOffset(0,3,0,1)};
             closeStyle=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=Hex(0xA9A28F)}};
-            bottomFillTex=Solid(Hex(0x182326,.97f));bottomRuleTex=Solid(Hex(0xC69B68));bottomLineTex=Solid(Hex(0x64543C));
-            pieceFillTex=Tile(0x263237,0x182326,0xC69B68);
+            barSlate = new Texture2D(1, 16, TextureFormat.RGBA32, false)
+            {
+                name = "HUD slate wash", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+            };
+            for (int y = 0; y < barSlate.height; y++)
+                barSlate.SetPixel(0, y, Color.Lerp(Hex(0x152125, .98f), Hex(0x25383B, .98f), y / 15f));
+            barSlate.Apply(false, true);
+            bronzeHighlight = Solid(Hex(0xD4A56B));
+            bronzeFace = Solid(Hex(0xA57245));
+            bronzeShadow = Solid(Hex(0x4C392D));
+            pieceFillTex = Tile(0x2B4144, 0x182629, 0xB18453);
+            cardTrayStyle = new GUIStyle { border = new RectOffset(4, 4, 4, 4) };
+            cardTrayStyle.normal.background = Tile(0x253638, 0x101E21, 0x705038);
+            humanPortraitWell = PortraitWell(0x567D9D);
+            orcPortraitWell = PortraitWell(0x9E5546);
         }
-        // AI-190: one gold top rule over a dark fill (the other sides touch the screen edge), and the gold-bordered rounded panels for the selection and minimap.
-        void DrawBottomFrame(Rect r){GUI.DrawTexture(r,bottomFillTex);GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),bottomRuleTex);GUI.DrawTexture(new Rect(r.x,r.y+2,r.width,1),bottomLineTex);}
+
+        // AI-265: a two-tone bronze lip and inner shadow share the same profile at both battlefield edges.
+        void DrawHudFrame(Rect r, bool top)
+        {
+            GUI.DrawTexture(r, barSlate);
+            float y = top ? r.yMax - 3 : r.y;
+            GUI.DrawTexture(new Rect(r.x, y + (top ? 2 : 0), r.width, 1), bronzeHighlight);
+            GUI.DrawTexture(new Rect(r.x, y + 1, r.width, 1), bronzeFace);
+            GUI.DrawTexture(new Rect(r.x, y + (top ? 0 : 2), r.width, 1), bronzeShadow);
+        }
         void DrawPiece(Rect r){GUI.Box(r,GUIContent.none,pieceBox());}
         GUIStyle pieceStyle;GUIStyle pieceBox(){if(pieceStyle==null){pieceStyle=new GUIStyle(){border=new RectOffset(4,4,4,4)};pieceStyle.normal.background=pieceFillTex;}return pieceStyle;}
         // AI-190: title case at draw time only (the Label and the AI087_CARD log stay upper case). Two words that fit on one line are joined.
@@ -1489,8 +1566,6 @@ namespace AshAndIron.Game
         }
         void DrawFrame(Rect rect)
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}
-        // AI-200: the top bar is the bottom block mirrored: the same dark fill and a 2 px gold rule with a 1 px dark line, on its lower edge only.
-        void DrawTopFrame(Rect r){GUI.DrawTexture(r,bottomFillTex);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),bottomRuleTex);GUI.DrawTexture(new Rect(r.x,r.yMax-3,r.width,1),bottomLineTex);}
         void DrawResource(Rect rect,Texture2D icon,string label,int value,int limit=-1)
         {
             GUI.DrawTexture(new Rect(rect.x,rect.y+10,14,14),brassTexture);GUI.DrawTexture(new Rect(rect.x+2,rect.y+12,10,10),icon);
@@ -1542,7 +1617,13 @@ namespace AshAndIron.Game
                 MatchUnit rep=null;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;tally[gu.kind]=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;}
                 foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchSimulation.IsCombat(gu)&&!FirstMatchSimulation.IsCombat(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
                 if(rep!=null&&h.Portrait.width>0&&statusStyle.CalcSize(new GUIContent(w1)).x<=h.SelLine1.width&&statusStyle.CalcSize(new GUIContent(w2)).x<=h.SelLine2.width)
-                {DrawGroupPlate(h.Portrait,rep,group.Count);GUI.Label(h.SelLine1,w1,statusStyle);GUI.Label(h.SelLine2,w2,statusStyle);return;}
+                {
+                    DrawPortraitWell(h.Portrait, rep);
+                    GUI.Label(h.SelLine1, w1, statusStyle);
+                    GUI.Label(h.SelLine2, w2, statusStyle);
+                    FitFixed(h.SelLine3, statusStyle, group.Count + " selected", "x" + group.Count);
+                    return;
+                }
                 var groupRect=Rect.MinMaxRect(h.SelWide1.x,h.SelWide1.y,h.SelWide1.xMax,h.SelLine3.yMax);
                 statusStyle.wordWrap=true;
                 var composition=new GUIContent(w1+"\n"+w2);
@@ -1553,7 +1634,7 @@ namespace AshAndIron.Game
                 statusStyle.wordWrap=false;
                 return;
             }
-            if(h.Portrait.width>0){GUI.DrawTexture(h.Portrait,insetTexture);GUI.DrawTexture(new Rect(h.Portrait.x,h.Portrait.yMax-4,h.Portrait.width,4),FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Orc?orcStripTex():humanStripTex());var portrait=presentation?.Portrait(unit);if(portrait!=null)GUI.DrawTexture(h.Portrait,portrait,ScaleMode.ScaleToFit,true);}
+            if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
             FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),Initial(NoId(line1)),LastWord(NoId(line1)),FirstWord(NoId(line1))); // AI-213: "ANCIENT GROVE" -> "A. GROVE" -> "GROVE", not just "ANCIENT" // AI-200: the panel never shrinks below 14, it picks a shorter wording
@@ -1575,7 +1656,7 @@ namespace AshAndIron.Game
             }
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
-        Texture2D humanStrip,orcStrip,hpAmber,hpRed;Texture2D humanStripTex()=>humanStrip??(humanStrip=Solid(Hex(0x2D547B)));Texture2D orcStripTex()=>orcStrip??(orcStrip=Solid(Hex(0x713C36)));
+        Texture2D hpAmber,hpRed;
         Texture2D HpTex(float f){if(hpAmber==null){hpAmber=Solid(Hex(0xE0B040));hpRed=Solid(Hex(0xD9705F));}return f>.5f?greenTexture:f>.25f?hpAmber:hpRed;}
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
         void DrawAttackAlert(HudLayout h)

@@ -22,6 +22,12 @@
 - `node unity/scripts/check-web.mjs http://127.0.0.1:4244/ --mobile --out unity/Logs/ai289-mobile` passed in headless Chromium Pixel 7 emulation in 16,321 ms. `unity/Logs/ai289-mobile/mobile-startup.json` reports one canvas, saved match tick 40, WASM HTTP 200 `application/wasm`, zero page errors and zero failed requests. Chromium reported GPU readback performance warnings and a Unity persistent-data sync deprecation warning.
 - Exact next action: Merge `codex/ai-289-half-gathering` into Codex integration and compare the integration opening fixture with the 572 refreshed pins.
 
+### AI-265 slice 6 / Codex game coder (2026-12-20)
+
+- Status: In Progress. Owner is Codex Game Coder with art review. Depends on the FX player at `1e33bb1`. Added an original bronze and slate HUD frame, round unit portraits, contiguous command trays and 4 px of name padding. The layout takes the extra space from the internal margin above the device inset.
+- Unity 6000.6.5f1 Windows WebGL opening fixture passed with 571 unchanged pins after correcting the inset height at 320 x 568. The FX integration is published at `27d754b` with 572 unchanged pins. HUD WebGL build and visual gate are pending.
+- Exact next action: run the paired HUD captures and `check-web --mobile` on 4243, then merge and verify the HUD integration.
+
 ### AI-289 / Codex game coder (2026-12-19)
 
 - Status: In progress at the quota cutoff (primary 90%, secondary 45%). Implementation `3246a97` is pushed to `codex/ai-289-half-gathering`. D-268-03 follows AI-238 construction and AI-240 fog. AI-282 can use the generated economy row for the PvP profile.
