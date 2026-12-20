@@ -4,7 +4,7 @@
 
 - 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit and hero slices are integrated. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
 - Last green fixture: AI-240 integration `b8d127e`, Unity 6000.6.5f1 Windows batch, exit 0. All 572 pins matched the AI-238 integration baseline. Evidence is in `unity/Logs/integration-ai240-fixture.log` and `unity/Logs/integration-ai238-fixture.log.pins.txt`. The published AI-265 unit integration also passed with 572 pins.
-- Codex stopped at 90% primary and 45% secondary. AI-289 is in progress on `codex/ai-289-half-gathering` with implementation `3246a97` published. Wave 6 resumes there before AI-287. Wave 7 is queued.
+- Resumed 2026-12-20. AI-289 is in progress on `codex/ai-289-half-gathering` at published checkpoint `97ad4a8`. The current batch is checking the revised opening fixture and exact Quantum world and slice parity. AI-289 WebGL on 4244 and integration are pending. Wave 6 continues with AI-287 after AI-289 passes or is blocked. Wave 7 is queued.
 
 ### AI-289 / Codex game coder (2026-12-19)
 
