@@ -2,9 +2,9 @@
 
 ## Integration status
 
-- 2026-12-20. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building, landmark and FX slices are integrated. Origin also merged AI-289 at `2bbbf5e`. The interrupted local AI-289 merge was resumed in place.
+- 2026-12-20. Integrated through upstream `2bbbf5e`, including AI-264, AI-246, AI-238, AI-240, AI-265 slices and AI-289. The former AI-289 conflict was in the outbox.
 - AI-289 passed the Windows Unity 6000.6.5f1 opening fixture with 572 pins and 50 declared re-pins, Quantum world and slice parity at tolerance zero, and WebGL mobile startup on 4244. The integration fixture against [the new baseline](codex-pins-baseline.txt) is pending.
-- AI-287 resumed from its existing worktree. The AI-238 queue follow-up and AI-282 have existing checkpoints. Exact next action. Bring the integration branch up to `2bbbf5e` and run the opening fixture.
+- AI-287 and the AI-238 queue follow-up resumed in their existing worktrees. AI-282 retains its checkpoint. Exact next action. Run the integration opening fixture, then take AI-287 through its gate.
 
 ### AI-289 / Codex game coder (2026-12-20)
 

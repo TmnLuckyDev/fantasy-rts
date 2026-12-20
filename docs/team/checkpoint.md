@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-20 10:00 / Coordinator (Claude): PB-1 public browser build live
+
+- Merged `codex/integration-20261219` (fast-forward to `27d754b`: AI-264, AI-246, AI-238, AI-240, AI-265 slices; Codex's fixture had 572 pins; the commits after it changed docs only). AppId and SDK hygiene clean.
+- AI-292 (`df30dab`): an empty `AppIdQuantum` makes WebGL fetch `photon-config.json` next to the page; decompression fallback is on; the WebGL template uses filename macros; `check-web.mjs` accepts `.unityweb`. Fixture 572 pins (`.tmp/pins-current.txt` restored from `.tmp/pins-ai292.txt`).
+- Public test URL: https://ash-and-iron-unity.onrender.com (Render Static Site `srv-dcjp5b4s728c739574ig`, branch `web-build`, orphan, build output only, autodeploy). The Render build command writes `photon-config.json` from the secret env var `PHOTON_APPID`, so the AppId is never in git. check-web `--mobile` PASS against the live URL. The existing `ash-and-iron-play` site belongs to the TS game; leave it alone.
+- To redeploy: build Web, replace the files in the `.tmp/web-build-wt` worktree (branch `web-build`), check that the AppId is absent, commit, push.
+- New docs: [AI-278 nav rulings](ai-278-nav-rulings.md) (provisional), [AI-293 store release plan](ai-293-store-release-plan.md) (16 user decisions in section 8), [AI-295 Codex wave review](ai-295-codex-wave-review.md) (0 blockers, 3 important; Codex card AI-296).
+- Exact next action: two-phone room-code test on the live URL (iPhone plus a second device); open decision on AI-295 I-2 (computer strategy parity).
+
 ### 2026-12-20 / AI-265 graphic overhaul
 
 - Codex Game Coder with art review. In Progress. Depends on AI-250a/b and the published AI-240 integration. Terrain, units, buildings and FX are integrated and the latest fixture passed 572 pins. See [the assignment report](ai-265-graphic-overhaul.md).
