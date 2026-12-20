@@ -2,7 +2,7 @@
 
 ### AI-289 / Codex game coder (2026-12-20)
 
-- Status: In Progress. Resumed the bootstrapped worktree from `4dc4c76` with D-268-03 and integrated AI-238/AI-240 as dependencies.
+- Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.
 - Re-pinned raid and opening collection totals in AI-080, four AI-093 default traces and the AI-093 continued-save snapshot. The tick-400 save still continues to the same tick-1000 bytes as the uninterrupted run. Both computer seats first deliver gold/wood/stone at 108/120/368 instead of 66/72/308. Barracks, reinforcement, raid and defeat ticks were unchanged in the measured First Land passive matches.
 - Windows Unity 6000.6.5f1 Standalone batch requires the installed license outside the sandbox on this host. Evidence is `unity/Logs/ai289-fixture-licensed.log`, `unity/Logs/ai289-fixture-stats.log` and `unity/Logs/ai289-repin-probe.log`. Standalone determinism lint passed for 36 files after restoring the adjacent justification. The temporary probe was removed.
 - Quantum P1 matched all 14 scripts and 2,414 checkpoints at tolerance zero across match, units, bank, queues, fog and buildings. AI-224 slice matched all 120 checkpoints at tolerance zero. Evidence is under `unity/QuantumSim/Logs/world-parity/` and `unity/QuantumSim/Logs/parity/`.
@@ -18,7 +18,9 @@
   - 528 `AI216_COMMAND_DATA` hashes the resulting First Land and skirmish state. 529–553 `AI161F_MATRIX` record the changed economy and defeat time in each of the 25 player/computer race combinations.
   - 562–565 `AI217_QHASH` cover the changed First Land traces and their matching save/restore traces. 566 `AI220_TABLES` includes the shared work-ticks export.
   - 567 `AI221_REPLAY`, 568 `AI222_TWO_SEATS` and 569 `AI223_QUEUE` record changed replay and command-queue state hashes and timing-dependent acceptance.
-- Exact next action: Verify the AI-289 WebGL build and mobile startup on 4244, then merge into Codex integration and compare the integration fixture to the 572 refreshed pins.
+- Windows Unity 6000.6.5f1 WebGL, built from `a3bc1b9`, exited 0 with `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=15017159` in `unity/Logs/ai289-web-resume.log`. `Web.wasm.gz` SHA-256 is `01a54130ea4680ac16f6e307a57675ee54bb95f0d2add3721df44e5041ad7bad`. `Web.data.gz` SHA-256 is `db31ef6ffad6dc72dc64563de8d3992dade2dd346cb4761f995e05b2ae63`.
+- `node unity/scripts/check-web.mjs http://127.0.0.1:4244/ --mobile --out unity/Logs/ai289-mobile` passed in headless Chromium Pixel 7 emulation in 16,321 ms. `unity/Logs/ai289-mobile/mobile-startup.json` reports one canvas, saved match tick 40, WASM HTTP 200 `application/wasm`, zero page errors and zero failed requests. Chromium reported GPU readback performance warnings and a Unity persistent-data sync deprecation warning.
+- Exact next action: Merge `codex/ai-289-half-gathering` into Codex integration and compare the integration opening fixture with the 572 refreshed pins.
 
 ### AI-289 / Codex game coder (2026-12-19)
 
