@@ -13,7 +13,9 @@
     "footmanRecruitTicks": 95,
     "farmWoodCost": 70,
     "farmStoneCost": 20,
-    "farmBuildTicks": 100
+    "farmBuildTicks": 100,
+    "gatherWorkTicks": [84,96,120],
+    "gatherLoad": [25,25,25]
   },
   "races": {
     "human": {

@@ -3038,12 +3038,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 " trained=" + h.UnitsTrained + "/" + o.UnitsTrained + " built=" + h.BuildingsBuilt + "/" + o.BuildingsBuilt + " razed=" + h.BuildingsRazed + "/" + o.BuildingsRazed +
                 " killed=" + h.EnemiesKilled + "/" + o.EnemiesKilled + " units_lost=" + h.UnitsLost + "/" + o.UnitsLost + " buildings_lost=" + h.BuildingsLost + "/" + o.BuildingsLost +
                 " army=" + h.Army + "/" + o.Army + " military=" + h.Military + "/" + o.Military);
-            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " scripted stats at AI-188 harvest timing");
+            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " scripted stats at D-268-03 harvest timing");
         }
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,1000,925,625,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "275,300,225,325,300,175,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211: 180/110/60 bank, the Normal raid leaves at 3600 so the 3000-tick "raid" line now ends before it (AI-205 base load 25)
+    private const string RaidExpected = "0,0,0,625,575,400,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "175,175,150,200,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -4502,7 +4502,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(int.Parse(m.Groups[1].Value) >= FirstMatchSimulation.GatherAmount[r], names[r] + " Phaser economy.ts GATHERING load found");
             Equal(25, FirstMatchSimulation.GatherAmount[r], names[r] + " load is 25 (D-205-01: Phaser 30, 35, 25)");
             int[] extra = { 14, 24, 28 }; int extraTicks = extra[r]; // AI-180 (+8 wood and stone) and AI-188 (D-188-01: 28/32/40 -> 42/48/60), unchanged load size.
-            Equal(int.Parse(m.Groups[2].Value) + extraTicks, FirstMatchSimulation.GatherWorkTicks[r], names[r] + " work ticks match reference plus AI-180 and AI-188");
+            int expectedTicks = 2 * (int.Parse(m.Groups[2].Value) + extraTicks);
+            Equal(expectedTicks, FirstMatchSimulation.GatherWorkTicks[r], names[r] + " work ticks double the AI-188 baseline (D-268-03)");
             foreach (var group in new[] { false, true })
             {
                 var s = FirstMatchSimulation.NewMatch(); var u = FirstMatchSimulation.Find(s, 2); u.x = beside[r].x; u.y = beside[r].y; u.targetX = u.x; u.targetY = u.y;
@@ -4510,8 +4511,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 if (group) Equal("", FirstMatchSimulation.IssueGroup(s, 0, new[] { 2 }, "Gather", r, 0, out _), "lone group gather");
                 else Equal("", FirstMatchSimulation.Issue(s, 0, 2, "Gather", r, 0, 0), "lone single gather");
                 if (group) { u.x = u.targetX; u.y = u.targetY; }
-                int ticks = 0; while (u.cargo == 0 && ticks < 100) { FirstMatchSimulation.Step(s, NoThink); ticks++; }
-                Equal(FirstMatchSimulation.GatherWorkTicks[r], ticks, names[r] + " ticks from the deposit to a full load (group=" + group + ")");
+                int ticks = 0; while (u.cargo == 0 && ticks < expectedTicks) { FirstMatchSimulation.Step(s, NoThink); ticks++; }
+                Equal(expectedTicks, ticks, names[r] + " ticks from the deposit to a full load (group=" + group + ")");
                 Equal(FirstMatchSimulation.GatherAmount[r], u.cargo, names[r] + " load size");
             }
             // Delivery credits the load once, then clears the cargo.
@@ -4653,11 +4654,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(tap.Contains("if(buildInfoKind!=kind){buildInfoKind=kind;") && tap.IndexOf("BuildKind(kind)") > tap.IndexOf("return;"), "the first tap describes, the second places");
     }
 
-    // gather_load_25 (AI-205, D-205-01): every base load is 25 with the AI-188 work ticks kept; Dwarf stone 29 and Undead 23 on top.
+    // gather_load_25 (AI-205, D-205-01): base loads remain 25 at the D-268-03 rate, with Dwarf stone at 29 and Undead at 23.
     private static void VerifyGatherLoad25()
     {
         Equal("25,25,25", string.Join(",", FirstMatchSimulation.GatherAmount), "base loads");
-        Equal("42,48,60", string.Join(",", FirstMatchSimulation.GatherWorkTicks), "AI-188 work ticks kept");
+        Equal("84,96,120", string.Join(",", FirstMatchSimulation.GatherWorkTicks), "AI-188 work ticks doubled");
         var dw = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = FirstMatchRaces.Dwarf });
         Equal("25,25,29", FirstMatchRaces.LoadAmount(dw, 0, 0, 25) + "," + FirstMatchRaces.LoadAmount(dw, 0, 1, 25) + "," + FirstMatchRaces.LoadAmount(dw, 0, 2, 25), "Dwarf loads");
         var ud = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = FirstMatchRaces.Undead });
@@ -4665,7 +4666,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s = FirstMatchSimulation.NewMatch(); var w = FirstMatchSimulation.Find(s, 2); w.x = 3; w.y = 17; w.targetX = 3; w.targetY = 17;
         Accept(s, 0, 2, "Gather", 1, 0, 0); int ticks = 0;
         while (w.cargo == 0 && ticks < 100) { FirstMatchSimulation.Step(s, NoThink); ticks++; }
-        Equal(25, w.cargo, "a Human wood load is 25"); Equal(48, ticks, "the wood load still takes 48 ticks");
+        Equal(25, w.cargo, "a Human wood load is 25"); Equal(96, ticks, "the wood load takes 96 work ticks");
     }
 
     private static void VerifyGroupGatherRateSaveRestore()
@@ -5061,10 +5062,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=4500:none:3609b118129f8421", Ai093Identity("passive"), "passive match trace at AI-188 harvest timing");
-        Equal("opening=4500:none:6a88eec4e5800bdd", Ai093Identity("opening"), "opening script trace at AI-188 harvest timing");
-        Equal("hall=4500:none:4196977f7a7630a7", Ai093Identity("hall"), "AI-099 Hall script trace at AI-188 harvest timing");
-        Equal("troops=4500:none:f6065f2de0aa87b3", Ai093Identity("troops"), "Pikeman, Footman and Archer script at AI-188 harvest timing");
+        Equal("passive=4500:none:9e26bd3079e2a44b", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing");
+        Equal("opening=4500:none:4771ca8caa556568", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing");
+        Equal("hall=4500:none:f2d89f2e5316e135", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing");
+        Equal("troops=4500:none:55e102865ddf3a88", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing");
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -6012,7 +6013,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
-    private const string Ai027Economy = "first_gold=66 first_wood=72 first_stone=308 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601"; // AI-211: 180/110/60 bank pays the Barracks at tick 0, raid at 3600 // AI-205 base load 25 (AI-188 gather timing)
+    private const string Ai027Economy = "first_gold=108 first_wood=120 first_stone=368 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
     // default think and no player input to the outcome or `cap`.
@@ -6172,7 +6173,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "9052c49ddbd5f1fe52529434bb02c7fb9ed017f650658e666147d8d95f38fc60"; // AI-211 bank 180/110/60 (AI-205 base load 25)
+    private const string StateMoveGolden = "625575d0a9e9aea57a37f5957475937f0fb2e2e5441f686053bafe35dca8163e"; // D-268-03 harvest timing.
 
     private static string Sha256Hex(string text)
     {
@@ -6197,7 +6198,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             Equal(JsonUtility.ToJson(StatsScript(true, 1000)), continued, "the save continued to 1000 equals the straight run");
             string sha = Sha256Hex(StripMissiles(StripSeats(StripSettings(continued)))); // AI-093 step 2 / AI-105 / AI-091: seats, settings and missiles stripped, the rest is the pre-move bytes
             Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripMissiles(StripSeats(StripSettings(continued))).Length);
-            if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save matches the recorded AI-188 trace");
+            if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save matches the recorded D-268-03 trace");
         }
         finally { Directory.Delete(directory, true); }
         if (File.Exists("Assets/AshAndIron/Simulation/FirstMatchState.cs"))
@@ -8992,8 +8993,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // computer_reaches_base_every_site (AI-130h, D-130-02): on every start site of every loaded map the raid heads for the
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3576 human/normal:site=75,26,raid=1501,hall_hit=2289 human/hard:site=75,26,raid=1161,hall_hit=1950" +
-        " orc/easy:site=75,26,raid=2121,hall_hit=3572 orc/normal:site=75,26,raid=1501,hall_hit=2288 orc/hard:site=75,26,raid=1161,hall_hit=1954"; // AI-135 (D-135-01): the skirmish start and computer; AI-205 base load 25 (hard hall hits)
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3574 human/normal:site=75,26,raid=1501,hall_hit=2289 human/hard:site=75,26,raid=1161,hall_hit=2337" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=3568 orc/normal:site=75,26,raid=1501,hall_hit=2288 orc/hard:site=75,26,raid=1161,hall_hit=2324"; // AI-135 raid starts, D-268-03 harvest timing.
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();
@@ -9648,7 +9649,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             }
             Debug.Log("AI135_SKIRMISH_PASSIVE diff=normal computer=" + cr + " waves=" + waveTicks.Count + " wave_ticks=" + string.Join(",", waveTicks) + " wave_sizes=" + string.Join(",", sizes) +
                 " workers_max=" + workersMax + " barracks_ready=" + ready + " gold_above_600_run=" + longest + " army=" + Ai135Army(s, c) + " end_tick=" + s.tick + " outcome=" + s.outcome + " bank=" + string.Join(",", s.bank));
-            True(workersMax >= plan.Workers && gathered > 100, tag + "trains workers to the plan (" + workersMax + ") and gathers");
+            // D-268-03: twice the work per load. Keep the delivery floor proportional to the gather rate.
+            True(workersMax >= plan.Workers && gathered > 50, tag + "trains workers to the plan (" + workersMax + ") and gathers");
             True(built.Contains(Role.Barracks) && built.Contains(Role.Farm) && built.Contains(Role.Range), tag + "builds Barracks, Farm and Range");
             True(farmChecks > 0, tag + "a pop-capped think was seen");
             True(longest <= 600, tag + "gold never stays above 600 for over 600 ticks after the Barracks (" + longest + ")");

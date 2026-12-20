@@ -23,6 +23,8 @@ namespace AshAndIron.QuantumData
             public const int FarmWoodCost = 70;
             public const int FarmStoneCost = 20;
             public const int FarmBuildTicks = 100;
+            public static readonly IReadOnlyList<int> GatherWorkTicks = Array.AsReadOnly(new int[] { 84, 96, 120 });
+            public static readonly IReadOnlyList<int> GatherLoad = Array.AsReadOnly(new int[] { 25, 25, 25 });
         }
         public sealed class RaceRow
         {

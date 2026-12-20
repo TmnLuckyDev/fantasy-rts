@@ -23,7 +23,7 @@ write('p1-economy-first-land.replay', 'setup human orc normal', 'settings first-
   G(5, 0, '5', 0), G(5, 1, '2', 0), G(8, 1, '8,8', 0), R(9, 0, '2,3'), M(20, 0, 2, 0, 0), G(30, 0, '1', 0),
   R(150, 0, '2,3,4'), G(200, 0, '3', 1), G(200, 0, '4', 2),
   M(300, 0, 2, 10, 10), S(330, 1, 9), G(360, 1, '9', 2), G(380, 0, '2', 0),
-  G(450, 0, '2,3,4', 1), G(600, 1, '8,9,10', 0), R(650, 1, '8,9,10'),
+  G(450, 0, '2,3,4', 1), G(600, 1, '8,9,10', 0), R(690, 1, '8,9,10'),
   M(700, 0, 6, 12, 20), M(700, 1, 11, 21, 8),
   M(800, 0, 2, 22, 12), M(800, 0, 3, 22, 13), M(800, 0, 4, 22, 14), G(1000, 0, '2,3,4', 0), G(1100, 0, '2', 2)
 ]);
@@ -40,5 +40,5 @@ write('p1-economy-ashford.replay', 'setup dwarf undead normal nocomputer', 'sett
 // C: Pinewatch Vale (file map), Elf vs Orc, seat 1 flagged as the computer but not thinking; unlimited stock, all three resources, ring cells, Move and back.
 write('p1-economy-pinewatch.replay', 'setup elf orc normal', 'settings pinewatch-vale 500 180,110,60 0,0,0 0,0,0 0', 1500, 10, [
   G(1, 0, '2,3,4', 0), G(1, 1, '8,9,10', 1), G(300, 0, '2', 1), G(300, 0, '3', 2), G(300, 1, '8', 2), G(300, 1, '9', 0),
-  R(500, 0, '2,3,4'), M(700, 0, 4, 12, 9), G(760, 0, '4', 0), G(900, 1, '8,9,10', 2), G(1100, 0, '2,3,4', 1)
+  R(540, 0, '2,3,4'), M(700, 0, 4, 12, 9), G(760, 0, '4', 0), G(900, 1, '8,9,10', 2), G(1100, 0, '2,3,4', 1)
 ]);

@@ -17,7 +17,6 @@ namespace Quantum
         public static string OrderName(int o) => OrderNames[o];
         public const int PassageWaitTicks = 20, MaxActors = 1200, Stride = 1024; // Stride: FirstMatchDeposits.Stride (deposit key = y * 1024 + x)
         public const string NotYet = "not_yet";
-        public static readonly int[] GatherWorkTicks = { 42, 48, 60 }, GatherAmount = { 25, 25, 25 }; // FirstMatchSimulation: AI-188 work ticks, AI-205 base loads
 
         public struct Actors { public WorldUnit** A; public EntityRef* E; public int N; public NavAgent* Agent; } // AI-239: Agent = routing state of the unit being stepped (set by Step)
 
@@ -394,8 +393,8 @@ namespace Quantum
                     if (u->Work > 0 && (Math.Abs(u->X - gx) > 1 || Math.Abs(u->Y - gy) > 1)) u->Work = 0; // the deposit changed: start the load over
                     if (limit > 0 && Rank(a, u, gx, gy) >= limit) return; // all slots taken: wait beside the deposit
                 }
-                u->Work++; if (u->Work < GatherWorkTicks[u->Resource]) return;
-                int load = WorldRules.LoadAmount(Race(f, u->Team), u->Resource, GatherAmount[u->Resource]);
+                u->Work++; if (u->Work < RulesTables.Economy.GatherWorkTicks[u->Resource]) return;
+                int load = WorldRules.LoadAmount(Race(f, u->Team), u->Resource, RulesTables.Economy.GatherLoad[u->Resource]);
                 u->Cargo = limited ? Take(f, u->Resource, gx, gy, load) : load; u->CargoType = u->Resource; u->Work = 0;
             }
             var hq = DropOff(a, u);

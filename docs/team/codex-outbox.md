@@ -2,16 +2,42 @@
 
 ## Integration status
 
-- 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building, landmark and FX slices are integrated. The FX merge is `c5170f2`. The AI-265 building merge is `102270a`. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
-- Last green fixture: AI-265 FX integration `c5170f2` on 2026-12-20, Unity 6000.6.5f1 Windows Win64 batch, exit 0. All 572 pins match the published baseline. Evidence: `unity/Logs/ai265-effects-integration-fixture.log`.
-- Resumed 2026-12-20. AI-289 has a green opening fixture with 572 pins and 50 declared economy re-pins at `a3bc1b9`. World parity matched 2,414 checkpoints and slice parity matched 120. WebGL and mobile on 4244 are in progress. AI-287 and the AI-238 queue follow-up resumed in their respective worktrees. AI-282 recovered its AI-289 merge at `355f36c`. Subsequent Wave 6 cards and Wave 7 are queued. Exact next action. Merge AI-289 after the mobile gate and run the integration fixture against the new baseline.
+- 2026-12-20. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building, landmark and FX slices are integrated. Origin also merged AI-289 at `2bbbf5e`. The interrupted local AI-289 merge was resumed in place.
+- AI-289 passed the Windows Unity 6000.6.5f1 opening fixture with 572 pins and 50 declared re-pins, Quantum world and slice parity at tolerance zero, and WebGL mobile startup on 4244. The integration fixture against [the new baseline](codex-pins-baseline.txt) is pending.
+- AI-287 resumed from its existing worktree. The AI-238 queue follow-up and AI-282 have existing checkpoints. Exact next action. Bring the integration branch up to `2bbbf5e` and run the opening fixture.
+
+### AI-289 / Codex game coder (2026-12-20)
+
+- Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.
+- Re-pinned raid and opening collection totals in AI-080, four AI-093 default traces and the AI-093 continued-save snapshot. The tick-400 save still continues to the same tick-1000 bytes as the uninterrupted run. Both computer seats first deliver gold/wood/stone at 108/120/368 instead of 66/72/308. Barracks, reinforcement, raid and defeat ticks were unchanged in the measured First Land passive matches.
+- Windows Unity 6000.6.5f1 Standalone batch requires the installed license outside the sandbox on this host. Evidence is `unity/Logs/ai289-fixture-licensed.log`, `unity/Logs/ai289-fixture-stats.log` and `unity/Logs/ai289-repin-probe.log`. Standalone determinism lint passed for 36 files after restoring the adjacent justification. The temporary probe was removed.
+- Quantum P1 matched all 14 scripts and 2,414 checkpoints at tolerance zero across match, units, bank, queues, fog and buildings. AI-224 slice matched all 120 checkpoints at tolerance zero. Evidence is under `unity/QuantumSim/Logs/world-parity/` and `unity/QuantumSim/Logs/parity/`.
+- The standing-army First Land benchmark includes two starting Footmen. At 20 Hz, army 6/12/24 went from 666/983/1564 ticks (33.30/49.15/78.20 s) to 896/1286/2099 ticks (44.80/64.30/104.95 s). The .NET Release probe uses the same policy with computer thinking paused in both variants. Reproduction and logs are in `.tmp/ai-289/army-field-probe/`.
+- The opening fixture then identified four changed Ashford Original Hall-hit times. Easy Human/Orc are 3574/3568 and Hard 2337/2324. Normal was unchanged at 2289/2288. All six first raid ticks and Barracks locations match the previous expectations.
+- The final Windows Standalone opening fixture passed, including `gather_load_25=1`, `computer_pathfinder=1` and `determinism_lint=1`. All 572 pins retain their order. The 50 intentional changes are listed below. All 25 AI161F combinations reached defeat at ticks 2539–5566 after starting the first raid at tick 1501. The AI135 Human and Orc computers kept starts 1501/2061, changed wave sizes from 7/7 to 7/4 and both ended at 2767. The fixture checks the reduced delivery floor while retaining the construction and wave requirements.
+- Re-pins (one-based lines in [the new baseline](codex-pins-baseline.txt)):
+  - 2 `AI027_ORC_MILESTONES` and 94 `AI093_HUMAN_COMPUTER` record the later first deposits for both computer races.
+  - 14–15 `AI080_STATS` record lower raid and opening collection totals. 16 `AI097_RATES` covers the lower measured income and later first return for each resource. 17 `AI093_STATE_MOVE` hashes the changed opening economy and its save continuation.
+  - 234 `AI117B_GATHER` records later first gold/stone on the file map. 235 `AI117B_RAID` captures the changed Hall-hit timings from the slower economy. 238 `AI143_SKIRMISH_RUN` records the resulting final bank, army size and defeat tick.
+  - 495–496 `AI135_SKIRMISH_PASSIVE` cover both computer races' lower second-wave recruitment, final banks and defeat times. 506 `AI130_PROGRESSION_BASELINE` covers delayed progression and the resulting defeat time. 518 `AI162_MAP ashford-expanded` counts the buildings the computer can afford in that map's test window.
+  - 522–523 `AI187_COMPUTER_PASSIVE` record slower heavy recruitment and consequent defeat times for Normal and Hard. 525 `AI205_RETURN_CARGO` records when the slower gather fixture delivers the load.
+  - 528 `AI216_COMMAND_DATA` hashes the resulting First Land and skirmish state. 529–553 `AI161F_MATRIX` record the changed economy and defeat time in each of the 25 player/computer race combinations.
+  - 562–565 `AI217_QHASH` cover the changed First Land traces and their matching save/restore traces. 566 `AI220_TABLES` includes the shared work-ticks export.
+  - 567 `AI221_REPLAY`, 568 `AI222_TWO_SEATS` and 569 `AI223_QUEUE` record changed replay and command-queue state hashes and timing-dependent acceptance.
+- Windows Unity 6000.6.5f1 WebGL, built from `a3bc1b9`, exited 0 with `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=15017159` in `unity/Logs/ai289-web-resume.log`. `Web.wasm.gz` SHA-256 is `01a54130ea4680ac16f6e307a57675ee54bb95f0d2add3721df44e5041ad7bad`. `Web.data.gz` SHA-256 is `db31ef6ffad6dc72dc64563de8d3992dade2dd346cb4761f995e05b2ae63`.
+- `node unity/scripts/check-web.mjs http://127.0.0.1:4244/ --mobile --out unity/Logs/ai289-mobile` passed in headless Chromium Pixel 7 emulation in 16,321 ms. `unity/Logs/ai289-mobile/mobile-startup.json` reports one canvas, saved match tick 40, WASM HTTP 200 `application/wasm`, zero page errors and zero failed requests. Chromium reported GPU readback performance warnings and a Unity persistent-data sync deprecation warning.
+- Exact next action: Merge `codex/ai-289-half-gathering` into Codex integration and compare the integration opening fixture with the 572 refreshed pins.
 
 ### AI-289 / Codex game coder (2026-12-19)
 
-- Owner: Codex Game Coder. In progress. Depends on D-268-03 and the AI-238/AI-240 integration. Gold, wood and stone work now takes 84/96/120 ticks. The shared Oracle and Quantum table exports and affected parity expectations were regenerated on the card branch.
-- `BOOTSTRAP_OK` and `P0_RULE_TABLES_EQUAL 2453` passed in Windows Unity 6000.6.5f1 with Quantum 3.1.0. The portable probe kept first raids at tick 1501 in all 25 race pairs. First Land trained 6/12/24 new Footmen at ticks 793/1089/1659 before and 1083/1403/2230 after in the documented benchmark.
-- The opening fixture stopped on the old raid gather totals at tick 3000. The new totals are 625/575/400 versus 1000/925/625. The determinism lint also flagged the missing adjacent `det-ok` justification after the comment edit. Final pins, world and slice parity, WebGL/mobile on 4244, and integration are pending.
-- Exact next action: resume `.tmp/codex-ai-289-unity` and use the latest card outbox to correct the lint comment and the first changed fixture expectation. Run the focused checks, then finish the card gates in inbox order.
+- Status: In progress at the quota cutoff (primary 90%, secondary 45%). Implementation `3246a97` is pushed to `codex/ai-289-half-gathering`. D-268-03 follows AI-238 construction and AI-240 fog. AI-282 can use the generated economy row for the PvP profile.
+- Gold, wood, and stone work takes 84/96/120 ticks. Base loads are 25/25/25, Dwarf stone is 29, and Undead loads are 23. The oracle exports the shared row for the Quantum world and slice. Both seats use it in First Land and legacy skirmish, including the computer and two-human games.
+- First Land benchmark at 20 Hz. A6/A12/A24 went from 793/1089/1659 ticks (39.65/54.45/82.95 s) to 1083/1403/2230 ticks (54.15/70.15/111.50 s). The .NET probe counts newly trained Human Footmen with computer thinking paused, the first Barracks ordered at tick 0, workers trained to eight (gold, gold, wood, stone, gold, gold, gold, wood), Farms ordered at three free population, and a second Barracks ordered after two trained Footmen and five workers. Logs and the probe are under `.tmp/ai-289` in the assignment worktree.
+- The .NET probe's 25 passive AI161F matchups all still ended in Defeat and sent their first wave at 1501. For the AI135 Human and Orc computers, wave starts remain 1501/2061, sizes shift from 7/7 to 7/4, delivery ticks by Defeat move from 115 to 70, and Defeat moves from 2742/2740 to 2767/2767. The fixture lowers the old delivery floor from 100 to 50 for D-268-03 and keeps the existing construction and wave thresholds.
+- The oracle regenerated AI-221, AI-222 and all three P1 economy expectations. The First Land and Pinewatch Return commands move from 650 to 690 and 500 to 540 to catch loaded workers. Movement and combat expectations match semantically. Both generated table checks, `P0_RULE_TABLES_EQUAL` (2,453 leaves), `HYGIENE_OK` and `BOOTSTRAP_OK` passed. Unity uses 6000.6.5f1 on Windows with the local Quantum 3.1.0 SDK.
+- Opening fixture `unity/Logs/ai289-fixture.log` stopped at `raid scripted stats at AI-188 harvest timing`. The tick-3000 computer gather totals changed from 1000/925/625 to 625/575/400, with the remaining asserted stats equal. Standalone determinism lint flagged `GatherWorkTicks` and `GatherAmount` because the new D-268-03 comment displaced their immediately preceding `det-ok` justification.
+- Pending: fix and complete the opening fixture, classify intentional changes against `../codex-integration-20261219/unity/Logs/integration-ai240-fixture.log.pins.txt`, publish `docs/team/codex-pins-baseline.txt`, and run world and slice parity and the WebGL mobile check on 4244.
+- Exact next action: Move the D-268-03 comment above the `det-ok` comment on the gather arrays in `FirstMatchSimulation.cs`, and update the raid stats assertion in `FirstMatchFixtureVerifier.cs` to 625/575/400. Then rerun `../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai289-fixture.log` with the installed Unity licence.
 
 ### AI-240 / Codex game coder (2026-12-19)
 
@@ -19,26 +45,13 @@
 - Changed files are scoped to the Quantum world schema, fog/scout movement, combat and placement, command capabilities, P1 scenario generator and two replays. The simulation tracks explored terrain and live sight per human seat, uses generated sight radii, supports single and group Explore, and applies Elf forest concealment and placement visibility.
 - Windows Unity 6000.6.5f1 with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK`. P1 reported `WORLD_PARITY_OK` with 14 scripts and 2,414 exact checkpoints across match, units, bank, queues, fog and buildings. The concealed Elf attack was refused until detection. A scouting case refused an unexplored site and accepted it once remembered. The AI-224 slice reported `PARITY_EQUAL` across 120 checkpoints.
 - `FirstMatchFixtureVerifier.RunOpeningEconomy` passed with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 572 AI-246 baseline pins match with zero additions or changes. AI-251 owns rendered fog and HUD wiring. Rendered build, camera, touch and device checks remain pending at the milestone level.
-- Integration merge `b8d127e` passed the opening fixture with all 572 pins matching. Evidence is in `unity/Logs/integration-ai240-fixture.log`.
+- Exact next action. Merge `q-x/ai-240-fog` into the Codex integration branch.
 
-### AI-265 slice 5 / Codex game coder (2026-12-20)
+## Integration status
 
-- Status: FX gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Runtime commit `1e33bb1` adds original command glyphs and construction progress and combines simultaneous hit flashes on a target. Depends on the building player at `e0bdd7a` and AI-250a/b.
-- Unity 6000.6.5f1 Windows WebGL fixture, all 571 pins, `HYGIENE_OK`, build and Pixel 7 startup on 4243 passed. Compressed player 15,008,758 bytes. First Land was 33.4/50.0 ms before and 33.4/50.1 ms after. The 412 x 915 pair confirmed selection, movement, rejection, construction, cast, attack and a kill. Feedback scores 3/5. See [the graphics report](ai-265-graphic-overhaul.md#feedback-and-fx-verification--2026-12-20).
-- Exact next action: finish the HUD gate. The FX integration fixture passed with 572 unchanged pins.
-
-### AI-265 slice 4 / Codex game coder (2026-12-19)
-
-- Status: Building and landmark gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on unit art `49ad023`. Added shared structure contact shadows, Stables roof vents and slightly larger mine and quarry sprites.
-- Unity 6000.6.5f1 Windows WebGL fixture, all 571 pins, `HYGIENE_OK`, build and Pixel 7 startup on 4243 passed. Compressed player 15,006,177 bytes. First Land was 33.3/50.0 ms before and 33.4/50.0 ms after. Materials 3/5 and landmarks 4/5. The vents remain subtle at gameplay zoom. Matched First Land and Ashford captures are listed in [the graphics report](ai-265-graphic-overhaul.md#buildings-and-landmarks--2026-12-19).
-- Exact next action: verify the FX slice against the frozen building player. The integration fixture passed with 572 unchanged pins.
-
-### AI-265 slice 3 / Codex game coder (2026-12-19)
-
-- Status: Unit and hero gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on the passing terrain player at `ffd84bd`. The terrain integration is published at `852f9f0` with all 572 combined pins matching.
-- Unity 6000.6.5f1 Windows WebGL opening fixture passed all 571 card pins. `check-web --mobile` passed on 4243. The 15,004,824-byte compressed player is up 0.11% from terrain. Paired First Land timing was 33.4/50.1 ms median/p95 on both builds.
-- Original silhouettes and value-separated ownership were reviewed at 412 x 915. The sampled roles and ownership score 4/5. Details and before/after paths are in [the graphics report](ai-265-graphic-overhaul.md#units-and-heroes-verification--2026-12-19).
-- Integration fixture passed with 572 pins at `d6b5525`. Exact next action: finish the building and resource-site WebGL gate on the card branch.
+- 2026-12-19. AI-264, AI-246, AI-238, AI-265 terrain and AI-240 are integrated. AI-240 passed its branch gates at `47b6df6`. No open Git conflicts.
+- Last green integration fixture before AI-240 was the AI-265 terrain fixture at `22aab69`, with all 572 pins matching. AI-238 also passed with all 572 pins in `unity/Logs/integration-ai238-fixture.log.pins.txt`.
+- Next action: run the AI-240 integration fixture and compare against those 572 pins. AI-289 follows.
 
 ### AI-265 slice 2 / Codex game coder (2026-12-19)
 
@@ -71,6 +84,12 @@
 - Gate passed on `q-x/ai-238-construction-production` at `75b6ea1` (pushed). Depends on AI-237 and uses the AI-239 movement and AI-241 combat seams. The card adds construction, production and queue rules, and new First Land, Ashford and Pinewatch parity scripts.
 - Unity 6000.6.5f1 Windows Standalone batch with Quantum 3.1.0 reported `BOOTSTRAP_OK`, `AI238_BUILD_PARITY_OK scripts=6` (1,056 exact checkpoints, including seat 1 building and training) and `PARITY_EQUAL` for the AI-224 slice at all 120 checkpoints. Evidence is in `.tmp/quantum-codex-ai-238/unity/QuantumSim/Logs/`. The First Land script restores a damaged Hall from 1460 to 1500 HP for two wood and two stone.
 - Integration merge `2e7be4f` passed the opening fixture with all 572 pins matching. The Wave 6 follow-up covers `PickIdleBuilder` and queue and rally presentation.
+
+### AI-240 / Codex game coder
+
+- In Progress on `q-x/ai-240-fog` in `.tmp/quantum-codex-ai-240`. Pushed tip `570855e` combines AI-240 with the passing AI-238 port. Uses AI-237 and AI-239. The AI-246 replay gate has passed.
+- All 14 Oracle replays ran. The Ashford replay scouts on both seats, preserves fog memory and rejects placement in unknown terrain before accepting it on remembered ground. The forest replay rejects an attack against a concealed Elf and accepts it after Scout detection.
+- Exact next action: bootstrap with the explicit SDK path, then run world and slice parity with Unity once the editor slot is free.
 
 ### AI-238 / Codex game coder (2026-12-19)
 
