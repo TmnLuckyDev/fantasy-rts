@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-265 slice 6 / Codex Game Coder (2026-12-20 resumption)
+
+- In Progress. Rebased the existing HUD worktree onto AI-289 merge `2bbbf5e` with both HUD commits intact. Owns the Runtime HUD frame and resource layout. Depends on AI-250a/b and the passing FX slice. The existing explicit SDK bootstrap ended in `BOOTSTRAP_OK`; `HYGIENE_OK files=1502` and branch diff whitespace check passed.
+- Windows Unity 6000.6.5f1 WebGL opening fixture is running in `unity/Logs/ai265-hud-final-fixture.log`. Compare it against `.tmp/pins-current.txt`, which matches the published 572-line AI-289 baseline. The earlier HUD scored 3/5. Final compact and landscape captures, integration and Wave 6 HUD cards are pending.
+- Exact next action: read the opening fixture marker and compare all 572 lines, then finish the queued WebGL build and run `.tmp/ai-265/codex/run-hud-visual.ps1` on port 4243.
+
+
 ### AI-289 / Codex game coder (2026-12-20)
 
 - Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.
