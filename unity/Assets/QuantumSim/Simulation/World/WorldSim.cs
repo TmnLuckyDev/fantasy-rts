@@ -52,7 +52,7 @@ namespace Quantum
         public static EntityRef Spawn(Frame f, int id, int team, int role, int x, int y)
         {
             var e = f.Create();
-            f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = WorldRules.SpawnHp(Race(f, team), role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
+            f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = WorldRules.SpawnHp(Race(f, team), role) + WorldProgression.VitalityBonus(f, team, role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
             if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = NavWorld.Land }); // AI-239: every walker carries its goal cell and class
             return e;
         }
@@ -78,6 +78,9 @@ namespace Quantum
         public static void InitWorld(Frame f)
         {
             var rc = f.RuntimeConfig; var g = f.Global;
+            RulesetRow profile = null;
+            if (!string.IsNullOrEmpty(rc.WorldRuleset)) Rulesets.Rows.TryGetValue(rc.WorldRuleset, out profile);
+            WorldProgression.Initialize(f, profile);
             int p = WorldRules.RaceIndex(rc.WorldRace0); if (p < 0) p = WorldRules.Human;
             int o = WorldRules.RaceIndex(rc.WorldRace1); if (o < 0) o = p == WorldRules.Human ? WorldRules.Orc : WorldRules.Human;
             g->WRace[0] = p; g->WRace[1] = o;
@@ -363,7 +366,7 @@ namespace Quantum
         {
             WorldFog.NoteWalk(f, u); // AI-240: includes ticks spent accumulating a stride.
             int pace = Pace(f, u);
-            u->Movement += 1; if (u->Movement < pace) return;
+            u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team); if (u->Movement < pace) return;
             if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && NearestFoe(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
             Next(f, a, u, false, out int nx, out int ny, out bool pursuing);
             if (nx == u->X && ny == u->Y)
@@ -430,6 +433,7 @@ namespace Quantum
             var g = f.Global;
             if (g->WOutcome != 0) return;
             g->Tick++;
+            WorldProgression.Tick(f, a);
             StructureRules.TickUpgrades(f, a); // AI-242: a completed upgrade affects this tick's missile impacts.
             CombatStepStart(f, a); // AI-241: scratch, retaliation timers, arrows due land
             for (int i = 0; i < a->N; i++)

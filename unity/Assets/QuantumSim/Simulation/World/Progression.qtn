@@ -1,0 +1,19 @@
+struct WorldResearchJob
+{
+    Int32 Building;
+    Int32 Line;
+    Int32 Left;
+    Int32 Total;
+}
+
+global
+{
+    Int32 WProgression;
+    Int32 WMaxHallLevel;
+    Int32 WHeroHallLevel;
+    array<Int32>[2] WHallLevel;
+    array<Int32>[2] WHallLeft;
+    array<Int32>[2] WHallTotal;
+    array<Int32>[14] WResearchLevel;
+    list<WorldResearchJob> WResearchJobs;
+}

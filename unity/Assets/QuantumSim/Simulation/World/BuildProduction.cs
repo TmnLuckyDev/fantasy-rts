@@ -49,7 +49,8 @@ namespace Quantum
             if (role < 0 || Row(Race(f, team), role).Producer != p->Role) return "wrong_producer";
             if (p->Role != Headquarters && p->Order != WorldSim.Ready) return "unfinished";
             if (p->Queued >= TrainLimit) return "queue_full";
-            if (role == Vanguard || role == Pathfinder) return WorldSim.NotYet;
+            if (role == Vanguard || role == Pathfinder)
+                return WorldProgression.HeroTierReached(f, team) ? WorldSim.NotYet : "tier";
 
             var row = Row(Race(f, team), role);
             int bank = team * 3;
