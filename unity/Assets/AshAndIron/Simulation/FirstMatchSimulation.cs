@@ -603,8 +603,8 @@ namespace AshAndIron.Game.Rules
         // AI-180: one extra tool stroke per wood and stone load. Gold uses its existing mine-entry cycle.
         // AI-188 (D-188-01, user playtest): every load takes about 50% longer, gold 28 -> 42, wood 32 -> 48, stone 40 -> 60, both seats.
         // AI-205 (D-205-01, user decision 2026-12-15): every base load is 25 (Phaser 30, 35, 25); race modifiers apply on top (LoadAmount).
-        // det-ok: Fixed gather timings and yields keyed by resource. Current callers only read the arrays.
         // D-268-03: double the work at each deposit for every seat and mode. Loads and walking retain their own rules.
+        // det-ok: Fixed gather timings and yields keyed by resource. Current callers only read the arrays.
         public static readonly int[] GatherWorkTicks = { 84, 96, 120 }, GatherAmount = { 25, 25, 25 };
 
         static void GatherTick(MatchState s, MatchUnit u, Action<string> notice)

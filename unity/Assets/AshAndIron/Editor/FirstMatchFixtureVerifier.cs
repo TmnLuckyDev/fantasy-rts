@@ -3038,12 +3038,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 " trained=" + h.UnitsTrained + "/" + o.UnitsTrained + " built=" + h.BuildingsBuilt + "/" + o.BuildingsBuilt + " razed=" + h.BuildingsRazed + "/" + o.BuildingsRazed +
                 " killed=" + h.EnemiesKilled + "/" + o.EnemiesKilled + " units_lost=" + h.UnitsLost + "/" + o.UnitsLost + " buildings_lost=" + h.BuildingsLost + "/" + o.BuildingsLost +
                 " army=" + h.Army + "/" + o.Army + " military=" + h.Military + "/" + o.Military);
-            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " scripted stats at AI-188 harvest timing");
+            Equal(opening ? OpeningExpected : RaidExpected, StatsLine(s.stats), (opening ? "opening" : "raid") + " scripted stats at D-268-03 harvest timing");
         }
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,1000,925,625,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "275,300,225,325,300,175,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211: 180/110/60 bank, the Normal raid leaves at 3600 so the 3000-tick "raid" line now ends before it (AI-205 base load 25)
+    private const string RaidExpected = "0,0,0,625,575,400,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "175,175,150,200,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -5062,10 +5062,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=4500:none:3609b118129f8421", Ai093Identity("passive"), "passive match trace at AI-188 harvest timing");
-        Equal("opening=4500:none:6a88eec4e5800bdd", Ai093Identity("opening"), "opening script trace at AI-188 harvest timing");
-        Equal("hall=4500:none:4196977f7a7630a7", Ai093Identity("hall"), "AI-099 Hall script trace at AI-188 harvest timing");
-        Equal("troops=4500:none:f6065f2de0aa87b3", Ai093Identity("troops"), "Pikeman, Footman and Archer script at AI-188 harvest timing");
+        Equal("passive=4500:none:9e26bd3079e2a44b", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing");
+        Equal("opening=4500:none:4771ca8caa556568", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing");
+        Equal("hall=4500:none:f2d89f2e5316e135", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing");
+        Equal("troops=4500:none:55e102865ddf3a88", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing");
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -6013,7 +6013,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
-    private const string Ai027Economy = "first_gold=66 first_wood=72 first_stone=308 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601"; // AI-211: 180/110/60 bank pays the Barracks at tick 0, raid at 3600 // AI-205 base load 25 (AI-188 gather timing)
+    private const string Ai027Economy = "first_gold=108 first_wood=120 first_stone=368 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
     // default think and no player input to the outcome or `cap`.
@@ -6173,7 +6173,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "9052c49ddbd5f1fe52529434bb02c7fb9ed017f650658e666147d8d95f38fc60"; // AI-211 bank 180/110/60 (AI-205 base load 25)
+    private const string StateMoveGolden = "625575d0a9e9aea57a37f5957475937f0fb2e2e5441f686053bafe35dca8163e"; // D-268-03 harvest timing.
 
     private static string Sha256Hex(string text)
     {
@@ -6198,7 +6198,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             Equal(JsonUtility.ToJson(StatsScript(true, 1000)), continued, "the save continued to 1000 equals the straight run");
             string sha = Sha256Hex(StripMissiles(StripSeats(StripSettings(continued)))); // AI-093 step 2 / AI-105 / AI-091: seats, settings and missiles stripped, the rest is the pre-move bytes
             Debug.Log("AI093_STATE_MOVE sha=" + sha + " bytes=" + StripMissiles(StripSeats(StripSettings(continued))).Length);
-            if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save matches the recorded AI-188 trace");
+            if (StateMoveGolden.Length > 0) Equal(StateMoveGolden, sha, "the continued save matches the recorded D-268-03 trace");
         }
         finally { Directory.Delete(directory, true); }
         if (File.Exists("Assets/AshAndIron/Simulation/FirstMatchState.cs"))

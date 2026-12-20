@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-289 / Codex game coder (2026-12-20)
+
+- Status: In Progress. Resumed the bootstrapped worktree from `4dc4c76` with D-268-03 and integrated AI-238/AI-240 as dependencies.
+- Re-pinned raid and opening collection totals in AI-080, four AI-093 default traces and the AI-093 continued-save snapshot. The tick-400 save still continues to the same tick-1000 bytes as the uninterrupted run. Both computer seats first deliver gold/wood/stone at 108/120/368 instead of 66/72/308. Barracks, reinforcement, raid and defeat ticks were unchanged in the measured First Land passive matches.
+- Windows Unity 6000.6.5f1 Standalone batch requires the installed license outside the sandbox on this host. Evidence is `unity/Logs/ai289-fixture-licensed.log`, `unity/Logs/ai289-fixture-stats.log` and `unity/Logs/ai289-repin-probe.log`. Standalone determinism lint passed for 36 files after restoring the adjacent justification. The temporary probe was removed.
+- Exact next action: Read the full `unity/Logs/ai289-fixture-repins.log` and the six-area world and slice results from the current batch, then classify pin changes against the 572-pin AI-240 baseline.
+
 ### AI-289 / Codex game coder (2026-12-19)
 
 - Status: In progress at the quota cutoff (primary 90%, secondary 45%). Implementation `3246a97` is pushed to `codex/ai-289-half-gathering`. D-268-03 follows AI-238 construction and AI-240 fog. AI-282 can use the generated economy row for the PvP profile.
