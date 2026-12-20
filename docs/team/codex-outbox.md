@@ -4,7 +4,7 @@
 
 - 2026-12-19. AI-264, AI-246, AI-238, AI-240 and the AI-265 terrain, unit, hero, building, landmark and FX slices are integrated. The FX merge is `c5170f2`. The AI-265 building merge is `102270a`. The AI-240 merge is `b8d127e`. Published AI-265 units and heroes merge `d6b5525` is included. No open Git conflicts.
 - Last green fixture: AI-265 FX integration `c5170f2` on 2026-12-20, Unity 6000.6.5f1 Windows Win64 batch, exit 0. All 572 pins match the published baseline. Evidence: `unity/Logs/ai265-effects-integration-fixture.log`.
-- Resumed 2026-12-20. AI-289 is in progress on `codex/ai-289-half-gathering` at published checkpoint `97ad4a8`. The current batch is checking the revised opening fixture and exact Quantum world and slice parity. AI-289 WebGL on 4244 and integration are pending. Wave 6 continues with AI-287 after AI-289 passes or is blocked. Wave 7 is queued.
+- Resumed 2026-12-20. AI-289 has a green opening fixture with 572 pins and 50 declared economy re-pins at `a3bc1b9`. World parity matched 2,414 checkpoints and slice parity matched 120. WebGL and mobile on 4244 are in progress. AI-287 and the AI-238 queue follow-up resumed in their respective worktrees. AI-282 recovered its AI-289 merge at `355f36c`. Subsequent Wave 6 cards and Wave 7 are queued. Exact next action. Merge AI-289 after the mobile gate and run the integration fixture against the new baseline.
 
 ### AI-289 / Codex game coder (2026-12-19)
 
