@@ -602,19 +602,20 @@ namespace AshAndIron.Game
         {
             // AI-129: on an actor the flash and sparks stay in the chest and legs (lower two thirds of the sprite), clear of the cap or brow
             var c = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * UnitHitUp;
-            var f = Begin(items, ref cursor, Flash, t0, HitFlashSeconds, flashArt, 21);
-            f.p0 = c; f.a = v.building ? 1.0f : UnitFlashSize; f.sr.sprite = flashArt;
             seed++;
-            var lead = v.bigAt != t0; v.bigAt = t0; // several attackers on one victim in the same tick share one big spark, so the team colour is never buried
+            if (v.bigAt == t0) return; // Several hits on the same actor in one tick share a single contact burst.
+            v.bigAt = t0;
+            var f = Begin(items, ref cursor, Flash, t0, HitFlashSeconds, flashArt, 21);
+            f.p0 = c; f.a = v.building ? 1.0f : UnitFlashSize;
             var reach = v.building ? .55f : ActorSparkReach;
             for (var i = 0; i < (ReducedMotion ? 1 : 4); i++)
             {
                 var s = Begin(items, ref cursor, Spark, t0, .23f, sparkArt, 22);
                 var ang = (seed * 1.3f + i * 1.5708f);
                 s.p0 = c; s.p1 = new Vector3(Mathf.Cos(ang) * reach, 0, Mathf.Sin(ang) * reach);
-                if (lead && i == 0 && !v.building && (v.hdx != 0f || v.hdz != 0f)) s.p1 = new Vector3(-v.hdx * reach, 0, -v.hdz * reach); // the big spark flies toward the attacker, off the victim's chest and face
+                if (i == 0 && !v.building && (v.hdx != 0f || v.hdz != 0f)) s.p1 = new Vector3(-v.hdx * reach, 0, -v.hdz * reach); // the big spark flies toward the attacker, off the victim's chest and face
                 s.color = i % 2 == 0 ? SparkA : SparkB;
-                s.flag = lead ? i : i + 1; s.tr.localScale = Vector3.one * (lead && i == 0 ? SparkBigU : SparkSmallU);
+                s.flag = i; s.tr.localScale = Vector3.one * (i == 0 ? SparkBigU : SparkSmallU);
             }
         }
 
@@ -768,10 +769,13 @@ namespace AshAndIron.Game
             var px = new Color32[w * h];
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
             {
-                var edge = y == 0 || y == h - 1 ? .5f : 1f;
-                var a = Mathf.Clamp01(x / 18f) * edge;
-                var head = x >= 26;
-                px[y * w + x] = head ? new Color32(255, 240, 205, (byte)(255 * edge)) : new Color32(92, 78, 70, (byte)(a * 255));
+                var edge = y == 0 || y == h - 1;
+                var alpha = Mathf.Clamp01(x / 14f);
+                if (x >= 26)
+                    px[y * w + x] = edge ? new Color32(71, 51, 35, 205) : new Color32(255, 240, 205, 255);
+                else
+                    px[y * w + x] = edge ? new Color32(48, 34, 24, (byte)(alpha * 165))
+                        : new Color32(204, 158, 101, (byte)(alpha * 255));
             }
             tex.SetPixels32(px); tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), w);

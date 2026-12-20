@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum MarkerKind { Move, Attack, Reject, Select }
+    public enum MarkerKind { Move, Attack, Reject, Select, Cast }
 
     public sealed class AshAndIronPresentation
     {
@@ -20,7 +20,8 @@ namespace AshAndIron.Game
         Texture2D fogTexture;
         Material fogMaterial;
         Renderer fogRenderer;
-        GameObject orderMarker;
+        static readonly Sprite[] commandGlyphs = new Sprite[(int)MarkerKind.Cast + 1];
+        SpriteRenderer orderMarker;
         float orderMarkerUntil, markerStart, markerBase;
 
         public AshAndIronPresentation(Camera camera, Dictionary<string, Material> materials)
@@ -352,12 +353,17 @@ namespace AshAndIron.Game
             var bar = view.transform.Find("hp bar");
             if (bar == null) return;
             var max = seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity); // AI-130: Vitality raises the unit maximum
-            var show = entity.hp > 0 && entity.hp < max && entity.order != "Building";
+            var building = entity.order == "Building";
+            var construction = building && IsStructure(entity);
+            var show = entity.hp > 0 && (construction || (!building && entity.hp < max));
             bar.gameObject.SetActive(show);
             if (!show) return;
-            var f = Mathf.Clamp01(entity.hp / (float)max);
+            var f = Mathf.Clamp01(construction ? entity.work / (float)FirstMatchTroops.BuildTicks(entity.kind)
+                : entity.hp / (float)max);
             var structure = IsStructure(entity);
-            float w = structure ? 1.5f : BarWidth, frame = structure ? .025f : BarFrame, fill = structure ? .08f : BarFill;
+            float w = construction ? 1.1f : structure ? 1.5f : BarWidth;
+            float frame = structure ? .025f : BarFrame;
+            float fill = construction ? .045f : structure ? .08f : BarFill;
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
@@ -365,7 +371,9 @@ namespace AshAndIron.Game
             track.localScale = new Vector3(w, fill, 1);
             bright.localScale = new Vector3(w * f, fill, 1);
             bright.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
-            bright.GetComponent<SpriteRenderer>().color = f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .8f, .2f) : new Color(.95f, .2f, .15f);
+            track.GetComponent<SpriteRenderer>().color = construction ? new Color(.20f, .15f, .10f) : new Color(.26f, .08f, .08f);
+            bright.GetComponent<SpriteRenderer>().color = construction ? new Color(.84f, .63f, .31f)
+                : f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .8f, .2f) : new Color(.95f, .2f, .15f);
         }
 
         // The unit bar centre in world space: the sprite centre plus (sprite top + 2 art px + half the bar) along the camera's up.
@@ -512,18 +520,85 @@ namespace AshAndIron.Game
         {
             if (orderMarker == null)
             {
-                orderMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                orderMarker.name = "command acknowledgement";
-                UnityEngine.Object.Destroy(orderMarker.GetComponent<Collider>());
+                orderMarker = new GameObject("command acknowledgement").AddComponent<SpriteRenderer>();
+                orderMarker.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                orderMarker.sortingOrder = 4;
             }
-            var color = kind == MarkerKind.Attack ? new Color(.86f, .22f, .12f) : kind == MarkerKind.Reject ? new Color(.55f, .1f, .5f) : kind == MarkerKind.Select ? new Color(.96f, .96f, .85f) : new Color(.95f, .72f, .22f);
-            orderMarker.GetComponent<Renderer>().sharedMaterial = Mat("marker " + kind, color);
-            markerBase = kind == MarkerKind.Reject ? 1.1f : kind == MarkerKind.Select ? 1.25f : .8f;
-            orderMarker.transform.localScale = new Vector3(markerBase, .03f, markerBase);
+            var glyphIndex = (int)kind;
+            if (commandGlyphs[glyphIndex] == null) commandGlyphs[glyphIndex] = MakeCommandGlyph(kind);
+            orderMarker.sprite = commandGlyphs[glyphIndex];
+            markerBase = kind == MarkerKind.Cast ? 1.8f
+                : kind == MarkerKind.Attack || kind == MarkerKind.Select ? 1.25f : 1.1f;
+            orderMarker.transform.localScale = new Vector3(markerBase, markerBase, 1f);
             orderMarker.transform.position = new Vector3(x, .2f, y);
-            orderMarker.SetActive(true);
+            orderMarker.enabled = true;
             markerStart = Time.unscaledTime;
             orderMarkerUntil = markerStart + (kind == MarkerKind.Reject ? .9f : kind == MarkerKind.Select ? .5f : .7f);
+        }
+
+        static Sprite MakeCommandGlyph(MarkerKind kind)
+        {
+            const int size = 48;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "command glyph " + kind,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color ink = new Color(.10f, .07f, .055f);
+            Color face;
+            switch (kind)
+            {
+                case MarkerKind.Attack: face = new Color(1f, .45f, .33f); break;
+                case MarkerKind.Reject: face = new Color(.92f, .57f, .84f); break;
+                case MarkerKind.Select: face = new Color(1f, .96f, .80f); break;
+                case MarkerKind.Cast: face = new Color(.56f, .91f, .97f); break;
+                default: face = new Color(1f, .77f, .33f); break;
+            }
+            var pixels = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var p = new Vector2(Mathf.Abs(x + .5f - size * .5f), y + .5f - size * .5f);
+                var distance = CommandGlyphDistance(kind, p);
+                var color = Color.Lerp(ink, face, Mathf.Clamp01(2.5f - distance));
+                color.a = Mathf.Clamp01(4.5f - distance);
+                pixels[y * size + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), size);
+        }
+
+        static float CommandGlyphDistance(MarkerKind kind, Vector2 p)
+        {
+            switch (kind)
+            {
+                case MarkerKind.Move:
+                    return GlyphStrokeDistance(p, new Vector2(0f, 13f), new Vector2(16f, -9f));
+                case MarkerKind.Attack:
+                    p.y = Mathf.Abs(p.y);
+                    return Mathf.Min(GlyphStrokeDistance(p, new Vector2(7f, 17f), new Vector2(17f, 17f)),
+                        GlyphStrokeDistance(p, new Vector2(17f, 17f), new Vector2(17f, 7f)));
+                case MarkerKind.Reject:
+                    p.y = Mathf.Abs(p.y);
+                    return Mathf.Min(Mathf.Abs(p.magnitude - 17f),
+                        GlyphStrokeDistance(p, Vector2.zero, new Vector2(9f, 9f)));
+                case MarkerKind.Cast:
+                    p.y = Mathf.Abs(p.y);
+                    return Mathf.Min(Mathf.Abs(p.magnitude - 18f),
+                        GlyphStrokeDistance(p, new Vector2(0f, 10f), new Vector2(8f, 0f)));
+                default:
+                    p.y = Mathf.Abs(p.y);
+                    return GlyphStrokeDistance(p, new Vector2(0f, 16f), new Vector2(16f, 0f));
+            }
+        }
+
+        static float GlyphStrokeDistance(Vector2 point, Vector2 start, Vector2 end)
+        {
+            var line = end - start;
+            var offset = point - start;
+            return (offset - line * Mathf.Clamp01(Vector2.Dot(offset, line) / line.sqrMagnitude)).magnitude;
         }
 
         // AI-075: the placement ghost. Presentation only: tint green when legal, red otherwise (one red for every reason,
@@ -598,10 +673,10 @@ namespace AshAndIron.Game
         public void UpdateTransient()
         {
             fx.Update(FirstMatchCombatFx.Clock(Time.unscaledTime));
-            if (orderMarker == null || !orderMarker.activeSelf) return;
-            if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.SetActive(false); return; }
+            if (orderMarker == null || !orderMarker.enabled) return;
+            if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.enabled = false; return; }
             var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
-            orderMarker.transform.localScale = new Vector3(markerBase * pulse, .03f, markerBase * pulse);
+            orderMarker.transform.localScale = new Vector3(markerBase * pulse, markerBase * pulse, 1f);
         }
 
         public Texture Portrait(MatchUnit selected)

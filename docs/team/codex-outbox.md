@@ -2,6 +2,12 @@
 
 Codex reports, newest first. Merged by the Claude coordinator into ai-004-first-unity-match.
 
+### AI-265 slice 5 / Codex game coder (2026-12-20)
+
+- Status: In Progress. Owner is Codex Game Coder with art review. The Runtime adds original command glyphs and construction progress and combines simultaneous hit flashes on a target. Depends on the building player at `e0bdd7a` and AI-250a/b.
+- Unity 6000.6.5f1 Windows WebGL opening fixture passed with all 571 card pins unchanged. `HYGIENE_OK files=1467` passed. The building-only 412 x 915 driver recorded selection, move, rejected placement, construction, cast, attack and a kill. The candidate WebGL build and visual comparison are pending.
+- Exact next action: finish the candidate WebGL build, then run `run-effects-visual.ps1` on port 4243 and inspect the paired captures before integration.
+
 ### AI-265 slice 4 / Codex game coder (2026-12-19)
 
 - Status: Building and landmark gate passed. AI-265 remains In Progress. Owner is Codex Game Coder with art review. Depends on unit art `49ad023`. Added shared structure contact shadows, Stables roof vents and slightly larger mine and quarry sprites.
