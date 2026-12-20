@@ -4,9 +4,18 @@
 
 - 2026-12-20. AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289 are already upstream at `2bbbf5e`. This branch includes that baseline and coordinator inbox updates through `7bf68a2`. Both AI-289 outbox conflicts were resolved.
 - Most recent green opening fixture is the AI-289 card run on Unity 6000.6.5f1 Windows Standalone. It matched [the 572-pin baseline](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints respectively. The integration run was stopped after over five minutes without output in Unity Bee while several Editors ran and available RAM fell below 1 GB. See `unity/Logs/integration-ai289-opening.log`.
-- AI-287 is the next Unity slot. AI-238 follow-up is rebased and pushed at `d51c215`; its queue replay matched 241 checkpoints against the prior Unity trace and its full rebased P1 gate remains pending. AI-282 passed its focused export and P0 gate and awaits the Unity opening fixture. AI-265 HUD is a dependency for AI-273, AI-275 and AI-269.
+- AI-287 is published at `236adaa` and holds the next Unity slot. Both stalled editors have exited and its generated Bee cache was set aside for the retry. AI-238 follow-up is rebased and pushed at `d51c215`; its queue replay matched 241 checkpoints against the prior Unity trace and its full rebased P1 gate remains pending. AI-282 passed its focused export and P0 gate and awaits the Unity opening fixture. AI-242 and AI-243 implementation is under way in isolated worktrees. AI-265 HUD at `9357fdf` still gates AI-273, AI-275 and AI-269.
 - The latest inbox adds AI-299 after AI-287 and AI-297 before AI-247. Claude took AI-290. AI-296 remains queued. Local Codex quota data was unavailable.
 - Exact next action. Complete the AI-287 gate in its worktree. Retry integration with one Codex Unity job at a time and compare the fixture against all 572 pins.
+
+### AI-287 / Codex game coder (2026-12-20)
+
+- In progress on `codex/ai-287-build-queue-ux` at `a93f2b1`, rebased onto `2bbbf5e`. The scope is sticky placement, worker queue inspection and cancellation, and foundation assignment through the existing command sink. AI-238 owns atomic queued placement and queue-state projection for Quantum.
+- Runtime files are `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, `FirstMatchCommandCard.cs` and `FirstMatchViewBridge.cs`. Opening fixture changes in `FirstMatchFixtureVerifier.cs` and `FirstMatchFixtureVerifier.Dwarf.cs` follow the new card and dispatch paths. `HYGIENE_OK files=1502` and `git diff --check 2bbbf5e..HEAD` passed.
+- Unity 6000.6.5f1 on Windows reused the local SDK import, codegen and licensed ConfigureSim from this worktree. Before captures reproduced automatic exit after one Farm on the AI-265 WebGL baseline in Chromium Pixel 7 emulation at 412 × 915. See `.tmp/ai-287/before.json` with the two JPEGs.
+- The licensed fixture stalled in Bee after compiling the Quantum driver. A one-worker retry advanced to 320 of 355 build nodes and stalled with the `Quantum.Unity` compiler active. The host had about 0.55 GB free RAM, with other session editors active. Logs are `unity/Logs/ai287-rebased-fixture.log` and `unity/Logs/ai287-rebased-fixture-single-worker.log`.
+- Stopped the two stalled AI-287 editor jobs and released their orphan compiler processes. Preserved the locked generated cache under `unity/Library/Bee.ai287-stalled-20261220`. Host memory remained at 832 MB free, so the cold retry is pending. The 572-pin comparison, WebGL on 4245, mobile startup and the 412x915 touch walkthrough remain unverified.
+- Exact next action. Once host memory is available, run `powershell -NoProfile -File ../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai287-rebased-fixture-resume.log` from the AI-287 worktree and compare with `docs/team/codex-pins-baseline.txt`.
 
 ### AI-238 follow-up / Codex game coder
 
