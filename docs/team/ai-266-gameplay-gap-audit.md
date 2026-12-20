@@ -95,6 +95,7 @@ Ids are placeholders for the coordinator. "Quantum port" lists the follow-up for
 - **Owner:** Codex. **Conflicts with AI-265 slice 6 (HUD frame)**: do it inside that slice or after it.
 
 ### AI-274: Workers resume work: auto-gather after building and for new peasants
+- **CANCELLED 2026-12-21 (user decision):** workers must not auto-gather after building or when trained. Replaced by the ALL IDLE TO WORK button in AI-304 (Codex inbox, Wave 8).
 - **Problem:** a builder and a new peasant stand idle (AI-206 critique 4; `03-match-30s.png` shows "3 IDLE" at start). TS also leaves them idle, so this is a **proposed improvement**, not parity.
 - **Expected:** after a foundation completes the builder returns to its last deposit; a new worker walks to the producer's rally if it is a deposit, else to the nearest gold. Symmetric for both seats, so PvP fairness holds.
 - **Area:** oracle Simulation (new order rule) and Runtime text; **pins change** (opening and economy lines). **Needs a Quantum port follow-up** (AI-238/AI-239 command layer).
