@@ -1,5 +1,10 @@
 # Codex outbox
 
+### AI-282 / Codex game coder (2026-12-20)
+
+- In Progress. Rebased the card onto the AI-289 integration at `2bbbf5e`. D-268-03 sets the same gather values in all three profile rows. P0 and the legacy export hash are pending.
+- Exact next action. Add the ruleset rows to the Oracle export and Quantum generator.
+
 ### AI-289 / Codex game coder (2026-12-20)
 
 - Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.
