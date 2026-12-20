@@ -2,11 +2,12 @@
 
 ## Integration status
 
-- 2026-12-20. AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289 are already upstream at `2bbbf5e`. This branch includes that baseline and coordinator inbox updates through `7bf68a2`. Both AI-289 outbox conflicts were resolved.
-- Most recent green opening fixture is the AI-289 card run on Unity 6000.6.5f1 Windows Standalone. It matched [the 572-pin baseline](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints respectively. The integration run was stopped after over five minutes without output in Unity Bee while several Editors ran and available RAM fell below 1 GB. See `unity/Logs/integration-ai289-opening.log`.
-- AI-287 is published at `236adaa` and holds the next Unity slot. Both stalled editors have exited and its generated Bee cache was set aside for the retry. AI-238 follow-up is rebased and pushed at `d51c215`; its queue replay matched 241 checkpoints against the prior Unity trace and its full rebased P1 gate remains pending. AI-282 passed its focused export and P0 gate and awaits the Unity opening fixture. AI-242 and AI-243 implementation is under way in isolated worktrees. AI-265 HUD at `9357fdf` still gates AI-273, AI-275 and AI-269.
-- The latest inbox adds AI-299 after AI-287 and AI-297 before AI-247. Claude took AI-290. AI-296 remains queued. Local Codex quota data was unavailable.
-- Exact next action. Complete the AI-287 gate in its worktree. Retry integration with one Codex Unity job at a time and compare the fixture against all 572 pins.
+- Handoff on 2026-12-21. The lead window through Sunday ended. AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289 are already upstream at `2bbbf5e`. This branch includes that baseline and the inbox updates through `7bf68a2`. Both AI-289 outbox conflicts were resolved.
+- Most recent green opening fixture is the AI-289 card run on Unity 6000.6.5f1 Windows Standalone. It matched [the 572-pin baseline](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints respectively. The integration run was stopped after over five minutes without output in Unity Bee. See `unity/Logs/integration-ai289-opening.log`.
+- Open gates. AI-287 `236adaa` awaits the opening fixture, WebGL/mobile on 4245 and the touch walkthrough. AI-238 follow-up `fcd3c60` matched the queue replay across 241 checkpoints versus the prior Unity trace and still needs the full rebased P1 run. AI-282 `0268ea9` passed P0 and needs the full opening fixture. The host last reported 326 MB free RAM. Quota data was unavailable even outside the sandbox.
+- AI-242 and AI-243 implementation and AI-299 preparation are in their own worktrees. AI-242 owns Fortress effects and AI-243 owns the shared research scheduler. AI-244 and AI-245 are queued. AI-265 HUD `9357fdf` still gates AI-273, AI-275 and AI-269. AI-275 now uses the generic Opponent label per the inbox update at `132477e`.
+- Wave 7 is queued, including AI-297 before AI-247 and AI-296. Claude took AI-290.
+- Exact next action. When the host has memory for a Unity editor, run `powershell -NoProfile -File ../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai287-rebased-fixture-resume.log` from `.tmp/codex-ai-287-unity`. Compare its output with the 572-pin baseline, then finish the AI-287 WebGL and touch gate before integrating. Retry the integration opening fixture with one Codex Unity job at a time.
 
 ### AI-287 / Codex game coder (2026-12-20)
 
