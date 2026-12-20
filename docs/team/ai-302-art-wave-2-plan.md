@@ -129,3 +129,4 @@ The user chose to follow the art director's recommendations:
 - D-302-06 (2026-12-21) Time: no deadline; quality gates decide, not the calendar.
 - D-302-07 (2026-12-21) Unit on-screen scale: decided by the playtester (game-playtester) from the AI-302b spike, with the art director's and RTS expert's input; the playtester's verdict is final.
 - Blender: the user approved installing it with winget (2026-12-21).
+- D-302-08 (2026-12-21) Sign-off flow: the art director's approval is enough to continue. When the art director approves the Footman, the agents go on to the other units without waiting for the user; the user reviews and approves them later. This replaces the blocking user sign-off in D-302-03 (the user still sees every approved unit; the coordinator shows captures at the next contact).
