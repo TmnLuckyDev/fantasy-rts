@@ -1071,7 +1071,7 @@ namespace AshAndIron.Game
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.AbilityCast,new[]{caster.id}),(raw,reason)=>
             {
                 var text=FirstMatchCommandCard.AbilityText(raw,reason);Debug.Log("AI161B_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);
-                if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}
+                if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";presentation?.ShowMarker(caster.x,caster.y,MarkerKind.Cast);orderSeq++;Save();}
             });
         }
         void CastHeroTap(string id)
@@ -1081,7 +1081,7 @@ namespace AshAndIron.Game
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.HeroCast,new[]{hid},h.x,h.y),(text,reason)=>
             {
                 Debug.Log("AI189_CAST id="+id.Replace(' ','_')+" reason="+(text.Length>0?"refused":"ok")+" tick="+state.tick);
-                if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";orderSeq++;Save();}
+                if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);}else{notice=id+" cast.";presentation?.ShowMarker(h.x,h.y,MarkerKind.Cast);orderSeq++;Save();}
             });
         }
         void StartFortressTap()

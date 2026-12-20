@@ -95,3 +95,17 @@ Unity 6000.6.5f1 Windows WebGL opening fixture passed all 571 pins. `HYGIENE_OK 
 Matched 412 ? 915 evidence is under `.tmp/ai-265/codex/` in `units-paired-candidate-buildings-412x915-lineup.png`, `buildings-after-buildings-412x915-lineup.png`, `buildings-before-shore-412x915-lineup.png` and `buildings-after-shore-412x915-lineup.png`. The hall lineup shows Human, Orc, Dwarf, Elf and Undead structures. Ashford uses a seeded Harbor and War Port beside the bridge. The mine mouth is clearer and leaves the nearby worker visible. Land shadows are subtle and the blue dock shadow reads more strongly. The Stables vents are small at gameplay zoom, so the materials and landmarks scores remain 3/5 and 4/5. These pictures cover the featured structures and approaches in isolated saves. The mobile result is `mobile-buildings-after/mobile-startup.json`.
 
 Exact next action: merge this slice into the current integration tip with AI-240 and rerun the integration fixture against the published baseline. Capture the building-only player for the FX comparison.
+
+## Feedback and FX checkpoint · 2026-12-20
+
+AI-265 remains In Progress. Codex Game Coder owns the slice with art review. The Runtime changes are in `AshAndIronPresentation.cs`, `FirstMatchCombatFx.cs` and `FirstMatchRuntime.cs`. Distinct ground glyphs show acknowledged actions, an amber track shows construction progress, and a single contact burst represents concurrent hits on the same actor. The reviewed cast glyph needs a crowding check at gameplay zoom.
+
+Unity 6000.6.5f1 Windows WebGL opening fixture passed with all 571 pins unchanged. `HYGIENE_OK files=1467` passed. Logs are `unity/Logs/ai265-effects-fixture.log` and `unity/Logs/ai265-effects-web.log`. The building-only driver succeeded at 412 x 915 in Pixel 7 Chromium with CDP touch. Evidence is `.tmp/ai-265/codex/fx-draft/fx-before-final-*`. The candidate capture, size, timing and feedback score are pending. The building and landmark integration passed all 572 combined pins at `102270a` and was published at `436e1b3`.
+
+Exact next action: after the WebGL success marker, run `.tmp/ai-265/codex/run-effects-visual.ps1` with the candidate commit and inspect the paired FX captures.
+
+## Feedback and FX verification · 2026-12-20
+
+The candidate at `1e33bb1` passed the Unity 6000.6.5f1 Windows WebGL build and Pixel 7 startup check on 4243. The four compressed player files total 15,008,758 bytes, up 2,581 bytes (0.017%) from the frozen building player. Paired First Land median/p95 frame intervals were 33.4/50.0 ms before and 33.4/50.1 ms after. Evidence is in `.tmp/ai-265/codex/effects-paired-{before,after}-firstland-412x915-metric.json` and `mobile-effects-paired-after/mobile-startup.json`.
+
+The matched 412 x 915 captures and live recordings in `.tmp/ai-265/codex/fx-draft/fx-{before,after}-final-*` cover selection, movement, rejection, construction, cast, targeted attack and a kill. Both builds logged the same action outcomes. Feedback scores **3/5**. Move and attack read as different shapes. The cyan cast cue overlaps the selection ring at the caster's feet, while the hero outline and health remain clear. The worker can overlap the construction progress track from this angle. The fight was staged through a disposable local save. Exact next action: merge this branch into the published integration tip and compare its fixture pins, then verify the HUD slice.
