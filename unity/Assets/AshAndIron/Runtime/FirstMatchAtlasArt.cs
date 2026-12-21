@@ -15,7 +15,10 @@ namespace AshAndIron.Game
         // heroes, cavalry and siege the 128 px cell (pivot 64,102); the cell and pivot are read from each JSON.
         static readonly Dictionary<string, string> Atlases = new Dictionary<string, string> {
             { "Footman", "human" }, { "Peasant", "peasant" }, { "Archer", "archer" }, { "Pikeman", "pikeman" }, { "Crossbowman", "crossbowman" }, { "Knight", "knight" },
-            { "Scout", "scout" }, { "Siege Engine", "siege" }, { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" } };
+            { "Scout", "scout" }, { "Siege Engine", "siege" }, { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" },
+            // AI-313e: the six approved Orc units and the two Orc heroes (Art/Wave2/Orc/Resources/orc_<name>_atlas*). The ids are Orc-only, so no race check.
+            { "Peon", "orc_peon" }, { "Grunt", "orc_grunt" }, { "Spearman", "orc_spearman" }, { "Cleaver", "orc_cleaver" }, { "Axe Thrower", "orc_axethrower" }, { "Ogre", "orc_ogre" },
+            { "Gorak Ironhand", "orc_gorak" }, { "Vesha Emberbow", "orc_vesha" } }; // AI-313e: the Orc heroes (150 px cell, like Aldren and Nera)
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
@@ -42,7 +45,8 @@ namespace AshAndIron.Game
             public int idle, walk, attack, death, gather = -1; public Sprite shadowSprite;
         }
 
-        static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder" };
+        static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
+            "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow" };
         public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
         public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 
@@ -203,7 +207,7 @@ namespace AshAndIron.Game
             st.wasDir = walkDir;
             var prevFace = st.facing; var face = Facing(cam, dir, st, now, !walkDir);
             // AI-314a: a worker's short arrive/turn/depart moves at nodes and the Hall must not flip it: a new facing needs GateSeconds and GateCells of that heading first.
-            if (face != prevFace && walkDir && e.kind == "Peasant")
+            if (face != prevFace && walkDir && (e.kind == "Peasant" || e.kind == "Peon"))
             {
                 if (st.gate != face) { st.gate = face; st.gateT = now; st.gateDist = 0f; }
                 st.gateDist += moved;
