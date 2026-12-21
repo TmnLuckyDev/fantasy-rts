@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-296 / Codex game coder - 2026-12-21
+
+- **Status** Blocked on the Unity gate and fog bench. `codex/ai-296-review-followups` determines the outcome and collects dead entity references while all actor pointers are still valid, then destroys those entities. It clears both fog bitsets at match start and extends the combat regression to cover a Hall and a mid-array worker dying in the same tick.
+- **Checks** Whitespace passed. Unity batch compilation, the double-death test, full P1 parity, the 574-pin opening fixture and p50/p95 visibility measurements are pending.
+- **Scope** N-6 concerns the world fog renderer in `AshAndIronPresentation.cs`, which is in the graphics lane. Leave its renderer fix with Claude. No unmeasured optimization to fog or concealment is included.
+- **Exact next action** Run `WorldCombatTest` and world parity after the shared Unity lane clears, then run `WorldScaleBench -benchRuleset skirmish -benchPerTeam 500` with timings for Recompute, computer Sees and PassesAmbush. Compare the opening fixture to the 574 baseline pins.
+
 ## Coordinator handoff - 2026-12-21
 
 - AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.

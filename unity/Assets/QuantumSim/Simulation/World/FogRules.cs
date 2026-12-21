@@ -30,6 +30,16 @@ namespace Quantum
         // The computer's legacy occupancy checks know all cells. Entity targeting still requires live sight.
         internal static bool SeesCell(Frame f, int team, int x, int y) => !Human(f, team) || At(f, team, x, y) == 2;
 
+        public static void Initialize(Frame f)
+        {
+            for (int i = 0; i < 2 * WordsPerSeat; i++)
+            {
+                f.Global->WFogVisible[i] = 0;
+                f.Global->WFogExplored[i] = 0;
+            }
+            Recompute(f);
+        }
+
         public static void Recompute(Frame f)
         {
             var nav = WorldSim.Nav(f);

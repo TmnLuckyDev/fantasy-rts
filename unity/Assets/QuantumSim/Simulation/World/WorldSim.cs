@@ -136,7 +136,7 @@ namespace Quantum
                 g->NextId = SkirmishFirstFreeId; g->WUsed[0] = SkirmishUsed; g->WUsed[1] = SkirmishUsed;
             }
             g->WReserved[0] = 0; g->WReserved[1] = 0;
-            WorldFog.Recompute(f); // AI-240: initial fog precedes the first tick's orders.
+            WorldFog.Initialize(f); // Initial sight precedes the first orders, with fresh exploration memory.
         }
 
         static bool Occupied(List<int[]> placed, int x, int y) { foreach (var c in placed) if (c[0] == x && c[1] == y) return true; return false; }
@@ -463,10 +463,15 @@ namespace Quantum
             StepCorpses(f, a);
             BuildRules.Produce(f, a);
             RegenerateHeroes(f, a);
-            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
             int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
             if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; }
+            // Destroy can invalidate component pointers. Decide the outcome and collect refs before the first removal.
+            EntityRef* dead = stackalloc EntityRef[a->N];
+            int deadCount = 0;
+            for (int i = 0; i < a->N; i++)
+                if (a->A[i]->Hp <= 0) dead[deadCount++] = a->E[i];
+            for (int i = 0; i < deadCount; i++) f.Destroy(dead[i]);
             WorldFog.Recompute(f); // AI-240: commands and the next step read the final sight of this tick.
         }
         // AI-238: construction and repair share the existing walk and stride handling.

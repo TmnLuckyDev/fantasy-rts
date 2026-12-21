@@ -68,11 +68,14 @@ namespace AshAndIron.QuantumSpike.Editor
                 Check(Unit(f, 11)->Order == WorldSim.Defend && Unit(f, 11)->Work == 12 && Unit(f, 11)->Cargo == 15 * 64 + 28 && Unit(f, 11)->Queued == 1 + WorldSim.DefenseTicks, "the Grunt within 8 cells took Defend (anchor, attacker id, expiry tick + 80)");
             }
 
-            // 4. a Hall killed by a strike ends the match: Victory for seat 0, the tick stops, orders are refused
-            using (var e = WorldParity.Make(Setup("spawn 0 Blade 29 13\n")))
+            // 4. A mid-array death in the same tick as a Hall death must preserve surviving entities and the outcome.
+            using (var e = WorldParity.Make(Setup("spawn 0 Blade 29 13\nspawn 0 Blade 27 15\n")))
             {
-                var f = e.Frame; Unit(f, 7)->Hp = 1; e.Step();
-                Check(f.Global->WOutcome == 1 && Unit(f, 7) == null, "the destroyed Hall gives Victory and is removed");
+                var f = e.Frame; Unit(f, 7)->Hp = 1; Unit(f, 10)->Hp = 1; e.Step();
+                Check(f.Global->WOutcome == 1 && f.Global->WOutcomeTick == 1 && Unit(f, 7) == null && Unit(f, 10) == null,
+                    "the Hall and Peon are both removed and seat 0 wins on the death tick");
+                Check(Unit(f, 1) != null && Unit(f, 11) != null && Unit(f, 12) != null && Unit(f, 13) != null,
+                    "living entities before, between and after the deleted entries remain available");
                 int t = f.Global->Tick; e.Step(); Check(f.Global->Tick == t, "no step after the outcome");
                 Check(Apply(f, 0, SimKind.Issue, "5", 11, "Attack") == "match_ended", "orders are refused after the outcome");
             }
