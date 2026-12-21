@@ -373,7 +373,7 @@ namespace AshAndIron.Game
         MatchUnit BodyAt(Vector2 screen)
         {
             if(gameCamera==null||presentation==null)return null;
-            MatchUnit best=null;int bo=int.MinValue;float by=0,bn=0;
+            var bodies=new List<TapBody>();MatchUnit hit=null;
             foreach(var u in state.units)
             {
                 if(u.hp<=0||(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u)))continue;
@@ -382,14 +382,13 @@ namespace AshAndIron.Game
                 var b=sr.bounds;var c=b.center;var r=gameCamera.transform.right*b.extents.x;var up=gameCamera.transform.up*b.extents.y;
                 var p0=(Vector2)gameCamera.WorldToScreenPoint(c-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(c+r+up);
                 var rect=Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y));
-                if(!rect.Contains(screen))continue;
-                if(!BodyPixel(sr,screen))continue;
+                if(!rect.Contains(screen)||!BodyPixel(sr,screen))continue;
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
-                var fs=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y));float n=Vector2.Distance(fs,screen);
-                int o=sr.sortingOrder;
-                if(best==null||o>bo||(o==bo&&(feet.y<by-.001f||(Mathf.Abs(feet.y-by)<=.001f&&n<bn)))){best=u;bo=o;by=feet.y;bn=n;}
+                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=rect,feetY=feet.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true});
             }
-            return best;
+            var id=FirstMatchTapPick.Body(bodies,screen);
+            if(id>=0)foreach(var u in state.units)if(u.id==id){hit=u;break;}
+            return hit;
         }
 
         // The painted pixel under the point: a transparent texel is not the body. An unreadable texture keeps the whole rect.
