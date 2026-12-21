@@ -118,9 +118,6 @@ namespace Quantum
 
     public static unsafe partial class WorldSim
     {
-        // AI-243 calls this after its Fortress research completes, before fortification upgrades and missile impacts.
-        static void ApplyFortressResearch(Frame f, Actors* a, int team) => StructureRules.ApplyFortressResearch(f, a, team);
-
         struct TowerTargetFilter : ITargetFilter
         {
             public Frame Frame;
@@ -130,7 +127,9 @@ namespace Quantum
             public bool Accept(in NavTarget target)
             {
                 var unit = Actors->A[target.Id];
-                return IsUnitRole(unit->Role) && unit->Hp > 0 && Reaches(Frame, Tower, Tower->X, Tower->Y, unit) && Sees(Frame, Tower->Team, unit);
+                // The Unity oracle keeps headquarters in its unit list.
+                return (IsUnitRole(unit->Role) || unit->Role == Headquarters) && unit->Hp > 0
+                    && Reaches(Frame, Tower, Tower->X, Tower->Y, unit) && Sees(Frame, Tower->Team, unit);
             }
         }
 
