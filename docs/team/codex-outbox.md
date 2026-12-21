@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-299 / Codex game coder (2026-12-21 HUD checkpoint)
+
+- In Progress. Chromium Pixel 7 mobile startup passed at 412 x 915. The 4246 route probe placed eight straight segments from (9,10) to (9,17), then seven stair-stepped diagonal segments from (7,17) to (4,20), each with one confirmation. Evidence: .tmp/ai-299/route-probe.json.
+- The probe exposed the old drag-to-cancel hint and absent DONE button. FirstMatchCommandCard.cs now displays a wall segment count, drag instruction and DONE. FirstMatchRuntime.cs uses the existing wall preview notice without the overlapping generic ghost label.
+- Unity 6000.6.5f1 Windows Standalone opening fixture passed after the HUD correction. The same two obsolete wall-cancel UI pins are the only differences versus the 572-pin AI-289 baseline. No simulation source changed.
+- Exact next action. Complete the updated WebGL and 4246 touch check including DONE. Keep the two-pin baseline decision pending.
+
 ### AI-299 / Codex game coder (2026-12-21 continuation)
 
 - In Progress. The branch follows the gated AI-287 Runtime at 236adaa. AI-299 owns wall drag, directional preview and sticky wall placement. The existing editor fixture now checks the new drag ownership and preview path.

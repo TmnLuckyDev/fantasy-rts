@@ -1079,7 +1079,7 @@ namespace AshAndIron.Game
             DrawRally(h);
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
-            if(placing.Active)DrawGhostLabel(h);
+            if(placing.Active&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawSelectBox(h);
             if(toast.Active(Time.unscaledTime))DrawToast(h,Say(toast.Text),toastStyle);
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);

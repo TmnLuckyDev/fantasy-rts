@@ -164,13 +164,10 @@ namespace AshAndIron.Game
             if (c.Paused) { k.State = "paused"; k.LowerCols = 1; k.Slots[4] = Resume; k.Hint = PausedHint; k.HintSlots = 4; return k; }
             if (c.Placing)
             {
-                k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.HintSlots = 4;
-                if (FirstMatchWalls.IsWall(c.PlaceKind)) k.Hint = PlacingHint + " Drag cancels.";
-                else
-                {
-                    k.Slots[5] = Done;
-                    k.Hint = FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds);
-                }
+                k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[5] = Done; k.Slots[6] = Cancel; k.HintSlots = 4;
+                k.Hint = FirstMatchWalls.IsWall(c.PlaceKind)
+                    ? c.PlaceKind + " ?" + c.Placed + " ? " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "Drag a line and CONFIRM.")
+                    : FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds);
                 return k;
             }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
