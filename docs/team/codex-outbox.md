@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-275 / Codex game coder - 2026-12-21
+
+- **Status** Blocked on the Unity gate. Online HUD on `codex/ai-275-pvp-hud` includes a match clock, generic Opponent label, race, roster presence and seat accents. No player names are read or shown. See the [AI-275 report](ai-275-pvp-hud.md).
+- **Checks** Standalone .NET 5 compilation of HUD geometry with math and rect stubs passed five viewport and inset cases and exact clock boundaries. The lower HUD boundary matches the original values. At 412 x 915, the top HUD uses 100.06 px plus the OS safe inset. Whitespace passed.
+- **Blocker** Claude's Unity job still occupies the shared editor budget. Full runtime compilation, the 574 fixture pins and WebGL portrait room testing remain pending.
+- **Exact next action** Run the Windows Standalone opening fixture against the 574 pins, then validate the WebGL room HUD on the mobile viewport.
+
 ## Coordinator handoff - 2026-12-21
 
 - AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.

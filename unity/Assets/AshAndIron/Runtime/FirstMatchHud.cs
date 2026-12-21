@@ -9,6 +9,7 @@ namespace AshAndIron.Game
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
         public Rect Top, Bottom, Menu, Base, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
+        public Rect Clock, Opponent;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -62,7 +63,14 @@ namespace AshAndIron.Game
         // Bottom block height in layout units without the inset: margin, strip, gap, two card rows with their gap, bottom margin.
         public static float BottomContent(float controlH) => Margin + Mathf.Max(StripMin, controlH) + Gap + CardRows * controlH + (CardRows - 1) * Gap + BottomMargin;
 
-        public static HudLayout Compute(float screenW, float screenH, Rect safePx)
+        public const int TicksPerSecond = 20;
+        public const int HomeSeatAccent = 0x78A8FF, OpponentSeatAccent = 0xFF8B6E; // AI-302 seat-mask highlights
+
+        public static string MatchClock(int seconds) => (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+
+        public static HudLayout Compute(float screenW, float screenH, Rect safePx) => Compute(screenW, screenH, safePx, false);
+
+        public static HudLayout Compute(float screenW, float screenH, Rect safePx, bool roomMatch)
         {
             var l = new HudLayout();
             float scale = Mathf.Max(.1f, Mathf.Min(screenW / 420f, screenH / 740f));
@@ -85,7 +93,22 @@ namespace AshAndIron.Game
             bool wideNotice = right - l.Base.xMax >= 438;
             float nx = wideNotice ? l.Base.xMax + Margin : left + Margin;
             float ny = wideNotice ? ty + 42 : l.Base.yMax + Gap;
-            float topEnd = Mathf.Max(ty + TopBarH, ny + 2 * t3 + 2); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
+            float topBarH = TopBarH;
+            if (roomMatch)
+            {
+                float resourceLine = Mathf.Max(17f, font * 1.15f);
+                // The resource renderer can wrap the population count on narrow phones.
+                int resourceLines = rw - 2 >= 4.1f * font ? 2 : 3;
+                float identityY = ty + 7 + resourceLines * resourceLine;
+                float clockW = 3.6f * font;
+                float identityX = resourceLines == 2 ? rx : left + Margin;
+                l.Clock = new Rect(identityX, identityY, clockW, t3);
+                l.Opponent = Rect.MinMaxRect(l.Clock.xMax + Gap, identityY, right - Margin, identityY + t3);
+                nx = left + Margin;
+                ny = Mathf.Max(l.Base.yMax + 2, l.Opponent.yMax + 2);
+                topBarH = 102f;
+            }
+            float topEnd = Mathf.Max(ty + topBarH, ny + 2 * t3 + 2); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
             l.Top = new Rect(0, 0, l.Width, topEnd);
             l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 2);
 

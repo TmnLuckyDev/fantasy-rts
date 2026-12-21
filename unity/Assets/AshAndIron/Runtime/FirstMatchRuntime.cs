@@ -337,7 +337,19 @@ namespace AshAndIron.Game
         }
 
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
-        HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
+        bool hudRoom;
+        IRoomSession HudRoom => session is IRoomSession room && room.Setup != null && room.Slot >= 0 ? room : null;
+        HudLayout Hud()
+        {
+            var safe = Screen.safeArea;
+            bool room = HudRoom != null;
+            if (hudW != Screen.width || hudH != Screen.height || hudSafe != safe || hudRoom != room)
+            {
+                hudW = Screen.width; hudH = Screen.height; hudSafe = safe; hudRoom = room;
+                hud = FirstMatchHud.Compute(hudW, hudH, safe, hudRoom);
+            }
+            return hud;
+        }
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
         bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
@@ -1067,6 +1079,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
             DrawAttackAlert(h);
             DrawBase(h.Base);
+            if (HudRoom is IRoomSession room) DrawRoomIdentity(h, room);
             DrawHudFrame(h.Bottom, false);
             bool live=state.outcome.Length==0;
             int idleCount=FirstMatchViewBridge.IdleWorkers(MatchView).Length;
@@ -1521,7 +1534,9 @@ namespace AshAndIron.Game
         {
             if (Event.current.type != EventType.Repaint) return;
             bool orc = FirstMatchRaces.RaceOf(state, unit.team) == FirstMatchRaces.Orc;
-            var well = orc ? orcPortraitWell : humanPortraitWell;
+            var well = HudRoom != null
+                ? (unit.team == 0 ? homeRoomPortraitWell : opponentRoomPortraitWell)
+                : (orc ? orcPortraitWell : humanPortraitWell);
             GUI.DrawTexture(rect, well);
             var portrait = presentation?.Portrait(unit);
             if (portrait == null) return;
@@ -1681,6 +1696,8 @@ namespace AshAndIron.Game
             cardTrayStyle.normal.background = Tile(0x253638, 0x101E21, 0x705038);
             humanPortraitWell = PortraitWell(0x567D9D);
             orcPortraitWell = PortraitWell(0x9E5546);
+            homeRoomPortraitWell = PortraitWell(FirstMatchHud.HomeSeatAccent);
+            opponentRoomPortraitWell = PortraitWell(FirstMatchHud.OpponentSeatAccent);
         }
 
         // AI-265: a two-tone bronze lip and inner shadow share the same profile at both battlefield edges.
@@ -1829,6 +1846,55 @@ namespace AshAndIron.Game
         }
         Texture2D hpAmber,hpRed;
         Texture2D HpTex(float f){if(hpAmber==null){hpAmber=Solid(Hex(0xE0B040));hpRed=Solid(Hex(0xD9705F));}return f>.5f?greenTexture:f>.25f?hpAmber:hpRed;}
+        Texture2D homeRoomMarker, opponentRoomMarker, homeRoomPortraitWell, opponentRoomPortraitWell;
+        GUIStyle roomIdentityStyle;
+        int roomClockSeconds = -1;
+        string roomClockText;
+        int roomIdentityState = -1;
+        string roomIdentityRace, roomIdentityText;
+
+        Texture2D RoomSeatMarker(int seat)
+        {
+            if (homeRoomMarker == null)
+            {
+                homeRoomMarker = Solid(Hex(FirstMatchHud.HomeSeatAccent));
+                opponentRoomMarker = Solid(Hex(FirstMatchHud.OpponentSeatAccent));
+            }
+            return seat == 0 ? homeRoomMarker : opponentRoomMarker;
+        }
+
+        void DrawRoomIdentity(HudLayout h, IRoomSession room)
+        {
+            roomIdentityStyle ??= new GUIStyle(resourceStyle) { fontStyle = FontStyle.Normal, richText = false };
+            roomIdentityStyle.fontSize = resourceStyle.fontSize;
+
+            int seconds = Mathf.Max(0, MatchView.Tick) / FirstMatchHud.TicksPerSecond;
+            if (roomClockSeconds != seconds)
+            {
+                roomClockSeconds = seconds;
+                roomClockText = FirstMatchHud.MatchClock(seconds);
+            }
+
+            // Room roster presence is available here. The driver has no per-peer latency or reconnect signal.
+            int presence = room.OpponentLeft ? 2 : room.Phase == RoomPhase.Running && room.Players == 2 ? 1 : 0;
+            string race = room.Setup.OtherRaceFor(room.Slot);
+            if (roomIdentityState != presence || roomIdentityRace != race)
+            {
+                roomIdentityState = presence;
+                roomIdentityRace = race;
+                string raceLabel = Array.IndexOf(FirstMatchRaces.AllRaceIds, race) >= 0 ? Title(race) : "Unknown race";
+                string connection = presence == 2 ? "Left" : presence == 1 ? "In room" : "Unknown";
+                roomIdentityText = "Opponent ? " + raceLabel + " ? " + connection;
+            }
+
+            GUI.DrawTexture(new Rect(h.Base.x + 5, h.Base.y + 5, 6, 6), RoomSeatMarker(0));
+            GUI.Label(h.Clock, roomClockText, roomIdentityStyle);
+            var opponent = h.Opponent;
+            GUI.DrawTexture(new Rect(opponent.x, opponent.center.y - 3, 6, 6), RoomSeatMarker(1));
+            opponent.xMin += 10;
+            GUI.Label(opponent, roomIdentityText, roomIdentityStyle);
+        }
+
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
         void DrawAttackAlert(HudLayout h)
         {
@@ -1836,7 +1902,8 @@ namespace AshAndIron.Game
             if(top.HasValue&&MatchView.Outcome==ViewOutcome.None){if(Btn(n,FirstMatchAttackAlert.Text(top.Value.Kind),bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);return;}
             if(attackAlert.HasLast&&MatchView.Outcome==ViewOutcome.None)
             {
-                var chip=new Rect(n.xMax-124,n.y,124,h.ControlH);n.width-=128;
+                float chipHeight = hudRoom ? Mathf.Min(n.height, h.ControlH) : h.ControlH;
+                var chip=new Rect(n.xMax-124,n.y,124,chipHeight);n.width-=128;
                 GUI.Label(n,Say(notice),noticeStyle);
                 if(Btn(chip,FirstMatchAttackAlert.JumpLabel,systemButtonStyle))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
                 return;
@@ -1896,7 +1963,9 @@ namespace AshAndIron.Game
             if(unit.hp<=0||(unit.team==1&&!FirstMatchSimulation.TeamSees(state,0,unit)))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
-            GUI.DrawTexture(dot,FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Human?humanDotTexture:orcDotTexture); // D-093-04: colour follows race
+            var marker = hudRoom ? RoomSeatMarker(unit.team)
+                : FirstMatchRaces.RaceOf(state, unit.team) == FirstMatchRaces.Human ? humanDotTexture : orcDotTexture;
+            GUI.DrawTexture(dot, marker);
         }
         // AI-093 step 4: minimap marker size by role (a Boar Farm and the Hunting Grounds are buildings too).
         public static float MiniSize(string kind){var r=FirstMatchRaces.Of(kind);return r.Role==Role.Headquarters?6:r.IsBuilding?5:3;}
