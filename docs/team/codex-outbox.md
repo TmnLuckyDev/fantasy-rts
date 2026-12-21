@@ -1,5 +1,13 @@
 # Codex outbox
 
+### AI-265 HUD / Codex game coder (2026-12-21)
+
+- HUD gate passed at the code from 5f93674, based on d22f434. Dependencies are AI-250a/b and the published runtime. Windows Unity 6000.6.5f1 Standalone passed all 575 upstream pins and the HUD safe-area, text and touch-target fixtures. Evidence: unity/Logs/ai265-hud-user-stop-fixture-retry.log.
+- Windows WebGL exited 0 with AI018_WEBGL_BUILD_SUCCEEDED. The Unity editor style catalog logged an EndOfStreamException during import. The built player passed Pixel 7 Chromium startup on 4243 in 13,668 ms. Evidence: unity/Logs/ai265-hud-20261221-webgl-gate.log and .tmp/ai-265/codex/mobile-hud-gate-20261221/mobile-startup.json.
+- At 412 x 915, the selected hero, mixed group and resource HUD fit. At 320 x 740, the resource HUD intentionally uses WOO and STO and all sampled values fit. At 915 x 412, the underlying layout renders full resource labels. The upstream Web template requests portrait on coarse-pointer screens under 500 px high. The landscape capture hides only that overlay in the disposable browser test. The shipping template and its portrait requirement are preserved.
+- Evidence: .tmp/ai-265/codex/hud-gate-20261221-* captures and metrics. The short frame samples on this host varied across runs and do not establish a performance delta.
+- Exact next action. Integrate the HUD slice and run the combined fixture using the d22f434 pins, plus any declared rule-export changes from AI-282.
+
 ### AI-265 slice 6 / Codex Game Coder (2026-12-21)
 
 - In Progress on `codex/ai-265-graphic-overhaul`, based on upstream `d22f434`. Explicit Quantum bootstrap returned `BOOTSTRAP_OK` after the first compile identified stale navigation codegen. Unity 6000.6.5f1 on Windows Standalone then passed the opening fixture with all 575 pins identical. Evidence: `unity/Logs/ai265-hud-user-stop-fixture-retry.log`.
