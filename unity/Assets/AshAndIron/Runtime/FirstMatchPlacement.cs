@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -47,10 +49,17 @@ namespace AshAndIron.Game
         {
             var reason = FirstMatchSimulation.PlacementError(s, kind, x, y);
             if (reason.Length > 0) return reason;
-            if (s.bank[1] < WoodCost(kind)) return FirstMatchSimulation.BuildWood;
-            if (s.bank[2] < StoneCost(kind)) return FirstMatchSimulation.BuildStone;
-            return "";
+            return Affordability(s, kind);
         }
+
+        public static string Affordability(MatchState s, string kind)
+        {
+            if (s.bank[1] < WoodCost(kind)) return FirstMatchSimulation.BuildWood;
+            return s.bank[2] < StoneCost(kind) ? FirstMatchSimulation.BuildStone : "";
+        }
+
+        public static string PlacementHint(string kind, int placed, string funds) =>
+            kind + " ?" + placed + " ? " + (funds.Length > 0 ? funds : placed > 0 ? "Tap land to place another." : "Choose a site and CONFIRM.");
 
         public static int WoodCost(string kind) => FirstMatchTroops.BuildWood(kind);
         public static int StoneCost(string kind) => FirstMatchTroops.BuildStone(kind);
@@ -140,7 +149,9 @@ namespace AshAndIron.Game
         {
             string head = Label(site.kind) + " foundation " + Progress(site) + "%. ";
             if (FirstMatchSimulation.HasBuilder(s, site)) return head + "A builder is on it. CANCEL refunds the unbuilt share.";
-            return workerCount > 0 ? head + "Tap RESUME to send a worker, or CANCEL to refund." : head + "Select a " + WorkerName(s) + ", then RESUME. CANCEL refunds the rest.";
+            int queuedBy = WaitingBuilder(s, site.id);
+            if (queuedBy > 0) return head + "Queued by worker #" + queuedBy + ".";
+            return head + (workerCount > 0 ? "ASSIGN WORKER adds it to the worker's queue." : "ASSIGN WORKER sends the nearest idle worker.");
         }
 
         // AI-170c: queue mode. Pays and founds one more site for the worker and appends it to the worker's list (cap 8). The caller keeps `sites`
@@ -174,13 +185,101 @@ namespace AshAndIron.Game
             });
         }
 
-        // AI-170c: the builder readout. "BUILD Barracks 40%, +2 more" while building, "IDLE" once the list ended, "" for any other order.
-        public static string BuilderLine(MatchState s, MatchUnit w)
+        public const string QueueFullNotice = "A worker can queue at most 8 buildings.";
+        static readonly MatchCommandKind? AtomicBuild = Enum.TryParse<MatchCommandKind>("BuildQueued", out var kind) ? kind : (MatchCommandKind?)null;
+
+        public static bool SupportsStickyBuild(IMatchView view, string kind) =>
+            (AtomicBuild.HasValue && view.Supports((int)AtomicBuild.Value, kind)) ||
+            (view is OracleMatchView && view.Supports((int)MatchCommandKind.Build, kind) && view.Supports((int)MatchCommandKind.QueueBuild));
+
+        // The atomic command is advertised by backends that implement it. Older oracle builds can preserve the existing
+        // active and waiting sites with two orders applied in the same drain. The asynchronous driver needs the atomic form.
+        public static void BuildNextVia(IMatchCommandSink sink, IMatchView view, MatchState s, int worker, string kind, int x, int y, Action<string, string> done)
         {
-            if (w == null || w.team != 0 || w.hp <= 0 || !FirstMatchSimulation.IsWorker(w)) return "";
-            if (w.order == "Build") { var b = s.buildings.Find(v => v.id == w.work && v.hp > 0); if (b != null) { int n = FirstMatchBuildQueue.Waiting(s, w.id); return "BUILD " + b.kind + " " + Progress(b) + "%" + (n > 0 ? ", +" + n + " more" : ""); } }
-            return w.order == "Idle" ? "IDLE" : "";
+            if (AtomicBuild.HasValue && view.Supports((int)AtomicBuild.Value, kind))
+            {
+                sink.Submit(FirstMatchOrders.Of(AtomicBuild.Value, new[] { worker }, x, y, 0, kind), done);
+                return;
+            }
+            if (!SupportsStickyBuild(view, kind)) { done(FirstMatchViewBridge.NotAvailableNotice, "not_yet"); return; }
+            QueueSiteVia(sink, s, worker, kind, x, y, WorkSites(s, worker), done);
         }
+
+        public static MatchUnit ActiveSite(MatchState s, MatchUnit worker) => worker?.order == "Build" ? OpenSite(s, worker.work) : null;
+
+        public static MatchUnit OpenSite(MatchState s, int id) => s.buildings.Find(b => b.id == id && IsFoundation(b));
+
+        // Only the live queue is displayed. The rules prune stale entries at the end of the tick.
+        public static List<int> WorkSites(MatchState s, int workerId)
+        {
+            var sites = new List<int>();
+            var active = ActiveSite(s, FirstMatchSimulation.Find(s, workerId));
+            if (active == null) return sites;
+            sites.Add(active.id);
+            var entry = s.buildQueue?.entries?.Find(e => e.worker == workerId && e.active == active.id);
+            if (entry?.sites != null) foreach (int id in entry.sites) if (OpenSite(s, id) != null) sites.Add(id);
+            return sites;
+        }
+
+        public static int WaitingBuilder(MatchState s, int id)
+        {
+            var entries = s.buildQueue?.entries;
+            if (entries == null) return 0;
+            foreach (var e in entries)
+            {
+                var worker = FirstMatchSimulation.Find(s, e.worker);
+                if (worker != null && worker.team == 0 && worker.hp > 0 && worker.order == "Build" && worker.work == e.active && e.sites.Contains(id)) return e.worker;
+            }
+            return 0;
+        }
+
+        public static string BuilderLine(MatchState s, MatchUnit worker)
+        {
+            if (worker == null || worker.team != 0 || worker.hp <= 0 || !FirstMatchSimulation.IsWorker(worker)) return "";
+            var site = ActiveSite(s, worker);
+            if (site == null) return worker.order == "Idle" ? "IDLE" : "";
+            int waiting = WorkSites(s, worker.id).Count - 1;
+            return "Building " + site.kind + (waiting > 0 ? " ? " + waiting + " more" : "");
+        }
+
+        // The picked worker must be able to reach the new site and still have space in their queue. With no selection,
+        // use the rule's path-distance idle-worker picker and preserve orders on workers already doing another job.
+        public static int AssignBuilder(MatchState s, MatchUnit site, int[] selected, out string notice)
+        {
+            notice = "";
+            if (selected.Length == 0)
+            {
+                var idle = FirstMatchBuildQueue.PickIdleBuilder(s, FirstMatchRaces.PlayerTeam, site.x, site.y, out _);
+                if (idle != null) return idle.id;
+                notice = "No idle worker can reach this foundation. Select a worker to assign it.";
+                return 0;
+            }
+            int id = 0, distance = int.MaxValue;
+            bool full = false;
+            foreach (int workerId in selected)
+            {
+                var queue = WorkSites(s, workerId);
+                if (queue.Contains(site.id)) return workerId;
+                if (queue.Count >= FirstMatchBuildQueue.MaxSites) { full = true; continue; }
+                var worker = FirstMatchSimulation.Find(s, workerId);
+                int next = FirstMatchTerrain.Distance(s, worker.x, worker.y, site.x, site.y);
+                if (next >= 0 && next < distance) { distance = next; id = workerId; }
+            }
+            if (id == 0) notice = full ? QueueFullNotice : "The selected worker cannot reach this foundation.";
+            return id;
+        }
+
+        public static MatchCommand QueueOrder(int worker, List<int> sites)
+        {
+            var ids = new int[sites.Count + 1];
+            ids[0] = worker;
+            sites.CopyTo(ids, 1);
+            return FirstMatchOrders.Of(MatchCommandKind.QueueBuild, ids);
+        }
+
+        public static string AssignedNotice(string worker, string kind, int waiting) => waiting <= 0
+            ? worker + " will build " + kind + "."
+            : (waiting == 1 ? worker + " will build " + kind + " next" : worker + " will build " + kind) + " (" + waiting + " in queue).";
 
         // HUD Gather for two or more workers: one IssueGroup call, accepted as a whole. `resource` 0 gold, 1 wood, 2 stone.
         public static string GatherGroup(MatchState s, int[] workerIds, int resource, out string reason, int target = 0) =>

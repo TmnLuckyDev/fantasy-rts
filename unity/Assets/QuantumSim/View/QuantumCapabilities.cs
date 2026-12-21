@@ -17,6 +17,7 @@ namespace AshAndIron.QuantumSim.View
             switch (kind)
             {
                 case SimKind.Build:
+                case SimKind.BuildQueued:
                 case SimKind.BuildWallLine:
                 case SimKind.QueueBuild:
                 case SimKind.CancelFoundation:

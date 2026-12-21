@@ -64,7 +64,7 @@ namespace AshAndIron.Game
 
         // A MatchUnit shell for the entity views of a rule set with no MatchState: the fields the view carries, the rest at their defaults. AI-250b feeds it to
         // MakeEntity/UpdateEntity with next = (Fx, Fy) and progress 1 so no logical coordinate is ever written.
-        public static MatchUnit Shell(ViewUnit v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, cargo = v.Cargo, cargoType = v.CargoType, cooldown = v.Cooldown };
+        public static MatchUnit Shell(ViewUnit v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, cargo = v.Cargo, cargoType = v.CargoType, cooldown = v.Cooldown, work = v.Work };
         public static MatchUnit Shell(ViewBuilding v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, work = v.Work };
 
         // ---- command card: grey what the active rule set cannot apply yet ----
@@ -90,6 +90,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
                 case FirstMatchCommandCard.Dismiss: case FirstMatchCommandCard.ConfirmDismiss: kind = MatchCommandKind.Dismiss; return true;
                 case FirstMatchCommandCard.Demolish: case FirstMatchCommandCard.ConfirmDemolish: kind = MatchCommandKind.Demolish; return true;
+                case FirstMatchCommandCard.AssignWorker: kind = MatchCommandKind.QueueBuild; return true;
                 case FirstMatchCommandCard.Build: kind = MatchCommandKind.Build; return true;
                 case FirstMatchCommandCard.Wall: kind = MatchCommandKind.BuildWallLine; return true;
                 case FirstMatchCommandCard.Upgrade: kind = MatchCommandKind.UpgradeHall; return true;
@@ -136,6 +137,15 @@ namespace AshAndIron.Game
                 case "no_unit": case "no_id": case "actor": case "empty": return "Select a unit first.";
                 case "unknown_order": case "bad_kind": case "bad_command": return "The rules do not know that order.";
                 case "too_many_ids": return "Too many units in one order.";
+                case FirstMatchBuildQueue.TooMany: return "A worker can queue at most 8 buildings.";
+                case FirstMatchBuildQueue.Queued: return "That building is in another worker's queue.";
+                case "worker": case "not_worker": return "Select a living worker to build.";
+                case "no_foundation": return "Tap an unfinished building.";
+                case "complete": return "That building is already complete.";
+                case "has_builder": return "That building already has a builder.";
+                case "unknown_kind": case "outside_map": case "unexplored": case "terrain": case "coast": case "too_close":
+                case "unit_in_way": case "blocked_site": case "need_wood": case "need_stone": case "unreachable":
+                    return FirstMatchSimulation.PlacementNotice(reason);
                 default: return "Order refused" + (string.IsNullOrEmpty(reason) ? "." : " (" + reason + ").");
             }
         }

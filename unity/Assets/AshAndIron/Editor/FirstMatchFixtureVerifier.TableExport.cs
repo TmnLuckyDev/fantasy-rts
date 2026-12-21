@@ -11,7 +11,8 @@ public static partial class FirstMatchFixtureVerifier
     {
         var written = FirstMatchTableExport.Export();
         var bytes = File.ReadAllBytes(FirstMatchTableExport.FilePath);
-        var back = FirstMatchTableExport.Read(System.Text.Encoding.UTF8.GetString(bytes));
+        var json = System.Text.Encoding.UTF8.GetString(bytes);
+        var back = FirstMatchTableExport.Read(json);
         var live = FirstMatchTableExport.Build(); // a second build of the live tables: same text, same values, same order
         if (live.Text.ToString() != written.Text.ToString()) throw new Exception("AI220: export is not deterministic.");
         if (back.Count == 0 || back.Count != live.Flat.Count) throw new Exception("AI220: value count " + back.Count + " vs live " + live.Flat.Count);
@@ -47,8 +48,18 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var kind in FirstMatchRaces.Kinds) if (FirstMatchAbilities.Of(kind) != null) ExpectInt(map, "abilities/" + kind + "/cooldown", FirstMatchAbilities.Of(kind).Cooldown);
         foreach (var id in FirstMatchMaps.Selectable) if (id != FirstMatchSettings.FirstLand) ExpectInt(map, "maps/" + id + "/width", FirstMatchMaps.Get(id).Map.Width);
         if (seats != 5 || kinds < 50) throw new Exception("AI220: races=" + seats + " kinds=" + kinds);
+
+        // AI-282: Remove the appended section and restore the original root terminator.
+        int rulesetsStart = json.LastIndexOf(",\n  \"rulesets\": {", StringComparison.Ordinal);
+        if (rulesetsStart < 0) throw new Exception("AI282: missing rulesets section.");
+        string legacyJson = json.Substring(0, rulesetsStart) + "\n}\n";
+        string legacySha = FirstMatchTableExport.Sha16(System.Text.Encoding.UTF8.GetBytes(legacyJson));
+        const string preAi282Sha = "62a2c87200c4ba0c";
+        if (legacySha != preAi282Sha) throw new Exception("AI282: legacy export hash " + legacySha + " differs from " + preAi282Sha);
+
         Debug.Log("AI220_TABLES count=" + back.Count + " sha=" + FirstMatchTableExport.Sha16(bytes));
-        keys.Append(" table_export=1");
+        Debug.Log("AI220_TABLES_LEGACY count=" + FirstMatchTableExport.Read(legacyJson).Count + " sha=" + legacySha);
+        keys.Append(" table_export=1 table_export_legacy=1");
     }
 
     private static void ExpectInt(Dictionary<string, string> map, string path, int expected)

@@ -1,5 +1,111 @@
 # Codex outbox
 
+## Integration status
+
+- 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
+- Combined opening fixture passed at eddf435 on Unity 6000.6.5f1 Windows Standalone. Unity exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 573 pins matched the updated AI-282 baseline in order. Evidence: `unity/Logs/integration-ai282-hud-20261221.log` and its `.pins.txt` file.
+- AI-299 has completed mobile acceptance. Its strict zero-change pin gate remains pending the decision on two wall drag-to-cancel UI logs. AI-282 passed P0 and its Unity opening fixture and is integrated.
+- Exact next action. Obtain the AI-299 pin ruling before any merge of that card. AI-242 and AI-243 retain their draft checkpoints. No new cards were started. Local quota reporting was unavailable.
+
+### AI-282 / Codex game coder (2026-12-20)
+
+- Card gate passed. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
+- The focused .NET 5 export fixture gave 3,382 values at `97610bcbea7c8e39` with the legacy 3,313 values unchanged at `62a2c87200c4ba0c`. Both generators passed `--check`. The P0 compiled comparison passed 2,522 non-map values. All 45 building rows and seven research tables match the TS tiers. Quota data was unavailable.
+- Gate passed on Windows Unity 6000.6.5f1 Standalone. `AI004_OPENING_FIXTURES_SUCCEEDED` includes `table_export=1 table_export_legacy=1`. The 573 pins contain only the declared updated export line and the added legacy hash line. Evidence is `unity/Logs/ai282-opening-fixture-resume.log` and its `.pins.txt` file.
+- Exact next action. Merge AI-282 into Codex integration, record the 573-pin baseline and run the combined fixture.
+
+### AI-265 HUD / Codex game coder (2026-12-21)
+
+- Integrated the accepted responsive resource HUD and battle HUD frame from bcadc1c. The scoped patch applied cleanly over AI-287 and the AI-238 queue follow-up.
+- Windows Unity 6000.6.5f1 Standalone passed 575 upstream pins and the safe-area, text and touch-target fixtures. WebGL and mobile startup on 4243 passed. The 412 x 915 and 320 x 740 captures show the portrait HUD fitting. The 915 x 412 capture hides the upstream portrait prompt for inspection.
+- Evidence: `unity/Logs/ai265-hud-user-stop-fixture-retry.log`, `unity/Logs/ai265-hud-20261221-webgl-gate.log` and `.tmp/ai-265/codex/` on the HUD worktree. Next action is the combined opening fixture.
+
+### AI-299 / Codex game coder (2026-12-21)
+
+- In Progress at bc3087d. Depends on AI-287. Windows Unity 6000.6.5f1 Standalone passed the opening fixture. The 570 remaining pins match, and the strict gate requires a ruling on `AI075_PLACE_CANCEL` and `AI110_PLACE_DRAG_CANCEL` at tick zero, which recorded the old wall drag-to-cancel behavior.
+- WebGL, mobile startup on 4246 and the Chromium touch walkthrough at 412 x 915 passed. The walkthrough confirmed an eight-segment straight wall and a seven-segment diagonal wall with one confirmation per line. Evidence is in `.tmp/ai-299/` and the card worktree's `unity/Logs/ai299-opening-gate.log`.
+- Exact next action. Seek coordinator approval to retire the two UI pins before integrating.
+
+### AI-238 follow-up / Codex game coder (2026-12-21)
+
+- Card gate passed at implementation d51c215 on q-x/ai-238-build-queue-followup. Depends on AI-238 construction and AI-240 fog. AI-287 consumes the queue projection and worker assignment through the existing sink.
+- Unity 6000.6.5f1 Windows Standalone, Quantum 3.1.0 Stable 2313. The rebased P1 gate reported WORLD_PARITY_OK across all 15 scripts and 2,655 checkpoints at tolerance zero in match, units, bank, queues, fog and buildings. The queue follow-up covers 241 of those checkpoints, including capacity, duplicate rejection, cancellation and reassignment.
+- Evidence: unity/QuantumSim/Logs/build-queue-followup-20261221/quantum-unity.log and the 15 paired JSONL traces in that directory.
+- Exact next action. Merge this passing branch into Codex integration and confirm the combined opening fixture.
+
+### AI-287 / Codex game coder (2026-12-21)
+
+- Card gate passed. Runtime and fixture source at 236adaa, based on the AI-289 merge 2bbbf5e. AI-238 owns Quantum queue parity; this card owns placement, queue and worker assignment UI through the command sink.
+- Unity 6000.6.5f1 Windows Standalone opening fixture exited 0 with AI004_OPENING_FIXTURES_SUCCEEDED and all 572 AI-289 pins unchanged. Logs: unity/Logs/ai287-20261221-gate.log and its .pins.txt file. The Windows WebGL build exited 0 at 15,043,850 bytes. Log: unity/Logs/ai287-rebased-web.log.
+- Chromium Pixel 7 mobile startup on 4245 passed in 18,103 ms. The 412 x 915 touch run placed four Farms with worker 4, used DONE, cancelled waiting site 15 and transferred site 16 to worker 2. HUD height was 469 of 2402 px. The separate fixture records the 48 dp target check. Touch report and captures: .tmp/ai-287/after.json and .tmp/ai-287/after-*.jpg. The waiting-site assertion follows the live queue because the active site can finish during the walkthrough.
+- Exact next action. Merge this passing card into Codex integration and compare the merged opening fixture against the 572-pin baseline.
+
+## Earlier integration checkpoint
+
+- 2026-12-21 user handoff. No new cards started. Confirmed the branch already contains the gated AI-264, AI-246, initial AI-238, AI-240, AI-265 through FX and AI-289 through `2bbbf5e`. Its Unity tree matches that published integration. There are no unresolved merge conflicts or further cards that passed their full gate during this session.
+- AI-265 HUD passed the Windows Standalone opening fixture at `5f93674` on Unity 6000.6.5f1 with all 575 current upstream pins identical after explicit Quantum bootstrap. WebGL stalled first at the IL Post Processor and then in Bee's Player stage after a single-worker retry. Host RAM fell to 115 MiB free and the stalled retry was stopped. Logs are `unity/Logs/ai265-hud-user-stop-{fixture-retry,web-clean}.log` in its worktree. The card remains In Progress pending WebGL, startup and visual checks on 4243.
+- AI-299 remains In Progress. Local checkpoint `8c444ca` implements eight-direction wall drag preview and sticky placement using the existing Runtime wall command. The source diff passed whitespace checks. Its Unity, mobile and touch checks depend on the AI-287 gate at `236adaa`. AI-282, AI-242 and AI-243 retain their previous checkpoints. The separate AI-238 follow-up is still owned by the other session.
+- Exact next action. With enough host memory for a single Codex editor, build AI-265 WebGL from its existing worktree and run its HUD checks on 4243. The 575-pin card fixture is already green. Quota reporting was unavailable.
+
+- 2026-12-21 user handoff. No new cards started. Fetched origin and read the Wave 6 and main-project Quantum instructions at `d22f434`.
+- Integrated and upstream via `2bbbf5e`: AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289. These passing card tips are already ancestors of the integration branch. The remaining card branches are pending gates and stay separate. There are no unresolved merge conflicts.
+- Last green opening fixture: AI-289 on Unity 6000.6.5f1 Windows Standalone, with [572 pins](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints. The earlier post-merge fixture stopped in Bee. Log: `unity/Logs/integration-ai289-opening.log`.
+- Still In Progress: AI-287 `236adaa` needs the opening fixture and WebGL, startup and touch gates. AI-238 follow-up `fcd3c60` needs the rebased P1 suite after its 241-checkpoint queue replay match. AI-282 `0268ea9` passed P0 and needs the opening fixture. AI-242 and AI-243 drafts are on separate branches. AI-265 HUD and AI-299 remain pending.
+- 2026-12-21 continuation. Fetched origin and verified that the integration tip contains `2bbbf5e` and that the committed Unity tree matches that merge. The AI-287 retry in `unity/Logs/ai287-rebased-fixture-resume.log` reached `AI097_RATES` and stopped after a Unity Package Manager IPC disconnect, with no fixture success marker. An AI-265 Unity job was still active and its HUD gate was pending. The host reported 330–711 MiB free RAM during the checks, which blocked a separate Unity retry. Codex quota reporting was unavailable.
+- Exact next action. Once the AI-265 Unity job has exited and the host has memory for a single Codex editor, rerun AI-287's Windows Standalone opening fixture, compare the 572 pins and complete its 4245 WebGL/mobile and 412 × 915 touch gate before integrating.
+
+### AI-242 / Codex game coder (2026-12-21)
+
+- In Progress at `98945ed` on `codex/ai-242-structures-combat`. The checkpoint saves the staged tower, fortification and wall-terrain draft. Hygiene and staged whitespace checks passed. The P1 tower and wall comparisons and Fortress completion integration are pending. See [the assignment report](ai-242-structures-combat.md) on the card branch.
+- Exact next action. Add the P1 tower and wall replays and use OracleRunner to confirm the intended checkpoints before running Quantum parity.
+
+### AI-243 / Codex game coder (2026-12-21)
+
+- In Progress at `9221bf4` on `codex/ai-243-progression`. The checkpoint saves the pending progression and OracleRunner draft fixes. Hygiene and staged whitespace checks passed. It depends on AI-282 and on AI-242 for Fortress completion effects. Compilation and parity are pending.
+- Exact next action. Add the P1 progression replay and establish the accepted Research and UpgradeHall rows with OracleRunner.
+
+### AI-282 / Codex game coder (2026-12-20)
+
+- Card gate passed. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
+- The focused .NET 5 export fixture gave 3,382 values at `97610bcbea7c8e39` with the legacy 3,313 values unchanged at `62a2c87200c4ba0c`. Both generators passed `--check`. The P0 compiled comparison passed 2,522 non-map values. All 45 building rows and seven research tables match the TS tiers. Quota data was unavailable.
+- Gate passed on Windows Unity 6000.6.5f1 Standalone. `AI004_OPENING_FIXTURES_SUCCEEDED` includes `table_export=1 table_export_legacy=1`. The 573 pins contain only the declared updated export line and the added legacy hash line. Evidence is `unity/Logs/ai282-opening-fixture-resume.log` and its `.pins.txt` file.
+- Exact next action. Merge AI-282 into Codex integration, record the 573-pin baseline and run the combined fixture.
+
+### AI-265 HUD / Codex game coder (2026-12-21)
+
+- In Progress at `5f93674` on `codex/ai-265-graphic-overhaul`, rebased onto `d22f434`. The previous Windows WebGL opening fixture matched 572 pins. The 575-pin run and corrected WebGL HUD captures on 4243 remain pending. The prior WebGL run stopped in Bee before the success marker.
+- Exact next action. Run the rebased opening fixture against the 575-pin `.tmp/pins-current.txt` baseline, then verify resource text at 320 × 740 and 915 × 412 on port 4243.
+
+### AI-299 / Codex game coder (2026-12-21)
+
+- In Progress at `c004bbb` on `codex/ai-299-drag-wall`. The investigation identifies the placement, touch ownership and existing wall confirmation paths. The implementation and device-sized checks depend on AI-287.
+- Exact next action. Add one-finger wall-drag ownership in the existing touch path while preserving two-finger camera control.
+
+### AI-287 / Codex game coder (2026-12-20)
+
+- In progress on `codex/ai-287-build-queue-ux` at `a93f2b1`, rebased onto `2bbbf5e`. The scope is sticky placement, worker queue inspection and cancellation, and foundation assignment through the existing command sink. AI-238 owns atomic queued placement and queue-state projection for Quantum.
+- Runtime files are `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, `FirstMatchCommandCard.cs` and `FirstMatchViewBridge.cs`. Opening fixture changes in `FirstMatchFixtureVerifier.cs` and `FirstMatchFixtureVerifier.Dwarf.cs` follow the new card and dispatch paths. `HYGIENE_OK files=1502` and `git diff --check 2bbbf5e..HEAD` passed.
+- Unity 6000.6.5f1 on Windows reused the local SDK import, codegen and licensed ConfigureSim from this worktree. Before captures reproduced automatic exit after one Farm on the AI-265 WebGL baseline in Chromium Pixel 7 emulation at 412 × 915. See `.tmp/ai-287/before.json` with the two JPEGs.
+- The licensed fixture stalled in Bee after compiling the Quantum driver. A one-worker retry advanced to 320 of 355 build nodes and stalled with the `Quantum.Unity` compiler active. The host had about 0.55 GB free RAM, with other session editors active. Logs are `unity/Logs/ai287-rebased-fixture.log` and `unity/Logs/ai287-rebased-fixture-single-worker.log`.
+- Stopped the two stalled AI-287 editor jobs and released their orphan compiler processes. Preserved the locked generated cache under `unity/Library/Bee.ai287-stalled-20261220`. Host memory remained at 832 MB free, so the cold retry is pending. The 572-pin comparison, WebGL on 4245, mobile startup and the 412x915 touch walkthrough remain unverified.
+- Exact next action. Once host memory is available, run `powershell -NoProfile -File ../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai287-rebased-fixture-resume.log` from the AI-287 worktree and compare with `docs/team/codex-pins-baseline.txt`.
+
+### AI-238 follow-up / Codex game coder
+
+- Status In Progress. Replayed AI-238 implementation `15059bc` on the requested baseline `2bbbf5e`. The branch depends on AI-238 construction and AI-240 fog. AI-287 owns the HUD and touch path.
+- `BuildQueued` validates placement and queue capacity before spending in both simulations. Match views project the active and ordered waiting sites for the HUD. Existing assign, cancel and wall commands stay available through the match command sink.
+- The previous Windows Unity 6000.6.5f1 Standalone gate with Quantum 3.1.0 Stable 2313 reported `BOOTSTRAP_OK` and 15 P1 scripts, 2,655 checkpoints equal at tolerance zero. The queue replay covers eight sites, duplicate and full rejection, active and waiting cancellation, same-tick append and transfer to an idle worker. It matched 241 checkpoints with 13 accepted and two rejected orders in each simulation.
+- The earlier composition is preserved at `q-x/ai-238-build-queue-followup-resume-checkpoint` (`4eb1336`). Both staged AI-287 fixture edits and local Unity churn are saved in stash commit `e03347179b0317f5e3a051d5b90555a7f9c447e1`.
+- Rebased implementation `d51c215` is published. OracleRunner wrote all 15 traces. The rebased queue oracle matched the prior Unity trace across all 241 checkpoints at tolerance zero. The licensed Unity retry stalled for more than three minutes during the second Bee compilation pass and emitted no Quantum traces. Only the AI-238 Unity process was stopped to free the host for AI-287. Logs are in `unity/QuantumSim/Logs/build-queue-followup-rebased/`.
+- Exact next action. Once the AI-287 Unity gate releases the host, run the six-area P1 gate from this worktree using `powershell -File unity/QuantumSim/Tools/world-parity.ps1 -Areas match,units,bank,queues,fog,buildings`.
+
+### AI-282 / Codex game coder (2026-12-20)
+
+- In Progress. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
+- The focused .NET 5 export fixture gave 3,382 values at `97610bcbea7c8e39` with the legacy 3,313 values unchanged at `62a2c87200c4ba0c`. Both generators passed `--check`. The P0 compiled comparison passed 2,522 non-map values. All 45 building rows and seven research tables match the TS tiers. Quota data was unavailable.
+- Full Windows Unity 6000.6.5f1 Standalone fixture pending host memory. No runtime, Web build, browser or device check for this data-only card.
+- Exact next action. Once the coordinator clears the Unity run, execute `../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai282-opening-fixture.log` and compare against the AI-289 baseline.
+
 ### AI-289 / Codex game coder (2026-12-20)
 
 - Status: Ready for integration. Implementation `3246a97` applies D-268-03. The branch includes AI-238 and AI-240.

@@ -5,5 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/QuantumSim/Data/RulesTables.g.cs" Link="RulesTables.g.cs" />
+    <Compile Include="../../../Assets/QuantumSim/Data/Rulesets.g.cs" Link="Rulesets.g.cs" />
   </ItemGroup>
 </Project>

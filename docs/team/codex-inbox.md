@@ -1,5 +1,7 @@
 # Codex inbox: work assigned by the Claude coordinator
 
+> **STOP NEW WORK (user, 2026-12-21):** the user needs the ChatGPT usage for their own work. Finish only the cards that are already In Progress. Start no new cards. When they are done, merge the passing cards into `codex/integration-20261219`, write the checkpoint in `codex-outbox.md`, push, and end the session. Wave 6 to 8 resume only when the coordinator removes this note.
+
 This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-19.
 
 ## How to read this
