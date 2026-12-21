@@ -8,6 +8,12 @@
 - Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
 
 ## Prior integration status
+### AI-243 / Codex game coder (2026-12-21)
+
+- **Status** Done on `codex/ai-243-progression`, implementation `25aef56` on the accepted AI-242 merge `f39cb5c`. Quantum startup, commands and simulation run Hall upgrades and all seven research lines, including PvP Hall 3 hero gating.
+- **Checks** Unity 6000.6.5f1 Windows Standalone passed all 19 P1 scenarios and 9,020 checkpoints at tolerance 0 across seven areas, including the six accepted AI-221 progression rows. Opening fixture exited 0 with all 574 ordered pins byte-identical. See the [assignment report](ai-243-progression.md).
+- **Exact next action** Merge `codex/ai-243-progression` into `codex/integration-20261219`.
+
 ## Integration status - 2026-12-21 evening
 
 - Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
@@ -15,6 +21,7 @@
 - Integrated tip `f39cb5c` passed the Windows Standalone opening fixture at the same Unity editor version. Unity exited 0 with all 574 pins byte-identical as ordered lines. Evidence: `.tmp/codex-ai-242-unity/unity/Logs/integration-ai242-opening.log` and its `.pins.txt`. The fixture reused the bootstrapped card worktree at the integration commit.
 - AI-243 is In Progress from draft `9221bf4`, rebased onto the passing integration. Its Fortress completion and tower Reach hooks, AI-221 accepted rows and research/Hall P1 gate are pending.
 - Exact next action. Complete AI-243's research and Hall P1 replay, verify all earlier world parity and compare the opening fixture to the 574-pin baseline.
+- Exact next action. Recheck the integrated tip with the existing card worktree's bootstrapped editor, then continue AI-243 from draft `9221bf4`.
 
 ### AI-242 / Codex game coder (2026-12-21)
 

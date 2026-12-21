@@ -30,7 +30,7 @@ namespace Quantum
             int range = RowOf(f, u).BaseRange;
             if (u->Role == WorldRules.Siege && WorldRules.IsStructure(t->Role)) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return false;
-            long dx = t->X - x, dy = t->Y - y, reach = Math.Max(range + RowOf(f, t).Radius, UnitsPerCell);
+            long dx = t->X - x, dy = t->Y - y, reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + RowOf(f, t).Radius, UnitsPerCell);
             return (dx * dx + dy * dy) * UnitsPerCell * UnitsPerCell <= reach * reach;
         }
 
@@ -52,7 +52,7 @@ namespace Quantum
         {
             int range = RowOf(f, u).BaseRange; if (u->Role == WorldRules.Siege) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return null;
-            long reach = Math.Max(range + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
+            long reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
             GridQueries++;
             if (!cs.All.FindBest(u->X, u->Y, u->Team, new ReachFilter { F = f, A = a, U = u }, maxD2, out int idx, 1)) return null;
             return a->A[cs.All.Item(idx).Id];
@@ -102,7 +102,8 @@ namespace Quantum
             int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
             bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
-            b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust);
+            int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
+            b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research);
             if (alive) WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
             if (alive && b->Hp <= 0) NoteDead(b);
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));
@@ -242,7 +243,7 @@ namespace Quantum
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
         {
             ax = u->X; ay = u->Y; var nav = Nav(f); var c = cs;
-            int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
+            int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + WorldProgression.RangeBonus(f, u->Team, u->Role) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
             byte* cand = stackalloc byte[side * side]; int count = 0;
             for (int y = oy; y <= t->Y + w; y++)
                 for (int x = ox; x <= t->X + w; x++)

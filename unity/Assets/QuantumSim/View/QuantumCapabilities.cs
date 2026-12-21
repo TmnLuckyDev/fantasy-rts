@@ -31,6 +31,8 @@ namespace AshAndIron.QuantumSim.View
                 // AI-242
                 case SimKind.UpgradeStructure:
                 case SimKind.UpgradeAll:
+                case SimKind.UpgradeHall:
+                case SimKind.Research:
                     return true;
                 case SimKind.Train:
                     for (int race = 0; race < WorldRules.RaceIds.Length; race++)
