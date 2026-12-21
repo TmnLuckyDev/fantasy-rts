@@ -5,4 +5,17 @@
     <type fullname="UnityEngine.MeshCollider" preserve="all" />
     <type fullname="UnityEngine.SphereCollider" preserve="all" />
   </assembly>
+  <!-- AI-290: managed stripping High; Quantum and Photon resolve types, assets and systems by reflection, game types are JsonUtility-serialized -->
+  <assembly fullname="Assembly-CSharp" preserve="all" />
+  <assembly fullname="Quantum.Engine" preserve="all" />
+  <assembly fullname="Quantum.Log" preserve="all" />
+  <assembly fullname="Quantum.Simulation" preserve="all" />
+  <assembly fullname="Quantum.Unity" preserve="all" />
+  <assembly fullname="Quantum.Realtime" preserve="all" />
+  <assembly fullname="Quantum.Realtime.WebSocket" preserve="all" />
+  <assembly fullname="PhotonClient" preserve="all" />
+  <assembly fullname="websocket-sharp" preserve="all" />
+  <assembly fullname="AshAndIron.QuantumSim.Driver" preserve="all" />
+  <assembly fullname="AshAndIron.QuantumSpike" preserve="all" />
+  <assembly fullname="AshAndIron.QuantumSim.View" preserve="all" />
 </linker>

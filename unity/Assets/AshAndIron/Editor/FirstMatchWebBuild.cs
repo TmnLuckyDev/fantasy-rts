@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -47,6 +48,7 @@ public static class FirstMatchWebBuild
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true; // AI-292: runs on a plain static host without Content-Encoding headers
         EditorUserBuildSettings.development = false;
+        ApplySizeSettings();
 
         var standard = Shader.Find("Standard")
             ?? throw new InvalidOperationException("Unity Standard shader was not found in the editor.");
@@ -65,6 +67,17 @@ public static class FirstMatchWebBuild
         Include(included, transparent);
         serialized.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
+    }
+
+    // AI-290: size settings applied on every Web build (experiment switch AI290_OFF=strip,size,exc to skip one for measurements).
+    static void ApplySizeSettings()
+    {
+        var off = "," + (Environment.GetEnvironmentVariable("AI290_OFF") ?? "") + ",";
+        var web = NamedBuildTarget.WebGL;
+        if (!off.Contains(",strip,")) PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.High);
+        if (!off.Contains(",size,")) PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);
+        if (!off.Contains(",exc,")) PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+        PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
     }
 
     static void Include(SerializedProperty included, Shader shader)
