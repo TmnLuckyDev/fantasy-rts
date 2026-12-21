@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-305 / Codex game coder - 2026-12-21
+
+- **Status** Blocked on the Unity gate. HUD source on `codex/ai-305-combat-feedback` adds damage numbers, bounded order ripples and a directional attack alert that jumps the camera. It uses the existing combat FX for hit sparks and deaths. Enemy numbers require the match view visibility grid and the existing target visibility check.
+- **Checks** Whitespace passed. The fixed pools cap damage numbers at 24 and ripples at 4. Existing attack alerts supply own-seat locations. This checkpoint has no Unity compilation, new fixture run, WebGL/mobile startup, or touch captures.
+- **Blocker** Automatic review rejected the earlier integration Unity job while the Claude editor is active. The absence of the Quantum visibility grid is a dependency for enemy HUD numbers online.
+- **Exact next action** Run the Windows Standalone opening fixture against the 574 pins, then verify visible combat, offscreen alert tap, and an order ripple at 390 x 844 in the WebGL mobile build. Verify the existing FX in the same scene.
+
 ## Coordinator handoff - 2026-12-21
 
 - AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.
