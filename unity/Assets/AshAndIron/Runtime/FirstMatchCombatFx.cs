@@ -627,8 +627,9 @@ namespace AshAndIron.Game
 
         void SpawnPuff(Vector3 at, float t0, float size)
         {
-            var p = Begin(items, ref cursor, Puff, t0, .55f, blob, 23);
-            p.p0 = at; p.a = size;
+            var atlas = FirstMatchAtlasArt.Enabled; // atlas only: 40 percent smaller and behind the units
+            var p = Begin(items, ref cursor, Puff, t0, .55f, blob, atlas ? FirstMatchAtlasArt.BehindOrder : 23);
+            p.p0 = at; p.a = atlas ? size * FirstMatchAtlasArt.FxShrink : size;
         }
 
         void SpawnDeath(Track v, float now, float delay, float dx, float side)

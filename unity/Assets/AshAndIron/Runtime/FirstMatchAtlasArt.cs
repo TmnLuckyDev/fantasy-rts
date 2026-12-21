@@ -11,7 +11,11 @@ namespace AshAndIron.Game
     public static class FirstMatchAtlasArt
     {
         public const string FootmanKind = "Footman";
-        public const float Ppu = 40f, Scale = 1.25f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
+        public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
+        // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
+        public static float ScaleFor(string kind) { switch (kind) { default: return Scale; } }
+        public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
+        public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
         const int Idle = 0, Walk = 1, Attack = 2, Death = 3, StrikeTicks = 12;
 
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
@@ -19,7 +23,7 @@ namespace AshAndIron.Game
         [Serializable] class ClipData { public string name; public int[] ms; public bool loop; public int impact_frame; public Facings frames; }
         [Serializable] class AtlasData { public int cell; public int[] pivot_px; public ClipData[] clips; }
 
-        sealed class Unit { public int facing = 1; public int lastCooldown; public bool wasDead; }
+        sealed class Unit { public int facing = 1; public int lastCooldown; public bool wasDead; public Transform shadow; }
 
         static bool inited, enabled, ready;
         static Texture2D colour, mask;
@@ -28,6 +32,22 @@ namespace AshAndIron.Game
         static readonly Material[] mats = new Material[4];
         static readonly Dictionary<int, Unit> units = new Dictionary<int, Unit>();
         static float nextLog;
+        static Sprite shadowSprite;
+
+        // One shared soft ellipse (the bake has no ground shadow); built once, no per-frame allocation.
+        static Sprite ShadowSprite()
+        {
+            if (shadowSprite != null) return shadowSprite;
+            const int w = 32, h = 16; var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "ai302b-shadow", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                var dx = (x + .5f - w * .5f) / (w * .5f); var dy = (y + .5f - h * .5f) / (h * .5f); var d = Mathf.Sqrt(dx * dx + dy * dy);
+                px[y * w + x] = new Color32(0, 0, 0, (byte)(Mathf.Clamp01((1f - d) / .6f) * 110f));
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return shadowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), 32f); // 1 unit wide
+        }
 
         static readonly Color[][] Seats = {
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
@@ -114,6 +134,15 @@ namespace AshAndIron.Game
         public static void Apply(Transform art, SpriteRenderer renderer, MatchUnit e, Vector2 logical, Vector2 next, Camera cam, CombatPose pose, float now)
         {
             var st = State(e.id);
+            if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); } // sort by foot Y: lower on screen = in front
+            var sc = ScaleFor(e.kind);
+            if (st.shadow == null)
+            {
+                var g = new GameObject("contact shadow"); g.transform.SetParent(art.parent, false);
+                g.transform.localPosition = new Vector3(0, .03f - .18f + .18f, 0); g.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = ShadowSprite(); sr.sortingOrder = ShadowOrder; st.shadow = g.transform;
+            }
+            st.shadow.localScale = new Vector3(.85f * sc, .85f * sc, 1f);
             Vector2 dir = default;
             if (e.walking && (next - logical).sqrMagnitude > 1e-4f) dir = next - logical;
             else if (e.order == "Attack" || e.cooldown > 0) dir = new Vector2(e.targetX - e.x, e.targetY - e.y);
@@ -137,7 +166,7 @@ namespace AshAndIron.Game
             renderer.sharedMaterial = mats[e.team & 3];
             renderer.flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
-            art.localScale = new Vector3(Scale * pose.sx, Scale * pose.sy, Scale);
+            art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
         }
 
         // Top of the tallest idle frame above the foot pivot, world units at Scale (for the hit point bar).

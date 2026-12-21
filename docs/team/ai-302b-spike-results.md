@@ -294,3 +294,11 @@ The single build used uncompressed RGBA32 (0.66 MB per texture, 1.33 MB per unit
 - Done: atlas import, TeamSprite shader, `?art=atlas` Footman (facing, clips, death), fixture run (0 changed pins), Web build, port 4256 smoke PASS, screenshots.
 - Remaining: phone measurement (30 fps cap hides CPU cost), compression comparison (ASTC/DXT5), art REVISE items from section 8, unit scale for AI-302c. The dev server on 4256 is still running.
 - Exact next action: art director reviews `.tmp/ai-302b-unity/shots/atlas-412x915-*.png`, then game-coder runs the phone measurement with ASTC 6x6 colour atlas.
+
+## 10. Phase 2b (game-coder, 2026-12-21): scale 1.1 and fight readability, behind `?art=atlas`
+
+- Atlas `Scale` 1.25 -> 1.1 (D-302-07, final); `FirstMatchAtlasArt.ScaleFor(kind)` lookup next to it (all 1.1 now). Default-art 1.25 untouched.
+- Atlas only: impact puffs and the order chevrons (command marker, selection cue dashes) drawn 40 percent smaller (`FxShrink` 0.6) and at sorting order 8, under the units (10); unit sprites sorted by foot Y (camera `CustomAxis` (0,0,1), lower on screen in front); hp bar backing is 2 frame widths thicker, opaque dark, on top (bar order 40); a shared pooled 32x16 soft ellipse contact shadow per unit (order 7), built once, nothing allocated per frame (the bake has no ground shadow).
+- Fixtures: `AI004_OPENING_FIXTURES_SUCCEEDED` all keys green, 0 changed pins of 575. Web build `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=15147827`; `Web.wasm.unityweb` SHA-256 `f02e6b595bb06077cde7b6c6dfdc6d5191547714cd06a136cc3642ba2e30e95c`, `Web.data.unityweb` `2a776ab8915dd65a0c1c478572bbb3b9f10dab5b4ae3b6517de93af9be852196`. Port 4258 `check-web.mjs --mobile` Pixel 7 emulation PASS (16.0 s). Server stopped.
+- Captures (412x915, DPR 2, touch, headless Chromium SwiftShader, `?d20=1&foot=1&art=atlas`, 25 s) in `.tmp/ai-302b-unity/shots2/`: `atlas-412x915-fight40.png`, `atlas-412x915-fight40-gray.png`, `atlas-412x915-overlap4.png` (+ `atlas-overlap4-3x.png`), `seq/f00..f19.png` (20 frames at 250 ms = 5 s), `page@*.webm` video. Driver `unity/scripts/shot-atlas-2b.mjs`.
+- Not verified: shadow strength at 110/255 alpha and hp bar backing are judged only by eye in the capture; art director to review. No phone run.

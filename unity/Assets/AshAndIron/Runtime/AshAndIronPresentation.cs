@@ -369,7 +369,8 @@ namespace AshAndIron.Game
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
-            back.localScale = new Vector3(w + 2 * frame, fill + 2 * frame, 1);
+            var atlasBar = !structure && entity.kind == FirstMatchAtlasArt.FootmanKind && FirstMatchAtlasArt.Enabled; // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
+            back.localScale = atlasBar ? new Vector3(w + 4 * frame, fill + 4 * frame, 1) : new Vector3(w + 2 * frame, fill + 2 * frame, 1);
             track.localScale = new Vector3(w, fill, 1);
             bright.localScale = new Vector3(w * f, fill, 1);
             bright.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
@@ -472,9 +473,9 @@ namespace AshAndIron.Game
             var cue = new GameObject("selection cue"); cue.transform.SetParent(root, false);
             var up = camera.transform.up; var minY = (sprite != null ? sprite.bounds.min.y : -.54f) * scale;
             cue.transform.rotation = camera.transform.rotation;
-            cue.transform.localScale = Vector3.one * scale;
+            cue.transform.localScale = Vector3.one * (FirstMatchAtlasArt.Enabled ? scale * FirstMatchAtlasArt.FxShrink : scale);
             cue.transform.localPosition = new Vector3(0, .8f, 0) + up * (minY + CueLiftArtPx * scale / 32f);
-            var sr = cue.AddComponent<SpriteRenderer>(); sr.sprite = CueArt(); sr.sortingOrder = CueOrder;
+            var sr = cue.AddComponent<SpriteRenderer>(); sr.sprite = CueArt(); sr.sortingOrder = FirstMatchAtlasArt.Enabled ? FirstMatchAtlasArt.BehindOrder : CueOrder;
             cue.SetActive(false);
         }
 
@@ -533,6 +534,7 @@ namespace AshAndIron.Game
             orderMarker.sprite = commandGlyphs[glyphIndex];
             markerBase = kind == MarkerKind.Cast ? 1.8f
                 : kind == MarkerKind.Attack || kind == MarkerKind.Select ? 1.25f : 1.1f;
+            if (FirstMatchAtlasArt.Enabled) { markerBase *= FirstMatchAtlasArt.FxShrink; orderMarker.sortingOrder = FirstMatchAtlasArt.BehindOrder; } // atlas only: smaller, behind the units
             orderMarker.transform.localScale = new Vector3(markerBase, markerBase, 1f);
             orderMarker.transform.position = new Vector3(x, .2f, y);
             orderMarker.enabled = true;
