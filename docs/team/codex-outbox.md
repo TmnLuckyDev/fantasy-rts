@@ -2,6 +2,11 @@
 
 ## Integration status
 
+- 2026-12-21 user handoff. No new cards started. Confirmed the branch already contains the gated AI-264, AI-246, initial AI-238, AI-240, AI-265 through FX and AI-289 through `2bbbf5e`. Its Unity tree matches that published integration. There are no unresolved merge conflicts or further cards that passed their full gate during this session.
+- AI-265 HUD passed the Windows Standalone opening fixture at `5f93674` on Unity 6000.6.5f1 with all 575 current upstream pins identical after explicit Quantum bootstrap. WebGL stalled first at the IL Post Processor and then in Bee's Player stage after a single-worker retry. Host RAM fell to 115 MiB free and the stalled retry was stopped. Logs are `unity/Logs/ai265-hud-user-stop-{fixture-retry,web-clean}.log` in its worktree. The card remains In Progress pending WebGL, startup and visual checks on 4243.
+- AI-299 remains In Progress. Local checkpoint `8c444ca` implements eight-direction wall drag preview and sticky placement using the existing Runtime wall command. The source diff passed whitespace checks. Its Unity, mobile and touch checks depend on the AI-287 gate at `236adaa`. AI-282, AI-242 and AI-243 retain their previous checkpoints. The separate AI-238 follow-up is still owned by the other session.
+- Exact next action. With enough host memory for a single Codex editor, build AI-265 WebGL from its existing worktree and run its HUD checks on 4243. The 575-pin card fixture is already green. Quota reporting was unavailable.
+
 - 2026-12-21 user handoff. No new cards started. Fetched origin and read the Wave 6 and main-project Quantum instructions at `d22f434`.
 - Integrated and upstream via `2bbbf5e`: AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289. These passing card tips are already ancestors of the integration branch. The remaining card branches are pending gates and stay separate. There are no unresolved merge conflicts.
 - Last green opening fixture: AI-289 on Unity 6000.6.5f1 Windows Standalone, with [572 pins](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints. The earlier post-merge fixture stopped in Bee. Log: `unity/Logs/integration-ai289-opening.log`.
