@@ -22,6 +22,36 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-21 late / Coordinator (Claude): pause for the 5-hour limit, resume at 00:03 (backup 12:03)
+
+**Merged since the evening entry**
+- `eeec99b`: AI-315 painted terrain and the AI-309g building drop-in.
+- `7de754d`: AI-314a/b/d, covering the Peasant facing gate, attachment y-sort, ASCII UI strings and the atlas ghost.
+- `ad7e26f`: AI-313e, all 8 Orc units and heroes in technique D. The art director scored 13/13 in the blind test.
+- Fixture pins are unchanged (574).
+
+**Live**
+- Render deploy `dep-dckpv8bncjis73ejou30` serves web-build `b680ad2`, built from `7de754d`. The release build is 13.28 MB.
+- Mobile check-web passes at 22 s after a CDN warm-up.
+
+**In progress, to resume from each worktree's last commit**
+
+| Card | Work | Worktree | Port | Agent | Next |
+|---|---|---|---|---|---|
+| AI-308 | Tap pick | `.tmp/ai-290` | 4254 | `acf3164f51dc930f5` | |
+| AI-317 | Visual crowd spread | `.tmp/ai-317` | 4258 | `ab5cba4c20c5c6e4c` | |
+| AI-316d | Orc buildings, surfaces third pass | `.tmp/ai-316` | | `ae007120ab21d2ffd` | Art director recheck, then Unity import. Range, Forge and Ogre Den follow, on the same method. |
+| AI-318 | Dwarf units | `.tmp/ai-318` | | `af75d876be33a854a` | Art director review and blind score. |
+
+- Art director: `acf32d4cfc3f2f8d5`.
+
+**Codex**
+- The finish-only loop `bqlk75gso` starts at 00:37. It finishes AI-242..245, AI-273, AI-303, AI-304, AI-305, AI-269/307 and AI-296, writes `CODEX FINISHED` and stops. It must not start new cards.
+
+**Open user decisions**
+- Diagonal pace.
+- Real separation steering for stacked units, which would be a rules change.
+
 ### 2026-12-21 evening / Coordinator (Claude): art wave 2 milestone
 
 - **Merged and pushed to main and ai-004:**
