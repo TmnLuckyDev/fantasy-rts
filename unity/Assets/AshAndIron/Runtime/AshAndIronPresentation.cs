@@ -373,12 +373,13 @@ namespace AshAndIron.Game
                     stowedPick.transform.localRotation = Quaternion.Euler(0f, 0f, facing * 57f);
                 }
                 attachment.enabled = prop != null && renderer.enabled;
+                if (atlas && FirstMatchAtlasArt.YSort) { attachment.sortingOrder = FirstMatchEnvArt.YOrder; attachment.spriteSortPoint = SpriteSortPoint.Pivot; } // AI-314b: sorts with its owner like the bodies
                 if (attachment.enabled)
                 {
                     attachment.sprite = prop;
                     attachment.color = tint;
                     attachment.flipX = facing < 0 && unit.cargo == 0;
-                    attachment.transform.localPosition = position;
+                    attachment.transform.localPosition = atlas && FirstMatchAtlasArt.YSort ? position + new Vector3(0f, 0f, -.04f) : position; // atlas: a hair toward the camera so the load stays in front of its owner
                     attachment.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
                 }
                 return alpha < .35f;
@@ -684,7 +685,10 @@ namespace AshAndIron.Game
             ghost.SetActive(true);
             ghost.transform.position = new Vector3(x, .18f, y);
             ghostSprite.transform.rotation = camera.transform.rotation;
-            ghostSprite.sprite = SpriteFor(proxy);
+            var atlasGhost = AtlasBuilding(proxy) ? FirstMatchAtlasArt.BuildingIdle(kind) : null; // AI-314: atlas idle sprite instead of the default icon
+            ghostSprite.sprite = atlasGhost ?? SpriteFor(proxy);
+            ghostSprite.transform.localScale = Vector3.one * (atlasGhost != null ? FirstMatchAtlasArt.BuildingSc(kind) : 1.55f);
+            ghostSprite.transform.localPosition = new Vector3(0, atlasGhost != null ? FirstMatchAtlasArt.FootHeight : 1.35f, 0);
             ghostSprite.color = valid ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
             ghostDisc.sharedMaterial = Mat(valid ? "ghost valid" : "ghost invalid", valid ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
         }

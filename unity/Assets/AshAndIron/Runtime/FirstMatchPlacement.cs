@@ -59,7 +59,7 @@ namespace AshAndIron.Game
         }
 
         public static string PlacementHint(string kind, int placed, string funds) =>
-            kind + " ?" + placed + " ? " + (funds.Length > 0 ? funds : placed > 0 ? "Tap land to place another." : "Choose a site and CONFIRM.");
+            kind + " x" + placed + " - " + (funds.Length > 0 ? funds : placed > 0 ? "Tap land to place another." : "Choose a site and CONFIRM.");
 
         public static int WoodCost(string kind) => FirstMatchTroops.BuildWood(kind);
         public static int StoneCost(string kind) => FirstMatchTroops.BuildStone(kind);
@@ -239,7 +239,7 @@ namespace AshAndIron.Game
             var site = ActiveSite(s, worker);
             if (site == null) return worker.order == "Idle" ? "IDLE" : "";
             int waiting = WorkSites(s, worker.id).Count - 1;
-            return "Building " + site.kind + (waiting > 0 ? " ? " + waiting + " more" : "");
+            return "Building " + site.kind + (waiting > 0 ? " - " + waiting + " more" : "");
         }
 
         // The picked worker must be able to reach the new site and still have space in their queue. With no selection,

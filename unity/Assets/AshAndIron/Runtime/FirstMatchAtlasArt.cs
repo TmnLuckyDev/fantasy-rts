@@ -25,7 +25,7 @@ namespace AshAndIron.Game
         public static bool DevBuild => Application.isEditor || Debug.isDebugBuild;
         public static bool YSort => !(DevBuild && (Application.absoluteURL ?? "").Contains("ysort=0")); // atlas mode: units, buildings and props share one sorting order and sort by the foot pivot
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
-        const float StepSeconds = .05f, HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f; // AI-311
+        const float StepSeconds = .05f, HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f, GateSeconds = .25f, GateCells = .5f; // AI-311
 
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
         [Serializable] class Facings { public FrameData[] S, E, N; }
@@ -33,7 +33,7 @@ namespace AshAndIron.Game
         [Serializable] class ShadowData { public int w, h, ox, oy; }
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; public ShadowData shadow; }
 
-        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
@@ -201,7 +201,16 @@ namespace AshAndIron.Game
                 st.haveHeading = true; dir = st.heading;
             }
             st.wasDir = walkDir;
-            var prevFace = st.facing; var face = st.facing = Facing(cam, dir, st, now, !walkDir);
+            var prevFace = st.facing; var face = Facing(cam, dir, st, now, !walkDir);
+            // AI-314a: a worker's short arrive/turn/depart moves at nodes and the Hall must not flip it: a new facing needs GateSeconds and GateCells of that heading first.
+            if (face != prevFace && walkDir && e.kind == "Peasant")
+            {
+                if (st.gate != face) { st.gate = face; st.gateT = now; st.gateDist = 0f; }
+                st.gateDist += moved;
+                if (now - st.gateT < GateSeconds || st.gateDist < GateCells) face = prevFace;
+            }
+            else st.gate = -1;
+            st.facing = face;
             if (face != prevFace && FaceLog) Debug.Log("AI311_FACE id=" + e.id + " " + "SENW"[prevFace] + ">" + "SENW"[face] + " walk=" + (e.walking ? 1 : 0) + " t=" + Mathf.RoundToInt(now * 1000f));
             var side = face == 3 ? 1 : face == 1 ? 1 : face == 2 ? 2 : 0;
             int clip, frame;
@@ -268,6 +277,10 @@ namespace AshAndIron.Game
 
         // Top of the current state's sprite above the root, world units (for the structure bar).
         public static float BuildingTop(MatchUnit e, float buildFrac, float hpFrac) { var a = Get(e.kind); var f = SpriteFrame(a, Stage(a, buildFrac, hpFrac)); return FootY + (a.data.pivot_px[1] - f.oy) / Ppu * BuildingSc(e.kind); }
+
+        // AI-314: the idle sprite of a building kind for the placement ghost (null without an atlas); scale and height match ApplyBuilding.
+        public static Sprite BuildingIdle(string kind) { var a = Get(kind); return a == null ? null : SpriteAt(a, Clip(a, "idle"), 0, 0); }
+        public static float FootHeight => FootY;
 
         static FrameData SpriteFrame(Atlas a, int clip) => a.data.clips[clip].frames.S[0];
 
