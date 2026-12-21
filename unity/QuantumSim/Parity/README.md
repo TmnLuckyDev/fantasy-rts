@@ -81,7 +81,7 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 
 Both scenarios run on First Land with two human seats. One-tick checkpoints capture the exact order of damage, construction, upgrades, repairs and movement.
 
-- `p1-structures-tower` orders a Guard Tower and two enemy workers. At tick 385 the tower finishes its first upgrade (460 to 545 HP). The first target takes 25 damage on the same tick and the second stays at 55 HP. A bulk order upgrades that tower to 630 HP at tick 565.
+- `p1-structures-tower` orders a Guard Tower and two enemy workers. At tick 385 the tower finishes its first upgrade (460 to 545 HP). The first target takes 25 damage on the same tick and the second stays at 55 HP. A bulk order upgrades that tower to 630 HP at tick 565. A second tower hits the enemy headquarters for 15 HP at tick 897, matching the Unity oracle.
 - `p1-structures-wall` builds and bulk-upgrades three wall cells. The enemy worker crosses the wall column at (12,10) at tick 500. The first siege impact at tick 617 reduces the center wall from 460 to 422 HP. Its first repair pulse at tick 740 restores 20 HP and costs one stone. Siege destroys it at tick 1088 and the returning worker crosses (12,12) at tick 1144.
 
 ## AI-248a Skirmish nav ruleset
