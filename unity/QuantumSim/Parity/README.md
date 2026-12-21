@@ -90,3 +90,9 @@ Both scenarios run on First Land with two human seats. One-tick checkpoints capt
 | Row | Side | Area | Scope | Difference | Reason | Owner | Gate |
 |---|---|---|---|---|---|---|---|
 | AI-248a ruleset | Quantum world | Movement and combat / Skirmish only | group Move/Advance/Retreat and every walk | by design: hop fields only, one field per group goal, slots by field cost, local step into the slot, no 81-unit refusal | AI-278 option b (scale) | RTS expert rules on shape and thresholds | `WorldSkirmishTest` (basic, golden, divergence) |
+
+## AI-243 progression scripts
+
+- `p1-progression` uses the `pvp1v1` Hall rules and checks Hall 2 and 3, rejected early hero requests, all seven research lines, the tower hit enabled by Reach and Fortress Engineering raising its maximum HP. The optional eighth field on the replay `settings` row selects the Quantum progression profile. The oracle uses the explicit progression flag in the preceding field.
+- `p1-progression-ai221` replays the six accepted AI-221 Research and UpgradeHall rows at the original ticks and seats on a prepared First Land opening. Map-specific Blacksmith/War Forge IDs 23 and 28 become 13 and 15. The original AI-221 recording also includes computer decisions, such as the seat 1 Hall upgrade at tick 460. The reduced fixture retains only recorded progression commands and their construction setup.
+- Both scenarios use the optional `progression` summary area. It compares each seat's Hall tier, Hall timer, research levels in generated table order and active jobs ordered by site ID.

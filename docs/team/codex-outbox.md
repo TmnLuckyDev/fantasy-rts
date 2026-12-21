@@ -1,5 +1,11 @@
 # Codex outbox
 
+### AI-243 / Codex game coder (2026-12-21)
+
+- **Status** In Progress on `codex/ai-243-progression`, rebased onto the accepted AI-242 merge `f39cb5c`. The real Quantum startup selects progression, and its commands and simulation run Hall upgrades and all seven research lines.
+- **Checks** OracleRunner Release build, both new scenario traces, the six AI-221 recorded progression commands and SDK bootstrap passed. The P1 suite is running. See the [assignment report](ai-243-progression.md).
+- **Exact next action** Complete Quantum P1 verification and compare the opening fixture against the 574 ordered baseline pins.
+
 ## Integration status - 2026-12-21 evening
 
 - Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.

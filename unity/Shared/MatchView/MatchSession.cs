@@ -15,6 +15,7 @@ namespace AshAndIron.Game.View
         public string Map, Race;     // the setup choice as the oracle's text ("" = default)
         public int Seed, LocalSeat;
         public string Opponent, Difficulty; // AI-250b: the opponent's race text ("" = the opposite race) and "easy" | "normal" | "hard"
+        public bool Progression;
         public int PopulationCap;           // 0 = the rule default
         public int[] Starting;              // gold, wood, stone of both seats; null = the rule default
     }
