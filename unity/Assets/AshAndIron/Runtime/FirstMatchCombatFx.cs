@@ -184,7 +184,7 @@ namespace AshAndIron.Game
             return p.flash <= 0 ? c : Color.Lerp(c, new Color(1f, .5f, .4f, c.a), Mathf.Min(MaxFlashMix, Mathf.Clamp01(p.flash)));
         }
 
-        public CombatPose Pose(int id, float now)
+        public CombatPose Pose(int id, float now, bool baked = false) // AI-311: baked = atlas art, the clip carries the strike so no procedural lunge
         {
             var p = CombatPose.Identity;
             if (!tracks.TryGetValue(id, out var t)) return p;
@@ -199,7 +199,7 @@ namespace AshAndIron.Game
                 return p;
             }
             var l = Lunge(FrozenAge(now - t.strikeAt, t.strikeAt, 0));
-            if (l > 0 && !ReducedMotion && !UsesMeleeSwing(t.kind))
+            if (l > 0 && !baked && !ReducedMotion && !UsesMeleeSwing(t.kind))
             {
                 var reach = FirstMatchTroops.IsRanged(t.kind) ? -.12f : .38f;
                 p.dx = t.sdx * reach * l; p.dz = t.sdz * reach * l; p.sx = 1 + .14f * l; p.sy = 1 - .1f * l;
@@ -340,7 +340,7 @@ namespace AshAndIron.Game
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
             best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
             if (ranged) SpawnArrow(st, best, now, delay);
-            if (UsesMeleeSwing(st.kind) && !ReducedMotion && Visible(st))
+            if (UsesMeleeSwing(st.kind) && !ReducedMotion && Visible(st) && !FirstMatchAtlasArt.Has(st.kind)) // AI-311: the atlas clip swings the sword itself
             {
                 var swing = Begin(items, ref cursor, MeleeSwing, now, StrikeSeconds, st.kind == Footman ? sword : axe, 22);
                 swing.flag = st.id;

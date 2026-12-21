@@ -22,14 +22,14 @@ namespace AshAndIron.Game
         public static float RingScale(string kind) { var a = Get(kind); return a != null && a.data.draw_scale > 0f ? a.data.draw_scale / .943f : 1f; } // ring was sized for the common 0.943
         public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
-        const int StrikeTicks = 12;
+        const float StepSeconds = .05f, HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f; // AI-311
 
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
         [Serializable] class Facings { public FrameData[] S, E, N; }
         [Serializable] class ClipData { public string name; public int[] ms; public bool loop; public int impact_frame; public Facings frames; }
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; }
 
-        sealed class Unit { public int facing = 0; public int lastCooldown; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
@@ -42,6 +42,7 @@ namespace AshAndIron.Game
         public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
         public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 
+        static bool FaceLog => (Application.absoluteURL ?? "").Contains("facelog=1"); // AI-311: ?facelog=1 logs every facing change to the console
         static bool inited, enabled, ready;
         static readonly Dictionary<string, Atlas> loaded = new Dictionary<string, Atlas>();
         static Shader shader;
@@ -142,19 +143,29 @@ namespace AshAndIron.Game
         static int StartMs(ClipData c, int frame) { var t = 0; for (var i = 0; i < frame; i++) t += c.ms[i]; return t; }
 
         // 0 S, 1 E, 2 N, 3 W from a ground direction (x, z) seen from the camera: screen right and screen up along the ground.
-        static int Facing(Camera cam, Vector2 d, int prev)
+        // AI-311: hysteresis. The current axis (horizontal E/W or vertical S/N) is kept until the other axis wins the smoothed heading, and it switches at once
+        // only when it wins by ClearRatio (about 25 degrees past the diagonal); a narrower win must hold HoldSeconds. Diagonals are ties and keep the facing.
+        static int Facing(Camera cam, Vector2 d, Unit st, float now, bool instant)
         {
-            if (d.sqrMagnitude < .0004f) return prev;
+            if (d.sqrMagnitude < .0004f) return st.facing;
             var right = cam.transform.right; var fwd = cam.transform.forward; fwd.y = 0; fwd.Normalize();
-            var sx = d.x * right.x + d.y * right.z; var sy = d.x * fwd.x + d.y * fwd.z;
-            if (Mathf.Abs(sx) >= Mathf.Abs(sy)) return sx >= 0 ? 1 : 3;
-            return sy > 0 ? 2 : 0;
+            var sx = d.x * right.x + d.y * right.z; var sy = d.x * fwd.x + d.y * fwd.z; var ax = Mathf.Abs(sx); var ay = Mathf.Abs(sy);
+            var prev = st.facing; var horiz = prev == 1 || prev == 3;
+            int want = prev; var clear = false;
+            if (horiz) { if (ay > ax) { want = sy > 0 ? 2 : 0; clear = ay > ax * ClearRatio; } else if ((sx >= 0) != (prev == 1) && ax > ay) { want = sx >= 0 ? 1 : 3; clear = true; } }
+            else if (ax > ay) { want = sx >= 0 ? 1 : 3; clear = ax > ay * ClearRatio; }
+            else if (ay > ax && (sy > 0) != (prev == 2)) { want = sy > 0 ? 2 : 0; clear = true; }
+            if (want == prev) { st.cand = -1; return prev; }
+            if (instant || clear) { st.cand = -1; return want; }
+            if (st.cand != want) { st.cand = want; st.candSince = now; return prev; }
+            if (now - st.candSince >= HoldSeconds) { st.cand = -1; return want; }
+            return prev;
         }
 
         static Unit State(int id, string kind) { if (!units.TryGetValue(id, out var u) || u.kind != kind) units[id] = u = new Unit { kind = kind, atlas = Get(kind) }; return u; }
 
         // Called by AshAndIronPresentation.UpdateEntity for a Footman after the default art and pose were applied.
-        public static void Apply(Transform art, SpriteRenderer renderer, MatchUnit e, Vector2 logical, Vector2 next, Camera cam, CombatPose pose, float now)
+        public static void Apply(Transform art, SpriteRenderer renderer, MatchUnit e, Vector2 logical, Vector2 next, Vector2 rendered, Camera cam, CombatPose pose, float now)
         {
             var st = State(e.id, e.kind); var at = st.atlas; var data = at.data;
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); } // sort by foot Y: lower on screen = in front
@@ -166,25 +177,55 @@ namespace AshAndIron.Game
                 var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = ShadowSprite(); sr.sortingOrder = ShadowOrder; st.shadow = g.transform;
             }
             st.shadow.localScale = new Vector3(.85f * sc, .85f * sc, 1f);
-            Vector2 dir = default;
-            if (e.walking && (next - logical).sqrMagnitude > 1e-4f) dir = next - logical;
+            // AI-311: distance actually rendered this frame (presentation positions only), for the walk phase and for holding a blocked unit still.
+            var dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, .1f);
+            var moved = st.haveRendered ? (rendered - st.lastRendered).magnitude : 0f;
+            if (moved > 2f) moved = 0f; // teleport or reappearing unit
+            st.lastRendered = rendered; st.haveRendered = true;
+            var moving = moved > .003f;
+            if (moving) st.lastMove = now;
+            var walkShown = (e.walking && moving) || (!e.walking && st.wasWalking && now - st.lastMove < SettleSeconds);
+            Vector2 dir = default; var walkDir = false;
+            if (e.walking && (next - logical).sqrMagnitude > 1e-4f) { dir = next - logical; walkDir = true; }
             else if (e.order == "Attack" || e.cooldown > 0) dir = new Vector2(e.targetX - e.x, e.targetY - e.y);
-            var face = st.facing = Facing(cam, dir, st.facing);
+            if (walkDir)
+            {
+                // heading low-pass over about HeadingTau seconds (a few cell steps); fresh heading when walking starts
+                var n = dir.normalized;
+                if (!st.haveHeading || !st.wasDir) st.heading = n; else st.heading = Vector2.Lerp(st.heading, n, 1f - Mathf.Exp(-dt / HeadingTau));
+                st.haveHeading = true; dir = st.heading;
+            }
+            st.wasDir = walkDir;
+            var prevFace = st.facing; var face = st.facing = Facing(cam, dir, st, now, !walkDir);
+            if (face != prevFace && FaceLog) Debug.Log("AI311_FACE id=" + e.id + " " + "SENW"[prevFace] + ">" + "SENW"[face] + " walk=" + (e.walking ? 1 : 0) + " t=" + Mathf.RoundToInt(now * 1000f));
             var side = face == 3 ? 1 : face == 1 ? 1 : face == 2 ? 2 : 0;
             int clip, frame;
-            if (e.walking) { clip = at.walk; frame = FrameAt(data.clips[clip], now + e.id * .13f); }
+            if (walkShown)
+            {
+                // phase advances with the distance rendered: one walk cycle is CycleCellsPerPace / Pace cells (the straight-step speed of the kind), eased in over StartRamp
+                if (!st.wasWalking) { st.phase = 0f; st.walkTime = 0f; }
+                st.walkTime += dt; var ramp = Mathf.Clamp01(.35f + .65f * st.walkTime / StartRamp);
+                st.phase += moved * ramp / (CycleCellsPerPace / Mathf.Max(1, AshAndIron.Game.Rules.FirstMatchSimulation.Pace(e)));
+                clip = at.walk; var wc = data.clips[clip]; var total = 0; foreach (var ms in wc.ms) total += ms;
+                frame = FrameAt(wc, (st.phase - Mathf.Floor(st.phase)) * total / 1000f);
+            }
+            else if (e.walking) { clip = at.idle; frame = FrameAt(data.clips[clip], now + e.id * .21f); } // blocked in a queue: stand, do not march in place
             else if (at.gather >= 0 && (e.order == "Gather" || e.order == "Build") && e.cooldown == 0) { clip = at.gather; frame = FrameAt(data.clips[clip], now + e.id * .17f); }
             else if (e.cooldown > 0 || e.order == "Attack")
             {
-                // The sim strike is the impact frame: cooldown jumps to StrikeTicks on the hit and counts down. Recovery follows, then the wind-up
-                // of the next strike plays in the last ticks of the cooldown, so the impact frame lands on the hit tick.
+                // The sim strike is the impact frame: cooldown jumps to the kind's cooldown on the hit and counts down. Clip time runs over that whole cooldown
+                // (strike pose at the hit tick, recovery, then the wind-up of the next strike), so the impact frame lands on the sim strike for every kind.
                 clip = at.attack; var c = data.clips[clip]; int impact = Mathf.Max(0, c.impact_frame);
-                var since = Mathf.Max(0, StrikeTicks - e.cooldown) * 50; var coil = StartMs(c, impact);
-                var t = since < 300 && e.cooldown > 0 ? coil + since : coil - e.cooldown * 50;
-                if (e.cooldown >= 6 && since >= 300) t = StartMs(c, c.ms.Length - 1);
-                frame = FrameAt(c, Mathf.Max(0, t) / 1000f);
+                var cd = Mathf.Max(1, AshAndIron.Game.Rules.FirstMatchCombat.CooldownTicks(e.kind));
+                var total = 0; foreach (var ms in c.ms) total += ms;
+                var impactAt = (float)StartMs(c, impact);
+                // Recovery frames after the impact stretch over the first 70 percent of the cooldown, the wind-up frames before it over the last 30 percent.
+                var frac = Mathf.Clamp01((cd - e.cooldown) / (float)cd);
+                var t = frac < .7f ? impactAt + (total - impactAt) * (frac / .7f) * .999f : impactAt * ((frac - .7f) / .3f) * .999f;
+                frame = FrameAt(c, Mathf.Clamp(t, 0f, total - 1f) / 1000f);
             }
             else { clip = at.idle; frame = FrameAt(data.clips[clip], now + e.id * .21f); }
+            st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
             renderer.sharedMaterial = at.mats[e.team & 3];

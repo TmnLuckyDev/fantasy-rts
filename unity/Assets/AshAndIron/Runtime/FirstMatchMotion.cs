@@ -13,8 +13,10 @@ namespace AshAndIron.Game
         {
             public Vector2 rendered;
             public bool visible;
+            public Vector2 offset, desired; // AI-311: decaying pop smoothing, presentation only
         }
 
+        const float PopCells = .7f, SnapCells = 3f, EaseSeconds = .08f;
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
 
         public Vector2 Sample(int entityId, Vector2 logicalPosition, Vector2 nextPosition, float stepProgress, bool visible, bool advance)
@@ -22,7 +24,7 @@ namespace AshAndIron.Game
             var desired = Vector2.Lerp(logicalPosition, nextPosition, Mathf.Clamp01(stepProgress));
             if (!tracks.TryGetValue(entityId, out var track))
             {
-                track = new Track { rendered = desired, visible = visible };
+                track = new Track { rendered = desired, desired = desired, visible = visible };
                 tracks.Add(entityId, track);
                 return desired;
             }
@@ -41,7 +43,18 @@ namespace AshAndIron.Game
                 return desired;
             }
 
-            if (advance) track.rendered = desired;
+            if (advance)
+            {
+                // AI-311: when the step destination changes mid-step (chase target moved, blocker left the next cell) the desired point jumps by up to a cell.
+                // A jump above PopCells is absorbed into an offset that decays in about EaseSeconds; an ordinary frame step is never that big.
+                var jump = track.desired - desired; // how far the target point moved between two frames
+                if (jump.sqrMagnitude >= SnapCells * SnapCells) track.offset = Vector2.zero;
+                else if (jump.sqrMagnitude > PopCells * PopCells) track.offset += jump;
+                else track.offset *= Mathf.Exp(-Mathf.Min(Time.unscaledDeltaTime, .1f) / (EaseSeconds * .33f));
+                if (track.offset.sqrMagnitude < 1e-6f) track.offset = Vector2.zero;
+                track.desired = desired;
+                track.rendered = desired + track.offset;
+            }
             track.visible = true;
             return track.rendered;
         }
@@ -63,7 +76,8 @@ namespace AshAndIron.Game
 
         static void Snap(Track track, Vector2 position, bool visible)
         {
-            track.rendered = position;
+            track.rendered = track.desired = position;
+            track.offset = Vector2.zero;
             track.visible = visible;
         }
     }

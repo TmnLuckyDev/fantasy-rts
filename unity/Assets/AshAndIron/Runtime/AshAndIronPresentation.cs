@@ -194,7 +194,7 @@ namespace AshAndIron.Game
             view.SetActive(visible);
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime));
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
             view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
             workMotion.TryGetValue(entity.id, out var worker);
             if (!visible) { worker?.Clear(); return; }
@@ -217,7 +217,7 @@ namespace AshAndIron.Game
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
-                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, rendered, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                     atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
             }
