@@ -288,3 +288,9 @@ The single build used uncompressed RGBA32 (0.66 MB per texture, 1.33 MB per unit
 - E and W show the narrow side view, so a marching line reads thin; S/N look wider. That follows the art (section 8 aspect gates) and is not a Unity issue.
 - The fixture has no idle units (everything attacks), so the idle clip was not in the measured scene; the 20 idle / 10 walk / 10 attack mix in the brief was not built, the scene is "20 vs 20 fighting" with walking and death in it.
 - Death uses the existing ghost clock (0.95 s), the clip is 0.6 s, then holds and fades.
+
+### Phase 2 checkpoint 2026-12-21
+- Status: phase 2 done as a technical test; all three gates pass on the headless run (median 1.00x, p95 50 ms, draw calls -8). Commit 8348088 on `c/ai-302b-unity`, not pushed.
+- Done: atlas import, TeamSprite shader, `?art=atlas` Footman (facing, clips, death), fixture run (0 changed pins), Web build, port 4256 smoke PASS, screenshots.
+- Remaining: phone measurement (30 fps cap hides CPU cost), compression comparison (ASTC/DXT5), art REVISE items from section 8, unit scale for AI-302c. The dev server on 4256 is still running.
+- Exact next action: art director reviews `.tmp/ai-302b-unity/shots/atlas-412x915-*.png`, then game-coder runs the phone measurement with ASTC 6x6 colour atlas.
