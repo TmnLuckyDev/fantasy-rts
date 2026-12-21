@@ -28,6 +28,8 @@ namespace AshAndIron.Game
         // selection box and never pans.
         public bool Box => box;
         public bool BoxDragging => active && !invalid && dragging && box;
+        public Vector2 BoxStart => new Vector2(startX, startY);
+        public Vector2 BoxEnd => new Vector2(curX, curY);
         public Rect BoxRect => Normalize(startX, startY, curX, curY);
         public static Rect Normalize(float x0, float y0, float x1, float y1) => new Rect(System.Math.Min(x0, x1), System.Math.Min(y0, y1), System.Math.Abs(x1 - x0), System.Math.Abs(y1 - y0));
 
@@ -96,6 +98,7 @@ namespace AshAndIron.Game
         int primary = -1; bool multi, hudFinger, zooming; float initialSpan, lastSpan; Vector2 lastMid; bool pair;
         // Output of the last Frame.
         public bool Tapped, Boxed; public Vector2 TapPoint; public Rect BoxPixels; public Vector2 PanPixels; public float ZoomRatio = 1f;
+        public Vector2 ReleasedBoxStart, ReleasedBoxEnd;
         public FirstMatchGesture Gesture => one;
         public bool Multi => multi;
         public bool Active => fingers.Count > 0;
@@ -113,7 +116,17 @@ namespace AshAndIron.Game
                 {
                     if (t.Id != primary) continue;
                     if (t.Phase == TouchPhase.Moved || t.Phase == TouchPhase.Stationary) { if (one.Move(t.Pos.x, t.Pos.y, out var px, out var py)) PanPixels += new Vector2(px, py); }
-                    else if (t.Phase == TouchPhase.Ended) { if (one.UpBox(t.Pos.x, t.Pos.y, out var box)) { Boxed = true; BoxPixels = box; } else if (one.Up(t.Pos.x, t.Pos.y, time)) { Tapped = true; TapPoint = t.Pos; } }
+                    else if (t.Phase == TouchPhase.Ended)
+                    {
+                        if (one.UpBox(t.Pos.x, t.Pos.y, out var box))
+                        {
+                            Boxed = true;
+                            BoxPixels = box;
+                            ReleasedBoxStart = one.BoxStart;
+                            ReleasedBoxEnd = t.Pos;
+                        }
+                        else if (one.Up(t.Pos.x, t.Pos.y, time)) { Tapped = true; TapPoint = t.Pos; }
+                    }
                     else if (t.Phase == TouchPhase.Canceled) one.Cancel();
                 }
             foreach (var t in touches) if (!t.Live) fingers.Remove(t.Id);
