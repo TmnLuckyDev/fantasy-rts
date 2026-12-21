@@ -134,6 +134,13 @@ static class Program
             },
             fog = new[] { FogCounts(state.humanVisibility), FogCounts(state.twoSeats.fog1) },
             buildings = buildings.Select(b => new { b.id, b.team, b.kind, b.x, b.y, b.hp, b.order, b.work }),
+            heroes = new
+            {
+                xp = state.heroes.xp,
+                levels = state.heroes.xp.Select(FirstMatchHeroes.Level),
+                recover = state.heroes.recover
+            },
+            corpses = state.corpses.list.Select(c => new { c.id, c.x, c.y, c.expiresAt }),
             progression = new
             {
                 hall = Enumerable.Range(0, 2).Select(team => FirstMatchProgression.HallLevel(state, team)),

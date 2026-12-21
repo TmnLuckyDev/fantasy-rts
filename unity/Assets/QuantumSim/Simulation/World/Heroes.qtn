@@ -1,0 +1,16 @@
+// AI-244: XP belongs to a seat and hero role. The combat recovery timer belongs to the seat.
+struct WorldCorpse
+{
+    Int32 Id;
+    Int32 X;
+    Int32 Y;
+    Int32 ExpiresAt;
+}
+
+global
+{
+    array<Int32>[2] WLiveHeroId;
+    array<Int32>[4] WHeroXp;
+    array<Int32>[2] WHeroRecoverAt;
+    list<WorldCorpse> WCorpses;
+}

@@ -1,5 +1,11 @@
 # Codex outbox
 
+## AI-244 / Codex game coder - 2026-12-21
+
+- **Status** Done on `codex/ai-244-quantum-heroes` from `117a9b1`. Quantum Train now carries heroes through Hall gating, deterministic production, XP, levels, death, replacement and Undead corpses. Local Quantum skirmish selects `pvp1v1` and the Hall card receives match progression.
+- **Checks** Unity 6000.6.5f1 Windows Standalone, 24 P1 scripts and 22,125 checkpoints equal at tolerance zero. One opening fixture passed all 574 ordered pins. See the [assignment report](ai-244-heroes.md).
+- **Exact next action** Merge `codex/ai-244-quantum-heroes` into `codex/integration-20261219` for AI-245.
+
 ## Integration status - 2026-12-21 evening
 
 - Merged AI-243 at `fecc508` after AI-242. AI-243 passed 19 P1 scripts and 9,020 checkpoints at tolerance zero across seven areas, including the six accepted AI-221 progression rows. Its Windows Standalone opening fixture passed all 574 ordered pins.

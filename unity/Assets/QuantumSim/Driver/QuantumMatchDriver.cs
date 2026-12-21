@@ -78,10 +78,12 @@ namespace AshAndIron.QuantumSim.Driver
         {
             if (r.Mode == MatchSessionMode.Room) return StartRoom(r);
             status = "starting"; stopped = false;
+            string map = string.IsNullOrEmpty(r.Map) ? "first-land" : r.Map;
             var cfg = new RuntimeConfig
             {
                 World = true,
-                WorldMap = string.IsNullOrEmpty(r.Map) ? "first-land" : r.Map,
+                WorldMap = map,
+                WorldRuleset = WorldNav.IndexOf(map) != WorldNav.IndexOf("first-land") ? "pvp1v1" : "",
                 WorldRace0 = string.IsNullOrEmpty(r.Race) ? "human" : r.Race,
                 WorldRace1 = string.IsNullOrEmpty(r.Opponent) ? ((string.IsNullOrEmpty(r.Race) || r.Race == "human") ? "orc" : "human") : r.Opponent,
                 WorldDifficulty = string.IsNullOrEmpty(r.Difficulty) ? "normal" : r.Difficulty,

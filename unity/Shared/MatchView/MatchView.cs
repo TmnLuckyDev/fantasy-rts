@@ -35,6 +35,18 @@ namespace AshAndIron.Game.View
         public string Label;
     }
 
+    // Optional read-only Hall state for the existing upgrade and recruitment command card.
+    public struct ViewHall
+    {
+        public bool Enabled;
+        public int Level, Left, Total;
+    }
+
+    public interface IMatchHallView
+    {
+        ViewHall Hall(int seat);
+    }
+
     public interface IMatchView
     {
         int Tick { get; }

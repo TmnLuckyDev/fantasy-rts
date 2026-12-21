@@ -133,6 +133,8 @@ namespace AshAndIron.Game
             {
                 case "not_yet": return NotAvailableNotice;
                 case "foreign_id": return "That is not your unit.";
+                case FirstMatchTroops.TrainTier: return "Reach Town Hall level 3 to train a hero.";
+                case FirstMatchTroops.TrainHeroLimit: return "You can have one hero at a time.";
                 case "match_ended": return FirstMatchHud.EndedNotice;
                 case "no_unit": case "no_id": case "actor": case "empty": return "Select a unit first.";
                 case "unknown_order": case "bad_kind": case "bad_command": return "The rules do not know that order.";
