@@ -18,7 +18,7 @@ namespace AshAndIron.Game
             { "Scout", "scout" }, { "Siege Engine", "siege" }, { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" } };
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
-        public static float ScaleFor(string kind) { switch (kind) { default: return Scale; } }
+        public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
         public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
         const int StrikeTicks = 12;
@@ -26,7 +26,7 @@ namespace AshAndIron.Game
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
         [Serializable] class Facings { public FrameData[] S, E, N; }
         [Serializable] class ClipData { public string name; public int[] ms; public bool loop; public int impact_frame; public Facings frames; }
-        [Serializable] class AtlasData { public int cell; public int[] pivot_px; public ClipData[] clips; }
+        [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; }
 
         sealed class Unit { public int facing = 1; public int lastCooldown; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
 
