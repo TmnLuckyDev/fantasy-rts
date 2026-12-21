@@ -45,7 +45,39 @@ namespace Quantum
             }
             b.Append("],");
             AppendProgression(b, f);
+            AppendHeroesAndCorpses(b, f);
             return b.Append('}').ToString();
+        }
+
+        static void AppendHeroesAndCorpses(StringBuilder text, Frame f)
+        {
+            var g = f.Global;
+            text.Append(",\"heroes\":{\"xp\":[");
+            for (int i = 0; i < 4; i++)
+            {
+                if (i != 0) text.Append(',');
+                text.Append(g->WHeroXp[i]);
+            }
+            text.Append("],\"levels\":[");
+            for (int i = 0; i < 4; i++)
+            {
+                if (i != 0) text.Append(',');
+                text.Append(WorldSim.HeroLevel(g->WHeroXp[i]));
+            }
+            text.Append("],\"recover\":[").Append(g->WHeroRecoverAt[0]).Append(',').Append(g->WHeroRecoverAt[1])
+                .Append("]},\"corpses\":[");
+            if (WorldSim.UsesCorpses(f))
+            {
+                var corpses = f.ResolveList(g->WCorpses);
+                for (int i = 0; i < corpses.Count; i++)
+                {
+                    if (i != 0) text.Append(',');
+                    var c = corpses[i];
+                    text.Append("{\"id\":").Append(c.Id).Append(",\"x\":").Append(c.X).Append(",\"y\":").Append(c.Y)
+                        .Append(",\"expiresAt\":").Append(c.ExpiresAt).Append('}');
+                }
+            }
+            text.Append(']');
         }
 
         static void AppendProgression(StringBuilder text, Frame f)

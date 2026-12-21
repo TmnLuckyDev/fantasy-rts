@@ -52,7 +52,8 @@ namespace Quantum
         public static EntityRef Spawn(Frame f, int id, int team, int role, int x, int y)
         {
             var e = f.Create();
-            f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = WorldRules.SpawnHp(Race(f, team), role) + WorldProgression.VitalityBonus(f, team, role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
+            f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = UnitMaxHp(f, team, role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
+            if (WorldRules.IsHero(role)) f.Global->WLiveHeroId[team] = id;
             if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = NavWorld.Land }); // AI-239: every walker carries its goal cell and class
             return e;
         }
@@ -94,6 +95,7 @@ namespace Quantum
             g->WNavRuleset = rc.WorldNavRuleset == "skirmish" ? 1 : 0; g->WNavGroupCap = rc.WorldNavGroupCap; // AI-248a, AI-248b
             g->WTaken = f.AllocateDictionary<int, int>();
             g->WMissiles = f.AllocateList<WorldMissile>(); // AI-241
+            if (UsesCorpses(f)) g->WCorpses = f.AllocateList<WorldCorpse>();
             var nav = WorldNav.Get(map);
             for (int i = 0; i < NavWorld.MaxCells; i++) g->NavMask[i] = 0;
             for (int y = 0; y < nav.H; y++) for (int x = 0; x < nav.W; x++) g->NavMask[y * nav.W + x] = (byte)(nav.Passable(x, y) ? 1 << NavWorld.Land : 0);
@@ -458,7 +460,9 @@ namespace Quantum
             BuildRules.AdvanceQueues(f, a);
             FireTowers(f, a); // AI-242: towers target after movement and construction, before production.
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) BuildRules.DropReservations(f, a, a->A[i]);
+            StepCorpses(f, a);
             BuildRules.Produce(f, a);
+            RegenerateHeroes(f, a);
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
             int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
