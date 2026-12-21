@@ -10,9 +10,9 @@
 ## Prior integration status
 ### AI-243 / Codex game coder (2026-12-21)
 
-- **Status** In Progress on `codex/ai-243-progression`, rebased onto the accepted AI-242 merge `f39cb5c`. The real Quantum startup selects progression, and its commands and simulation run Hall upgrades and all seven research lines.
-- **Checks** OracleRunner Release build, both new scenario traces, the six AI-221 recorded progression commands and SDK bootstrap passed. The P1 suite is running. See the [assignment report](ai-243-progression.md).
-- **Exact next action** Complete Quantum P1 verification and compare the opening fixture against the 574 ordered baseline pins.
+- **Status** Done on `codex/ai-243-progression`, implementation `25aef56` on the accepted AI-242 merge `f39cb5c`. Quantum startup, commands and simulation run Hall upgrades and all seven research lines, including PvP Hall 3 hero gating.
+- **Checks** Unity 6000.6.5f1 Windows Standalone passed all 19 P1 scenarios and 9,020 checkpoints at tolerance 0 across seven areas, including the six accepted AI-221 progression rows. Opening fixture exited 0 with all 574 ordered pins byte-identical. See the [assignment report](ai-243-progression.md).
+- **Exact next action** Merge `codex/ai-243-progression` into `codex/integration-20261219`.
 
 ## Integration status - 2026-12-21 evening
 
