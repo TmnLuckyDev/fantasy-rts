@@ -224,7 +224,8 @@ namespace AshAndIron.Game
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
             var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
-            view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
+            var drawn = rendered + motion.SpreadOf(entity.id); // AI-317: crowd spread moves the whole view (sprite, ring, bar, y-sort); `rendered` stays the walk distance source
+            view.transform.position = new Vector3(drawn.x, .18f, drawn.y);
             workMotion.TryGetValue(entity.id, out var worker);
             if (!visible) { worker?.Clear(); return; }
             bool insideMine = false;
@@ -524,6 +525,7 @@ namespace AshAndIron.Game
             cue.SetActive(false);
         }
 
+        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, Time.unscaledDeltaTime);
         public void RemoveEntity(int entityId) { motion.Remove(entityId); workMotion.Remove(entityId); }
 
         public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); fx.Reset(); }
