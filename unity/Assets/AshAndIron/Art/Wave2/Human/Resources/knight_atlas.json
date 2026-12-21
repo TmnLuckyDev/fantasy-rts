@@ -1,7 +1,7 @@
 {
  "unit": "human_knight",
  "cell": 112,
- "draw_scale": 0.86,
+ "draw_scale": 0.85,
  "outline_px": 2,
  "shadow": {
   "file": "knight_shadow.png",

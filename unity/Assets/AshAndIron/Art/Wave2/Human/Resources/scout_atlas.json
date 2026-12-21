@@ -1,7 +1,7 @@
 {
  "unit": "human_scout",
  "cell": 150,
- "draw_scale": 0.74,
+ "draw_scale": 0.72,
  "outline_px": 2,
  "shadow": {
   "file": "scout_shadow.png",

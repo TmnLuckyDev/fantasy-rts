@@ -1,7 +1,7 @@
 {
  "unit": "human_siege",
  "cell": 150,
- "draw_scale": 0.75,
+ "draw_scale": 0.72,
  "outline_px": 2,
  "shadow": {
   "file": "siege_shadow.png",
