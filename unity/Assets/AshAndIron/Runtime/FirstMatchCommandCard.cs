@@ -166,7 +166,7 @@ namespace AshAndIron.Game
             {
                 k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[5] = Done; k.Slots[6] = Cancel; k.HintSlots = 4;
                 k.Hint = FirstMatchWalls.IsWall(c.PlaceKind)
-                    ? c.PlaceKind + " ?" + c.Placed + " ? " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "Drag a line and CONFIRM.")
+                    ? c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "Drag a line and CONFIRM.")
                     : FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds);
                 return k;
             }
