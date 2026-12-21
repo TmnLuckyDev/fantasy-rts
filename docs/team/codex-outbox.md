@@ -2,10 +2,22 @@
 
 ## Integration status
 
-- AI-238 follow-up d51c215 is integrated after 15 P1 scenarios and 2,655 tolerance-zero checkpoints passed. The Unity source merged automatically. The outbox conflict was resolved by retaining the integration history and adding the passing report.
-- 2026-12-21. AI-287 passed its branch fixture, WebGL/mobile startup and 412 x 915 touch gate. The integration merge adds AI-287 after the previously gated cards. The only merge conflict was in the outbox and was resolved by retaining the integration history and adding the new report.
-- Branch fixture: 572 unchanged AI-289 pins on Windows Unity 6000.6.5f1 Standalone. The combined integration fixture is pending the serial Unity slot.
-- Exact next action. Continue AI-299 in its existing worktree. Run the combined opening fixture once the passing cards are integrated.
+- 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
+- The published integration baseline has 572 pins. The AI-287 branch matches all 572, and the AI-265 HUD branch matches all 575 pins on its newer upstream base. The combined integration fixture is pending the serial Unity slot.
+- AI-299 has completed mobile acceptance. Its strict zero-change pin gate remains pending the decision on two wall drag-to-cancel UI logs. AI-282 has passed P0 and its Unity opening fixture is in progress.
+- Exact next action. Compare the AI-282 opening fixture to the 572-pin baseline and allow only the declared table export change and legacy-hash evidence. No new cards were started.
+
+### AI-265 HUD / Codex game coder (2026-12-21)
+
+- Integrated the accepted responsive resource HUD and battle HUD frame from bcadc1c. The scoped patch applied cleanly over AI-287 and the AI-238 queue follow-up.
+- Windows Unity 6000.6.5f1 Standalone passed 575 upstream pins and the safe-area, text and touch-target fixtures. WebGL and mobile startup on 4243 passed. The 412 x 915 and 320 x 740 captures show the portrait HUD fitting. The 915 x 412 capture hides the upstream portrait prompt for inspection.
+- Evidence: `unity/Logs/ai265-hud-user-stop-fixture-retry.log`, `unity/Logs/ai265-hud-20261221-webgl-gate.log` and `.tmp/ai-265/codex/` on the HUD worktree. Next action is the combined opening fixture.
+
+### AI-299 / Codex game coder (2026-12-21)
+
+- In Progress at bc3087d. Depends on AI-287. Windows Unity 6000.6.5f1 Standalone passed the opening fixture. The 570 remaining pins match, and the strict gate requires a ruling on `AI075_PLACE_CANCEL` and `AI110_PLACE_DRAG_CANCEL` at tick zero, which recorded the old wall drag-to-cancel behavior.
+- WebGL, mobile startup on 4246 and the Chromium touch walkthrough at 412 x 915 passed. The walkthrough confirmed an eight-segment straight wall and a seven-segment diagonal wall with one confirmation per line. Evidence is in `.tmp/ai-299/` and the card worktree's `unity/Logs/ai299-opening-gate.log`.
+- Exact next action. Seek coordinator approval to retire the two UI pins before integrating.
 
 ### AI-238 follow-up / Codex game coder (2026-12-21)
 
