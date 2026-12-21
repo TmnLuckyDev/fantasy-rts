@@ -295,7 +295,7 @@ namespace AshAndIron.Game
             int waiting = jobs.Count - 1, pages = (waiting + 1) / 2;
             int page = c.QueuePage % pages;
             var card = new CommandCard { State = "build-queue", LowerCols = 3, HintSlots = pages > 1 ? 3 : 4 };
-            card.Hint = FirstMatchPlacement.BuilderLine(s, worker) + " ? " + (page + 1) + "/" + pages;
+            card.Hint = FirstMatchPlacement.BuilderLine(s, worker) + " - " + (page + 1) + "/" + pages;
             if (pages > 1) card.Slots[3] = QueueNext;
             for (int i = 0; i < 2 && page * 2 + i < waiting; i++) card.Slots[4 + i] = QueueSitePrefix + jobs[1 + page * 2 + i];
             card.Slots[6] = Back;

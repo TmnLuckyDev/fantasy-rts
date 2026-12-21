@@ -10160,11 +10160,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         for (int x = 10; x < 40 && placed < 3; x += 4) for (int y = 14; y < 30 && placed < 3; y += 4) if (AshAndIron.Game.FirstMatchPlacement.Check(s, FirstMatchRaces.Farm, x, y).Length == 0 && AshAndIron.Game.FirstMatchPlacement.QueueSite(s, 2, FirstMatchRaces.Farm, x, y, sites, out _).Length == 0) placed++;
         Equal(3, placed, "three sites are placed in queue mode");
         var w = FirstMatchSimulation.Find(s, 2); Equal("Build", w.order, "the worker builds"); Equal(sites[0], w.work, "the first site is active");
-        Equal("Building Farm ? 2 more", AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, w), "the readout names the active site and the number waiting");
+        Equal("Building Farm - 2 more", AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, w), "the readout names the active site and the number waiting");
         foreach (var id in sites.ToArray()) FirstMatchSimulation.CancelFoundation(s, 0, id, out _);
         FirstMatchSimulation.Step(s); Equal("IDLE", AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, FirstMatchSimulation.Find(s, 2)), "the readout reads IDLE after the list ends");
         var c = CardOf(s, new AshAndIron.Game.CardContext { Placing = true, PlaceKind = "Farm", Placed = 3 });
-        True(c.Has("DONE") && c.Has("CANCEL") && c.Hint.Contains("Farm ?3"), "sticky placement exposes its count and exit actions");
+        True(c.Has("DONE") && c.Has("CANCEL") && c.Hint.Contains("Farm x3"), "sticky placement exposes its count and exit actions");
         var src = RuntimeSource();
         True(src.Contains("placing.MoveTo(x,y);ConfirmPlacement();return;") && src.Contains("InspectQueuedSite(queuedSite)"), "the next tap places another farm and queue buttons open their foundation controls");
     }

@@ -823,7 +823,7 @@ namespace AshAndIron.Game
         void FinishPlacement(bool done)
         {
             if(!placing.Active)return;
-            string summary=placing.Kind+" ?"+placedCount;
+            string summary=placing.Kind+" x"+placedCount;
             notice=done?summary+" placed.":placedCount>0?summary+" placed. Placement closed.":"Placement canceled.";
             placing.Cancel();wallAnchored=false;presentation?.HideGhost();placementSession++;
             if(!done && placedCount==0)Debug.Log("AI075_PLACE_CANCEL tick="+state.tick);
