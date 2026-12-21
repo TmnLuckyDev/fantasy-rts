@@ -1590,7 +1590,7 @@ namespace AshAndIron.Game
             rect.yMin=rect.yMax-height;
             GUI.Box(rect,text,style);
         }
-        string Say(string text)=>FirstMatchHud.Say(text,false); // AI-110 (AI-127 finding 2): "Tap" reads "Click" on PC
+        string Say(string text)=>FirstMatchHud.Say(text,false)?.Replace("Drag empty ground to pan. Pinch to zoom.","Two fingers pan and pinch to zoom."); // AI-273: touch instructions at draw time; preserve the recorded start text
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
@@ -1802,7 +1802,7 @@ namespace AshAndIron.Game
                 var composition=new GUIContent(w1+"\n"+w2);
                 if(!mixed&&statusStyle.CalcHeight(composition,groupRect.width)>groupRect.height)composition.text=w1;
                 if(statusStyle.CalcHeight(composition,groupRect.width)>groupRect.height)
-                    composition.text=group.Count+" units selected\n"+FirstMatchGroup.Panel2(false);
+                    composition.text=group.Count+" units";
                 GUI.Label(groupRect,composition,statusStyle);
                 statusStyle.wordWrap=false;
                 return;
@@ -1812,7 +1812,7 @@ namespace AshAndIron.Game
             var line1=FirstMatchCommandCard.PanelLine1(unit);
             FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),Initial(NoId(line1)),LastWord(NoId(line1)),FirstWord(NoId(line1))); // AI-213: "ANCIENT GROVE" -> "A. GROVE" -> "GROVE", not just "ANCIENT" // AI-200: the panel never shrinks below 14, it picks a shorter wording
             string hp=FirstMatchCommandCard.PanelHealth(unit,max);
-            FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"));
+            FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"),Mathf.Max(0,unit.hp)+"/"+max);
             string hall=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):"";
             string builder=FirstMatchPlacement.BuilderLine(state,unit);
             string cargo=FirstMatchCommandCard.WorkerCargo(unit);
@@ -1863,7 +1863,7 @@ namespace AshAndIron.Game
             }
             var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
             var cameraDot=new Rect(map.x+cameraTarget.x/W*map.width-2,map.y+(1-cameraTarget.y/H)*map.height-2,4,4);GUI.DrawTexture(cameraDot,brassTexture);
-            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&map.Contains(Event.current.mousePosition))
+            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition))
             {
                 float targetX=Mathf.Clamp((Event.current.mousePosition.x-map.x)/map.width*W,0,W-1);
                 float targetZ=Mathf.Clamp((1-(Event.current.mousePosition.y-map.y)/map.height)*H,0,H-1);
