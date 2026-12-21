@@ -3,9 +3,16 @@
 ## Integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
-- The published integration baseline has 572 pins. The AI-287 branch matches all 572, and the AI-265 HUD branch matches all 575 pins on its newer upstream base. The combined integration fixture is pending the serial Unity slot.
-- AI-299 has completed mobile acceptance. Its strict zero-change pin gate remains pending the decision on two wall drag-to-cancel UI logs. AI-282 has passed P0 and its Unity opening fixture is in progress.
-- Exact next action. Compare the AI-282 opening fixture to the 572-pin baseline and allow only the declared table export change and legacy-hash evidence. No new cards were started.
+- The new integration baseline has 573 pins from AI-282. The AI-287 branch matches all 572, and the AI-265 HUD branch matches all 575 pins on its newer upstream base. The combined integration fixture is pending the serial Unity slot.
+- AI-299 has completed mobile acceptance. Its strict zero-change pin gate remains pending the decision on two wall drag-to-cancel UI logs. AI-282 passed P0 and its Unity opening fixture and is integrated.
+- Exact next action. Run the combined opening fixture and check the new 573-pin baseline. No new cards were started.
+
+### AI-282 / Codex game coder (2026-12-20)
+
+- Card gate passed. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
+- The focused .NET 5 export fixture gave 3,382 values at `97610bcbea7c8e39` with the legacy 3,313 values unchanged at `62a2c87200c4ba0c`. Both generators passed `--check`. The P0 compiled comparison passed 2,522 non-map values. All 45 building rows and seven research tables match the TS tiers. Quota data was unavailable.
+- Gate passed on Windows Unity 6000.6.5f1 Standalone. `AI004_OPENING_FIXTURES_SUCCEEDED` includes `table_export=1 table_export_legacy=1`. The 573 pins contain only the declared updated export line and the added legacy hash line. Evidence is `unity/Logs/ai282-opening-fixture-resume.log` and its `.pins.txt` file.
+- Exact next action. Merge AI-282 into Codex integration, record the 573-pin baseline and run the combined fixture.
 
 ### AI-265 HUD / Codex game coder (2026-12-21)
 
@@ -56,6 +63,13 @@
 
 - In Progress at `9221bf4` on `codex/ai-243-progression`. The checkpoint saves the pending progression and OracleRunner draft fixes. Hygiene and staged whitespace checks passed. It depends on AI-282 and on AI-242 for Fortress completion effects. Compilation and parity are pending.
 - Exact next action. Add the P1 progression replay and establish the accepted Research and UpgradeHall rows with OracleRunner.
+
+### AI-282 / Codex game coder (2026-12-20)
+
+- Card gate passed. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
+- The focused .NET 5 export fixture gave 3,382 values at `97610bcbea7c8e39` with the legacy 3,313 values unchanged at `62a2c87200c4ba0c`. Both generators passed `--check`. The P0 compiled comparison passed 2,522 non-map values. All 45 building rows and seven research tables match the TS tiers. Quota data was unavailable.
+- Gate passed on Windows Unity 6000.6.5f1 Standalone. `AI004_OPENING_FIXTURES_SUCCEEDED` includes `table_export=1 table_export_legacy=1`. The 573 pins contain only the declared updated export line and the added legacy hash line. Evidence is `unity/Logs/ai282-opening-fixture-resume.log` and its `.pins.txt` file.
+- Exact next action. Merge AI-282 into Codex integration, record the 573-pin baseline and run the combined fixture.
 
 ### AI-265 HUD / Codex game coder (2026-12-21)
 
