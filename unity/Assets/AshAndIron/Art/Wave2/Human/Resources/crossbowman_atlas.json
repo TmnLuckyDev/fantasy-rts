@@ -1,7 +1,7 @@
 {
  "unit": "human_crossbowman",
  "cell": 112,
- "draw_scale": 0.943,
+ "draw_scale": 0.9,
  "outline_px": 2,
  "shadow": {
   "file": "crossbowman_shadow.png",

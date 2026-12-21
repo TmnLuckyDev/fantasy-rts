@@ -12,8 +12,8 @@ public sealed class Wave2AtlasImporter : AssetPostprocessor
         t.textureType = TextureImporterType.Default; t.textureShape = TextureImporterShape.Texture2D;
         t.sRGBTexture = !assetPath.Contains("_mask"); t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = !assetPath.Contains("_mask");
         t.mipmapEnabled = false; t.isReadable = false; t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; t.npotScale = TextureImporterNPOTScale.None;
-        t.maxTextureSize = 1024; t.textureCompression = TextureImporterCompression.Uncompressed; t.crunchedCompression = false;
-        var p = new TextureImporterPlatformSettings { name = "WebGL", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.RGBA32, textureCompression = TextureImporterCompression.Uncompressed };
+        t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.Uncompressed; t.crunchedCompression = false;
+        var p = new TextureImporterPlatformSettings { name = "WebGL", overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.RGBA32, textureCompression = TextureImporterCompression.Uncompressed };
         t.SetPlatformTextureSettings(p);
     }
 

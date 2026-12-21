@@ -218,6 +218,8 @@ namespace AshAndIron.Game
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
                     FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
+                    atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
             }
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
