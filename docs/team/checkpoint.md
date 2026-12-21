@@ -22,6 +22,30 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-21 evening / Coordinator (Claude): art wave 2 milestone
+
+- **Merged and pushed to main and ai-004:**
+  - `79d2a18` AI-309b: six technique-D Human buildings behind `?art=atlas`, with construction, damage and rubble states.
+  - `29ef5ce` AI-312d: environment props (trees, rocks, mine, quarry, decor), atlas y-sort, `?bshow` showcase gated to dev builds, and the atlas grass value (0.54 multiply, to be replaced by AI-315).
+  - `dec7ed0` AI-314: playtest report.
+  - The fixture passed with 574 pins and no diff on both merges.
+- **Live:** Render deploy `dep-dckmv4sipgvc73ce8o70` is web-build `c9fb947`, from main `2284436`. The first load after a deploy can exceed 45 s while the CDN is cold. Later loads pass (mobile 16.8 s, desktop 11.6 s).
+- **Art reviews:**
+  - AI-309e and AI-309g approved the buildings, including the Hall d2/rubble and the Smithy folds. The drop-in files from `cd7c5af` are being added in AI-315.
+  - AI-312a approved the props. Cliffs are deferred because the map has no height concept yet; their fixes are listed in the review.
+  - AI-313a approved the Orc units with fixes.
+- **In progress:**
+  - AI-315 terrain painter plus the AI-309g building drop-in (Unity, `.tmp/ai-315`, port 4255).
+  - AI-308 tap-pick deterministic proof (Unity, `.tmp/ai-290`, port 4254).
+  - AI-313b Orc unit fixes, then Cleaver, Axe Thrower, Ogre and the heroes (Blender, `.tmp/ai-313`).
+  - AI-316 Orc buildings (Blender, `.tmp/ai-316`).
+  - Codex loop `b5timqzmj` (run 42 and later).
+- **Queued for the next Unity slot:**
+  - AI-314a: worker facing flicker on gather/deposit trips.
+  - AI-314d: missing glyph in the placement hint.
+  - Worker tool and cargo attachments are still at sorting order 11, above buildings.
+- **Open user decision:** diagonal pace (diagonals are about 1.4x faster). This is a rules change.
+
 ### 2026-12-21 / Coordinator (Claude): checkpoint at 85% of the 5-hour window
 
 - **Merged and pushed since the last entry:**
