@@ -8,6 +8,13 @@
 - Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
 
 ## Prior integration status
+## Coordinator handoff - 2026-12-21
+
+- AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.
+- AI-245 is pushed separately at `7c87485` on `codex/ai-245-abilities-ferries`. OracleRunner verified seven active abilities and a ferry replay with boarding, pickup, sailing and landing. The card's outbox records the automatic-review rejection and the pending Quantum bootstrap, replay comparison and opening fixture.
+- AI-273 is the active HUD card. AI-275, AI-269, Wave 8, then the Wave 7 buffer follow the inbox order. No new Unity job was started during this handoff.
+- Exact next action. When Claude's Unity job exits, run the rebased integration fixture on Unity 6000.6.5f1 Windows Standalone and compare the 574 pins, then run AI-245's card gate.
+
 ## Integration checkpoint - 2026-12-21
 
 - Rebased Codex integration onto Claude's `origin/ai-004-first-unity-match` at `2284436`. The rebase preserved AI-242 and AI-243 and resolved conflicts in historical outbox entries. Their source and recorded Unity gates were carried forward.
