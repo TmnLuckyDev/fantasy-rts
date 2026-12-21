@@ -1,20 +1,33 @@
 # Codex outbox
 
-## Integration checkpoint (2026-12-21)
-
-- No new cards were started. The existing integration branch already contains the passing AI-265 terrain through FX and the AI-289 baseline from `2bbbf5e`. No additional card had a confirmed passing gate.
-- AI-265 HUD is In Progress on `codex/ai-265-graphic-overhaul`, rebased onto `d22f434`. Its completed Unity 6000.6.5f1 Windows WebGL opening fixture matches the previous 572 pins. The current 575-pin run and the corrected WebGL HUD captures on 4243 remain pending. The previous WebGL run ended in Bee before writing the success marker.
-- AI-287's existing retry was at IL Post Processor connectivity with about 721 MiB free on the host. AI-282 still needs the opening fixture. AI-242 and AI-243 have local implementation edits and pending parity gates. AI-299 still depends on AI-287. The other session retains AI-264, AI-246, AI-238 and AI-240. Local quota data was unavailable.
-- Exact next action. Read the result in AI-287's `unity/Logs/ai287-rebased-fixture-resume.log`. When the Unity slot is free, run the rebased AI-265 opening fixture and compare against `.tmp/pins-current.txt` before rebuilding the HUD player.
-
 ## Integration status
 
-- Handoff on 2026-12-21. The lead window through Sunday ended. AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289 are already upstream at `2bbbf5e`. This branch includes that baseline and the inbox updates through `7bf68a2`. Both AI-289 outbox conflicts were resolved.
-- Most recent green opening fixture is the AI-289 card run on Unity 6000.6.5f1 Windows Standalone. It matched [the 572-pin baseline](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints respectively. The integration run was stopped after over five minutes without output in Unity Bee. See `unity/Logs/integration-ai289-opening.log`.
-- Open gates. AI-287 `236adaa` awaits the opening fixture, WebGL/mobile on 4245 and the touch walkthrough. AI-238 follow-up `fcd3c60` matched the queue replay across 241 checkpoints versus the prior Unity trace and still needs the full rebased P1 run. AI-282 `0268ea9` passed P0 and needs the full opening fixture. The host last reported 326 MB free RAM. Quota data was unavailable even outside the sandbox.
-- AI-242 and AI-243 implementation and AI-299 preparation are in their own worktrees. AI-242 owns Fortress effects and AI-243 owns the shared research scheduler. AI-244 and AI-245 are queued. AI-265 HUD `9357fdf` still gates AI-273, AI-275 and AI-269. AI-275 now uses the generic Opponent label per the inbox update at `132477e`.
-- Wave 7 is queued, including AI-297 before AI-247 and AI-296. Claude took AI-290.
-- Exact next action. When the host has memory for a Unity editor, run `powershell -NoProfile -File ../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai287-rebased-fixture-resume.log` from `.tmp/codex-ai-287-unity`. Compare its output with the 572-pin baseline, then finish the AI-287 WebGL and touch gate before integrating. Retry the integration opening fixture with one Codex Unity job at a time.
+- 2026-12-21 user handoff. No new cards started. Fetched origin and read the Wave 6 and main-project Quantum instructions at `d22f434`.
+- Integrated and upstream via `2bbbf5e`: AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289. These passing card tips are already ancestors of the integration branch. The remaining card branches are pending gates and stay separate. There are no unresolved merge conflicts.
+- Last green opening fixture: AI-289 on Unity 6000.6.5f1 Windows Standalone, with [572 pins](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints. The earlier post-merge fixture stopped in Bee. Log: `unity/Logs/integration-ai289-opening.log`.
+- Still In Progress: AI-287 `236adaa` needs the opening fixture and WebGL, startup and touch gates. AI-238 follow-up `fcd3c60` needs the rebased P1 suite after its 241-checkpoint queue replay match. AI-282 `0268ea9` passed P0 and needs the opening fixture. AI-242 and AI-243 drafts are on separate branches. AI-265 HUD and AI-299 remain pending.
+- The host reported about 545 MiB free RAM at the start of the AI-287 retry. The licensed Unity 6000.6.5f1 Windows Standalone run compiled the script assemblies on the first Bee pass and entered the second pass. The fixture success marker was still pending. Quota reporting was unavailable.
+- Exact next action. Check `unity/Logs/ai287-rebased-fixture-resume.log` in the AI-287 worktree for the opening fixture marker, then compare the 572 pins and finish the 4245 WebGL/mobile and 412 × 915 touch gate before integrating. Run one Codex Unity editor at a time.
+
+### AI-242 / Codex game coder (2026-12-21)
+
+- In Progress at `98945ed` on `codex/ai-242-structures-combat`. The checkpoint saves the staged tower, fortification and wall-terrain draft. Hygiene and staged whitespace checks passed. The P1 tower and wall comparisons and Fortress completion integration are pending. See [the assignment report](ai-242-structures-combat.md) on the card branch.
+- Exact next action. Add the P1 tower and wall replays and use OracleRunner to confirm the intended checkpoints before running Quantum parity.
+
+### AI-243 / Codex game coder (2026-12-21)
+
+- In Progress at `9221bf4` on `codex/ai-243-progression`. The checkpoint saves the pending progression and OracleRunner draft fixes. Hygiene and staged whitespace checks passed. It depends on AI-282 and on AI-242 for Fortress completion effects. Compilation and parity are pending.
+- Exact next action. Add the P1 progression replay and establish the accepted Research and UpgradeHall rows with OracleRunner.
+
+### AI-265 HUD / Codex game coder (2026-12-21)
+
+- In Progress at `5f93674` on `codex/ai-265-graphic-overhaul`, rebased onto `d22f434`. The previous Windows WebGL opening fixture matched 572 pins. The 575-pin run and corrected WebGL HUD captures on 4243 remain pending. The prior WebGL run stopped in Bee before the success marker.
+- Exact next action. Run the rebased opening fixture against the 575-pin `.tmp/pins-current.txt` baseline, then verify resource text at 320 × 740 and 915 × 412 on port 4243.
+
+### AI-299 / Codex game coder (2026-12-21)
+
+- In Progress at `c004bbb` on `codex/ai-299-drag-wall`. The investigation identifies the placement, touch ownership and existing wall confirmation paths. The implementation and device-sized checks depend on AI-287.
+- Exact next action. Add one-finger wall-drag ownership in the existing touch path while preserving two-finger camera control.
 
 ### AI-287 / Codex game coder (2026-12-20)
 
