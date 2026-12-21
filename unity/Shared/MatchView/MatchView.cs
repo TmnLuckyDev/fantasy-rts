@@ -13,6 +13,7 @@ namespace AshAndIron.Game.View
         public int Id, Seat, X, Y, Hp, Cargo, CargoType, Cooldown, Work;
         public float Fx, Fy;
         public string Kind, Order; // the oracle's kind text and order label
+        public int GatherResource; // Only meaningful while Order is Gather.
         public int BuildQueueActive;
         public IReadOnlyList<int> BuildQueueWaiting; // ordered foundation IDs after the active site
     }
@@ -45,6 +46,24 @@ namespace AshAndIron.Game.View
     public interface IMatchHallView
     {
         ViewHall Hall(int seat);
+    }
+
+    public readonly struct ViewWorkerDeposit
+    {
+        public readonly int Resource, X, Y, Target;
+
+        public ViewWorkerDeposit(int resource, int x, int y, int target)
+        {
+            Resource = resource;
+            X = x;
+            Y = y;
+            Target = target;
+        }
+    }
+
+    public interface IMatchWorkerView
+    {
+        IReadOnlyList<ViewWorkerDeposit> KnownDeposits(int seat);
     }
 
     public interface IMatchView

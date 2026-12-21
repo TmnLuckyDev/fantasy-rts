@@ -1,5 +1,11 @@
 # Codex outbox
 
+### AI-304 / Codex game coder - 2026-12-21
+
+- **Status** Blocked on full online verification and the Unity gate. HUD work continues on `codex/ai-304-worker-hud`. A dedicated read-only worker deposit projection uses actual Quantum seat fog. Headless checks passed on First Land and Ashford. Keep the existing IDLE single-worker cycle and explicit-only gather orders.
+- **Blocker** Claude's Unity job still occupies the shared editor budget. No fixture, WebGL/mobile startup, or worker panel touch run yet.
+- **Exact next action** Verify use of the ordinary gather command in both seats and compare the 574 fixture pins once the editor is free.
+
 ## Coordinator handoff - 2026-12-21
 
 - AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.

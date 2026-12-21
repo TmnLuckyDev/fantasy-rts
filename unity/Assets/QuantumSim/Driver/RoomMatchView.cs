@@ -8,7 +8,7 @@ namespace AshAndIron.QuantumSim.Driver
     using System.Collections.Generic;
     using AshAndIron.Game.View;
 
-    public sealed class RoomMatchView : IMatchView, IMatchHallView
+    public sealed class RoomMatchView : IMatchView, IMatchHallView, IMatchWorkerView
     {
         readonly IMatchView inner;
         readonly bool flip;
@@ -52,5 +52,7 @@ namespace AshAndIron.QuantumSim.Driver
         public bool Supports(int orderKind, string extra = "") => inner.Supports(orderKind, extra);
         public int[] Visibility => inner.Visibility;
         public bool SmoothedPositions => inner.SmoothedPositions;
+        public IReadOnlyList<ViewWorkerDeposit> KnownDeposits(int seat) =>
+            inner is IMatchWorkerView workers ? workers.KnownDeposits(S(seat)) : Array.Empty<ViewWorkerDeposit>();
     }
 }

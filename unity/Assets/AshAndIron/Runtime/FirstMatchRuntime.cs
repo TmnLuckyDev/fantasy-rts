@@ -1065,6 +1065,8 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
+            var resourceStrip = Rect.MinMaxRect(h.Resources[0].xMin, h.Resources[0].yMin, h.Resources[3].xMax, h.Resources[0].yMin + h.ControlH);
+            if(GUI.Button(resourceStrip,GUIContent.none,GUIStyle.none))ToggleWorkerSheet();
             DrawAttackAlert(h);
             DrawBase(h.Base);
             DrawHudFrame(h.Bottom, false);
@@ -1407,6 +1409,7 @@ namespace AshAndIron.Game
         void DrawSheet(HudLayout h)
         {
             var l=FirstMatchSheet.Compute(h,sheet);
+            if(sheet==SheetKind.Workers){DrawWorkerSheet(h,l);return;}
             if(sheet==SheetKind.Build){DrawBuildSheet(h,l);return;} // AI-182b: the compact panel has its own frame and no CLOSE bar
             DrawFrame(l.Panel);
             if(sheet==SheetKind.Hall)

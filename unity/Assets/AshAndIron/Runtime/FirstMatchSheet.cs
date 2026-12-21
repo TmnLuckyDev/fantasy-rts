@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum SheetKind { None, Hall, Research, Build }
+    public enum SheetKind { None, Hall, Research, Build, Workers }
 
     public struct SheetLayout
     {
@@ -173,7 +173,21 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
             float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;
             float title = fu * 1.9f, ih = w - 2 * pad;
-            if (kind == SheetKind.Hall)
+            if (kind == SheetKind.Workers)
+            {
+                float full = pad * 2 + title + 4 * (c + gap);
+                float y = top;
+                l.Panel = new Rect(x, y, w, full);
+                l.Title = new Rect(x + pad, y + pad, ih, title);
+                y = l.Title.yMax + gap;
+                l.Rows = new Rect[3];
+                for (int i = 0; i < l.Rows.Length; i++)
+                    l.Rows[i] = new Rect(x + pad, y + i * (c + gap), ih, c);
+                y = l.Rows[l.Rows.Length - 1].yMax + gap;
+                l.Close = new Rect(x + w - pad - 1.6f * c, y, 1.6f * c, c);
+                l.Confirm = Rect.MinMaxRect(x + pad, y, l.Close.x - gap, y + c);
+            }
+            else if (kind == SheetKind.Hall)
             {
                 float body = fu * 1.4f * 9, bar = 10, full = pad + title + body + bar + gap * 3 + c * 2 + pad;
                 if (full > avail) { body -= full - avail; full = avail; }

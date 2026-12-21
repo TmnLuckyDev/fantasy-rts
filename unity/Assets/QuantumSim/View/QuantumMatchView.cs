@@ -9,7 +9,7 @@ namespace AshAndIron.QuantumSim.View
     using AshAndIron.Game.View;
     using Quantum;
 
-    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView
+    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView, IMatchWorkerView
     {
         readonly ViewSnapshot cur = new ViewSnapshot(), prev = new ViewSnapshot(), verifiedSnap = new ViewSnapshot();
         readonly MatchEventDeriver deriver = new MatchEventDeriver();
@@ -95,7 +95,7 @@ namespace AshAndIron.QuantumSim.View
                     {
                         Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Fx = u->X, Fy = u->Y,
                         Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Cargo = u->Cargo, CargoType = u->CargoType,
-                        Cooldown = u->Cooldown, Work = u->Work
+                        Cooldown = u->Cooldown, Work = u->Work, GatherResource = u->Resource
                     };
                     var queue = u->Order == WorldSim.Build ? BuildRules.State(f, &a, u->Id) : null;
                     if (queue != null && queue->ActiveSite != 0)
@@ -133,6 +133,43 @@ namespace AshAndIron.QuantumSim.View
         public bool Supports(int orderKind, string extra = "") => QuantumCapabilities.Supports(orderKind, extra);
         public int[] Visibility => null; // AI-240 (fog) is not in the world yet: no grid, the presentation shows everything
         public bool SmoothedPositions => true;
+
+        public IReadOnlyList<ViewWorkerDeposit> KnownDeposits(int seat)
+        {
+            var deposits = new List<ViewWorkerDeposit>();
+            var frame = lastFrame;
+            if (frame == null || frame.Global->WMode == 0 || !WorldFog.Human(frame, seat)) return deposits;
+            var nav = WorldSim.Nav(frame);
+            if (!nav.Route)
+            {
+                for (int resource = 0; resource < 3; resource++)
+                {
+                    nav.DepositFor(seat, resource, out int x, out int y);
+                    if (DepositKnown(frame, seat, resource, x, y))
+                        deposits.Add(new ViewWorkerDeposit(resource, x, y, 0));
+                }
+                return deposits;
+            }
+            for (int y = 0; y < nav.H; y++)
+                for (int x = 0; x < nav.W; x++)
+                {
+                    if (WorldFog.At(frame, seat, x, y) == 0) continue;
+                    int resource = nav.TileResource(x, y);
+                    if (resource >= 0 && DepositKnown(frame, seat, resource, x, y))
+                        deposits.Add(new ViewWorkerDeposit(resource, x, y, y * WorldSim.Stride + x + 1));
+                }
+            return deposits;
+        }
+
+        static bool DepositKnown(Frame frame, int seat, int resource, int x, int y)
+        {
+            int fog = WorldFog.At(frame, seat, x, y);
+            int stock = frame.Global->WStock[resource];
+            if (fog == 0 || stock <= 0) return fog > 0;
+            if (fog < 2) return false;
+            var taken = frame.ResolveDictionary(frame.Global->WTaken);
+            return !taken.TryGetValue(y * WorldSim.Stride + x, out int amount) || amount < stock;
+        }
 
         public ViewUnit Unit(int index)
         {
