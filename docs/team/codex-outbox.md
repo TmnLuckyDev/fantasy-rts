@@ -1,6 +1,13 @@
 # Codex outbox
 
-## Integration status
+## Integration status — 2026-12-21 evening
+
+- Rebased `codex/integration-20261219` onto `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
+- Last green fixture: AI-299 on Unity 6000.6.5f1 Windows Standalone, `.tmp/ai-290/unity/Logs/ai299-fixture.log`. Its ordered 574 pins match `.tmp/pins-current.txt` exactly. The tracked baseline now includes the three AI-301 pins and drops the two wall drag-to-cancel pins superseded by AI-299.
+- AI-242 is In Progress from draft `98945ed`. The tower and wall P1 scripts, prior world parity and opening fixture gate are pending. AI-243 retains draft `9221bf4`. No new card is integrated. Quota reporting was unavailable.
+- Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
+
+## Prior integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
 - Combined opening fixture passed at eddf435 on Unity 6000.6.5f1 Windows Standalone. Unity exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 573 pins matched the updated AI-282 baseline in order. Evidence: `unity/Logs/integration-ai282-hud-20261221.log` and its `.pins.txt` file.
