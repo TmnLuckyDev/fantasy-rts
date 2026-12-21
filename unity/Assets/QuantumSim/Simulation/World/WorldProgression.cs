@@ -43,7 +43,6 @@ namespace Quantum
 
         public static int HallLevel(Frame f, int team) => f.Global->WProgression != 0 ? f.Global->WHallLevel[team] : f.Global->WMaxHallLevel;
         public static int Level(Frame f, int team, int line) => f.Global->WResearchLevel[team * LineCount + line];
-        public static bool FortressDone(Frame f, int team) => Level(f, team, Fortress) != 0;
         public static bool HeroTierReached(Frame f, int team) => HallLevel(f, team) >= f.Global->WHeroHallLevel;
 
         public static string UpgradeHall(Frame f, WorldSim.Actors* a, int team)
@@ -155,7 +154,7 @@ namespace Quantum
                 else
                 {
                     g->WResearchLevel[b->Team * LineCount + job.Line]++;
-                    if (job.Line == Fortress) WorldSim.OnFortressResearched(f, a, b->Team);
+                    if (job.Line == Fortress) StructureRules.ApplyFortressResearch(f, a, b->Team);
                     if (job.Line == Vitality) GrantVitality(a, b->Team);
                 }
             }
@@ -197,11 +196,5 @@ namespace Quantum
             long tick = f.Global->Tick;
             return tick * percent / 100 != (tick - 1) * percent / 100 ? 1 : 0;
         }
-    }
-
-    public static unsafe partial class WorldSim
-    {
-        internal static void OnFortressResearched(Frame f, Actors* a, int team) => ApplyFortressResearch(f, a, team);
-        static partial void ApplyFortressResearch(Frame f, Actors* a, int team);
     }
 }

@@ -43,11 +43,11 @@ static class Program
     {
         if (rows.Length < 5 || rows[0] != "AIREPLAY 1") throw new FormatException("Expected AIREPLAY 1.");
         var setup = Fields(rows[1], "setup", 4, 5);
-        var settings = Fields(rows[2], "settings", 7, 7);
+        var settings = Fields(rows[2], "settings", 7, 8);
         int ticks = Number(Fields(rows[3], "ticks", 2, 2)[1]);
         int every = Number(Fields(rows[4], "every", 2, 2)[1]);
         if (ticks < 0 || every < 1 || (setup.Length == 5 && setup[4] != "nocomputer")
-            || (settings[6] != "0" && settings[6] != "1"))
+            || (settings[6] != "0" && settings[6] != "1") || (settings.Length == 8 && (settings[7] != "pvp1v1" || settings[6] != "1")))
             throw new FormatException("Invalid replay counts, seat mode or progression flag.");
 
         var config = new MatchSetup
