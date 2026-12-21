@@ -36,7 +36,7 @@ namespace Quantum
             var g = f.Global;
             g->WProgression = (profile == null ? f.RuntimeConfig.WorldProgression : profile.Progression != 0) ? 1 : 0;
             g->WMaxHallLevel = profile?.MaxHallLevel ?? Hall.MaxLevel;
-            g->WHeroHallLevel = profile?.HeroHallLevel ?? 1;
+            g->WHeroHallLevel = profile?.HeroHallLevel ?? (g->WProgression != 0 ? Hall.MaxLevel : 1);
             g->WHallLevel[0] = g->WHallLevel[1] = 1;
             g->WResearchJobs = f.AllocateList<WorldResearchJob>();
         }
