@@ -1,5 +1,13 @@
 # Codex outbox
 
+## Integration checkpoint - 2026-12-21
+
+- Rebased Codex integration onto Claude's `origin/ai-004-first-unity-match` at `2284436`. The rebase preserved AI-242 and AI-243 and resolved conflicts in historical outbox entries. Their source and recorded Unity gates were carried forward.
+- Merged AI-244 (`6bedc47`) at `47fc5a7`. Its pre-rebase editor gate matched all 24 P1 scripts and 22,125 checkpoints at tolerance zero. Its opening fixture matched all 574 ordered pins. The rebased card and merge have identical trees. See the [AI-244 report](ai-244-heroes.md).
+- The post-rebase opening fixture is pending. Automatic review rejected starting it while Claude's Unity job in `.tmp/ai-301a` was active. No Codex Unity job was started.
+- AI-245 is In Progress from `47fc5a7`. It depends on AI-244 heroes and AI-239 movement. The required acceptance is P1 abilities and Board/Unload parity, all earlier P1 scripts, and the 574-pin opening fixture.
+- Exact next action. Continue AI-245's source port and run the pending rebased integration fixture when Claude's editor is available.
+
 ## AI-244 / Codex game coder - 2026-12-21
 
 - **Status** Done on `codex/ai-244-quantum-heroes` from `117a9b1`. Quantum Train now carries heroes through Hall gating, deterministic production, XP, levels, death, replacement and Undead corpses. Local Quantum skirmish selects `pvp1v1` and the Hall card receives match progression.
