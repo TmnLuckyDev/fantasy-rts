@@ -1,5 +1,12 @@
 # Codex outbox
 
+## Integration checkpoint (2026-12-21)
+
+- No new cards were started. The existing integration branch already contains the passing AI-265 terrain through FX and the AI-289 baseline from `2bbbf5e`. No additional card had a confirmed passing gate.
+- AI-265 HUD is In Progress on `codex/ai-265-graphic-overhaul`, rebased onto `d22f434`. Its completed Unity 6000.6.5f1 Windows WebGL opening fixture matches the previous 572 pins. The current 575-pin run and the corrected WebGL HUD captures on 4243 remain pending. The previous WebGL run ended in Bee before writing the success marker.
+- AI-287's existing retry was at IL Post Processor connectivity with about 721 MiB free on the host. AI-282 still needs the opening fixture. AI-242 and AI-243 have local implementation edits and pending parity gates. AI-299 still depends on AI-287. The other session retains AI-264, AI-246, AI-238 and AI-240. Local quota data was unavailable.
+- Exact next action. Read the result in AI-287's `unity/Logs/ai287-rebased-fixture-resume.log`. When the Unity slot is free, run the rebased AI-265 opening fixture and compare against `.tmp/pins-current.txt` before rebuilding the HUD player.
+
 ## Integration status
 
 - Handoff on 2026-12-21. The lead window through Sunday ended. AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289 are already upstream at `2bbbf5e`. This branch includes that baseline and the inbox updates through `7bf68a2`. Both AI-289 outbox conflicts were resolved.
