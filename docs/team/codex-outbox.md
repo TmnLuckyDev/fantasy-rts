@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-273 / Codex mobile UI - 2026-12-21
+
+- **Status** Blocked on the Unity gate. HUD source in `codex/ai-273-command-card` puts Dismiss and Demolish behind MORE, preserves confirmations, moves SELECT above the selection panel and uses touch wording in battle. See the [AI-273 report](ai-273-command-card-ergonomics.md).
+- **Checks** Whitespace passed. Calculated bottom HUD footprint with zero safe insets is 29.8% at 320 x 740 and 27.0% at 390 x 844. At 320 x 740 the 30% target has 1.7 px remaining for a bottom inset.
+- **Blocker** Claude's Unity job still occupies the shared editor budget. No code compilation, ordered pin comparison, WebGL/mobile startup, or touch walkthrough yet.
+- **Exact next action** Run the Windows Standalone opening fixture against the 574 pins, then verify the WebGL portrait layout and confirmation paths on the mobile viewport.
+
 ## Integration checkpoint - 2026-12-21
 
 - Rebased Codex integration onto Claude's `origin/ai-004-first-unity-match` at `2284436`. The rebase preserved AI-242 and AI-243 and resolved conflicts in historical outbox entries. Their source and recorded Unity gates were carried forward.

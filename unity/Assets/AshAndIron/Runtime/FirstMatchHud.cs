@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Base, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -31,7 +31,7 @@ namespace AshAndIron.Game
         public static string EmptySelection(bool desktop, bool selectMode) =>
             selectMode ? (desktop ? "SELECT ON\nClick or drag to add" : "SELECT ON\nTap or drag to add") : desktop ? "NO UNIT SELECTED\nClick a unit or drag a box" : "NO UNIT SELECTED\nTap or drag a box";
         // AI-110: the first notice names the touch scheme; Say turns it into the PC one.
-        const string TouchCameraNotice = "Drag empty ground to pan. Pinch to zoom.";
+        const string TouchCameraNotice = "Two fingers pan and pinch to zoom.";
         public const string StartNotice = "Tap a unit or drag a box to select. " + TouchCameraNotice;
         // AI-110 (AI-127 finding 2): touch wording to PC wording at draw time. An unarmed order is a right click on PC; an armed
         // command, a card button and a selection are a left click. Logs keep the touch text.
@@ -90,14 +90,15 @@ namespace AshAndIron.Game
             l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 2);
 
             // Borrow the portrait text inset from the internal margin, outside the device safe inset.
-            float contentH = BottomContent(l.ControlH) + baseStrip - Mathf.Max(StripMin, l.ControlH)
+            float contentH = l.ControlH + Gap + BottomContent(l.ControlH) + baseStrip - Mathf.Max(StripMin, l.ControlH)
                 + Mathf.Max(0, l.StripH - baseStrip - BottomMargin);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
-            float sy = l.Bottom.y + Margin;
+            float sy = l.Bottom.y + Margin + l.ControlH + Gap;
             l.Idle = new Rect(left + Margin, sy, IdleW, l.StripH);
             l.Minimap = new Rect(right - Margin - MinimapW, sy, MinimapW, l.StripH);
             l.MinimapLabel = new Rect(l.Minimap.x, l.Minimap.y + 1, l.Minimap.width, 18);
             l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.StripH - 24);
+            l.SelectMode = new Rect(l.Idle.xMax + Gap, sy - l.ControlH - Gap, Mathf.Max(76f, l.ControlH), l.ControlH);
             l.Selection = Rect.MinMaxRect(l.Idle.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
             l.Deselect = new Rect(l.Selection.xMax - l.ControlH, sy + (Mathf.Max(StripMin, l.ControlH) - l.ControlH) * .5f, l.ControlH, l.ControlH); // AI-191: the 48 dp rect keeps its place when the strip grows
             l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
