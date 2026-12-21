@@ -140,7 +140,7 @@ static class Program
                 state.progression.hallLeft, state.progression.hallTotal,
                 research = Enumerable.Range(0, 2).Select(team => FirstMatchProgression.LineIds.Append(FirstMatchProgression.Fortress)
                     .Select(line => FirstMatchProgression.Level(state, team, line))),
-                state.progression.jobs
+                jobs = state.progression.jobs.Select(j => new { j.building, j.kind, j.left, j.total })
             }
         });
     }
