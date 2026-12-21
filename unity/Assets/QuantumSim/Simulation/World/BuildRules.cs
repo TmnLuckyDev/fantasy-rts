@@ -50,7 +50,7 @@ namespace Quantum
             int role = RoleOf(f, team, kind);
             if (!IsBuilding(role) || role == Wall) return "unknown_kind";
             var row = Row(Race(f, team), role);
-            if (f.RuntimeConfig.WorldProgression && row.HallTier > 1) return "tier";
+            if (row.HallTier > WorldProgression.HallLevel(f, team)) return "tier";
             worker = WorldSim.Find(a, workerId);
             if (!IsWorker(worker, team)) return "worker";
 
@@ -240,7 +240,8 @@ namespace Quantum
             }
             var row = Row(Race(f, site->Team), site->Role);
             site->Work++;
-            site->Hp = row.FoundationHp + (row.Hp - row.FoundationHp) * site->Work / row.Ticks;
+            int maxHp = StructureRules.MaxHp(f, site);
+            site->Hp = row.FoundationHp + (maxHp - row.FoundationHp) * site->Work / row.Ticks;
             if (site->Work < row.Ticks) return;
             site->Order = WorldSim.Ready;
             if (site->Role == Wall)

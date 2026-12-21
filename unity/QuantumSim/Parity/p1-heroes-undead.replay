@@ -1,0 +1,34 @@
+AIREPLAY 1
+setup undead human normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 2900
+every 1
+spawn 1 Worker 14 4
+spawn 1 Worker 14 5
+spawn 1 Worker 14 6
+spawn 1 Worker 14 7
+spawn 1 Worker 14 8
+spawn 1 Worker 14 9
+spawn 1 Worker 15 4
+spawn 1 Worker 15 5
+spawn 1 Worker 15 6
+spawn 1 Worker 15 7
+spawn 1 Ranged 24 10
+spawn 1 Ranged 24 11
+spawn 1 Ranged 24 12
+spawn 1 Ranged 24 13
+spawn 1 Ranged 25 10
+spawn 1 Ranged 25 11
+spawn 1 Ranged 25 12
+spawn 1 Ranged 25 13
+cmd 1 0 Train 1 0 0 0 0 0 Vorrak the Deathlord
+cmd 2 0 Train 1 0 0 0 0 0 Malachar the Lich
+cmd 499 0 Train 1 0 0 0 0 0 Malachar the Lich
+cmd 500 0 Issue 30 13 6 0 0 0 Move
+cmd 710 0 Issue 30 0 0 0 0 13 Attack
+cmd 825 0 Issue 30 0 0 0 0 15 Attack
+cmd 940 0 Issue 30 0 0 0 0 16 Attack
+cmd 1055 0 Issue 30 0 0 0 0 17 Attack
+cmd 1170 0 Issue 30 0 0 0 0 18 Attack
+cmd 1300 0 Issue 30 24 13 0 0 0 Move
+cmd 2050 0 Train 1 0 0 0 0 0 Vorrak the Deathlord

@@ -2,7 +2,7 @@
 // TargetGrid, the Attack order, Advance and Raid acquisition, melee strikes, ranged shots and arrows in flight (FirstMatchMissiles), worker and scout retaliation, CallDefenders and the
 // Defend order, the damage formula and the pursuit step (ApproachCell). Order of a tick as the oracle: tick++, worker retaliation timers lapse, arrows due land, then every actor in id
 // order. Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
-// Visibility is owned by AI-240. Towers and walls (AI-242), research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
+// Visibility is owned by AI-240. Towers and walls are in StructureRules (AI-242). Research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
 // (computer, AI-247), ships, stats and corpses arrive separately.
 namespace Quantum
 {
@@ -30,7 +30,7 @@ namespace Quantum
             int range = RowOf(f, u).BaseRange;
             if (u->Role == WorldRules.Siege && WorldRules.IsStructure(t->Role)) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return false;
-            long dx = t->X - x, dy = t->Y - y, reach = Math.Max(range + RowOf(f, t).Radius, UnitsPerCell);
+            long dx = t->X - x, dy = t->Y - y, reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + RowOf(f, t).Radius, UnitsPerCell);
             return (dx * dx + dy * dy) * UnitsPerCell * UnitsPerCell <= reach * reach;
         }
 
@@ -52,7 +52,7 @@ namespace Quantum
         {
             int range = RowOf(f, u).BaseRange; if (u->Role == WorldRules.Siege) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return null;
-            long reach = Math.Max(range + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
+            long reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
             GridQueries++;
             if (!cs.All.FindBest(u->X, u->Y, u->Team, new ReachFilter { F = f, A = a, U = u }, maxD2, out int idx, 1)) return null;
             return a->A[cs.All.Item(idx).Id];
@@ -94,16 +94,27 @@ namespace Quantum
             if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
         }
 
-        // FirstMatchCombat.ApplyHit with the bonuses this card owns (Ghoul against workers, the siege adjustment); research, walls, heroes and abilities arrive with their cards.
+        // FirstMatchCombat.ApplyHit: Ghoul against workers, siege adjustment, and fortification armor.
         // The population of a dead unit is released here, as the oracle's Damage does (every hit that leaves Hp <= 0).
         static void Damage(Frame f, Actors* a, int team, int role, WorldUnit* b, int extra)
         {
             bool alive = b->Hp > 0; int race = f.Global->WRace[team];
             int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
+            bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
-            b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust);
-            if (alive) WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
-            if (alive && b->Hp <= 0) NoteDead(b);
+            int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
+            bonus += HeroDamageBonus(f, team, role, b);
+            b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research);
+            if (alive)
+            {
+                WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
+                NoteHeroHit(f, a, team, role, b);
+                if (b->Hp <= 0)
+                {
+                    NoteDead(b);
+                    AwardHeroKill(f, a, team, b);
+                }
+            }
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));
         }
 
@@ -143,9 +154,9 @@ namespace Quantum
             {
                 var m = dueScratch[i]; var b = Find(a, m.Target);
                 if (b == null || b->Hp <= 0) continue; // wasted: no damage, stat or population change
-                Damage(f, a, m.Team, m.Role, b, 0); // tower damage bonus: AI-242
-                if (m.Team == b->Team) continue;
                 var shooter = Find(a, m.Attacker);
+                Damage(f, a, m.Team, m.Role, b, StructureRules.TowerDamageBonus(shooter)); // AI-242: read the level on impact.
+                if (m.Team == b->Team) continue;
                 if (shooter == null || shooter->Hp <= 0) continue;
                 Retaliate(f, a, b, shooter);
                 if (IsUnitRole(shooter->Role)) CallDefenders(f, a, b, shooter);
@@ -241,7 +252,7 @@ namespace Quantum
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
         {
             ax = u->X; ay = u->Y; var nav = Nav(f); var c = cs;
-            int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
+            int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + WorldProgression.RangeBonus(f, u->Team, u->Role) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
             byte* cand = stackalloc byte[side * side]; int count = 0;
             for (int y = oy; y <= t->Y + w; y++)
                 for (int x = ox; x <= t->X + w; x++)

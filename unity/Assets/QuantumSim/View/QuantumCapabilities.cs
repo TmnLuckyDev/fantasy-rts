@@ -28,10 +28,12 @@ namespace AshAndIron.QuantumSim.View
                 case SimKind.ScoutCancel:
                 case SimKind.RallySet:
                 case SimKind.RallyClear:
-                    return true;
+                // AI-242
+                case SimKind.UpgradeStructure:
+                case SimKind.UpgradeAll:
+                case SimKind.UpgradeHall:
+                case SimKind.Research:
                 case SimKind.Train:
-                    for (int race = 0; race < WorldRules.RaceIds.Length; race++)
-                        if (extra == WorldRules.Kind(race, WorldRules.Vanguard) || extra == WorldRules.Kind(race, WorldRules.Pathfinder)) return false;
                     return true;
                 default:
                     return false;

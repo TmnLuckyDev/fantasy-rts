@@ -1,0 +1,26 @@
+AIREPLAY 1
+setup dwarf orc normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 1 pvp1v1
+ticks 3300
+every 1
+spawn 1 Worker 14 4
+spawn 1 Worker 14 5
+spawn 1 Worker 14 6
+spawn 1 Worker 14 7
+spawn 1 Worker 14 8
+spawn 1 Worker 14 9
+spawn 1 Worker 15 4
+spawn 1 Worker 15 5
+spawn 1 Worker 15 6
+spawn 1 Worker 15 7
+cmd 1 0 Train 1 0 0 0 0 0 Bromm Thunderforge
+cmd 1 0 Build 2 9 9 0 0 0 Iron Barracks
+cmd 1 0 Build 3 11 16 0 0 0 Rune Forge
+cmd 251 0 UpgradeHall - 0 0 0 0 0 -
+cmd 740 0 Train 1 0 0 0 0 0 Bromm Thunderforge
+cmd 740 0 Build 2 11 10 0 0 0 Stone Bastion
+cmd 740 0 Build 4 9 16 0 0 0 Powder Hall
+cmd 1000 0 UpgradeHall - 0 0 0 0 0 -
+cmd 1890 0 Train 1 0 0 0 0 0 Bromm Thunderforge
+cmd 1891 0 Train 1 0 0 0 0 0 Thorin Stoneheart
+cmd 2400 0 Issue 26 13 6 0 0 0 Move
