@@ -2,10 +2,10 @@
 
 ### AI-282 / Codex game coder (2026-12-20)
 
-- In Progress. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
+- Card gate passed. Rebased onto the AI-289 merge at `2bbbf5e`. Changes cover the Oracle table export and export fixture, generated Quantum profile and slice tables, and the generator and P0 checker. The rows use IDs 0/1/2 for First Land, legacy skirmish and PvP. D-268-03 sets 84/96/120 work ticks and 25/25/25 base loads in all three rows. PvP enables progression, requires Hall 3 for heroes and caps gold/stone deposits at five workers.
 - The focused .NET 5 export fixture gave 3,382 values at `97610bcbea7c8e39` with the legacy 3,313 values unchanged at `62a2c87200c4ba0c`. Both generators passed `--check`. The P0 compiled comparison passed 2,522 non-map values. All 45 building rows and seven research tables match the TS tiers. Quota data was unavailable.
-- Full Windows Unity 6000.6.5f1 Standalone fixture pending host memory. No runtime, Web build, browser or device check for this data-only card.
-- Exact next action. Once the coordinator clears the Unity run, execute `../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai282-opening-fixture.log` and compare against the AI-289 baseline.
+- Gate passed on Windows Unity 6000.6.5f1 Standalone. `AI004_OPENING_FIXTURES_SUCCEEDED` includes `table_export=1 table_export_legacy=1`. The 573 pins contain only the declared updated export line and the added legacy hash line. Evidence is `unity/Logs/ai282-opening-fixture-resume.log` and its `.pins.txt` file.
+- Exact next action. Merge AI-282 into Codex integration, record the 573-pin baseline and run the combined fixture.
 
 ### AI-289 / Codex game coder (2026-12-20)
 
