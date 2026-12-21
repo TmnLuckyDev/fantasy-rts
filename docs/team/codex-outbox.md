@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-299 / Codex game coder (2026-12-21 mobile gate)
+
+- In Progress pending the strict pin decision. AI-287 is the implementation dependency. Windows Unity 6000.6.5f1 Standalone fixture passed. The 570 remaining pins are byte-identical apart from line endings. Only the obsolete AI075_PLACE_CANCEL and AI110_PLACE_DRAG_CANCEL tick-zero UI events are absent.
+- Windows WebGL built 15,048,877 bytes and check-web --mobile on 4246 passed in 14,192 ms. The 412 x 915 Chromium touch run placed eight straight segments and seven diagonal segments with one confirmation per line. DONE logged count=15. The fixture continued to pass the two-finger gesture checks.
+- Evidence: unity/Logs/ai299-opening-gate.log, unity/Logs/ai299-webgl-gate.log, and .tmp/ai-299/{before,after}.json with the corresponding JPGs. The before run on AI-287 reproduced a drag exiting placement.
+- Exact next action. Integrate after approval to retire the two obsolete UI pin lines. The mobile check is complete.
+
 ### AI-299 / Codex game coder (2026-12-21 HUD checkpoint)
 
 - In Progress. Chromium Pixel 7 mobile startup passed at 412 x 915. The 4246 route probe placed eight straight segments from (9,10) to (9,17), then seven stair-stepped diagonal segments from (7,17) to (4,20), each with one confirmation. Evidence: .tmp/ai-299/route-probe.json.
