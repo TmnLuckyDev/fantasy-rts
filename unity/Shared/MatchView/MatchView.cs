@@ -21,6 +21,8 @@ namespace AshAndIron.Game.View
     {
         public int Id, Seat, X, Y, Hp, Work;
         public string Kind, Order; // Order "Building" is a foundation under construction
+        public IReadOnlyList<string> TrainingKinds; // own producer, in queue order
+        public int TrainingWork, TrainingTotal;
     }
 
     // FX events of one tick advance, derived from two consecutive snapshots by MatchEventDeriver (the same rule for both adapters).

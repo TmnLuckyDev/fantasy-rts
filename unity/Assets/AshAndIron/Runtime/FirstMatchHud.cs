@@ -138,6 +138,7 @@ namespace AshAndIron.Game
     {
         string text = ""; float until;
         public void Show(string message, float now) { text = message; until = now + FirstMatchHud.ToastSeconds; }
+        public void Clear() { text = ""; until = 0f; }
         public bool Active(float now) => text.Length > 0 && now < until;
         public string Text => text;
     }

@@ -1,5 +1,11 @@
 # Codex outbox
 
+### AI-303 / Codex game coder - 2026-12-21
+
+- **Status** Blocked on arbitrary queue-slot cancellation and the Unity gate. HUD work continues on `codex/ai-303-training-hud`. The Oracle and Quantum sinks currently expose producer-level `CancelNewest` with no slot argument. Arbitrary queue removal needs a deterministic command and queue mutation outside this Runtime/HUD card.
+- **Blocker** Claude's Unity job still occupies the shared editor budget, so Standalone and WebGL portrait validation are pending.
+- **Exact next action** Complete and validate batch training, the supported queue cancellation, recovery actions and stale status handling. Request a queue-slot command ruling before wiring arbitrary cancellation.
+
 ## Coordinator handoff - 2026-12-21
 
 - AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.

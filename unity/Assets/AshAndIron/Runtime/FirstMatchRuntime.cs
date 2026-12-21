@@ -95,6 +95,7 @@ namespace AshAndIron.Game
         // AI-025: developer-only D20 dense passage entry. Never saves, never reads the player save.
         void StartDensityFixture()
         {
+            ResetMatchFeedback();
             NewStateWithoutSaving();
             FirstMatchDensityFixture.Populate(state);
             FirstMatchTerrain.EnsureFog(state);
@@ -149,7 +150,7 @@ namespace AshAndIron.Game
 
         void NewStateWithoutSaving()
         {
-            StopSession();ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches();
+            ResetMatchFeedback();StopSession();ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches();
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);
             if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-250b: ?backend=quantum hands the match to the session
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
@@ -340,7 +341,7 @@ namespace AshAndIron.Game
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||TrainingHudContains(p)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         bool SheetTap(){if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;CloseSheet();return true;}
@@ -507,7 +508,7 @@ namespace AshAndIron.Game
 
         void Reject(string message,int x,int y,bool world)
         {
-            notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
+            ClearTrainingFix();notice=message;ShowPriorityNotice(message, 2);if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
             rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world)presentation?.ShowMarker(x,y,MarkerKind.Reject);
@@ -934,7 +935,7 @@ namespace AshAndIron.Game
         {
             queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
-            FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),text=>notice=text);
+            FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
             ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
@@ -949,8 +950,9 @@ namespace AshAndIron.Game
         void ShowViewRejections()
         {
             if(MatchView.Tick==lastRejectTick)return;lastRejectTick=MatchView.Tick;
+            if (ShowTrainingViewRejection()) return;
             var text=FirstMatchViewBridge.RejectionNotice(MatchView.Events,queue.LocalSeat);
-            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);}
+            if(text.Length>0){ClearTrainingFix();notice=text;ShowPriorityNotice(text,2);toast.Show(text,Time.unscaledTime);}
         }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>FirstMatchSimulation.IsWorker(u);
@@ -972,7 +974,7 @@ namespace AshAndIron.Game
             StopSession();
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
             queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches(); // AI-223: a loaded match is not recorded from tick 0
-            ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
+            ResetMatchFeedback();ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
             FirstMatchTerrain.EnsureFog(state);
             FirstMatchTerrain.RecomputeFog(state);
             if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
@@ -1076,13 +1078,18 @@ namespace AshAndIron.Game
             DrawSelection(h);
             DrawMinimap(h);
             DrawCard(h);
+            DrawTrainingStrip(h);
             DrawRally(h);
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
             if(placing.Active&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(toast.Active(Time.unscaledTime))DrawToast(h,Say(toast.Text),toastStyle);
-            else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
+            DrawNoticeHistory(h);
+            if (!DrawTrainingFix(h))
+            {
+                if(toast.Active(Time.unscaledTime))DrawToast(h,Say(toast.Text),toastStyle);
+                else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
+            }
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -1108,8 +1115,9 @@ namespace AshAndIron.Game
                 var label=FirstMatchCommandCard.Label(state,cardCtx,k,id);
                 if(!IsCardButton(id)){GUI.Box(rects[i],label,systemButtonStyle);continue;}
                 bool isArmed=armed.Length>0&&FirstMatchCommandCard.ArmOf(id)==armed;
-                var cardStyle=isArmed?armedStyle:SlotStyle(id)??buttonStyle;
-                if(Btn(rects[i],CardText(id,label,rects[i],cardStyle),cardStyle))CardTap(id);
+                var trainingLabel = TrainingButtonText(id);
+                var cardStyle = trainingLabel != null ? systemButtonStyle : isArmed ? armedStyle : SlotStyle(id) ?? buttonStyle;
+                if(Btn(rects[i],trainingLabel ?? CardText(id,label,rects[i],cardStyle),cardStyle))CardTap(id);
             }
         }
 
@@ -1343,12 +1351,7 @@ namespace AshAndIron.Game
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
             if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
-            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Train,new[]{id},0,0,0,kind),(text,reason)=>
-            {
-                Debug.Log("AI087_TRAIN kind="+kind+" producer="+id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
-                if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
-                notice=kind+" queued at "+p.kind+" #"+p.id+". Queue "+p.queued+".";orderSeq++;telemetry?.Intent("hud",true,"order=Train kind="+kind);Save();
-            });
+            SubmitTraining(id, kind);
         }
 
         void CancelQueue()
@@ -1357,10 +1360,13 @@ namespace AshAndIron.Game
             var p=CardProducer();int id=p!=null?p.id:-1;
             Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})},rs=>
             {
-                var text=rs[0].Text;var reason=rs[0].Reason;int refund=state.bank[0]-rs[0].Gold;
+                var text=rs[0].Text;var reason=rs[0].Reason;int refund=reason=="sent"||text.Length>0?0:state.bank[0]-rs[0].Gold;
                 Debug.Log("AI087_CANCEL producer="+id+" reason="+(reason.Length>0?reason:"ok")+" refund="+refund+" tick="+state.tick);
-                if(text.Length>0){Reject(text,0,0,false);return;}
-                notice="Newest unit canceled. Refunded "+refund+" gold and 1 population.";Save();
+                if(text.Length>0){ShowTrainingRejection("", reason, text, 0);return;}
+                int wood = reason == "sent" ? 0 : state.bank[1] - rs[0].Wood;
+                notice = reason == "sent" ? "Cancellation requested."
+                    : "Newest recruit canceled. Refunded " + refund + " gold" + (wood > 0 ? " and " + wood + " wood." : ".");
+                ShowPriorityNotice(notice, 1);Save();
             });
         }
 
@@ -1833,15 +1839,21 @@ namespace AshAndIron.Game
         void DrawAttackAlert(HudLayout h)
         {
             var top=attackAlert.Top;var n=h.Notice;
-            if(top.HasValue&&MatchView.Outcome==ViewOutcome.None){if(Btn(n,FirstMatchAttackAlert.Text(top.Value.Kind),bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);return;}
+            if(top.HasValue&&MatchView.Outcome==ViewOutcome.None)
+            {
+                var alertText = FirstMatchAttackAlert.Text(top.Value.Kind);
+                RememberNotice(alertText);
+                if(Btn(n,alertText,bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);
+                return;
+            }
             if(attackAlert.HasLast&&MatchView.Outcome==ViewOutcome.None)
             {
                 var chip=new Rect(n.xMax-124,n.y,124,h.ControlH);n.width-=128;
-                GUI.Label(n,Say(notice),noticeStyle);
+                if (!DrawStatusLine(n)) GUI.Label(n,Say(notice),noticeStyle);
                 if(Btn(chip,FirstMatchAttackAlert.JumpLabel,systemButtonStyle))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
                 return;
             }
-            GUI.Label(h.Notice,Say(notice),noticeStyle);
+            if (!DrawStatusLine(h.Notice)) GUI.Label(h.Notice,Say(notice),noticeStyle);
         }
         void JumpToAttack(int x,int y)
         {

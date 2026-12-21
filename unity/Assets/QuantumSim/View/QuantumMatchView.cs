@@ -18,9 +18,16 @@ namespace AshAndIron.QuantumSim.View
         float alpha;
         int lastTick = int.MinValue, lastVerifiedTick = int.MinValue;
         Frame lastFrame;
+        int trainingSeat = -1;
 
         // Quantum.Game with a running session: predicted and verified frames and the engine's interpolation factor.
-        public void Update(QuantumGame game) { var f = game.Frames; Update(f.Predicted, f.Verified, game.InterpolationFactor); }
+        public void Update(QuantumGame game, int localTrainingSeat = -1)
+        {
+            var f = game.Frames;
+            bool seatChanged = trainingSeat != localTrainingSeat;
+            trainingSeat = localTrainingSeat;
+            Update(f.Predicted, f.Verified, game.InterpolationFactor, seatChanged);
+        }
 
         public void Update(Frame predicted, Frame verified, float interpolation, bool forceRead = false)
         {
@@ -48,7 +55,7 @@ namespace AshAndIron.QuantumSim.View
             lastFrame = f; lastNumber = f.Number;
             int tick = f.Global->Tick; bool next = lastTick != int.MinValue && tick == lastTick + 1, same = tick == lastTick;
             if (next) prev.CopyFrom(cur); // the last tick becomes the smoothing baseline; the same tick again (rollback) keeps it
-            lastTick = tick; Read(f, cur);
+            lastTick = tick; Read(f, cur, trainingSeat);
             if (!next && !same) prev.CopyFrom(cur); // first read, a jump or a rollback to another tick: no smoothing
             MapPrevious();
         }
@@ -67,7 +74,7 @@ namespace AshAndIron.QuantumSim.View
         }
 
         // Reads a frame into a snapshot. Waiting-site IDs are copied for builders with queued work.
-        public static void Read(Frame f, ViewSnapshot s)
+        public static void Read(Frame f, ViewSnapshot s, int trainingSeat = -1)
         {
             WorldUnit** ptrs = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[WorldSim.MaxActors];
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
@@ -88,7 +95,23 @@ namespace AshAndIron.QuantumSim.View
             {
                 var u = a.A[i]; if (u->Hp <= 0) continue;
                 if (WorldRules.IsStructure(u->Role))
-                    s.Add(new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work });
+                {
+                    var building = new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work };
+                    if (u->Team == trainingSeat && u->Queued > 0)
+                    {
+                        var queue = BuildRules.State(f, &a, u->Id);
+                        if (queue != null)
+                        {
+                            int race = g->WRace[u->Team];
+                            var previous = s.BuildingCount < s.Buildings.Length ? s.Buildings[s.BuildingCount] : default;
+                            building.TrainingKinds = ReadTrainingKinds(queue, u->Queued, race,
+                                previous.Id == building.Id ? previous.TrainingKinds : null);
+                            building.TrainingWork = u->Cooldown;
+                            building.TrainingTotal = WorldRules.Row(race, BuildRules.QueuedRole(queue, 0)).Ticks;
+                        }
+                    }
+                    s.Add(building);
+                }
                 else
                 {
                     var unit = new ViewUnit
@@ -114,9 +137,23 @@ namespace AshAndIron.QuantumSim.View
             s.Sort();
         }
 
+        static IReadOnlyList<string> ReadTrainingKinds(WorldBuildState* queue, int count, int race, IReadOnlyList<string> previous)
+        {
+            if (previous != null && previous.Count == count)
+            {
+                int i = 0;
+                for (; i < count; i++)
+                    if (previous[i] != WorldRules.Kind(race, BuildRules.QueuedRole(queue, i))) break;
+                if (i == count) return previous;
+            }
+            var kinds = new string[count];
+            for (int i = 0; i < count; i++) kinds[i] = WorldRules.Kind(race, BuildRules.QueuedRole(queue, i));
+            return kinds;
+        }
+
         static readonly string[] Reasons = { SimCommands.Foreign, SimCommands.NotYet, SimCommands.BadSeat, SimCommands.BadKind, SimCommands.NoId, SimCommands.TooMany, SimCommands.BadCommand, "match_ended", "no_unit", "no_room", "blocked_destination", "no_headquarters", "actor",
             "queue_too_many", "team", "unknown_kind", "tier", "worker", "outside_map", "unexplored", "terrain", "coast", "too_close", "unit_in_way", "blocked_site", "need_wood", "need_stone", "unreachable", "world_full",
-            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued", "hall_tier", "hero_limit" };
+            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued", "hall_tier", "hero_limit", "no_producer", "wrong_producer", "unfinished", "queue_full", "need_gold", "population", "empty_queue" };
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;
