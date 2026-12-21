@@ -25,6 +25,14 @@ namespace Quantum
         public static FlowFieldCache SkirmishCache => skirmishCache; // AI-248a
         public static bool IsSkirmish => skirmish; // AI-248a
 
+        // AI-242: callers restore the base layer immediately after the current seat's walk query.
+        internal static BlockerLayer SwapLayer(BlockerLayer replacement)
+        {
+            var old = layer;
+            layer = replacement;
+            return old;
+        }
+
         // Start of every Update that routes: mirror the frame's blocker bytes into this thread's layer (SetMask updates NavHash incrementally; equal bytes cost a compare).
         public static BlockerLayer Begin(Frame f, int width, int height)
         {

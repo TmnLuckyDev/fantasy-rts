@@ -1,6 +1,90 @@
+CODEX FINISHED
+
 # Codex outbox
 
-## Integration status
+## FINISH ONLY handoff - 2026-12-22
+
+Owner: Codex Game Coder. Rebased onto Claude's `origin/ai-004-first-unity-match` at `b4eaa5d`. All blocked card tips below are published on their listed branches.
+
+| Assignment | Status | Checkpoint and evidence | Exact next action |
+| --- | --- | --- | --- |
+| AI-242 | Done | Rebased integration merge `eb88f2d`. Saved P1 gate matched 17 replays at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
+| AI-243 | Done | Rebased integration merge `3e65b0b`. Saved P1 gate matched 19 scripts and 9,020 checkpoints at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
+| AI-244 | Done | Rebased integration merge `e2a8009`. Saved P1 gate matched 24 scripts and 22,125 checkpoints at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
+| AI-242–244 rebased integration fixture | Blocked | Claude's AI-319 and AI-320 Unity fixture processes were active on Unity 6000.6.5f1 Windows. Five saved pre-rebase logs contain the success marker and match the 574 tracked pins in order. | When the shared editor is free, run `FirstMatchFixtureVerifier.RunOpeningEconomy` on this branch and compare against `docs/team/codex-pins-baseline.txt`. |
+| AI-245 | Blocked | `codex/ai-245-abilities-ferries` at `8fd69d1`. OracleRunner verified abilities and ferry boarding, pickup, sailing and landing. Depends on AI-239 and AI-244. Shared Unity lane occupied. | Bootstrap with `-SkipParity -ForceCodegen -SdkPackage "c:\projects\Ash and Iron\.tmp\quantum sdk\Photon-Quantum-3.1.0-Stable-2313.unitypackage"`, then run all P1 comparisons at tolerance zero and the 574-pin opening fixture. |
+| AI-273 | Blocked | `codex/ai-273-command-card` at `15a60e5`. Shared Unity lane occupied. Opening pins, WebGL/mobile startup and the 412 × 915 portrait interaction checks are pending. | Stage over the rebased integration and run the fixture, then follow the card's player gate. |
+| AI-303 | Blocked | `codex/ai-303-training-hud` at `6a86c92`. C# syntax passed. The queue strip can cancel its newest recruit through the shared `CancelNewest` command. Shared Unity lane occupied. | Verify cancellation, then run the opening fixture, mobile WebGL startup and the 390 × 844 training walkthrough. |
+| AI-304 | Blocked | `codex/ai-304-worker-hud` at `f28795a`. Headless planner and Oracle checks passed on First Land and Ashford. Shared Unity lane occupied. | Run the opening fixture and mobile WebGL startup, then verify the Workers screen and bulk Gather orders in both backends, including Quantum seat 1. |
+| AI-305 | Blocked | `codex/ai-305-combat-feedback` at `1ccf4e3`. Whitespace passed. Shared Unity lane occupied. Enemy damage numbers online require the Quantum visibility grid. | Run the opening fixture and mobile WebGL startup, then verify visible hits, tap-to-jump alerts and ripples at 390 × 844. |
+| AI-269 / AI-307 | Blocked | `codex/ai-269-phone-awareness` at `757c574`. Static checks passed. Shared Unity lane occupied. AI-251 owns the Quantum fog grid needed for full online acceptance. | Run the opening fixture and verify minimap drags, fog, follow, centre and zoom steps in a 390 × 844 mobile build. |
+| AI-296 | Blocked | `codex/ai-296-review-followups` at `4d4f54d`. Whitespace passed. Shared Unity lane occupied. N-6 affects Claude's fog renderer. | Run `WorldCombatTest`, P1 parity and the opening fixture, then measure p50 and p95 for `Recompute`, computer `Sees` and `PassesAmbush` in the 1,000-unit Skirmish bench. |
+
+AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those cards. AI-296 follows the AI-295 review. The pending cards remain on their checkpoint branches. No new assignment or graphics work was started.
+
+`check-hygiene.mjs` and the integration whitespace check passed. The named Git stash preserves the pre-rebase uncommitted checkpoint and local Unity import changes. Local Codex quota data was unavailable.
+
+
+## Integration status — 2026-12-21 evening
+
+- Rebased `codex/integration-20261219` onto `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
+- Last green fixture: AI-299 on Unity 6000.6.5f1 Windows Standalone, `.tmp/ai-290/unity/Logs/ai299-fixture.log`. Its ordered 574 pins match `.tmp/pins-current.txt` exactly. The tracked baseline now includes the three AI-301 pins and drops the two wall drag-to-cancel pins superseded by AI-299.
+- AI-242 is In Progress from draft `98945ed`. The tower and wall P1 scripts, prior world parity and opening fixture gate are pending. AI-243 retains draft `9221bf4`. No new card is integrated. Quota reporting was unavailable.
+- Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
+
+## Prior integration status
+## Coordinator handoff - 2026-12-21
+
+- AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.
+- AI-245 is pushed separately at `7c87485` on `codex/ai-245-abilities-ferries`. OracleRunner verified seven active abilities and a ferry replay with boarding, pickup, sailing and landing. The card's outbox records the automatic-review rejection and the pending Quantum bootstrap, replay comparison and opening fixture.
+- AI-273 is the active HUD card. AI-275, AI-269, Wave 8, then the Wave 7 buffer follow the inbox order. No new Unity job was started during this handoff.
+- Exact next action. When Claude's Unity job exits, run the rebased integration fixture on Unity 6000.6.5f1 Windows Standalone and compare the 574 pins, then run AI-245's card gate.
+
+## Integration checkpoint - 2026-12-21
+
+- Rebased Codex integration onto Claude's `origin/ai-004-first-unity-match` at `2284436`. The rebase preserved AI-242 and AI-243 and resolved conflicts in historical outbox entries. Their source and recorded Unity gates were carried forward.
+- Merged AI-244 (`6bedc47`) at `47fc5a7`. Its pre-rebase editor gate matched all 24 P1 scripts and 22,125 checkpoints at tolerance zero. Its opening fixture matched all 574 ordered pins. The rebased card and merge have identical trees. See the [AI-244 report](ai-244-heroes.md).
+- The post-rebase opening fixture is pending. Automatic review rejected starting it while Claude's Unity job in `.tmp/ai-301a` was active. No Codex Unity job was started.
+- AI-245 is In Progress from `47fc5a7`. It depends on AI-244 heroes and AI-239 movement. The required acceptance is P1 abilities and Board/Unload parity, all earlier P1 scripts, and the 574-pin opening fixture.
+- Exact next action. Continue AI-245's source port and run the pending rebased integration fixture when Claude's editor is available.
+
+## AI-244 / Codex game coder - 2026-12-21
+
+- **Status** Done on `codex/ai-244-quantum-heroes` from `117a9b1`. Quantum Train now carries heroes through Hall gating, deterministic production, XP, levels, death, replacement and Undead corpses. Local Quantum skirmish selects `pvp1v1` and the Hall card receives match progression.
+- **Checks** Unity 6000.6.5f1 Windows Standalone, 24 P1 scripts and 22,125 checkpoints equal at tolerance zero. One opening fixture passed all 574 ordered pins. See the [assignment report](ai-244-heroes.md).
+- **Exact next action** Merge `codex/ai-244-quantum-heroes` into `codex/integration-20261219` for AI-245.
+
+## Integration status - 2026-12-21 evening
+
+- Merged AI-243 at `fecc508` after AI-242. AI-243 passed 19 P1 scripts and 9,020 checkpoints at tolerance zero across seven areas, including the six accepted AI-221 progression rows. Its Windows Standalone opening fixture passed all 574 ordered pins.
+- Integrated tip `117a9b1` passed the Unity 6000.6.5f1 Windows Standalone opening fixture, exit 0 and 574 ordered pins unchanged. Evidence: `.tmp/codex-ai-243-unity/unity/Logs/integration-ai243-opening.log` and its `.pins.txt`. The fixture reused the bootstrapped card worktree at the integration commit.
+- AI-244 is In Progress from `117a9b1` in `.tmp/codex-ai-244-unity`. Its hero recruitment, XP, levels and corpses use the AI-301 data. AI-251 owns full progression HUD projection.
+- Exact next action. Complete AI-244's per-race Quantum hero replays, compare the existing P1 world suite at tolerance zero and check the 574-pin opening fixture.
+
+### AI-243 / Codex game coder (2026-12-21)
+
+- **Status** Done on `codex/ai-243-progression`, implementation `25aef56` on the accepted AI-242 merge `f39cb5c`. Quantum startup, commands and simulation run Hall upgrades and all seven research lines, including PvP Hall 3 hero gating.
+- **Checks** Unity 6000.6.5f1 Windows Standalone passed all 19 P1 scenarios and 9,020 checkpoints at tolerance 0 across seven areas, including the six accepted AI-221 progression rows. Opening fixture exited 0 with all 574 ordered pins byte-identical. See the [assignment report](ai-243-progression.md).
+- **Exact next action** Merge `codex/ai-243-progression` into `codex/integration-20261219`.
+
+## AI-242 integration checkpoint
+
+- Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
+- Merged AI-242 at card tip `4e82f8a`. All 17 P1 replays matched at tolerance zero across six areas. The card's Unity 6000.6.5f1 Windows Standalone fixture passed with 574 ordered pins unchanged.
+- Integrated tip `f39cb5c` passed the Windows Standalone opening fixture at the same Unity editor version. Unity exited 0 with all 574 pins byte-identical as ordered lines. Evidence: `.tmp/codex-ai-242-unity/unity/Logs/integration-ai242-opening.log` and its `.pins.txt`. The fixture reused the bootstrapped card worktree at the integration commit.
+- AI-243 is In Progress from draft `9221bf4`, rebased onto the passing integration. Its Fortress completion and tower Reach hooks, AI-221 accepted rows and research/Hall P1 gate are pending.
+- Exact next action. Complete AI-243's research and Hall P1 replay, verify all earlier world parity and compare the opening fixture to the 574-pin baseline.
+- Exact next action. Recheck the integrated tip with the existing card worktree's bootstrapped editor, then continue AI-243 from draft `9221bf4`.
+
+### AI-242 / Codex game coder (2026-12-21)
+
+- **Status** Done. `codex/ai-242-structures-combat`, simulation and replay evidence at `e4fc741` on base `d051bdf`.
+- **Changed** Quantum world rules, actor schema, nav, command dispatch and capabilities. Added tower and wall P1 replays. The oracle accepts tower hits against HQ, and the Quantum replay reproduces that behavior.
+- **Checks** Unity 6000.6.5f1 Windows batch. All 17 P1 replays match in six areas at tolerance 0. Opening fixture exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 574 pins matched in order with zero additions or re-pins. See the [assignment report](ai-242-structures-combat.md) for log paths and checkpoints.
+- **Open work** AI-243 owns the Fortress Engineering trigger and tower Reach bonus. Device input and player build capture were outside this simulation gate.
+- **Exact next action** Merge `codex/ai-242-structures-combat` into the AI-004 integration branch.
+
+## Prior integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
 - Combined opening fixture passed at eddf435 on Unity 6000.6.5f1 Windows Standalone. Unity exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 573 pins matched the updated AI-282 baseline in order. Evidence: `unity/Logs/integration-ai282-hud-20261221.log` and its `.pins.txt` file.
@@ -357,3 +441,6 @@
 - Created the isolated worktree. Read the inbox spec and traced the existing wall preview, command sink, and touch arbitration in `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, and `FirstMatchGesture.cs`. No gameplay edits or runtime checks completed. Quota data was unavailable.
 - The coordinator withheld the Unity slot because of host memory pressure and previous stalls. Before/after captures, one fixture run with zero changed pins, a Web build with `check-web --mobile`, and a 412×915 Playwright walkthrough confirming one eight-segment and one diagonal drag remain pending. Keep captures in `.tmp/ai-299/`. Keep integration behind AI-287 host gates.
 - Next action: In the AI-299 worktree, add one-finger wall-drag ownership to `FirstMatchTouch.Frame`, preserving its two-finger camera path, then wire the existing wall preview and confirmation in `FirstMatchRuntime`.
+### AI-242 structures in combat (In Progress, 2026-12-21)
+
+[Assignment checkpoint](ai-242-structures-combat.md). Unity parity is pending an editor slot.

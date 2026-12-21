@@ -1,0 +1,24 @@
+AIREPLAY 1
+setup orc human normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 2300
+every 1
+spawn 1 Worker 14 4
+spawn 1 Worker 14 5
+spawn 1 Worker 14 6
+spawn 1 Worker 14 7
+spawn 1 Worker 14 8
+spawn 1 Worker 14 9
+spawn 1 Worker 15 4
+spawn 1 Worker 15 5
+spawn 1 Worker 15 6
+spawn 1 Worker 15 7
+cmd 1 0 Train 1 0 0 0 0 0 Gorak Ironhand
+cmd 2 0 Train 1 0 0 0 0 0 Vesha Emberbow
+cmd 499 0 Train 1 0 0 0 0 0 Vesha Emberbow
+cmd 500 0 Issue 22 13 6 0 0 0 Move
+cmd 710 0 Issue 22 0 0 0 0 13 Attack
+cmd 825 0 Issue 22 0 0 0 0 15 Attack
+cmd 940 0 Issue 22 0 0 0 0 16 Attack
+cmd 1055 0 Issue 22 0 0 0 0 17 Attack
+cmd 1170 0 Issue 22 0 0 0 0 18 Attack

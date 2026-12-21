@@ -1,0 +1,18 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 1
+ticks 1771
+every 1
+cmd 1 0 Build 2 9 9 0 0 0 Barracks
+cmd 1 0 Build 3 11 16 0 0 0 Blacksmith
+cmd 1 1 Build 8 26 9 0 0 0 War Barracks
+cmd 1 1 Build 9 25 16 0 0 0 War Forge
+cmd 220 0 UpgradeHall - 0 0 0 0 0 -
+cmd 220 0 Research 13 0 0 0 0 0 weapons
+cmd 455 1 Research 15 0 0 0 0 0 weapons
+cmd 460 0 Research 13 0 0 0 0 0 armor
+cmd 620 0 Issue 2 9 15 0 0 0 Move
+cmd 695 1 Research 15 0 0 0 0 0 armor
+cmd 700 0 Build 4 12 12 0 0 0 Guard Tower
+cmd 700 0 Build 2 9 16 0 0 0 Archery Range
+cmd 890 0 UpgradeHall - 0 0 0 0 0 -

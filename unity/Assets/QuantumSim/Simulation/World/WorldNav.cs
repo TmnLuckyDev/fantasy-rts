@@ -41,14 +41,19 @@ namespace Quantum
         readonly int[] g, f, h, parent, seen, closed, heap, heapPos;
         int generation, heapCount;
 
-        WorldNav(int index)
+        WorldNav(int index, List<int> closedCells = null)
         {
-            Index = index; Map = MapTables.Get(MapIds[index]); W = Map.Width; H = Map.Height; Route = index != 0;
+            Index = index; Map = MapTables.Get(MapIds[index]); W = Map.Width; H = Map.Height;
+            // First Land uses the same A* route step as file maps while its hostile-wall view is active.
+            Route = index != 0 || closedCells != null;
             open = new bool[W * H];
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) open[y * W + x] = Map.IsLand(x, y);
+            if (closedCells != null) foreach (int cell in closedCells) open[cell] = false;
             int n = W * H; g = new int[n]; f = new int[n]; h = new int[n]; parent = new int[n]; seen = new int[n]; closed = new int[n]; heap = new int[n]; heapPos = new int[n];
             for (int i = 0; i < first.Length; i++) first[i] = -2;
         }
+
+        internal WorldNav WithClosedCells(List<int> cells) => new WorldNav(Index, cells); // AI-242
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < W && y < H;
         public bool Passable(int x, int y) => InBounds(x, y) && open[y * W + x];

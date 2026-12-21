@@ -11,6 +11,7 @@ namespace AshAndIron.Game.View
         public ViewOutcome Outcome;
         public string OutcomeReason = "";
         public readonly int[] Bank = new int[6], Used = new int[2], Reserved = new int[2];
+        public readonly ViewHall[] Halls = new ViewHall[2];
         public ViewUnit[] Units = new ViewUnit[256];
         public int UnitCount;
         public ViewBuilding[] Buildings = new ViewBuilding[64];
@@ -49,6 +50,7 @@ namespace AshAndIron.Game.View
         {
             Tick = o.Tick; Outcome = o.Outcome; OutcomeReason = o.OutcomeReason;
             Array.Copy(o.Bank, Bank, 6); Array.Copy(o.Used, Used, 2); Array.Copy(o.Reserved, Reserved, 2);
+            Array.Copy(o.Halls, Halls, 2);
             RejectHash = o.RejectHash; RejectSeat = o.RejectSeat; RejectKind = o.RejectKind; RejectId = o.RejectId; RejectCode = o.RejectCode;
             if (Units.Length < o.UnitCount) Array.Resize(ref Units, o.Units.Length);
             Array.Copy(o.Units, Units, o.UnitCount); UnitCount = o.UnitCount;

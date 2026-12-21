@@ -77,9 +77,22 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 | AI-224 legacy labels (resolved for the world) | Quantum world | Units / combat | Defend checkpoints | The world path emits the oracle's Defend order and anchor exactly (retaliation is real); the slice keeps `--defend-as-idle` | the 30-unit slice has no retaliation | legacy slice only | `p1-combat-*` and AI-224 slice parity |
 | AI-241 stubs | Quantum world | Combat / known gaps | seat visibility; Elf ambush; towers, walls, siege (AI-242); research, heroes, abilities (AI-243..245) | not modelled: every combat visibility check answers through `SeatSeesCell` (true); scripts start orders at tick 3 and keep armies out of reach at tick 0 (the oracle's persisted fog is stale for units spawned at tick 0), keep group destinations beyond the enemy group (a hostile on a slot cell blocks it only while the seat sees it) and avoid Elf | needs fog (AI-240) | none | `WorldCombatTest` |
 
+## AI-242 structure scripts
+
+Both scenarios run on First Land with two human seats. One-tick checkpoints capture the exact order of damage, construction, upgrades, repairs and movement.
+
+- `p1-structures-tower` orders a Guard Tower and two enemy workers. At tick 385 the tower finishes its first upgrade (460 to 545 HP). The first target takes 25 damage on the same tick and the second stays at 55 HP. A bulk order upgrades that tower to 630 HP at tick 565. A second tower hits the enemy headquarters for 15 HP at tick 897, matching the Unity oracle.
+- `p1-structures-wall` builds and bulk-upgrades three wall cells. The enemy worker crosses the wall column at (12,10) at tick 500. The first siege impact at tick 617 reduces the center wall from 460 to 422 HP. Its first repair pulse at tick 740 restores 20 HP and costs one stone. Siege destroys it at tick 1088 and the returning worker crosses (12,12) at tick 1144.
+
 ## AI-248a Skirmish nav ruleset
 `RuntimeConfig.WorldNavRuleset` ("oracle" default, "skirmish") is a checksummed frame field (`WNavRuleset`). Every `p1-*` oracle script runs under Oracle and stays equal at tolerance 0. Skirmish is not oracle-equal on purpose (no A* route step, FF-to-SLOT): it is gated by P3 invariants, the bounded-divergence gate and the Quantum-against-Quantum goldens `skirmish-*.golden` (checksum every 50 ticks for 700 ticks of the six movement and combat scripts, written by `WorldSkirmishTest -skirmishPhase golden -writeGolden 1`).
 
 | Row | Side | Area | Scope | Difference | Reason | Owner | Gate |
 |---|---|---|---|---|---|---|---|
 | AI-248a ruleset | Quantum world | Movement and combat / Skirmish only | group Move/Advance/Retreat and every walk | by design: hop fields only, one field per group goal, slots by field cost, local step into the slot, no 81-unit refusal | AI-278 option b (scale) | RTS expert rules on shape and thresholds | `WorldSkirmishTest` (basic, golden, divergence) |
+
+## AI-243 progression scripts
+
+- `p1-progression` uses the `pvp1v1` Hall rules and checks Hall 2 and 3, rejected early hero requests, all seven research lines, the tower hit enabled by Reach and Fortress Engineering raising its maximum HP. The optional eighth field on the replay `settings` row selects the Quantum progression profile. The oracle uses the explicit progression flag in the preceding field.
+- `p1-progression-ai221` replays the six accepted AI-221 Research and UpgradeHall rows at the original ticks and seats on a prepared First Land opening. Map-specific Blacksmith/War Forge IDs 23 and 28 become 13 and 15. The original AI-221 recording also includes computer decisions, such as the seat 1 Hall upgrade at tick 460. The reduced fixture retains only recorded progression commands and their construction setup.
+- Both scenarios use the optional `progression` summary area. It compares each seat's Hall tier, Hall timer, research levels in generated table order and active jobs ordered by site ID.
