@@ -9,7 +9,7 @@ namespace AshAndIron.QuantumSim.View
     using AshAndIron.Game.View;
     using Quantum;
 
-    public sealed unsafe class QuantumMatchView : IMatchView
+    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView
     {
         readonly ViewSnapshot cur = new ViewSnapshot(), prev = new ViewSnapshot(), verifiedSnap = new ViewSnapshot();
         readonly MatchEventDeriver deriver = new MatchEventDeriver();
@@ -73,7 +73,16 @@ namespace AshAndIron.QuantumSim.View
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
             var g = f.Global; s.Clear(); s.Tick = g->Tick; s.Outcome = (ViewOutcome)g->WOutcome; s.OutcomeReason = g->WOutcome != 0 ? "headquarters" : "";
             for (int i = 0; i < 6; i++) s.Bank[i] = g->Bank[i];
-            for (int i = 0; i < 2; i++) { s.Used[i] = g->WUsed[i]; s.Reserved[i] = g->WReserved[i]; }
+            for (int i = 0; i < 2; i++)
+            {
+                s.Used[i] = g->WUsed[i];
+                s.Reserved[i] = g->WReserved[i];
+                s.Halls[i] = new ViewHall
+                {
+                    Enabled = g->WProgression != 0, Level = WorldProgression.HallLevel(f, i),
+                    Left = g->WHallLeft[i], Total = g->WHallTotal[i]
+                };
+            }
             s.RejectHash = g->RejectHash; s.RejectSeat = g->RejectSeat; s.RejectKind = g->RejectKind; s.RejectId = g->RejectId; s.RejectCode = g->RejectReason;
             for (int i = 0; i < a.N; i++)
             {
@@ -107,7 +116,7 @@ namespace AshAndIron.QuantumSim.View
 
         static readonly string[] Reasons = { SimCommands.Foreign, SimCommands.NotYet, SimCommands.BadSeat, SimCommands.BadKind, SimCommands.NoId, SimCommands.TooMany, SimCommands.BadCommand, "match_ended", "no_unit", "no_room", "blocked_destination", "no_headquarters", "actor",
             "queue_too_many", "team", "unknown_kind", "tier", "worker", "outside_map", "unexplored", "terrain", "coast", "too_close", "unit_in_way", "blocked_site", "need_wood", "need_stone", "unreachable", "world_full",
-            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued" };
+            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued", "hall_tier", "hero_limit" };
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;
@@ -116,6 +125,7 @@ namespace AshAndIron.QuantumSim.View
         public int Bank(int seat, int resource) => cur.Bank[seat * 3 + resource];
         public int Used(int seat) => cur.Used[seat];
         public int Reserved(int seat) => cur.Reserved[seat];
+        public ViewHall Hall(int seat) => cur.Halls[seat];
         public int UnitCount => cur.UnitCount;
         public int BuildingCount => cur.BuildingCount;
         public ViewBuilding Building(int index) => cur.Buildings[index];

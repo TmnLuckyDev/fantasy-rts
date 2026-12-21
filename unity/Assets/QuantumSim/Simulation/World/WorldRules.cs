@@ -39,6 +39,7 @@ namespace Quantum
 
         public static bool IsBuilding(int role) => role == Barracks || role == Range || role == Farm || role == Smithy || role == Tower || role == Wall || role == Settlement || role == Port || role == Elite;
         public static bool IsStructure(int role) => role == Headquarters || IsBuilding(role);
+        public static bool IsHero(int role) => role == Vanguard || role == Pathfinder;
         public static bool IsCombat(int role) => role == Blade || role == Polearm || role == Ranged || role == Siege || role == Heavy || role == Vanguard || role == Pathfinder || role == Marksman || role == Warship;
 
         // FirstMatchRaces.LoadAmount: a Dwarf stone load is round(base * 1.15), an Undead load round(base * 0.9) (halves up), every other load is the base. Integer form of the oracle's

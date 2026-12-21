@@ -103,9 +103,18 @@ namespace Quantum
             bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
             int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
+            bonus += HeroDamageBonus(f, team, role, b);
             b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research);
-            if (alive) WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
-            if (alive && b->Hp <= 0) NoteDead(b);
+            if (alive)
+            {
+                WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
+                NoteHeroHit(f, a, team, role, b);
+                if (b->Hp <= 0)
+                {
+                    NoteDead(b);
+                    AwardHeroKill(f, a, team, b);
+                }
+            }
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));
         }
 

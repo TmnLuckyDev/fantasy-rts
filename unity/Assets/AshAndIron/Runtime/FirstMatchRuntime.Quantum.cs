@@ -110,6 +110,22 @@ namespace AshAndIron.Game
             }
             for (int i = 0; i < v.BuildingCount; i++) { var b = v.Building(i); (FirstMatchRaces.IsHeadquarters(b.Kind) ? s.units : s.buildings).Add(FirstMatchViewBridge.Shell(b)); } // the oracle keeps the headquarters in units
             s.units.Sort((x, y) => x.id.CompareTo(y.id));
+            if (v is IMatchHallView halls)
+            {
+                var ours = halls.Hall(0);
+                if (ours.Level > 0)
+                {
+                    s.settings.progression = ours.Enabled;
+                    var progression = s.progression ?? FirstMatchProgression.Start(s);
+                    for (int team = 0; team < 2; team++)
+                    {
+                        var hall = team == 0 ? ours : halls.Hall(team);
+                        progression.hall[team] = hall.Level;
+                        progression.hallLeft[team] = hall.Left;
+                        progression.hallTotal[team] = hall.Total;
+                    }
+                }
+            }
             var fog = v.Visibility;
             if (fog != null && fog.Length == s.humanVisibility.Length) Array.Copy(fog, s.humanVisibility, fog.Length);
         }

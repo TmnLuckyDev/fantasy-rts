@@ -33,10 +33,7 @@ namespace AshAndIron.QuantumSim.View
                 case SimKind.UpgradeAll:
                 case SimKind.UpgradeHall:
                 case SimKind.Research:
-                    return true;
                 case SimKind.Train:
-                    for (int race = 0; race < WorldRules.RaceIds.Length; race++)
-                        if (extra == WorldRules.Kind(race, WorldRules.Vanguard) || extra == WorldRules.Kind(race, WorldRules.Pathfinder)) return false;
                     return true;
                 default:
                     return false;
