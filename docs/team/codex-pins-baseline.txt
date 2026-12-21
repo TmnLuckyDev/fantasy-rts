@@ -198,8 +198,6 @@ AI110_SELECT mode=same-kind kind=Footman units=3 tick=0
 AI070_SELECT mode=deselect tick=0
 AI023_SELECT unit=1 kind=Town Hall
 AI023_SELECT unit=1 kind=Town Hall
-AI075_PLACE_CANCEL tick=0
-AI110_PLACE_DRAG_CANCEL tick=0
 AI075_PLACE_MOVE x=14 y=11
 AI227_START_NOTICE text=Tap a unit or drag a box to select. Drag empty ground to pan. Pinch to zoom.
 AI087_ARMED_TAP armed=attack x=8 y=14 order=- miss=1 tick=0
@@ -571,3 +569,6 @@ AI223_QUEUE commands=36 accepted=18 rejected=18 callbacks=30 flushed=2 hashes=22
 AI263_HERO_SPAWN offsets_from_hall: human0=2,0 fallback0=0,-1 human1=-2,0 fallback1=0,-1 orc0=2,0 orc1=-2,0 dwarf0=2,0 dwarf1=-2,0 elf0=2,0 elf1=-2,0 undead0=2,0 undead1=-2,0
 AI261_ELF_AMBUSH kinds=3 seats=2 reveal_px=36 scout_reveal_px=112 reveal_ticks=60 elf_scout_sight=10
 AI259_HUD rapid_trains=3 drag_trains=0 upgrade_confirms=1 sheet_closed=1
+AI301_HERO_TABLE values=657 sha=9b32c36f34c80ed6 live_hash=811031184 draft_hash=-1024891420
+AI301_LOADOUT_GOLDEN cases=53 standard_hash_human_vanguard=620349044
+AI301_PROFILE checks=64 golden_sha_len=683
