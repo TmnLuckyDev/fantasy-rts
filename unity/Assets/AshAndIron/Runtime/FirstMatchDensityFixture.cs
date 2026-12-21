@@ -13,6 +13,9 @@ namespace AshAndIron.Game
         public const int SpawnHumanX = 13, SpawnOrcX = 22, SpawnTopY = 11;
         public const float CameraTargetX = 17.5f, CameraTargetZ = 12.5f;
 
+        // AI-302b: ?foot=1 puts Footmen on both sides (the atlas art exists for the Human Footman only), so the 40-unit fight shows 40 of them.
+        public static bool BothFootmen => UnityEngine.Application.absoluteURL != null && UnityEngine.Application.absoluteURL.Contains("foot=1");
+
         public static void Populate(MatchState state)
         {
             state.units.Clear(); state.buildings.Clear();
@@ -32,7 +35,7 @@ namespace AshAndIron.Game
                 {
                     bool human = team == 0;
                     int id = state.nextId++, column = (id / 4) % 3;
-                    AddUnit(state, id, team, human ? "Footman" : "Grunt",
+                    AddUnit(state, id, team, human || BothFootmen ? "Footman" : "Grunt",
                         human ? SpawnHumanX - column : SpawnOrcX + column, SpawnTopY + id % 4, human ? 96 : 94);
                 }
             }

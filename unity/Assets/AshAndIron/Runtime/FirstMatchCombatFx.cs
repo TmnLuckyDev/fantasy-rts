@@ -88,7 +88,7 @@ namespace AshAndIron.Game
             public bool active; public int kind, flag;
             public float t0, dur, a, b, c, rot;
             public Vector3 p0, p1;
-            public Color color;
+            public Color color; public Material mat0;
         }
 
         readonly Camera cam;
@@ -504,6 +504,12 @@ namespace AshAndIron.Game
                     break;
                 case Ghost:
                     var f = age - it.a; var c = it.c; var bld = it.flag == 1;
+                    if (it.flag == 2) // AI-302b: the baked death clip plays, holds its last frame and fades like the default ghost
+                    {
+                        FirstMatchAtlasArt.PaintDeath(sr, (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
+                        tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
+                        sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
+                    }
                     var fall = f <= 0 ? 0 : Mathf.Clamp01(f / FallSeconds);
                     var alpha = f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds); // Phaser: fade linear over 950 ms
                     var pos = it.p0; float rz = 0, sy = 1;
@@ -562,7 +568,7 @@ namespace AshAndIron.Game
         {
             var it = new Item { go = new GameObject("combat fx") };
             it.go.transform.SetParent(root.transform, false);
-            it.tr = it.go.transform; it.sr = it.go.AddComponent<SpriteRenderer>(); it.sr.enabled = false;
+            it.tr = it.go.transform; it.sr = it.go.AddComponent<SpriteRenderer>(); it.sr.enabled = false; it.mat0 = it.sr.sharedMaterial;
             return it;
         }
 
@@ -570,7 +576,7 @@ namespace AshAndIron.Game
         {
             var it = Take(arr, ref cur);
             it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.a = it.b = it.c = it.rot = 0;
-            it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white; it.sr.flipY = false;
+            it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white; it.sr.flipY = false; it.sr.flipX = false; it.sr.sharedMaterial = it.mat0; // AI-302b: pooled items may have carried a seat material
             it.tr.localScale = Vector3.one; it.color = Color.white;
             return it;
         }
@@ -633,6 +639,7 @@ namespace AshAndIron.Game
             var g = Begin(items, ref cursor, Ghost, now, delay + GhostSeconds, spriteFor?.Invoke(v.entity), 9);
             g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
             g.p0 = World(v, bld ? 1.35f : .8f);
+            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, 0, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = FirstMatchAtlasArt.Scale; } // AI-302b: death clip, no tip-over
             g.tr.localScale = new Vector3(g.c, g.c, 1);
             if (bld)
             {

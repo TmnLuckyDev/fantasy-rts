@@ -213,6 +213,8 @@ namespace AshAndIron.Game
                 renderer.color = FirstMatchCombatFx.Tint(tint, pose);
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation);
+                else if (entity.kind == FirstMatchAtlasArt.FootmanKind && FirstMatchAtlasArt.Enabled) // AI-302b: ?art=atlas only
+                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
             }
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
@@ -381,6 +383,8 @@ namespace AshAndIron.Game
         public Vector3 UnitBarPosition(Vector3 root, MatchUnit entity, float frame, float fill)
         {
             const float scale = 1.25f;
+            if (entity.kind == FirstMatchAtlasArt.FootmanKind && FirstMatchAtlasArt.Enabled) // AI-302b: foot pivot, so the bar sits above the atlas sprite
+                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
             var sprite = SpriteFor(entity);
             var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
             var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);
@@ -673,6 +677,7 @@ namespace AshAndIron.Game
         public void UpdateTransient()
         {
             fx.Update(FirstMatchCombatFx.Clock(Time.unscaledTime));
+            FirstMatchAtlasArt.Frame(); // AI-302b: ?artstats=1 console counters
             if (orderMarker == null || !orderMarker.enabled) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.enabled = false; return; }
             var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);

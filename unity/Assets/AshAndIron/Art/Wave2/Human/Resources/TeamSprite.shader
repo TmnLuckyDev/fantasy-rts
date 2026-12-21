@@ -1,0 +1,48 @@
+// AI-302b: team-recolour sprite. final = lerp(base, ramp(lum), mask.r), mask.g uses the light step, mask.b is added at 100 percent.
+// One material per seat (four). Vertex colour (SpriteRenderer.color) stays free for hit flash, concealment and death fade.
+Shader "AshAndIron/TeamSprite"
+{
+    Properties
+    {
+        _MainTex ("Colour atlas", 2D) = "white" {}
+        _MaskTex ("Team mask atlas (R primary, G trim, B glow)", 2D) = "black" {}
+        _Shadow ("Seat shadow", Color) = (.114, .247, .620, 1)
+        _Base ("Seat base", Color) = (.184, .427, .878, 1)
+        _Light ("Seat light", Color) = (.471, .659, 1, 1)
+        _Dark ("Dark seat (1) or bright seat (0)", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" }
+        Cull Off Lighting Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+            sampler2D _MainTex, _MaskTex;
+            fixed4 _Shadow, _Base, _Light;
+            float _Dark;
+            struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
+            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
+            v2f vert(appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv; o.color = v.color; return o; }
+            fixed3 Ramp(float lum)
+            {
+                float l = saturate((lum - .18) / .62);
+                l = saturate(_Dark > .5 ? l * .8 - .04 : l + .4); // dark seats darker, Marigold lighter (AI-302b section 8)
+                return l < .5 ? lerp(_Shadow.rgb, _Base.rgb, l * 2) : lerp(_Base.rgb, _Light.rgb, (l - .5) * 2);
+            }
+            fixed4 frag(v2f i) : SV_Target
+            {
+                fixed4 c = tex2D(_MainTex, i.uv);
+                fixed3 m = tex2D(_MaskTex, i.uv).rgb;
+                float lum = dot(c.rgb, float3(.2126, .7152, .0722));
+                fixed3 rgb = lerp(c.rgb, Ramp(lum), m.r);
+                rgb = lerp(rgb, Ramp(lum + .25), m.g);
+                return fixed4(rgb, c.a) * i.color;
+            }
+            ENDCG
+        }
+    }
+}
