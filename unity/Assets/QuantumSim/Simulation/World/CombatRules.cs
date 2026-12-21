@@ -30,7 +30,7 @@ namespace Quantum
             int range = RowOf(f, u).BaseRange;
             if (u->Role == WorldRules.Siege && WorldRules.IsStructure(t->Role)) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return false;
-            long dx = t->X - x, dy = t->Y - y, reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + RowOf(f, t).Radius, UnitsPerCell);
+            long dx = t->X - x, dy = t->Y - y, reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + AbilityRange(f, u) + RowOf(f, t).Radius, UnitsPerCell);
             return (dx * dx + dy * dy) * UnitsPerCell * UnitsPerCell <= reach * reach;
         }
 
@@ -52,7 +52,7 @@ namespace Quantum
         {
             int range = RowOf(f, u).BaseRange; if (u->Role == WorldRules.Siege) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return null;
-            long reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
+            long reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + AbilityRange(f, u) + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
             GridQueries++;
             if (!cs.All.FindBest(u->X, u->Y, u->Team, new ReachFilter { F = f, A = a, U = u }, maxD2, out int idx, 1)) return null;
             return a->A[cs.All.Item(idx).Id];
@@ -90,29 +90,42 @@ namespace Quantum
             WorldFog.Reveal(f, u); // AI-240: a ranged ambusher is exposed when it fires.
             u->Cooldown = RowOf(f, u).CooldownTicks;
             if (IsRangedRole(u->Role)) { Launch(f, u, b); return; } // the arrow lands FlightTicks later; no damage now
-            Damage(f, a, u->Team, u->Role, b, 0);
+            Damage(f, a, u->Team, u->Role, u->Id, b, 0);
             if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
         }
 
         // FirstMatchCombat.ApplyHit: Ghoul against workers, siege adjustment, and fortification armor.
         // The population of a dead unit is released here, as the oracle's Damage does (every hit that leaves Hp <= 0).
-        static void Damage(Frame f, Actors* a, int team, int role, WorldUnit* b, int extra)
+        static void Damage(Frame f, Actors* a, int team, int role, int attackerId, WorldUnit* b, int extra)
         {
-            bool alive = b->Hp > 0; int race = f.Global->WRace[team];
+            int race = f.Global->WRace[team];
             int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
             bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
             int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
-            bonus += HeroDamageBonus(f, team, role, b);
-            b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research);
+            bonus += HeroDamageBonus(f, team, role, b) + AbilityHitBonus(f, a, team, role, attackerId, b);
+            ApplyDamage(f, a, team, role, attackerId, b, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research, ordinary: true);
+        }
+
+        static void AbilitySkillHit(Frame f, Actors* a, WorldUnit* caster, WorldUnit* target, int power)
+        {
+            int raw = power - RowOf(f, target).Armor - StructureRules.ArmorBonus(target);
+            ApplyDamage(f, a, caster->Team, caster->Role, caster->Id, target, raw, ordinary: false);
+        }
+
+        static void ApplyDamage(Frame f, Actors* a, int team, int role, int attackerId, WorldUnit* b, int raw, bool ordinary)
+        {
+            bool alive = b->Hp > 0;
+            b->Hp -= AbilityScaleDamage(f, b, raw);
             if (alive)
             {
-                WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
+                WorldFog.Reveal(f, b);
                 NoteHeroHit(f, a, team, role, b);
                 if (b->Hp <= 0)
                 {
-                    NoteDead(b);
+                    if (ordinary) NoteDead(b); // Commands run before the tick rebuilds combat occupancy.
                     AwardHeroKill(f, a, team, b);
+                    if (ordinary) AbilityOnKill(f, a, team, role, attackerId, b);
                 }
             }
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));
@@ -124,7 +137,7 @@ namespace Quantum
             if (victim->Hp <= 0 || victim->Order == Stop || victim->Queued > f.Global->Tick || !(victim->Role == WorldRules.Worker || victim->Role == WorldRules.Scout)) return;
             if (D2(victim->X, victim->Y, attacker->X, attacker->Y) > 1 || !CanSee(f, victim, attacker)) return;
             victim->Queued = f.Global->Tick + StrikeCooldownTicks;
-            Damage(f, a, victim->Team, victim->Role, attacker, RetaliationDamage);
+            Damage(f, a, victim->Team, victim->Role, victim->Id, attacker, RetaliationDamage);
         }
 
         // ---- arrows (FirstMatchMissiles) ------------------------------------------------------------------------------------------------------
@@ -155,7 +168,7 @@ namespace Quantum
                 var m = dueScratch[i]; var b = Find(a, m.Target);
                 if (b == null || b->Hp <= 0) continue; // wasted: no damage, stat or population change
                 var shooter = Find(a, m.Attacker);
-                Damage(f, a, m.Team, m.Role, b, StructureRules.TowerDamageBonus(shooter)); // AI-242: read the level on impact.
+                Damage(f, a, m.Team, m.Role, m.Attacker, b, StructureRules.TowerDamageBonus(shooter)); // AI-242: read the level on impact.
                 if (m.Team == b->Team) continue;
                 if (shooter == null || shooter->Hp <= 0) continue;
                 Retaliate(f, a, b, shooter);
@@ -252,13 +265,13 @@ namespace Quantum
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
         {
             ax = u->X; ay = u->Y; var nav = Nav(f); var c = cs;
-            int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + WorldProgression.RangeBonus(f, u->Team, u->Role) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
+            int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + WorldProgression.RangeBonus(f, u->Team, u->Role) + AbilityRange(f, u) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
             byte* cand = stackalloc byte[side * side]; int count = 0;
             for (int y = oy; y <= t->Y + w; y++)
                 for (int x = ox; x <= t->X + w; x++)
                 {
                     int at = (y - oy) * side + (x - ox); cand[at] = 0;
-                    if ((x == t->X && y == t->Y) || !nav.Passable(x, y) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
+                    if ((x == t->X && y == t->Y) || !CombatTravelOpen(f, u, x, y) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
                     cand[at] = 1; count++;
                 }
             if (count == 0) return false;
@@ -282,8 +295,8 @@ namespace Quantum
                         {
                             if (dx == 0 && dy == 0) continue;
                             int nx = cx + dx, ny = cy + dy;
-                            if (!nav.Passable(nx, ny) || stamp[ny * W + nx] == gen) continue;
-                            if (dx != 0 && dy != 0 && (!nav.Passable(cx + dx, cy) || !nav.Passable(cx, cy + dy))) continue;
+                            if (!CombatTravelOpen(f, u, nx, ny) || stamp[ny * W + nx] == gen) continue;
+                            if (dx != 0 && dy != 0 && (!CombatTravelOpen(f, u, cx + dx, cy) || !CombatTravelOpen(f, u, cx, cy + dy))) continue;
                             stamp[ny * W + nx] = gen; q[tail++] = ny * W + nx;
                         }
                 }
@@ -291,6 +304,9 @@ namespace Quantum
             }
             return false;
         }
+
+        static bool CombatTravelOpen(Frame f, WorldUnit* unit, int x, int y) =>
+            IsShip(unit->Role) ? TravelOpen(f, unit, x, y) : Nav(f).Passable(x, y);
 
         // ---- the start of a step ---------------------------------------------------------------------------------------------------------------
         // Scratch for this step, worker and scout retaliation timers lapse, then the arrows due this tick land before any unit acts.

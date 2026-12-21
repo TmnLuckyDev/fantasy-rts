@@ -1,0 +1,21 @@
+// AI-245: classic hero windows follow the seat; race skills follow the caster.
+struct WorldAbilityTimer
+{
+    Int32 Unit;
+    Int32 ReadyAt;
+    Int32 ActiveUntil;
+}
+
+struct WorldSummon
+{
+    Int32 Unit;
+    Int32 Until;
+}
+
+global
+{
+    array<Int32>[2] WHeroAbilityReady;
+    array<Int32>[2] WWarCryUntil;
+    list<WorldAbilityTimer> WAbilityTimers;
+    list<WorldSummon> WSummons;
+}

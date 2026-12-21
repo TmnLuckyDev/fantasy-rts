@@ -1,0 +1,22 @@
+AIREPLAY 1
+setup elf undead normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 800
+every 1
+spawn 0 Pathfinder 11 6
+spawn 0 Marksman 12 7
+spawn 0 Support 11 7
+spawn 1 Pathfinder 14 6
+spawn 1 Support 14 7
+spawn 1 Worker 14 5
+cmd 1 0 AbilityCast 14 0 0 0 0 0
+cmd 2 1 AbilityCast 16 0 0 0 0 0
+cmd 3 0 HeroCast 12 0 0 0 0 0
+cmd 4 0 AbilityCast 13 0 0 0 0 0
+cmd 5 1 HeroCast 15 0 0 0 0 0
+cmd 6 0 AbilityCast 14 0 0 0 0 0
+cmd 7 0 AbilityCast 14 0 0 0 0 0
+cmd 35 1 AbilityCast 16 0 0 0 0 0
+cmd 65 1 AbilityCast 16 0 0 0 0 0
+cmd 95 1 AbilityCast 16 0 0 0 0 0
+cmd 150 1 AbilityCast 16 0 0 0 0 0

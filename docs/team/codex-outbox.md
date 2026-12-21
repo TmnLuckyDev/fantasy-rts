@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-245 / Codex game coder - 2026-12-21
+
+- **Status** Blocked on the Unity gate. Branch `codex/ai-245-abilities-ferries`, base `47fc5a7`. Depends on AI-239 movement and AI-244 heroes. Source ports hero and support casts, ferry Board and Unload, and ship water navigation; the card includes two ability replays and one ferry replay.
+- **Checks** .NET 5 OracleRunner Release compiled. The Battle Cry/classic and racial ability replays accepted 3 and 5 orders. The Ashford ferry replay accepted 4 orders and rejected 1 over 180 ticks. Its oracle trace shows immediate boarding, a timed shore pickup, water movement, and two passengers unloading at the target shore. Logs: `.tmp/ai245-ferry.oracle.jsonl` and the assignment report.
+- **Blocker** Automatic review rejected the preceding Unity fixture while Claude's `.tmp/ai-301a` Unity job was active. AI-245 remains separate from integration. Quantum codegen, P1 comparisons, and the 574-pin opening fixture are pending.
+- **Exact next action** After Claude's Unity job exits, bootstrap this worktree with `-ForceCodegen` and the explicit Photon Quantum 3.1.0 Stable 2313 package. Run world parity across all P1 scripts, then the Windows Standalone opening fixture.
+
 ## AI-244 / Codex game coder - 2026-12-21
 
 - **Status** Done on `codex/ai-244-quantum-heroes` from `117a9b1`. Quantum Train now carries heroes through Hall gating, deterministic production, XP, levels, death, replacement and Undead corpses. Local Quantum skirmish selects `pvp1v1` and the Hall card receives match progression.

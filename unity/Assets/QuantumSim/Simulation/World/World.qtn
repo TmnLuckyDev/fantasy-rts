@@ -26,6 +26,10 @@ component WorldUnit
     // AI-242: zero is a level-one wall or tower, and zero remaining ticks means no upgrade.
     Int32 FortificationLevelOffset;
     Int32 FortificationUpgradeLeft;
+    // AI-245: an embarked unit keeps its identity and state but leaves the active roster.
+    Int32 FerryShip;
+    Int32 FerryHp;
+    Int32 FerrySequence;
 }
 
 // AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.
@@ -92,4 +96,5 @@ component WorldBuildState
 global
 {
     Int32 WFortressSeats;
+    Int32 WFerrySequence;
 }
