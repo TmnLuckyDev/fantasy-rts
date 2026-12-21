@@ -30,6 +30,7 @@ namespace Quantum
 
         static void CombatBegin(Frame f, Actors* a)
         {
+            ResetWallTerrain(); // AI-242
             var nav = Nav(f); int w = nav.W, h = nav.H, n = a->N;
             if (cs == null || cs.W != w || cs.H != h)
             {
@@ -65,6 +66,7 @@ namespace Quantum
         // A live actor just reached Hp <= 0.
         static void NoteDead(WorldUnit* u)
         {
+            WallDied(u); // AI-242: another actor can route through the cell this tick.
             var c = cs; if (u->X < 0 || u->Y < 0 || u->X >= c.W || u->Y >= c.H) return;
             int cell = (u->Y * c.W + u->X) * 2 + u->Team;
             if (c.Ent[cell] > 0) c.Ent[cell]--; if (WorldRules.IsStructure(u->Role) && c.Str[cell] > 0) c.Str[cell]--;
