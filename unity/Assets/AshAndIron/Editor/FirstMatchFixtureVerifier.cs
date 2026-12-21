@@ -4065,7 +4065,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(FirstMatchSimulation.BuildUnexplored, AshAndIron.Game.FirstMatchPlacement.Check(fog, "Barracks", gx, gy), "unexplored grass is invalid");
         Equal(FirstMatchSimulation.BuildUnexplored, AshAndIron.Game.FirstMatchPlacement.Check(fog, "Barracks", rx, ry), "unexplored rock gives the same code, so the tint reveals nothing");
         var src = RuntimeSource();
-        True(src.Contains("presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0)") && src.Contains("FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason)") && src.Contains("ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y)"), "the ghost is tinted and labelled from Check");
+        True(src.Contains("presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0)") && src.Contains("FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason)") && src.Contains("ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y)"), "the ghost is tinted and labelled from Check");
         True(File.ReadAllText("Assets/AshAndIron/Runtime/AshAndIronPresentation.cs").Contains("public void ShowGhost(string kind, int x, int y, bool valid)"), "the presentation draws the ghost at the cell");
     }
 
@@ -7911,7 +7911,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             p.Select(2); var placing = p.Get<AshAndIron.Game.FirstMatchPlacement>("placing"); placing.Begin("Wall", 12, 9);
             p.Call("TouchBox", new Rect(100, 300, 80, 80));
-            False(placing.Active, "a one-finger drag still ends wall-line placement");
+            True(placing.Active, "a selection box cannot exit wall-line placement");
             Equal("2", Sel(p), "and keeps the worker selected"); Equal(before, JsonUtility.ToJson(s), "nothing is placed or spent");
             placing.Begin("Farm", 12, 9);
             p.Call("TouchBox", new Rect(100, 300, 80, 80));
@@ -7925,7 +7925,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 100, 340), (2, Moved, 200, 340)), TS((1, Ended, 100, 340), (2, Ended, 200, 340)));
         True(r.Taps == 0 && r.Boxes == 0, "a two-finger pan over the ghost neither moves, confirms nor cancels it");
         var src = RuntimeSource();
-        True(Between(src, "void TouchBox(", "void SelectionUpkeep()").Contains("if(FirstMatchWalls.IsWall(placing.Kind))") && src.Contains("if(m!=lastHover&&desktopInput){"), "only wall-line placement keeps drag-to-cancel, and only the mouse hover moves the ghost");
+        True(src.Contains("placing.Active&&FirstMatchWalls.IsWall(placing.Kind)&&(touch.Boxed||touch.BoxDragging)") && src.Contains("if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)") && src.Contains("if(m!=lastHover&&desktopInput){"), "wall placement owns one-finger drag previews and only the mouse hover moves the desktop ghost");
         True(CardOf(s, new AshAndIron.Game.CardContext { Placing = true, PlaceKind = "Farm" }).Has("DONE"), "sticky placement exposes a DONE action");
     }
 

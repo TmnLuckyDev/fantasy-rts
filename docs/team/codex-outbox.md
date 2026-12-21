@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-299 / Codex game coder (2026-12-21 continuation)
+
+- In Progress. The branch follows the gated AI-287 Runtime at 236adaa. AI-299 owns wall drag, directional preview and sticky wall placement. The existing editor fixture now checks the new drag ownership and preview path.
+- Unity 6000.6.5f1 Windows Standalone reported BOOTSTRAP_OK and AI004_OPENING_FIXTURES_SUCCEEDED. The 570 remaining pins match in order. The strict 572-pin diff removes only AI075_PLACE_CANCEL and AI110_PLACE_DRAG_CANCEL at tick 0, the two UI events from the replaced wall drag-to-cancel behavior. Evidence: unity/Logs/ai299-opening-gate.log and its .pins.txt file. No simulation source changed.
+- The 412 x 915 Chromium before run on 4245 reproduced wall placement exiting on drag. Evidence: .tmp/ai-299/before.json and before-drag.jpg.
+- Exact next action. Complete WebGL, startup and the wall drag walkthrough on 4246. The strict pin gate still needs a ruling on the two obsolete UI events.
+
 ### AI-299 / Codex Game Coder (2026-12-21)
 
 - In Progress on `codex/ai-299-drag-wall`, based on AI-287 at `236adaa`. `FirstMatchGesture.cs` preserves the direction of the one-finger drag. `FirstMatchRuntime.cs` snaps its preview to eight directions and keeps wall placement open after a successful confirmation. The tap-and-confirm path and two-finger camera path are preserved in source.
