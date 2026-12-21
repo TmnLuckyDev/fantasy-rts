@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-265 slice 6 / Codex Game Coder (2026-12-21)
+
+- In Progress. Rebased the existing HUD slice onto upstream `d22f434`. The branch changes the HUD frame and responsive resource layout. The earlier explicit Quantum SDK bootstrap passed. The rebased range passes `git diff --check`.
+- Unity 6000.6.5f1 on Windows with the WebGL target reported `AI004_OPENING_FIXTURES_SUCCEEDED` in `unity/Logs/ai265-hud-final-fixture.log`. Its 572 pins match the baseline from `2bbbf5e`. The current baseline adds three AI-301 pins. The WebGL log ended in Bee without a success marker and the output files predate that run.
+- The host had about 721 MiB free RAM with Unity processes active, including the AI-287 retry. Current fixture, WebGL/mobile startup, compact and landscape captures, and HUD integration remain pending.
+- Exact next action. When a Unity slot is free, run `powershell -NoProfile -File ../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai265-hud-upstream-fixture.log` in this worktree and compare against all 575 pins in `../pins-current.txt`. Then build WebGL and run the existing HUD visual script on 4243.
+
 ### AI-265 slice 6 / Codex Game Coder (2026-12-20 resumption)
 
 - In Progress. Rebased the existing HUD worktree onto AI-289 merge `2bbbf5e` with both HUD commits intact. Owns the Runtime HUD frame and resource layout. Depends on AI-250a/b and the passing FX slice. The existing explicit SDK bootstrap ended in `BOOTSTRAP_OK`; `HYGIENE_OK files=1502` and branch diff whitespace check passed.
