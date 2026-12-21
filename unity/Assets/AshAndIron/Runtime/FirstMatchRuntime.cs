@@ -368,6 +368,43 @@ namespace AshAndIron.Game
             return nearest;
         }
 
+        // AI-308: the visible unit whose painted body (sprite bounds at its current scale, in screen pixels) covers the touch
+        // point. Several: highest sorting order, then the front-most foot (smallest y), then the nearest foot to the finger.
+        // None: null, and the foot-radius pick of NearestAt stays. Presentation only; reads views, writes nothing.
+        MatchUnit BodyAt(Vector2 screen)
+        {
+            if(gameCamera==null||presentation==null)return null;
+            var bodies=new List<TapBody>();MatchUnit hit=null;
+            foreach(var u in state.units)
+            {
+                if(u.hp<=0||(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u)))continue;
+                if(!views.TryGetValue(u.id,out var v)||v==null||!v.activeInHierarchy)continue;
+                var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;if(sr==null||sr.sprite==null)continue;
+                var b=sr.bounds;var c=b.center;var r=gameCamera.transform.right*b.extents.x;var up=gameCamera.transform.up*b.extents.y;
+                var p0=(Vector2)gameCamera.WorldToScreenPoint(c-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(c+r+up);
+                var rect=Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y));
+                if(!rect.Contains(screen)||!BodyPixel(sr,screen))continue;
+                var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
+                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=rect,feetY=feet.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true});
+            }
+            var id=FirstMatchTapPick.Body(bodies,screen);
+            if(id>=0)foreach(var u in state.units)if(u.id==id){hit=u;break;}
+            return hit;
+        }
+
+        // The painted pixel under the point: a transparent texel is not the body. An unreadable texture keeps the whole rect.
+        bool BodyPixel(SpriteRenderer sr,Vector2 screen)
+        {
+            var sp=sr.sprite;var tex=sp.texture;if(tex==null||!tex.isReadable)return true;
+            var t=sr.transform;var ray=gameCamera.ScreenPointToRay(screen);var plane=new Plane(t.forward,t.position);
+            if(!plane.Raycast(ray,out var enter))return true;
+            var d=ray.GetPoint(enter)-t.position;var sc=t.lossyScale;
+            float lx=Vector3.Dot(d,t.right)/Mathf.Max(sc.x,.0001f),ly=Vector3.Dot(d,t.up)/Mathf.Max(sc.y,.0001f);if(sr.flipX)lx=-lx;
+            var r=sp.rect;int px=Mathf.FloorToInt(r.x+sp.pivot.x+lx*sp.pixelsPerUnit),py=Mathf.FloorToInt(r.y+sp.pivot.y+ly*sp.pixelsPerUnit);
+            if(px<r.x||py<r.y||px>=r.xMax||py>=r.yMax)return false;
+            return tex.GetPixel(px,py).a>.25f;
+        }
+
         // A clean tap (touch) or left click (mouse). The touch tap selects or orders (AI-110); the PC left click only selects (AI-127).
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
@@ -385,6 +422,7 @@ namespace AshAndIron.Game
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             if(placing.Active){PlacementTap(x,y);return;}
             var nearest=NearestAt(x,y,out var d,armed==FirstMatchCommandCard.ArmAttack);
+            var body=armed==FirstMatchCommandCard.ArmAttack?null:BodyAt(tapScreen);if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y)));}
             if(nearest==null||nearest.team!=0||append||armed.Length>0)doubleTap.Clear();
             if(armed.Length>0){ArmedTap(x,y,nearest);return;}
             if(!append && TrySelectFoundation(x,y,d,!mouse))return;
