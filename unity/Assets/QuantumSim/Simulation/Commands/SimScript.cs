@@ -20,6 +20,7 @@ namespace Quantum
         // AI-237: the setup and settings rows (MatchSetup / MatchSettings of the oracle). "-" in the file means the empty string.
         public string PlayerRace = "human", OpponentRace = "", Difficulty = "normal", Map = "first-land";
         public int PopulationCap = 500; public int[] Starting = { 180, 110, 60 }, Stock = { 0, 0, 0 }, Workers = { 0, 0, 0 }; public bool Progression;
+        public string Ruleset;
         int at;
 
         public static SimScript Parse(string text)
@@ -30,9 +31,10 @@ namespace Quantum
             s.Ticks = int.Parse(rows[3].Substring(6), ic); s.Every = int.Parse(rows[4].Substring(6), ic);
             var setup = rows[1].Split(' '); var settings = rows[2].Split(' ');
             if (setup.Length >= 4) { s.PlayerRace = Undash(setup[1]); s.OpponentRace = Undash(setup[2]); s.Difficulty = Undash(setup[3]); }
-            if (settings.Length == 7)
+            if (settings.Length == 7 || settings.Length == 8)
             {
                 s.Map = Undash(settings[1]); s.PopulationCap = int.Parse(settings[2], ic); s.Starting = Triple(settings[3]); s.Stock = Triple(settings[4]); s.Workers = Triple(settings[5]); s.Progression = settings[6] == "1";
+                if (settings.Length == 8) s.Ruleset = settings[7];
             }
             int last = 0;
             for (int i = 5; i < rows.Length; i++)

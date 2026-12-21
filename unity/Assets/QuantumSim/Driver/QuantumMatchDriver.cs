@@ -85,7 +85,8 @@ namespace AshAndIron.QuantumSim.Driver
                 WorldRace0 = string.IsNullOrEmpty(r.Race) ? "human" : r.Race,
                 WorldRace1 = string.IsNullOrEmpty(r.Opponent) ? ((string.IsNullOrEmpty(r.Race) || r.Race == "human") ? "orc" : "human") : r.Opponent,
                 WorldDifficulty = string.IsNullOrEmpty(r.Difficulty) ? "normal" : r.Difficulty,
-                WorldComputerSeat1 = true
+                WorldComputerSeat1 = true,
+                WorldProgression = r.Progression
             };
             if (r.PopulationCap > 0) cfg.WorldPopulationCap = r.PopulationCap;
             if (r.Starting != null && r.Starting.Length >= 3) cfg.WorldStarting = new[] { r.Starting[0], r.Starting[1], r.Starting[2] };
@@ -255,7 +256,7 @@ namespace AshAndIron.QuantumSim.Driver
 
         static RuntimeConfig RoomConfig(RoomSetup s)
         {
-            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav };
+            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1" };
             if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
             if (s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
             return cfg;
