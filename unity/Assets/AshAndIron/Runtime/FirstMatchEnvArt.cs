@@ -14,7 +14,6 @@ namespace AshAndIron.Game
         public enum Kind { Tree, Rock, Mine, Quarry, Decor }
         public const int YOrder = 10, ShadowOrder = 6, DecorOrder = 3, DecorShadowOrder = 2;
         public const float GroundY = .24f; // the unit foot height: root .18 plus FootY .06
-        public const float TerrainValue = .54f; // atlas-mode grass value factor (measured, see the AI-312d checkpoint): grass luminance about .28 so props and units separate
 
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
         [Serializable] class ShadowEllipse { public float rx_px, ry_px, dy_px; }

@@ -132,7 +132,7 @@ namespace AshAndIron.Game
             ground.transform.localScale = new Vector3(fogW, .16f, fogH);
             ground.GetComponent<Renderer>().enabled = false;
 
-            terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null ? FirstMatchEnvArt.TerrainValue : 1f);
+            terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {

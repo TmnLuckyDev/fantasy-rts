@@ -17,6 +17,7 @@ namespace AshAndIron.Game
             //                kind             dx  dy  hp-or-work fraction, construction
             // bshow=1: the five other Human buildings complete. bshow=2: construction c1, c2, c3 (top row) and damage d1, d2, d2 (bottom row). Columns 4 cells apart, rows 6.5 above and below the Hall.
             var two = (Application.absoluteURL ?? "").Contains("bshow=2");
+            if (two) hall.hp = Mathf.Max(1, Mathf.RoundToInt(FirstMatchCombatFx.MaxHp(hall) * .25f)); // AI-315: the Hall itself shows its d2 (below 35 percent)
             var rows = two ? new (string, int, int, float, bool)[] {
                 ("Archery Range", -4, -6, .15f, true), ("Farm", 0, -6, .5f, true), ("Blacksmith", 4, -6, .85f, true),
                 ("Barracks", -4, 7, .6f, false), ("Guard Tower", 0, 7, .25f, false), ("Farm", 4, 7, .25f, false) }
