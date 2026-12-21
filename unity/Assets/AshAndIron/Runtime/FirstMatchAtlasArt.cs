@@ -244,7 +244,7 @@ namespace AshAndIron.Game
         // BuildingScale (world units per 40 px, before the JSON draw_scale 0.943) is tuned so the Barracks (203 px) spans about 3.4 cells and the Hall (250 px) about 4.2.
         static readonly Dictionary<string, string> BuildingAtlases = new Dictionary<string, string> {
             { "Town Hall", "hall" }, { "Guard Tower", "tower" }, { "Barracks", "barracks" }, { "Blacksmith", "smithy" }, { "Archery Range", "range" }, { "Farm", "farm" } };
-        public const float BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent (the Hall holds d1: it has no d2)
+        public const float BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm" };
         public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
         public static string BuildingAt(int i) => BuildingList[Mathf.Clamp(i, 0, BuildingList.Length - 1)];

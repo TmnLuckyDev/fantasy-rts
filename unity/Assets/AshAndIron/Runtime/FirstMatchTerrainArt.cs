@@ -17,7 +17,7 @@ namespace AshAndIron.Game
         static readonly Color32 Bridge = new Color32(131, 98, 65, 255);
         static readonly Color32 Dirt = new Color32(145, 112, 78, 255);
 
-        public static Texture2D Paint(int cols, int rows, FirstMatchMapData map, float value = 1f)
+        public static Texture2D Paint(int cols, int rows, FirstMatchMapData map, bool atlas = false)
         {
             var cells = new MapTile[cols * rows];
             for (int y = 0; y < rows; y++)
@@ -33,9 +33,7 @@ namespace AshAndIron.Game
                 for (int x = 0; x < width; x++)
                 {
                     float wx = (x + .5f) / samples;
-                    var px = PaintSample(cells, cols, rows, wx, wy, x, y, map == null);
-                    if (value < 1f) px = new Color32((byte)(px.r * value), (byte)(px.g * value), (byte)(px.b * value), 255); // AI-312d: atlas mode only
-                    pixels[y * width + x] = px;
+                    pixels[y * width + x] = atlas ? PaintAtlas(cells, cols, rows, wx, wy, x, y, map == null) : PaintSample(cells, cols, rows, wx, wy, x, y, map == null);
                 }
             }
 
@@ -48,6 +46,65 @@ namespace AshAndIron.Game
             texture.SetPixels32(pixels);
             texture.Apply(true, true);
             return texture;
+        }
+
+        // AI-315: warm painted ground for ?art=atlas. Cell classes are blurred bilinearly after a noise warp, so edges are soft and never follow the tile grid; grass is four tones
+        // chosen by low-frequency blotches. Target grass luminance (Rec.709 weights on sRGB bytes) about .27, with separation from units through hue and saturation.
+        static readonly Color32 AGrassDeep = new Color32(35, 67, 32, 255), AGrassMid = new Color32(48, 80, 24, 255), AGrassWarm = new Color32(63, 80, 24, 255), AGrassDry = new Color32(76, 82, 35, 255);
+        static readonly Color32 AForestFloor = new Color32(30, 50, 26, 255), ARoad = new Color32(158, 122, 78, 255), ADirt = new Color32(116, 92, 58, 255), ARock = new Color32(100, 92, 84, 255);
+        static readonly Color32 ABridge = new Color32(124, 88, 52, 255), AWaterDeep = new Color32(38, 84, 106, 255), AShallow = new Color32(98, 152, 142, 255), ASand = new Color32(150, 132, 86, 255);
+
+        static Color32 PaintAtlas(MapTile[] cells, int cols, int rows, float wx, float wy, int px, int py, bool firstLand)
+        {
+            float n1 = Noise(wx * .11f + 4.1f, wy * .12f + 7.7f), n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
+            float gx = wx + (n2 - .5f) * .7f - .5f, gy = wy + (n3 - .5f) * .7f - .5f;
+            int x0 = Mathf.FloorToInt(gx), y0 = Mathf.FloorToInt(gy);
+            float fx = gx - x0, fy = gy - y0;
+            float water = 0, road = 0, forest = 0, rock = 0, bridge = 0, dirt = 0;
+            for (int j = 0; j < 2; j++)
+            for (int i = 0; i < 2; i++)
+            {
+                float w = (i == 0 ? 1 - fx : fx) * (j == 0 ? 1 - fy : fy);
+                switch (cells[Mathf.Clamp(y0 + j, 0, rows - 1) * cols + Mathf.Clamp(x0 + i, 0, cols - 1)])
+                {
+                    case MapTile.Water: water += w; break;
+                    case MapTile.Road: road += w; break;
+                    case MapTile.Forest: forest += w; break;
+                    case MapTile.Rock: rock += w; break;
+                    case MapTile.Bridge: bridge += w; break;
+                    case MapTile.Mine:
+                    case MapTile.Quarry: dirt += w; break;
+                }
+            }
+
+            float t = Mathf.Clamp01(n1 * 1.5f - .25f) * .72f + n2 * .28f; // 0..1 across the four grass tones
+            Color c = t < .33f ? Color.Lerp(AGrassDeep, AGrassMid, t / .33f) : t < .66f ? Color.Lerp(AGrassMid, AGrassWarm, (t - .33f) / .33f) : Color.Lerp(AGrassWarm, AGrassDry, Mathf.Clamp01((t - .66f) / .34f));
+            c = Color.Lerp(c, ADirt, Mathf.Clamp01((n1 - .72f) * 2.2f) * .4f); // bare earth patches
+            c = Color.Lerp(c, AForestFloor, Ease(Mathf.Clamp01(forest * 1.1f)) * .88f); // forest floor under tree clusters
+            if (firstLand)
+            {
+                float track = Mathf.Abs(wy - (12.9f + Mathf.Sin(wx * .19f) * .85f));
+                road = Mathf.Max(road, Mathf.Clamp01(1 - track / (.5f + n3 * .3f)));
+            }
+            float rd = Ease(Mathf.Clamp01((road + (n3 - .5f) * .35f - .3f) / .35f));
+            Color path = Color.Lerp(ARoad, ADirt, Mathf.Clamp01(n2 * 1.3f - .3f));
+            c = Color.Lerp(c, path, rd);
+            c = Color.Lerp(c, ADirt, Ease(Mathf.Clamp01((dirt - .25f) / .4f)));
+            c = Color.Lerp(c, ARock, Ease(Mathf.Clamp01((rock - .3f) / .35f)));
+            float rockTone = rock > .5f ? 12 * Mathf.Sin((wy + wx * .24f) * 6 + n3) : 0;
+            float br = Ease(Mathf.Clamp01((bridge - .35f) / .25f));
+            c = Color.Lerp(c, ABridge, br);
+            float wm = Ease(Mathf.Clamp01((water + (n3 - .5f) * .2f - .38f) / .24f)) * (1 - br);
+            float shore = Mathf.Clamp01(Ease(Mathf.Clamp01((water - .12f) / .3f)) - wm) * (1 - br);
+            c = Color.Lerp(c, ASand, shore * .75f);
+            Color wc = Color.Lerp(AShallow, AWaterDeep, Ease(Mathf.Clamp01((water - .55f) / .45f)));
+            c = Color.Lerp(c, wc, wm);
+
+            float tone = (n3 - .5f) * 8 + Stipple(px, py) * .6f + rockTone * (1 - wm) + (br > .5f ? (py % 3 == 0 ? -16 : 5) : 0);
+            if (wm > .5f) tone += Mathf.Max(0, Mathf.Sin(wy * 14 + wx * 1.8f + n3 * 2)) * (3 + 6 * n3);
+            float edge = Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy));
+            Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255 * 1.05f, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255 * .92f, 0, 255), tone), 255); // warm light bias
+            return Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
         }
 
         static MapTile FirstLand(int x, int y)
