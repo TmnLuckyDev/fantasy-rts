@@ -212,8 +212,8 @@
   "technique": "AI-309 painted Cycles emission + 4x Lanczos, 224x224 cell, pitch 35, 46.667 px/m",
   "blender": "4.5.10 LTS",
   "pillow": "11.3.0",
-  "exposure_gamma": 0.5455,
-  "contrast": 1.48,
+  "exposure_gamma": 0.5451,
+  "contrast": 1.46,
   "ref_mean": 0.4272
  }
 }
