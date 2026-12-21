@@ -186,12 +186,15 @@ namespace AshAndIron.Game
             return root;
         }
 
+        // AI-302c: true when this unit is drawn from a baked atlas (art=atlas, a Human kind; the Scout id is shared with the Orcs, so the seat race decides).
+        bool AtlasKind(MatchUnit e) => FirstMatchAtlasArt.Has(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
+
         public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f, bool concealed = false)
         {
             view.SetActive(visible);
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime));
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
             view.transform.position = new Vector3(rendered.x, .18f, rendered.y);
             workMotion.TryGetValue(entity.id, out var worker);
             if (!visible) { worker?.Clear(); return; }
@@ -212,7 +215,11 @@ namespace AshAndIron.Game
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
                 renderer.color = FirstMatchCombatFx.Tint(tint, pose);
                 if (worker != null)
-                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation);
+                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
+                if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
+                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, rendered, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
+                    atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
             }
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
@@ -257,7 +264,7 @@ namespace AshAndIron.Game
                 stowedPick.enabled = false;
             }
 
-            public bool Paint(Transform body, SpriteRenderer renderer, MatchUnit unit, Vector2 next, float tick, Quaternion billboard)
+            public bool Paint(Transform body, SpriteRenderer renderer, MatchUnit unit, Vector2 next, float tick, Quaternion billboard, bool atlas = false)
             {
                 Sprite prop = null;
                 var position = Vector3.zero;
@@ -312,6 +319,7 @@ namespace AshAndIron.Game
                     }
                 }
 
+                if (atlas) { offset = Quaternion.identity; if (unit.cargo == 0) prop = null; } // AI-302h: the atlas gather clip draws the tool; only the carried load stays a separate prop
                 body.rotation = billboard * offset;
                 var tint = renderer.color;
                 tint.a *= alpha;
@@ -319,7 +327,7 @@ namespace AshAndIron.Game
                 renderer.flipX = facing < 0;
                 renderer.enabled = alpha > .025f;
                 // The very same pick moves to the hand during quarrying. Keep it behind the body while chopping.
-                stowedPick.enabled = renderer.enabled && !quarrying && !mining && unit.cargo == 0;
+                stowedPick.enabled = !atlas && renderer.enabled && !quarrying && !mining && unit.cargo == 0;
                 if (stowedPick.enabled)
                 {
                     if (stowedPick.sprite == null) stowedPick.sprite = FirstMatchWorkerArt.Tool(2);
@@ -367,7 +375,8 @@ namespace AshAndIron.Game
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
-            back.localScale = new Vector3(w + 2 * frame, fill + 2 * frame, 1);
+            var atlasBar = !structure && AtlasKind(entity); // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
+            back.localScale = atlasBar ? new Vector3(w + 4 * frame, fill + 4 * frame, 1) : new Vector3(w + 2 * frame, fill + 2 * frame, 1);
             track.localScale = new Vector3(w, fill, 1);
             bright.localScale = new Vector3(w * f, fill, 1);
             bright.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
@@ -381,6 +390,8 @@ namespace AshAndIron.Game
         public Vector3 UnitBarPosition(Vector3 root, MatchUnit entity, float frame, float fill)
         {
             const float scale = 1.25f;
+            if (AtlasKind(entity)) // AI-302b: foot pivot, so the bar sits above the atlas sprite
+                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
             var sprite = SpriteFor(entity);
             var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
             var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);
@@ -468,9 +479,9 @@ namespace AshAndIron.Game
             var cue = new GameObject("selection cue"); cue.transform.SetParent(root, false);
             var up = camera.transform.up; var minY = (sprite != null ? sprite.bounds.min.y : -.54f) * scale;
             cue.transform.rotation = camera.transform.rotation;
-            cue.transform.localScale = Vector3.one * scale;
+            cue.transform.localScale = Vector3.one * (FirstMatchAtlasArt.Enabled ? scale * FirstMatchAtlasArt.FxShrink : scale);
             cue.transform.localPosition = new Vector3(0, .8f, 0) + up * (minY + CueLiftArtPx * scale / 32f);
-            var sr = cue.AddComponent<SpriteRenderer>(); sr.sprite = CueArt(); sr.sortingOrder = CueOrder;
+            var sr = cue.AddComponent<SpriteRenderer>(); sr.sprite = CueArt(); sr.sortingOrder = FirstMatchAtlasArt.Enabled ? FirstMatchAtlasArt.BehindOrder : CueOrder;
             cue.SetActive(false);
         }
 
@@ -529,6 +540,7 @@ namespace AshAndIron.Game
             orderMarker.sprite = commandGlyphs[glyphIndex];
             markerBase = kind == MarkerKind.Cast ? 1.8f
                 : kind == MarkerKind.Attack || kind == MarkerKind.Select ? 1.25f : 1.1f;
+            if (FirstMatchAtlasArt.Enabled) { markerBase *= FirstMatchAtlasArt.FxShrink; orderMarker.sortingOrder = FirstMatchAtlasArt.BehindOrder; } // atlas only: smaller, behind the units
             orderMarker.transform.localScale = new Vector3(markerBase, markerBase, 1f);
             orderMarker.transform.position = new Vector3(x, .2f, y);
             orderMarker.enabled = true;
@@ -673,6 +685,7 @@ namespace AshAndIron.Game
         public void UpdateTransient()
         {
             fx.Update(FirstMatchCombatFx.Clock(Time.unscaledTime));
+            FirstMatchAtlasArt.Frame(); // AI-302b: ?artstats=1 console counters
             if (orderMarker == null || !orderMarker.enabled) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.enabled = false; return; }
             var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
@@ -682,6 +695,7 @@ namespace AshAndIron.Game
         public Texture Portrait(MatchUnit selected)
         {
             if (selected == null) return null;
+            if (AtlasKind(selected)) { var atlasPortrait = FirstMatchAtlasArt.Portrait(selected.kind, selected.team); if (atlasPortrait != null) return atlasPortrait; } // AI-302f
             var sprite = SpriteFor(selected);
             return sprite == null ? null : sprite.texture;
         }
