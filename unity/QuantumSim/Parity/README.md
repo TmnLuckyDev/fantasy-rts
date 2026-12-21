@@ -77,6 +77,13 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 | AI-224 legacy labels (resolved for the world) | Quantum world | Units / combat | Defend checkpoints | The world path emits the oracle's Defend order and anchor exactly (retaliation is real); the slice keeps `--defend-as-idle` | the 30-unit slice has no retaliation | legacy slice only | `p1-combat-*` and AI-224 slice parity |
 | AI-241 stubs | Quantum world | Combat / known gaps | seat visibility; Elf ambush; towers, walls, siege (AI-242); research, heroes, abilities (AI-243..245) | not modelled: every combat visibility check answers through `SeatSeesCell` (true); scripts start orders at tick 3 and keep armies out of reach at tick 0 (the oracle's persisted fog is stale for units spawned at tick 0), keep group destinations beyond the enemy group (a hostile on a slot cell blocks it only while the seat sees it) and avoid Elf | needs fog (AI-240) | none | `WorldCombatTest` |
 
+## AI-242 structure scripts
+
+Both scenarios run on First Land with two human seats. One-tick checkpoints capture the exact order of damage, construction, upgrades, repairs and movement.
+
+- `p1-structures-tower` orders a Guard Tower and two enemy workers. At tick 385 the tower finishes its first upgrade (460 to 545 HP). The first target takes 25 damage on the same tick and the second stays at 55 HP. A bulk order upgrades that tower to 630 HP at tick 565.
+- `p1-structures-wall` builds and bulk-upgrades three wall cells. The enemy worker crosses the wall column at (12,10) at tick 500. The first siege impact at tick 617 reduces the center wall from 460 to 422 HP. Its first repair pulse at tick 740 restores 20 HP and costs one stone. Siege destroys it at tick 1088 and the returning worker crosses (12,12) at tick 1144.
+
 ## AI-248a Skirmish nav ruleset
 `RuntimeConfig.WorldNavRuleset` ("oracle" default, "skirmish") is a checksummed frame field (`WNavRuleset`). Every `p1-*` oracle script runs under Oracle and stays equal at tolerance 0. Skirmish is not oracle-equal on purpose (no A* route step, FF-to-SLOT): it is gated by P3 invariants, the bounded-divergence gate and the Quantum-against-Quantum goldens `skirmish-*.golden` (checksum every 50 ticks for 700 ticks of the six movement and combat scripts, written by `WorldSkirmishTest -skirmishPhase golden -writeGolden 1`).
 
