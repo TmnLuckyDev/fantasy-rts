@@ -52,13 +52,13 @@ namespace AshAndIron.QuantumSpike.Editor
                 NavWorld.SetMask(f, w.W, 14, 12, 1);
             }
 
-            // 2. families that stay not_yet are refused and counted, a single Retreat is unknown, a worker cannot Advance singly, a building is no actor
+            // 2. An invalid boarding target and the invalid movement orders are rejected.
             using (var e = WorldParity.Make(Setup("first-land", "human", "orc")))
             {
                 var f = e.Frame;
                 e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 0, 0, "Explore")); e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 0, 0, "Board")); e.AddCommand(0, Cmd(SimKind.Issue, "2", 9, 9, "Retreat"));
                 e.AddCommand(0, Cmd(SimKind.Issue, "2", 9, 9, "Advance")); e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,1", 9, 9, "Move")); e.Step();
-                Check(f.Global->Accepted == 0 && f.Global->Rejected == 5 && f.Global->NotYetRejected == 1, "Board not_yet; workers cannot Explore or Advance singly, Retreat singly is unknown, Hall id refused"); // AI-240
+                Check(f.Global->Accepted == 0 && f.Global->Rejected == 5 && f.Global->NotYetRejected == 0, "Board requires an own Transport; workers cannot Explore or Advance singly, Retreat singly is unknown, Hall id refused");
                 e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 0, 0, "Retreat")); e.AddCommand(0, Cmd(SimKind.IssueGroup, "2,3", 10, 10, "Advance")); e.Step();
                 Check(f.Global->Accepted == 2 && Unit(f, 2)->Order == WorldSim.Move && Unit(f, 3)->Order == WorldSim.Move, "a group Retreat and a group Advance of workers walk as Move");
             }
