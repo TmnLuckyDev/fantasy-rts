@@ -30,7 +30,7 @@ public static class FirstMatchWebBuild
             scenes = new[] { ScenePath },
             locationPathName = output,
             target = BuildTarget.WebGL,
-            options = BuildOptions.None
+            options = Environment.GetEnvironmentVariable("ASH_DEV_BUILD") == "1" ? BuildOptions.Development : BuildOptions.None
         });
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("First-match WebGL build failed: " + report.summary.result);
@@ -47,7 +47,7 @@ public static class FirstMatchWebBuild
         PlayerSettings.WebGL.template = "PROJECT:AshIron";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true; // AI-292: runs on a plain static host without Content-Encoding headers
-        EditorUserBuildSettings.development = false;
+        EditorUserBuildSettings.development = Environment.GetEnvironmentVariable("ASH_DEV_BUILD") == "1"; // AI-312d: capture builds set ASH_DEV_BUILD=1 so the ?bshow showcase works; a release build refuses it
         ApplySizeSettings();
 
         var standard = Shader.Find("Standard")

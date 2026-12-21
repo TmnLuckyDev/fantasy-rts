@@ -33,7 +33,7 @@ namespace AshAndIron.Game
 
         public FirstMatchCombatFx CombatFx => fx;
         // AI-089: called once per sim tick; reads the state only.
-        public void ObserveCombat(MatchState state) { seats = state; fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); } // AI-161c: corpses from the state
+        public void ObserveCombat(MatchState state) { seats = state; fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); if (env != null && env.Observe(state) && envFogSeen) env.Refresh(fogLast, fogW, fogH); } // AI-161c: corpses from the state
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
 
@@ -43,6 +43,7 @@ namespace AshAndIron.Game
         Texture2D terrainTexture;
         Material terrainMaterial;
         readonly List<(SpriteRenderer renderer, int x, int y)> landmarks = new List<(SpriteRenderer, int, int)>();
+        FirstMatchEnvArt env; bool envFogSeen; // AI-312d: atlas-mode props (null = default props)
         string worldMap = "";
         int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
         int[] fogLast;
@@ -62,6 +63,8 @@ namespace AshAndIron.Game
             if (terrainMaterial != null) Kill(terrainMaterial);
             worldRoot = new GameObject("world");
             landmarks.Clear();
+            env = FirstMatchEnvArt.Available ? new FirstMatchEnvArt(camera, worldRoot.transform) : null; envFogSeen = false;
+            if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
             fogLast = null;
             if (terrain != null) { BuildMapWorld(terrain); return; }
@@ -94,7 +97,29 @@ namespace AshAndIron.Game
                 Prop("forest-" + i, 1.3f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
                 Prop("forest-" + i, 32.2f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
             }
+            if (env != null) ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null);
             BuildFog();
+        }
+
+        // AI-312d: sparse deterministic decor on empty grass (about 1 cell in 16): never beside a road, water, rock, forest or deposit, and not on the First Land track.
+        // Footprints are handled at run time (FirstMatchEnvArt.Observe hides decor within 3 cells of any building).
+        void ScatterDecor(int w, int h, FirstMatchMapData map)
+        {
+            for (var y = 2; y < h - 2; y++) for (var x = 2; x < w - 2; x++)
+            {
+                var hash = FirstMatchEnvArt.Hash(x, y, 9);
+                if (hash % 16 != 0) continue;
+                var ok = true;
+                for (var dy = -2; dy <= 2 && ok; dy++) for (var dx = -2; dx <= 2 && ok; dx++)
+                {
+                    var tx = x + dx; var ty = y + dy;
+                    if (map == null) ok = FirstMatchPath.IsPassable(tx, ty) && !(ty == 17 && (tx <= 5 || tx >= 30)) && !((tx == 2 || tx == 33) && ty >= 8 && ty <= 10) && !((tx == 9 || tx == 26) && ty >= 17 && ty <= 19) && !(tx == 17 || tx == 18);
+                    else ok = map.TileAt(tx, ty) == MapTile.Grass;
+                }
+                if (ok && map == null) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
+                if (!ok) continue;
+                env.AddDecor(x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash);
+            }
         }
 
         void BuildPaintedGround(string mapName, FirstMatchMapData map)
@@ -107,7 +132,7 @@ namespace AshAndIron.Game
             ground.transform.localScale = new Vector3(fogW, .16f, fogH);
             ground.GetComponent<Renderer>().enabled = false;
 
-            terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map);
+            terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null ? FirstMatchEnvArt.TerrainValue : 1f);
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {
@@ -145,6 +170,7 @@ namespace AshAndIron.Game
                     case MapTile.Quarry: Prop("quarry-0", x, y, 1.68f); break;
                 }
             }
+            if (env != null) ScatterDecor(w, h, map);
             BuildFog();
         }
 
@@ -508,7 +534,8 @@ namespace AshAndIron.Game
             if (fogRenderer == null) return;
             if (visibility == null)
             {
-                if (!fogRenderer.enabled) return;
+                if (!fogRenderer.enabled) { if (env != null && !envFogSeen) { envFogSeen = true; env.Refresh(null, fogW, fogH); } return; }
+                envFogSeen = true; env?.Refresh(null, fogW, fogH);
                 fogRenderer.enabled = false;
                 fogLast = null;
                 foreach (var landmark in landmarks)
@@ -520,6 +547,7 @@ namespace AshAndIron.Game
             }
             if (visibility.Length != fogW * fogH) return;
             fogRenderer.enabled = true;
+            if (env != null && !envFogSeen) { envFogSeen = true; env.Refresh(visibility, fogW, fogH); }
             if (fogLast != null && fogLast.Length == visibility.Length)
             {
                 var same = true;
@@ -534,6 +562,7 @@ namespace AshAndIron.Game
                 landmark.renderer.enabled = state != 0;
                 landmark.renderer.color = state == 2 ? Color.white : new Color(.48f, .52f, .50f);
             }
+            env?.Refresh(visibility, fogW, fogH);
             FirstMatchFogArt.Paint(fogPixels, visibility, fogW, fogH);
             fogTexture.SetPixels32(fogPixels);
             fogTexture.Apply(false, false);
@@ -698,6 +727,7 @@ namespace AshAndIron.Game
         {
             fx.Update(FirstMatchCombatFx.Clock(Time.unscaledTime));
             FirstMatchAtlasArt.Frame(); // AI-302b: ?artstats=1 console counters
+            env?.Tick(Time.unscaledTime); // AI-312d: mine glow loop
             if (orderMarker == null || !orderMarker.enabled) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.enabled = false; return; }
             var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
@@ -726,6 +756,11 @@ namespace AshAndIron.Game
 
         void Prop(string key, float x, float y, float scale)
         {
+            if (env != null) // AI-312d: atlas props (a rock, forest clump, gold mine or quarry), y-sorted with the units
+            {
+                env.Add(key.StartsWith("rock") ? FirstMatchEnvArt.Kind.Rock : key.StartsWith("forest") ? FirstMatchEnvArt.Kind.Tree : key.StartsWith("mine") ? FirstMatchEnvArt.Kind.Mine : FirstMatchEnvArt.Kind.Quarry, x, y);
+                return;
+            }
             var prop = new GameObject(key + " landmark");
             prop.transform.SetParent(worldRoot != null ? worldRoot.transform : null, false);
             // Lift the centered billboard so its base and contact shadow clear the ground and fog planes.

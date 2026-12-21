@@ -21,6 +21,9 @@ namespace AshAndIron.Game
         public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
         public static float RingScale(string kind) { var a = Get(kind); return a != null && a.data.draw_scale > 0f ? a.data.draw_scale / .943f : 1f; } // ring was sized for the common 0.943
         public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
+        // AI-312d: development builds and the editor only (never a release or networked match): ?ysort=0 restores the old layered order (units over every building) for before/after captures.
+        public static bool DevBuild => Application.isEditor || Debug.isDebugBuild;
+        public static bool YSort => !(DevBuild && (Application.absoluteURL ?? "").Contains("ysort=0")); // atlas mode: units, buildings and props share one sorting order and sort by the foot pivot
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
         const float StepSeconds = .05f, HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f; // AI-311
 
@@ -171,6 +174,7 @@ namespace AshAndIron.Game
             var st = State(e.id, e.kind); var at = st.atlas; var data = at.data;
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); } // sort by foot Y: lower on screen = in front
             var sc = ScaleFor(e.kind);
+            if (YSort) renderer.spriteSortPoint = SpriteSortPoint.Pivot; // AI-312d: foot pivot, not the sprite centre, decides who is in front
             if (st.shadow == null)
             {
                 var g = new GameObject("contact shadow"); g.transform.SetParent(art.parent, false);
@@ -284,6 +288,7 @@ namespace AshAndIron.Game
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); }
             renderer.sprite = SpriteAt(at, Stage(at, buildFrac, hpFrac), 0, 0);
             renderer.sharedMaterial = at.mats[e.team & 3]; renderer.flipX = false;
+            if (YSort) { renderer.sortingOrder = FirstMatchEnvArt.YOrder; renderer.spriteSortPoint = SpriteSortPoint.Pivot; } // AI-312d: same order as units and trees, sorted by the foot
             var sc = BuildingSc(e.kind);
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
@@ -293,7 +298,7 @@ namespace AshAndIron.Game
                 var g = new GameObject("atlas building shadow"); sh = g.transform; sh.SetParent(art, false);
                 g.AddComponent<SpriteRenderer>().sprite = BuildingShadow(e.kind, at);
             }
-            if (sh != null) sh.GetComponent<SpriteRenderer>().sortingOrder = renderer.sortingOrder - 1;
+            if (sh != null) sh.GetComponent<SpriteRenderer>().sortingOrder = YSort ? FirstMatchEnvArt.ShadowOrder - 1 : renderer.sortingOrder - 1;
             var old = art.parent.Find("structure contact shadow"); if (old != null && old.gameObject.activeSelf) old.gameObject.SetActive(false); // the default ground blob would double the baked shadow
         }
 

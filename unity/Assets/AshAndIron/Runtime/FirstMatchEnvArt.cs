@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-312d: the approved environment props (Art/Wave2/Env: trees, rocks, sites, decor) drawn only behind ?art=atlas. Presentation only: it reads the map and the
+    // match state (exhausted deposits, building cells) and never writes logical cell coordinates. Plain colour atlases (no team mask), one baked shadow ellipse per
+    // variant. Scale follows the buildings (BuildingScale times the JSON draw_scale); the pivot is the ground contact, placed on the cell centre.
+    // Y-sort: atlas units, buildings and props share sorting order YOrder and sort along the camera axis by their foot pivot (FirstMatchAtlasArt.YSort).
+    public sealed class FirstMatchEnvArt
+    {
+        public enum Kind { Tree, Rock, Mine, Quarry, Decor }
+        public const int YOrder = 10, ShadowOrder = 6, DecorOrder = 3, DecorShadowOrder = 2;
+        public const float GroundY = .24f; // the unit foot height: root .18 plus FootY .06
+        public const float TerrainValue = .54f; // atlas-mode grass value factor (measured, see the AI-312d checkpoint): grass luminance about .28 so props and units separate
+
+        [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
+        [Serializable] class ShadowEllipse { public float rx_px, ry_px, dy_px; }
+        [Serializable] class Variant { public string name; public FrameData[] frames; public int[] ms; public bool loop; public ShadowEllipse shadow; public bool default_set; }
+        [Serializable] class SheetShadow { public int w, h; }
+        [Serializable] class SheetData { public float draw_scale; public int[] pivot_px; public SheetShadow shadow; public Variant[] variants; }
+
+        sealed class Sheet
+        {
+            public Texture2D colour, shadowTex; public SheetData data; public Sprite[][] sprites; public Sprite[] shadows; public List<int> defaults = new List<int>();
+            public int Index(string n) { for (var i = 0; i < data.variants.Length; i++) if (data.variants[i].name == n) return i; return -1; }
+        }
+
+        sealed class Prop
+        {
+            public Kind kind; public int cx, cy, resource = -1, variant, frame; public Sheet sheet; public SpriteRenderer body, shadow; public bool depleted, blocked, hidden;
+            public int stump; // decor stump variant shown on a felled tree
+        }
+
+        static readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>();
+        static bool tried, available;
+        readonly List<Prop> props = new List<Prop>();
+        readonly Camera camera;
+        readonly Transform parent;
+        int observeCount;
+        public int Count => props.Count;
+
+        public FirstMatchEnvArt(Camera camera, Transform parent) { this.camera = camera; this.parent = parent; }
+
+        // True when the atlas art is on and the four env sheets loaded; a missing file keeps the default props.
+        public static bool Available
+        {
+            get
+            {
+                if (!FirstMatchAtlasArt.Enabled) return false;
+                if (tried) return available;
+                tried = true;
+                available = Load("trees") != null && Load("rocks") != null && Load("sites") != null && Load("decor") != null;
+                if (!available) Debug.LogWarning("AI312D env atlas art unavailable; keeping the default props.");
+                return available;
+            }
+        }
+
+        static Sheet Load(string name)
+        {
+            if (sheets.TryGetValue(name, out var s)) return s;
+            var colour = Resources.Load<Texture2D>(name + "_atlas"); var json = Resources.Load<TextAsset>(name + "_atlas"); var shadow = Resources.Load<Texture2D>(name + "_shadow");
+            if (colour == null || json == null || shadow == null) return sheets[name] = null;
+            s = new Sheet { colour = colour, shadowTex = shadow, data = JsonUtility.FromJson<SheetData>(json.text) };
+            s.sprites = new Sprite[s.data.variants.Length][]; s.shadows = new Sprite[s.data.variants.Length];
+            for (var i = 0; i < s.data.variants.Length; i++) { s.sprites[i] = new Sprite[s.data.variants[i].frames.Length]; if (s.data.variants[i].default_set) s.defaults.Add(i); }
+            Debug.Log("AI312D_ENV_LOADED sheet=" + name + " atlas=" + colour.width + "x" + colour.height + " variants=" + s.data.variants.Length + " default=" + s.defaults.Count);
+            return sheets[name] = s;
+        }
+
+        static float Upp(Sheet s) => FirstMatchAtlasArt.BuildingScale * (s.data.draw_scale > 0f ? s.data.draw_scale : 1f); // world scale of one sprite (the sprite is cut at 40 px per unit)
+
+        static Sprite SpriteOf(Sheet s, int v, int f)
+        {
+            if (s.sprites[v][f] != null) return s.sprites[v][f];
+            var fr = s.data.variants[v].frames[f]; var p = s.data.pivot_px;
+            var rect = new Rect(fr.x, s.colour.height - fr.y - fr.h, fr.w, fr.h); // JSON y counts from the top
+            var sp = Sprite.Create(s.colour, rect, new Vector2((p[0] - fr.ox) / (float)fr.w, (fr.h - (p[1] - fr.oy)) / (float)fr.h), FirstMatchAtlasArt.Ppu, 0, SpriteMeshType.FullRect);
+            sp.name = s.data.variants[v].name + "-" + f;
+            return s.sprites[v][f] = sp;
+        }
+
+        static Sprite ShadowOf(Sheet s, int v)
+        {
+            if (s.shadows[v] != null) return s.shadows[v];
+            var t = s.shadowTex; return s.shadows[v] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), t.width); // one unit wide; scaled to the variant ellipse
+        }
+
+        public static int Hash(int x, int y, int salt)
+        {
+            unchecked { var h = x * 73856093 ^ y * 19349663 ^ salt * 83492791; h ^= h >> 13; h *= 1274126177; h ^= h >> 16; return h & 0x7fffffff; }
+        }
+
+        // Adds one prop on the cell centre (x, y may be fractional for the First Land forest clumps). Variant by a deterministic hash of the tile position.
+        public void Add(Kind kind, float x, float y)
+        {
+            var cx = Mathf.RoundToInt(x); var cy = Mathf.RoundToInt(y); var hx = Mathf.RoundToInt(x * 8f); var hy = Mathf.RoundToInt(y * 8f);
+            var p = new Prop { kind = kind, cx = cx, cy = cy };
+            switch (kind)
+            {
+                case Kind.Tree: p.sheet = Load("trees"); p.variant = p.sheet.defaults[Hash(hx, hy, 1) % p.sheet.defaults.Count]; p.resource = 1; p.stump = Hash(hx, hy, 5) & 1; break; // tree_autumn is not in the default set
+                case Kind.Rock: p.sheet = Load("rocks"); p.variant = Hash(hx, hy, 2) % p.sheet.data.variants.Length; break;
+                case Kind.Mine: p.sheet = Load("sites"); p.variant = p.sheet.Index("mine_idle"); p.resource = 0; break;
+                case Kind.Quarry: p.sheet = Load("sites"); p.variant = p.sheet.Index("quarry_idle"); p.resource = 2; break;
+                default: p.sheet = Load("decor"); break; // the caller sets the variant through AddDecor
+            }
+            Build(p, x, y, kind == Kind.Decor ? DecorOrder : YOrder);
+        }
+
+        // Low decor on empty grass (never a fence, crate or barrel: those are not scatter). Weighted: bushes and tufts most, flowers some, stones rare.
+        static readonly string[] DecorPick = { "bush_a", "bush_b", "tuft_a", "tuft_a", "tuft_b", "tuft_b", "tuft_b", "flower_cream", "flower_yellow", "flower_violet", "stones" };
+
+        public void AddDecor(float x, float y, int h)
+        {
+            var sheet = Load("decor"); var p = new Prop { kind = Kind.Decor, cx = Mathf.RoundToInt(x), cy = Mathf.RoundToInt(y), sheet = sheet, variant = sheet.Index(DecorPick[(h >> 4) % DecorPick.Length]) };
+            Build(p, x, y, DecorOrder);
+        }
+
+        void Build(Prop p, float x, float y, int order)
+        {
+            var go = new GameObject(p.sheet.data.variants[p.variant].name + " env prop");
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(x, GroundY, y); go.transform.rotation = camera.transform.rotation;
+            var sc = Upp(p.sheet); go.transform.localScale = Vector3.one * sc;
+            p.body = go.AddComponent<SpriteRenderer>(); p.body.sprite = SpriteOf(p.sheet, p.variant, 0); p.body.sortingOrder = order; p.body.enabled = false;
+            if (FirstMatchAtlasArt.YSort) p.body.spriteSortPoint = SpriteSortPoint.Pivot; // sort by the foot, not the sprite centre
+            var sh = new GameObject("shadow"); sh.transform.SetParent(go.transform, false);
+            p.shadow = sh.AddComponent<SpriteRenderer>(); p.shadow.sortingOrder = order == YOrder ? ShadowOrder : DecorShadowOrder; p.shadow.enabled = false;
+            ApplyShadow(p);
+            props.Add(p);
+        }
+
+        static void ApplyShadow(Prop p)
+        {
+            var v = p.sheet.data.variants[p.variant]; var e = v.shadow; var sh = p.shadow;
+            sh.sprite = ShadowOf(p.sheet, p.variant);
+            // The shadow sits on the pivot (dy_px down in image space), sized to the variant ellipse; the parent is already scaled by Upp, the sprite is 40 px per unit.
+            sh.transform.localPosition = new Vector3(0, -e.dy_px / FirstMatchAtlasArt.Ppu, 0);
+            sh.transform.localScale = new Vector3(2f * e.rx_px / FirstMatchAtlasArt.Ppu, 2f * e.ry_px / FirstMatchAtlasArt.Ppu, 1f);
+        }
+
+        // Fog and visibility: shown when the cell is explored (or the fog is off) and no building covers the decor; dimmed when only remembered.
+        public void Refresh(int[] visibility, int w, int h)
+        {
+            foreach (var p in props)
+            {
+                var s = visibility == null ? 2 : FirstMatchVisibility.At(visibility, w, h, p.cx, p.cy);
+                var on = s != 0 && !p.blocked;
+                var c = s == 2 ? Color.white : new Color(.48f, .52f, .50f);
+                p.body.enabled = on; p.shadow.enabled = on; p.body.color = c; p.shadow.color = c;
+            }
+        }
+
+        // Sim-tick hook (reads the state only): exhausted mines, quarries and trees take their depleted sprite; decor steps out of building footprints. Every 10th tick.
+        // Returns true when any prop changed (the caller refreshes the fog tint).
+        public bool Observe(MatchState s)
+        {
+            if (s == null || ++observeCount % 10 != 1) return false;
+            var changed = false;
+            foreach (var p in props)
+            {
+                if (p.resource >= 0)
+                {
+                    var gone = FirstMatchDeposits.Exhausted(s, p.resource, p.cx, p.cy);
+                    if (gone != p.depleted) { p.depleted = gone; Reskin(p); changed = true; }
+                }
+                else if (p.kind == Kind.Decor)
+                {
+                    var near = false;
+                    foreach (var b in s.buildings) if (Mathf.Abs(b.x - p.cx) <= 3 && Mathf.Abs(b.y - p.cy) <= 3) { near = true; break; }
+                    if (near != p.blocked) { p.blocked = near; changed = true; }
+                }
+            }
+            return changed;
+        }
+
+        void Reskin(Prop p)
+        {
+            switch (p.kind)
+            {
+                case Kind.Mine: p.variant = p.sheet.Index(p.depleted ? "mine_depleted" : "mine_idle"); p.frame = 0; break;
+                case Kind.Quarry: p.variant = p.sheet.Index(p.depleted ? "quarry_depleted" : "quarry_idle"); break;
+                case Kind.Tree: // a felled tree leaves a stump (decor sheet); a regrown one (a new match on the same world) returns to its tree
+                    p.sheet = Load(p.depleted ? "decor" : "trees");
+                    p.variant = p.depleted ? p.sheet.Index(p.stump == 0 ? "stump_a" : "stump_b") : p.sheet.defaults[Hash(p.cx * 8, p.cy * 8, 1) % p.sheet.defaults.Count];
+                    break;
+            }
+            p.body.sprite = SpriteOf(p.sheet, p.variant, 0); ApplyShadow(p);
+            if (p.kind != Kind.Tree) return;
+            p.body.sortingOrder = YOrder; p.body.transform.localScale = Vector3.one * Upp(p.sheet);
+        }
+
+        // Per frame: the mine's two-frame glow loop (400 ms each) at the bake's timings.
+        public void Tick(float seconds)
+        {
+            foreach (var p in props)
+            {
+                if (p.kind != Kind.Mine || p.depleted || !p.body.enabled) continue;
+                var v = p.sheet.data.variants[p.variant]; var total = 0; foreach (var ms in v.ms) total += ms;
+                var t = ((int)(seconds * 1000f) + p.cx * 137) % total; var f = 0; while (f < v.ms.Length - 1 && t >= v.ms[f]) { t -= v.ms[f]; f++; }
+                if (f != p.frame) { p.frame = f; p.body.sprite = SpriteOf(p.sheet, p.variant, f); }
+            }
+        }
+
+        // Test and capture hooks: counts per kind and state.
+        public string Summary()
+        {
+            int tree = 0, rock = 0, mine = 0, quarry = 0, decor = 0, stump = 0, depleted = 0;
+            foreach (var p in props) { switch (p.kind) { case Kind.Tree: if (p.depleted) stump++; else tree++; break; case Kind.Rock: rock++; break; case Kind.Mine: mine++; break; case Kind.Quarry: quarry++; break; default: decor++; break; } if (p.depleted && p.kind != Kind.Tree) depleted++; }
+            return "tree=" + tree + " stump=" + stump + " rock=" + rock + " mine=" + mine + " quarry=" + quarry + " depleted=" + depleted + " decor=" + decor;
+        }
+    }
+}

@@ -17,7 +17,7 @@ namespace AshAndIron.Game
         static readonly Color32 Bridge = new Color32(131, 98, 65, 255);
         static readonly Color32 Dirt = new Color32(145, 112, 78, 255);
 
-        public static Texture2D Paint(int cols, int rows, FirstMatchMapData map)
+        public static Texture2D Paint(int cols, int rows, FirstMatchMapData map, float value = 1f)
         {
             var cells = new MapTile[cols * rows];
             for (int y = 0; y < rows; y++)
@@ -33,7 +33,9 @@ namespace AshAndIron.Game
                 for (int x = 0; x < width; x++)
                 {
                     float wx = (x + .5f) / samples;
-                    pixels[y * width + x] = PaintSample(cells, cols, rows, wx, wy, x, y, map == null);
+                    var px = PaintSample(cells, cols, rows, wx, wy, x, y, map == null);
+                    if (value < 1f) px = new Color32((byte)(px.r * value), (byte)(px.g * value), (byte)(px.b * value), 255); // AI-312d: atlas mode only
+                    pixels[y * width + x] = px;
                 }
             }
 

@@ -1,0 +1,140 @@
+{
+ "unit": "env_sites",
+ "cell": 192,
+ "cell_h": 160,
+ "draw_scale": 0.943,
+ "px_per_m": 46.667,
+ "pitch_deg": 35,
+ "pivot_px": [
+  96,
+  120
+ ],
+ "team_colour": false,
+ "atlas": {
+  "w": 512,
+  "h": 256,
+  "colour": "sites_atlas.png"
+ },
+ "shadow": {
+  "file": "sites_shadow.png",
+  "w": 64,
+  "h": 24,
+  "note": "scale to each variant shadow rx_px/ry_px, centre at pivot + dy_px, drawn under the prop"
+ },
+ "variants": [
+  {
+   "name": "mine_idle",
+   "frames": [
+    {
+     "x": 318,
+     "y": 1,
+     "w": 169,
+     "h": 120,
+     "ox": 20,
+     "oy": 32
+    },
+    {
+     "x": 1,
+     "y": 132,
+     "w": 169,
+     "h": 120,
+     "ox": 20,
+     "oy": 32
+    }
+   ],
+   "loop": true,
+   "ms": [
+    400,
+    400
+   ],
+   "shadow": {
+    "rx_px": 66,
+    "ry_px": 20,
+    "dy_px": 0
+   },
+   "target_lum": 0.32,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "mine_depleted",
+   "frames": [
+    {
+     "x": 146,
+     "y": 1,
+     "w": 170,
+     "h": 124,
+     "ox": 20,
+     "oy": 32
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 66,
+    "ry_px": 20,
+    "dy_px": 0
+   },
+   "target_lum": 0.3,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "quarry_idle",
+   "frames": [
+    {
+     "x": 1,
+     "y": 1,
+     "w": 143,
+     "h": 129,
+     "ox": 19,
+     "oy": 26
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 60,
+    "ry_px": 20,
+    "dy_px": 0
+   },
+   "target_lum": 0.33,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "quarry_depleted",
+   "frames": [
+    {
+     "x": 172,
+     "y": 132,
+     "w": 124,
+     "h": 82,
+     "ox": 34,
+     "oy": 64
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 60,
+    "ry_px": 20,
+    "dy_px": 0
+   },
+   "target_lum": 0.33,
+   "outline_px": 1,
+   "default_set": true
+  }
+ ],
+ "tools": {
+  "technique": "AI-312 painted Cycles emission + 4x Lanczos, pitch 35, 46.667 px/m (building pipeline)",
+  "pillow": "11.3.0",
+  "blender": "4.5.10 LTS"
+ }
+}
