@@ -153,6 +153,7 @@ namespace AshAndIron.Game
             if(flow!=null&&!flow.Launching){flow.Show();return;}state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);
             if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-250b: ?backend=quantum hands the match to the session
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
+            if(state!=null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
         }

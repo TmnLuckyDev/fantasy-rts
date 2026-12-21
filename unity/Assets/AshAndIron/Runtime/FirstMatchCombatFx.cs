@@ -459,6 +459,7 @@ namespace AshAndIron.Game
                 if (sp != null) { hw = sp.bounds.extents.x * s; hh = sp.bounds.extents.y * s; }
                 var up = camRot * Vector3.up; var right = camRot * Vector3.right;
                 var cy = 1.35f * up.y; // the art centre's screen height above the building's ground point
+                if (FirstMatchAtlasArt.BuildingExtent(t.id, t.kind, out var bw, out var bh, out var bc)) { hw = bw; hh = bh; cy = bc; } // AI-309b: a baked building has its own size and pivot
                 var phase = i * 2.1f;
                 var bob = FlameBob(now, phase) * FlameTexel;
                 var at = World(t, 0) + right * (FlameX[i] * hw) + up * (cy + FlameY[i] * hh + bob);
@@ -507,6 +508,12 @@ namespace AshAndIron.Game
                     if (it.flag == 2) // AI-302b: the baked death clip plays, holds its last frame and fades like the default ghost
                     {
                         FirstMatchAtlasArt.PaintDeath(sr, FirstMatchAtlasArt.KindAt((int)it.p1.y), (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
+                        tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
+                        sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
+                    }
+                    if (it.flag == 3) // AI-309b: a baked building holds its last damage state, then the rubble, and fades (no collapse squash)
+                    {
+                        FirstMatchAtlasArt.PaintBuildingGhost(sr, FirstMatchAtlasArt.BuildingAt((int)it.p1.y), (int)it.p1.x, f > 0);
                         tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
                         sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
                     }
@@ -641,6 +648,7 @@ namespace AshAndIron.Game
             g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
             g.p0 = World(v, bld ? 1.35f : .8f);
             if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, FirstMatchAtlasArt.KindIndex(v.kind), 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = FirstMatchAtlasArt.ScaleFor(v.kind); } // AI-302b: death clip, no tip-over
+            if (bld && FirstMatchAtlasArt.TryBuildingDeath(v.id, v.kind)) { g.flag = 3; g.p1 = new Vector3(v.team, FirstMatchAtlasArt.BuildingIndex(v.kind), 0); g.p0 = World(v, 0); g.p0.y += FirstMatchAtlasArt.FootY; g.c = FirstMatchAtlasArt.BuildingSc(v.kind); }
             g.tr.localScale = new Vector3(g.c, g.c, 1);
             if (bld)
             {

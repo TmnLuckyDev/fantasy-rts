@@ -189,6 +189,9 @@ namespace AshAndIron.Game
         // AI-302c: true when this unit is drawn from a baked atlas (art=atlas, a Human kind; the Scout id is shared with the Orcs, so the seat race decides).
         bool AtlasKind(MatchUnit e) => FirstMatchAtlasArt.Has(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
 
+        // AI-309b: true when this structure is drawn from a baked building atlas (art=atlas, a Human Hall, Tower, Barracks, Smithy, Range or Farm).
+        bool AtlasBuilding(MatchUnit e) => FirstMatchAtlasArt.HasBuilding(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
+
         public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f, bool concealed = false)
         {
             view.SetActive(visible);
@@ -210,7 +213,9 @@ namespace AshAndIron.Game
                 var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
-                var tint = entity.order == "Building"
+                var atlasBuilding = structure && AtlasBuilding(entity);
+                var tint = atlasBuilding ? Color.white // the c1-c3 construction sprites replace the fade-in
+                    : entity.order == "Building"
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
                 renderer.color = FirstMatchCombatFx.Tint(tint, pose);
@@ -218,6 +223,11 @@ namespace AshAndIron.Game
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
                     FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, rendered, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                if (atlasBuilding)
+                {
+                    var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
+                    FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
+                }
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                     atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
             }
@@ -374,6 +384,8 @@ namespace AshAndIron.Game
             float fill = construction ? .045f : structure ? .08f : BarFill;
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
+            else if (AtlasBuilding(entity)) // AI-309b: above the baked sprite of the current state
+                bar.position = view.transform.position + camera.transform.up * (FirstMatchAtlasArt.BuildingTop(entity, construction ? f : -1f, entity.hp / (float)max) + .12f + (fill + 2 * frame) * .5f);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
             var atlasBar = !structure && AtlasKind(entity); // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
             back.localScale = atlasBar ? new Vector3(w + 4 * frame, fill + 4 * frame, 1) : new Vector3(w + 2 * frame, fill + 2 * frame, 1);
