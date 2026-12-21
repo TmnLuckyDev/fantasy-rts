@@ -1,11 +1,18 @@
 # Codex outbox
 
-## Integration status — 2026-12-21 evening
+## Integration status - 2026-12-21 evening
 
-- Rebased `codex/integration-20261219` onto `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
-- Last green fixture: AI-299 on Unity 6000.6.5f1 Windows Standalone, `.tmp/ai-290/unity/Logs/ai299-fixture.log`. Its ordered 574 pins match `.tmp/pins-current.txt` exactly. The tracked baseline now includes the three AI-301 pins and drops the two wall drag-to-cancel pins superseded by AI-299.
-- AI-242 is In Progress from draft `98945ed`. The tower and wall P1 scripts, prior world parity and opening fixture gate are pending. AI-243 retains draft `9221bf4`. No new card is integrated. Quota reporting was unavailable.
-- Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
+- Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
+- Merged AI-242 at card tip `4e82f8a`. All 17 P1 replays matched at tolerance zero across six areas. The card's Unity 6000.6.5f1 Windows Standalone fixture passed with 574 ordered pins unchanged.
+- Exact next action. Recheck the integrated tip with the existing card worktree's bootstrapped editor, then continue AI-243 from draft `9221bf4`.
+
+### AI-242 / Codex game coder (2026-12-21)
+
+- **Status** Done. `codex/ai-242-structures-combat`, simulation and replay evidence at `e4fc741` on base `d051bdf`.
+- **Changed** Quantum world rules, actor schema, nav, command dispatch and capabilities. Added tower and wall P1 replays. The oracle accepts tower hits against HQ, and the Quantum replay reproduces that behavior.
+- **Checks** Unity 6000.6.5f1 Windows batch. All 17 P1 replays match in six areas at tolerance 0. Opening fixture exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 574 pins matched in order with zero additions or re-pins. See the [assignment report](ai-242-structures-combat.md) for log paths and checkpoints.
+- **Open work** AI-243 owns the Fortress Engineering trigger and tower Reach bonus. Device input and player build capture were outside this simulation gate.
+- **Exact next action** Merge `codex/ai-242-structures-combat` into the AI-004 integration branch.
 
 ## Prior integration status
 
@@ -364,3 +371,6 @@
 - Created the isolated worktree. Read the inbox spec and traced the existing wall preview, command sink, and touch arbitration in `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, and `FirstMatchGesture.cs`. No gameplay edits or runtime checks completed. Quota data was unavailable.
 - The coordinator withheld the Unity slot because of host memory pressure and previous stalls. Before/after captures, one fixture run with zero changed pins, a Web build with `check-web --mobile`, and a 412×915 Playwright walkthrough confirming one eight-segment and one diagonal drag remain pending. Keep captures in `.tmp/ai-299/`. Keep integration behind AI-287 host gates.
 - Next action: In the AI-299 worktree, add one-finger wall-drag ownership to `FirstMatchTouch.Frame`, preserving its two-finger camera path, then wire the existing wall preview and confirmation in `FirstMatchRuntime`.
+### AI-242 structures in combat (In Progress, 2026-12-21)
+
+[Assignment checkpoint](ai-242-structures-combat.md). Unity parity is pending an editor slot.
