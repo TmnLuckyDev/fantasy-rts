@@ -1,5 +1,12 @@
 # Codex outbox
 
+### AI-238 follow-up / Codex game coder (2026-12-21)
+
+- Card gate passed at implementation d51c215 on q-x/ai-238-build-queue-followup. Depends on AI-238 construction and AI-240 fog. AI-287 consumes the queue projection and worker assignment through the existing sink.
+- Unity 6000.6.5f1 Windows Standalone, Quantum 3.1.0 Stable 2313. The rebased P1 gate reported WORLD_PARITY_OK across all 15 scripts and 2,655 checkpoints at tolerance zero in match, units, bank, queues, fog and buildings. The queue follow-up covers 241 of those checkpoints, including capacity, duplicate rejection, cancellation and reassignment.
+- Evidence: unity/QuantumSim/Logs/build-queue-followup-20261221/quantum-unity.log and the 15 paired JSONL traces in that directory.
+- Exact next action. Merge this passing branch into Codex integration and confirm the combined opening fixture.
+
 ### AI-238 follow-up / Codex game coder
 
 - Status In Progress. Replayed AI-238 implementation `15059bc` on the requested baseline `2bbbf5e`. The branch depends on AI-238 construction and AI-240 fog. AI-287 owns the HUD and touch path.
