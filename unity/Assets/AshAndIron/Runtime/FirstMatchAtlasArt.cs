@@ -11,25 +11,39 @@ namespace AshAndIron.Game
     public static class FirstMatchAtlasArt
     {
         public const string FootmanKind = "Footman";
+        // AI-302c: the ten Human kinds and their atlas file prefixes (Resources/<prefix>_atlas[_mask|.json]). Infantry bakes use the 96 px cell (pivot 48,78),
+        // heroes, cavalry and siege the 128 px cell (pivot 64,102); the cell and pivot are read from each JSON.
+        static readonly Dictionary<string, string> Atlases = new Dictionary<string, string> {
+            { "Footman", "human" }, { "Peasant", "peasant" }, { "Archer", "archer" }, { "Pikeman", "pikeman" }, { "Crossbowman", "crossbowman" }, { "Knight", "knight" },
+            { "Scout", "scout" }, { "Siege Engine", "siege" }, { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" } };
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind) { switch (kind) { default: return Scale; } }
         public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
-        const int Idle = 0, Walk = 1, Attack = 2, Death = 3, StrikeTicks = 12;
+        const int StrikeTicks = 12;
 
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
         [Serializable] class Facings { public FrameData[] S, E, N; }
         [Serializable] class ClipData { public string name; public int[] ms; public bool loop; public int impact_frame; public Facings frames; }
         [Serializable] class AtlasData { public int cell; public int[] pivot_px; public ClipData[] clips; }
 
-        sealed class Unit { public int facing = 1; public int lastCooldown; public bool wasDead; public Transform shadow; }
+        sealed class Unit { public int facing = 1; public int lastCooldown; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
+
+        // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
+        sealed class Atlas
+        {
+            public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[4];
+            public int idle, walk, attack, death, gather = -1;
+        }
+
+        static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder" };
+        public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
+        public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 
         static bool inited, enabled, ready;
-        static Texture2D colour, mask;
-        static AtlasData data;
-        static Sprite[][][] sprites; // clip, facing 0 S / 1 E / 2 N, frame
-        static readonly Material[] mats = new Material[4];
+        static readonly Dictionary<string, Atlas> loaded = new Dictionary<string, Atlas>();
+        static Shader shader;
         static readonly Dictionary<int, Unit> units = new Dictionary<int, Unit>();
         static float nextLog;
         static Sprite shadowSprite;
@@ -66,34 +80,42 @@ namespace AshAndIron.Game
                 enabled |= UnityEditor.EditorPrefs.GetBool("AshIron.ArtAtlas", false);
 #endif
                 foreach (var a in Environment.GetCommandLineArgs()) if (a == "atlas") enabled = true;
-                if (enabled) ready = Load();
+                if (enabled) ready = (shader = Resources.Load<Shader>("TeamSprite") ?? Shader.Find("AshAndIron/TeamSprite")) != null;
                 return enabled && ready;
             }
         }
 
-        static bool Load()
+        // The atlas of a kind, loaded on first use; null when the kind has none or its files are missing (the default art stays).
+        static Atlas Get(string kind)
         {
+            if (kind == null || !Atlases.TryGetValue(kind, out var name)) return null;
+            if (loaded.TryGetValue(name, out var a)) return a;
             var t0 = Time.realtimeSinceStartup;
-            colour = Resources.Load<Texture2D>("human_atlas"); mask = Resources.Load<Texture2D>("human_atlas_mask");
-            var json = Resources.Load<TextAsset>("human_atlas"); var shader = Resources.Load<Shader>("TeamSprite") ?? Shader.Find("AshAndIron/TeamSprite");
-            if (colour == null || mask == null || json == null || shader == null) { Debug.LogWarning("AI302B atlas art unavailable; keeping the default Footman."); return false; }
-            data = JsonUtility.FromJson<AtlasData>(json.text);
-            sprites = new Sprite[data.clips.Length][][];
+            var colour = Resources.Load<Texture2D>(name + "_atlas"); var mask = Resources.Load<Texture2D>(name + "_atlas_mask"); var json = Resources.Load<TextAsset>(name + "_atlas");
+            if (colour == null || mask == null || json == null) { Debug.LogWarning("AI302C atlas art unavailable for " + kind + "; keeping the default art."); return loaded[name] = null; }
+            a = new Atlas { colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
+            a.sprites = new Sprite[a.data.clips.Length][][];
+            for (var i = 0; i < a.data.clips.Length; i++)
+                switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; }
             for (var s = 0; s < 4; s++)
             {
-                var m = new Material(shader) { name = "TeamSprite seat " + s };
+                var m = new Material(shader) { name = "TeamSprite " + name + " seat " + s };
                 m.SetTexture("_MainTex", colour); m.SetTexture("_MaskTex", mask);
                 m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f);
-                mats[s] = m;
+                a.mats[s] = m;
             }
-            Debug.Log("AI302B_ATLAS_LOADED ms=" + Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f) + " atlas=" + colour.width + "x" + colour.height + " filter=" + colour.filterMode);
-            return true;
+            Debug.Log("AI302B_ATLAS_LOADED ms=" + Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f) + " kind=" + name + " atlas=" + colour.width + "x" + colour.height + " cell=" + a.data.cell + " filter=" + colour.filterMode);
+            return loaded[name] = a;
         }
+
+        // True when the atlas art is on and this unit's kind has a baked atlas (race decides the shared "Scout" id).
+        public static bool Has(string kind, string race = "human") => Enabled && (kind != "Scout" || race == "human") && Get(kind) != null;
 
         static FrameData[] Frames(ClipData c, int facing) => facing == 0 ? c.frames.S : facing == 2 ? c.frames.N : c.frames.E;
 
-        static Sprite SpriteAt(int clip, int facing, int i)
+        static Sprite SpriteAt(Atlas a, int clip, int facing, int i)
         {
+            var data = a.data; var colour = a.colour; var sprites = a.sprites;
             var arr = sprites[clip] ??= new Sprite[3][];
             var set = arr[facing] ??= new Sprite[Frames(data.clips[clip], facing).Length];
             if (set[i] != null) return set[i];
@@ -128,12 +150,12 @@ namespace AshAndIron.Game
             return sy > 0 ? 2 : 0;
         }
 
-        static Unit State(int id) { if (!units.TryGetValue(id, out var u)) units[id] = u = new Unit(); return u; }
+        static Unit State(int id, string kind) { if (!units.TryGetValue(id, out var u) || u.kind != kind) units[id] = u = new Unit { kind = kind, atlas = Get(kind) }; return u; }
 
         // Called by AshAndIronPresentation.UpdateEntity for a Footman after the default art and pose were applied.
         public static void Apply(Transform art, SpriteRenderer renderer, MatchUnit e, Vector2 logical, Vector2 next, Camera cam, CombatPose pose, float now)
         {
-            var st = State(e.id);
+            var st = State(e.id, e.kind); var at = st.atlas; var data = at.data;
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); } // sort by foot Y: lower on screen = in front
             var sc = ScaleFor(e.kind);
             if (st.shadow == null)
@@ -149,44 +171,45 @@ namespace AshAndIron.Game
             var face = st.facing = Facing(cam, dir, st.facing);
             var side = face == 3 ? 1 : face == 1 ? 1 : face == 2 ? 2 : 0;
             int clip, frame;
-            if (e.walking) { clip = Walk; frame = FrameAt(data.clips[clip], now + e.id * .13f); }
+            if (e.walking) { clip = at.walk; frame = FrameAt(data.clips[clip], now + e.id * .13f); }
+            else if (at.gather >= 0 && (e.order == "Gather" || e.order == "Build") && e.cooldown == 0) { clip = at.gather; frame = FrameAt(data.clips[clip], now + e.id * .17f); }
             else if (e.cooldown > 0 || e.order == "Attack")
             {
                 // The sim strike is the impact frame: cooldown jumps to StrikeTicks on the hit and counts down. Recovery follows, then the wind-up
                 // of the next strike plays in the last ticks of the cooldown, so the impact frame lands on the hit tick.
-                clip = Attack; var c = data.clips[clip]; int impact = Mathf.Max(0, c.impact_frame);
-                var since = (StrikeTicks - e.cooldown) * 50; var coil = StartMs(c, impact);
+                clip = at.attack; var c = data.clips[clip]; int impact = Mathf.Max(0, c.impact_frame);
+                var since = Mathf.Max(0, StrikeTicks - e.cooldown) * 50; var coil = StartMs(c, impact);
                 var t = since < 300 && e.cooldown > 0 ? coil + since : coil - e.cooldown * 50;
                 if (e.cooldown >= 6 && since >= 300) t = StartMs(c, c.ms.Length - 1);
                 frame = FrameAt(c, Mathf.Max(0, t) / 1000f);
             }
-            else { clip = Idle; frame = FrameAt(data.clips[clip], now + e.id * .21f); }
+            else { clip = at.idle; frame = FrameAt(data.clips[clip], now + e.id * .21f); }
             st.lastCooldown = e.cooldown;
-            renderer.sprite = SpriteAt(clip, side, frame);
-            renderer.sharedMaterial = mats[e.team & 3];
+            renderer.sprite = SpriteAt(at, clip, side, frame);
+            renderer.sharedMaterial = at.mats[e.team & 3];
             renderer.flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
         }
 
         // Top of the tallest idle frame above the foot pivot, world units at Scale (for the hit point bar).
-        public static float BarTop => data == null ? 1.4f : (data.pivot_px[1] - data.clips[Idle].frames.S[0].oy) / Ppu * Scale;
+        public static float BarTop(string kind) { var a = Get(kind); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleFor(kind); }
 
         // Death ghost: the death clip on the same seat material. Returns false when the atlas is off or the unit has no state.
         public static bool TryDeath(int id, string kind, out int facing)
         {
             facing = 0;
-            if (kind != FootmanKind || !Enabled) return false;
-            facing = units.TryGetValue(id, out var u) ? u.facing : 0;
+            if (!Enabled || !units.TryGetValue(id, out var u) || u.kind != kind) return false; // only units drawn with the atlas get its death clip
+            facing = u.facing;
             units.Remove(id);
             return true;
         }
 
-        public static void PaintDeath(SpriteRenderer sr, int facing, int team, float seconds)
+        public static void PaintDeath(SpriteRenderer sr, string kind, int facing, int team, float seconds)
         {
-            var c = data.clips[Death];
-            sr.sprite = SpriteAt(Death, facing == 1 || facing == 3 ? 1 : facing == 2 ? 2 : 0, FrameAt(c, seconds));
-            sr.sharedMaterial = mats[team & 3];
+            var a = Get(kind); var c = a.data.clips[a.death];
+            sr.sprite = SpriteAt(a, a.death, facing == 1 || facing == 3 ? 1 : facing == 2 ? 2 : 0, FrameAt(c, seconds));
+            sr.sharedMaterial = a.mats[team & 3];
             sr.flipX = facing == 3;
         }
 

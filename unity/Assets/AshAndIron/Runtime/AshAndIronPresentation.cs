@@ -186,6 +186,9 @@ namespace AshAndIron.Game
             return root;
         }
 
+        // AI-302c: true when this unit is drawn from a baked atlas (art=atlas, a Human kind; the Scout id is shared with the Orcs, so the seat race decides).
+        bool AtlasKind(MatchUnit e) => FirstMatchAtlasArt.Has(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
+
         public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f, bool concealed = false)
         {
             view.SetActive(visible);
@@ -213,7 +216,7 @@ namespace AshAndIron.Game
                 renderer.color = FirstMatchCombatFx.Tint(tint, pose);
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation);
-                else if (entity.kind == FirstMatchAtlasArt.FootmanKind && FirstMatchAtlasArt.Enabled) // AI-302b: ?art=atlas only
+                if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
                     FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
             }
             UpdateHpBar(view, entity);
@@ -369,7 +372,7 @@ namespace AshAndIron.Game
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
-            var atlasBar = !structure && entity.kind == FirstMatchAtlasArt.FootmanKind && FirstMatchAtlasArt.Enabled; // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
+            var atlasBar = !structure && AtlasKind(entity); // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
             back.localScale = atlasBar ? new Vector3(w + 4 * frame, fill + 4 * frame, 1) : new Vector3(w + 2 * frame, fill + 2 * frame, 1);
             track.localScale = new Vector3(w, fill, 1);
             bright.localScale = new Vector3(w * f, fill, 1);
@@ -384,8 +387,8 @@ namespace AshAndIron.Game
         public Vector3 UnitBarPosition(Vector3 root, MatchUnit entity, float frame, float fill)
         {
             const float scale = 1.25f;
-            if (entity.kind == FirstMatchAtlasArt.FootmanKind && FirstMatchAtlasArt.Enabled) // AI-302b: foot pivot, so the bar sits above the atlas sprite
-                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
+            if (AtlasKind(entity)) // AI-302b: foot pivot, so the bar sits above the atlas sprite
+                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
             var sprite = SpriteFor(entity);
             var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
             var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);

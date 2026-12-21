@@ -506,7 +506,7 @@ namespace AshAndIron.Game
                     var f = age - it.a; var c = it.c; var bld = it.flag == 1;
                     if (it.flag == 2) // AI-302b: the baked death clip plays, holds its last frame and fades like the default ghost
                     {
-                        FirstMatchAtlasArt.PaintDeath(sr, (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
+                        FirstMatchAtlasArt.PaintDeath(sr, FirstMatchAtlasArt.KindAt((int)it.p1.y), (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
                         tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
                         sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
                     }
@@ -640,7 +640,7 @@ namespace AshAndIron.Game
             var g = Begin(items, ref cursor, Ghost, now, delay + GhostSeconds, spriteFor?.Invoke(v.entity), 9);
             g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
             g.p0 = World(v, bld ? 1.35f : .8f);
-            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, 0, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = FirstMatchAtlasArt.Scale; } // AI-302b: death clip, no tip-over
+            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, FirstMatchAtlasArt.KindIndex(v.kind), 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = FirstMatchAtlasArt.ScaleFor(v.kind); } // AI-302b: death clip, no tip-over
             g.tr.localScale = new Vector3(g.c, g.c, 1);
             if (bld)
             {
