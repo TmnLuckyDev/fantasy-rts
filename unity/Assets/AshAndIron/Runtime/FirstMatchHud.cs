@@ -70,13 +70,16 @@ namespace AshAndIron.Game
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
             l.ControlH = FirstMatchGesture.ControlHeight(scale); float font = FontUnits(scale), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
-            l.StripH = Mathf.Max(StripMin, Mathf.Max(l.ControlH, 2 * lineH + t3 + 1f)); // AI-191: the strip holds three status lines (name, HP, DMG / ARM / cargo)
+            float namePad = 4f / scale;
+            float statusRows = 2 * lineH + t3 + 1f;
+            float baseStrip = Mathf.Max(StripMin, Mathf.Max(l.ControlH, statusRows));
+            l.StripH = Mathf.Max(baseStrip, namePad + statusRows);
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             float ty = l.InsetT;
             l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
             l.Base = new Rect(l.Menu.xMax + 6, ty + 6, l.ControlH + 4, l.ControlH); // AI-212
             l.Resources = new Rect[4];
-            float rw = Mathf.Min(72, (right - Margin + 2 - l.Base.xMax - Gap) / 4);
+            float rw = Mathf.Min(78 / Mathf.Min(1, scale), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
             float rx = right - Margin - 4 * rw + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 6, rw - 2, 34);
             bool wideNotice = right - l.Base.xMax >= 438;
@@ -86,7 +89,9 @@ namespace AshAndIron.Game
             l.Top = new Rect(0, 0, l.Width, topEnd);
             l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 2);
 
-            float contentH = BottomContent(l.ControlH) + l.StripH - Mathf.Max(StripMin, l.ControlH);
+            // Borrow the portrait text inset from the internal margin, outside the device safe inset.
+            float contentH = BottomContent(l.ControlH) + baseStrip - Mathf.Max(StripMin, l.ControlH)
+                + Mathf.Max(0, l.StripH - baseStrip - BottomMargin);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
             float sy = l.Bottom.y + Margin;
             l.Idle = new Rect(left + Margin, sy, IdleW, l.StripH);
@@ -101,7 +106,7 @@ namespace AshAndIron.Game
             bool portrait = textR - textL - PortraitSize - 6 >= 6.6f * font;
             l.Portrait = portrait ? new Rect(textL, sy + (l.StripH - PortraitSize) * .5f, PortraitSize, PortraitSize) : new Rect(textL, sy, 0, 0);
             float tx = portrait ? l.Portrait.xMax + 6 : textL;
-            float pad = Mathf.Clamp(l.StripH - (2 * lineH + t3 + 1f), 0f, 2f); // AI-200: the name line sits off the top border by the slack the strip already has (never grows it)
+            float pad = namePad;
             l.SelLine1 = new Rect(tx, sy + pad, textR - tx, lineH);
             l.SelLine2 = new Rect(tx, sy + pad + lineH, textR - tx, lineH);
             l.SelBar = new Rect(tx, sy + l.StripH - 5, Mathf.Max(20, textR - tx), 4);

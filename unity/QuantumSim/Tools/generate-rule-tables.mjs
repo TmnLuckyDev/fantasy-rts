@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const path = relative => fileURLToPath(new URL(relative, import.meta.url));
-const { maps, ...rules } = JSON.parse(readFileSync(path('../../Assets/AshAndIron/Data/rules-export.json'), 'utf8'));
+// Maps and ruleset profiles have dedicated generators.
+const { maps, rulesets, ...rules } = JSON.parse(readFileSync(path('../../Assets/AshAndIron/Data/rules-export.json'), 'utf8'));
 const rowTypes = { races: 'RaceRow', kinds: 'KindRow', abilities: 'AbilityRow' };
 const identifier = key => {
   const name = key.replace(/(?:^|[-_ ])([a-z0-9])/gi, (_, letter) => letter.toUpperCase());
@@ -92,7 +93,7 @@ const output = path('../../Assets/QuantumSim/Data/RulesTables.g.cs');
 const args = process.argv.slice(2);
 assert(args.length === 0 || (args.length === 1 && args[0] === '--check'), 'Usage: generate-rule-tables.mjs [--check]');
 if (args.length) {
-  assert(readFileSync(output, 'utf8') === source, 'RulesTables.g.cs is stale');
+  assert(readFileSync(output, 'utf8').replace(/\r\n/g, '\n') === source, 'RulesTables.g.cs is stale');
 } else {
   mkdirSync(path('../../Assets/QuantumSim/Data/'), { recursive: true });
   writeFileSync(output, source);

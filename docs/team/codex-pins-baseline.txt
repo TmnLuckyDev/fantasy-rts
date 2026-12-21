@@ -563,7 +563,8 @@ AI217_QHASH first-land-human-normal 6e7f7652919b0a71@1000 11fe5101bc65133d@2000 
 AI217_QHASH first-land-orc-hard fcf872be45b14ac5@1000 552e3b25c51f32bf@2000 7620f3b0ad4e4450@3000
 AI217_QHASH first-land-human-easy-late 42240e4a3e027cd7@1000 47bf497bea2d8d2b@2000 72b8104882beda27@3000 52c2a36dc5554160@4000 a3287924e558347c@5000 4f1112b5f1f3e2ae@6000
 AI217_QHASH save-roundtrip 6328db25d98dc4f1 6328db25d98dc4f1
-AI220_TABLES count=3313 sha=62a2c87200c4ba0c
+AI220_TABLES count=3382 sha=97610bcbea7c8e39
+AI220_TABLES_LEGACY count=3313 sha=62a2c87200c4ba0c
 AI221_REPLAY commands=425 accepted=46 rejected=379 hashes=31 bytes=15947 chain=8f16a0432a0607b5 final=final:3000:7d463ed61b43a734 tamper_tick=1770 first_diff=1800
 AI222_TWO_SEATS commands=329 accepted=61 rejected=268 hashes=31 bytes=13063 chain=769e6e2ef577a2f6 final=final:3000:7d02a0fb4bb1f54e seat1_accepted=11111 fog=7063/3549 idle_thinks=0
 AI223_QUEUE commands=36 accepted=18 rejected=18 callbacks=30 flushed=2 hashes=22 chain=a9402bc7fa8ee87f final=final:420:3b4b30a9ee2844f1

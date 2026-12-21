@@ -37,6 +37,38 @@ namespace AshAndIron.Game.Rules
 
         static bool Open(MatchState s, int team, int id) => s.buildings.Exists(b => b.id == id && b.team == team && b.hp > 0 && b.order == "Building");
 
+        // A sticky placement pays for its new foundation and appends it before the worker can step.
+        public static string TryPlace(MatchState s, int team, int workerId, string kind, int x, int y, out string reason)
+        {
+            var worker = s.units.Find(u => u.id == workerId && u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u));
+            if (worker == null || !FirstMatchCombat.CanAcceptGameplay(s.outcome))
+                return FirstMatchSimulation.TryBuild(s, team, workerId, kind, x, y, out reason);
+
+            var sites = new List<int>(MaxSites);
+            int current = worker.order == "Build" && Open(s, team, worker.work) ? worker.work : 0;
+            if (current != 0) sites.Add(current);
+            var existing = s.buildQueue?.entries?.Find(e => e.worker == workerId);
+            if (existing != null && (current == existing.active || (!Open(s, team, existing.active) &&
+                (worker.order == "Idle" || worker.order == "Gather" || (worker.order == "Build" && worker.work == existing.active)))))
+            {
+                foreach (int id in existing.sites)
+                {
+                    if (!Open(s, team, id)) continue;
+                    if (sites.Count == 0 && s.units.Exists(u => u.id != workerId && u.team == team && u.hp > 0 && u.order == "Build" && u.work == id)) continue;
+                    sites.Add(id);
+                }
+            }
+            if (sites.Count >= MaxSites) { reason = TooMany; return "A worker can queue at most 8 buildings."; }
+
+            string notice = FirstMatchSimulation.TryBuild(s, team, workerId, kind, x, y, out reason);
+            if (notice.Length == 0)
+            {
+                sites.Add(worker.work);
+                SetQueue(s, worker, sites);
+            }
+            return notice;
+        }
+
         // Assigns `siteIds` (in order) to one worker: the first becomes the active Build order, the rest wait. A rejection changes nothing.
         public static string TryQueue(MatchState s, int team, int workerId, List<int> siteIds, out string reason)
         {
@@ -55,13 +87,18 @@ namespace AshAndIron.Game.Rules
                 if (s.buildQueue != null && s.buildQueue.entries != null && s.buildQueue.entries.Exists(e => e.worker != workerId && (e.active == id || e.sites.Contains(id)))) { reason = Queued; return "That building is in another worker's queue."; }
                 if (FirstMatchTerrain.Distance(s, w.x, w.y, site.x, site.y) < 0 && id == siteIds[0]) { reason = FirstMatchSimulation.GroupUnreachable; return "The builder cannot reach that site."; }
             }
+            SetQueue(s, w, siteIds);
+            return "";
+        }
+
+        static void SetQueue(MatchState s, MatchUnit worker, List<int> siteIds)
+        {
             var q = Ensure(s);
-            q.entries.RemoveAll(e => e.worker == workerId);
-            var entry = new BuildQueueEntry { worker = workerId, active = siteIds[0] };
+            q.entries.RemoveAll(e => e.worker == worker.id);
+            var entry = new BuildQueueEntry { worker = worker.id, active = siteIds[0] };
             for (int i = 1; i < siteIds.Count; i++) entry.sites.Add(siteIds[i]);
             q.entries.Add(entry); q.entries.Sort((a, b) => a.worker.CompareTo(b.worker));
-            w.order = "Build"; w.work = entry.active; FirstMatchSimulation.ClearHold(w);
-            return "";
+            worker.order = "Build"; worker.work = entry.active; FirstMatchSimulation.ClearHold(worker);
         }
 
         public const string NoIdleWorker = "no_idle_worker";
