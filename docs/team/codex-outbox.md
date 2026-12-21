@@ -1,5 +1,13 @@
 # Codex outbox
 
+### AI-242 / Codex game coder (2026-12-21)
+
+- **Status** Done. `codex/ai-242-structures-combat`, simulation and replay evidence at `e4fc741` on base `d051bdf`.
+- **Changed** Quantum world rules, actor schema, nav, command dispatch and capabilities. Added tower and wall P1 replays. The oracle accepts tower hits against HQ, and the Quantum replay reproduces that behavior.
+- **Checks** Unity 6000.6.5f1 Windows batch. All 17 P1 replays match in six areas at tolerance 0. Opening fixture exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 574 pins matched in order with zero additions or re-pins. See the [assignment report](ai-242-structures-combat.md) for log paths and checkpoints.
+- **Open work** AI-243 owns the Fortress Engineering trigger and tower Reach bonus. Device input and player build capture were outside this simulation gate.
+- **Exact next action** Merge `codex/ai-242-structures-combat` into the AI-004 integration branch.
+
 ## Integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
