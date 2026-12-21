@@ -1,5 +1,11 @@
 # Codex outbox
 
+### AI-287 / Codex game coder (2026-12-21 continuation)
+
+- In Progress at 236adaa, based on AI-289 at 2bbbf5e. AI-238 owns Quantum queue parity; this card owns placement, queue and worker assignment UI through the command sink.
+- Unity 6000.6.5f1 Windows Standalone opening fixture exited 0 with AI004_OPENING_FIXTURES_SUCCEEDED. The 572 pins match the published AI-289 baseline byte for byte apart from line endings. Evidence: unity/Logs/ai287-20261221-gate.log and its .pins.txt file. No source changes during this gate.
+- Exact next action. Complete the WebGL build and run the mobile startup check and 412 x 915 touch walkthrough on port 4245.
+
 ### AI-287 / Codex game coder (2026-12-20)
 
 - In progress on `codex/ai-287-build-queue-ux` at `a93f2b1`, rebased onto `2bbbf5e`. The scope is sticky placement, worker queue inspection and cancellation, and foundation assignment through the existing command sink. AI-238 owns atomic queued placement and queue-state projection for Quantum.
