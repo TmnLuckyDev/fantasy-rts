@@ -344,9 +344,19 @@ namespace Quantum
             if (pursuing && !ApproachCell(f, a, u, target, out gx, out gy)) { gx = target->X; gy = target->Y; }
             bool avoid = pursuing || u->Order == Attack || u->Order == Defend;
             if (a->Agent != null) { a->Agent->GoalX = gx; a->Agent->GoalY = gy; a->Agent->Class = NavWorld.Land; } // AI-239
-            if (!pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance)) // AI-248a: FF-to-SLOT
-            { SkirmishNext(f, a, u, new StepBlock { F = f, A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = false }, queue, out nx, out ny); return; }
-            nav.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, new StepBlock { F = f, A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid }, out nx, out ny); // AI-240
+            var blocked = new StepBlock { F = f, A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid };
+            bool useGroup = !pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance);
+            var walls = HostileWallTerrain(f, a, u->Team, nav); // AI-242
+            var baseLayer = walls == null ? null : NavWorld.SwapLayer(walls.Layer);
+            try
+            {
+                if (useGroup) SkirmishNext(f, a, u, blocked, queue, out nx, out ny); // AI-248a: FF-to-SLOT
+                else (walls?.Nav ?? nav).NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
+            }
+            finally
+            {
+                if (baseLayer != null) NavWorld.SwapLayer(baseLayer);
+            }
         }
 
         static void Walk(Frame f, Actors* a, WorldUnit* u)
@@ -420,6 +430,7 @@ namespace Quantum
             var g = f.Global;
             if (g->WOutcome != 0) return;
             g->Tick++;
+            StructureRules.TickUpgrades(f, a); // AI-242: a completed upgrade affects this tick's missile impacts.
             CombatStepStart(f, a); // AI-241: scratch, retaliation timers, arrows due land
             for (int i = 0; i < a->N; i++)
             {
@@ -441,6 +452,7 @@ namespace Quantum
             }
             // AI-238: reconcile abandoned work and drop reservations before production.
             BuildRules.AdvanceQueues(f, a);
+            FireTowers(f, a); // AI-242: towers target after movement and construction, before production.
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) BuildRules.DropReservations(f, a, a->A[i]);
             BuildRules.Produce(f, a);
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
