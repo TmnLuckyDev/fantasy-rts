@@ -1,0 +1,19 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 1200
+every 1
+spawn 1 Siege 18 12
+spawn 1 Worker 17 12
+cmd 0 0 Issue 5 5 9 0 0 0 Move
+cmd 0 0 Issue 6 5 9 0 0 0 Move
+cmd 0 1 Issue 12 23 12 0 0 0 Move
+cmd 1 0 BuildWallLine 2 12 11 12 13 0 -
+cmd 325 0 UpgradeAll - 0 0 0 0 11 -
+cmd 460 1 Issue 13 9 12 0 0 0 Move
+cmd 570 1 Issue 12 0 0 0 0 15 Attack
+cmd 665 1 Issue 12 0 0 0 0 0 Stop
+cmd 670 0 Issue 3 0 0 0 0 15 Repair
+cmd 725 1 Issue 12 0 0 0 0 15 Attack
+cmd 755 0 Issue 3 0 0 0 0 0 Stop
+cmd 1120 1 Issue 13 17 12 0 0 0 Move

@@ -1,0 +1,14 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 960
+every 1
+spawn 1 Worker 17 10
+spawn 1 Worker 17 11
+spawn 0 Worker 25 12
+cmd 1 0 Build 2 9 9 0 0 0 Guard Tower
+cmd 240 0 UpgradeStructure 15 0 0 0 0 0 -
+cmd 360 1 Issue 12 13 10 0 0 0 Move
+cmd 360 1 Issue 13 13 11 0 0 0 Move
+cmd 385 0 UpgradeAll - 0 0 0 0 10 -
+cmd 565 0 Build 14 25 13 0 0 0 Guard Tower

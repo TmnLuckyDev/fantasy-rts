@@ -163,7 +163,7 @@ namespace Quantum
             if (!Owned(site, team)) return "not_friendly";
             if (!IsStructure(site->Role)) return "not_building";
             if (site->Order == WorldSim.Building) return "foundation";
-            if (site->Hp >= Row(Race(f, team), site->Role).Hp) return "full_hp";
+            if (site->Hp >= StructureRules.MaxHp(f, site)) return "full_hp"; // AI-242
             var shortage = RepairStockError(f, team, site->Role);
             if (shortage != "") return shortage;
             for (int i = 0; i < a->N; i++)
@@ -194,7 +194,7 @@ namespace Quantum
         {
             var site = WorldSim.Find(a, worker->Work);
             if (!Owned(site, worker->Team) || site->Order == WorldSim.Building) { StopRepair(worker); return; }
-            int maxHp = Row(Race(f, worker->Team), site->Role).Hp;
+            int maxHp = StructureRules.MaxHp(f, site); // AI-242
             if (site->Hp >= maxHp || RepairStockError(f, worker->Team, site->Role) != "")
             { StopRepair(worker); return; }
 
@@ -211,7 +211,7 @@ namespace Quantum
             int bank = worker->Team * 3;
             if (site->Role != Wall) f.Global->Bank[bank + Wood]--;
             f.Global->Bank[bank + Stone]--;
-            site->Hp = Math.Min(maxHp, site->Hp + RepairHealth);
+            site->Hp = Math.Min(maxHp, site->Hp + StructureRules.RepairPulse(f, site, RepairHealth)); // AI-242
             if (site->Hp == maxHp) StopRepair(worker);
         }
 

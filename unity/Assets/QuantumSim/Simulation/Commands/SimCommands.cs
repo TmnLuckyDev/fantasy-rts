@@ -94,6 +94,9 @@ namespace Quantum
                 case SimKind.ScoutCancel: reason = BuildRules.CancelNewest(f, w, seat, 0, true); break;
                 case SimKind.RallySet: reason = BuildRules.Rally(f, w, seat, o.Ids[0], o.X, o.Y, false); break;
                 case SimKind.RallyClear: reason = BuildRules.Rally(f, w, seat, o.Ids[0], 0, 0, true); break;
+                // AI-242: fortification upgrades.
+                case SimKind.UpgradeStructure: reason = StructureRules.Upgrade(f, w, seat, o.Ids[0]); break;
+                case SimKind.UpgradeAll: reason = StructureRules.UpgradeAll(f, w, seat, o.Target); break;
                 case SimKind.Issue: reason = WorldSim.Issue(f, w, seat, o.Ids[0], extra, o.X, o.Y, o.Target); break;
                 case SimKind.IssueGroup: reason = WorldSim.IssueGroup(f, w, seat, o.Ids, extra, o.X, o.Y, o.Target); break;
                 default: reason = WorldSim.NotYet; break;
