@@ -8,7 +8,7 @@ namespace AshAndIron.QuantumSim.Driver
     using System.Collections.Generic;
     using AshAndIron.Game.View;
 
-    public sealed class RoomMatchView : IMatchView
+    public sealed class RoomMatchView : IMatchView, IMatchHallView
     {
         readonly IMatchView inner;
         readonly bool flip;
@@ -34,6 +34,7 @@ namespace AshAndIron.QuantumSim.Driver
         public int Bank(int seat, int resource) => inner.Bank(S(seat), resource);
         public int Used(int seat) => inner.Used(S(seat));
         public int Reserved(int seat) => inner.Reserved(S(seat));
+        public ViewHall Hall(int seat) => inner is IMatchHallView hall ? hall.Hall(S(seat)) : default;
         public int UnitCount => inner.UnitCount;
         public int BuildingCount => inner.BuildingCount;
         public ViewUnit Unit(int index) { var u = inner.Unit(index); u.Seat = S(u.Seat); return u; }

@@ -49,8 +49,17 @@ namespace Quantum
             if (role < 0 || Row(Race(f, team), role).Producer != p->Role) return "wrong_producer";
             if (p->Role != Headquarters && p->Order != WorldSim.Ready) return "unfinished";
             if (p->Queued >= TrainLimit) return "queue_full";
-            if (role == Vanguard || role == Pathfinder)
-                return WorldProgression.HeroTierReached(f, team) ? WorldSim.NotYet : "tier";
+            if (IsHero(role))
+            {
+                if (!WorldProgression.HeroTierReached(f, team)) return "hall_tier";
+                if (WorldSim.LiveHero(f, a, team) != null) return "hero_limit";
+                if (p->Queued > 0)
+                {
+                    var state = State(f, a, p->Id);
+                    for (int i = 0; i < p->Queued; i++)
+                        if (IsHero(QueuedRole(state, i))) return "hero_limit";
+                }
+            }
 
             var row = Row(Race(f, team), role);
             int bank = team * 3;
@@ -187,7 +196,7 @@ namespace Quantum
             var row = Row(Race(f, team), role);
             if (p->Cooldown < row.Ticks) p->Cooldown++;
             if (p->Cooldown < row.Ticks || f.Global->WUsed[team] + row.Population > WorldSim.PopulationLimit(f, a, team) ||
-                a->N == WorldSim.MaxActors || !SpawnCell(f, p, out int x, out int y)) return;
+                a->N == WorldSim.MaxActors || !SpawnCell(f, p, role, out int x, out int y)) return;
 
             var trained = AddActor(f, a, team, role, x, y);
             WorldSim.NoteProductionSpawn(trained);
@@ -206,9 +215,23 @@ namespace Quantum
             f.Global->WReserved[team] = Math.Max(0, f.Global->WReserved[team] - row.Population);
         }
 
-        static bool SpawnCell(Frame f, WorldUnit* p, out int x, out int y)
+        // AI-263: try the hero's fan facing the map centre before the regular nearest-cell search.
+        static readonly int[] HeroSlotDx = { 2, 2, 2, 1, 1, -1, -1, -2 };
+        static readonly int[] HeroSlotDy = { 0, 1, -1, 2, -2, 2, -2, 0 };
+
+        static bool SpawnCell(Frame f, WorldUnit* p, int role, out int x, out int y)
         {
             var nav = WorldSim.Nav(f);
+            if (IsHero(role))
+            {
+                int facing = p->X < nav.W / 2 ? 1 : -1;
+                for (int i = 0; i < HeroSlotDx.Length; i++)
+                {
+                    x = p->X + HeroSlotDx[i] * facing;
+                    y = p->Y + HeroSlotDy[i];
+                    if (nav.Passable(x, y) && !WorldSim.ProductionCellTaken(p, x, y)) return true;
+                }
+            }
             bool ship = p->Role == Port;
             int reach = ship ? 6 : 4;
             int best = int.MaxValue;
