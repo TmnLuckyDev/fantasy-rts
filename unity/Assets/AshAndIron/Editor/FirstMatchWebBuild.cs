@@ -78,6 +78,9 @@ public static class FirstMatchWebBuild
         if (!off.Contains(",size,")) PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);
         if (!off.Contains(",exc,")) PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
         PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
+        // AI-290b (user approved 2026-12-21): no "Made with Unity" splash; the page goes straight to the lobby.
+        PlayerSettings.SplashScreen.show = false;
+        PlayerSettings.SplashScreen.showUnityLogo = false;
     }
 
     static void Include(SerializedProperty included, Shader shader)
