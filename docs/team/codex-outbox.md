@@ -8,13 +8,20 @@
 - Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
 
 ## Prior integration status
+## Integration status - 2026-12-21 evening
+
+- Merged AI-243 at `fecc508` after AI-242. AI-243 passed 19 P1 scripts and 9,020 checkpoints at tolerance zero across seven areas, including the six accepted AI-221 progression rows. Its Windows Standalone opening fixture passed all 574 ordered pins.
+- Integrated tip `117a9b1` passed the Unity 6000.6.5f1 Windows Standalone opening fixture, exit 0 and 574 ordered pins unchanged. Evidence: `.tmp/codex-ai-243-unity/unity/Logs/integration-ai243-opening.log` and its `.pins.txt`. The fixture reused the bootstrapped card worktree at the integration commit.
+- AI-244 is In Progress from `117a9b1` in `.tmp/codex-ai-244-unity`. Its hero recruitment, XP, levels and corpses use the AI-301 data. AI-251 owns full progression HUD projection.
+- Exact next action. Complete AI-244's per-race Quantum hero replays, compare the existing P1 world suite at tolerance zero and check the 574-pin opening fixture.
+
 ### AI-243 / Codex game coder (2026-12-21)
 
 - **Status** Done on `codex/ai-243-progression`, implementation `25aef56` on the accepted AI-242 merge `f39cb5c`. Quantum startup, commands and simulation run Hall upgrades and all seven research lines, including PvP Hall 3 hero gating.
 - **Checks** Unity 6000.6.5f1 Windows Standalone passed all 19 P1 scenarios and 9,020 checkpoints at tolerance 0 across seven areas, including the six accepted AI-221 progression rows. Opening fixture exited 0 with all 574 ordered pins byte-identical. See the [assignment report](ai-243-progression.md).
 - **Exact next action** Merge `codex/ai-243-progression` into `codex/integration-20261219`.
 
-## Integration status - 2026-12-21 evening
+## AI-242 integration checkpoint
 
 - Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
 - Merged AI-242 at card tip `4e82f8a`. All 17 P1 replays matched at tolerance zero across six areas. The card's Unity 6000.6.5f1 Windows Standalone fixture passed with 574 ordered pins unchanged.
