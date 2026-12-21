@@ -45,8 +45,11 @@ This index records the latest resumable handoff for each role. The coordinator k
   - AI-290 Web size: bootstrap timed out under machine load. Rerun when at most one other Unity job runs, reusing a bootstrapped worktree.
   - Cap: at most 2 Claude Unity agents while Codex runs (memory note).
 - **Codex:** two relaunch loops (`codex-loop.ps1`, 30 h from 2026-12-20 23:15) work Wave 6 onward.
+- **Agent checkpoints (both stopped cleanly):**
+  - `c/ai-302b-bake-spike` `4e8f49e`: partial polish pass. Peasant and Archer death heaps now pass. The rest is polish backlog. The lineup sheets are not regenerated and the provenance hashes are not set.
+  - `c/ai-302b-unity` `b2d2821`: the atlas works in the game. 20v20 frame time is 33.3/50 ms both off and on, draw calls went from 118 to 110, and texture memory is +1.33 MB (RGBA32). The new Footman is taller than the old one and overlaps neighbours, so the playtester picks the unit scale (D-302-07).
 - **Exact next action:**
-  1. Read both AI-302b agent checkpoints.
+  1. Run `art/pipeline/lineup.py --out art/out/lineup` in `.tmp/ai-302b` and set the bake hashes in A2-0001/0004/0005.
   2. Finish the polish pass, then the art director's lineup review.
   3. Start the remaining Human soldiers and heroes on a fresh agent (rules in section 14.4).
   4. Finish phase 2 and have the art director review the in-engine captures.
