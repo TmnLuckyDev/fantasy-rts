@@ -240,7 +240,8 @@ namespace Quantum
             }
             var row = Row(Race(f, site->Team), site->Role);
             site->Work++;
-            site->Hp = row.FoundationHp + (row.Hp - row.FoundationHp) * site->Work / row.Ticks;
+            int maxHp = StructureRules.MaxHp(f, site);
+            site->Hp = row.FoundationHp + (maxHp - row.FoundationHp) * site->Work / row.Ticks;
             if (site->Work < row.Ticks) return;
             site->Order = WorldSim.Ready;
             if (site->Role == Wall)

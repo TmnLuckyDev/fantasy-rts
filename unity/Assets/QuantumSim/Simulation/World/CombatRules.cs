@@ -2,7 +2,7 @@
 // TargetGrid, the Attack order, Advance and Raid acquisition, melee strikes, ranged shots and arrows in flight (FirstMatchMissiles), worker and scout retaliation, CallDefenders and the
 // Defend order, the damage formula and the pursuit step (ApproachCell). Order of a tick as the oracle: tick++, worker retaliation timers lapse, arrows due land, then every actor in id
 // order. Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
-// Visibility is owned by AI-240. Towers and walls (AI-242), research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
+// Visibility is owned by AI-240. Towers and walls are in StructureRules (AI-242). Research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
 // (computer, AI-247), ships, stats and corpses arrive separately.
 namespace Quantum
 {
@@ -94,12 +94,13 @@ namespace Quantum
             if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
         }
 
-        // FirstMatchCombat.ApplyHit with the bonuses this card owns (Ghoul against workers, the siege adjustment); research, walls, heroes and abilities arrive with their cards.
+        // FirstMatchCombat.ApplyHit: Ghoul against workers, siege adjustment, and fortification armor.
         // The population of a dead unit is released here, as the oracle's Damage does (every hit that leaves Hp <= 0).
         static void Damage(Frame f, Actors* a, int team, int role, WorldUnit* b, int extra)
         {
             bool alive = b->Hp > 0; int race = f.Global->WRace[team];
             int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
+            bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
             b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust);
             if (alive) WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
@@ -143,9 +144,9 @@ namespace Quantum
             {
                 var m = dueScratch[i]; var b = Find(a, m.Target);
                 if (b == null || b->Hp <= 0) continue; // wasted: no damage, stat or population change
-                Damage(f, a, m.Team, m.Role, b, 0); // tower damage bonus: AI-242
-                if (m.Team == b->Team) continue;
                 var shooter = Find(a, m.Attacker);
+                Damage(f, a, m.Team, m.Role, b, StructureRules.TowerDamageBonus(shooter)); // AI-242: read the level on impact.
+                if (m.Team == b->Team) continue;
                 if (shooter == null || shooter->Hp <= 0) continue;
                 Retaliate(f, a, b, shooter);
                 if (IsUnitRole(shooter->Role)) CallDefenders(f, a, b, shooter);

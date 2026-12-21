@@ -23,6 +23,9 @@ component WorldUnit
     // AI-240: the AI-261 concealment window and last Advance/Raid walking state.
     Int32 AmbushRevealedUntil;
     Int32 AmbushWalking;
+    // AI-242: zero is a level-one wall or tower, and zero remaining ticks means no upgrade.
+    Int32 FortificationLevelOffset;
+    Int32 FortificationUpgradeLeft;
 }
 
 // AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.
@@ -83,4 +86,10 @@ component WorldBuildState
     Int32 ActiveSite;
     Int32 WaitingSites;
     array<Int32>[7] Sites;
+}
+
+// AI-242: seat bits recording the applied defensive effects of Fortress Engineering.
+global
+{
+    Int32 WFortressSeats;
 }
