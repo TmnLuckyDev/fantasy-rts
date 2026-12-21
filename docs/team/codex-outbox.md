@@ -1,5 +1,11 @@
 # Codex outbox
 
+### AI-299 / Codex Game Coder (2026-12-21)
+
+- In Progress on `codex/ai-299-drag-wall`, based on AI-287 at `236adaa`. `FirstMatchGesture.cs` preserves the direction of the one-finger drag. `FirstMatchRuntime.cs` snaps its preview to eight directions and keeps wall placement open after a successful confirmation. The tap-and-confirm path and two-finger camera path are preserved in source.
+- `git diff --check` passed. Unity compilation, the unchanged-pin fixture, WebGL/mobile startup, and the 412 × 915 touch walkthrough are pending behind AI-287's gate.
+- Exact next action. After AI-287 passes, rebase on its gated tip and verify an eight-segment drag and a diagonal drag, each with one confirmation, plus two-finger camera control.
+
 ### AI-287 / Codex game coder (2026-12-20)
 
 - In progress on `codex/ai-287-build-queue-ux` at `a93f2b1`, rebased onto `2bbbf5e`. The scope is sticky placement, worker queue inspection and cancellation, and foundation assignment through the existing command sink. AI-238 owns atomic queued placement and queue-state projection for Quantum.

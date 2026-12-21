@@ -41,6 +41,7 @@ namespace AshAndIron.Game
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
         WallCell[] wallCells; int siteSel=-1; bool wallAnchored; int wallAx, wallAy; string ghostReason="", ghostKey=""; Vector2 lastHover;
+        (int ax,int ay,int x,int y)? wallDragPreview;
         // AI-087 command card. `armed`: the one-shot command the next world tap targets ("move", "attack", "advance", "repair"
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
         // information only. `menuOpen`: the MENU sheet. All presentation-only, never saved. See FirstMatchCommandCard.
@@ -158,6 +159,7 @@ namespace AshAndIron.Game
 
         void Update()
         {
+            wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
             DrainCardTouches();
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
@@ -193,7 +195,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
-            if(placing.Active){presentation?.ShowGhost(placing.Kind,placing.X,placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
+            if(placing.Active){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
@@ -241,8 +243,33 @@ namespace AshAndIron.Game
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f)gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);
-            if(touch.Boxed)TouchBox(touch.BoxPixels);
+            if(placing.Active&&FirstMatchWalls.IsWall(placing.Kind)&&(touch.Boxed||touch.BoxDragging))
+            {
+                if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)
+                    UpdateWallDrag(touch.Boxed?touch.ReleasedBoxStart:touch.Gesture.BoxStart,
+                        touch.Boxed?touch.ReleasedBoxEnd:touch.Gesture.BoxEnd,touch.Boxed);
+            }
+            else if(touch.Boxed)TouchBox(touch.BoxPixels);
             else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);
+        }
+
+        void UpdateWallDrag(Vector2 start,Vector2 end,bool released)
+        {
+            if(IsHud(end)||!GroundHit(gameCamera.ScreenPointToRay(start),out var first)
+                ||!GroundHit(gameCamera.ScreenPointToRay(end),out var last))return;
+            int ax=Mathf.RoundToInt(first.point.x),ay=Mathf.RoundToInt(first.point.z);
+            int width=FirstMatchTerrain.Width(state),height=FirstMatchTerrain.Height(state);
+            if(ax<0||ax>=width||ay<0||ay>=height)return;
+            int dx=Mathf.RoundToInt(last.point.x)-ax,dy=Mathf.RoundToInt(last.point.z)-ay;
+            float angle=Mathf.Round(Mathf.Atan2(dy,dx)/(Mathf.PI/4f))*(Mathf.PI/4f);
+            int sx=Mathf.RoundToInt(Mathf.Cos(angle)),sy=Mathf.RoundToInt(Mathf.Sin(angle));
+            int steps=Mathf.RoundToInt((dx*sx+dy*sy)/(float)(sx*sx+sy*sy));
+            if(sx!=0)steps=Mathf.Min(steps,sx>0?width-1-ax:ax);
+            if(sy!=0)steps=Mathf.Min(steps,sy>0?height-1-ay:ay);
+            int x=ax+sx*steps,y=ay+sy*steps;
+            if(!released){wallDragPreview=(ax,ay,x,y);return;}
+            wallAnchored=true;wallAx=ax;wallAy=ay;placing.MoveTo(x,y);ghostKey="";
+            Debug.Log("AI299_WALL_DRAG from="+ax+","+ay+" to="+x+","+y);
         }
 
         // AI-212: a one-finger drag begins as a box only in SELECT mode, with the placement ghost up, or on an own unit or building;
@@ -270,19 +297,12 @@ namespace AshAndIron.Game
             Debug.Log("AI212_BASE_JUMP x="+hall.x+" y="+hall.y+" tick="+state.tick);
         }
 
-        // A one-finger drag: a selection box, or while the placement ghost is up a cancel at no cost (Phaser "Drag to cancel").
+        // A one-finger selection drag outside placement.
         void TouchBox(Rect box)
         {
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
-            if(placing.Active)
-            {
-                if(FirstMatchWalls.IsWall(placing.Kind))
-                {
-                    CancelPlacement();Debug.Log("AI110_PLACE_DRAG_CANCEL tick="+state.tick);
-                }
-                return;
-            }
+            if(placing.Active)return;
             CommitBox(box,selectMode);
         }
 
@@ -645,7 +665,7 @@ namespace AshAndIron.Game
             var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
             if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
             placementSession++;placementWorker=0;placedCount=0;placing.Begin(kind,cx,cy);
-            wallAnchored=false;siteSel=-1;lastHover=Input.mousePosition;ghostKey="";
+            wallAnchored=false;wallDragPreview=null;siteSel=-1;lastHover=Input.mousePosition;ghostKey="";
             notice=FirstMatchPlacement.StartNotice(kind);
             Debug.Log("AI075_PLACE_BEGIN kind="+kind+" x="+cx+" y="+cy+" tick="+state.tick);
         }
@@ -660,9 +680,17 @@ namespace AshAndIron.Game
             }
             if(FirstMatchWalls.IsWall(placing.Kind)) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
             {
-                var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],wallAnchored,wallAx,wallAy,placing.X,placing.Y);ghostReason=FirstMatchPlacement.WallReason(pv);wallCells=pv.Cells;
-                var wkey="W"+wallAnchored+wallAx+","+wallAy+">"+placing.X+","+placing.Y+pv.Valid+ghostReason;
-                if(wkey!=ghostKey){ghostKey=wkey;notice=FirstMatchPlacement.WallNotice(pv,wallAnchored);}
+                var (ax,ay,x,y)=wallDragPreview??(wallAx,wallAy,placing.X,placing.Y);
+                bool anchored=wallAnchored||wallDragPreview.HasValue;
+                var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],anchored,ax,ay,x,y);ghostReason=FirstMatchPlacement.WallReason(pv);wallCells=pv.Cells;
+                var wkey="W"+anchored+ax+","+ay+">"+x+","+y+pv.Valid+ghostReason;
+                if(wkey!=ghostKey)
+                {
+                    ghostKey=wkey;
+                    notice=!anchored&&pv.Valid>0&&!desktopInput
+                        ? "Drag to draw a wall, then CONFIRM. You can also tap and confirm each end."
+                        : FirstMatchPlacement.WallNotice(pv,anchored);
+                }
                 return;
             }
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
@@ -702,14 +730,20 @@ namespace AshAndIron.Game
         // AI-123: the second CONFIRM builds the whole line from the start cell; every legal segment is paid and founded, one worker builds them in order.
         void ConfirmWallLine(int wid,int x,int y)
         {
-            placeBusy=true;int ax=wallAx,ay=wallAy;
+            placeBusy=true;int ax=wallAx,ay=wallAy,request=placementSession;
             Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.BuildWallLine,new[]{wid},ax,ay,0,"",x,y)},rs=>
             {
                 placeBusy=false;var text=rs[0].Text;var reason=rs[0].Reason;int placed=state.buildings.Count-rs[0].Buildings;
                 Debug.Log("AI123_WALL_LINE from="+ax+","+ay+" to="+x+","+y+" placed="+placed+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
-                var builder=Find(wid);builder.walking=FirstMatchSimulation.WillWalk(state,builder);
-                placing.Cancel();wallAnchored=false;presentation?.HideGhost();presentation?.ShowMarker(x,y,MarkerKind.Move);
+                var builder=Find(wid);if(builder!=null)builder.walking=FirstMatchSimulation.WillWalk(state,builder);
+                if(request==placementSession&&placing.Active)
+                {
+                    placing.Begin(placing.Kind,x,y);
+                    placedCount+=placed;
+                    wallAnchored=false;ghostKey="";
+                }
+                presentation?.ShowMarker(x,y,MarkerKind.Move);
                 notice="Wall line placed ("+placed+" segments). The "+FirstMatchPlacement.WorkerName(state)+" is on the way.";
                 orderSeq++;telemetry?.Intent("world",true,"order=Build kind=Wall unit="+wid);Save();
             });
