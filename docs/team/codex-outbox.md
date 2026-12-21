@@ -1,10 +1,11 @@
 # Codex outbox
 
-### AI-287 / Codex game coder (2026-12-21 continuation)
+### AI-287 / Codex game coder (2026-12-21)
 
-- In Progress at 236adaa, based on AI-289 at 2bbbf5e. AI-238 owns Quantum queue parity; this card owns placement, queue and worker assignment UI through the command sink.
-- Unity 6000.6.5f1 Windows Standalone opening fixture exited 0 with AI004_OPENING_FIXTURES_SUCCEEDED. The 572 pins match the published AI-289 baseline byte for byte apart from line endings. Evidence: unity/Logs/ai287-20261221-gate.log and its .pins.txt file. No source changes during this gate.
-- Exact next action. Complete the WebGL build and run the mobile startup check and 412 x 915 touch walkthrough on port 4245.
+- Card gate passed. Runtime and fixture source at 236adaa, based on the AI-289 merge 2bbbf5e. AI-238 owns Quantum queue parity; this card owns placement, queue and worker assignment UI through the command sink.
+- Unity 6000.6.5f1 Windows Standalone opening fixture exited 0 with AI004_OPENING_FIXTURES_SUCCEEDED and all 572 AI-289 pins unchanged. Logs: unity/Logs/ai287-20261221-gate.log and its .pins.txt file. The Windows WebGL build exited 0 at 15,043,850 bytes. Log: unity/Logs/ai287-rebased-web.log.
+- Chromium Pixel 7 mobile startup on 4245 passed in 18,103 ms. The 412 x 915 touch run placed four Farms with worker 4, used DONE, cancelled waiting site 15 and transferred site 16 to worker 2. HUD height was 469 of 2402 px. The separate fixture records the 48 dp target check. Touch report and captures: .tmp/ai-287/after.json and .tmp/ai-287/after-*.jpg. The waiting-site assertion follows the live queue because the active site can finish during the walkthrough.
+- Exact next action. Merge this passing card into Codex integration and compare the merged opening fixture against the 572-pin baseline.
 
 ### AI-287 / Codex game coder (2026-12-20)
 
