@@ -1,4 +1,29 @@
+CODEX FINISHED
+
 # Codex outbox
+
+## FINISH ONLY handoff - 2026-12-22
+
+Owner: Codex Game Coder. Rebased onto Claude's `origin/ai-004-first-unity-match` at `b4eaa5d`. All blocked card tips below are published on their listed branches.
+
+| Assignment | Status | Checkpoint and evidence | Exact next action |
+| --- | --- | --- | --- |
+| AI-242 | Done | Rebased integration merge `eb88f2d`. Saved P1 gate matched 17 replays at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
+| AI-243 | Done | Rebased integration merge `3e65b0b`. Saved P1 gate matched 19 scripts and 9,020 checkpoints at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
+| AI-244 | Done | Rebased integration merge `e2a8009`. Saved P1 gate matched 24 scripts and 22,125 checkpoints at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
+| AI-242–244 rebased integration fixture | Blocked | Claude's AI-319 and AI-320 Unity fixture processes were active on Unity 6000.6.5f1 Windows. Five saved pre-rebase logs contain the success marker and match the 574 tracked pins in order. | When the shared editor is free, run `FirstMatchFixtureVerifier.RunOpeningEconomy` on this branch and compare against `docs/team/codex-pins-baseline.txt`. |
+| AI-245 | Blocked | `codex/ai-245-abilities-ferries` at `8fd69d1`. OracleRunner verified abilities and ferry boarding, pickup, sailing and landing. Depends on AI-239 and AI-244. Shared Unity lane occupied. | Bootstrap with `-SkipParity -ForceCodegen -SdkPackage "c:\projects\Ash and Iron\.tmp\quantum sdk\Photon-Quantum-3.1.0-Stable-2313.unitypackage"`, then run all P1 comparisons at tolerance zero and the 574-pin opening fixture. |
+| AI-273 | Blocked | `codex/ai-273-command-card` at `15a60e5`. Shared Unity lane occupied. Opening pins, WebGL/mobile startup and the 412 × 915 portrait interaction checks are pending. | Stage over the rebased integration and run the fixture, then follow the card's player gate. |
+| AI-303 | Blocked | `codex/ai-303-training-hud` at `6a86c92`. C# syntax passed. The queue strip can cancel its newest recruit through the shared `CancelNewest` command. Shared Unity lane occupied. | Verify cancellation, then run the opening fixture, mobile WebGL startup and the 390 × 844 training walkthrough. |
+| AI-304 | Blocked | `codex/ai-304-worker-hud` at `f28795a`. Headless planner and Oracle checks passed on First Land and Ashford. Shared Unity lane occupied. | Run the opening fixture and mobile WebGL startup, then verify the Workers screen and bulk Gather orders in both backends, including Quantum seat 1. |
+| AI-305 | Blocked | `codex/ai-305-combat-feedback` at `1ccf4e3`. Whitespace passed. Shared Unity lane occupied. Enemy damage numbers online require the Quantum visibility grid. | Run the opening fixture and mobile WebGL startup, then verify visible hits, tap-to-jump alerts and ripples at 390 × 844. |
+| AI-269 / AI-307 | Blocked | `codex/ai-269-phone-awareness` at `757c574`. Static checks passed. Shared Unity lane occupied. AI-251 owns the Quantum fog grid needed for full online acceptance. | Run the opening fixture and verify minimap drags, fog, follow, centre and zoom steps in a 390 × 844 mobile build. |
+| AI-296 | Blocked | `codex/ai-296-review-followups` at `4d4f54d`. Whitespace passed. Shared Unity lane occupied. N-6 affects Claude's fog renderer. | Run `WorldCombatTest`, P1 parity and the opening fixture, then measure p50 and p95 for `Recompute`, computer `Sees` and `PassesAmbush` in the 1,000-unit Skirmish bench. |
+
+AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those cards. AI-296 follows the AI-295 review. The pending cards remain on their checkpoint branches. No new assignment or graphics work was started.
+
+`check-hygiene.mjs` and the integration whitespace check passed. The named Git stash preserves the pre-rebase uncommitted checkpoint and local Unity import changes. Local Codex quota data was unavailable.
+
 
 ## Integration status — 2026-12-21 evening
 
