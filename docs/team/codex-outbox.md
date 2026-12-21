@@ -2,6 +2,12 @@
 
 ### AI-265 slice 6 / Codex Game Coder (2026-12-21)
 
+- In Progress on `codex/ai-265-graphic-overhaul`, based on upstream `d22f434`. Explicit Quantum bootstrap returned `BOOTSTRAP_OK` after the first compile identified stale navigation codegen. Unity 6000.6.5f1 on Windows Standalone then passed the opening fixture with all 575 pins identical. Evidence: `unity/Logs/ai265-hud-user-stop-fixture-retry.log`.
+- WebGL first stalled at the IL Post Processor. The retry with one worker and a fresh project lock reached the Bee Player stage, then stopped making progress. Host free RAM dipped to 115 MiB during the build. The retry was stopped at 959 MiB free without a fresh player. Evidence: `unity/Logs/ai265-hud-user-stop-web-clean.log`. Mobile startup and corrected narrow and landscape HUD captures remain pending.
+- Exact next action. When host memory is available, run `FirstMatchWebBuild.BuildWeb` in the existing worktree, then run `.tmp/ai-265/codex/run-hud-visual.ps1` on 4243 and inspect the 320 × 740 and 915 × 412 resource labels before integrating.
+
+### AI-265 slice 6 / Codex Game Coder (2026-12-21)
+
 - In Progress. Rebased the existing HUD slice onto upstream `d22f434`. The branch changes the HUD frame and responsive resource layout. The earlier explicit Quantum SDK bootstrap passed. The rebased range passes `git diff --check`.
 - Unity 6000.6.5f1 on Windows with the WebGL target reported `AI004_OPENING_FIXTURES_SUCCEEDED` in `unity/Logs/ai265-hud-final-fixture.log`. Its 572 pins match the baseline from `2bbbf5e`. The current baseline adds three AI-301 pins. The WebGL log ended in Bee without a success marker and the output files predate that run.
 - The host had about 721 MiB free RAM with Unity processes active, including the AI-287 retry. Current fixture, WebGL/mobile startup, compact and landscape captures, and HUD integration remain pending.
