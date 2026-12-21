@@ -192,6 +192,26 @@ namespace AshAndIron.Game
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
         }
 
+        // AI-302f: HUD portrait = the idle south frame 0 drawn through the seat's mask material into a small cached render texture (whole figure, aspect kept).
+        static readonly Dictionary<(string, int), RenderTexture> portraits = new Dictionary<(string, int), RenderTexture>();
+        public static Texture Portrait(string kind, int team)
+        {
+            var key = (kind, team & 3);
+            if (portraits.TryGetValue(key, out var rt) && rt != null && rt.IsCreated()) return rt;
+            var a = Get(kind); if (a == null) return null;
+            var sp = SpriteAt(a, a.idle, 0, 0); var r = sp.textureRect;
+            const int N = 64;
+            rt = new RenderTexture(N, N, 0, RenderTextureFormat.ARGB32) { name = "ai302f-portrait " + kind, filterMode = FilterMode.Bilinear };
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            GL.Clear(false, true, new Color(0, 0, 0, 0));
+            GL.PushMatrix(); GL.LoadPixelMatrix(0, N, N, 0);
+            var k = Mathf.Min((N - 2f) / r.width, (N - 2f) / r.height); var w = r.width * k; var h = r.height * k;
+            // GL.LoadPixelMatrix with a flipped y puts texture-up at screen-up for Graphics.DrawTexture; the source rect is normalised, origin bottom-left.
+            Graphics.DrawTexture(new Rect((N - w) * .5f, (N - h) * .5f, w, h), a.colour, new Rect(r.x / a.colour.width, r.y / a.colour.height, r.width / a.colour.width, r.height / a.colour.height), 0, 0, 0, 0, Color.white, a.mats[team & 3]);
+            GL.PopMatrix(); RenderTexture.active = prev;
+            return portraits[key] = rt;
+        }
+
         // Top of the tallest idle frame above the foot pivot, world units at Scale (for the hit point bar).
         public static float BarTop(string kind) { var a = Get(kind); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleFor(kind); }
 

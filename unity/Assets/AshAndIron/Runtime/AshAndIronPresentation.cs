@@ -692,6 +692,7 @@ namespace AshAndIron.Game
         public Texture Portrait(MatchUnit selected)
         {
             if (selected == null) return null;
+            if (AtlasKind(selected)) { var atlasPortrait = FirstMatchAtlasArt.Portrait(selected.kind, selected.team); if (atlasPortrait != null) return atlasPortrait; } // AI-302f
             var sprite = SpriteFor(selected);
             return sprite == null ? null : sprite.texture;
         }
