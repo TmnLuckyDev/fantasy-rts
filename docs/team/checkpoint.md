@@ -22,6 +22,36 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-21 / Coordinator (Claude): checkpoint at 85% of the 5-hour window
+
+- **Merged and pushed since the last entry:**
+  - AI-289 half gathering (`2bbbf5e`);
+  - AI-248b Skirmish nav B and C (`d14cda1`);
+  - AI-301a/b/f hero data, loadout validation and profile store (`98d52ea`; 3 new pins `AI301_*` added to `.tmp/pins-current.txt`, 575 lines);
+  - AI-298a iPhone template (`8b24c1b`).
+- **Public build** https://ash-and-iron-unity.onrender.com: serves `web-build` `7bea130` (from d14cda1 plus the AI-298a template). Render headers send `.unityweb` as gzip. Deploys need an API trigger (autodeploy did not fire once).
+- **New decisions:**
+  - D-301-01..04: heroes, with Auto kit or own setup.
+  - D-302-01..08: art wave 2 follows the art director. Our own agents make the art with Blender 4.5.10 (installed). No deadline. The playtester decides unit scale. Art director approval is enough to continue.
+  - Privacy policy AI-293b approved as to content.
+  - No auto-gather (AI-274 cancelled). AI-304 gets an ALL IDLE TO WORK button; IDLE stays one worker per tap.
+  - Walls keep tap-tap, and AI-299 adds drag.
+- **Codex inbox additions:** AI-296, AI-297, AI-299, AI-301g and AI-301c-e, Wave 8 AI-303..307. AI-290 is taken by Claude.
+- **In progress (Claude, unpushed branches):**
+  - `c/ai-302b-bake-spike` (worktree `.tmp/ai-302b`): Footman approved as the template. Peasant and Archer approved for phase 2, with one polish pass in progress. Results doc sections 1-14 plus the agent checkpoint.
+  - `c/ai-302b-unity` (worktree `.tmp/ai-292-web`): the Footman atlas in Unity behind `?art=atlas`, and the 40-unit frame-time test. See its "Phase 2 checkpoint".
+  - `c/ai-298a-safari-template` is merged.
+- **Blocked:**
+  - AI-290 Web size: bootstrap timed out under machine load. Rerun when at most one other Unity job runs, reusing a bootstrapped worktree.
+  - Cap: at most 2 Claude Unity agents while Codex runs (memory note).
+- **Codex:** two relaunch loops (`codex-loop.ps1`, 30 h from 2026-12-20 23:15) work Wave 6 onward.
+- **Exact next action:**
+  1. Read both AI-302b agent checkpoints.
+  2. Finish the polish pass, then the art director's lineup review.
+  3. Start the remaining Human soldiers and heroes on a fresh agent (rules in section 14.4).
+  4. Finish phase 2 and have the art director review the in-engine captures.
+  5. Merge passing Codex cards from `codex/integration-20261219`.
+
 ### 2026-12-20 10:00 / Coordinator (Claude): PB-1 public browser build live
 
 - Merged `codex/integration-20261219` (fast-forward to `27d754b`: AI-264, AI-246, AI-238, AI-240, AI-265 slices; Codex's fixture had 572 pins; the commits after it changed docs only). AppId and SDK hygiene clean.
