@@ -215,7 +215,7 @@ namespace AshAndIron.Game
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
                 renderer.color = FirstMatchCombatFx.Tint(tint, pose);
                 if (worker != null)
-                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation);
+                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
                     FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
             }
@@ -262,7 +262,7 @@ namespace AshAndIron.Game
                 stowedPick.enabled = false;
             }
 
-            public bool Paint(Transform body, SpriteRenderer renderer, MatchUnit unit, Vector2 next, float tick, Quaternion billboard)
+            public bool Paint(Transform body, SpriteRenderer renderer, MatchUnit unit, Vector2 next, float tick, Quaternion billboard, bool atlas = false)
             {
                 Sprite prop = null;
                 var position = Vector3.zero;
@@ -317,6 +317,7 @@ namespace AshAndIron.Game
                     }
                 }
 
+                if (atlas) { offset = Quaternion.identity; if (unit.cargo == 0) prop = null; } // AI-302h: the atlas gather clip draws the tool; only the carried load stays a separate prop
                 body.rotation = billboard * offset;
                 var tint = renderer.color;
                 tint.a *= alpha;
@@ -324,7 +325,7 @@ namespace AshAndIron.Game
                 renderer.flipX = facing < 0;
                 renderer.enabled = alpha > .025f;
                 // The very same pick moves to the hand during quarrying. Keep it behind the body while chopping.
-                stowedPick.enabled = renderer.enabled && !quarrying && !mining && unit.cargo == 0;
+                stowedPick.enabled = !atlas && renderer.enabled && !quarrying && !mining && unit.cargo == 0;
                 if (stowedPick.enabled)
                 {
                     if (stowedPick.sprite == null) stowedPick.sprite = FirstMatchWorkerArt.Tool(2);

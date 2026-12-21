@@ -28,7 +28,7 @@ namespace AshAndIron.Game
         [Serializable] class ClipData { public string name; public int[] ms; public bool loop; public int impact_frame; public Facings frames; }
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; }
 
-        sealed class Unit { public int facing = 1; public int lastCooldown; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
