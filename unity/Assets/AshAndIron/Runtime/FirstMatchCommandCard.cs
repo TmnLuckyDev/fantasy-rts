@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using AshAndIron.Game.Rules;
 using UnityEngine;
@@ -10,8 +10,9 @@ namespace AshAndIron.Game
     {
         public List<int> Selection = new List<int>();
         public int Site = -1, Enemy = -1;
-        public bool Paused, Placing, BuildOpen, SelectMode, CanQueue, Queue; // AI-170c: CanQueue = a non-Wall ghost is up; Queue = queue mode on
-        public int Queued;
+        public bool Paused, Placing, BuildOpen, SelectMode, QueueOpen;
+        public int Placed, QueuePage;
+        public string PlaceKind = "", PlaceFunds = "";
         public string Confirm = ""; // AI-171c: "dismiss" or "demolish" after the first tap; presentation only
         public string Tab = "";
     }
@@ -53,8 +54,9 @@ namespace AshAndIron.Game
             TabScouts = "SCOUTS>", Confirm = "CONFIRM", New = "NEW";
         // AI-130j: the progression buildings (Human and Orc kinds) and the two sheet buttons.
         // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
-        // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm. AI-170c: QUEUE toggles queue mode while placing.
-        public const string Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", QueueToggle = "QUEUE", Rally = "RALLY"; // AI-122b: RALLY arms; the next map tap sets the cell, a tap on the producer clears it
+        // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm.
+        public const string Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", Rally = "RALLY"; // AI-122b: RALLY arms; the next map tap sets the cell, a tap on the producer clears it
+        public const string Done = "DONE", AssignWorker = "ASSIGN WORKER", BuildQueue = "BUILD QUEUE", QueueNext = "MORE SITES", QueueSitePrefix = "queue-site ";
         public const string Wall = "WALL", UpgradeOne = "UPGRADE STRUCTURE", UpgradeAll = "UPGRADE ALL";
         public const string Blacksmith = "BLACKSMITH", GuardTower = "GUARD TOWER", WarForge = "WAR FORGE", WatchTower = "WATCH TOWER", Upgrade = FirstMatchSheet.Upgrade, Research = FirstMatchSheet.Research;
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
@@ -65,7 +67,7 @@ namespace AshAndIron.Game
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board", ArmUnload = "unload";
         public const string BoardBtn = "BOARD", UnloadBtn = "UNLOAD"; // AI-191: transports; BOARD arms and the next tap on an own Transport boards, UNLOAD lands the cargo
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
-            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM. Drag cancels.",
+            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM.",
             FriendlyAttackNotice = "That is your unit. Tap an enemy. ATTACK stays armed.",
             PausedHint = "Paused. Tap RESUME to continue.";
         public const float NewConfirmSeconds = 3f;
@@ -160,7 +162,17 @@ namespace AshAndIron.Game
             var k = new CommandCard();
             if (s.outcome.Length > 0) { k.State = "terminal"; k.LowerCols = 1; k.Slots[4] = New; k.Hint = s.outcome + ". Tap NEW for another match."; k.HintSlots = 4; return k; }
             if (c.Paused) { k.State = "paused"; k.LowerCols = 1; k.Slots[4] = Resume; k.Hint = PausedHint; k.HintSlots = 4; return k; }
-            if (c.Placing) { k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.Hint = PlacingHint; k.HintSlots = 4; if (c.CanQueue) k.Slots[5] = QueueToggle; return k; }
+            if (c.Placing)
+            {
+                k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[6] = Cancel; k.HintSlots = 4;
+                if (FirstMatchWalls.IsWall(c.PlaceKind)) k.Hint = PlacingHint + " Drag cancels.";
+                else
+                {
+                    k.Slots[5] = Done;
+                    k.Hint = FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds);
+                }
+                return k;
+            }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
             MatchUnit hall = null; string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
             // AI-093 step 4 (F-093-08): any own headquarters (Town Hall or Great Hall) gets the train card.
@@ -169,8 +181,10 @@ namespace AshAndIron.Game
             {
                 var builder = s.units.Find(u => u.hp > 0 && u.team == 0 && u.order == "Build" && u.work == site.id);
                 k.State = "foundation"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4;
-                k.Slots[4] = builder != null ? Building : Resume; k.Slots[6] = Cancel;
-                k.Hint = site.kind + " " + FirstMatchPlacement.Progress(site) + "%. " + (builder != null ? "Worker #" + builder.id + " building." : "No builder.");
+                int queuedBy = FirstMatchPlacement.WaitingBuilder(s, site.id);
+                k.Slots[4] = builder != null ? Building : AssignWorker; k.Slots[6] = Cancel;
+                string job = builder != null ? "Worker #" + builder.id + " building." : queuedBy > 0 ? "Queued by worker #" + queuedBy + "." : "No builder.";
+                k.Hint = site.kind + " " + FirstMatchPlacement.Progress(site) + "%. " + job;
                 return k;
             }
             if (site != null && c.Confirm == "demolish")
@@ -257,7 +271,11 @@ namespace AshAndIron.Game
             if (mixed) k.Slots[2] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
             if (tab == TypeWorkers)
             {
-                k.Slots[0] = Move; k.Slots[1] = Stop; if (!mixed) k.Slots[2] = RepairRelevant(s) ? Repair : Dismiss; // AI-171c: DISMISS takes the free slot (REPAIR wins while it is relevant)
+                var worker = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null;
+                var jobs = worker == null ? null : FirstMatchPlacement.WorkSites(s, worker.id);
+                if (c.QueueOpen && jobs?.Count > 1) return QueueCard(s, c, worker, jobs);
+                k.Slots[0] = Move; k.Slots[1] = Stop;
+                if (!mixed) k.Slots[2] = jobs?.Count > 1 ? BuildQueue : RepairRelevant(s) ? Repair : Dismiss;
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
             else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
@@ -274,6 +292,25 @@ namespace AshAndIron.Game
             return k;
         }
 
+        // Two waiting sites per page; each opens its existing foundation controls and points the camera at that site.
+        static CommandCard QueueCard(MatchState s, CardContext c, MatchUnit worker, List<int> jobs)
+        {
+            int waiting = jobs.Count - 1, pages = (waiting + 1) / 2;
+            int page = c.QueuePage % pages;
+            var card = new CommandCard { State = "build-queue", LowerCols = 3, HintSlots = pages > 1 ? 3 : 4 };
+            card.Hint = FirstMatchPlacement.BuilderLine(s, worker) + " ? " + (page + 1) + "/" + pages;
+            if (pages > 1) card.Slots[3] = QueueNext;
+            for (int i = 0; i < 2 && page * 2 + i < waiting; i++) card.Slots[4 + i] = QueueSitePrefix + jobs[1 + page * 2 + i];
+            card.Slots[6] = Back;
+            return card;
+        }
+
+        public static bool TryQueueSite(string id, out int site)
+        {
+            site = 0;
+            return id.StartsWith(QueueSitePrefix, StringComparison.Ordinal) && int.TryParse(id.Substring(QueueSitePrefix.Length), out site);
+        }
+
         static bool ShipsOnly(MatchState s, List<int> sel) { var ids = Ids(s, sel, TypeArmy); if (ids.Length == 0) return false; foreach (var id in ids) if (!FirstMatchRaces.IsShip(FirstMatchSimulation.Find(s, id).kind)) return false; return true; }
         public static bool HasOwnTransport(MatchState s) { foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchFerry.IsTransport(u)) return true; return false; }
         static bool HasCargo(MatchState s, List<int> sel) { foreach (var id in Ids(s, sel, TypeArmy)) { var u = FirstMatchSimulation.Find(s, id); if (FirstMatchFerry.IsTransport(u) && FirstMatchFerry.Aboard(s, id) > 0) return true; } return false; }
@@ -285,6 +322,12 @@ namespace AshAndIron.Game
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
             if (id.Length > 0 && id == k.UnitAbility) return UnitAbilityLabel(s, c.Selection.Count > 0 ? c.Selection : new List<int> { k.Caster }); // AI-161b (AI-161c: a bare context reads the card caster)
+            if (TryQueueSite(id, out int queued))
+            {
+                var site = FirstMatchPlacement.OpenSite(s, queued);
+                if (site == null) return "SITE\n#" + queued;
+                return ShortName(site.kind).ToUpperInvariant() + " #" + queued + "\n" + site.x + ", " + site.y;
+            }
             if (id == FortressBtn) return FortressLabel(s, k.Producer); // AI-161d
             if (id.StartsWith("TRAIN ") && IsLaterRaceKind(TrainKind(id)) && FirstMatchRaces.OwnerRace(TrainKind(id)) == FirstMatchRaces.Elf && !FirstMatchRaces.IsHero(TrainKind(id))) return "TRAIN\n" + ShortName(TrainKind(id)).ToUpperInvariant(); // AI-161b: one short word fits a slot at 320 px
             if (id == TrainCrossbowman) return "TRAIN\nXBOWMAN"; if (id == TrainAxeThrower) return "TRAIN\nTHROWER"; // AI-183: 11 letters overflow a slot at 360 px
@@ -309,7 +352,10 @@ namespace AshAndIron.Game
                 case Demolish: return "TEAR\nDOWN"; // 8 letters of DEMOLISH overflow a 98-unit slot at 320 px (AI-084 finding 1)
                 case ConfirmDismiss: return "CONFIRM\nDISMISS";
                 case ConfirmDemolish: return "CONFIRM\nDEMOLISH";
-                case QueueToggle: return c.Queue ? "QUEUE ON\n(" + c.Queued + ")" : "QUEUE\nOFF";
+                case Done: return Done;
+                case AssignWorker: return "ASSIGN\nWORKER";
+                case BuildQueue: return "BUILD\nQUEUE";
+                case QueueNext: return "MORE\nSITES";
                 case Cancel:
                     if (k.Producer > 0) { var p = s.buildings.Find(b => b.id == k.Producer) ?? FirstMatchSimulation.Find(s, k.Producer); return "CANCEL\n(" + (p != null ? Math.Max(0, p.queued) : 0) + ")"; }
                     return Cancel;

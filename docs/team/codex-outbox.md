@@ -2,6 +2,19 @@
 
 ## Integration status
 
+- 2026-12-21. AI-287 passed its branch fixture, WebGL/mobile startup and 412 x 915 touch gate. The integration merge adds AI-287 after the previously gated cards. The only merge conflict was in the outbox and was resolved by retaining the integration history and adding the new report.
+- Branch fixture: 572 unchanged AI-289 pins on Windows Unity 6000.6.5f1 Standalone. The combined integration fixture is pending the serial Unity slot.
+- Exact next action. Continue AI-299 in its existing worktree. Run the combined opening fixture once the passing cards are integrated.
+
+### AI-287 / Codex game coder (2026-12-21)
+
+- Card gate passed. Runtime and fixture source at 236adaa, based on the AI-289 merge 2bbbf5e. AI-238 owns Quantum queue parity; this card owns placement, queue and worker assignment UI through the command sink.
+- Unity 6000.6.5f1 Windows Standalone opening fixture exited 0 with AI004_OPENING_FIXTURES_SUCCEEDED and all 572 AI-289 pins unchanged. Logs: unity/Logs/ai287-20261221-gate.log and its .pins.txt file. The Windows WebGL build exited 0 at 15,043,850 bytes. Log: unity/Logs/ai287-rebased-web.log.
+- Chromium Pixel 7 mobile startup on 4245 passed in 18,103 ms. The 412 x 915 touch run placed four Farms with worker 4, used DONE, cancelled waiting site 15 and transferred site 16 to worker 2. HUD height was 469 of 2402 px. The separate fixture records the 48 dp target check. Touch report and captures: .tmp/ai-287/after.json and .tmp/ai-287/after-*.jpg. The waiting-site assertion follows the live queue because the active site can finish during the walkthrough.
+- Exact next action. Merge this passing card into Codex integration and compare the merged opening fixture against the 572-pin baseline.
+
+## Earlier integration checkpoint
+
 - 2026-12-21 user handoff. No new cards started. Confirmed the branch already contains the gated AI-264, AI-246, initial AI-238, AI-240, AI-265 through FX and AI-289 through `2bbbf5e`. Its Unity tree matches that published integration. There are no unresolved merge conflicts or further cards that passed their full gate during this session.
 - AI-265 HUD passed the Windows Standalone opening fixture at `5f93674` on Unity 6000.6.5f1 with all 575 current upstream pins identical after explicit Quantum bootstrap. WebGL stalled first at the IL Post Processor and then in Bee's Player stage after a single-worker retry. Host RAM fell to 115 MiB free and the stalled retry was stopped. Logs are `unity/Logs/ai265-hud-user-stop-{fixture-retry,web-clean}.log` in its worktree. The card remains In Progress pending WebGL, startup and visual checks on 4243.
 - AI-299 remains In Progress. Local checkpoint `8c444ca` implements eight-direction wall drag preview and sticky placement using the existing Runtime wall command. The source diff passed whitespace checks. Its Unity, mobile and touch checks depend on the AI-287 gate at `236adaa`. AI-282, AI-242 and AI-243 retain their previous checkpoints. The separate AI-238 follow-up is still owned by the other session.

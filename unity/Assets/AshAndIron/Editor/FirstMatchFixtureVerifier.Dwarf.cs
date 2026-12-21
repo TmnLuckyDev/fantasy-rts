@@ -211,7 +211,7 @@ public static partial class FirstMatchFixtureVerifier
         Producer(s, 43, 0, "Iron Dock", 16, 16); var pc = CardOf(s, new AshAndIron.Game.CardContext { Site = 43 }); Equal("TRAIN TRANSPORT SHIP,TRAIN IRON WARSHIP", pc.Slots[4] + "," + pc.Slots[5], "the Iron Dock card");
         // The Runtime dispatch and the wall ghost take the Dwarf kind.
         var src = RuntimeSource();
-        True(src.Contains("default:if(FirstMatchCommandCard.IsTrainId(id))Train(FirstMatchCommandCard.TrainKind(id));else if(FirstMatchCommandCard.IsBuildId(id))BuildKind(FirstMatchCommandCard.KindOf(id));break;"), "CardTap dispatches a later race's ids");
+        True(src.Contains("if(FirstMatchCommandCard.IsTrainId(id))Train(FirstMatchCommandCard.TrainKind(id));else if(FirstMatchCommandCard.IsBuildId(id))BuildKind(FirstMatchCommandCard.KindOf(id));break;"), "CardTap dispatches a later race's ids");
         True(src.Contains("presentation?.ShowWallLine(wallCells,placing.Kind)"), "the wall ghost line takes the placing kind");
         Equal("", AshAndIron.Game.FirstMatchPlacement.Check(s, "Runestone Wall", 9, 9), "a Runestone Wall can be placed");
     }

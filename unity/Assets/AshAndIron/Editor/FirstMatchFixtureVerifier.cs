@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
@@ -4104,8 +4104,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(rg.bank[1] == 0 && rg.bank[2] == 0 && rg.buildings.Exists(b => b.kind == "Archery Range" && b.hp == 98), "the Range costs 100/40 and starts at 98 HP");
         Equal(FirstMatchSimulation.BuildWood, AshAndIron.Game.FirstMatchPlacement.Check(BuildArena(99, 40), "Archery Range", 12, 16), "99 wood is short for the Range");
         var src = RuntimeSource(); var body = Between(src, "void ConfirmPlacement()", "void CancelPlacement()");
-        True(body.Contains("Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Build,new[]{wid},x,y,0,kind),(text,reason)=>") && body.Contains("Save();") && body.Contains("if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}"), "CONFIRM calls TryBuild and Save; a reject keeps placement open and shows the notice");
-        True(body.IndexOf("return;}", body.IndexOf("text.Length>0")) < body.IndexOf("placing.Cancel()"), "placement only ends after an accepted build");
+        True(body.Contains("FirstMatchPlacement.BuildNextVia(Sink,MatchView,state,wid,kind,x,y,") && body.Contains("Save();") && body.Contains("toast.Show(message,Time.unscaledTime)"), "CONFIRM submits a queued build and saves; a refusal shows the notice");
+        True(Between(src, "void ConfirmQueued(", "// AI-171c step 2").Contains("placedCount++") && !Between(src, "void ConfirmQueued(", "// AI-171c step 2").Contains("placing.Cancel()"), "a confirmed site increments the counter and keeps placement open");
         True(src.Contains("case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;") && src.Contains("buildOpen=false;BeginPlacement(kind);") && CountOf(src, "BeginPlacement(") == 2, "AI-087: the build buttons exist only in the worker BUILD sub-card and only begin placement");
         True(!src.Contains("BuildHuman") && !src.Contains("BuildFarm") && !src.Contains("state.bank[1]-=") && !src.Contains("A Farm already exists") && !src.Contains("no existing Barracks"), "the fixed-cell buttons, their duplicated costs and the one-of-each limit are gone");
     }
@@ -4116,9 +4116,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         p.Begin("Farm", 12, 16); p.Tap(12, 16); p.Cancel();
         False(p.Active, "CANCEL ends placement"); Equal(before, JsonUtility.ToJson(s), "cancel costs nothing and changes nothing");
         Equal(180, s.bank[1], "wood untouched");
-        var src = RuntimeSource(); var body = Between(src, "void CancelPlacement()", "// AI-077: a tap on an own");
+        var src = RuntimeSource(); var body = Between(src, "void CancelPlacement()", "bool TrySelectFoundation(");
         True(!body.Contains("TryBuild") && !body.Contains("Save();") && !body.Contains("bank["), "CancelPlacement never builds, saves or spends");
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && src.Contains("if(buildOpen&&!placing.Active){buildOpen=false;return;}\n            Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && Between(src, "void EscapeKey()", "void SelectEnemy(").Contains("Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
         True(src.Contains("case FirstMatchCommandCard.Cancel:if(st==\"placing\")CancelPlacement();"), "the placement CANCEL button is wired with a text label");
         True(src.Contains("if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)||SelectedWorkers().Length==0){CancelPlacement();return;}"), "losing the worker or the match cancels placement");
     }
@@ -4140,9 +4140,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Run(g => { g.Down(100, 300, 0f, false); g.Move(190, 300, out _, out _); return g.Up(190, 300, .3f); });
         Equal(1, taps, "a pan after the first tap adds no tap, so it cannot confirm");
         var src = RuntimeSource();
-        Equal(3, CountOf(src, "ConfirmPlacement()"), "ConfirmPlacement has one definition, one tap caller and the CONFIRM button");
+        Equal(4, CountOf(src, "ConfirmPlacement()"), "first preview, repeated tap and CONFIRM reach one placement method");
         Equal(2, CountOf(src, "PlacementTap("), "PlacementTap is defined once and called only from TryWorldTap");
-        Equal(1, CountOf(src, "MatchCommandKind.Build,"), "TryBuild has a single call site");
+        Equal(1, CountOf(src, "FirstMatchPlacement.BuildNextVia("), "all non-wall confirmations go through the same command sink path");
         True(src.Contains("else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);") && src.Contains("if(placing.Active){PlacementTap(x,y);return;}"), "only a clean tap reaches PlacementTap");
         True(src.Contains("!IsHud(m)&&!mouseGesture.Dragging"), "a mouse pan never moves the ghost");
         True(src.Contains("gameCamera.orthographicSize=Mathf.Clamp(") && src.Contains("Pan(new Vector2(px,py))"), "pan and pinch still run during placement");
@@ -4196,7 +4196,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(AshAndIron.Game.FirstMatchPlacement.CanResume(s, site, 1), "RESUME shows for an abandoned foundation with a worker selected");
         False(AshAndIron.Game.FirstMatchPlacement.CanResume(s, site, 0), "RESUME needs a selected worker");
         var notice = AshAndIron.Game.FirstMatchPlacement.SiteNotice(s, site, 1);
-        True(notice.Contains("RESUME") && notice.Contains("%") && AshAndIron.Game.FirstMatchPlacement.SiteNotice(s, site, 0).Contains("Select a Peasant"), "the notices guide the player");
+        True(notice.Contains("ASSIGN WORKER") && notice.Contains("%") && AshAndIron.Game.FirstMatchPlacement.SiteNotice(s, site, 0).Contains("nearest idle worker"), "the notices guide the player");
         Equal(site.id, AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(s, 9.3f, 9.2f).id, "a tap on the foundation selects it");
         True(AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(s, 20f, 20f) == null && AshAndIron.Game.FirstMatchPlacement.OwnBuildingAt(s, 26f, 9f) == null, "a tap on open ground or an enemy cell selects no own building");
         var tail = Clone(s);
@@ -4217,17 +4217,17 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
             var fr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, fk); var pr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, pk); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
-            foreach (var r in new[] { fr[4], fr[6], pr[4], pr[6] })
+            foreach (var r in new[] { fr[4], fr[6], pr[4], pr[5], pr[6] })
             {
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "site and placement control is 48 dp");
                 True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMax <= h.Height - h.InsetB, tag + "site and placement control inside the safe area");
             }
             True(pr[4].xMax <= pr[6].x && fr[4].xMax <= fr[6].x, tag + "CONFIRM and CANCEL, RESUME and CANCEL do not overlap and keep a slot between them");
-            True(LabelFits("CONFIRM", pr[4], font) && LabelFits("CANCEL", pr[6], font) && LabelFits("BUILDING", fr[4], font) && LabelFits("RESUME", fr[4], font), tag + "CONFIRM, CANCEL, RESUME and BUILDING do not clip");
+            True(LabelFits("CONFIRM", pr[4], font) && LabelFits("CANCEL", pr[6], font) && LabelFits("BUILDING", fr[4], font) && LabelFits("ASSIGN\nWORKER", fr[4], font) && LabelFits("DONE", pr[5], font), tag + "CONFIRM, CANCEL, RESUME and BUILDING do not clip");
         }
         var src = RuntimeSource();
-        True(src.Contains("case FirstMatchCommandCard.Resume:if(st==\"paused\")TogglePause();else ResumeSite(CardSite());") && src.Contains("else if(st==\"foundation\")CancelSite(CardSite());"), "RESUME and CANCEL live in the foundation card");
-        True(Between(src, "void ResumeSite(", "void CancelSite(").Contains("FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,site.x,site.y,0,\"Build\")") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchOrders.Of(MatchCommandKind.CancelFoundation,new[]{site.id})"), "they call IssueGroup Build and CancelFoundation");
+        True(src.Contains("case FirstMatchCommandCard.AssignWorker:AssignSite(CardSite(),false);") && src.Contains("else if(st==\"foundation\")CancelSite(CardSite());"), "ASSIGN WORKER and CANCEL live in the foundation card");
+        True(Between(src, "void AssignSite(", "void CancelSite(").Contains("FirstMatchPlacement.QueueOrder(worker,jobs)") && Between(src, "void CancelSite(", "void Tick()").Contains("FirstMatchOrders.Of(MatchCommandKind.CancelFoundation,new[]{site.id})"), "they send QueueBuild and CancelFoundation through the command sink");
     }
 
     // AI-090 ------------------------------------------------------------------------------------------------------
@@ -5363,7 +5363,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(k.LowerCols == 3 && k.HintSlots == 0 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.BuildHint, "three wide kinds; the hint is the BUILD notice, the upper slots hold the progression kinds (AI-130j)");
         c.BuildOpen = false; Equal("worker", CardOf(s, c).State, "BACK returns to the worker card");
         var src = RuntimeSource();
-        True(src.Contains("case FirstMatchCommandCard.Back:buildOpen=false;break;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab=\"\";CloseSheet();}") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
+        True(src.Contains("case FirstMatchCommandCard.Back:if(st==\"build-queue\")workerQueueOpen=false;else buildOpen=false;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
         True(AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(3, L(), -1, -1) && AshAndIron.Game.FirstMatchCommandCard.SelectionKey(-1, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1), "a selection change or deselect changes the key");
         s.bank[1] = 89; s.bank[2] = 45;
         False(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Barracks"), "89 wood cannot pay a Barracks: it is muted"); True(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Farm"), "the Farm is affordable");
@@ -5423,14 +5423,16 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var k = CardOf(s, c); Equal("foundation", k.State, "foundation card");
         Equal("-,-,-,-,BUILDING,-,CANCEL,-", k.SlotList(), "a builder on it: BUILDING (not tappable) and CANCEL"); True(k.Hint.Contains("Worker #2 building"), "the hint names the builder");
         Accept(s, 0, 2, "Move", 7, 13, 0); for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s, NoThink);
-        k = CardOf(s, c); Equal("-,-,-,-,RESUME,-,CANCEL,-", k.SlotList(), "no builder: RESUME and CANCEL"); True(k.Hint.Contains("No builder"), "the hint says so");
-        var free = AshAndIron.Game.FirstMatchCommandCard.FreeWorkers(s); Equal("2,3,4", string.Join(",", free), "with no worker selected RESUME offers every worker without a Build order");
+        k = CardOf(s, c); Equal("-,-,-,-,ASSIGN_WORKER,-,CANCEL,-", k.SlotList(), "no builder: ASSIGN WORKER and CANCEL"); True(k.Hint.Contains("No builder"), "the hint says so");
+        int idle = FirstMatchBuildQueue.PickIdleBuilder(s, 0, site.x, site.y, out _).id;
         var t = Clone(s);
-        Equal("", AshAndIron.Game.FirstMatchPlacement.Resume(s, free, site, out _), "RESUME sends the nearest worker"); True(FirstMatchSimulation.HasBuilder(s, site), "it has a builder");
+        Equal(idle, AshAndIron.Game.FirstMatchPlacement.AssignBuilder(s, site, Array.Empty<int>(), out _), "ASSIGN WORKER picks the nearest reachable idle worker");
+        using (var probe = new InputProbe(t)) { probe.Call("AssignSite", t.buildings.Find(b => b.id == site.id), false); }
+        True(FirstMatchSimulation.HasBuilder(t, site), "the assigned worker builds");
         var ts = t.buildings.Find(b => b.id == site.id); int wood = t.bank[1], stone = t.bank[2];
         Equal("", FirstMatchSimulation.CancelFoundation(t, 0, ts.id, out _), "CANCEL"); Equal(64, t.bank[1] - wood, "CANCEL refunds 64 wood (AI-077)"); Equal(32, t.bank[2] - stone, "and 32 stone");
         var src = RuntimeSource();
-        True(src.Contains("var ids=SelectedWorkers();if(ids.Length==0)ids=FirstMatchCommandCard.FreeWorkers(state);") && src.Contains("if(!IsCardButton(id)){GUI.Box(rects[i],label,systemButtonStyle);continue;}"), "RESUME falls back to free workers; BUILDING is a label, not a button");
+        True(src.Contains("FirstMatchPlacement.AssignBuilder(state,site,SelectedWorkers()") && src.Contains("if(!IsCardButton(id)){GUI.Box(rects[i],label,systemButtonStyle);continue;}"), "ASSIGN WORKER uses selection or the idle picker; BUILDING is a label");
     }
 
     private static void VerifyCardEnemyInfoOnly()
@@ -7907,11 +7909,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s = CardArena(); var before = JsonUtility.ToJson(s);
         using (var p = new InputProbe(s))
         {
-            p.Select(2); var placing = p.Get<AshAndIron.Game.FirstMatchPlacement>("placing"); placing.Begin("Farm", 12, 9);
+            p.Select(2); var placing = p.Get<AshAndIron.Game.FirstMatchPlacement>("placing"); placing.Begin("Wall", 12, 9);
             p.Call("TouchBox", new Rect(100, 300, 80, 80));
-            False(placing.Active, "a one-finger drag while the ghost is up cancels the placement (Phaser: Drag to cancel)");
+            False(placing.Active, "a one-finger drag still ends wall-line placement");
             Equal("2", Sel(p), "and keeps the worker selected"); Equal(before, JsonUtility.ToJson(s), "nothing is placed or spent");
-            placing.Begin("Farm", 12, 9); p.Touch(14, 11);
+            placing.Begin("Farm", 12, 9);
+            p.Call("TouchBox", new Rect(100, 300, 80, 80));
+            True(placing.Active, "a one-finger drag leaves sticky Farm placement active");
+            p.Touch(14, 11);
             True(placing.Active && placing.X == 14 && placing.Y == 11, "a first tap only moves the ghost"); Equal(before, JsonUtility.ToJson(s), "and builds nothing");
         }
         var t = new AshAndIron.Game.FirstMatchTouch();
@@ -7920,8 +7925,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 100, 340), (2, Moved, 200, 340)), TS((1, Ended, 100, 340), (2, Ended, 200, 340)));
         True(r.Taps == 0 && r.Boxes == 0, "a two-finger pan over the ghost neither moves, confirms nor cancels it");
         var src = RuntimeSource();
-        True(src.Contains("if(placing.Active){CancelPlacement();Debug.Log(\"AI110_PLACE_DRAG_CANCEL tick=\"+state.tick);return;}") && src.Contains("if(m!=lastHover&&desktopInput){"), "the Runtime cancels on a drag, and only a mouse hover moves the ghost (a lifted finger never does)");
-        True(AshAndIron.Game.FirstMatchCommandCard.PlacingHint.Contains("Drag cancels."), "the placing hint says so");
+        True(Between(src, "void TouchBox(", "void SelectionUpkeep()").Contains("if(FirstMatchWalls.IsWall(placing.Kind))") && src.Contains("if(m!=lastHover&&desktopInput){"), "only wall-line placement keeps drag-to-cancel, and only the mouse hover moves the ghost");
+        True(CardOf(s, new AshAndIron.Game.CardContext { Placing = true, PlaceKind = "Farm" }).Has("DONE"), "sticky placement exposes a DONE action");
     }
 
     private static void VerifyAi087cPanelHintFits()
@@ -8444,7 +8449,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var site = s.buildings.Find(b => b.kind == FirstMatchRaces.WarBarracks && b.team == 0); True(site != null && site.order == "Building", "a War Barracks foundation");
         Equal("foundation", CardOf(s, new AshAndIron.Game.CardContext { Site = site.id }).State, "the foundation card");
         var idle = FundedOpen(OrcPlayer()); var lone = Producer(idle, 45, 0, FirstMatchRaces.BoarFarm, 14, 12, "Building");
-        True(AshAndIron.Game.FirstMatchPlacement.SiteNotice(idle, lone, 0).Contains("Select a Peon, then RESUME"), "an abandoned Orc foundation asks for a Peon");
+        var assignment = AshAndIron.Game.FirstMatchPlacement.SiteNotice(idle, lone, 0);
+        True(assignment.Contains("BOAR FARM foundation") && assignment.Contains("ASSIGN WORKER sends the nearest idle worker"), "an abandoned Orc foundation names the building and offers ASSIGN WORKER");
         for (int t = 0; t < 600 && site.order != "Ready"; t++) FirstMatchSimulation.Step(s, NoThink);
         Equal("Ready", site.order, "the Peon completes it");
         var bk = CardOf(s, new AshAndIron.Game.CardContext { Site = site.id }); Equal("TRAIN GRUNT", bk.Slots[4], "the finished War Barracks offers TRAIN GRUNT");
@@ -10154,11 +10160,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         for (int x = 10; x < 40 && placed < 3; x += 4) for (int y = 14; y < 30 && placed < 3; y += 4) if (AshAndIron.Game.FirstMatchPlacement.Check(s, FirstMatchRaces.Farm, x, y).Length == 0 && AshAndIron.Game.FirstMatchPlacement.QueueSite(s, 2, FirstMatchRaces.Farm, x, y, sites, out _).Length == 0) placed++;
         Equal(3, placed, "three sites are placed in queue mode");
         var w = FirstMatchSimulation.Find(s, 2); Equal("Build", w.order, "the worker builds"); Equal(sites[0], w.work, "the first site is active");
-        True(AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, w).EndsWith(", +2 more") && AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, w).StartsWith("BUILD Farm"), "readout: " + AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, w));
+        Equal("Building Farm ? 2 more", AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, w), "the readout names the active site and the number waiting");
         foreach (var id in sites.ToArray()) FirstMatchSimulation.CancelFoundation(s, 0, id, out _);
         FirstMatchSimulation.Step(s); Equal("IDLE", AshAndIron.Game.FirstMatchPlacement.BuilderLine(s, FirstMatchSimulation.Find(s, 2)), "the readout reads IDLE after the list ends");
-        var c = CardOf(s, new AshAndIron.Game.CardContext { Placing = true, CanQueue = true }); Equal("QUEUE", c.Slots[5], "the placing card carries the QUEUE toggle"); False(CardOf(s, new AshAndIron.Game.CardContext { Placing = true }).Has("QUEUE"), "no toggle without a non-Wall ghost");
-        var src = RuntimeSource(); True(src.Contains("if(queueMode){ConfirmQueued(workers,wid,x,y,kind);return;}") && Between(src, "void ConfirmQueued(", "// AI-171c step 2").Contains("placing.Begin(kind,x,y)"), "queue mode keeps the ghost up for the next site");
+        var c = CardOf(s, new AshAndIron.Game.CardContext { Placing = true, PlaceKind = "Farm", Placed = 3 });
+        True(c.Has("DONE") && c.Has("CANCEL") && c.Hint.Contains("Farm ?3"), "sticky placement exposes its count and exit actions");
+        var src = RuntimeSource();
+        True(src.Contains("placing.MoveTo(x,y);ConfirmPlacement();return;") && src.Contains("InspectQueuedSite(queuedSite)"), "the next tap places another farm and queue buttons open their foundation controls");
     }
 
     private static void VerifySiegeRules()
