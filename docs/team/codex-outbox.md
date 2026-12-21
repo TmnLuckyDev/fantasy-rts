@@ -8,6 +8,14 @@
 - Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
 
 ## Prior integration status
+## Integration status - 2026-12-21 evening
+
+- Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
+- Merged AI-242 at card tip `4e82f8a`. All 17 P1 replays matched at tolerance zero across six areas. The card's Unity 6000.6.5f1 Windows Standalone fixture passed with 574 ordered pins unchanged.
+- Integrated tip `f39cb5c` passed the Windows Standalone opening fixture at the same Unity editor version. Unity exited 0 with all 574 pins byte-identical as ordered lines. Evidence: `.tmp/codex-ai-242-unity/unity/Logs/integration-ai242-opening.log` and its `.pins.txt`. The fixture reused the bootstrapped card worktree at the integration commit.
+- AI-243 is In Progress from draft `9221bf4`, rebased onto the passing integration. Its Fortress completion and tower Reach hooks, AI-221 accepted rows and research/Hall P1 gate are pending.
+- Exact next action. Complete AI-243's research and Hall P1 replay, verify all earlier world parity and compare the opening fixture to the 574-pin baseline.
+
 ### AI-242 / Codex game coder (2026-12-21)
 
 - **Status** Done. `codex/ai-242-structures-combat`, simulation and replay evidence at `e4fc741` on base `d051bdf`.
@@ -16,7 +24,7 @@
 - **Open work** AI-243 owns the Fortress Engineering trigger and tower Reach bonus. Device input and player build capture were outside this simulation gate.
 - **Exact next action** Merge `codex/ai-242-structures-combat` into the AI-004 integration branch.
 
-## Integration status
+## Prior integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
 - Combined opening fixture passed at eddf435 on Unity 6000.6.5f1 Windows Standalone. Unity exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 573 pins matched the updated AI-282 baseline in order. Evidence: `unity/Logs/integration-ai282-hud-20261221.log` and its `.pins.txt` file.
