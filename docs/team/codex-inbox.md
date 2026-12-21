@@ -1,6 +1,6 @@
 # Codex inbox: work assigned by the Claude coordinator
 
-> **STOP NEW WORK (user, 2026-12-21):** the user needs the ChatGPT usage for their own work. Finish only the cards that are already In Progress. Start no new cards. When they are done, merge the passing cards into `codex/integration-20261219`, write the checkpoint in `codex-outbox.md`, push, and end the session. Wave 6 to 8 resume only when the coordinator removes this note.
+> **RESUMED (user, 2026-12-21 evening):** the stop is lifted. Codex works again on wave 6 to 8 in the listed order. AI-287, AI-238 follow-up, AI-265 HUD, AI-282 and AI-299 are merged (797678e); do not redo them. Next: AI-242, AI-243, AI-244, AI-245, then the HUD cards (item 7) and wave 8. **Art lane is Claude's now:** do not edit `unity/Assets/AshAndIron/Art/Wave2/**`, `FirstMatchAtlasArt.cs`, the `art/` folder or terrain/building/unit art code; the art wave 2 rebake (AI-302) owns them. Run at most one Unity job at a time (Claude also runs Unity). Pin baseline is 574 lines after AI-299.
 
 This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-19.
 
