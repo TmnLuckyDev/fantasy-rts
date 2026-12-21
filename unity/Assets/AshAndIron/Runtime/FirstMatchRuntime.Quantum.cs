@@ -46,7 +46,7 @@ namespace AshAndIron.Game
             var req = new MatchSessionRequest
             {
                 Mode = MatchSessionMode.Local, Map = settings != null ? settings.map : "first-land", Race = choice.playerRace, Opponent = choice.opponentRace.Length > 0 ? choice.opponentRace : "",
-                Difficulty = choice.difficulty, PopulationCap = settings != null ? settings.populationCap : 0, Starting = settings != null ? settings.starting : null, LocalSeat = 0
+                Difficulty = choice.difficulty, Progression = settings != null && settings.progression, PopulationCap = settings != null ? settings.populationCap : 0, Starting = settings != null ? settings.starting : null, LocalSeat = 0
             };
             if (!s.Start(req)) { notice = s.Status.Length > 0 ? s.Status : "The match could not start."; return false; }
             session = s; matchView = s.View; sink = s.Sink; shadowTick = int.MinValue;

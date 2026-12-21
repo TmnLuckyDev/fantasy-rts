@@ -143,7 +143,7 @@ namespace Quantum
                 if (tower->Cooldown != 0) continue;
 
                 // Bound the broad query by the maximum target radius. Reaches checks the exact range and radius.
-                long reach = RowOf(f, tower).BaseRange + MaxRadius;
+                long reach = RowOf(f, tower).BaseRange + WorldProgression.RangeBonus(f, tower->Team, Tower) + MaxRadius;
                 long maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
                 GridQueries++;
                 if (!cs.All.FindBest(tower->X, tower->Y, tower->Team,

@@ -1,5 +1,17 @@
 # Codex outbox
 
+### AI-243 / Codex game coder (2026-12-21)
+
+- **Status** In Progress on `codex/ai-243-progression`, rebased onto the accepted AI-242 merge `f39cb5c`. The real Quantum startup selects progression, and its commands and simulation run Hall upgrades and all seven research lines.
+- **Checks** OracleRunner Release build, both new scenario traces, the six AI-221 recorded progression commands and SDK bootstrap passed. The P1 suite is running. See the [assignment report](ai-243-progression.md).
+- **Exact next action** Complete Quantum P1 verification and compare the opening fixture against the 574 ordered baseline pins.
+
+## Integration status - 2026-12-21 evening
+
+- Integration is based on `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
+- Merged AI-242 at card tip `4e82f8a`. All 17 P1 replays matched at tolerance zero across six areas. The card's Unity 6000.6.5f1 Windows Standalone fixture passed with 574 ordered pins unchanged.
+- Exact next action. Recheck the integrated tip with the existing card worktree's bootstrapped editor, then continue AI-243 from draft `9221bf4`.
+
 ### AI-242 / Codex game coder (2026-12-21)
 
 - **Status** Done. `codex/ai-242-structures-combat`, simulation and replay evidence at `e4fc741` on base `d051bdf`.
@@ -8,7 +20,7 @@
 - **Open work** AI-243 owns the Fortress Engineering trigger and tower Reach bonus. Device input and player build capture were outside this simulation gate.
 - **Exact next action** Merge `codex/ai-242-structures-combat` into the AI-004 integration branch.
 
-## Integration status
+## Prior integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
 - Combined opening fixture passed at eddf435 on Unity 6000.6.5f1 Windows Standalone. Unity exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 573 pins matched the updated AI-282 baseline in order. Evidence: `unity/Logs/integration-ai282-hud-20261221.log` and its `.pins.txt` file.
