@@ -33,7 +33,7 @@ namespace AshAndIron.Game
 
         public FirstMatchCombatFx CombatFx => fx;
         // AI-089: called once per sim tick; reads the state only.
-        public void ObserveCombat(MatchState state) { seats = state; fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); if (env != null && env.Observe(state) && envFogSeen) env.Refresh(fogLast, fogW, fogH); } // AI-161c: corpses from the state
+        public void ObserveCombat(MatchState state) { seats = state; FirstMatchSeatColour.Observe(state); fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); if (env != null && env.Observe(state) && envFogSeen) env.Refresh(fogLast, fogW, fogH); } // AI-161c: corpses from the state
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
 
@@ -183,6 +183,7 @@ namespace AshAndIron.Game
             var renderer = art.AddComponent<SpriteRenderer>();
             renderer.sprite = SpriteFor(entity);
             renderer.sortingOrder = SortOrder(entity);
+            if (IsStructure(entity) && FirstMatchAtlasArt.OccluderMaterial != null) renderer.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial; // AI-319: a default-art structure hides units too
             var scale = IsStructure(entity) ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
             art.transform.localScale = Vector3.one * scale;
             art.transform.localPosition = new Vector3(0, IsStructure(entity) ? 1.35f : .8f, 0);
@@ -255,6 +256,7 @@ namespace AshAndIron.Game
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
                     FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
                 }
+                if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                     atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
             }
@@ -749,14 +751,15 @@ namespace AshAndIron.Game
         }
 
         // AI-095: a table lookup by kind and race (FirstMatchKindArt). Props keep the plain Resources cache below.
-        readonly Dictionary<(string, int, int, int), Sprite> kindSprites = new Dictionary<(string, int, int, int), Sprite>();
+        readonly Dictionary<(string, int, int, int, int), Sprite> kindSprites = new Dictionary<(string, int, int, int, int), Sprite>();
 
         public Sprite SpriteFor(MatchUnit entity)
         {
-            var owner = FirstMatchKindArt.OwnerForArt(entity.kind, entity.team);
-            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity, seats), FirstMatchKindArt.Frame(entity), owner);
+            FirstMatchSeatColour.Observe(seats); var colour = FirstMatchSeatColour.Of(entity.team); // AI-319: the team colour follows the race (and a mirror seat's next colour), not the seat index
+            var owner = FirstMatchKindArt.OwnerForArt(entity.kind, colour);
+            var key = (entity.kind, FirstMatchKindArt.RaceOf(entity, seats), FirstMatchKindArt.Frame(entity), owner, colour);
             if (!kindSprites.TryGetValue(key, out var sprite) || sprite == null)
-                kindSprites[key] = sprite = FirstMatchKindArt.Build(key.Item1, key.Item2, key.Item3, owner);
+                kindSprites[key] = sprite = FirstMatchKindArt.Build(key.Item1, key.Item2, key.Item3, owner, colour);
             return sprite;
         }
 

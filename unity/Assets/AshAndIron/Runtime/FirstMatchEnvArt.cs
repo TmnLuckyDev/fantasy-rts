@@ -124,6 +124,7 @@ namespace AshAndIron.Game
             go.transform.position = new Vector3(x, GroundY, y); go.transform.rotation = camera.transform.rotation;
             var sc = Upp(p.sheet); go.transform.localScale = Vector3.one * sc;
             p.body = go.AddComponent<SpriteRenderer>(); p.body.sprite = SpriteOf(p.sheet, p.variant, 0); p.body.sortingOrder = order; p.body.enabled = false;
+            if (order == YOrder && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial; // AI-319: trees, rocks, mines and quarries hide units, so they write the occlusion stencil
             if (FirstMatchAtlasArt.YSort) p.body.spriteSortPoint = SpriteSortPoint.Pivot; // sort by the foot, not the sprite centre
             var sh = new GameObject("shadow"); sh.transform.SetParent(go.transform, false);
             p.shadow = sh.AddComponent<SpriteRenderer>(); p.shadow.sortingOrder = order == YOrder ? ShadowOrder : DecorShadowOrder; p.shadow.enabled = false;
@@ -188,7 +189,7 @@ namespace AshAndIron.Game
             }
             p.body.sprite = SpriteOf(p.sheet, p.variant, 0); ApplyShadow(p);
             if (p.kind != Kind.Tree) return;
-            p.body.sortingOrder = YOrder; p.body.transform.localScale = Vector3.one * Upp(p.sheet);
+            p.body.sortingOrder = YOrder; if (FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial; p.body.transform.localScale = Vector3.one * Upp(p.sheet);
         }
 
         // Per frame: the mine's two-frame glow loop (400 ms each) at the bake's timings.

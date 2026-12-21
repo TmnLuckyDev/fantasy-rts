@@ -82,6 +82,7 @@ namespace AshAndIron.Game
         public static MatchState Start(MatchSetup s, out string toast) => Start(s, null, out toast);
         public static MatchState Start(MatchSetup s, MatchSettings settings, out string toast)
         {
+            s = FirstMatchOrcShowcase.SeatOverride(s); // AI-319: dev-only ?seat=
             toast = Support(s);
             return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);
         }

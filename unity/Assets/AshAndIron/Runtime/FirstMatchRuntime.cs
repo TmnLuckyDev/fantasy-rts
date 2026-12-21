@@ -154,6 +154,7 @@ namespace AshAndIron.Game
             if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-250b: ?backend=quantum hands the match to the session
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
+            if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
@@ -1932,12 +1933,14 @@ namespace AshAndIron.Game
             miniTexture=new Texture2D(m.Width,m.Height,TextureFormat.RGBA32,false){name="minimap "+m.Id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             miniTexture.SetPixels32(px);miniTexture.Apply(false,false);miniMap=m.Id;return miniTexture;
         }
+        readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
+        Texture2D SeatDot(int c){var t=seatDots[c];if(t==null){var k=FirstMatchAtlasArt.SeatColour(c);t=seatDots[c]=Solid(Color.Lerp(k,Color.white,.15f));}return t;}
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
             if(unit.hp<=0||(unit.team==1&&!FirstMatchSimulation.TeamSees(state,0,unit)))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
-            GUI.DrawTexture(dot,FirstMatchRaces.RaceOf(state,unit.team)==FirstMatchRaces.Human?humanDotTexture:orcDotTexture); // D-093-04: colour follows race
+            GUI.DrawTexture(dot,SeatDot(FirstMatchSeatColour.Of(unit.team))); // AI-319: the dot wears the seat colour (race default, a mirror seat takes the next one)
         }
         // AI-093 step 4: minimap marker size by role (a Boar Farm and the Hunting Grounds are buildings too).
         public static float MiniSize(string kind){var r=FirstMatchRaces.Of(kind);return r.Role==Role.Headquarters?6:r.IsBuilding?5:3;}

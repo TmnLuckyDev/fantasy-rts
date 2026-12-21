@@ -89,11 +89,11 @@ namespace AshAndIron.Game
                 or Rules.FirstMatchRaces.SiegeEngine or Rules.FirstMatchRaces.WarshipKind ? owner : -1;
         }
 
-        public static Sprite Build(string kind, int race, int frame, int owner = -1)
+        public static Sprite Build(string kind, int race, int frame, int owner = -1, int colour = -1)
         {
             if (!TryGet(kind, out var entry)) return Placeholder(kind);
             if (entry.FixedRace != null && entry.Painted) race = Rules.FirstMatchRaces.RaceIndex(entry.FixedRace); // AI-161p: any of the five
-            if (entry.Painted) return Painted(entry.Stem, race, frame, OwnerForArt(kind, owner));
+            if (entry.Painted) return Painted(entry.Stem, race, frame, OwnerForArt(kind, owner), colour);
             var r = entry.FixedRace ?? RaceName(race);
             var sprite = Resources.Load<Sprite>(ArtRoot + r + "-" + entry.Stem + "-" + (entry.Mode == Frames.Static ? 0 : frame));
             return sprite != null ? sprite : Placeholder(kind);
@@ -121,20 +121,24 @@ namespace AshAndIron.Game
 
         // AI-161p: Dwarf bronze, Elf green with silver light, Undead violet; Human cobalt and Orc vermilion unchanged.
         static readonly Ramp Bronze = new Ramp(232, 178, 104, 184, 128, 60, 116, 76, 36), Sylvan = new Ramp(196, 232, 200, 86, 164, 104, 40, 100, 64), Violet = new Ramp(190, 146, 232, 132, 86, 182, 78, 46, 116);
-        static Ramp TeamRamp(int race) => race == Orc ? Vermilion : race == Dwarf ? Bronze : race == Elf ? Sylvan : race == Undead ? Violet : Cobalt;
-        // The three tones painted as team colour, for the readability fixtures.
+        // AI-319: ramps by seat colour (FirstMatchSeatColour order: Cobalt, Vermilion, Violet, Marigold/Bronze, Emerald/Sylvan, Teal), not by race.
+        static readonly Ramp Teal = new Ramp(150, 226, 236, 40, 164, 182, 24, 96, 112);
+        static Ramp ColourRamp(int colour) => colour == 1 ? Vermilion : colour == 2 ? Violet : colour == 3 ? Bronze : colour == 4 ? Sylvan : colour == 5 ? Teal : Cobalt;
+        static Ramp TeamRamp(int race) => ColourRamp(FirstMatchSeatColour.DefaultFor(RaceName(race)));
+        // The three tones painted as team colour, for the readability fixtures (the race default colour).
         public static Color32[] TeamTones(int race) { var r = TeamRamp(race); return new[] { r.L, r.M, r.D }; }
 
         // Light cobalt linen and dark red leather separate by value in a mirror match.
         static readonly Ramp BlueLinen = new Ramp(223, 242, 255, 139, 192, 230, 56, 102, 160);
         static readonly Ramp RedLeather = new Ramp(227, 128, 99, 122, 49, 52, 72, 33, 45);
-        static readonly Dictionary<(string, int, int, int), Sprite> painted = new Dictionary<(string, int, int, int), Sprite>();
+        static readonly Dictionary<(string, int, int, int, int), Sprite> painted = new Dictionary<(string, int, int, int, int), Sprite>();
 
-        public static Sprite Painted(string stem, int race, int frame, int owner = -1)
+        // colour -1 = the race default seat colour; `owner` is the seat colour for the four kinds that paint a cloth (Cobalt linen, Vermilion leather, else the ramp).
+        public static Sprite Painted(string stem, int race, int frame, int owner = -1, int colour = -1)
         {
-            var key = (stem, race, frame, owner);
+            var key = (stem, race, frame, owner, colour);
             if (painted.TryGetValue(key, out var cached) && cached != null) return cached;
-            var team = TeamRamp(race);
+            var team = colour < 0 ? TeamRamp(race) : ColourRamp(colour);
             var cloth = owner == 0 ? BlueLinen : owner == 1 ? RedLeather : team;
             Sprite s = null;
             PaintDwarf(stem, team, race, frame, ref s); if (s == null) PaintElf(stem, team, race, frame, ref s); if (s == null) PaintUndead(stem, team, race, frame, ref s); // AI-161p

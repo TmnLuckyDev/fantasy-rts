@@ -10,6 +10,7 @@ Shader "AshAndIron/TeamSprite"
         _Base ("Seat base", Color) = (.184, .427, .878, 1)
         _Light ("Seat light", Color) = (.471, .659, 1, 1)
         _Dark ("Dark seat (1) or bright seat (0)", Float) = 1
+        _StencilRef ("AI-319 occlusion stencil: 1 for buildings, 0 for units", Float) = 0
     }
     SubShader
     {
@@ -17,6 +18,7 @@ Shader "AshAndIron/TeamSprite"
         Cull Off Lighting Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
         Pass
         {
+            Stencil { Ref [_StencilRef] Comp Always Pass Replace } // AI-319: buildings write 1, units write 0 where they stand in front; OcclusionSilhouette draws where 1 is left
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -36,6 +38,7 @@ Shader "AshAndIron/TeamSprite"
             fixed4 frag(v2f i) : SV_Target
             {
                 fixed4 c = tex2D(_MainTex, i.uv);
+                clip(c.a - .08); // only the body writes stencil
                 fixed3 m = tex2D(_MaskTex, i.uv).rgb;
                 float lum = dot(c.rgb, float3(.2126, .7152, .0722));
                 fixed3 rgb = lerp(c.rgb, Ramp(lum), m.r);
