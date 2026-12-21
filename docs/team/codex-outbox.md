@@ -3,9 +3,9 @@
 ## Integration status
 
 - 2026-12-21. AI-287 is integrated at 66fa25d, and the AI-238 follow-up at 7e9c8de. This checkpoint integrates the accepted AI-265 HUD source and report from bcadc1c as a scoped patch on the existing integration base.
-- The new integration baseline has 573 pins from AI-282. The AI-287 branch matches all 572, and the AI-265 HUD branch matches all 575 pins on its newer upstream base. The combined integration fixture is pending the serial Unity slot.
+- Combined opening fixture passed at eddf435 on Unity 6000.6.5f1 Windows Standalone. Unity exited 0 with `AI004_OPENING_FIXTURES_SUCCEEDED`. All 573 pins matched the updated AI-282 baseline in order. Evidence: `unity/Logs/integration-ai282-hud-20261221.log` and its `.pins.txt` file.
 - AI-299 has completed mobile acceptance. Its strict zero-change pin gate remains pending the decision on two wall drag-to-cancel UI logs. AI-282 passed P0 and its Unity opening fixture and is integrated.
-- Exact next action. Run the combined opening fixture and check the new 573-pin baseline. No new cards were started.
+- Exact next action. Obtain the AI-299 pin ruling before any merge of that card. AI-242 and AI-243 retain their draft checkpoints. No new cards were started. Local quota reporting was unavailable.
 
 ### AI-282 / Codex game coder (2026-12-20)
 
