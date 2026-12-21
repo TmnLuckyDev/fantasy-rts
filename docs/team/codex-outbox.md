@@ -80,6 +80,32 @@
 
 - In Progress at `c004bbb` on `codex/ai-299-drag-wall`. The investigation identifies the placement, touch ownership and existing wall confirmation paths. The implementation and device-sized checks depend on AI-287.
 - Exact next action. Add one-finger wall-drag ownership in the existing touch path while preserving two-finger camera control.
+### AI-299 / Codex game coder (2026-12-21 mobile gate)
+
+- In Progress pending the strict pin decision. AI-287 is the implementation dependency. Windows Unity 6000.6.5f1 Standalone fixture passed. The 570 remaining pins are byte-identical apart from line endings. Only the obsolete AI075_PLACE_CANCEL and AI110_PLACE_DRAG_CANCEL tick-zero UI events are absent.
+- Windows WebGL built 15,048,877 bytes and check-web --mobile on 4246 passed in 14,192 ms. The 412 x 915 Chromium touch run placed eight straight segments and seven diagonal segments with one confirmation per line. DONE logged count=15. The fixture continued to pass the two-finger gesture checks.
+- Evidence: unity/Logs/ai299-opening-gate.log, unity/Logs/ai299-webgl-gate.log, and .tmp/ai-299/{before,after}.json with the corresponding JPGs. The before run on AI-287 reproduced a drag exiting placement.
+- Exact next action. Integrate after approval to retire the two obsolete UI pin lines. The mobile check is complete.
+
+### AI-299 / Codex game coder (2026-12-21 HUD checkpoint)
+
+- In Progress. Chromium Pixel 7 mobile startup passed at 412 x 915. The 4246 route probe placed eight straight segments from (9,10) to (9,17), then seven stair-stepped diagonal segments from (7,17) to (4,20), each with one confirmation. Evidence: .tmp/ai-299/route-probe.json.
+- The probe exposed the old drag-to-cancel hint and absent DONE button. FirstMatchCommandCard.cs now displays a wall segment count, drag instruction and DONE. FirstMatchRuntime.cs uses the existing wall preview notice without the overlapping generic ghost label.
+- Unity 6000.6.5f1 Windows Standalone opening fixture passed after the HUD correction. The same two obsolete wall-cancel UI pins are the only differences versus the 572-pin AI-289 baseline. No simulation source changed.
+- Exact next action. Complete the updated WebGL and 4246 touch check including DONE. Keep the two-pin baseline decision pending.
+
+### AI-299 / Codex game coder (2026-12-21 continuation)
+
+- In Progress. The branch follows the gated AI-287 Runtime at 236adaa. AI-299 owns wall drag, directional preview and sticky wall placement. The existing editor fixture now checks the new drag ownership and preview path.
+- Unity 6000.6.5f1 Windows Standalone reported BOOTSTRAP_OK and AI004_OPENING_FIXTURES_SUCCEEDED. The 570 remaining pins match in order. The strict 572-pin diff removes only AI075_PLACE_CANCEL and AI110_PLACE_DRAG_CANCEL at tick 0, the two UI events from the replaced wall drag-to-cancel behavior. Evidence: unity/Logs/ai299-opening-gate.log and its .pins.txt file. No simulation source changed.
+- The 412 x 915 Chromium before run on 4245 reproduced wall placement exiting on drag. Evidence: .tmp/ai-299/before.json and before-drag.jpg.
+- Exact next action. Complete WebGL, startup and the wall drag walkthrough on 4246. The strict pin gate still needs a ruling on the two obsolete UI events.
+
+### AI-299 / Codex Game Coder (2026-12-21)
+
+- In Progress on `codex/ai-299-drag-wall`, based on AI-287 at `236adaa`. `FirstMatchGesture.cs` preserves the direction of the one-finger drag. `FirstMatchRuntime.cs` snaps its preview to eight directions and keeps wall placement open after a successful confirmation. The tap-and-confirm path and two-finger camera path are preserved in source.
+- `git diff --check` passed. Unity compilation, the unchanged-pin fixture, WebGL/mobile startup, and the 412 × 915 touch walkthrough are pending behind AI-287's gate.
+- Exact next action. After AI-287 passes, rebase on its gated tip and verify an eight-segment drag and a diagonal drag, each with one confirmation, plus two-finger camera control.
 
 ### AI-287 / Codex game coder (2026-12-20)
 
@@ -324,3 +350,10 @@
 - Regenerér især `unity/QuantumSim/Parity/p1-economy-{ashford,first-land,pinewatch}.expected.jsonl`. Tjek øvrige P1-filer og slice-baselines `ai-221/222.expected.jsonl` for afledte ændringer. Kræv `PARITY_EQUAL` for world og slice.
 - Behold computerens tærskler som udgangspunkt. Justér kun ud fra AI161F's 25 racepar (ingen stall) og AI-135's bølgemål, hvis byggeri eller angreb går i stå eller falder uden for målene. Mål First Land-tid til 6/12/24 hærenheder før og efter.
 - Næste skridt: ændr de tre work ticks i simulationen, og kør indsamlingsfixtures. Planen er verificeret med git grep.
+
+### AI-299 — In Progress
+
+- Owner: Codex Game Coder. Inbox: `7bf68a2`, Wave 6 item 2b. Worktree: `.tmp/codex-ai-299-unity`, branch `codex/ai-299-drag-wall`, base `236adaa` (AI-287 host gates pending).
+- Created the isolated worktree. Read the inbox spec and traced the existing wall preview, command sink, and touch arbitration in `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, and `FirstMatchGesture.cs`. No gameplay edits or runtime checks completed. Quota data was unavailable.
+- The coordinator withheld the Unity slot because of host memory pressure and previous stalls. Before/after captures, one fixture run with zero changed pins, a Web build with `check-web --mobile`, and a 412×915 Playwright walkthrough confirming one eight-segment and one diagonal drag remain pending. Keep captures in `.tmp/ai-299/`. Keep integration behind AI-287 host gates.
+- Next action: In the AI-299 worktree, add one-finger wall-drag ownership to `FirstMatchTouch.Frame`, preserving its two-finger camera path, then wire the existing wall preview and confirmation in `FirstMatchRuntime`.
