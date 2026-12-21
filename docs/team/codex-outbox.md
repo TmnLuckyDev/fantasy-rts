@@ -2,9 +2,17 @@
 
 ## Integration status
 
+- AI-238 follow-up d51c215 is integrated after 15 P1 scenarios and 2,655 tolerance-zero checkpoints passed. The Unity source merged automatically. The outbox conflict was resolved by retaining the integration history and adding the passing report.
 - 2026-12-21. AI-287 passed its branch fixture, WebGL/mobile startup and 412 x 915 touch gate. The integration merge adds AI-287 after the previously gated cards. The only merge conflict was in the outbox and was resolved by retaining the integration history and adding the new report.
 - Branch fixture: 572 unchanged AI-289 pins on Windows Unity 6000.6.5f1 Standalone. The combined integration fixture is pending the serial Unity slot.
 - Exact next action. Continue AI-299 in its existing worktree. Run the combined opening fixture once the passing cards are integrated.
+
+### AI-238 follow-up / Codex game coder (2026-12-21)
+
+- Card gate passed at implementation d51c215 on q-x/ai-238-build-queue-followup. Depends on AI-238 construction and AI-240 fog. AI-287 consumes the queue projection and worker assignment through the existing sink.
+- Unity 6000.6.5f1 Windows Standalone, Quantum 3.1.0 Stable 2313. The rebased P1 gate reported WORLD_PARITY_OK across all 15 scripts and 2,655 checkpoints at tolerance zero in match, units, bank, queues, fog and buildings. The queue follow-up covers 241 of those checkpoints, including capacity, duplicate rejection, cancellation and reassignment.
+- Evidence: unity/QuantumSim/Logs/build-queue-followup-20261221/quantum-unity.log and the 15 paired JSONL traces in that directory.
+- Exact next action. Merge this passing branch into Codex integration and confirm the combined opening fixture.
 
 ### AI-287 / Codex game coder (2026-12-21)
 

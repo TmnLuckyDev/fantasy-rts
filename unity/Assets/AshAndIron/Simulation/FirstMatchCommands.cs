@@ -27,7 +27,8 @@ namespace AshAndIron.Game.Rules
         RallySet,       // ids[0] = producer, x, y                                 -> FirstMatchRally.TrySet
         RallyClear,     // ids[0] = producer                                       -> FirstMatchRally.Clear
         HeroCast,       // ids[0] = hero, x, y                                     -> FirstMatchHeroes.TryCast
-        AbilityCast     // ids[0] = caster                                         -> FirstMatchAbilities.TryCast
+        AbilityCast,    // ids[0] = caster                                         -> FirstMatchAbilities.TryCast
+        BuildQueued     // ids[0] = worker, extra = building kind, x, y             -> FirstMatchBuildQueue.TryPlace
     }
 
     public struct MatchCommand
@@ -59,6 +60,7 @@ namespace AshAndIron.Game.Rules
                 case MatchCommandKind.Issue: return FirstMatchSimulation.Issue(s, team, id, extra, x, y, c.target);
                 case MatchCommandKind.IssueGroup: return FirstMatchSimulation.IssueGroup(s, team, c.ids, extra, x, y, out reason, c.target);
                 case MatchCommandKind.Build: return FirstMatchSimulation.TryBuild(s, team, id, extra, x, y, out reason);
+                case MatchCommandKind.BuildQueued: return FirstMatchBuildQueue.TryPlace(s, team, id, extra, x, y, out reason);
                 case MatchCommandKind.BuildWallLine: return FirstMatchWalls.TryBuildWallLine(s, team, id, x, y, c.x2, c.y2, out reason, out _);
                 case MatchCommandKind.QueueBuild: { var sites = new List<int>(); for (int i = 1; c.ids != null && i < c.ids.Length; i++) sites.Add(c.ids[i]); return FirstMatchBuildQueue.TryQueue(s, team, id, sites, out reason); }
                 case MatchCommandKind.CancelFoundation: return FirstMatchSimulation.CancelFoundation(s, team, id, out reason);

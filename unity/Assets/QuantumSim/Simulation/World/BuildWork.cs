@@ -7,6 +7,40 @@ namespace Quantum
     {
         const int MaxSites = 8, RepairTicks = 14, RepairHealth = 20;
 
+        public static string PlaceQueued(Frame f, WorldSim.Actors* a, int team, int workerId, string kind, int x, int y)
+        {
+            Span<int> sites = stackalloc int[MaxSites];
+            int count = 0;
+            var worker = WorldSim.Find(a, workerId);
+            if (IsWorker(worker, team))
+            {
+                int current = worker->Order == WorldSim.Build && IsOpen(WorldSim.Find(a, worker->Work), team) ? worker->Work : 0;
+                if (current != 0) sites[count++] = current;
+                var existing = State(f, a, workerId);
+                if (existing != null && existing->ActiveSite != 0 && (current == existing->ActiveSite ||
+                    (!IsOpen(WorldSim.Find(a, existing->ActiveSite), team) && (worker->Order == WorldSim.Idle ||
+                    worker->Order == WorldSim.Gather || (worker->Order == WorldSim.Build && worker->Work == existing->ActiveSite)))))
+                {
+                    for (int i = 0; i < existing->WaitingSites; i++)
+                    {
+                        int id = existing->Sites[i];
+                        if (!IsOpen(WorldSim.Find(a, id), team)) continue;
+                        if (count == 0 && OtherOrdersSite(a, team, id, WorldSim.Build, workerId)) continue;
+                        sites[count++] = id;
+                    }
+                }
+            }
+            if (count >= MaxSites) return "queue_too_many";
+
+            string reason = PlaceFoundation(f, a, team, workerId, kind, x, y, out worker, out int site);
+            if (reason == "")
+            {
+                sites[count++] = site;
+                SetQueue(f, a, worker, sites.Slice(0, count));
+            }
+            return reason;
+        }
+
         public static string QueueBuild(Frame f, WorldSim.Actors* a, int team, int[] ids)
         {
             int workerId = ids[0];
@@ -25,13 +59,18 @@ namespace Quantum
                 if (i == 1 && WorldSim.Nav(f).Distance(worker->X, worker->Y, site->X, site->Y) < 0) return "unreachable";
             }
 
-            var state = State(f, a, workerId, true);
-            state->ActiveSite = ids[1];
-            state->WaitingSites = ids.Length - 2;
-            for (int i = 0; i < MaxSites - 1; i++) state->Sites[i] = i < state->WaitingSites ? ids[i + 2] : 0;
+            SetQueue(f, a, worker, new ReadOnlySpan<int>(ids, 1, ids.Length - 1));
+            return "";
+        }
+
+        static void SetQueue(Frame f, WorldSim.Actors* a, WorldUnit* worker, ReadOnlySpan<int> sites)
+        {
+            var state = State(f, a, worker->Id, true);
+            state->ActiveSite = sites[0];
+            state->WaitingSites = sites.Length - 1;
+            for (int i = 0; i < MaxSites - 1; i++) state->Sites[i] = i < state->WaitingSites ? sites[i + 1] : 0;
             SetBuild(worker, state->ActiveSite);
             WorldSim.BuildClearHold(f, worker);
-            return "";
         }
 
         static bool InOtherQueue(Frame f, WorldSim.Actors* a, int workerId, int siteId)

@@ -98,7 +98,16 @@ namespace AshAndIron.Game
             for (int r = 0; r < 3; r++) { s.bank[r] = v.Bank(0, r); s.bank[3 + r] = v.Bank(1, r); }
             s.used[0] = v.Used(0); s.used[1] = v.Used(1); s.reserved[0] = v.Reserved(0); s.reserved[1] = v.Reserved(1);
             s.units.Clear(); s.buildings.Clear();
-            for (int i = 0; i < v.UnitCount; i++) s.units.Add(FirstMatchViewBridge.Shell(v.Unit(i)));
+            s.buildQueue?.entries?.Clear();
+            for (int i = 0; i < v.UnitCount; i++)
+            {
+                var unit = v.Unit(i);
+                s.units.Add(FirstMatchViewBridge.Shell(unit));
+                if (unit.BuildQueueActive == 0) continue;
+                var entry = new BuildQueueEntry { worker = unit.Id, active = unit.BuildQueueActive };
+                if (unit.BuildQueueWaiting != null) entry.sites.AddRange(unit.BuildQueueWaiting);
+                FirstMatchBuildQueue.Ensure(s).entries.Add(entry);
+            }
             for (int i = 0; i < v.BuildingCount; i++) { var b = v.Building(i); (FirstMatchRaces.IsHeadquarters(b.Kind) ? s.units : s.buildings).Add(FirstMatchViewBridge.Shell(b)); } // the oracle keeps the headquarters in units
             s.units.Sort((x, y) => x.id.CompareTo(y.id));
             var fog = v.Visibility;

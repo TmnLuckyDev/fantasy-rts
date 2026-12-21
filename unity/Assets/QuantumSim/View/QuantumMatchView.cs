@@ -66,7 +66,7 @@ namespace AshAndIron.QuantumSim.View
             }
         }
 
-        // Reads a frame into a snapshot (the id-sorted actor view of the sim, no allocation after the first growth).
+        // Reads a frame into a snapshot. Waiting-site IDs are copied for builders with queued work.
         public static void Read(Frame f, ViewSnapshot s)
         {
             WorldUnit** ptrs = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[WorldSim.MaxActors];
@@ -81,12 +81,33 @@ namespace AshAndIron.QuantumSim.View
                 if (WorldRules.IsStructure(u->Role))
                     s.Add(new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work });
                 else
-                    s.Add(new ViewUnit { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Fx = u->X, Fy = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Cargo = u->Cargo, CargoType = u->CargoType, Cooldown = u->Cooldown });
+                {
+                    var unit = new ViewUnit
+                    {
+                        Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Fx = u->X, Fy = u->Y,
+                        Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Cargo = u->Cargo, CargoType = u->CargoType,
+                        Cooldown = u->Cooldown, Work = u->Work
+                    };
+                    var queue = u->Order == WorldSim.Build ? BuildRules.State(f, &a, u->Id) : null;
+                    if (queue != null && queue->ActiveSite != 0)
+                    {
+                        unit.BuildQueueActive = queue->ActiveSite;
+                        if (queue->WaitingSites > 0)
+                        {
+                            var waiting = new int[queue->WaitingSites];
+                            for (int j = 0; j < waiting.Length; j++) waiting[j] = queue->Sites[j];
+                            unit.BuildQueueWaiting = waiting;
+                        }
+                    }
+                    s.Add(unit);
+                }
             }
             s.Sort();
         }
 
-        static readonly string[] Reasons = { SimCommands.Foreign, SimCommands.NotYet, SimCommands.BadSeat, SimCommands.BadKind, SimCommands.NoId, SimCommands.TooMany, SimCommands.BadCommand, "match_ended", "no_unit", "no_room", "blocked_destination", "no_headquarters", "actor" };
+        static readonly string[] Reasons = { SimCommands.Foreign, SimCommands.NotYet, SimCommands.BadSeat, SimCommands.BadKind, SimCommands.NoId, SimCommands.TooMany, SimCommands.BadCommand, "match_ended", "no_unit", "no_room", "blocked_destination", "no_headquarters", "actor",
+            "queue_too_many", "team", "unknown_kind", "tier", "worker", "outside_map", "unexplored", "terrain", "coast", "too_close", "unit_in_way", "blocked_site", "need_wood", "need_stone", "unreachable", "world_full",
+            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued" };
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;

@@ -37,12 +37,21 @@ namespace Quantum
 
         public static string Place(Frame f, WorldSim.Actors* a, int team, int workerId, string kind, int x, int y)
         {
+            string reason = PlaceFoundation(f, a, team, workerId, kind, x, y, out var worker, out int site);
+            if (reason == "") SetBuild(worker, site);
+            return reason;
+        }
+
+        static string PlaceFoundation(Frame f, WorldSim.Actors* a, int team, int workerId, string kind, int x, int y, out WorldUnit* worker, out int site)
+        {
+            worker = null;
+            site = 0;
             if (team == 1 && f.Global->WComputerSeat1 != 0) return "team";
             int role = RoleOf(f, team, kind);
             if (!IsBuilding(role) || role == Wall) return "unknown_kind";
             var row = Row(Race(f, team), role);
             if (f.RuntimeConfig.WorldProgression && row.HallTier > 1) return "tier";
-            var worker = WorldSim.Find(a, workerId);
+            worker = WorldSim.Find(a, workerId);
             if (!IsWorker(worker, team)) return "worker";
 
             var reason = PlaceError(f, a, team, role, x, y);
@@ -55,7 +64,7 @@ namespace Quantum
 
             f.Global->Bank[bank + Wood] -= row.Wood;
             f.Global->Bank[bank + Stone] -= row.Stone;
-            SetBuild(worker, Foundation(f, a, team, role, x, y)->Id);
+            site = Foundation(f, a, team, role, x, y)->Id;
             return "";
         }
 
