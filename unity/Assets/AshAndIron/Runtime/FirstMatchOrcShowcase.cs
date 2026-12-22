@@ -16,7 +16,7 @@ namespace AshAndIron.Game
             var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind));
             if (hall == null) return;
             Row(state, hall, new[] { "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard" }, 6);
-            Row(state, hall, new[] { "Thorin Stoneheart", "Bromm Thunderforge" }, 4);
+            Row(state, hall, new[] { "Durgan Stoneheart", "Bromm Thunderforge" }, 4);
             Row(state, hall, new[] { "Delver", "Vesha Emberbow", "Peasant", "Peon" }, 8);
             for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Delver" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
         }
@@ -28,7 +28,7 @@ namespace AshAndIron.Game
             var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind));
             if (hall == null) return;
             Row(state, hall, new[] { "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden" }, 6);
-            Row(state, hall, new[] { "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Moonwhisper" }, 4);
+            Row(state, hall, new[] { "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Dawnsong" }, 4);
             Row(state, hall, new[] { "Grove Tender", "Peasant", "Peon", "Delver" }, 8);
             for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Grove Tender" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
         }

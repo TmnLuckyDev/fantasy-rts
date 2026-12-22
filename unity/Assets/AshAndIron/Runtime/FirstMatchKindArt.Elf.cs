@@ -258,7 +258,7 @@ namespace AshAndIron.Game
             return p.ToSprite(FootPivot(56), "ai161b-elf-faelar-" + frame);
         }
 
-        // Aelindra Moonwhisper 46x56 (Pathfinder hero): a moon priestess-archer in a long team cloak with a silver crescent circlet, a tall
+        // Aelindra Dawnsong 46x56 (Pathfinder hero): a moon priestess-archer in a long team cloak with a silver crescent circlet, a tall
         // white-wood bow and a quiver of moon-tipped arrows; frame 1 draws and shows a glowing arrow.
         static Sprite ElfAelindra(Ramp t, int frame)
         {
@@ -281,7 +281,7 @@ namespace AshAndIron.Game
 
         // ---- buildings ----
 
-        // Ancient Grove 76x64 (headquarters): a vast living tree; a hall grown into the trunk with an arched moonlit door and balcony, wide
+        // Elder Hall 76x64 (headquarters): a vast living tree; a hall grown into the trunk with an arched moonlit door and balcony, wide
         // roots, a team-colour canopy in three crowns with silver light and two hanging team banners.
         static Sprite ElfGrove(Ramp t)
         {
@@ -336,7 +336,7 @@ namespace AshAndIron.Game
             return p.ToSprite(new Vector2(.5f, 24f / 44f), "ai161b-elf-lodge");
         }
 
-        // Sacred Tree 46x40 (farm): a broad round-crowned tree in team leaves with glowing moon fruit, a ring of white stones and a small
+        // Seed Grove 46x40 (farm): a broad round-crowned tree in team leaves with glowing moon fruit, a ring of white stones and a small
         // tended garden of seedlings at its roots.
         static Sprite ElfSacredTree(Ramp t)
         {
@@ -383,7 +383,7 @@ namespace AshAndIron.Game
             return p.ToSprite(new Vector2(.5f, .5f), "ai161b-elf-watchtower");
         }
 
-        // Moon Sanctuary 46x42 (elite): a pale marble shrine with four columns under a team-colour dome, a silver crescent moon on the spire,
+        // Dawn Sanctuary 46x42 (elite): a pale marble shrine with four columns under a team-colour dome, a silver crescent moon on the spire,
         // a moonlit doorway and moon-blue pools at the steps.
         static Sprite ElfSanctuary(Ramp t)
         {

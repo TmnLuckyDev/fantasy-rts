@@ -10,7 +10,7 @@ namespace AshAndIron.Game.Rules
     public static partial class FirstMatchRaces
     {
         public const string Delver = "Delver", Ironbreaker = "Ironbreaker", Hammerguard = "Hammerguard", Thunderer = "Thunderer", RuneboltGunner = "Runebolt Gunner",
-            Stoneguard = "Stoneguard", SiegeCannon = "Siege Cannon", TunnelPathfinder = "Tunnel Pathfinder", ThorinStoneheart = "Thorin Stoneheart", BrommThunderforge = "Bromm Thunderforge",
+            Stoneguard = "Stoneguard", SiegeCannon = "Siege Cannon", TunnelPathfinder = "Tunnel Pathfinder", ThorinStoneheart = "Durgan Stoneheart", BrommThunderforge = "Bromm Thunderforge",
             MountainHall = "Mountain Hall", IronBarracks = "Iron Barracks", PowderHall = "Powder Hall", DeepMine = "Deep Mine", RuneForge = "Rune Forge", StoneBastion = "Stone Bastion",
             RunestoneWall = "Runestone Wall", Foundry = "Foundry", IronDock = "Iron Dock", IronWarship = "Iron Warship";
 

@@ -31,12 +31,12 @@
     "dwarf": {
       "faction": "Ironbound Clans",
       "index": 2,
-      "kindByRole": ["Delver","Ironbreaker","Hammerguard","Thunderer","Tunnel Pathfinder","Mountain Hall","Iron Barracks","Powder Hall","Deep Mine","Rune Forge","Stone Bastion","Runestone Wall","Siege Cannon","Foundry","Stoneguard","Thorin Stoneheart","Bromm Thunderforge","Runebolt Gunner","Settlement","Iron Dock","Transport Ship","Iron Warship","Support"]
+      "kindByRole": ["Delver","Ironbreaker","Hammerguard","Thunderer","Tunnel Pathfinder","Mountain Hall","Iron Barracks","Powder Hall","Deep Mine","Rune Forge","Stone Bastion","Runestone Wall","Siege Cannon","Foundry","Stoneguard","Durgan Stoneheart","Bromm Thunderforge","Runebolt Gunner","Settlement","Iron Dock","Transport Ship","Iron Warship","Support"]
     },
     "elf": {
       "faction": "Sylvan Covenant",
       "index": 3,
-      "kindByRole": ["Grove Tender","Bladedancer","Thorn Guard","Sylvan Archer","Woodland Scout","Ancient Grove","Blade Circle","Ranger Lodge","Sacred Tree","Leafweave Atelier","Living Watchtower","Briar Wall","Thorn Ballista","Moon Sanctuary","Grove Warden","Faelar Swiftwind","Aelindra Moonwhisper","Forest Sentinel","Settlement","Willow Harbor","Transport Ship","Grove Warship","Druid"]
+      "kindByRole": ["Grove Tender","Bladedancer","Thorn Guard","Sylvan Archer","Woodland Scout","Elder Hall","Blade Circle","Ranger Lodge","Seed Grove","Leafweave Atelier","Living Watchtower","Briar Wall","Thorn Ballista","Dawn Sanctuary","Grove Warden","Faelar Swiftwind","Aelindra Dawnsong","Forest Sentinel","Settlement","Willow Harbor","Transport Ship","Grove Warship","Druid"]
     },
     "undead": {
       "faction": "Hollow Legion",
@@ -1125,7 +1125,7 @@
       "population": 2,
       "hallTier": 0
     },
-    "Thorin Stoneheart": {
+    "Durgan Stoneheart": {
       "role": 15,
       "producer": 5,
       "hp": 431,
@@ -1325,7 +1325,7 @@
       "population": 1,
       "hallTier": 0
     },
-    "Ancient Grove": {
+    "Elder Hall": {
       "role": 5,
       "producer": -1,
       "hp": 1500,
@@ -1385,7 +1385,7 @@
       "population": 0,
       "hallTier": 2
     },
-    "Sacred Tree": {
+    "Seed Grove": {
       "role": 8,
       "producer": -1,
       "hp": 310,
@@ -1485,7 +1485,7 @@
       "population": 2,
       "hallTier": 0
     },
-    "Moon Sanctuary": {
+    "Dawn Sanctuary": {
       "role": 13,
       "producer": -1,
       "hp": 690,
@@ -1545,7 +1545,7 @@
       "population": 1,
       "hallTier": 0
     },
-    "Aelindra Moonwhisper": {
+    "Aelindra Dawnsong": {
       "role": 16,
       "producer": 5,
       "hp": 269,
@@ -2077,7 +2077,7 @@
       "radius": 0,
       "bonus": 30
     },
-    "Thorin Stoneheart": {
+    "Durgan Stoneheart": {
       "id": "stoneheart-aura",
       "name": "Stoneheart Aura",
       "lasts": "armor-aura",
@@ -2107,7 +2107,7 @@
       "radius": 128,
       "bonus": 20
     },
-    "Aelindra Moonwhisper": {
+    "Aelindra Dawnsong": {
       "id": "moonshot",
       "name": "Moonshot",
       "lasts": "own-hits-reach",

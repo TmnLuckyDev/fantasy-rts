@@ -82,7 +82,7 @@ namespace AshAndIron.Game.Rules
             bool marked = index >= 0 && index < QueueLimit && ((producer.resource >> index) & 1) == 1;
             if (role == Role.Range) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Marksman : Role.Ranged); // AI-183: a marked Range slot is the Marksman
             if (role == Role.Port) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Warship : Role.Transport); // AI-163a: a marked slot is the Warship, a clear one the Transport
-            if (role != Role.Headquarters && SupportMarked(producer, index)) return FirstMatchRaces.Trained(s, producer.team, Role.Support); // AI-161b: a third kind (the Elf Druid at the Moon Sanctuary)
+            if (role != Role.Headquarters && SupportMarked(producer, index)) return FirstMatchRaces.Trained(s, producer.team, Role.Support); // AI-161b: a third kind (the Elf Druid at the Dawn Sanctuary)
             if (role == Role.Elite) return FirstMatchRaces.Trained(s, producer.team, marked ? Role.Heavy : Role.Siege); // AI-141: a marked slot is the Knight / Ogre, a clear one the Siege Engine
             // AI-099: on the Headquarters bit i of `resource` marks slot i as a Worker; a clear bit is a Scout, which is exactly
             // what every pre-AI-099 Hall queue holds.
@@ -113,7 +113,7 @@ namespace AshAndIron.Game.Rules
         // AI-186: the Hall queue slot (1-based) holding a hero, or 0. One hero at a time, so one field is enough.
         public static int HeroSlot(MatchUnit producer) => FirstMatchRaces.IsHeadquarters(producer.kind) ? producer.hero & 63 : 0; // AI-161b: elsewhere `hero` holds the Support slot bits
 
-        // AI-161b: on a producer other than the Hall, bit i of `hero` marks queue slot i as the race's Support kind (the Elf Druid at the Moon Sanctuary),
+        // AI-161b: on a producer other than the Hall, bit i of `hero` marks queue slot i as the race's Support kind (the Elf Druid at the Dawn Sanctuary),
         // a third kind beside the two the `resource` bit tells apart. Every pre-AI-161b building has hero 0, so old saves read unchanged.
         static bool SupportMarked(MatchUnit producer, int index) => index >= 0 && index < QueueLimit && ((producer.hero >> index) & 1) == 1;
 
