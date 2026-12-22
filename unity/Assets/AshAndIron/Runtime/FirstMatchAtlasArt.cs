@@ -320,15 +320,18 @@ namespace AshAndIron.Game
         // Footprint: the bake pivot is the centre of the ground contact (the shadow ellipse is centred on it), so it sits on the building's centre cell, FootY above the root.
         // BuildingScale (world units per 40 px, before the JSON draw_scale 0.943) is tuned so the Barracks (203 px) spans about 3.4 cells and the Hall (250 px) about 4.2.
         static readonly Dictionary<string, string> BuildingAtlases = new Dictionary<string, string> {
-            { "Town Hall", "hall" }, { "Guard Tower", "tower" }, { "Barracks", "barracks" }, { "Blacksmith", "smithy" }, { "Archery Range", "range" }, { "Farm", "farm" } };
+            { "Town Hall", "hall" }, { "Guard Tower", "tower" }, { "Barracks", "barracks" }, { "Blacksmith", "smithy" }, { "Archery Range", "range" }, { "Farm", "farm" },
+            // AI-328: the seven approved Orc buildings (Art/Wave2/Orc/Buildings/Resources/orc_<name>_atlas*, orc_<name>_shadow). The ids are Orc-only.
+            { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" } };
         public const float BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
-        static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm" };
+        static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
+            "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den" };
         public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
         public static string BuildingAt(int i) => BuildingList[Mathf.Clamp(i, 0, BuildingList.Length - 1)];
         static readonly Dictionary<int, string> buildingIds = new Dictionary<int, string>();
 
         // True when atlas art is on and this is a Human Hall, Tower, Barracks, Smithy, Range or Farm that has its atlas (race decides the shared Barracks and Farm ids).
-        public static bool HasBuilding(string kind, string race) => Enabled && race == "human" && kind != null && BuildingAtlases.ContainsKey(kind) && Get(kind) != null;
+        public static bool HasBuilding(string kind, string race) => Enabled && kind != null && BuildingAtlases.TryGetValue(kind, out var n) && race == (n.StartsWith("orc_") ? "orc" : "human") && Get(kind) != null; // AI-328: Orc ids draw only for an Orc seat
 
         static int Clip(Atlas a, string name) { for (var i = 0; i < a.data.clips.Length; i++) if (a.data.clips[i].name == name) return i; return -1; }
 
