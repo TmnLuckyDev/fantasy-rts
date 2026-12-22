@@ -19,7 +19,7 @@ namespace Quantum
             public int W, H;
             public TargetGrid All, Fight;
             public NavTarget[] AllItems = new NavTarget[256], FightItems = new NavTarget[256];
-            public int[] FightPos = new int[256], Results = new int[256];
+            public int[] FightPos = new int[256], Results = new int[256], Rank = new int[256]; // AI-331: Rank = candidate scratch of the target queries
             public ushort[] Ent, Str;
             public int[] Stamp, Queue; public int Gen;
         }
@@ -37,7 +37,7 @@ namespace Quantum
                 cs = new CombatScratch { W = w, H = h, All = new TargetGrid(w, h, 2), Fight = new TargetGrid(w, h, 2), Ent = new ushort[2 * w * h], Str = new ushort[2 * w * h], Stamp = new int[w * h], Queue = new int[w * h] };
             }
             var c = cs;
-            if (c.AllItems.Length < n) { int len = Math.Max(n, c.AllItems.Length * 2); c.AllItems = new NavTarget[len]; c.FightItems = new NavTarget[len]; c.FightPos = new int[len]; c.Results = new int[len]; }
+            if (c.AllItems.Length < n) { int len = Math.Max(n, c.AllItems.Length * 2); c.AllItems = new NavTarget[len]; c.FightItems = new NavTarget[len]; c.FightPos = new int[len]; c.Results = new int[len]; c.Rank = new int[len]; }
             Array.Clear(c.Ent, 0, c.Ent.Length); Array.Clear(c.Str, 0, c.Str.Length);
             int m = 0;
             for (int i = 0; i < n; i++)
