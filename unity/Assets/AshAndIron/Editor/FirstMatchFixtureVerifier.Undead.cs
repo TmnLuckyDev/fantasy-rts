@@ -76,7 +76,7 @@ public static partial class FirstMatchFixtureVerifier
         // kind: hp dmg armor range radius cooldown gold wood ticks pace producer
         var want = new (Role role, string kind, int hp, int dmg, int arm, int range, int rad, int cd, int gold, int wood, int ticks, int pace, Role? producer)[]
         {
-            (Role.Worker, "Thrall", 55, 0, 0, 0, 8, 12, 60, 0, 95, 8, Role.Headquarters), (Role.Blade, "Skeleton Warrior", 82, 14, 2, 24, 9, 12, 60, 0, 76, 9, Role.Barracks),
+            (Role.Worker, "Thrall", 55, 5, 0, 24, 8, 12, 60, 0, 95, 8, Role.Headquarters), (Role.Blade, "Skeleton Warrior", 82, 14, 2, 24, 9, 12, 60, 0, 76, 9, Role.Barracks),
             (Role.Polearm, "Ghoul", 97, 15, 2, 34, 10, 15, 105, 0, 120, 7, Role.Barracks), (Role.Ranged, "Bone Archer", 56, 13, 0, 115, 9, 17, 72, 0, 96, 9, Role.Barracks),
             (Role.Marksman, "Grave Marksman", 68, 24, 1, 143, 10, 24, 135, 0, 145, 11, Role.Range), (Role.Heavy, "Abomination", 295, 36, 6, 28, 12, 23, 220, 0, 180, 12, Role.Elite),
             (Role.Siege, "Bone Catapult", 135, 31, 1, 190, 13, 34, 245, 95, 230, 8, Role.Elite), (Role.Scout, "Grave Wisp", 48, 0, 0, 0, 7, 12, 85, 0, 110, 5, Role.Headquarters),

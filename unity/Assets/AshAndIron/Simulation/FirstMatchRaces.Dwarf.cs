@@ -18,7 +18,7 @@ namespace AshAndIron.Game.Rules
         {
             const int Sight = FirstMatchTroops.ArcherSight, Init = FirstMatchEconomy.BarracksInitialHitPoints;
             Define(Dwarf,
-                (Delver, Unit(Role.Worker, FirstMatchTroops.PeasantHp, 0, 0, 0, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
+                (Delver, Unit(Role.Worker, FirstMatchTroops.PeasantHp, FirstMatchTroops.WorkerDamage, 0, FirstMatchTroops.WorkerRange, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
                 (Ironbreaker, Unit(Role.Blade, 101, 14, 3, 24, 9, Cd, DefaultSight, FirstMatchEconomy.FootmanGoldCost, FirstMatchSimulation.ProductionTicks, 11)),
                 (Hammerguard, Unit(Role.Polearm, 124, 19, 5, 34, 10, 17, FirstMatchTroops.PikemanSight, FirstMatchTroops.PikemanGold, FirstMatchTroops.PikemanTicks, 11)),
                 (Thunderer, Unit(Role.Ranged, 74, 17, 1, 112, 9, 25, FirstMatchTroops.ArcherSight, FirstMatchTroops.ArcherGold, FirstMatchTroops.ArcherTicks, 11)),

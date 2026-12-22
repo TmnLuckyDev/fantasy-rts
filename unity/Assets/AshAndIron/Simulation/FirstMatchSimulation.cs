@@ -168,7 +168,7 @@ namespace AshAndIron.Game.Rules
             if (order == "Stop") { ClearDefend(u); u.order = "Stop"; u.targetX = u.x; u.targetY = u.y; u.work = 0; ClearHold(u); return ""; }
             if (order == "Attack")
             {
-                if (!IsCombat(u)) return "Only Footmen and Grunts can attack.";
+                if (!IsCombat(u) && !IsWorker(u)) return "Only Footmen and Grunts can attack."; // AI-320: workers fight too
                 // AI-127a / AI-147 (Phaser match.ts:484-487): any visible enemy entity is a target, workers, Scouts and foundations
                 // included; own entities are not.
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team) ?? s.buildings.Find(e => e.id == target && e.team != u.team);
@@ -559,7 +559,11 @@ namespace AshAndIron.Game.Rules
             {
                 if (u.hp <= 0) continue;
                 if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
-                if (u.order == "Gather") GatherTick(s, u, notice);
+                bool engaged = false; // AI-320: acquire (Idle/Guard combat units) and the fight overlay run before the unit's own order
+                if (u.fightTarget != 0 || (u.order == "Idle" && IsCombat(u))) // Guard (the computer's hold marker) never acquires; it strikes what is in reach
+                { if (u.fightTarget == 0) Acquire(s, u); if (u.fightTarget != 0) engaged = EngageTick(s, u, strike); }
+                if (engaged) { }
+                else if (u.order == "Gather") GatherTick(s, u, notice);
                 else if (u.order == "Build") BuildTick(s, u, notice);
                 else if (u.order == RepairOrder) RepairTick(s, u, notice);
                 else if (u.order == "Move") { StrikeInReach(s, u, strike); Walk(s, u); }
@@ -853,6 +857,7 @@ namespace AshAndIron.Game.Rules
             // AI-205: a loaded gatherer walks to its drop-off while targetX/Y keeps its standing cell (GatherTick restores it), so the
             // preview aims where GatherTick's Walk does. Aiming at the stand made the render lerp back toward the deposit, then snap
             // about two cells forward on every step: the "zoom" out of the mine. Read-only; no state is changed.
+            if (u.fightTarget != 0 && u.order != "Attack") { var ft = FightTarget(s, u); if (ft != null) { string o = u.order; int w = u.work; u.order = "Attack"; u.work = ft.id; var c = NextCell(s, u); u.order = o; u.work = w; return c; } } // AI-320
             if (u.order == "Gather" && u.cargo > 0)
             {
                 var drop = DropOff(s, u); if (drop == null) return new Cell(u.x, u.y);
@@ -940,7 +945,7 @@ namespace AshAndIron.Game.Rules
             {
                 u.targetX = target.x; u.targetY = target.y;
                 if (Reaches(s, u, u.x, u.y, target))
-                { if (u.cooldown == 0) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
+                { if (StrikeReady(s, u)) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
             }
             else if (target != null && target.hp <= 0 && TeamSeesCell(s, u.team, target.x, target.y)) { u.order = "Idle"; return; } // AI-093 (D4)
             else StrikeInReach(s, u, strike);
@@ -1049,6 +1054,85 @@ namespace AshAndIron.Game.Rules
             return target;
         }
 
+        // AI-320 (user 2026-12-22): auto-fight. Every seat runs the same rules (the computer included); nothing here reads a seat.
+        //  * Acquire: an Idle combat unit (not the computer's Guard hold marker) takes the nearest visible enemy unit within its acquire radius (combat units before
+        //    workers and Scouts, then nearest, then lower id), checked every AcquireEvery ticks by (tick + id). The radius is the attack
+        //    reach in cells plus 2, at most AcquireCap: melee 4, Pikeman 4, Archer 6, Crossbowman 7, Siege 7. It remembers its cell as home.
+        //  * Chase and leash: the unit fights as an Attack order would (overlay: its order stays Idle or Guard), but gives up when it
+        //    stands more than LeashCells from home, when the target dies or is lost to fog, or after the expiry (EngageTicks, refreshed to
+        //    EngageRefresh while in reach). It then walks home on a plain Move and is Idle again there.
+        //  * Retaliation: a unit that is hit while Idle already answers through CallDefenders (Defend); a Move, Attack, Advance, Stop or
+        //    Raid unit keeps its order (a plain Move is a force move, classic RTS). Workers answer only a hit on themselves: see Retaliate.
+        //  * Workers never acquire. Hit while Gather, Idle or Guard (any cargo), a worker fights its attacker within WorkerLeashCells of
+        //    where it was hit for at most WorkerFightTicks, then its own order resumes (the overlay leaves order, work and cargo alone).
+        public const int AcquireCap = 7, AcquireEvery = 4, LeashCells = 8, WorkerLeashCells = 4, EngageTicks = 160, EngageRefresh = 60, WorkerFightTicks = 100;
+
+        public static int AcquireCells(string kind) => Math.Min(AcquireCap, FirstMatchCombat.ReachCells(kind) + 2);
+
+        static bool CanFight(MatchUnit u) => u.order == "Idle" || u.order == "Guard" ? IsCombat(u) || IsWorker(u) : u.order == "Gather" && IsWorker(u);
+
+        static int HomeOf(MatchState s, MatchUnit u) => u.y * FirstMatchTerrain.AnchorStride(s) + u.x + 1;
+
+        // The overlay's live target, or null when the fight is over (pure: callers that must clear the fields call EndFight).
+        public static MatchUnit FightTarget(MatchState s, MatchUnit u)
+        {
+            if (u.fightTarget == 0 || u.fightHome <= 0 || !CanFight(u) || s.tick >= u.fightUntil) return null;
+            var t = Find(s, u.fightTarget);
+            if (t == null || !CanSee(s, u, t)) return null;
+            int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, hx = h % stride, hy = h / stride, lim = IsWorker(u) ? WorkerLeashCells : LeashCells;
+            return (u.x - hx) * (u.x - hx) + (u.y - hy) * (u.y - hy) > lim * lim ? null : t;
+        }
+
+        // Clears the overlay. A combat unit that is away from home walks back on a plain Move; a worker keeps its own order.
+        static void EndFight(MatchState s, MatchUnit u)
+        {
+            int h = u.fightHome - 1; u.fightTarget = 0; u.fightHome = 0; u.fightUntil = 0;
+            if (h < 0 || IsWorker(u) || (u.order != "Idle" && u.order != "Guard")) return;
+            int stride = FirstMatchTerrain.AnchorStride(s), hx = h % stride, hy = h / stride;
+            if (u.x == hx && u.y == hy) return;
+            u.order = "Move"; u.targetX = hx; u.targetY = hy; u.work = 0; ClearHold(u);
+        }
+
+        static void Acquire(MatchState s, MatchUnit u)
+        {
+            if ((s.tick + u.id) % AcquireEvery != 0) return;
+            int r = AcquireCells(u.kind), best = 0; bool bestCombat = false; MatchUnit target = null; bool ship = FirstMatchRaces.IsShip(u.kind);
+            foreach (var e in s.units)
+            {
+                if (e.team == u.team || e.hp <= 0 || !FirstMatchRaces.Of(e.kind).IsUnit || FirstMatchRaces.IsShip(e.kind) != ship) continue;
+                int d = CellDist2(e, u); if (d > r * r || !CanSee(s, u, e)) continue;
+                bool combat = IsCombat(e);
+                if (target == null || (combat && !bestCombat) || (combat == bestCombat && (d < best || (d == best && e.id < target.id)))) { target = e; best = d; bestCombat = combat; }
+            }
+            if (target == null) return;
+            u.fightTarget = target.id; u.fightHome = HomeOf(s, u); u.fightUntil = s.tick + EngageTicks;
+        }
+
+        // Runs the overlay as an Attack order on the target and puts the real order back (a Gather worker also gets its stand cell back).
+        static bool EngageTick(MatchState s, MatchUnit u, Action<int, int> strike)
+        {
+            var t = FightTarget(s, u);
+            if (t == null) { EndFight(s, u); return false; }
+            string order = u.order; int work = u.work, tx = u.targetX, ty = u.targetY;
+            u.order = "Attack"; u.work = t.id;
+            AttackTick(s, u, strike);
+            u.order = order; u.work = work;
+            if (order == "Gather") { u.targetX = tx; u.targetY = ty; }
+            if (t.hp > 0 && Reaches(s, u, u.x, u.y, t)) u.fightUntil = Math.Max(u.fightUntil, s.tick + EngageRefresh);
+            return true;
+        }
+
+        // A worker hit by an enemy unit while it gathers or idles starts the fight overlay (cargo is kept; Stop, Move, Build and Repair orders are left alone).
+        static void StartWorkerFight(MatchState s, MatchUnit victim, MatchUnit attacker)
+        {
+            if (victim.hp <= 0 || attacker.hp <= 0 || !IsWorker(victim) || !FirstMatchRaces.Of(attacker.kind).IsUnit || !CanFight(victim) || !CanSee(s, victim, attacker)) return;
+            if (victim.fightTarget == 0) { victim.fightTarget = attacker.id; victim.fightHome = HomeOf(s, victim); }
+            if (victim.fightTarget == attacker.id) victim.fightUntil = s.tick + WorkerFightTicks;
+        }
+
+        // A worker's strike is gated by `queued` (its `cooldown` belongs to Gather and Repair); every other unit uses `cooldown`.
+        static bool StrikeReady(MatchState s, MatchUnit u) => IsWorker(u) ? u.queued <= s.tick : u.cooldown == 0;
+
         // AI-130: the reach test of a unit's own strikes, with its team's Ranged Reach research (Ranged units only).
         static bool Reaches(MatchState s, MatchUnit u, int x, int y, MatchUnit t) =>
             FirstMatchCombat.InReach(u.kind, x, y, t.kind, t.x, t.y, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u));
@@ -1076,7 +1160,7 @@ namespace AshAndIron.Game.Rules
         {
             FirstMatchCombat.RevealAmbusher(s, a);
             strike?.Invoke(a.id, s.tick);
-            a.cooldown = FirstMatchCombat.CooldownTicks(a.kind);
+            if (IsWorker(a)) { a.queued = s.tick + FirstMatchCombat.CooldownTicks(a.kind); a.retaliationTarget = b.id; } else a.cooldown = FirstMatchCombat.CooldownTicks(a.kind); // AI-320: a worker's cooldown field is Gather's
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
             if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
             Damage(s, a.team, a.kind, b, 0, a.id); // AI-161b: the striker's id for its ability window
@@ -1091,13 +1175,14 @@ namespace AshAndIron.Game.Rules
         // borrowing Gather's deposit or Repair's progress from cooldown. Other roles use queued for production or Defend.
         static void Retaliate(MatchState s, MatchUnit victim, MatchUnit attacker, Action<int, int> strike)
         {
+            StartWorkerFight(s, victim, attacker); // AI-320
             if (victim.hp <= 0 || victim.order == "Stop" || victim.queued > s.tick || !(IsWorker(victim) || FirstMatchScout.IsScout(victim))) return;
             if (CellDist2(victim, attacker) > 1 || !CanSee(s, victim, attacker)) return;
 
             victim.queued = s.tick + FirstMatchCombat.StrikeCooldownTicks;
             victim.retaliationTarget = attacker.id;
             strike?.Invoke(victim.id, s.tick);
-            const int retaliationDamage = 4;
+            int retaliationDamage = IsWorker(victim) ? 0 : 4; // AI-320: a worker hits with its own damage (FirstMatchTroops.WorkerDamage); a Scout keeps the flat 4
             Damage(s, victim.team, victim.kind, attacker, retaliationDamage, victim.id);
         }
 
@@ -1309,6 +1394,7 @@ namespace AshAndIron.Game.Rules
 
         public static bool WillWalk(MatchState s, MatchUnit u)
         {
+            if (u.fightTarget != 0 && u.order != "Attack") { var ft = FightTarget(s, u); if (ft != null) { string o = u.order; int w = u.work; u.order = "Attack"; u.work = ft.id; bool r = WillWalk(s, u); u.order = o; u.work = w; return r; } } // AI-320
             if (u.order == "Move" || u.order == FirstMatchScout.ExploreOrder) return u.x != u.targetX || u.y != u.targetY;
             if (u.order == "Advance")
             {

@@ -6,7 +6,7 @@ using UnityEngine;
 public static partial class FirstMatchFixtureVerifier
 {
     private static string StripDefaultElfAmbush(string json) =>
-        json.Replace(",\"ambushRevealedUntil\":0,\"ambushWalking\":false", "");
+        json.Replace(",\"ambushRevealedUntil\":0,\"ambushWalking\":false", "").Replace(",\"fightTarget\":0,\"fightHome\":0,\"fightUntil\":0", ""); // AI-320: the idle fight overlay is also new state
 
     private static void VerifyElfAmbush(StringBuilder keys)
     {

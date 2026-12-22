@@ -15,6 +15,7 @@ namespace AshAndIron.Game
         public bool selected;
         public int ambushRevealedUntil; // AI-261: zero on older saves; otherwise the tick when ambush becomes available again
         public bool ambushWalking; // AI-261: simulation movement for Advance and Raid, independent of the presentation's walking flag
+        public int fightTarget, fightHome, fightUntil; // AI-320: auto-fight overlay on an Idle or Guard unit and on a Gather worker: target id, leash home (y * stride + x + 1) and expiry tick; zero (older saves) = none
         [NonSerialized] public bool walking;
         [NonSerialized] public int retaliationTarget;
         // Presentation read by AI-179. Encoded deposit cell for the current harvest tick, or zero.

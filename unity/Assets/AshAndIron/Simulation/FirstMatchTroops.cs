@@ -14,6 +14,8 @@ namespace AshAndIron.Game.Rules
         // AI-099: Town Hall Peasant (economy.ts:91 worker 60 gold, 95 ticks, 1 population; units.ts:25 worker 55 HP).
         public const string Peasant = FirstMatchRaces.Peasant, Hall = FirstMatchRaces.TownHall;
         public const int PeasantGold = 60, PeasantTicks = 95, PeasantHp = 55;
+        // AI-320 (user 2026-12-22): every race worker can fight. Phaser worker damage is 0; Unity uses 5 (a third of the Footman 15) on the Footman 12-tick strike cooldown, melee reach 24 (range 1 cell).
+        public const int WorkerDamage = 5, WorkerRange = 24;
         public const int ArcherGold = 90, ArcherTicks = 120, ArcherHp = 66, ArcherSight = 6;
         public const int RangeWood = 100, RangeStone = 40, RangeBuildTicks = 155, RangeHp = 490, RangeFoundationHp = 98, RangeSight = 4;
         // Unity cap so the Pikeman bits fit one int (Phaser has no cap; population stops a queue long before this).

@@ -54,7 +54,7 @@ public static partial class FirstMatchFixtureVerifier
         if (rulesetsStart < 0) throw new Exception("AI282: missing rulesets section.");
         string legacyJson = json.Substring(0, rulesetsStart) + "\n}\n";
         string legacySha = FirstMatchTableExport.Sha16(System.Text.Encoding.UTF8.GetBytes(legacyJson));
-        const string preAi282Sha = "62a2c87200c4ba0c";
+        const string preAi282Sha = "8717847c462d4555"; // AI-320: was 62a2c87200c4ba0c; the worker damage and range cells changed (Codex regenerates its tables)
         if (legacySha != preAi282Sha) throw new Exception("AI282: legacy export hash " + legacySha + " differs from " + preAi282Sha);
 
         Debug.Log("AI220_TABLES count=" + back.Count + " sha=" + FirstMatchTableExport.Sha16(bytes));
