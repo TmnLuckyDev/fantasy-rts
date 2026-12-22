@@ -22,6 +22,44 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 ~04:45 / Coordinator (Claude): 5-hour limit hit, resume at 05:04
+
+**Merged and live**
+- `ec71f3a` is deployed on Render (`dep-dckv56vavr4c73dto5n0`, web-build `2627ec2`). The live mobile check passed in 15.0 s.
+- Changes in it:
+  - AI-319: seat colours and silhouettes.
+  - AI-325: gather clips and mine v2.
+  - AI-326: Dwarf units.
+  - AI-328: Orc buildings.
+  - AI-320: worker combat and auto-attack.
+  - AI-330: readability, silhouette stacking fix, Great Hall at 0.64.
+
+**Merged after the deploy, not live yet**
+- `fb49b7e`: AI-340/341 target priority and re-acquire. The merged-tree fixture passed.
+- Pin baseline: `.tmp/pins-current.txt` has 600 lines, equal to `docs/team/ai-340-pins-new.txt`.
+
+**Stopped by the limit (resume each with SendMessage "continue")**
+
+| Card | Agent | Worktree | State |
+|---|---|---|---|
+| AI-331 Quantum parity for AI-320/340/341 | `a0a5d8c325c168cb2` | `.tmp/ai-331` | early, port lists in the ai-320/ai-340 docs |
+| AI-350 computer waves by strength | `a13719050d517e5e0` | `.tmp/ai-350` | investigated, about to implement |
+| AI-329c Dwarf buildings Foundry flag fix | `ae007120ab21d2ffd` | `.tmp/ai-329` | Review 2 (36f00fb) approved 6 of 7 buildings |
+
+- Art director: `acf32d4cfc3f2f8d5`, idle.
+
+**Next**
+1. Resume the three agents above.
+2. After AI-329c is approved, dispatch the Dwarf buildings Unity import, like AI-328.
+3. Then do a release build and deploy so AI-340/341 go live.
+4. Queue:
+   - AI-327 (Quantum view `harvestSite`/`resource`).
+   - Delver gather clips.
+   - AI-352 retreat.
+   - The Codex leftovers through Claude: AI-245 first.
+
+**Open user decisions:** diagonal pace, separation steering, Thorin rename, balance after the AI-340 matrix shift.
+
 ### 2026-12-22 / Coordinator (Claude): AI-319 and AI-325 merged, Dwarf art approved
 
 **Merged**
