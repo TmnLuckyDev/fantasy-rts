@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -132,6 +132,13 @@ namespace AshAndIron.Game
 
             float tw2 = Mathf.Min(inner - 2 * Margin, 440);
             l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - l.ControlH - 2 * Gap - 34, tw2, 34); // AI-366: above the awareness button row
+            // AI-371: the attack alert button sits in thumb reach, directly above the toast (which is above the awareness row), 48 dp high.
+            float aw = Mathf.Min(inner - 2 * Margin, 300);
+            l.AlertBtn = new Rect(left + (inner - aw) * .5f, l.Toast.y - Gap - l.ControlH, aw, l.ControlH);
+            // AI-371: the HQ HP bar under the resource tiles (phone width: the 14 unit slot between tile row and notice); wide layouts put it between BASE and the tiles.
+            float hqW = 4 * rw - 2;
+            l.HqBar = !wideNotice ? new Rect(l.Resources[0].x, ty + 40, hqW, 17)
+                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 6 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + 38, hqW, 4));
             return l;
         }
     }

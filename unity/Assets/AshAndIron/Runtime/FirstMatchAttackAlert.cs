@@ -25,6 +25,25 @@ namespace AshAndIron.Game
         public static string Text(string kind) => kind == "base" ? BaseText : kind == "building" ? BuildingText : kind == "workers" ? WorkersText : ArmyText;
         public Entry? Top => visible.Count > 0 ? visible[0] : (Entry?)null;
 
+        // AI-371: the thumb-reach button. It follows the live (5 s, 8 s per region) alerts, so it is throttled like them, and shows only
+        // when the hit cell is outside the land view between the bars. Pure: the caller supplies the on-screen test.
+        public const string ButtonSuffix = " TAP TO VIEW";
+        public static Entry? OffScreen(IReadOnlyList<Entry> live, System.Func<int, int, bool> onScreen)
+        {
+            foreach (var a in live) if (!onScreen(a.X, a.Y)) return a;
+            return null;
+        }
+        public static bool InLand(float px, float py, float screenW, float screenH, float bottomPx, float topPx) => px >= 0 && px <= screenW && py >= bottomPx && py <= screenH - topPx;
+        // HQ HP in the top bar: below 75% of the maximum (integer, no rounding).
+        public static bool HqLow(int hp, int max) => max > 0 && hp > 0 && hp * 4 < max * 3;
+
+        // AI-371: the construction bar of a building under construction: own always, enemy only while visible. -1 = no bar (finished, dead, hidden).
+        public static float BuildFraction(MatchUnit b, bool visible)
+        {
+            if (b == null || b.hp <= 0 || b.order != "Building" || !visible) return -1f;
+            return System.Math.Max(.03f, System.Math.Min(1f, FirstMatchPlacement.Progress(b) / 100f));
+        }
+
         public void Reset() { visible.Clear(); regions.Clear(); hp.Clear(); owner = null; lastTick = -1; HasLast = false; }
 
         // Call after each simulation step. A fresh or rewound state restarts the tracker.

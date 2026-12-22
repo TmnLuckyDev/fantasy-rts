@@ -288,7 +288,7 @@ namespace AshAndIron.Game
                 t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
                 t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
                 bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
-                if (!building && e.hp > 0 && struck) strikers.Add(t);
+                if ((!building || (FirstMatchRaces.RoleOf(e.kind) == Role.Tower && e.order == "Ready")) && e.hp > 0 && struck) strikers.Add(t); // AI-371: a tower's shot is its missile; it shows like a ranged unit's
                 t.cooldown = e.cooldown; t.hp = e.hp;
                 if (building) Damage(t, e);
                 if (t.dhp > 0) victims.Add(t);
@@ -319,9 +319,9 @@ namespace AshAndIron.Game
 
         void Resolve(Track st, float now)
         {
-            StrikesObserved++;
+            if (!st.building) StrikesObserved++; // AI-371: a tower shot is not a sim strike callback
             if (FxTick > 0) { if (float.IsNaN(holdStrikeAt)) holdStrikeAt = now; else if (now != holdStrikeAt) return; } // AI-129b: only the first strike generation shows
-            if (FirstMatchTroops.IsRanged(st.kind)) { Launch(st, now); return; }
+            if (FirstMatchTroops.IsRanged(st.kind) || st.building) { Launch(st, now); return; }
             Track best = null; long bestD2 = 0;
             if (st.entity.retaliationTarget > 0) tracks.TryGetValue(st.entity.retaliationTarget, out best);
             else for (var i = 0; i < victims.Count; i++)
@@ -599,7 +599,8 @@ namespace AshAndIron.Game
         {
             bool siege = FirstMatchRaces.RoleOf(st.kind) == Role.Siege; // AI-185c: the Siege Engine throws a boulder in a high arc
             var it = Begin(items, ref cursor, Arrow, now, delay, siege ? boulder : arrow, 22);
-            it.p0 = World(st, 1.0f); it.p1 = World(v, .8f);
+            it.p0 = World(st, st.building ? TowerTop : 1.0f); it.p1 = World(v, v.building ? 1.0f : .8f);
+            if (st.building) SpawnMuzzle(it.p0, now);
             var d = it.p1 - it.p0; d.y = 0;
             it.a = siege ? Mathf.Min(3.2f, .8f + .22f * d.magnitude) : Mathf.Min(1.4f, .25f + .1f * d.magnitude);
             if (siege) { it.flag = 1; it.tr.localScale = Vector3.one * 1.1f; return; }
@@ -609,6 +610,16 @@ namespace AshAndIron.Game
                 it.rot = Mathf.Atan2(sy, sx) * Mathf.Rad2Deg;
             }
             it.tr.localScale = new Vector3(1.1f, 1.1f, 1);
+        }
+
+        public const float TowerTop = 2.2f;
+        public int MuzzleFlashes;
+        // AI-371: a small flash at the tower top on each shot.
+        void SpawnMuzzle(Vector3 at, float t0)
+        {
+            MuzzleFlashes++;
+            var f = Begin(items, ref cursor, Flash, t0, HitFlashSeconds, flashArt, 22);
+            f.p0 = at; f.a = .8f;
         }
 
         void SpawnHit(Track v, float t0)
