@@ -1,5 +1,7 @@
 using System.IO;
 using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 
 public static partial class FirstMatchFixtureVerifier
 {
@@ -15,5 +17,18 @@ public static partial class FirstMatchFixtureVerifier
             var t = File.ReadAllText("Assets/AshAndIron/Art/Wave2/" + f);
             foreach (var n in new[] { "gather_wood", "gather_mine", "gather" }) True(t.Contains("\"name\": \"" + n + "\""), "gather_clip: " + f + " has " + n);
         }
+    }
+
+    // AI-327: a Quantum gatherer's view unit carries its resource and deposit cell through the shell, so wood plays gather_wood, gold gather_mine, and the facing cell decodes.
+    private static void VerifyQuantumGatherView()
+    {
+        var wood = FirstMatchViewBridge.Shell(new ViewUnit { Id = 7, Order = "Gather", Resource = 1, Site = FirstMatchDeposits.Key(30, 12) + 1, X = 29, Y = 12 });
+        var gold = FirstMatchViewBridge.Shell(new ViewUnit { Id = 8, Order = "Gather", Resource = 0, Site = FirstMatchDeposits.Key(5, 6) + 1, X = 5, Y = 8 });
+        var none = FirstMatchViewBridge.Shell(new ViewUnit { Id = 9, Order = "Gather", Resource = 1 });
+        Equal("gather_wood", FirstMatchAtlasArt.GatherClipName(wood.resource, wood.harvestSite > 0), "quantum_gather_view: wood gatherer swings the axe");
+        Equal("gather_mine", FirstMatchAtlasArt.GatherClipName(gold.resource, gold.harvestSite > 0), "quantum_gather_view: gold gatherer swings the pickaxe");
+        Equal("gather", FirstMatchAtlasArt.GatherClipName(none.resource, none.harvestSite > 0), "quantum_gather_view: no site keeps the alias");
+        FirstMatchDeposits.Decode(wood.harvestSite, out var wx, out var wy);
+        True(wx == 30 && wy == 12, "quantum_gather_view: site decodes to the tree cell");
     }
 }

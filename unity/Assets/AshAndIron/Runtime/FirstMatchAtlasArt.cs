@@ -21,7 +21,11 @@ namespace AshAndIron.Game
             { "Gorak Ironhand", "orc_gorak" }, { "Vesha Emberbow", "orc_vesha" }, // AI-313e: the Orc heroes (150 px cell, like Aldren and Nera)
             // AI-326: the six approved Dwarf units and the two Dwarf heroes (Art/Wave2/Dwarf/Resources/dw_<name>_atlas*). Dwarf ids are Dwarf-only. Siege Cannon and Tunnel Pathfinder have no atlas yet (default art).
             { "Delver", "dw_delver" }, { "Ironbreaker", "dw_ironbreaker" }, { "Hammerguard", "dw_hammerguard" }, { "Thunderer", "dw_thunderer" }, { "Runebolt Gunner", "dw_gunner" }, { "Stoneguard", "dw_stoneguard" },
-            { "Thorin Stoneheart", "dw_thorin" }, { "Bromm Thunderforge", "dw_bromm" } };
+            { "Thorin Stoneheart", "dw_thorin" }, { "Bromm Thunderforge", "dw_bromm" },
+            // AI-336: the nine approved Elf units and two Elf heroes (Art/Wave2/Elf/Resources/el_<name>_atlas*). Elf ids are Elf-only.
+            { "Grove Tender", "el_tender" }, { "Bladedancer", "el_bladedancer" }, { "Thorn Guard", "el_thornguard" }, { "Sylvan Archer", "el_archer" }, { "Forest Sentinel", "el_sentinel" },
+            { "Grove Warden", "el_warden" }, { "Druid", "el_druid" }, { "Woodland Scout", "el_scout" }, { "Thorn Ballista", "el_ballista" },
+            { "Faelar Swiftwind", "el_faelar" }, { "Aelindra Moonwhisper", "el_aelindra" } };
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
@@ -50,7 +54,8 @@ namespace AshAndIron.Game
 
         static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
             "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow",
-            "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Thorin Stoneheart", "Bromm Thunderforge" };
+            "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Thorin Stoneheart", "Bromm Thunderforge",
+            "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden", "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Moonwhisper" };
         public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
         public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 
@@ -271,7 +276,7 @@ namespace AshAndIron.Game
             st.wasDir = walkDir;
             var prevFace = st.facing; var face = Facing(cam, dir, st, now, !walkDir);
             // AI-314a: a worker's short arrive/turn/depart moves at nodes and the Hall must not flip it: a new facing needs GateSeconds and GateCells of that heading first.
-            if (face != prevFace && walkDir && (e.kind == "Peasant" || e.kind == "Peon" || e.kind == "Delver"))
+            if (face != prevFace && walkDir && (e.kind == "Peasant" || e.kind == "Peon" || e.kind == "Delver" || e.kind == "Grove Tender"))
             {
                 if (st.gate != face) { st.gate = face; st.gateT = now; st.gateDist = 0f; }
                 st.gateDist += moved;
@@ -326,7 +331,7 @@ namespace AshAndIron.Game
             // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only; Runestone Wall and Iron Dock have no atlas.
             { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" } };
         // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
-        static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .54f; case "Stone Bastion": return .58f; default: return BuildingScale; } }
+        static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .60f; case "Stone Bastion": return .62f; case "Deep Mine": return .56f; default: return BuildingScale; } }
         public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
             "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",

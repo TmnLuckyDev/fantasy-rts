@@ -21,6 +21,18 @@ namespace AshAndIron.Game
             for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Delver" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
         }
 
+        // AI-336: developer-only ?eshow=1, same gate: the nine Elf units, both heroes, a Grove Tender beside the Human Peasant, Orc Peon and Dwarf Delver, and two Tenders gathering wood.
+        public static bool ElfOn => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("eshow=");
+        public static void AddElf(MatchState state)
+        {
+            var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind));
+            if (hall == null) return;
+            Row(state, hall, new[] { "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden" }, 6);
+            Row(state, hall, new[] { "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Moonwhisper" }, 4);
+            Row(state, hall, new[] { "Grove Tender", "Peasant", "Peon", "Delver" }, 8);
+            for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Grove Tender" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
+        }
+
         // AI-319: developer-only ?seat=orc,human (player race, opponent race; the opponent is optional) for the colour captures; the lobby choice is unchanged without it.
         public static MatchSetup SeatOverride(MatchSetup s)
         {
