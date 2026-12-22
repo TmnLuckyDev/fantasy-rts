@@ -198,7 +198,8 @@ namespace AshAndIron.Game
             foreach (var p in props)
             {
                 if (p.kind != Kind.Mine || p.depleted || !p.body.enabled) continue;
-                var v = p.sheet.data.variants[p.variant]; var total = 0; foreach (var ms in v.ms) total += ms;
+                var v = p.sheet.data.variants[p.variant]; if (v.ms.Length < 2 || !v.loop) continue; // AI-325: the mine is one still frame now, no glow loop
+                var total = 0; foreach (var ms in v.ms) total += ms;
                 var t = ((int)(seconds * 1000f) + p.cx * 137) % total; var f = 0; while (f < v.ms.Length - 1 && t >= v.ms[f]) { t -= v.ms[f]; f++; }
                 if (f != p.frame) { p.frame = f; p.body.sprite = SpriteOf(p.sheet, p.variant, f); }
             }
