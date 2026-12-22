@@ -19,13 +19,15 @@ namespace AshAndIron.Game.Rules
     {
         public readonly struct Plan
         {
-            public readonly int Workers, FirstWaveTick, IntervalTicks, Guard, Wave, QueueDepth, FarmSlack; public readonly bool AdvancedEconomy;
-            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced)
-            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; }
+            public readonly int Workers, FirstWaveTick, IntervalTicks, Guard, Wave, QueueDepth, FarmSlack, MarginPercent, HoldTicks; public readonly bool AdvancedEconomy;
+            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold)
+            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; }
         }
 
         // computer.ts:12-16 in ticks (20 Hz), plus :205 queue depth and :246 farm slack; cadence stays FirstMatchDifficulty.ThinkTicks (40 / 20 / 20, the same values).
-        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false), Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true), Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true);
+        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600), Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true, 150, 2400), Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800);
+        // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
+        // Hard 120), or HoldTicks after the wave was due (the timer fallback; the table above only changed by these two columns).
         public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; return d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal; }
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
@@ -391,18 +393,29 @@ namespace AshAndIron.Game.Rules
                 foreach (var u in reserve) if (u.order == "Idle" && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 return;
             }
-            if (s.tick < NextAssault(s) || reserve.Count < plan.Guard + 4) return;
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
+            int raiders = army.FindAll(u => u.order == "Raid").Count;
+            if (raiders == 0 && (s.tick < NextAssault(s) || reserve.Count < plan.Guard + 4)) return;
             // AI-187 (computer.ts:345-350): 2+ seen towers near the enemy start hold the wave until an engine is ready or the reserve
             // covers guard + wave + 2 per tower; then engines lead and the wave grows by one per tower.
             int towers = 0;
             foreach (var b in s.buildings)
                 if (b.team != team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchSimulation.TeamSees(s, team, b) &&
                     (b.x - bx) * (b.x - bx) + (b.y - by) * (b.y - by) < TowerBaseCells * TowerBaseCells) towers++;
+            // AI-350: a live wave is topped up from the idle reserve above the guard, never past the wave cap (wave size, plus one per tower).
+            if (raiders > 0)
+            {
+                var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.Wave + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
+                if (more < Math.Min(2, free) || more <= 0) return;
+                for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; }
+                return;
+            }
             bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
             if (towers >= SiegeTowers && !siegeReady && reserve.Count < plan.Guard + plan.Wave + towers * 2) return;
             if (towers >= SiegeTowers) { var engines = reserve.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.RemoveAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.InsertRange(0, engines); } // stable, as the JS sort
             int n = Math.Min(plan.Wave + (towers >= SiegeTowers ? towers : 0), reserve.Count - plan.Guard);
+            long mine = 0; for (int i = 0; i < n; i++) mine += Strength(reserve[i]);
+            if (s.tick < NextAssault(s) + plan.HoldTicks && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
             for (int i = 0; i < n; i++)
             {
                 var u = reserve[i];
@@ -410,6 +423,16 @@ namespace AshAndIron.Game.Rules
                 u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by;
             }
             hall.work = s.tick + plan.IntervalTicks;
+        }
+
+        // AI-350: HP x damage of one unit or tower; the defence is what the computer sees this think (its live sight, no memory, no bonus).
+        public static long Strength(MatchUnit u) => (long)u.hp * FirstMatchRaces.Of(u.kind).Damage;
+        public static long SeenDefence(MatchState s, int team)
+        {
+            long sum = 0;
+            foreach (var e in s.units) if (e.team != team && e.hp > 0 && FirstMatchSimulation.IsCombat(e) && FirstMatchSimulation.TeamSees(s, team, e)) sum += Strength(e);
+            foreach (var b in s.buildings) if (b.team != team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchSimulation.TeamSees(s, team, b)) sum += Strength(b);
+            return sum;
         }
 
         // Completed enemy towers the computer sees now (computer.ts:215); `walls` adds Walls (the bombard targets).
