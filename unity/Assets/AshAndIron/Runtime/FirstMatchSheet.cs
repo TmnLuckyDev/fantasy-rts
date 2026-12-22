@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AshAndIron.Game.Rules;
 using UnityEngine;
@@ -40,8 +41,15 @@ namespace AshAndIron.Game
         public static string TileReason(MatchState s, string kind)
         {
             if (FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0) return FirstMatchProgression.TierNotice(kind);
-            if (s.bank[1] < FirstMatchTroops.BuildWood(kind) || s.bank[2] < FirstMatchTroops.BuildStone(kind)) return "Need " + FirstMatchTroops.BuildWood(kind) + " wood and " + FirstMatchTroops.BuildStone(kind) + " stone.";
+            if (s.bank[1] < FirstMatchTroops.BuildWood(kind) || s.bank[2] < FirstMatchTroops.BuildStone(kind)) return NeedText(s, kind);
             return "";
+        }
+        // AI-369: names what is missing and how much ("Need 40 stone", "Need 20 wood and 40 stone."); "" when the funds cover the kind.
+        public static string NeedText(MatchState s, string kind)
+        {
+            int wood = Math.Max(0, FirstMatchTroops.BuildWood(kind) - s.bank[1]), stone = Math.Max(0, FirstMatchTroops.BuildStone(kind) - s.bank[2]);
+            if (wood == 0 && stone == 0) return "";
+            return "Need " + (wood > 0 ? wood + " wood" : "") + (wood > 0 && stone > 0 ? " and " : "") + (stone > 0 ? stone + " stone" : "") + ".";
         }
         // AI-182b: the compact panel. The cost line "90 wood · 45 stone"; on an unlocked tile the missing resource is tinted #FFA78C (the number stays).
         public const string Short = "#FFA78C";

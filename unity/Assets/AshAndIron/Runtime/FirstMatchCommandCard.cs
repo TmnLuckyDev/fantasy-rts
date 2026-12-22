@@ -46,6 +46,7 @@ namespace AshAndIron.Game
         public const int Rows = 2, Cols = 4, SlotCount = 8;
         public const string WarCry = "WAR CRY", ArrowStorm = "ARROW STORM";
         public const string FortressBtn = "FORTRESS"; // AI-161d: Fortress Engineering on the Dwarf Foundry card
+        public const string Split = "SPLIT"; // AI-369: deals the selected workers over gold, wood and stone
         public const string Gold = "GOLD", Wood = "WOOD", Stone = "STONE", Build = "BUILD", Move = "MOVE", Stop = "STOP", Repair = "REPAIR",
             Select = "SELECT", Attack = "ATTACK", AttackMove = "ATTACK MOVE", Retreat = "RETREAT", Explore = "EXPLORE",
             TrainPeasant = "TRAIN PEASANT", TrainScout = "TRAIN SCOUT", TrainFootman = "TRAIN FOOTMAN", TrainPikeman = "TRAIN PIKEMAN",
@@ -115,7 +116,7 @@ namespace AshAndIron.Game
         }
 
         public static bool CanAfford(MatchState s, string kind) => s.bank[1] >= FirstMatchTroops.BuildWood(kind) && s.bank[2] >= FirstMatchTroops.BuildStone(kind);
-        public static string CostNotice(string kind) => "Need " + FirstMatchTroops.BuildWood(kind) + " wood and " + FirstMatchTroops.BuildStone(kind) + " stone.";
+        public static string CostNotice(MatchState s, string kind) => FirstMatchSheet.NeedText(s, kind); // AI-369: names the missing resource and amount
         // Build slot id -> building kind, for both races (ids are unique across races; the Simulation rejects the other race's kind).
         public static string KindOf(string id) => id == Barracks ? FirstMatchRaces.Barracks : id == Farm ? FirstMatchRaces.Farm : id == Range ? FirstMatchTroops.Range :
             id == WarBarracks ? FirstMatchRaces.WarBarracks : id == BoarFarm ? FirstMatchRaces.BoarFarm : id == HuntingGrounds ? FirstMatchRaces.HuntingGrounds :
@@ -217,7 +218,7 @@ namespace AshAndIron.Game
                 else if (role == Role.Barracks && FirstMatchRaces.Of(FirstMatchRaces.Kind(race, Role.Ranged)).Producer == Role.Barracks) // AI-161c: the Crypt trains Blade, Polearm and Ranged
                 {
                     k.State = "barracks"; k.LowerCols = 4; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = TrainId(race, Role.Ranged); k.Slots[7] = Cancel;
-                    k.Hint = FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Blade)) + "g, " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Polearm)) + "g, " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Ranged)) + "g." + queue;
+                    k.Hint = ShortName(FirstMatchRaces.Kind(race, Role.Blade)) + " " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Blade)) + "g, " + ShortName(FirstMatchRaces.Kind(race, Role.Polearm)) + " " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Polearm)) + "g, " + ShortName(FirstMatchRaces.Kind(race, Role.Ranged)) + " " + FirstMatchTroops.GoldCost(FirstMatchRaces.Kind(race, Role.Ranged)) + "g." + queue; // AI-369: names the units (was "60g, 105g, 72g")
                 }
                 else if (role == Role.Range && FirstMatchRaces.Of(FirstMatchRaces.Kind(race, Role.Ranged)).Producer != Role.Range) { k.State = "range"; k.Slots[4] = TrainId(race, Role.Marksman); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Marksman)) + queue; } // AI-161c: the Bone Arsenal trains only the Marksman
                 else if (role == Role.Barracks) { k.State = "barracks"; k.Slots[4] = TrainId(race, Role.Blade); k.Slots[5] = TrainId(race, Role.Polearm); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Blade)) + " " + Price(FirstMatchRaces.Kind(race, Role.Polearm)) + queue; }
@@ -265,7 +266,7 @@ namespace AshAndIron.Game
             if (c.Confirm == "more" && !mixed && tab != TypeArmy)
             {
                 k.State = "more"; k.LowerCols = 3; k.HintSlots = 4;
-                k.Slots[4] = Dismiss; k.Slots[6] = Back; if (tab == TypeWorkers) { var w1 = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null; var j1 = w1 == null ? null : FirstMatchPlacement.WorkSites(s, w1.id); if (j1?.Count > 1 || RepairRelevant(s)) k.Slots[5] = Attack; } k.Hint = "Unit options."; return k; // AI-273: a worker Attack (AI-320) keeps a button here when slot 2 holds Repair or the queue
+                k.Slots[4] = Dismiss; k.Slots[6] = Back; if (tab == TypeWorkers) { var w1 = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null; var j1 = w1 == null ? null : FirstMatchPlacement.WorkSites(s, w1.id); if (j1?.Count > 1 || RepairRelevant(s) || k.Workers > 1) k.Slots[5] = Attack; if (k.Workers > 1 && RepairRelevant(s)) { k.Slots[3] = Split; k.HintSlots = 3; } } k.Hint = "Unit options."; return k; // AI-369: SPLIT is on the main card (slot 2, or slot 3 in a mixed group); only when REPAIR holds slot 2 does it wait here. AI-273: a worker Attack (AI-320) keeps a button here when slot 2 holds Repair or the queue
             }
             if (tab == TypeWorkers && c.BuildOpen)
             {
@@ -282,7 +283,8 @@ namespace AshAndIron.Game
                 var jobs = worker == null ? null : FirstMatchPlacement.WorkSites(s, worker.id);
                 if (c.QueueOpen && jobs?.Count > 1) return QueueCard(s, c, worker, jobs);
                 k.Slots[0] = Move; k.Slots[1] = Stop;
-                if (!mixed) k.Slots[2] = jobs?.Count > 1 ? BuildQueue : RepairRelevant(s) ? Repair : Attack; // AI-273: workers fight (AI-320); Attack takes the free slot
+                if (!mixed) k.Slots[2] = jobs?.Count > 1 ? BuildQueue : RepairRelevant(s) ? Repair : k.Workers > 1 ? Split : Attack; // AI-273: workers fight (AI-320); Attack takes the free slot; AI-369: two or more workers get SPLIT here and ATTACK moves to MORE
+                else if (k.Workers > 1) k.Slots[3] = Split; // AI-369: a mixed group has slot 3 free
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
             else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
@@ -513,6 +515,7 @@ namespace AshAndIron.Game
                 case "Explore": return group ? accepted + " Scouts exploring." : "Scout exploring.";
                 case "Board": return group ? accepted + " units boarding." : "Boarding the Transport.";
                 case "Unload": return "Cargo landed.";
+                case FirstMatchWorkers.Split: return accepted + " workers split over gold, wood and stone.";
                 case "Gather": return group ? accepted + " workers assigned. They will gather and deliver." : "Worker assigned. It will gather and deliver.";
             }
             return order + " order accepted.";

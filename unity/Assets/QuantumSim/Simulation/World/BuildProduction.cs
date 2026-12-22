@@ -162,7 +162,7 @@ namespace Quantum
                 (p->Role != Barracks && p->Role != WorldRules.Range && p->Role != Elite && p->Role != Port)))
                 return "rally_not_producer";
             var nav = WorldSim.Nav(f);
-            if (!clear && !(p->Role == Port ? nav.Map.IsWater(x, y) : nav.Passable(x, y))) return "rally_blocked";
+            if (!clear && !(p->Role == Port ? nav.Map.IsWater(x, y) : nav.Passable(x, y) || WorldSim.ResourceAt(f, p->Team, x, y, out _) >= 0)) return "rally_blocked"; // AI-369: a resource cell is a gather rally
             var state = State(f, a, id, !clear);
             if (state != null)
             {
@@ -202,10 +202,15 @@ namespace Quantum
             WorldSim.NoteProductionSpawn(trained);
             if (state->HasRally != 0)
             {
-                trained->Order = WorldSim.Move;
-                trained->TargetX = state->RallyX;
-                trained->TargetY = state->RallyY;
+                // AI-369: a worker rallied on a resource gathers it; a deposit cell cannot be walked to, so any other unit stays where it spawned
+                if (!WorldSim.GatherRally(f, trained, state->RallyX, state->RallyY) && (WorldSim.Nav(f).Passable(state->RallyX, state->RallyY) || WorldSim.ResourceAt(f, trained->Team, state->RallyX, state->RallyY, out _) < 0))
+                {
+                    trained->Order = WorldSim.Move;
+                    trained->TargetX = state->RallyX;
+                    trained->TargetY = state->RallyY;
+                }
             }
+            else if (trained->Role == Worker) WorldSim.AutoGather(f, a, trained); // AI-369: no rally: gather the least-worked resource
             p->Cooldown = 0;
             p->Queued--;
             int held = Math.Min(TrainLimit - 1, p->Queued);
