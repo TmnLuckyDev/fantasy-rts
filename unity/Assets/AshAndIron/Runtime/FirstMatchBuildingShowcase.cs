@@ -12,18 +12,20 @@ namespace AshAndIron.Game
 
         public static void Add(MatchState state)
         {
-            var hall = state.units.Find(u => u.team == 0 && u.kind == "Town Hall");
+            var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)); // AI-328: any race Hall
             if (hall == null) return;
+            var race = FirstMatchRaces.RaceOf(state, 0); // AI-328: ?seat=orc,human shows the Orc set (bshow works for the seat's own race)
+            string K(Role r) => FirstMatchRaces.Kind(race, r);
             //                kind             dx  dy  hp-or-work fraction, construction
             // bshow=1: the five other Human buildings complete. bshow=2: construction c1, c2, c3 (top row) and damage d1, d2, d2 (bottom row). Columns 4 cells apart, rows 6.5 above and below the Hall.
             var two = (Application.absoluteURL ?? "").Contains("bshow=2");
             if (two) hall.hp = Mathf.Max(1, Mathf.RoundToInt(FirstMatchCombatFx.MaxHp(hall) * .25f)); // AI-315: the Hall itself shows its d2 (below 35 percent)
             var rows = two ? new (string, int, int, float, bool)[] {
-                ("Archery Range", -4, -6, .15f, true), ("Farm", 0, -6, .5f, true), ("Blacksmith", 4, -6, .85f, true),
-                ("Barracks", -4, 7, .6f, false), ("Guard Tower", 0, 7, .25f, false), ("Farm", 4, 7, .25f, false) }
+                (K(Role.Range), -4, -6, .15f, true), (K(Role.Farm), 0, -6, .5f, true), (K(Role.Smithy), 4, -6, .85f, true),
+                (K(Role.Barracks), -4, 7, .6f, false), (K(Role.Tower), 0, 7, .25f, false), (K(Role.Farm), 4, 7, .25f, false) }
                 : new (string, int, int, float, bool)[] {
-                ("Barracks", -4, -6, 1f, false), ("Guard Tower", 0, -6, 1f, false), ("Blacksmith", 4, -6, 1f, false),
-                ("Archery Range", -4, 7, 1f, false), ("Farm", 4, 7, 1f, false) };
+                (K(Role.Barracks), -4, -6, 1f, false), (K(Role.Tower), 0, -6, 1f, false), (K(Role.Smithy), 4, -6, 1f, false),
+                (K(Role.Range), -4, 7, 1f, false), (K(Role.Farm), 4, 7, 1f, false), (K(Role.Elite), 0, 7, 1f, false) }; // AI-328: the Orc Ogre Den (the Human Stables has no atlas and stays default art)
             foreach (var (kind, dx, dy, f, build) in rows)
             {
                 var b = new MatchUnit { id = state.nextId++, team = 0, kind = kind, x = hall.x + dx, y = hall.y + dy, targetX = hall.x + dx, targetY = hall.y + dy, order = build ? "Building" : "Idle" };
@@ -33,7 +35,7 @@ namespace AshAndIron.Game
                 state.buildings.Add(b);
             }
             // AI-312d: a sorting proof: a Peasant and a Footman standing behind the Hall (further up the screen, drawn under it) and a Footman in front (drawn over it).
-            foreach (var (kind, dx, dy) in new[] { ("Peasant", -1, 2), ("Footman", 1, 3), ("Footman", 0, -3) })
+            foreach (var (kind, dx, dy) in new[] { (K(Role.Worker), -1, 2), (K(Role.Blade), 1, 3), (K(Role.Blade), 0, -3) })
             {
                 var u = new MatchUnit { id = state.nextId++, team = 0, kind = kind, x = hall.x + dx, y = hall.y + dy, targetX = hall.x + dx, targetY = hall.y + dy, order = "Idle" };
                 u.hp = FirstMatchCombatFx.MaxHp(u);
