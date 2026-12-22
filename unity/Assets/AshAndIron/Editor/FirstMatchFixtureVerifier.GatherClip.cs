@@ -12,7 +12,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal("gather_mine", FirstMatchAtlasArt.GatherClipName(0, true), "gather_clip: gold swings the pickaxe");
         Equal("gather_mine", FirstMatchAtlasArt.GatherClipName(2, true), "gather_clip: stone swings the pickaxe");
         Equal("gather", FirstMatchAtlasArt.GatherClipName(1, false), "gather_clip: no known site plays the alias");
-        foreach (var f in new[] { "Human/Resources/peasant_atlas.json", "Orc/Resources/orc_peon_atlas.json" })
+        foreach (var f in new[] { "Human/Resources/peasant_atlas.json", "Orc/Resources/orc_peon_atlas.json", "Dwarf/Resources/dw_delver_atlas.json", "Elf/Resources/el_tender_atlas.json" })
         {
             var t = File.ReadAllText("Assets/AshAndIron/Art/Wave2/" + f);
             foreach (var n in new[] { "gather_wood", "gather_mine", "gather" }) True(t.Contains("\"name\": \"" + n + "\""), "gather_clip: " + f + " has " + n);
