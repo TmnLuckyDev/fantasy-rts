@@ -849,9 +849,13 @@ namespace AshAndIron.Game.Rules
             // AI-029 passage queue: a Move takes a free passage lane, else holds its stride (movement keeps counting)
             // for at most PassageWaitTicks, then passes through as AI-009 allows for friendly units.
             if (Queues(u)) { next = Next(s, u, out _, true); if (next.x == u.x && next.y == u.y) return; }
-            u.movement = 0;
+            int dbx = next.x - u.x, dby = next.y - u.y;
+            u.movement = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: a diagonal step costs sqrt(2) a straight one: the extra 0.414 Pace is a debt the next stride pays
             u.x = next.x; u.y = next.y;
         }
+
+        // AI-361: integer 0.414 * Pace, rounded (Pace 9 -> 4, 5 -> 2, 8 -> 3, 7 -> 3).
+        public static int DiagonalDebt(int pace) => (pace * 414 + 500) / 1000;
 
         // The step Walk would take next; presentation previews the same cell (a queued unit previews its own cell).
         public static Cell NextCell(MatchState s, MatchUnit u)
