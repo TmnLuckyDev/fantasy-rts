@@ -398,6 +398,35 @@ namespace AshAndIron.Game
             return hit;
         }
 
+        // AI-371: the visible building (finished or foundation, either team, Halls included) whose drawn sprite bounds or footprint rectangle covers the touch point.
+        // Several: the same tie-break as BodyAt. Presentation only; the caller reads its anchor cell, nothing is written.
+        MatchUnit BuildingBodyAt(Vector2 screen)
+        {
+            if(gameCamera==null||presentation==null)return null;
+            var bodies=new List<TapBody>();var lookup=new Dictionary<int,MatchUnit>();
+            void Add(MatchUnit b)
+            {
+                if(b.hp<=0||!views.TryGetValue(b.id,out var v)||v==null||!v.activeInHierarchy)return;
+                if(b.team!=0&&!(FirstMatchSimulation.IsHeadquarters(b)?FirstMatchSimulation.TeamSees(state,0,b):FirstMatchTerrain.Fog(state,b.x,b.y)==2))return;
+                var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;
+                float hf=FirstMatchTapPick.FootHalf(b.kind);var c0=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(b.x-hf,0,b.y-hf));var c1=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(b.x+hf,0,b.y+hf));
+                var rect=Rect.MinMaxRect(Mathf.Min(c0.x,c1.x),Mathf.Min(c0.y,c1.y),Mathf.Max(c0.x,c1.x),Mathf.Max(c0.y,c1.y));
+                if(sr!=null&&sr.sprite!=null)
+                {
+                    var bb=sr.bounds;var r=gameCamera.transform.right*bb.extents.x;var up=gameCamera.transform.up*bb.extents.y;
+                    var p0=(Vector2)gameCamera.WorldToScreenPoint(bb.center-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(bb.center+r+up);
+                    rect=FirstMatchTapPick.Join(rect,Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y)));
+                }
+                if(!rect.Contains(screen))return;
+                lookup[b.id]=b;
+                bodies.Add(new TapBody{id=b.id,order=sr!=null?sr.sortingOrder:0,rect=rect,feetY=b.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(b.x,.4f,b.y)),painted=true});
+            }
+            foreach(var b in state.buildings)Add(b);
+            foreach(var u in state.units)if(FirstMatchSimulation.IsHeadquarters(u))Add(u);
+            var id=FirstMatchTapPick.Body(bodies,screen);
+            return id>=0&&lookup.TryGetValue(id,out var hit)?hit:null;
+        }
+
         // The painted pixel under the point: a transparent texel is not the body. An unreadable texture keeps the whole rect.
         bool BodyPixel(SpriteRenderer sr,Vector2 screen)
         {
@@ -429,6 +458,12 @@ namespace AshAndIron.Game
             if(placing.Active){PlacementTap(x,y);return;}
             var nearest=NearestAt(x,y,out var d,armed==FirstMatchCommandCard.ArmAttack);
             var body=armed==FirstMatchCommandCard.ArmAttack?null:BodyAt(tapScreen);if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y)));}
+            if(nearest!=null&&armed==FirstMatchCommandCard.ArmRepair&&nearest.team==0&&FirstMatchSimulation.IsHeadquarters(nearest)){x=nearest.x;y=nearest.y;} // the body pick found the Hall; Repair reads the cell
+            else if(nearest==null&&FirstMatchTapPick.SnapsTo(armed)) // AI-371: no unit under the finger, so the drawn building (roof, walls or footprint corner) is the target
+            {
+                var bld=BuildingBodyAt(tapScreen);
+                if(bld!=null){x=bld.x;y=bld.y;if(FirstMatchSimulation.IsHeadquarters(bld)){nearest=bld;d=0;}}
+            }
             if(nearest==null||nearest.team!=0||append||armed.Length>0)doubleTap.Clear();
             if(armed.Length>0){ArmedTap(x,y,nearest);return;}
             if(!append && TrySelectFoundation(x,y,d,!mouse))return;
@@ -1115,6 +1150,7 @@ namespace AshAndIron.Game
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
             if(card==null)RefreshCard();
+            DrawBuildBars(h);
             DrawHudFrame(h.Top, true);
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
@@ -1124,6 +1160,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
             DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
             DrawAttackAlert(h);
+            DrawHqHp(h);
             DrawBase(h.Base);
             DrawHudFrame(h.Bottom, false);
             bool live=state.outcome.Length==0;
@@ -1135,6 +1172,7 @@ namespace AshAndIron.Game
             DrawSelection(h);
             DrawMinimap(h);
             DrawAwarenessControls(h);
+            DrawBaseAlertButton(h);
             DrawCard(h);
             DrawRally(h);
             if(sheet!=SheetKind.None)DrawSheet(h);
@@ -1923,6 +1961,7 @@ namespace AshAndIron.Game
                 GUI.DrawTexture(new Rect(map.x+a.X/(float)W*map.width-pulse*.5f,map.y+(1-a.Y/(float)H)*map.height-pulse*.5f,pulse,pulse),HpTex(0));
             }
             DrawMinimapCamera(map,h);
+            DrawMinimapAlertEdge(rect);
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)) miniMouseDrag=true;
             if(miniMouseDrag&&(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseDrag))
             {

@@ -7,6 +7,18 @@ namespace AshAndIron.Game
     // (complete, damaged d1/d2, under construction c1/c2/c3), so the screenshots do not need a 5 minute build order. Never used by the player path, the fixtures or saves of a normal match.
     public static class FirstMatchBuildingShowcase
     {
+        // AI-371: ?bshow=4: the Hall at half HP, a Ready tower with an enemy Grunt in range (tower shots), and a Footman far from the camera under attack (off-screen alert).
+        static void Base371(MatchState state, MatchUnit hall, string race)
+        {
+            hall.hp = Mathf.Max(1, Mathf.RoundToInt(FirstMatchCombatFx.MaxHp(hall) * .5f));
+            MatchUnit Put(int team, string kind, int x, int y, string order) { var u = new MatchUnit { id = state.nextId++, team = team, kind = kind, x = x, y = y, targetX = x, targetY = y, order = order }; u.hp = FirstMatchCombatFx.MaxHp(u); return u; }
+            state.buildings.Add(Put(0, FirstMatchRaces.Kind(race, Role.Tower), hall.x + 5, hall.y, "Ready"));
+            state.units.Add(Put(1, "Grunt", hall.x + 7, hall.y + 2, "Idle")); state.units.Add(Put(1, "Grunt", hall.x + 7, hall.y - 2, "Idle"));
+            int fx = hall.x < 48 ? hall.x + 26 : hall.x - 26;
+            state.units.Add(Put(0, FirstMatchRaces.Kind(race, Role.Worker), fx, hall.y, "Idle"));
+            state.units.Add(Put(1, "Grunt", fx + 1, hall.y, "Idle"));
+        }
+
         // AI-312d: it mutates sim state from a URL parameter, so it exists only in the editor and development builds (never a release build; the runtime also skips it in a session match).
         public static bool On => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("bshow=");
 
@@ -16,6 +28,7 @@ namespace AshAndIron.Game
             if (hall == null) return;
             var race = FirstMatchRaces.RaceOf(state, 0); // AI-328: ?seat=orc,human shows the Orc set (bshow works for the seat's own race)
             string K(Role r) => FirstMatchRaces.Kind(race, r);
+            if ((Application.absoluteURL ?? "").Contains("bshow=4")) { Base371(state, hall, race); return; } // AI-371
             //                kind             dx  dy  hp-or-work fraction, construction
             // bshow=1: the five other Human buildings complete. bshow=2: construction c1, c2, c3 (top row) and damage d1, d2, d2 (bottom row). Columns 4 cells apart, rows 6.5 above and below the Hall.
             var two = (Application.absoluteURL ?? "").Contains("bshow=2");
