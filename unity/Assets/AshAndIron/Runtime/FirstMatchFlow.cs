@@ -18,7 +18,7 @@ namespace AshAndIron.Game
         public readonly MatchSettingsForm Form = new MatchSettingsForm();
         MatchSettings againSettings;
         // AI-144: the menu's map. First Land starts with Settings; a skirmish map starts with SkirmishDefaults() on it (race and difficulty stay in Choice).
-        public string MapId = FirstMatchSettings.FirstLand;
+        public string MapId = FirstMatchSetup.DefaultMap; // AI-381
         public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : SkirmishWithTiers());
         MatchSettings SkirmishWithTiers() { var m = FirstMatchSetup.SkirmishFor(MapId); m.progression = Settings.progression; return m; } // AI-130j: the tiers toggle applies on every map
         public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible, HowVisible;
