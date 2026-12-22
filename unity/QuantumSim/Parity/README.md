@@ -30,7 +30,7 @@ node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jso
 | Whole-match outcome | AI-221 and AI-222 | Continue through a headquarters defeat in the dedicated whole-match gate. Check the outcome and the first tick that reports it. |
 
 
-Run the P1 economy scripts on both sides with `powershell -File unity/QuantumSim/Tools/world-parity.ps1` (areas match,units,bank,buildings; `queues` and `fog` are empty placeholders on the Quantum side until AI-238 and AI-240). The expected files are oracle output of `gen-p1-economy.mjs` scripts.
+Run the P1 economy scripts on both sides with `powershell -File unity/QuantumSim/Tools/world-parity.ps1` (areas match,units,bank,buildings; `queues` and `fog` are empty placeholders on the Quantum side until AI-238 and AI-240). The expected files are oracle output of `gen-p1-economy.mjs` scripts. AI-366: all checked-in `*.expected.jsonl` (p1-movement, p1-economy, p1-combat, ai-221, ai-222) were regenerated from the current oracle (`OracleRunner <replay> <file> --computer=off` for p1-*, default for ai-221/222). `world-parity.ps1` does not read them, so regenerate them after any rule change. The script now also fails when a Train/Build kind in a `p1-*.replay` is not in `rules-export.json` (`Tools/check-replay-kinds.mjs`).
 
 Regenerate the P2 recordings with `MatchReplayBatch.Record -replayOut <file>`; add `-replayNoComputer 1` for AI-222. Commands execute in file order before the step out of their scheduled tick. The `nocomputer` setup token selects two human seats. `--computer=off` pauses thinking while preserving seat rules; `--computer=on` requires a computer seat. The default follows the script.
 

@@ -14,13 +14,13 @@ write('p1-fog-scouting.replay', 'elf human', 'ashford-original', 240, 2, [
   'spawn 0 Scout 9 14',
   'spawn 0 Scout 8 14',
   'spawn 1 Scout 78 25',
-  'cmd 0 0 Build 2 20 10 0 0 0 Sacred Tree',
+  'cmd 0 0 Build 2 20 10 0 0 0 Seed Grove',
   'cmd 1 0 IssueGroup 21,22 0 0 0 0 0 Explore',
   'cmd 1 1 Issue 23 0 0 0 0 0 Explore',
   'cmd 65 0 Issue 21 9 14 0 0 0 Move',
   'cmd 65 0 Issue 22 8 14 0 0 0 Move',
   'cmd 65 1 Issue 23 78 25 0 0 0 Move',
-  'cmd 170 0 Build 2 20 10 0 0 0 Sacred Tree'
+  'cmd 170 0 Build 2 20 10 0 0 0 Seed Grove'
 ]);
 
 // The Elf at (3,17) is next to First Land's fixed wood deposit. Its cell is already visible to

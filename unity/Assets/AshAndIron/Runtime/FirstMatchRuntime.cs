@@ -1034,6 +1034,17 @@ namespace AshAndIron.Game
         }
         void OnApplicationPause(bool value){telemetry?.Marker(value?"BACKGROUND":"FOREGROUND");if(value)Save();else if(!paused)accumulator=0;}
 
+        // AI-366 (presentation only): after a diagonal step the rules hold movement at -debt. The glide spans Pace + debt ticks so it never stalls.
+        readonly Dictionary<int,(int x,int y,int d)> stepDebt = new Dictionary<int,(int x,int y,int d)>();
+        int StepDebt(MatchUnit u)
+        {
+            stepDebt.TryGetValue(u.id, out var last);
+            if (!stepDebt.ContainsKey(u.id)) last = (u.x, u.y, 0);
+            int d = last.d;
+            if (u.x != last.x || u.y != last.y) d = u.x != last.x && u.y != last.y ? FirstMatchSimulation.DiagonalDebt(FirstMatchSimulation.Pace(u)) : 0;
+            stepDebt[u.id] = (u.x, u.y, d); return d;
+        }
+        public static float StepProgress(int movement, float frac, int pace, int debt) => Mathf.Clamp01((movement + debt + frac) / (pace + debt));
         void RenderUnits()
         {
             presentation?.UpdateFog(MatchView.Visibility); // AI-250a: null from the view means no fog.
@@ -1045,7 +1056,7 @@ namespace AshAndIron.Game
                 alive.Add(u.id);
                 if (!views.TryGetValue(u.id, out var obj)) { obj = presentation.MakeEntity(u); views[u.id] = obj; }
                 var nc = u.walking ? FirstMatchSimulation.NextCell(state, u) : new Cell(u.x, u.y); var next = new Vector2(nc.x, nc.y); // AI-219: the rules' Cell becomes a render vector here
-                float progress = u.walking ? Mathf.Clamp01((u.movement + accumulator / Step) / FirstMatchSimulation.Pace(u)) : 0f;
+                float progress = u.walking ? StepProgress(u.movement, accumulator / Step, FirstMatchSimulation.Pace(u), StepDebt(u)) : 0f;
                 if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
                 bool visible = u.team == 0 || (session != null ? state.humanVisibility[Mathf.Clamp(u.y * FirstMatchTerrain.Width(state) + u.x, 0, state.humanVisibility.Length - 1)] == 2 : FirstMatchSimulation.TeamSees(state, 0, u));
@@ -1053,12 +1064,12 @@ namespace AshAndIron.Game
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
             foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||session!=null||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
-            foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);presentation.RemoveEntity(id);}
+            foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);stepDebt.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()
         {
             foreach(var view in views.Values)if(view!=null)Destroy(view);
-            views.Clear();
+            views.Clear();stepDebt.Clear();
             presentation?.ResetEntityMotion();
         }
         GameObject MakeUnit(MatchUnit u)

@@ -43,7 +43,7 @@ write('ashford', 'dwarf undead', 'ashford-original', 660, [
 ]);
 
 write('pinewatch', 'elf orc', 'pinewatch-vale', 720, [
-  build(1, 0, 2, 'Blade Circle', 6, 3), build(1, 0, 3, 'Sacred Tree', 4, 5),
+  build(1, 0, 2, 'Blade Circle', 6, 3), build(1, 0, 3, 'Seed Grove', 4, 5),
   order(2, 0, 2, 'Stop'), command(3, 0, 'IssueGroup', '2,4', 'Build', 21, -1),
   build(4, 0, 4, 'Settlement', 4, 9), train(5, 0, 1, 'Grove Tender'),
   command(6, 0, 'RallySet', 1, '-', 5, 9), command(7, 0, 'ScoutTrain'), command(8, 0, 'ScoutCancel'),
