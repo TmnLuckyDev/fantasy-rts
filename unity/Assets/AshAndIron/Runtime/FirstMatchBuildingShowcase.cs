@@ -19,6 +19,21 @@ namespace AshAndIron.Game
             state.units.Add(Put(1, "Grunt", fx + 1, hall.y, "Idle"));
         }
 
+        // AI-376: ?bshow=5 (on top of the bshow=1 base): a worker hammering a foundation, one repairing a damaged Tower, and a mid-game crowd (two Farms, soldiers, idle workers) for the FAR sprite count.
+        static void Base376(MatchState state, MatchUnit hall, string race)
+        {
+            MatchUnit Put(int team, string kind, int x, int y, string order) { var u = new MatchUnit { id = state.nextId++, team = team, kind = kind, x = x, y = y, targetX = x, targetY = y, order = order }; u.hp = FirstMatchCombatFx.MaxHp(u); return u; }
+            string worker = FirstMatchRaces.Kind(race, Role.Worker);
+            var site = Put(0, FirstMatchRaces.Kind(race, Role.Barracks), hall.x + 6, hall.y, "Building"); site.work = 12; site.hp = Mathf.Max(1, FirstMatchTroops.FoundationHp(site.kind)); state.buildings.Add(site);
+            var site2 = Put(0, FirstMatchRaces.Kind(race, Role.Farm), hall.x - 6, hall.y, "Building"); site2.work = 20; site2.hp = Mathf.Max(1, FirstMatchTroops.FoundationHp(site2.kind)); state.buildings.Add(site2);
+            var tower = Put(0, FirstMatchRaces.Kind(race, Role.Tower), hall.x + 6, hall.y + 4, "Ready"); tower.hp = Mathf.Max(1, FirstMatchCombatFx.MaxHp(tower) / 2); state.buildings.Add(tower);
+            var b1 = Put(0, worker, site.x - 1, site.y, "Build"); b1.work = site.id; state.units.Add(b1);
+            var b2 = Put(0, worker, site2.x + 1, site2.y, "Build"); b2.work = site2.id; state.units.Add(b2);
+            var r1 = Put(0, worker, tower.x - 1, tower.y, "Repair"); r1.work = tower.id; state.units.Add(r1);
+            state.buildings.Add(Put(0, FirstMatchRaces.Kind(race, Role.Farm), hall.x - 6, hall.y + 4, "Ready")); state.buildings.Add(Put(0, FirstMatchRaces.Kind(race, Role.Farm), hall.x - 9, hall.y + 9, "Ready"));
+            for (int i = 0; i < 12; i++) state.units.Add(Put(0, i % 3 == 0 ? worker : FirstMatchRaces.Kind(race, Role.Blade), hall.x - 6 + i % 6 * 2, hall.y + 12 + i / 6 * 2, "Idle"));
+        }
+
         // AI-312d: it mutates sim state from a URL parameter, so it exists only in the editor and development builds (never a release build; the runtime also skips it in a session match).
         public static bool On => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("bshow=");
 
@@ -48,6 +63,7 @@ namespace AshAndIron.Game
                 state.buildings.Add(b);
             }
             // AI-312d: a sorting proof: a Peasant and a Footman standing behind the Hall (further up the screen, drawn under it) and a Footman in front (drawn over it).
+            if ((Application.absoluteURL ?? "").Contains("bshow=5")) Base376(state, hall, race);
             foreach (var (kind, dx, dy) in new[] { (K(Role.Worker), -1, 2), (K(Role.Blade), 1, 3), (K(Role.Blade), 0, -3) })
             {
                 var u = new MatchUnit { id = state.nextId++, team = 0, kind = kind, x = hall.x + dx, y = hall.y + dy, targetX = hall.x + dx, targetY = hall.y + dy, order = "Idle" };
