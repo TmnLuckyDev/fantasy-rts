@@ -29,6 +29,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyTableExport(keys); // AI-220
         VerifyReplay(keys); // AI-221
         VerifyTwoSeats(keys); // AI-222
+        VerifyComputerMemorySection(keys); // AI-353b
         VerifyCommandQueue(keys); // AI-223
         VerifyDeterminismLint(keys); // AI-229
         VerifyHeroSpawn(keys); // AI-263
@@ -277,7 +278,7 @@ public static partial class FirstMatchFixtureVerifier
             p.hp = 0; FirstMatchAbilities.Tick(s); Equal(0, s.abilities.timers.Count, "a fallen unit's timer is dropped");
             // A match where no unit ability is cast never writes the block (the default JSON tail fixtures pin it).
             var n = FirstMatchSimulation.NewMatch(); for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(n);
-            True(JsonUtility.ToJson(n).EndsWith(Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai222DefaultTwoSeats + "}"), "an unused block stays the default, last member");
+            True(JsonUtility.ToJson(n).EndsWith(Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "an unused block stays the default, last member");
         }
         finally { FirstMatchAbilities.Unregister(Probe); FirstMatchAbilities.Unregister(Refuser); }
         False(FirstMatchAbilities.Has(Probe), "the probe is removed");
