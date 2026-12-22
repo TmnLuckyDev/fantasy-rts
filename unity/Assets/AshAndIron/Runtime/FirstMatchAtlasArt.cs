@@ -322,16 +322,19 @@ namespace AshAndIron.Game
         static readonly Dictionary<string, string> BuildingAtlases = new Dictionary<string, string> {
             { "Town Hall", "hall" }, { "Guard Tower", "tower" }, { "Barracks", "barracks" }, { "Blacksmith", "smithy" }, { "Archery Range", "range" }, { "Farm", "farm" },
             // AI-328: the seven approved Orc buildings (Art/Wave2/Orc/Buildings/Resources/orc_<name>_atlas*, orc_<name>_shadow). The ids are Orc-only.
-            { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" } };
+            { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" },
+            // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only; Runestone Wall and Iron Dock have no atlas.
+            { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" } };
         public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
-            "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den" };
+            "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",
+            "Mountain Hall", "Stone Bastion", "Iron Barracks", "Rune Forge", "Powder Hall", "Deep Mine", "Foundry" };
         public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
         public static string BuildingAt(int i) => BuildingList[Mathf.Clamp(i, 0, BuildingList.Length - 1)];
         static readonly Dictionary<int, string> buildingIds = new Dictionary<int, string>();
 
         // True when atlas art is on and this is a Human Hall, Tower, Barracks, Smithy, Range or Farm that has its atlas (race decides the shared Barracks and Farm ids).
-        public static bool HasBuilding(string kind, string race) => Enabled && kind != null && BuildingAtlases.TryGetValue(kind, out var n) && race == (n.StartsWith("orc_") ? "orc" : "human") && Get(kind) != null; // AI-328: Orc ids draw only for an Orc seat
+        public static bool HasBuilding(string kind, string race) => Enabled && kind != null && BuildingAtlases.TryGetValue(kind, out var n) && race == (n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") ? "dwarf" : "human") && Get(kind) != null; // AI-328: Orc ids draw only for an Orc seat
 
         static int Clip(Atlas a, string name) { for (var i = 0; i < a.data.clips.Length; i++) if (a.data.clips[i].name == name) return i; return -1; }
 
