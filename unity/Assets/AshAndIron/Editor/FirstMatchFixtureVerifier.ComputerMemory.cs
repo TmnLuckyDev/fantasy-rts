@@ -7,7 +7,7 @@ using UnityEngine;
 // with a stable hash that differs from the empty one, and a wrong sectors length is an invalid save.
 public static partial class FirstMatchFixtureVerifier
 {
-    private const string Ai353bDefaultMemory = ",\"computerMemory\":{\"version\":0,\"sectors\":[],\"scoutId\":0}"; // AI-353b: the empty block, just before twoSeats
+    private const string Ai353bDefaultMemory = ",\"computerMemory\":{\"version\":0,\"sectors\":[],\"scoutId\":0,\"scoutAt\":0}"; // AI-353b: the empty block, just before twoSeats
 
     static void VerifyComputerMemorySection(System.Text.StringBuilder keys)
     {

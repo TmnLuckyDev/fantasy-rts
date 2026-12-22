@@ -31,6 +31,8 @@ public static partial class FirstMatchFixtureVerifier
         VerifyTwoSeats(keys); // AI-222
         VerifyComputerMemorySection(keys); // AI-353b
         VerifyComputerMemory(keys); // AI-353c
+        VerifyComputerSoftTarget(keys); // AI-353d
+        VerifyComputerScout(keys); // AI-353e
         VerifyCommandQueue(keys); // AI-223
         VerifyDeterminismLint(keys); // AI-229
         VerifyHeroSpawn(keys); // AI-263

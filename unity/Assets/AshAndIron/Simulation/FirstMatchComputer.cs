@@ -129,6 +129,7 @@ namespace AshAndIron.Game.Rules
             if (later) { Cast(s, army); Escort(s, army); }
             else CastClassicHero(s, army);
             Bombard(s, terrain, hall, army);
+            ScoutStep(s, hall, army); // AI-353e
             Maneuver(s, terrain, hall, army, plan);
         }
 
@@ -407,6 +408,7 @@ namespace AshAndIron.Game.Rules
         {
             const int team = FirstMatchRaces.ComputerTeam;
             var reserve = army.FindAll(u => u.order != "Raid" && !(u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege)); // AI-187: a bombarding engine is on the wave
+            if (s.computerMemory != null && s.computerMemory.scoutId != 0) reserve.RemoveAll(u => u.id == s.computerMemory.scoutId); // AI-353e: the scout is out on its own errand
             Retreat(s, hall, army);
             MatchUnit intruder = null;
             foreach (var list in new[] { s.units, s.buildings })
@@ -425,6 +427,8 @@ namespace AshAndIron.Game.Rules
             }
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
             int raiders = army.FindAll(u => u.order == "Raid").Count;
+            // AI-353d: from the second wave on, a soft remembered structure sector takes the raid (the opening wave keeps the AI-009 route to the base). The goal goes on the wave units, never on the Hall: AI-373's wave counter lives there.
+            int raidWork = 0; if ((raiders > 0 ? WaveIndex(hall) - 1 : WaveIndex(hall)) >= 1 && FirstMatchComputerMemory.SoftTarget(s, team, out int sx, out int sy)) { bx = sx; by = sy; raidWork = FirstMatchSimulation.SoftRaid; }
             // AI-373: wave number n (stored on the Hall) sets the size. The first two waves keep the AI-135 gate (guard + 4, so the opening stays as fast as before);
             // from the third a wave waits for two thirds of its size (rounded up) above the guard, or HoldTicks past its due time (then guard + 4 again).
             int index = WaveIndex(hall), size = plan.WaveSize(index), need = index <= 1 || plan.Wave4 == plan.Wave || s.tick >= NextAssault(s) + plan.HoldTicks ? 4 : (2 * size + 2) / 3;
@@ -440,7 +444,7 @@ namespace AshAndIron.Game.Rules
             {
                 var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.WaveSize(index - 1) + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
                 if (more < Math.Min(2, free) || more <= 0) return;
-                for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; hall.movement += (int)Strength(u); }
+                for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by; hall.movement += (int)Strength(u); }
                 return;
             }
             bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
@@ -453,9 +457,41 @@ namespace AshAndIron.Game.Rules
             {
                 var u = reserve[i];
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
-                u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by;
+                u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by;
             }
             hall.work = s.tick + plan.IntervalTicks; hall.movement = (int)mine; hall.targetX = hall.x + index + 1; // AI-373: the next wave is one larger on the schedule
+        }
+
+        // AI-353e: when a wave is near due and the approach to the player's base is stale, one idle reserve unit (the cheapest, then the lowest id) walks a plain Move to the stalest
+        // sector (from the second wave on; only when the reserve is larger than guard + the next wave, so the wave is never short) and its id goes to scoutId. It returns to the rally cell on arrival or after ScoutTimeoutTicks and is a reserve again. Never on Easy; minimum gap between scouts per difficulty.
+        const int ScoutLeadTicks = 1200, ScoutTimeoutTicks = 900; // private on purpose: not exported
+        static void ScoutStep(MatchState s, MatchUnit hall, List<MatchUnit> army)
+        {
+            const int team = FirstMatchRaces.ComputerTeam;
+            int gap = FirstMatchComputerMemory.ScoutGap(s); var m = s.computerMemory; if (gap <= 0 || WaveIndex(hall) < 1) return; // the opening wave is never scouted for (AI-009 route and timing stay)
+            if (m != null && m.scoutId != 0)
+            {
+                var scout = army.Find(u => u.id == m.scoutId);
+                if (scout == null || scout.order == "Raid") m.scoutId = 0; // lost or taken by a wave
+                else if (scout.order != "Move" || s.tick - m.scoutAt >= ScoutTimeoutTicks)
+                {
+                    if (FirstMatchSimulation.TrySpawnCell(s, hall, out var rally)) FirstMatchSimulation.Issue(s, team, scout.id, "Move", rally.x, rally.y, 0);
+                    m.scoutId = 0;
+                }
+                return;
+            }
+            if (s.tick < FirstMatchComputerMemory.StaleTicks(s) || NextAssault(s) - s.tick > ScoutLeadTicks || (m != null && m.scoutAt > 0 && s.tick - m.scoutAt < gap) || army.Exists(u => u.order == "Raid")) return;
+            if (!FirstMatchComputerMemory.StalestApproach(s, team, out int sector, out _) || !FirstMatchComputerMemory.SectorCell(s, sector, out int x, out int y)) return;
+            if (army.FindAll(u => u.order != "Raid").Count <= Of(s).Guard + Of(s).WaveSize(WaveIndex(hall))) return; // a surplus unit only: scouting never leaves the next wave short
+            MatchUnit pick = null;
+            foreach (var u in army) // army is sorted by id, so a strict < on the cost keeps the lowest id
+            {
+                if (u.order != "Idle" || FirstMatchRaces.IsHero(u.kind) || FirstMatchRaces.RoleOf(u.kind) == Role.Siege) continue;
+                if (pick == null || FirstMatchRaces.GoldCost(u.kind) < FirstMatchRaces.GoldCost(pick.kind)) pick = u;
+            }
+            if (pick == null || FirstMatchComputerMemory.Writable(s) is not { } w) return;
+            if (FirstMatchSimulation.Issue(s, team, pick.id, "Move", x, y, 0) != "") return;
+            w.scoutId = pick.id; w.scoutAt = s.tick;
         }
 
         // AI-373: waves launched so far, as targetX - x on the computer Hall (a Hall never walks and starts with targetX = x, so older saves read the first wave). Private const: not exported.
