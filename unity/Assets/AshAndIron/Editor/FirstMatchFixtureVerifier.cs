@@ -6475,7 +6475,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var src = RuntimeSource();
         True(src.Contains("if(mouseOrderGesture.Up(point.x,point.y,Time.unscaledTime))TryMouseOrder(point);") && src.Contains("if(Input.GetMouseButton(FirstMatchPointer.Right))mouseOrderGesture.Move(point.x,point.y,out _,out _);"), "the right button orders only on a clean release and never pans");
         True(src.Contains("mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);") && !Between(src, "void DrawSelectBox(", "void DrawFrame(").Contains("mouseOrderGesture") && !Between(src, "void CommitBox(", "int[] SelectedWorkers()").Contains("mouseOrderGesture"), "the right button never starts a box or a selection");
-        True(src.Contains("if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;}") && src.Contains("Event.current.button==FirstMatchPointer.Left&&map.Contains("), "only the left button presses HUD buttons and the minimap");
+        True(src.Contains("if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;}") && src.Contains("Event.current.button==FirstMatchPointer.Left&&rect.Contains("), "only the left button presses HUD buttons and the minimap");
         True(src.Contains("if(placing.Active){CancelPlacement();return;} // Phaser orderAt"), "a right click drops the placement ghost");
     }
 
