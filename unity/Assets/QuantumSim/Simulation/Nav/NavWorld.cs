@@ -9,7 +9,7 @@ namespace Quantum
 
     public static unsafe class NavWorld
     {
-        public const int Land = 0, MaxCells = 16384, CacheCapacity = 1280, SkirmishCacheCapacity = 256; // AI-239: oracle group slots give every walker its own goal cell, so 1,000 walkers need about 1,000 fields in flight (capacity 128 thrashed: 117k builds in 1,200 ticks)
+        public const int Land = 0, Water = 1, MaxCells = 16384, CacheCapacity = 1280, SkirmishCacheCapacity = 256; // AI-239: oracle group slots give every walker its own goal cell, so 1,000 walkers need about 1,000 fields in flight (capacity 128 thrashed: 117k builds in 1,200 ticks)
         static readonly FlowFieldCache cache = new FlowFieldCache(CacheCapacity, NavCosts.Hops);
         // AI-248a: the Skirmish ruleset has its own cache: ushort fields, 256 entries (at most 8 MB on 128 x 128). The cost model is a parameter of the ruleset (AI-278 c1): NavCosts.Hops here;
         // NavCosts.Octile10 would make the compact cache throw when a cost exceeds 65,534 (never with hops: at most 16,383).

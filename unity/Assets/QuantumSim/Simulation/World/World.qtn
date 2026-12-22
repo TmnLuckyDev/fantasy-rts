@@ -30,6 +30,10 @@ component WorldUnit
     Int32 FightTarget;
     Int32 FightHome;
     Int32 FightUntil;
+    // AI-245: an embarked unit keeps its identity and state but leaves the active roster.
+    Int32 FerryShip;
+    Int32 FerryHp;
+    Int32 FerrySequence;
 }
 
 // AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.
@@ -96,4 +100,5 @@ component WorldBuildState
 global
 {
     Int32 WFortressSeats;
+    Int32 WFerrySequence;
 }

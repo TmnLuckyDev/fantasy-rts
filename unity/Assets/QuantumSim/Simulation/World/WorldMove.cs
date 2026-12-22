@@ -2,7 +2,7 @@
 // Move / Advance / Retreat with its formation slots (GroupSlots, SlotFree), the Raid route walk and the Advance walk. Routing is the shared hop flow field of
 // NavWorld (goal, class and NavHash keyed) plus, on the five file maps, the oracle's A* route step in WorldNav; the passage queue stays in WorldSim.Walk / StepBlock.
 // Integer logic only; every rule state lives in the Frame (WorldUnit and the NavAgent goal).
-// Ships (water class), Board, and Unload arrive with AI-245. Target acquisition of Advance and Raid and the Defend
+// Ships use the water class (AI-245). Target acquisition of Advance and Raid and the Defend
 // walk are real since AI-241 (CombatRules.cs); Guard is set only by the computer (AI-247).
 namespace Quantum
 {
@@ -28,13 +28,14 @@ namespace Quantum
 
         static void ClearDefend(WorldUnit* u) { if (u->Order == Defend) { u->Cargo = 0; u->Queued = 0; } } // F-076-01: Defend borrows Cargo (anchor) and Queued (expiry)
         static bool IsShip(int role) => role == WorldRules.Transport || role == WorldRules.Warship;
+        static int TravelClass(WorldUnit* u) => IsShip(u->Role) ? NavWorld.Water : NavWorld.Land;
+        static bool TravelOpen(Frame f, WorldUnit* u, int x, int y) => IsShip(u->Role) ? Nav(f).Map.IsWater(x, y) : OpenCell(f, x, y);
 
         // Single Move or Advance (FirstMatchSimulation.Issue): an Advance needs a combat unit, the cell must be open land.
         static string IssueMove(Frame f, WorldUnit* u, string order, int x, int y)
         {
-            if (IsShip(u->Role)) return NotYet; // water class, AI-245
             if (order == "Advance" && !WorldRules.IsCombat(u->Role)) return "not_combat";
-            if (!OpenCell(f, x, y)) return "blocked";
+            if (!TravelOpen(f, u, x, y)) return "blocked";
             ClearDefend(u); u->Order = order == "Advance" ? Advance : Move; u->TargetX = x; u->TargetY = y; u->Work = 0; ClearHold(f, u); return "";
         }
 
@@ -50,7 +51,10 @@ namespace Quantum
         // then lower x. The nearest unit by path to the destination (ties by lower id) takes the nearest slot. A group of more than the free slots (at most 81) is refused "no_room".
         static string GroupMove(Frame f, Actors* a, int team, System.Collections.Generic.List<IntPtr> group, string order, int x, int y)
         {
-            foreach (var p in group) if (IsShip(((WorldUnit*)p)->Role)) return NotYet; // ships sail on water: AI-245
+            bool ships = IsShip(((WorldUnit*)group[0])->Role);
+            foreach (var p in group) if (IsShip(((WorldUnit*)p)->Role) != ships) return "blocked_destination";
+            if (ships && order == "Retreat") return "blocked_destination";
+            var nav = ships ? Nav(f).Water : Nav(f);
             if (order == "Retreat")
             {
                 WorldUnit* hq = null;
@@ -58,10 +62,10 @@ namespace Quantum
                 if (hq == null) return "no_headquarters";
                 x = hq->X; y = hq->Y;
             }
-            else if (!OpenCell(f, x, y)) return "blocked_destination";
-            if (f.Global->WNavRuleset == 1) return SkirmishGroupMove(f, a, team, group, order, x, y); // AI-248a: FF-to-SLOT, no 81-unit refusal
+            else if (ships ? !nav.Passable(x, y) : !OpenCell(f, x, y)) return "blocked_destination";
+            if (!ships && f.Global->WNavRuleset == 1) return SkirmishGroupMove(f, a, team, group, order, x, y); // AI-248a: FF-to-SLOT, no 81-unit refusal
 
-            int n = group.Count; var nav = Nav(f);
+            int n = group.Count;
             bool* inGroup = stackalloc bool[MaxActors]; for (int i = 0; i < a->N; i++) inGroup[i] = false;
             foreach (var p in group) { int at = IndexOf(a, ((WorldUnit*)p)->Id); if (at >= 0) inGroup[at] = true; }
 
@@ -69,7 +73,7 @@ namespace Quantum
             for (int cy = y - GroupSlotSteps; cy <= y + GroupSlotSteps; cy++)
                 for (int cx = x - GroupSlotSteps; cx <= x + GroupSlotSteps; cx++)
                 {
-                    if (!OpenCell(f, cx, cy)) continue;
+                    if (ships ? !nav.Passable(cx, cy) : !OpenCell(f, cx, cy)) continue;
                     int d = nav.Distance(cx, cy, x, y);
                     if (d < 0 || d > GroupSlotSteps || !SlotFree(f, a, team, inGroup, cx, cy)) continue;
                     keys[slots++] = ((long)d << 40) | ((long)((cx - x) * (cx - x) + (cy - y) * (cy - y)) << 20) | ((long)cy << 10) | (long)cx;

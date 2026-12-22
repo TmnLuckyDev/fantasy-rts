@@ -1,0 +1,13 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings ashford-original 500 1000,1000,1000 0,0,0 0,0,0 0
+ticks 180
+every 1
+spawn 0 Transport 43 2
+spawn 0 Worker 42 2
+spawn 0 Worker 47 4
+cmd 1 0 IssueGroup 22 0 0 0 0 21 Board
+cmd 2 0 IssueGroup 23 0 0 0 0 21 Board
+cmd 70 0 IssueGroup 21 44 5 0 0 0 Move
+cmd 120 0 IssueGroup 21 45 5 0 0 1 Unload
+cmd 160 0 IssueGroup 21 0 0 0 0 0 Unload

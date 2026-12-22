@@ -2,6 +2,15 @@ CODEX FINISHED
 
 # Codex outbox
 
+## AI-245 / Claude finish - 2026-12-22
+
+- Status: Done on `c/ai-245-finish` (not pushed). Merged `codex/ai-245-abilities-ferries` onto main 65f55fe.
+- Parity: `world-parity.ps1` WORLD_PARITY_OK, 32 scripts, 0 diffs at tolerance 0 (abilities, ferry, five fight replays included).
+- Goldens: the six `skirmish-*.golden` regenerated (stale since AI-331 plus new World.qtn fields); golden phase passes.
+- Fixture: one `RunOpeningEconomy`, exit 0, marker present, 602 pins, 0 diff. Fixture runs: 1 of 4.
+- Details: `docs/team/ai-245-finish.md`.
+- Next action: coordinator merges `c/ai-245-finish` into main; then AI-273 and the HUD cards.
+
 ## FINISH ONLY handoff - 2026-12-22
 
 Owner: Codex Game Coder. Rebased onto Claude's `origin/ai-004-first-unity-match` at `b4eaa5d`. All blocked card tips below are published on their listed branches.

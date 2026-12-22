@@ -84,6 +84,7 @@ namespace AshAndIron.QuantumSim.View
                 };
             }
             s.RejectHash = g->RejectHash; s.RejectSeat = g->RejectSeat; s.RejectKind = g->RejectKind; s.RejectId = g->RejectId; s.RejectCode = g->RejectReason;
+            var passengers = ReadPassengers(f);
             for (int i = 0; i < a.N; i++)
             {
                 var u = a.A[i]; if (u->Hp <= 0) continue;
@@ -97,6 +98,8 @@ namespace AshAndIron.QuantumSim.View
                         Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Cargo = u->Cargo, CargoType = u->CargoType,
                         Cooldown = u->Cooldown, Work = u->Work
                     };
+                    WorldSim.ReadAbilityTimes(f, u, out unit.AbilityReadyAt, out unit.AbilityActiveUntil, out unit.ClassicHeroAbility);
+                    if (passengers != null && passengers.TryGetValue(u->Id, out var aboard)) unit.FerryPassengers = aboard;
                     var queue = u->Order == WorldSim.Build ? BuildRules.State(f, &a, u->Id) : null;
                     if (queue != null && queue->ActiveSite != 0)
                     {
@@ -114,9 +117,29 @@ namespace AshAndIron.QuantumSim.View
             s.Sort();
         }
 
+        static Dictionary<int, List<ViewUnit>> ReadPassengers(Frame f)
+        {
+            Dictionary<int, List<ViewUnit>> byShip = null;
+            var actors = f.Filter<WorldUnit>();
+            while (actors.NextUnsafe(out _, out var unit))
+            {
+                int ship = unit->FerryShip;
+                if (ship == 0) continue;
+                if (byShip == null) byShip = new Dictionary<int, List<ViewUnit>>();
+                if (!byShip.TryGetValue(ship, out var passengers)) byShip.Add(ship, passengers = new List<ViewUnit>());
+                passengers.Add(new ViewUnit
+                {
+                    Id = unit->Id, Seat = unit->Team, Kind = WorldSim.KindOf(f, unit), X = unit->X, Y = unit->Y,
+                    Hp = unit->FerryHp, Order = WorldSim.OrderName(unit->Order)
+                });
+            }
+            return byShip;
+        }
+
         static readonly string[] Reasons = { SimCommands.Foreign, SimCommands.NotYet, SimCommands.BadSeat, SimCommands.BadKind, SimCommands.NoId, SimCommands.TooMany, SimCommands.BadCommand, "match_ended", "no_unit", "no_room", "blocked_destination", "no_headquarters", "actor",
             "queue_too_many", "team", "unknown_kind", "tier", "worker", "outside_map", "unexplored", "terrain", "coast", "too_close", "unit_in_way", "blocked_site", "need_wood", "need_stone", "unreachable", "world_full",
-            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued", "hall_tier", "hero_limit" };
+            "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued", "hall_tier", "hero_limit", "not_hero", "hero_dead", "not_own_unit", "unit_dead", "no_ability", "out_of_range", "ability_cooldown",
+            "no_wounded", "no_target", "no_corpse", "summon_limit", "population", "not_transport", "transport_full", "no_landing", "no_cargo" };
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;

@@ -124,7 +124,7 @@ namespace Quantum
             for (int i = 0; i < a->N; i++)
             {
                 var unit = a->A[i];
-                if (unit->Hp > 0 || !IsUnitRole(unit->Role) || unit->Role == WorldRules.Transport || unit->Role == WorldRules.Warship) continue;
+                if (unit->Hp > 0 || unit->FerryShip != 0 || IsSummoned(f, unit->Id) || !IsUnitRole(unit->Role) || unit->Role == WorldRules.Transport || unit->Role == WorldRules.Warship) continue;
                 if (corpses.Count >= CorpseCap) corpses.RemoveAt(0);
                 corpses.Add(new WorldCorpse { Id = unit->Id, X = unit->X, Y = unit->Y, ExpiresAt = tick + CorpseLifetime });
             }
