@@ -7487,7 +7487,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyProgressionOffUnchanged()
     {
         var s = ProgressionScene(false);
-        True(JsonUtility.ToJson(s).EndsWith(Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai222DefaultTwoSeats + "}"), "AI-130: the default block is pinned (the AI-118 deposits block follows)");
+        True(JsonUtility.ToJson(s).EndsWith(Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "AI-130: the default block is pinned (the AI-118 deposits block follows)");
         Equal(3, FirstMatchProgression.HallLevel(s, 0), "tiers off: the hall counts as level 3"); Equal("", FirstMatchProgression.HallLabel(s, 0), "tiers off: no level line");
         string before = JsonUtility.ToJson(s);
         Equal("Town Hall tiers are off in this match.", FirstMatchProgression.UpgradeHall(s, 0, out var why), "tiers off: the upgrade is refused"); Equal(FirstMatchProgression.Off, why, "reason code");
@@ -8072,7 +8072,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), "NewMatch(setup) == NewMatch()");
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null, null)), "NewMatch(null, null) is the default and does not throw");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), FirstMatchSettings.Defaults())), "Orc player: the settings overload with Defaults() is the same state");
-        True(a.EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai222DefaultTwoSeats + "}"), "member order stats, seats, settings, missiles, progression; the removed members equal the pinned default blocks"); // AI-091 appends missiles, AI-130 progression
+        True(a.EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "member order stats, seats, settings, missiles, progression; the removed members equal the pinned default blocks"); // AI-091 appends missiles, AI-130 progression
         var legacy = StripMissiles(StripSeats(StripSettings(a)));
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats and settings has the AI-093 parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats and settings equals the AI-093 parent's NewMatch() JSON");
@@ -8818,6 +8818,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         r = r.Replace(Ai186DefaultHeroes, ""); // AI-186: an unused hero block is stripped with the missiles
         r = r.Replace(Ai161DefaultAbilities, ""); // AI-161p: an unused unit-ability block is stripped with the missiles
         r = r.Replace(Ai161cDefaultCorpses, ""); // AI-161c: an unused corpse block is stripped with the missiles
+        r = r.Replace(Ai353bDefaultMemory, ""); // AI-353b: an empty computer-memory block is stripped with the missiles
         r = r.Replace(Ai222DefaultTwoSeats, ""); // AI-222: an unset two-seats block is stripped with the missiles
         r = StripDefaultElfAmbush(r); // AI-261: the pre-feature bytes omitted unused ambush state
         True(!r.Contains("\"missiles\""), "JSON without the missiles member"); return r;
@@ -10786,7 +10787,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var q = HeroArena(out var qh); q.heroes.version = 1; q.heroes.recover[0] = q.tick + 160; qh.hp = 300; for (int i = 0; i < 150; i++) FirstMatchSimulation.Step(q, NoThink); Equal(300, qh.hp, "hero_regen_paused_after_combat: nothing heals for 160 ticks");
         for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(q, NoThink); True(qh.hp > 300, "hero_regen_paused_after_combat: healing resumes after the pause");
         var n = Arena(); for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(n, NoThink);
-        Equal(0, n.heroes.version, "hero_no_hero_no_block: a match without a hero never touches the block"); True(JsonUtility.ToJson(n).EndsWith(Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai222DefaultTwoSeats + "}"), "hero_no_hero_no_block: it stays the default block");
+        Equal(0, n.heroes.version, "hero_no_hero_no_block: a match without a hero never touches the block"); True(JsonUtility.ToJson(n).EndsWith(Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "hero_no_hero_no_block: it stays the default block");
         var old = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(HeroArena(out _, 140)).Replace(JsonUtility.ToJson(HeroArena(out _, 140).heroes), "{}")); Equal(1, FirstMatchHeroes.LevelOf(old, 0, "Aldren the Warden"), "hero_xp_save_old_save: a save with no XP reads level 1");
         var back = Clone(HeroArena(out _, 240)); Equal(4, FirstMatchHeroes.LevelOf(back, 0, "Aldren the Warden"), "hero_xp_save_old_save: XP survives a save");
     }

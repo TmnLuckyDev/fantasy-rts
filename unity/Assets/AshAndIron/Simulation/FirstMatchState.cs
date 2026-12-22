@@ -47,6 +47,7 @@ namespace AshAndIron.Game
         public MatchFerry ferry = new MatchFerry(); // AI-163c: optional, versioned (FirstMatchFerry); embarked units, version 0 until first used
         public MatchAbilities abilities = new MatchAbilities(); // AI-161p: optional, versioned (FirstMatchAbilities); unit ability timers, version 0 until a unit ability is cast
         public MatchCorpses corpses = new MatchCorpses(); // AI-161c: optional, versioned (FirstMatchCorpses); corpses and summoned skeletons, version 0 until an Undead match drops a corpse
+        public MatchComputerMemory computerMemory = new MatchComputerMemory(); // AI-353b: optional, versioned (FirstMatchComputerMemory); version 0 = empty. Declared before twoSeats so twoSeats stays the last member
         public MatchTwoSeats twoSeats = new MatchTwoSeats(); // AI-222 (Q-P5): optional, versioned (FirstMatchTwoSeats); version 0 = the computer plays seat 1
     }
 }

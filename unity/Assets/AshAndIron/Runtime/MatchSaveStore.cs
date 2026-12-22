@@ -147,7 +147,7 @@ namespace AshAndIron.Game
                 maxId = Math.Max(maxId, entity.id);
             }
             foreach (var amount in state.bank) if (amount < 0) return false;
-            if (!MapSaveValid(state)) return false;
+            if (!MapSaveValid(state) || !FirstMatchComputerMemory.Valid(state)) return false;
             return state.nextId > maxId && state.used[0] >= 0 && state.used[1] >= 0 &&
                 state.reserved[0] >= 0 && state.reserved[1] >= 0;
         }
