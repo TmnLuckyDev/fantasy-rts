@@ -1002,7 +1002,7 @@ namespace AshAndIron.Game.Rules
                     if (d < bestW || (d == bestW && e.id < target.id)) { bestW = d; target = e; }
                 }
             }
-            if (target == null && u.work >= 4) { var hq = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e)); if (CanSee(s, u, hq)) target = hq; } // AI-027: attack the HQ only when the Orcs see it; otherwise hold
+            if (target == null && u.work >= 4 && u.work != SoftRaid) { var hq = s.units.Find(e => e.team != u.team && e.hp > 0 && IsHeadquarters(e)); if (CanSee(s, u, hq)) target = hq; } // AI-027: attack the HQ only when the Orcs see it; otherwise hold
             return target;
         }
 
@@ -1018,6 +1018,7 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
+        internal const int SoftRaid = 8; // AI-353d: Raid work value for a raid walking to a computer-chosen soft target (0-4 are the base route); internal, so rules-export.json is unchanged
         static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
             var target = RaidTarget(s, u);
@@ -1025,6 +1026,11 @@ namespace AshAndIron.Game.Rules
             {
                 if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
                 u.targetX = target.x; u.targetY = target.y; Walk(s, u); return;
+            }
+            if (u.work == SoftRaid) // AI-353d: a soft-target raid walks to its goal in targetX/Y; on arrival it joins the normal route to the base
+            {
+                if ((u.x - u.targetX) * (u.x - u.targetX) + (u.y - u.targetY) * (u.y - u.targetY) <= RaidAcquireCells * RaidAcquireCells || (u.x == u.targetX && u.y == u.targetY)) u.work = 0; else Walk(s, u);
+                return;
             }
             if (u.work >= 4) return;
             var terrain = FirstMatchTerrain.Of(s);
