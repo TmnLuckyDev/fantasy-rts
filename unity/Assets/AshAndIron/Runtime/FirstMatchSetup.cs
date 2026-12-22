@@ -127,15 +127,16 @@ namespace AshAndIron.Game
 
         // AI-144: the menu's map choice. First Land plays the settings preference; any other map plays SkirmishDefaults() on that map.
         // The choice is stored apart from the settings preference and only a map that Validate accepts can be chosen or loaded.
-        public const string MapKey = "AshAndIron.Setup.Map";
+        public const string MapKey = "AshAndIron.Setup.Map", DefaultMap = FirstMatchSettings.AshfordOriginal;
         public static readonly string[] Maps = FirstMatchMaps.Selectable; // AI-162: the six selectable maps
         public static string ShortName(string map) => map == FirstMatchSettings.AshfordOriginal ? "Ashford Classic" : map == FirstMatchSettings.AshfordExpanded ? "Ashford Expanded" : FirstMatchSettings.MapName(map);
         public static MatchSettings SkirmishFor(string map) { var m = FirstMatchSettings.SkirmishDefaults(); m.map = map; return m; }
         public static string MapError(string map) => map == FirstMatchSettings.FirstLand ? "" : FirstMatchSettings.Validate(SkirmishFor(map), out _);
         public static string LoadMap(ISetupStore store)
         {
-            var id = store.Get(MapKey, FirstMatchSettings.FirstLand);
-            return System.Array.IndexOf(Maps, id) >= 0 && MapError(id).Length == 0 ? id : FirstMatchSettings.FirstLand;
+            // AI-381: the default map is Ashford Classic. First Land runs the old fixed AI-009 script (2-unit waves, 3 workers, no scout); only a skirmish map runs FirstMatchComputer (the AI-373 escalation).
+            var id = store.Get(MapKey, DefaultMap);
+            return System.Array.IndexOf(Maps, id) >= 0 && MapError(id).Length == 0 ? id : DefaultMap;
         }
         public static void StoreMap(ISetupStore store, string map) => store.Set(MapKey, map);
 
