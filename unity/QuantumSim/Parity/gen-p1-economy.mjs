@@ -40,5 +40,8 @@ write('p1-economy-ashford.replay', 'setup dwarf undead normal nocomputer', 'sett
 // C: Pinewatch Vale (file map), Elf vs Orc, seat 1 flagged as the computer but not thinking; unlimited stock, all three resources, ring cells, Move and back.
 write('p1-economy-pinewatch.replay', 'setup elf orc normal', 'settings pinewatch-vale 500 180,110,60 0,0,0 0,0,0 0', 1500, 10, [
   G(1, 0, '2,3,4', 0), G(1, 1, '8,9,10', 1), G(300, 0, '2', 1), G(300, 0, '3', 2), G(300, 1, '8', 2), G(300, 1, '9', 0),
-  R(540, 0, '2,3,4'), M(700, 0, 4, 12, 9), G(760, 0, '4', 0), G(900, 1, '8,9,10', 2), G(1100, 0, '2,3,4', 1)
+  R(540, 0, '2,3,4'), M(700, 0, 4, 12, 9), G(760, 0, '4', 0), G(900, 1, '8,9,10', 2), G(1100, 0, '2,3,4', 1),
+  // AI-369: the Grove Tender trained at tick 6 has no rally and auto-gathers the least-worked resource; it is dismissed (pop cap 10) so the one trained under a rally on the tree at (7,2) gathers that tree; SPLIT deals 2,3,4.
+  [6, 0, 'Train', '1', 0, 0, 0, 0, 0, 'Grove Tender'], [300, 0, 'Dismiss', '21', 0, 0, 0, 0, 0, '-'], [305, 0, 'RallySet', '1', 7, 2, 0, 0, 0, '-'], [306, 0, 'Train', '1', 0, 0, 0, 0, 0, 'Grove Tender'],
+  [1200, 0, 'IssueGroup', '2,3,4', 0, 0, 0, 0, 0, 'Split']
 ]);

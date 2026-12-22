@@ -257,6 +257,7 @@ namespace Quantum
                 group.Add((IntPtr)u);
             }
             if (order == "Gather") return GroupGather(f, a, group, x, target);
+            if (order == "Split") return GroupSplit(f, a, group); // AI-369
             if (order == "Return") return GroupReturn(f, group);
             // AI-238: resume an abandoned foundation with the nearest selected worker.
             if (order == "Build") return BuildRules.Resume(f, a, team, ids, x, y);

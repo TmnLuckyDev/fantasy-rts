@@ -44,7 +44,7 @@ namespace AshAndIron.Game.Rules
             var p = Producer(s, team, buildingId);
             if (p == null) { reason = NotProducer; return "Select one of your finished producers."; }
             if (FirstMatchRaces.RoleOf(p.kind) == Role.Port) { if (!FirstMatchTerrain.IsWater(s, x, y)) { reason = Blocked; return FirstMatchSimulation.ShipWaterNotice; } }
-            else if (!FirstMatchTerrain.IsPassable(s, x, y)) { reason = Blocked; return "Choose a clear rally point on land."; }
+            else if (!FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchWorkers.ResourceAt(s, team, x, y, out _) < 0) { reason = Blocked; return "Choose a clear rally point on land."; }
             if (s.rally == null || s.rally.version != Version || s.rally.entries == null) s.rally = new MatchRally { version = Version };
             s.rally.entries.RemoveAll(e => e.building == buildingId || (!s.units.Exists(v => v.id == e.building && v.hp > 0) && !s.buildings.Exists(v => v.id == e.building && v.hp > 0)));
             s.rally.entries.Add(new RallyEntry { building = buildingId, x = x, y = y }); s.rally.entries.Sort((a, b) => a.building.CompareTo(b.building));
@@ -64,6 +64,8 @@ namespace AshAndIron.Game.Rules
         {
             if (s.rally == null || s.rally.version != Version || s.rally.entries == null || s.rally.entries.Count == 0) return;
             if (!TryGet(s, producer.id, out int x, out int y)) return;
+            if (FirstMatchWorkers.GatherRally(s, trained, x, y)) return; // AI-369: a worker rallied on a resource gathers it
+            if (!FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchWorkers.ResourceAt(s, trained.team, x, y, out _) >= 0) return; // AI-369: a deposit cell cannot be walked to; a non-worker stays where it spawned (a ship's water cell still moves)
             trained.order = "Move"; trained.targetX = x; trained.targetY = y; trained.work = 0;
         }
     }

@@ -1230,6 +1230,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.UpgradeOne:case FirstMatchCommandCard.UpgradeAll:UpgradeFort(id==FirstMatchCommandCard.UpgradeAll);break;
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:CastHeroTap(id);break; // AI-189
                 case FirstMatchCommandCard.FortressBtn:StartFortressTap();break; // AI-161d
+                case FirstMatchCommandCard.Split:Disarm();Order(FirstMatchWorkers.Split,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeWorkers),0,0,0);break; // AI-369
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
@@ -1390,7 +1391,7 @@ namespace AshAndIron.Game
         {
             var tier=FirstMatchProgression.BuildError(state,0,kind); // AI-130j: "Requires Town Hall Level 2."
             if(tier.Length>0){var t=FirstMatchProgression.TierNotice(kind);Reject(t,0,0,false);toast.Show(t,Time.unscaledTime);return;}
-            if(!FirstMatchCommandCard.CanAfford(state,kind)){var m=FirstMatchCommandCard.CostNotice(kind);Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return;}
+            if(!FirstMatchCommandCard.CanAfford(state,kind)){var m=FirstMatchCommandCard.CostNotice(state,kind);Reject(m,0,0,false);toast.Show(m,Time.unscaledTime);return;}
             buildOpen=false;BeginPlacement(kind);
         }
 

@@ -321,6 +321,7 @@ namespace AshAndIron.Game.Rules
             if (ships && (!group.TrueForAll(g => FirstMatchRaces.IsShip(g.kind)) || order == "Retreat")) { reason = GroupBlocked; return ShipMixedNotice; }
             if (order == FirstMatchFerry.UnloadOrder) return FirstMatchFerry.TryUnload(s, team, group, out reason, target > 0, x, y); // AI-163c: Transports land their cargo
             if (order == "Gather") return GroupGather(s, group, x, target, out reason);
+            if (order == FirstMatchWorkers.Split) return FirstMatchWorkers.GroupSplit(s, group, out reason); // AI-369
             if (order == ReturnOrder) return GroupReturn(s, group, out reason); // AI-205
             if (order == "Build") return GroupBuild(s, team, group, x, y, out reason);
             if (order == "Retreat")
@@ -359,7 +360,7 @@ namespace AshAndIron.Game.Rules
         // Group "Gather": `resource` is 0 gold, 1 wood, 2 stone (the x argument of IssueGroup). Every worker gets a standing
         // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then y, x;
         // the ring is reused when the group is larger). The cell is kept in targetX/Y; GatherTick works from it.
-        static string GroupGather(MatchState s, List<MatchUnit> group, int resource, int tapped, out string reason)
+        internal static string GroupGather(MatchState s, List<MatchUnit> group, int resource, int tapped, out string reason)
         {
             reason = "";
             foreach (var u in group) if (!IsWorker(u)) { reason = GroupNotWorker; return "Only Peasants and Peons can gather."; }
@@ -776,6 +777,7 @@ namespace AshAndIron.Game.Rules
             if (!TrySpawnCell(s, building, out var cell)) return;
             var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchProgression.VitalityBonus(s, team, kind)); // AI-130: Vitality (match.ts:284)
             FirstMatchStats.Trained(s, team, trained.kind); FirstMatchRally.Apply(s, building, trained); // AI-122
+            if (trained.order == "Idle" && IsWorker(trained)) FirstMatchWorkers.AutoGather(s, trained); // AI-369: no rally: gather the least-worked resource
             building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team] += pop; s.reserved[team] = Math.Max(0, s.reserved[team] - pop);
         }
 
@@ -1512,7 +1514,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-117b: on a map the seat's deposit comes from the map data (MapTerrain.Deposit); first-land keeps its fixed cells.
-        internal static void DepositFor(MatchState s, int team, int resource, out int gx, out int gy)
+        public static void DepositFor(MatchState s, int team, int resource, out int gx, out int gy)
         {
             var terrain = FirstMatchTerrain.Of(s);
             if (terrain != null && terrain.Deposit(team, resource, out gx, out gy)) return;

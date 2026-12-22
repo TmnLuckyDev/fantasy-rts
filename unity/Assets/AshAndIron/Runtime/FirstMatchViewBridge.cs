@@ -85,6 +85,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Explore: extra = FirstMatchScout.ExploreOrder; return true;
                 case FirstMatchCommandCard.Repair: extra = "Repair"; return true;
                 case FirstMatchCommandCard.Gold: case FirstMatchCommandCard.Wood: case FirstMatchCommandCard.Stone: extra = "Gather"; return true;
+                case FirstMatchCommandCard.Split: kind = MatchCommandKind.IssueGroup; extra = FirstMatchWorkers.Split; return true; // AI-369
                 case FirstMatchCommandCard.BoardBtn: extra = FirstMatchFerry.BoardOrder; return true;
                 case FirstMatchCommandCard.UnloadBtn: extra = FirstMatchFerry.UnloadOrder; return true;
                 case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
