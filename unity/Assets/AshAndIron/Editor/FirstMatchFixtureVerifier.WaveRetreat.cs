@@ -3,7 +3,7 @@ using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 using UnityEngine;
 
-// AI-352: a computer wave under 40 percent of its departure strength falls back to the rally cell as one; a member under 25 percent HP falls back alone.
+// AI-352: a computer wave under 33 percent of its departure strength falls back to the rally cell as one; a member under 25 percent HP falls back alone.
 // Prints the AI352_ pin line and appends wave_retreat=1.
 public static partial class FirstMatchFixtureVerifier
 {
@@ -15,12 +15,12 @@ public static partial class FirstMatchFixtureVerifier
         // Normal Orc wave of 7 Grunts leaves against 4 Footmen; the departure strength is the wave's HP x damage.
         var s = WaveSetup(MatchSetup.Normal, 4); FirstMatchComputer.Think(s); var hall = FirstMatchComputer.Hall(s);
         Equal(7, RaidCount(s), "AI-352: the wave of 7 leaves"); Equal(9598, hall.movement, "AI-352: the departure strength is stored on the Hall");
-        // 3 of 7 left (42.9 percent): still on the raid. 2 of 7 (28.6 percent): the whole wave turns back in the same think.
-        var wave = ComputerWave(s, "Raid"); for (int i = 0; i < 4; i++) wave[i].hp = 0; s.units.RemoveAll(u => u.hp <= 0);
-        s.tick += 20; FirstMatchComputer.Think(s); Equal(3, RaidCount(s), "AI-352: 3 of 7 (above 40 percent) keep raiding");
-        var two = ComputerWave(s, "Raid"); two[0].hp = 0; s.units.RemoveAll(u => u.hp <= 0);
+        // 3 of 7 left (42.9 percent): still on the raid. 2 of 7 (28.6 percent by head count; AI-363 limit 33 percent): the whole wave turns back in the same think.
+        var wave = ComputerWave(s, "Raid"); wave.Sort((a, b) => FirstMatchComputer.Strength(b).CompareTo(FirstMatchComputer.Strength(a))); for (int i = 3; i < 7; i++) wave[i].hp = 0; s.units.RemoveAll(u => u.hp <= 0);
+        s.tick += 20; FirstMatchComputer.Think(s); Equal(3, RaidCount(s), "AI-352: 3 of 7 (above 33 percent) keep raiding"); // AI-363: limit 40 -> 33; the 4 weakest die, then the strongest of the 3 left; the 2 left stay under 33 percent of the departure strength
+        var two = ComputerWave(s, "Raid"); two.Sort((a, b) => FirstMatchComputer.Strength(b).CompareTo(FirstMatchComputer.Strength(a))); two[0].hp = 0; s.units.RemoveAll(u => u.hp <= 0);
         s.tick += 20; FirstMatchComputer.Think(s); int stay = RaidCount(s); var back = ComputerWave(s, "Move");
-        Equal(0, stay, "AI-352: 2 of 7 (under 40 percent) no longer raid"); Equal(2, back.Count, "AI-352: both fall back on a plain Move");
+        Equal(0, stay, "AI-352: 2 of 7 (under 33 percent) no longer raid"); Equal(2, back.Count, "AI-352: both fall back on a plain Move");
         Equal(back[0].targetX + "," + back[0].targetY, back[1].targetX + "," + back[1].targetY, "AI-352: the same rally cell"); Equal(0, hall.movement, "AI-352: the retreat clears the wave strength");
         Equal(true, back[0].fightTarget == 0 && back[1].fightTarget == 0, "AI-352: no fight overlay on a retreating unit");
         // Enemy Footmen beside the retreating units: auto-acquire stays off while the order is Move (until the rally cell), and they walk.
