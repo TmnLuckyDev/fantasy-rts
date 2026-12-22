@@ -18,7 +18,10 @@ namespace AshAndIron.Game
             { "Scout", "scout" }, { "Siege Engine", "siege" }, { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" },
             // AI-313e: the six approved Orc units and the two Orc heroes (Art/Wave2/Orc/Resources/orc_<name>_atlas*). The ids are Orc-only, so no race check.
             { "Peon", "orc_peon" }, { "Grunt", "orc_grunt" }, { "Spearman", "orc_spearman" }, { "Cleaver", "orc_cleaver" }, { "Axe Thrower", "orc_axethrower" }, { "Ogre", "orc_ogre" },
-            { "Gorak Ironhand", "orc_gorak" }, { "Vesha Emberbow", "orc_vesha" } }; // AI-313e: the Orc heroes (150 px cell, like Aldren and Nera)
+            { "Gorak Ironhand", "orc_gorak" }, { "Vesha Emberbow", "orc_vesha" }, // AI-313e: the Orc heroes (150 px cell, like Aldren and Nera)
+            // AI-326: the six approved Dwarf units and the two Dwarf heroes (Art/Wave2/Dwarf/Resources/dw_<name>_atlas*). Dwarf ids are Dwarf-only. Siege Cannon and Tunnel Pathfinder have no atlas yet (default art).
+            { "Delver", "dw_delver" }, { "Ironbreaker", "dw_ironbreaker" }, { "Hammerguard", "dw_hammerguard" }, { "Thunderer", "dw_thunderer" }, { "Runebolt Gunner", "dw_gunner" }, { "Stoneguard", "dw_stoneguard" },
+            { "Thorin Stoneheart", "dw_thorin" }, { "Bromm Thunderforge", "dw_bromm" } };
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
@@ -46,7 +49,8 @@ namespace AshAndIron.Game
         }
 
         static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
-            "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow" };
+            "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow",
+            "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Thorin Stoneheart", "Bromm Thunderforge" };
         public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
         public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 
@@ -267,7 +271,7 @@ namespace AshAndIron.Game
             st.wasDir = walkDir;
             var prevFace = st.facing; var face = Facing(cam, dir, st, now, !walkDir);
             // AI-314a: a worker's short arrive/turn/depart moves at nodes and the Hall must not flip it: a new facing needs GateSeconds and GateCells of that heading first.
-            if (face != prevFace && walkDir && (e.kind == "Peasant" || e.kind == "Peon"))
+            if (face != prevFace && walkDir && (e.kind == "Peasant" || e.kind == "Peon" || e.kind == "Delver"))
             {
                 if (st.gate != face) { st.gate = face; st.gateT = now; st.gateDist = 0f; }
                 st.gateDist += moved;

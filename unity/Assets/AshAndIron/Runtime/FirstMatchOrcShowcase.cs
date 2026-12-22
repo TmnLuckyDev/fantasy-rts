@@ -9,6 +9,17 @@ namespace AshAndIron.Game
     public static class FirstMatchOrcShowcase
     {
         public static bool On => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("oshow=");
+        // AI-326: developer-only ?dshow=1, same gate: the six Dwarf units and two heroes, a Delver beside the Orc Vesha, a Human Peasant and an Orc Peon (closest pair at 36 px), and two Delvers gathering wood.
+        public static bool DwarfOn => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("dshow=");
+        public static void AddDwarf(MatchState state)
+        {
+            var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind));
+            if (hall == null) return;
+            Row(state, hall, new[] { "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard" }, 6);
+            Row(state, hall, new[] { "Thorin Stoneheart", "Bromm Thunderforge" }, 4);
+            Row(state, hall, new[] { "Delver", "Vesha Emberbow", "Peasant", "Peon" }, 8);
+            for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Delver" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
+        }
 
         // AI-319: developer-only ?seat=orc,human (player race, opponent race; the opponent is optional) for the colour captures; the lobby choice is unchanged without it.
         public static MatchSetup SeatOverride(MatchSetup s)
@@ -41,7 +52,7 @@ namespace AshAndIron.Game
 
         public static void Add(MatchState state)
         {
-            var hall = state.units.Find(u => u.team == 0 && u.kind == "Town Hall") ?? state.buildings.Find(u => u.team == 0 && u.kind == "Town Hall");
+            var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)); // AI-326: any race Hall (was Town Hall only, so ?oshow did nothing for an Orc seat)
             if (hall == null) return;
             Row(state, hall, new[] { "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre" }, 6);
             Row(state, hall, new[] { "Gorak Ironhand", "Vesha Emberbow" }, 4);
