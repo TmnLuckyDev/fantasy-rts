@@ -51,7 +51,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             p.Select(2); var placing = p.Get<FirstMatchPlacement>("placing"); placing.Begin(FirstMatchRaces.Farm, cells[0].x, cells[0].y);
             int farms0 = bs.buildings.FindAll(b => b.kind == FirstMatchRaces.Farm).Count, wood = bs.bank[1];
-            p.Call("PlacementTap", 1, 1); // the Hall's own cell: invalid, nothing is placed and placement stays up
+            var hallCell = FirstMatchSimulation.Find(bs, 1); p.Call("PlacementTap", hallCell.x, hallCell.y); // the Hall's own cell: invalid, nothing is placed and placement stays up
             Equal(farms0, bs.buildings.FindAll(b => b.kind == FirstMatchRaces.Farm).Count, "hud_flow: an invalid cell places nothing"); True(placing.Active && p.Get<string>("ghostReason") != null, "hud_flow: placement stays up after an invalid tap");
             for (int i = 0; i < 3; i++) { p.Call("PlacementTap", cells[i].x, cells[i].y); (p.Get<Action>("pendingPlacementUpdate"))?.Invoke(); }
             Equal(farms0 + 3, bs.buildings.FindAll(b => b.kind == FirstMatchRaces.Farm).Count, "hud_flow: three taps place three Farms with no confirm tap"); Equal(3, p.Get<int>("placedCount"), "hud_flow: the counter reads 3"); True(placing.Active, "hud_flow: placement is still active");

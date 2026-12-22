@@ -7917,7 +7917,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyTouchPlacementDragCancels()
     {
-        var s = CardArena(); var before = JsonUtility.ToJson(s);
+        var s = CardArena(); s.bank[1] = s.bank[2] = 500; /* AI-370: the tap now places, so the bank must cover a Farm */ var before = JsonUtility.ToJson(s);
         using (var p = new InputProbe(s))
         {
             p.Select(2); var placing = p.Get<AshAndIron.Game.FirstMatchPlacement>("placing"); placing.Begin("Wall", 12, 9);
