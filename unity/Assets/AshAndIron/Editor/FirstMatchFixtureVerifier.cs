@@ -5303,7 +5303,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var k = CardOf(s, Ctx(sel)); var tag = sel.Length + " worker(s) ";
             Equal("worker", k.State, tag + "state"); Equal("n", k.Tab, tag + "no tab");
             Equal("MOVE,STOP,ATTACK,MORE,GOLD,WOOD,STONE,BUILD", k.SlotList(), tag + "slots of section 8 (AI-273: workers fight since AI-320, so slot 2 is ATTACK when no repair or queue)");
-            foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Attack, AshAndIron.Game.FirstMatchCommandCard.AttackMove, AshAndIron.Game.FirstMatchCommandCard.Retreat, AshAndIron.Game.FirstMatchCommandCard.TrainFootman, AshAndIron.Game.FirstMatchCommandCard.Explore })
+            foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.AttackMove, AshAndIron.Game.FirstMatchCommandCard.Retreat, AshAndIron.Game.FirstMatchCommandCard.TrainFootman, AshAndIron.Game.FirstMatchCommandCard.Explore }) // AI-273: ATTACK is a worker slot now
                 False(k.Has(id), tag + "no " + id);
         }
     }
