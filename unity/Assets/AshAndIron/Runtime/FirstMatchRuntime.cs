@@ -249,7 +249,7 @@ namespace AshAndIron.Game
             touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
-            if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize);}
+            if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
             if(placing.Active&&FirstMatchWalls.IsWall(placing.Kind)&&(touch.Boxed||touch.BoxDragging))
             {
                 if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)
@@ -341,7 +341,7 @@ namespace AshAndIron.Game
             float kx=(Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0),ky=(Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0);
             if(kx!=0||ky!=0)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
             float wheel=Input.mouseScrollDelta.y;
-            if(wheel!=0&&!IsHud(Input.mousePosition)){gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel),6f,19f);gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize);}
+            if(wheel!=0&&!IsHud(Input.mousePosition)){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel));}
         }
 
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
@@ -1194,6 +1194,7 @@ namespace AshAndIron.Game
             if(live && !paused && !placing.Active && sheet==SheetKind.None && !menuOpen && confirm.Length==0 && Btn(h.SelectMode,FirstMatchHud.SelectLabel(selectMode,h.Scale),selectMode?modeOnStyle:p2Style)){Disarm();ToggleSelectMode();}
             DrawSelection(h);
             DrawMinimap(h);
+            DrawBigMinimap(h);
             DrawAwarenessControls(h);
             DrawBaseAlertButton(h);
             DrawCard(h);
@@ -1997,7 +1998,7 @@ namespace AshAndIron.Game
         void DrawMinimap(HudLayout h)
         {
             var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);DrawMinimapFog(map);
-            foreach(var u in state.units)DrawMiniActor(map,u);
+            DrawMiniLandmarks(map);foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             foreach(var a in attackAlert.Visible) // AI-209: a pulsing red ping at each live attack
             {
