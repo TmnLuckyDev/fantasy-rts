@@ -9,7 +9,8 @@ namespace AshAndIron.Game.Rules
     {
         public int version;                    // 0 = empty; 1 = written
         public int[] sectors = new int[0];     // stride 3: defence, seenAt, structures
-        public int scoutId;                    // 0 = none
+        public int scoutId;                    // 0 = none; AI-353e: the unit now scouting
+        public int scoutAt;                    // AI-353e: tick the last scout left (0 = never), for the minimum gap
     }
 
     public static class FirstMatchComputerMemory
@@ -25,7 +26,7 @@ namespace AshAndIron.Game.Rules
             var m = s.computerMemory;
             if (m == null) return true;
             if (m.version == 0) return true;
-            if (m.sectors == null || m.scoutId < 0 || m.sectors.Length != 3 * SectorCount(s)) return false;
+            if (m.sectors == null || m.scoutId < 0 || m.scoutAt < 0 || m.sectors.Length != 3 * SectorCount(s)) return false;
             foreach (int v in m.sectors) if (v < 0) return false;
             return true;
         }
@@ -95,5 +96,69 @@ namespace AshAndIron.Game.Rules
             var m = s.computerMemory; bool stored = m != null && m.version != 0 && m.sectors != null && m.sectors.Length == 3 * n; int ticks = MemoryTicks(s); long sum = 0;
             for (int i = 0; i < n; i++) sum += seen[i] ? defence[i] : stored ? Aged(m.sectors[3 * i], s.tick - m.sectors[3 * i + 1], ticks) : 0;
             return sum;
-        }    }
+        }
+
+        // AI-353d/e knobs, per difficulty (private numbers: rules-export.json stays unchanged). Easy never picks a soft target and never scouts (0 = off).
+        static int Pick(MatchState s, int easy, int normal, int hard) { var d = s != null && s.seats != null ? s.seats.difficulty : null; return d == MatchSetup.Easy ? easy : d == MatchSetup.Hard ? hard : normal; }
+        public static int SoftPercent(MatchState s) => Pick(s, 0, 60, 75);
+        public static int ScoutGap(MatchState s) => Pick(s, 0, 2400, 1200);
+        public static int StaleTicks(MatchState s) => Pick(s, 0, 1200, 800);
+
+        // The nearest passable cell to the centre of a sector (row-major scan, strict < keeps the lower cell); false when the sector has none (all water or rock).
+        public static bool SectorCell(MatchState s, int sector, out int x, out int y)
+        {
+            int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s), cols = (w + SectorSize - 1) / SectorSize, sx = sector % cols, sy = sector / cols;
+            int cx = Math.Min(w - 1, sx * SectorSize + SectorSize / 2), cy = Math.Min(h - 1, sy * SectorSize + SectorSize / 2), best = int.MaxValue; x = y = 0;
+            for (int yy = sy * SectorSize; yy < Math.Min(h, sy * SectorSize + SectorSize); yy++)
+            for (int xx = sx * SectorSize; xx < Math.Min(w, sx * SectorSize + SectorSize); xx++)
+            {
+                if (!FirstMatchTerrain.IsPassable(s, xx, yy)) continue;
+                int d = (xx - cx) * (xx - cx) + (yy - cy) * (yy - cy);
+                if (d < best) { best = d; x = xx; y = yy; }
+            }
+            return best != int.MaxValue;
+        }
+
+        // AI-353d: the raid goal when a remembered structure sector is soft: the weakest aged defence among sectors (other than the base sector) with remembered structures, ties by lower
+        // sector index, taken only when it is at most SoftPercent of the base sector's aged defence (a base with no remembered defence keeps the raid on the base).
+        public static bool SoftTarget(MatchState s, int team, out int gx, out int gy)
+        {
+            gx = gy = 0; int pct = SoftPercent(s), n = SectorCount(s); var terrain = FirstMatchTerrain.Of(s); var m = s.computerMemory;
+            if (pct <= 0 || n <= 0 || terrain == null || m == null || m.version == 0 || m.sectors == null || m.sectors.Length != 3 * n) return false;
+            terrain.Base(1 - team, out int bx, out int by); int cols = (FirstMatchTerrain.Width(s) + SectorSize - 1) / SectorSize, bs = Index(cols, n, bx, by), ticks = MemoryTicks(s);
+            long baseDef = Aged(m.sectors[3 * bs], s.tick - m.sectors[3 * bs + 1], ticks); if (baseDef <= 0) return false;
+            int best = -1; long bestDef = long.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (i == bs || m.sectors[3 * i + 2] <= 0) continue;
+                long d = Aged(m.sectors[3 * i], s.tick - m.sectors[3 * i + 1], ticks);
+                if (d < bestDef && SectorCell(s, i, out _, out _)) { bestDef = d; best = i; }
+            }
+            return best >= 0 && bestDef * 100 <= baseDef * pct && SectorCell(s, best, out gx, out gy);
+        }
+
+        // AI-353e: the stalest sector of the base approach (the base sector and its neighbours, rows then columns ascending; ties by lower index; sectors without a passable cell skipped).
+        // Age = ticks since it was last seen (never seen = the whole match). True when that age is over StaleTicks.
+        public static bool StalestApproach(MatchState s, int team, out int sector, out int age)
+        {
+            sector = -1; age = 0; int n = SectorCount(s), stale = StaleTicks(s); var terrain = FirstMatchTerrain.Of(s); if (stale <= 0 || n <= 0 || terrain == null) return false;
+            terrain.Base(1 - team, out int bx, out int by); int cols = (FirstMatchTerrain.Width(s) + SectorSize - 1) / SectorSize, rows = n / cols, bs = Index(cols, n, bx, by), br = bs / cols, bc = bs % cols;
+            var m = s.computerMemory; bool stored = m != null && m.version != 0 && m.sectors != null && m.sectors.Length == 3 * n;
+            for (int r = Math.Max(0, br - 1); r <= Math.Min(rows - 1, br + 1); r++)
+            for (int c = Math.Max(0, bc - 1); c <= Math.Min(cols - 1, bc + 1); c++)
+            {
+                int i = r * cols + c, a = s.tick - (stored ? m.sectors[3 * i + 1] : 0);
+                if (a > age && SectorCell(s, i, out _, out _)) { age = a; sector = i; }
+            }
+            return sector >= 0 && age > stale;
+        }
+
+        // The section ready to write (version 1, zeroed sectors on the first write), or null when the saved length does not fit the map.
+        public static MatchComputerMemory Writable(MatchState s)
+        {
+            int n = SectorCount(s); var m = s.computerMemory; if (m == null) m = s.computerMemory = new MatchComputerMemory();
+            if (m.version == 0) { m.version = 1; m.sectors = new int[3 * n]; }
+            return m.sectors != null && m.sectors.Length == 3 * n ? m : null;
+        }
+    }
 }
