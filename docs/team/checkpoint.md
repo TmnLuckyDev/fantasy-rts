@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 ~20:30 / Coordinator (Claude): STOP at 99% weekly usage
+
+- Pushed to main: AI-353d+e 9d96d134, AI-378 1500e3d8, AI-305 400d2f56, AI-353f ca513a80, AI-379 playtest doc ab2649e4, AI-353g 1c68c38b. Render serves 400d2f56 (web-build 2c11fbbb, dep-dclascl9fdbs73cjn75g, check-web PASS 16.7 s, AppId 0).
+- LOCAL ONLY, NOT PUSHED: merge AI-380 touch fixes (c/ai-380-touch 8b6bf446) + merge AI-381 default map Ashford e0607474 (fixture-marker conflict resolved: both VerifyComputerLivePath and VerifyTouchFlow kept). Merged-tree fixture was started in .tmp/ai-339 (log unity/Logs/m381.log); result not yet read.
+- User decision 2026-12-22: default map = Ashford Classic (memory default-map-ashford). First Land keeps flat legacy computer.
+- Pin baseline .tmp/pins-current.txt = 646 (post-353g). After AI-380+381 expect ai-380 pins (679) + AI381_LIVE_PATH + AI144_SETUP first-land line.
+- No agents running.
+- Exact next action: read .tmp/ai-339/unity/Logs/m381.log; if AI004_OPENING_FIXTURES_SUCCEEDED and pin diff vs docs/team/ai-380-pins-new.txt is only the two AI-381 lines, push HEAD to ai-004-first-unity-match and main, set pins-current, release build + Render deploy, then playtester retests AI-379 items 1, 3d, 4, 5 (fresh profile, Ashford).
+- Queue after: AI-382 group-move spacing, AI-384 edge-arrow sprite/ripple size, damage numbers off HP bar, AI-387 camera, Codex leftovers AI-303/304/296, ground paint + fog edge, Dwarf HQ.
+
 ### 2026-12-22 17:30 / Coordinator (Claude): big QOL/AI batch deployed
 
 - Merged (each verified on the merged tree): AI-353b save section 43200223, AI-368 rubble+gather clips, AI-369 worker economy b8828f83, AI-371 alerts/HQ bar/hit area/construction bars/tower shots b6e16962, AI-376 hammer clips + zoom/minimap 213746a0, AI-377 new HQs + Elf Teal + outline x-ray 4c514466, AI-373 computer escalation d8ec982f, AI-377b POP swatch + stencil buildings-only 7e78dd93, AI-353c computer memory ef89f3b7, AI-370 HUD flow e9ec5c78. Docs: AI-367 audit + art response.
