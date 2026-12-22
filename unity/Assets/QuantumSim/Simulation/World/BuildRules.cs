@@ -31,6 +31,7 @@ namespace Quantum
 
         static void SetBuild(WorldUnit* worker, int siteId)
         {
+            WorldSim.MarkBuilder(worker); // AI-380
             worker->Order = WorldSim.Build;
             worker->Work = siteId;
         }
@@ -254,7 +255,7 @@ namespace Quantum
                     return;
                 }
             }
-            worker->Order = WorldSim.Gather;
+            WorldSim.FinishBuild(f, a, worker); // AI-380: back to the gather job, else auto-gather
         }
 
         public static WorldUnit* NearestSettlement(WorldSim.Actors* a, WorldUnit* worker, WorldUnit* hall)

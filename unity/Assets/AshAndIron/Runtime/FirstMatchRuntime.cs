@@ -33,7 +33,7 @@ namespace AshAndIron.Game
         // (AI110_SELECTION_EMPTIED) are presentation-only and never saved.
         FirstMatchTouch touch;
         readonly List<TouchSample> touchFrame=new List<TouchSample>();readonly FirstMatchDoubleTap doubleTap=new FirstMatchDoubleTap();
-        Vector2 tapScreen;float tapClock,lastTouch=-9f,menuPress=-9f;bool selHad;string selWhy="",selEmptied="";
+        Vector2 tapScreen;float tapClock,tapSlack,tapPixels=FirstMatchDoubleTap.Pixels,orderGuardUntil=-1f,lastTouch=-9f,menuPress=-9f;bool selHad;string selWhy="",selEmptied="";
         const float TouchMouseQuiet=.5f;
         // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
         readonly FirstMatchGesture mouseOrderGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels), mousePanGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
@@ -456,12 +456,23 @@ namespace AshAndIron.Game
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
             if(IsHud(point))return;
-            tapOnOwnUnit=OwnUnitAtPoint(point); // AI-370: a tap on an own unit selects it even with a building menu or sheet open
+            bool ownTap=OwnUnitAtPoint(point);tapOnOwnUnit=ownTap; // AI-370: a tap on an own unit selects it even with a building menu or sheet open
             if(SheetTap())return;
-            if(menuOpen){menuOpen=false;newUntil=-1f;return;}
+            if(MenuTapConsumed(ownTap))return; // AI-380: the MENU sheet does the same
             if(!WorldCell(point,mouse,out int x,out int y))return;
-            tapScreen=point;tapClock=Time.unscaledTime;
+            tapScreen=point;tapClock=Time.unscaledTime;tapSlack=FirstMatchTouchFlow.Slack(Time.unscaledDeltaTime);tapPixels=FirstMatchTouchFlow.DoubleTapPixels(Screen.dpi); // AI-380: real time and dp, not per frame
             WorldTapAt(x,y,append,mouse);
+        }
+
+        // AI-380: a world tap with the MENU open only closes it (never an order; the guard also blocks a move for a moment); on an own unit it closes
+        // the menu and goes on to select that unit. A sheet does the same in SheetTap. True = the tap is used up.
+        bool MenuTapConsumed(bool ownUnit)
+        {
+            var act=FirstMatchTouchFlow.Menu(menuOpen,ownUnit);
+            if(act==MenuTap.Pass)return false;
+            menuOpen=false;newUntil=-1f;
+            if(act==MenuTap.CloseAndSelect)return false;
+            orderGuardUntil=Time.unscaledTime+FirstMatchTouchFlow.OrderGuardSeconds;Debug.Log("AI380_MENU_TAP swallowed=1");return true;
         }
 
         void WorldTapAt(int x,int y,bool append,bool mouse)
@@ -477,11 +488,17 @@ namespace AshAndIron.Game
                 var bld=BuildingBodyAt(tapScreen);
                 if(bld!=null){x=bld.x;y=bld.y;if(FirstMatchSimulation.IsHeadquarters(bld)){nearest=bld;d=0;}}
             }
+            MatchUnit forcedSite=null;
+            if(armed.Length==0&&!append&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)) // AI-380: a tap on a building's body beats an idle unit standing at its door
+            {
+                var over=FirstMatchTouchFlow.BuildingOverIdleUnit(state,nearest,x,y);
+                if(over!=null){Debug.Log("AI380_BUILDING_OVER_IDLE unit="+nearest.id+" building="+over.id);if(FirstMatchSimulation.IsHeadquarters(over)){nearest=over;d=0;}else{nearest=null;d=9f;forcedSite=over;}}
+            }
             if(nearest==null||nearest.team!=0||append||armed.Length>0)doubleTap.Clear();
             if(armed.Length>0){ArmedTap(x,y,nearest);return;}
-            if(!append && TrySelectFoundation(x,y,d,!mouse))return;
+            if(!append && TrySelectFoundation(x,y,d,!mouse,forcedSite))return;
             if(!mouse&&!append&&TouchWork(x,y,nearest,nearest!=null?d:9f))return;
-            if(!append&&TrySelectSite(x,y,nearest!=null?d:9f))return;
+            if(!append&&TrySelectSite(x,y,nearest!=null?d:9f,forcedSite))return;
             if(mouse){LeftClick(x,y,nearest,append);return;}
             if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
             TouchTap(x,y,nearest);
@@ -503,6 +520,7 @@ namespace AshAndIron.Game
         {
             var crowd=CrowdedTarget(x,y,nearest);if(crowd!=null){Debug.Log("AI148_CROWDED_TAP target="+crowd.id+" tick="+state.tick);nearest=crowd;}
             if(nearest!=null&&nearest.team==0){PickOwn(nearest);return;}
+            if(!FirstMatchTouchFlow.OrderAllowed(Time.unscaledTime,Mathf.Max(orderGuardUntil,sheetShut+FirstMatchTouchFlow.OrderGuardSeconds))&&FirstMatchSelection.Has(state,selectedGroup,selected)){Debug.Log("AI380_ORDER_GUARD");return;} // AI-380: the tap that closed a menu never orders
             if(!FirstMatchSelection.Has(state,selectedGroup,selected))
             {
                 if(nearest!=null){SelectEnemy(nearest);return;}
@@ -527,7 +545,7 @@ namespace AshAndIron.Game
         bool TouchWork(int x,int y,MatchUnit nearest,float unitDist)
         {
             if(SelectedWorkers().Length==0)return false;
-            if(nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&doubleTap.Pending(nearest.id,tapScreen,tapClock))return false; // AI-370: the second tap of a double-tap selects the kind, it never orders
+            if(nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&doubleTap.Pending(nearest.id,tapScreen,tapClock,nearest.kind,tapPixels,tapSlack))return false; // AI-370: the second tap of a double-tap selects the kind, it never orders
             var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);
             if(o.Kind!=PointerOrderKind.Gather&&o.Kind!=PointerOrderKind.Repair&&o.Kind!=PointerOrderKind.Return)return false; // AI-205: Return delivers the cargo
             if(o.Kind!=PointerOrderKind.Gather&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&unitDist<Vector2.Distance(new Vector2(o.X,o.Y),new Vector2(x,y)))return false;
@@ -539,7 +557,7 @@ namespace AshAndIron.Game
         // own unit of that kind in view (Phaser selectSameKind); the Hall never counts.
         void PickOwn(MatchUnit u)
         {
-            if(!FirstMatchSimulation.IsHeadquarters(u)&&doubleTap.Check(u.id,tapScreen,tapClock)){SelectSameKind(u);return;}
+            if(!FirstMatchSimulation.IsHeadquarters(u)&&doubleTap.Check(u.id,tapScreen,tapClock,u.kind,tapPixels,tapSlack)){SelectSameKind(u);return;}
             SelectUnit(u);
         }
 
@@ -934,9 +952,9 @@ namespace AshAndIron.Game
             if(!density)Debug.Log("AI287_PLACE_EXIT done="+done+" count="+placedCount+" tick="+state.tick);
         }
 
-        bool TrySelectFoundation(int x,int y,float unitDist,bool queueOnTap)
+        bool TrySelectFoundation(int x,int y,float unitDist,bool queueOnTap,MatchUnit forced=null)
         {
-            var site=FirstMatchPlacement.OwnBuildingAt(state,x,y);
+            var site=forced??FirstMatchPlacement.OwnBuildingAt(state,x,y);
             if(!FirstMatchPlacement.IsFoundation(site)||unitDist<Vector2.Distance(new Vector2(site.x,site.y),new Vector2(x,y)))return false;
             var workers=queueOnTap?SelectedWorkers():Array.Empty<int>();
             bool shortcut=workers.Length>0 && !FirstMatchSimulation.HasBuilder(state,site);
@@ -958,9 +976,9 @@ namespace AshAndIron.Game
             if(logSelection)Debug.Log("AI075_SELECT site="+site.id+" kind="+site.kind+" order="+site.order);
         }
 
-        bool TrySelectSite(int x,int y,float unitDist)
+        bool TrySelectSite(int x,int y,float unitDist,MatchUnit forced=null)
         {
-            var b=FirstMatchPlacement.OwnBuildingAt(state,x,y);if(b==null)return false;
+            var b=forced??FirstMatchPlacement.OwnBuildingAt(state,x,y);if(b==null)return false;
             if(unitDist<Vector2.Distance(new Vector2(b.x,b.y),new Vector2(x,y)))return false;
             siteSel=b.id;selected=-1;selectedGroup.Clear();selWhy="replaced";
             notice=FirstMatchPlacement.Label(b.kind)+" #"+b.id+" selected.";
@@ -1609,7 +1627,7 @@ namespace AshAndIron.Game
         GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
         // A tile tap is the old slot tap: BuildKind toasts the reason and keeps the sheet; a started placement closes it (wall: the two-tap line follows).
         string buildInfoKind=""; // AI-207: the tile whose description the strip shows; a second tap on it places
-        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildInfoKind!=kind){buildInfoKind=kind;Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));return;}BuildKind(kind);} // AI-370: the pick starts placement and the sheet stays until the first tap outside it closes it; the same tile again stops placement
+        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildInfoKind!=kind){buildInfoKind=kind;Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));return;}BuildKind(kind);if(placing.Active)CloseSheet();} // AI-380: the pick starts placement and the sheet collapses at once (the placing bar is the command card: status line plus STOP BUILDING), so the map and the ghost are visible and the next map tap places
 
         void ConfirmHallTap()
         {

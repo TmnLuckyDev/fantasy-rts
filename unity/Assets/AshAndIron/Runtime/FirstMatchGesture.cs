@@ -169,19 +169,23 @@ namespace AshAndIron.Game
         void Reset() { one.Cancel(); multi = hudFinger = pair = zooming = false; primary = -1; }
     }
 
-    // AI-110: a second tap (touch) or click (mouse) on the same own unit within 0.32 s and 24 px selects every own unit of
+    // AI-110: a second tap (touch) or click (mouse) on the same own unit within 0.35 s and 40 dp (AI-380) selects every own unit of
     // that kind in view (Phaser battle.ts selectSameKind). Any other tap clears it.
     public sealed class FirstMatchDoubleTap
     {
-        public const float Seconds = .32f, Pixels = 24f;
-        int lastId = -1; float lastTime; Vector2 lastAt;
-        public bool Check(int unitId, Vector2 screen, float time)
+        public const float Seconds = .35f, Pixels = 24f;
+        int lastId = -1; float lastTime; Vector2 lastAt; string lastKind;
+        // AI-380: the window is real time (Seconds plus the frame slack the caller passes), the distance a caller-chosen pixel count
+        // (40 dp), and the second tap may land on another unit of the same kind (overlapping sprites at the default zoom).
+        public bool Check(int unitId, Vector2 screen, float time, string kind = null, float pixels = Pixels, float slack = 0f)
         {
-            bool hit = lastId == unitId && unitId > 0 && time - lastTime <= Seconds && Vector2.Distance(lastAt, screen) <= Pixels;
-            if (hit) lastId = -1; else { lastId = unitId; lastTime = time; lastAt = screen; }
+            bool hit = Match(unitId, screen, time, kind, pixels, slack);
+            if (hit) lastId = -1; else { lastId = unitId; lastKind = kind; lastTime = time; lastAt = screen; }
             return hit;
         }
-        public bool Pending(int unitId, Vector2 screen, float time) => lastId == unitId && unitId > 0 && time - lastTime <= Seconds && Vector2.Distance(lastAt, screen) <= Pixels; // AI-370: Check without consuming
+        public bool Pending(int unitId, Vector2 screen, float time, string kind = null, float pixels = Pixels, float slack = 0f) => Match(unitId, screen, time, kind, pixels, slack); // AI-370: Check without consuming
+        bool Match(int unitId, Vector2 screen, float time, string kind, float pixels, float slack) =>
+            unitId > 0 && lastId > 0 && (lastId == unitId || (kind != null && kind == lastKind)) && time - lastTime <= Seconds + slack && Vector2.Distance(lastAt, screen) <= pixels;
         public void Clear() => lastId = -1;
     }
 
