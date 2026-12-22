@@ -111,7 +111,7 @@ namespace AshAndIron.Game
         {
             gameCamera=Camera.main;
             if(gameCamera==null){var c=new GameObject("Portrait Camera"); gameCamera=c.AddComponent<Camera>(); c.tag="MainCamera";}
-            gameCamera.orthographic=true; gameCamera.orthographicSize=12.8f; gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0);
+            gameCamera.orthographic=true; gameCamera.orthographicSize=AwarenessMinZoom(); gameCamera.transform.position=new Vector3(5,28,2.1f); gameCamera.transform.rotation=Quaternion.Euler(68,0,0);
             gameCamera.clearFlags=CameraClearFlags.SolidColor;
             gameCamera.backgroundColor=FirstMatchTerrainArt.Horizon;
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
@@ -173,6 +173,7 @@ namespace AshAndIron.Game
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
                 for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);touchFrame.Add(new TouchSample(t.fingerId,t.phase,t.position));if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;}
+                AwarenessTouch();
                 TouchFrame();
             }
             else
@@ -201,7 +202,7 @@ namespace AshAndIron.Game
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
             if(placing.Active){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
-            ClampCamera();RenderUnits();presentation?.UpdateTransient();
+            UpdateCameraFollow();ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
         // AI-127 PC mouse (contract in FirstMatchPointer). One button gesture at a time: left selects (click) or box-selects
@@ -247,7 +248,7 @@ namespace AshAndIron.Game
             touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
-            if(touch.ZoomRatio!=1f)gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);
+            if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=FirstMatchTouch.Zoom(gameCamera.orthographicSize,touch.ZoomRatio);gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize);}
             if(placing.Active&&FirstMatchWalls.IsWall(placing.Kind)&&(touch.Boxed||touch.BoxDragging))
             {
                 if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)
@@ -297,6 +298,7 @@ namespace AshAndIron.Game
             bool pressed=Btn(rect,"BASE",p2Style);
             GUI.enabled=wasEnabled;
             if(!pressed)return;
+            followSelection=false;
             gameCamera.transform.position=new Vector3(hall.x,gameCamera.transform.position.y,hall.y-CameraGroundForward);
             presentation?.ShowMarker(hall.x,hall.y,MarkerKind.Select);
             Debug.Log("AI212_BASE_JUMP x="+hall.x+" y="+hall.y+" tick="+state.tick);
@@ -338,14 +340,14 @@ namespace AshAndIron.Game
             float kx=(Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0),ky=(Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0);
             if(kx!=0||ky!=0)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
             float wheel=Input.mouseScrollDelta.y;
-            if(wheel!=0&&!IsHud(Input.mousePosition))gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel),6f,19f);
+            if(wheel!=0&&!IsHud(Input.mousePosition)){gameCamera.orthographicSize=Mathf.Clamp(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel),6f,19f);gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize);}
         }
 
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return hud;}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         bool SheetTap(){if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;CloseSheet();return true;}
@@ -643,7 +645,7 @@ namespace AshAndIron.Game
             var idle=FirstMatchViewBridge.IdleWorkers(MatchView);int id=FirstMatchSelection.NextIdle(idle,lastIdle);
             Debug.Log("AI070_SELECT mode=idle idle="+idle.Length+" pick="+id+" tick="+state.tick);
             if(id<0){Reject(FirstMatchSelection.NoIdleNotice,0,0,false);toast.Show(FirstMatchSelection.NoIdleNotice,Time.unscaledTime);return;}
-            var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
+            followSelection=false;var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
             gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
             presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
             notice="Idle "+w.kind+" #"+id+" selected. "+idle.Length+" idle.";
@@ -1120,6 +1122,7 @@ namespace AshAndIron.Game
             if(live && !paused && !placing.Active && sheet==SheetKind.None && !menuOpen && confirm.Length==0 && Btn(h.SelectMode,FirstMatchHud.SelectLabel(selectMode,h.Scale),selectMode?modeOnStyle:p2Style)){Disarm();ToggleSelectMode();}
             DrawSelection(h);
             DrawMinimap(h);
+            DrawAwarenessControls(h);
             DrawCard(h);
             DrawRally(h);
             if(sheet!=SheetKind.None)DrawSheet(h);
@@ -1891,13 +1894,14 @@ namespace AshAndIron.Game
         }
         void JumpToAttack(int x,int y)
         {
+            followSelection=false;
             gameCamera.transform.position=new Vector3(x,gameCamera.transform.position.y,y-CameraGroundForward);
             presentation?.ShowMarker(x,y,MarkerKind.Select);
             Debug.Log("AI209_JUMP x="+x+" y="+y+" tick="+state.tick);
         }
         void DrawMinimap(HudLayout h)
         {
-            var rect=h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);
+            var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);DrawMinimapFog(map);
             foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             foreach(var a in attackAlert.Visible) // AI-209: a pulsing red ping at each live attack
@@ -1905,26 +1909,37 @@ namespace AshAndIron.Game
                 float pulse=6+3*Mathf.Abs(Mathf.Sin(Time.unscaledTime*6f));
                 GUI.DrawTexture(new Rect(map.x+a.X/(float)W*map.width-pulse*.5f,map.y+(1-a.Y/(float)H)*map.height-pulse*.5f,pulse,pulse),HpTex(0));
             }
-            var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
-            var cameraDot=new Rect(map.x+cameraTarget.x/W*map.width-2,map.y+(1-cameraTarget.y/H)*map.height-2,4,4);GUI.DrawTexture(cameraDot,brassTexture);
-            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition))
+            DrawMinimapCamera(map,h);
+            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)) miniMouseDrag=true;
+            if(miniMouseDrag&&(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseDrag))
             {
+                followSelection=false;
                 float targetX=Mathf.Clamp((Event.current.mousePosition.x-map.x)/map.width*W,0,W-1);
                 float targetZ=Mathf.Clamp((1-(Event.current.mousePosition.y-map.y)/map.height)*H,0,H-1);
                 gameCamera.transform.position=new Vector3(targetX,gameCamera.transform.position.y,targetZ-CameraGroundForward);
                 Event.current.Use();
             }
+            if(Event.current.type==EventType.MouseUp)miniMouseDrag=false;
         }
         // AI-144: a map minimap keeps the map's aspect inside the HUD rect and shows the terrain (water, road, forest, rock) from the map data.
         Rect MiniRect(Rect r)
         {
-            if(FirstMatchTerrain.Of(state)==null)return r;
             float aspect=W/(float)H,w=r.width,hh=w/aspect;if(hh>r.height){hh=r.height;w=hh*aspect;}
             return new Rect(r.x+(r.width-w)*.5f,r.y+(r.height-hh)*.5f,w,hh);
         }
         Texture2D MiniTexture()
         {
-            var t=FirstMatchTerrain.Of(state);if(t==null)return null;
+            var t=FirstMatchTerrain.Of(state);
+            if(t==null)
+            {
+                if(miniTexture!=null&&miniMap=="first-land")return miniTexture;
+                if(miniTexture!=null)Destroy(miniTexture);
+                var land=new Color32[W*H];
+                for(int y=0;y<H;y++)for(int x=0;x<W;x++)
+                    land[y*W+x]=FirstMatchTerrain.IsPassable(state,x,y)?new Color32(56,84,48,255):new Color32(96,94,88,255);
+                miniTexture=new Texture2D(W,H,TextureFormat.RGBA32,false){name="minimap first-land",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+                miniTexture.SetPixels32(land);miniTexture.Apply(false,true);miniMap="first-land";return miniTexture;
+            }
             if(miniTexture!=null&&miniMap==t.Map.Id)return miniTexture;
             if(miniTexture!=null)Destroy(miniTexture);
             var m=t.Map;var px=new Color32[m.Width*m.Height];
@@ -1942,7 +1957,7 @@ namespace AshAndIron.Game
         Texture2D SeatDot(int c){var t=seatDots[c];if(t==null){var k=FirstMatchAtlasArt.SeatColour(c);t=seatDots[c]=Solid(Color.Lerp(k,Color.white,.15f));}return t;}
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
-            if(unit.hp<=0||(unit.team==1&&!FirstMatchSimulation.TeamSees(state,0,unit)))return;
+            if(unit.hp<=0||(unit.team!=0&&!AwarenessVisible(unit)))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
             miniEdge??=Solid(new Color(.05f,.04f,.03f,1f)); GUI.DrawTexture(new Rect(dot.x-1,dot.y-1,dot.width+2,dot.height+2),miniEdge); // AI-330: a dark edge keeps a Marigold dot apart from the gold tiles
@@ -1964,6 +1979,6 @@ namespace AshAndIron.Game
             hudLogState=state;hudLogLimit=limit;
             Debug.Log("AI106_HUD tick="+state.tick+" pop="+(state.used[0]+state.reserved[0])+"/"+limit+" cap="+FirstMatchSettings.Cap(state)+" bank="+state.bank[0]+","+state.bank[1]+","+state.bank[2]);
         }
-        void Pan(Vector2 pixelDelta){var right=gameCamera.transform.right;var forward=gameCamera.transform.up;Vector3 move=(right*pixelDelta.x+forward*pixelDelta.y)*(gameCamera.orthographicSize/Screen.height);move.y=0;gameCamera.transform.position+=move;}
+        void Pan(Vector2 pixelDelta){followSelection=false;var right=gameCamera.transform.right;var forward=gameCamera.transform.up;Vector3 move=(right*pixelDelta.x+forward*pixelDelta.y)*(gameCamera.orthographicSize/Screen.height);move.y=0;gameCamera.transform.position+=move;}
     }
 }
