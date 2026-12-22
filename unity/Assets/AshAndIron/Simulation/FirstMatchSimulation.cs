@@ -574,7 +574,7 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Attack") AttackTick(s, u, strike);
                 else if (u.order == "Defend") DefendTick(s, u, strike);
                 else if (u.order == "Raid") RaidTick(s, u, strike);
-                else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
+                else if (u.order == "Idle" || u.order == "Guard") { StrikeInReach(s, u, strike); FirstMatchSpread.SeparateIdle(s, u); } // AI-378: an Idle stack spreads
                 else if (u.order == FirstMatchFerry.BoardOrder) FirstMatchFerry.BoardTick(s, u); // AI-163c
                 else if (u.order == FirstMatchFerry.PickupOrder) FirstMatchFerry.PickupTick(s, u);
                 if (wasChase && u.order == "Idle" && u.fightTarget == 0 && u.hp > 0 && IsCombat(u)) Acquire(s, u, true); // AI-341
@@ -785,8 +785,9 @@ namespace AshAndIron.Game.Rules
         public static bool TrySpawnCell(MatchState s, MatchUnit producer, out Cell cell)
         {
             cell = default; int best = int.MaxValue;
-            if (FirstMatchRaces.IsHero(FirstMatchTroops.HeadKind(s, producer)) && TryHeroSlot(s, producer, out cell)) return true; // AI-263
-            bool ship = FirstMatchRaces.RoleOf(producer.kind) == Role.Port && FirstMatchRaces.IsShip(FirstMatchTroops.HeadKind(s, producer)); int reach = ship ? ShipSpawnCells : SpawnSearchCells; // AI-163a: a ship launches on the nearest free water (match.ts:1249-1257, within 6 cells)
+            bool ship = FirstMatchRaces.RoleOf(producer.kind) == Role.Port && FirstMatchRaces.IsShip(FirstMatchTroops.HeadKind(s, producer));
+            if (!ship && TryHeroSlot(s, producer, out cell)) return true; // AI-263 (heroes) and AI-378 (every unit): the door cell, 2 cells out toward the map centre
+            int reach = ship ? ShipSpawnCells : SpawnSearchCells; // AI-163a: a ship launches on the nearest free water (match.ts:1249-1257, within 6 cells)
             for (int y = producer.y - reach; y <= producer.y + reach; y++)
             for (int x = producer.x - reach; x <= producer.x + reach; x++)
             {
@@ -837,6 +838,7 @@ namespace AshAndIron.Game.Rules
         {
             u.walking = true;
             u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team) + FirstMatchAbilities.SpeedStep(s, u); if (u.movement < Pace(u)) return; // AI-130: Troop Speed; AI-161d: Windstride
+            FirstMatchSpread.SettleMove(s, u); // AI-378: a Move arriving at a held cell takes the nearest free one
             if (u.x == u.targetX && u.y == u.targetY && !(u.order == "Advance" && AdvanceTarget(s, u) != null)) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
             var next = Next(s, u, out bool pursuing);
             if (next.x == u.x && next.y == u.y)

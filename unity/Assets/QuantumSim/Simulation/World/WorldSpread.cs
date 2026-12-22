@@ -1,0 +1,85 @@
+// AI-378: army clutter, the Quantum port of FirstMatchSpread. A trained unit stands on the door cell (BuildProduction.SpawnCell) and, with no rally set, walks to a default rally 3 cells
+// out; a Move arriving at a held cell and an Idle stack settle onto the nearest free passable cells (squared distance, then lower y, then lower x). Integer logic only.
+namespace Quantum
+{
+    using System;
+
+    public static unsafe partial class WorldSim
+    {
+        public const int SettleReach = 3, SettleRings = 4, IdleRings = 3, RallyAhead = 3;
+
+        static bool Leaving(WorldUnit* v) => (v->Order == Move || v->Order == Advance) && (v->X != v->TargetX || v->Y != v->TargetY);
+
+        // A cell holds another live unit that is not walking away, or any structure.
+        static bool HeldByOther(Actors* a, WorldUnit* self, int x, int y)
+        {
+            for (int i = 0; i < a->N; i++)
+            {
+                var v = a->A[i];
+                if (v != self && v->Hp > 0 && v->X == x && v->Y == y && (WorldRules.IsBuilding(v->Role) || !Leaving(v))) return true;
+            }
+            return false;
+        }
+
+        static bool CandidateFree(Actors* a, WorldUnit* self, int x, int y)
+        {
+            for (int i = 0; i < a->N; i++)
+            {
+                var v = a->A[i];
+                if (v != self && v->Hp > 0 && ((v->X == x && v->Y == y) || ((v->Order == Move || v->Order == Advance) && v->TargetX == x && v->TargetY == y))) return false;
+            }
+            return true;
+        }
+
+        static bool FindFreeCell(Frame f, Actors* a, WorldUnit* self, int cx, int cy, int rings, out int nx, out int ny)
+        {
+            var nav = Nav(f); nx = ny = 0; int best = int.MaxValue; bool firstLand = !nav.Route;
+            for (int y = cy - rings; y <= cy + rings; y++)
+                for (int x = cx - rings; x <= cx + rings; x++)
+                {
+                    int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    if (d == 0 || d >= best || !nav.Passable(x, y) || (firstLand && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(a, self, x, y)) continue;
+                    best = d; nx = x; ny = y;
+                }
+            return best != int.MaxValue;
+        }
+
+        // Called by Walk when a stride is due: a Move within SettleReach of a target another unit holds takes the nearest free cell.
+        static void SettleMove(Frame f, Actors* a, WorldUnit* u)
+        {
+            if (u->Order != Move || IsShip(u->Role) || (u->X == u->TargetX && u->Y == u->TargetY)) return;
+            if (a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1) return; // a Skirmish group walker owns a slot already
+            if (Math.Max(Math.Abs(u->X - u->TargetX), Math.Abs(u->Y - u->TargetY)) > SettleReach || !HeldByOther(a, u, u->TargetX, u->TargetY)) return;
+            if (FindFreeCell(f, a, u, u->TargetX, u->TargetY, SettleRings, out int nx, out int ny)) { u->TargetX = nx; u->TargetY = ny; }
+        }
+
+        // An Idle combat unit sharing its cell with a lower-id friendly unit steps to the nearest free cell (a plain Move).
+        static void SeparateIdle(Frame f, Actors* a, WorldUnit* u)
+        {
+            if (u->Order != Idle || u->FightTarget != 0 || !WorldRules.IsCombat(u->Role) || IsShip(u->Role)) return;
+            bool stacked = false;
+            for (int i = 0; i < a->N && !stacked; i++)
+            {
+                var v = a->A[i];
+                stacked = v != u && v->Hp > 0 && v->Team == u->Team && v->Id < u->Id && v->X == u->X && v->Y == u->Y && !Leaving(v);
+            }
+            if (stacked && FindFreeCell(f, a, u, u->X, u->Y, IdleRings, out int nx, out int ny)) { u->Order = Move; u->TargetX = nx; u->TargetY = ny; u->Work = 0; ClearHold(f, u); }
+        }
+
+        // The default rally of a producer: RallyAhead cells out toward the map centre, else the nearest passable cell around that point.
+        internal static bool DefaultRally(Frame f, WorldUnit* p, out int x, out int y)
+        {
+            var nav = Nav(f); int facing = p->X < nav.W / 2 ? 1 : -1, tx = p->X + RallyAhead * facing, ty = p->Y;
+            x = tx; y = ty; if (nav.Passable(tx, ty)) return true;
+            int best = int.MaxValue;
+            for (int cy = ty - 2; cy <= ty + 2; cy++)
+                for (int cx = tx - 2; cx <= tx + 2; cx++)
+                {
+                    int d = (cx - tx) * (cx - tx) + (cy - ty) * (cy - ty);
+                    if (d >= best || !nav.Passable(cx, cy)) continue;
+                    best = d; x = cx; y = cy;
+                }
+            return best != int.MaxValue;
+        }
+    }
+}

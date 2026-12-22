@@ -1,0 +1,76 @@
+using System;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-378: army clutter. A trained unit stands on the door cell (FirstMatchSimulation.TryHeroSlot, 2 cells out toward the map centre) and, with no rally set, walks to a default
+    // rally 3 cells out. Move arrivals and Idle stacks settle onto distinct nearby free cells: the nearest cell by squared distance, ties by lower y then lower x, never a cell that
+    // holds another unit or structure or is the target of another walker. Integer only; the same rule is WorldSim.Spread in the Quantum world.
+    public static class FirstMatchSpread
+    {
+        public const int SettleReach = 3, SettleRings = 4, IdleRings = 3, RallyAhead = 3;
+
+        static bool Leaving(MatchUnit v) => (v.order == "Move" || v.order == "Advance") && (v.x != v.targetX || v.y != v.targetY);
+
+        // A cell holds another live unit that is not walking away, or any structure.
+        static bool HeldByOther(MatchState s, MatchUnit self, int x, int y)
+        {
+            foreach (var v in s.units) if (v != self && v.hp > 0 && v.x == x && v.y == y && !Leaving(v)) return true;
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y) return true;
+            return false;
+        }
+
+        static bool CandidateFree(MatchState s, MatchUnit self, int x, int y)
+        {
+            foreach (var v in s.units) if (v != self && v.hp > 0 && ((v.x == x && v.y == y) || ((v.order == "Move" || v.order == "Advance") && v.targetX == x && v.targetY == y))) return false;
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y) return false;
+            return true;
+        }
+
+        // The nearest free passable cell around (cx, cy) within `rings` Chebyshev rings, not (cx, cy) itself.
+        public static bool FindCell(MatchState s, MatchUnit self, int cx, int cy, int rings, out int nx, out int ny)
+        {
+            nx = ny = 0; int best = int.MaxValue; bool firstLand = FirstMatchTerrain.Of(s) == null;
+            for (int y = cy - rings; y <= cy + rings; y++)
+            for (int x = cx - rings; x <= cx + rings; x++)
+            {
+                int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                if (d == 0 || d >= best || !FirstMatchTerrain.IsPassable(s, x, y) || (firstLand && FirstMatchSimulation.InPassage(x, y)) || !CandidateFree(s, self, x, y)) continue;
+                best = d; nx = x; ny = y; // the scan ascends by y then x, so the first of equal distances (lower y, then lower x) stays
+            }
+            return best != int.MaxValue;
+        }
+
+        // A Move walker within SettleReach of a target cell another unit already holds takes the nearest free cell instead.
+        public static void SettleMove(MatchState s, MatchUnit u)
+        {
+            if (u.order != "Move" || FirstMatchRaces.IsShip(u.kind) || (u.x == u.targetX && u.y == u.targetY)) return;
+            if (Math.Max(Math.Abs(u.x - u.targetX), Math.Abs(u.y - u.targetY)) > SettleReach || !HeldByOther(s, u, u.targetX, u.targetY)) return;
+            if (FindCell(s, u, u.targetX, u.targetY, SettleRings, out int nx, out int ny)) { u.targetX = nx; u.targetY = ny; }
+        }
+
+        // An Idle combat unit sharing its cell with a lower-id friendly unit steps to the nearest free cell (a plain Move; the stack never persists).
+        public static void SeparateIdle(MatchState s, MatchUnit u)
+        {
+            if (u.order != "Idle" || u.fightTarget != 0 || !FirstMatchRaces.IsCombat(u.kind) || FirstMatchRaces.IsShip(u.kind)) return;
+            bool stacked = false;
+            foreach (var v in s.units) if (v != u && v.hp > 0 && v.team == u.team && v.id < u.id && v.x == u.x && v.y == u.y && !Leaving(v)) { stacked = true; break; }
+            if (stacked && FindCell(s, u, u.x, u.y, IdleRings, out int nx, out int ny)) { u.order = "Move"; u.targetX = nx; u.targetY = ny; u.work = 0; FirstMatchSimulation.ClearHold(u); }
+        }
+
+        // The default rally of a producer: RallyAhead cells out toward the map centre (the door side), else the nearest passable cell around that point.
+        public static bool DefaultRally(MatchState s, MatchUnit producer, out int x, out int y)
+        {
+            int facing = producer.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1, tx = producer.x + RallyAhead * facing, ty = producer.y;
+            x = tx; y = ty; if (FirstMatchTerrain.IsPassable(s, tx, ty)) return true;
+            int best = int.MaxValue;
+            for (int cy = ty - 2; cy <= ty + 2; cy++)
+            for (int cx = tx - 2; cx <= tx + 2; cx++)
+            {
+                int d = (cx - tx) * (cx - tx) + (cy - ty) * (cy - ty);
+                if (d >= best || !FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
+                best = d; x = cx; y = cy;
+            }
+            return best != int.MaxValue;
+        }
+    }
+}

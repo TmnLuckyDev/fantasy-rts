@@ -385,6 +385,7 @@ namespace Quantum
             WorldFog.NoteWalk(f, u); // AI-240: includes ticks spent accumulating a stride.
             int pace = Pace(f, u);
             u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u); if (u->Movement < pace) return;
+            SettleMove(f, a, u); // AI-378: a Move arriving at a held cell takes the nearest free one
             if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && NearestFoe(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
             Next(f, a, u, false, out int nx, out int ny, out bool pursuing);
             if (nx == u->X && ny == u->Y)
@@ -478,7 +479,7 @@ namespace Quantum
                 else if (u->Order == Board) BoardTick(f, a, u);
                 else if (u->Order == Pickup) PickupTick(f, a, u);
                 else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
-                else if (u->Order == Idle || u->Order == Guard) StrikeInReach(f, a, u); // AI-241
+                else if (u->Order == Idle || u->Order == Guard) { StrikeInReach(f, a, u); SeparateIdle(f, a, u); } // AI-241; AI-378: an Idle stack spreads
                 if (wasChase && u->Order == Idle && u->FightTarget == 0 && u->Hp > 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true); // AI-331 (AI-341)
             }
             // AI-238: reconcile abandoned work and drop reservations before production.
