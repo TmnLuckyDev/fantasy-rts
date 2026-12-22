@@ -8,13 +8,18 @@ namespace AshAndIron.Game
     // AI-269: presentation-only phone awareness. The map never supplies game orders.
     public sealed partial class FirstMatchRuntime
     {
-        bool overviewOpen, followSelection, miniMouseDrag;
+        bool overviewOpen, followSelection, miniMouseDrag, miniBigTouch;
         int miniFinger = -1, miniFogTick = -1, miniFogWidth, miniFogHeight;
         Texture2D miniFog;
         int[] miniFogSource; MatchState miniFogState;
         Color32[] miniFogPixels;
         float AwarenessMinZoom() => Mathf.Max(12.8f, 7f / Mathf.Max(.1f, (float)Screen.width / Screen.height));
-        float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), Mathf.Max(19f, AwarenessMinZoom()));
+        // AI-376: CLOSE is the minimum, NORMAL the old mid size, FAR 1.45x NORMAL (about 2.1x the area); a pinch moves continuously between CLOSE and FAR.
+        public const float FarOverNormal = 1.45f;
+        public static float ZoomNormal(float close) => (close + Mathf.Max(19f, close)) * .5f;
+        public static float ZoomFar(float close) => ZoomNormal(close) * FarOverNormal;
+        public static float AreaRatio(float a, float b) => (a * a) / (b * b);
+        float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), ZoomFar(AwarenessMinZoom()));
         Rect AwarenessButtons(HudLayout h) => new Rect(h.InsetL + FirstMatchHud.Margin, h.Bottom.y - h.ControlH - FirstMatchHud.Gap, h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin, h.ControlH);
         Rect AwarenessOverviewRect(HudLayout h)
         {
@@ -25,7 +30,7 @@ namespace AshAndIron.Game
         {
             if (state == null) return false;
             var h = Hud();
-            return h.ToPixels(AwarenessButtons(h)).Contains(p) || (OffScreenAlert() != null && !menuOpen && sheet == SheetKind.None && h.ToPixels(AlertRect(h)).Contains(p)) || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
+            return h.ToPixels(AwarenessButtons(h)).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p) || (OffScreenAlert() != null && !menuOpen && sheet == SheetKind.None && h.ToPixels(AlertRect(h)).Contains(p)) || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
         }
         void DrawAwarenessControls(HudLayout h)
         {
@@ -33,10 +38,10 @@ namespace AshAndIron.Game
             var row = AwarenessButtons(h); float width = (row.width - 3 * FirstMatchHud.Gap) / 4;
             Rect Button(int n) => new Rect(row.x + n * (width + FirstMatchHud.Gap), row.y, width, row.height);
             if (Btn(Button(0), overviewOpen ? "MAP\nCLOSE" : "MAP", overviewOpen ? modeOnStyle : p2Style)) overviewOpen = !overviewOpen;
-            float close = AwarenessMinZoom(), far = Mathf.Max(19f, close), normal = (close + far) * .5f;
+            float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
             float size = gameCamera.orthographicSize;
-            int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2;
-            if (Btn(Button(1), zoom == 0 ? "ZOOM\nCLOSE" : zoom == 1 ? "ZOOM\nNORMAL" : "ZOOM\nFAR", p2Style))
+            int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // the label names the NEXT state; the button cycles CLOSE, NORMAL, FAR
+            if (Btn(Button(1), zoom == 0 ? "ZOOM\nNORMAL" : zoom == 1 ? "ZOOM\nFAR" : "ZOOM\nCLOSE", p2Style))
                 gameCamera.orthographicSize = zoom == 0 ? normal : zoom == 1 ? far : close;
             if (Btn(Button(2), followSelection ? "FOLLOW\nON" : "FOLLOW", followSelection ? modeOnStyle : p2Style)) { followSelection = !followSelection; if (followSelection) CentreSelection(); }
             if (Btn(Button(3), "CENTRE", p2Style)) CentreSelection();
@@ -84,6 +89,54 @@ namespace AshAndIron.Game
             }
         }
         GUIStyle hqHpStyle;
+        bool BigMinimapShown(HudLayout h) => state != null && h.MiniBig.width > 0 && !overviewOpen && !menuOpen && sheet == SheetKind.None;
+        // AI-376: the floating 96 px minimap under the top bar (the strip tile stays); tap or drag pans the camera like the strip tile.
+        void DrawBigMinimap(HudLayout h)
+        {
+            if (!BigMinimapShown(h)) return;
+            var rect = h.MiniBig; DrawPiece(rect); var map = MiniRect(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6)); GUI.DrawTexture(map, MiniTexture() ?? greenTexture); DrawMinimapFog(map);
+            DrawMiniLandmarks(map);
+            foreach (var u in state.units) DrawMiniActor(map, u);
+            foreach (var b in state.buildings) DrawMiniActor(map, b);
+            DrawMinimapCamera(map, h); DrawMinimapAlertEdge(rect);
+            var e = Event.current;
+            if (e.type == EventType.MouseDown && e.button == FirstMatchPointer.Left && rect.Contains(e.mousePosition)) miniBigDrag = true;
+            if (miniBigDrag && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag))
+            {
+                followSelection = false; MiniPan(map, e.mousePosition); e.Use();
+            }
+            if (e.type == EventType.MouseUp) miniBigDrag = false;
+        }
+        bool miniBigDrag;
+        void MiniPan(Rect map, Vector2 p)
+        {
+            float x = Mathf.Clamp((p.x - map.x) / map.width * W, 0, W - 1), z = Mathf.Clamp((1 - (p.y - map.y) / map.height) * H, 0, H - 1);
+            gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
+        }
+        // AI-376: landmarks that stay visible under the fog so the overview is never an empty black square: gold mines (gold), quarries (pale grey) and the enemy start (red).
+        // The enemy start is the map start farther from the own Headquarters (a map fact, not hidden state).
+        public static bool MiniLandmarkIsMine(ResourceKind r) => r == ResourceKind.Gold;
+        public static bool MiniLandmarkShown(ResourceKind r) => r == ResourceKind.Gold || r == ResourceKind.Stone;
+        void DrawMiniLandmarks(Rect map)
+        {
+            var t = FirstMatchTerrain.Of(state); if (t == null) return; var m = t.Map;
+            miniEdge ??= Solid(new Color(.05f, .04f, .03f, 1f)); miniGold ??= Solid(new Color(1f, .82f, .2f, 1f)); miniStone ??= Solid(new Color(.85f, .88f, .92f, 1f)); miniEnemy ??= Solid(new Color(.95f, .2f, .15f, 1f));
+            for (int i = 0; i < m.DepositCount; i++)
+            {
+                var d = m.DepositAt(i); if (!MiniLandmarkShown(d.Resource)) continue;
+                MiniMark(map, d.X, d.Y, 5, MiniLandmarkIsMine(d.Resource) ? miniGold : miniStone);
+            }
+            var own = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
+            int ox = own != null ? own.x : m.HumanX, oy = own != null ? own.y : m.HumanY;
+            bool humanOwn = (m.HumanX - ox) * (m.HumanX - ox) + (m.HumanY - oy) * (m.HumanY - oy) <= (m.OrcX - ox) * (m.OrcX - ox) + (m.OrcY - oy) * (m.OrcY - oy);
+            MiniMark(map, humanOwn ? m.OrcX : m.HumanX, humanOwn ? m.OrcY : m.HumanY, 9, miniEnemy);
+        }
+        Texture2D miniGold, miniStone, miniEnemy;
+        void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill)
+        {
+            var dot = new Rect(map.x + (cx + .5f) / W * map.width - size * .5f, map.y + (1 - (cy + .5f) / H) * map.height - size * .5f, size, size);
+            GUI.DrawTexture(new Rect(dot.x - 1, dot.y - 1, dot.width + 2, dot.height + 2), miniEdge); GUI.DrawTexture(dot, fill);
+        }
         void DrawMinimapAlertEdge(Rect rect)
         {
             if (OffScreenAlert() == null) return;
@@ -98,7 +151,25 @@ namespace AshAndIron.Game
             if (u == null) { notice = "Select a unit or building first."; followSelection = false; return; }
             gameCamera.transform.position = new Vector3(u.x, gameCamera.transform.position.y, u.y - CameraGroundForward);
         }
-        void UpdateCameraFollow() { if (followSelection && state != null) CentreSelection(); }
+        void UpdateCameraFollow() { if (followSelection && state != null) CentreSelection(); ZoomDevHooks(); }
+        // AI-376: developer-only (editor and development builds): ?zoom=close|normal|far sets the camera once per match, ?zoomstats=1 logs AI376_ZOOM every 3 s (visible sprites, mean frame ms).
+        MatchState zoomHookState; float zoomStatT, zoomStatSum; int zoomStatN;
+        void ZoomDevHooks()
+        {
+            if (state == null || gameCamera == null || !FirstMatchAtlasArt.DevBuild) return;
+            var url = Application.absoluteURL ?? ""; if (url.Length == 0) return;
+            if (!ReferenceEquals(zoomHookState, state))
+            {
+                zoomHookState = state; float close = AwarenessMinZoom();
+                if (url.Contains("zoom=far")) gameCamera.orthographicSize = ZoomFar(close); else if (url.Contains("zoom=normal")) gameCamera.orthographicSize = ZoomNormal(close); else if (url.Contains("zoom=close")) gameCamera.orthographicSize = close;
+            }
+            if (!url.Contains("zoomstats=1")) return;
+            zoomStatSum += Time.unscaledDeltaTime; zoomStatN++;
+            if (Time.unscaledTime - zoomStatT < 3f) return;
+            int sprites = 0; foreach (var r in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)) if (r.isVisible && r.enabled) sprites++;
+            Debug.Log("AI376_ZOOM size=" + gameCamera.orthographicSize.ToString("0.0") + " sprites=" + sprites + " frame_ms=" + (zoomStatSum / Mathf.Max(1, zoomStatN) * 1000f).ToString("0.0") + " frames=" + zoomStatN);
+            zoomStatT = Time.unscaledTime; zoomStatSum = 0; zoomStatN = 0;
+        }
         bool AwarenessVisible(MatchUnit u)
         {
             if (session == null) return FirstMatchSimulation.TeamSees(state, 0, u);
@@ -148,7 +219,10 @@ namespace AshAndIron.Game
         {
             if (state == null || Input.touchCount != 1 || menuOpen || sheet != SheetKind.None) { miniFinger = -1; return; }
             var t = Input.GetTouch(0); var h = Hud(); var outer = overviewOpen ? AwarenessOverviewRect(h) : h.Minimap;
-            if (t.phase == TouchPhase.Began && h.ToPixels(outer).Contains(t.position)) miniFinger = t.fingerId;
+            if (t.phase == TouchPhase.Began && BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(t.position)) { miniFinger = t.fingerId; miniBigTouch = true; }
+            else if (t.phase == TouchPhase.Began) miniBigTouch = false;
+            if (miniBigTouch && BigMinimapShown(h)) outer = h.MiniBig;
+            if (t.phase == TouchPhase.Began && !miniBigTouch && h.ToPixels(outer).Contains(t.position)) miniFinger = t.fingerId;
             if (miniFinger != t.fingerId) return;
             if (t.phase != TouchPhase.Canceled)
             {

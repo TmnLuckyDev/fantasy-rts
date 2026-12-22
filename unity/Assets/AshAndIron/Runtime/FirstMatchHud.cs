@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -139,8 +139,13 @@ namespace AshAndIron.Game
             float hqW = 4 * rw - 2;
             l.HqBar = !wideNotice ? new Rect(l.Resources[0].x, ty + 40, hqW, 17)
                 : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 6 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + 38, hqW, 4));
+            // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map (the 48 dp strip tile stays). Zero when it does not fit above the alert button.
+            float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, scale));
+            var big = new Rect(right - Margin - mb, l.Top.yMax + Gap, mb, mb);
+            l.MiniBig = big.yMax + Gap <= l.AlertBtn.y && big.x > l.SheetRect.xMax + Gap ? big : Rect.zero;
             return l;
         }
+        public const float MiniBigPx = 96f, MiniBigBorder = 3f;
     }
 
     // Transient reject toast, unscaled seconds.
