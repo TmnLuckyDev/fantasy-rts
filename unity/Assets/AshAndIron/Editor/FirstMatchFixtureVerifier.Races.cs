@@ -98,11 +98,11 @@ public static partial class FirstMatchFixtureVerifier
         var s = RaceArena(FirstMatchRaces.Dwarf, MatchSetup.Orc); var thorin = D161Unit(s, 60, 0, FirstMatchRaces.ThorinStoneheart, 10, 13); var ib = D161Unit(s, 62, 0, FirstMatchRaces.Ironbreaker, 12, 13);
         D161Unit(s, 61, 1, "Grunt", 13, 13); var far = D161Unit(s, 63, 0, FirstMatchRaces.Ironbreaker, 15, 9); var delver = D161Unit(s, 64, 0, FirstMatchRaces.Delver, 11, 14); Refog(s);
         var card = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(60) });
-        Equal("STONEHEART AURA|STONEHEART AURA|60", card.Slots[1] + "|" + card.UnitAbility + "|" + card.Hero, "Thorin's card: the race skill in slot 1, no WAR CRY");
+        Equal("STONEHEART AURA|STONEHEART AURA|60", card.Slots[1] + "|" + card.UnitAbility + "|" + card.Hero, "Durgan's card: the race skill in slot 1, no WAR CRY");
         Equal("STONEHEART\nAURA", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Selection = L(60) }, card, card.Slots[1]), "ready label");
         Equal(0, FirstMatchAbilities.ArmorAura(s, ib), "no aura before the cast");
         var plain = Clone(s); int baseline = D161Strike(plain, 1, 61, 62); { int q = 1000; Equal(FirstMatchCombat.ApplyHit("Grunt", FirstMatchRaces.Ironbreaker, ref q, 0), baseline, "baseline Grunt hit on an Ironbreaker"); }
-        Equal("", FirstMatchHeroes.TryCast(s, 0, 60, thorin.x, thorin.y, out var why), "Thorin casts through FirstMatchHeroes.TryCast (" + why + ")");
+        Equal("", FirstMatchHeroes.TryCast(s, 0, 60, thorin.x, thorin.y, out var why), "Durgan casts through FirstMatchHeroes.TryCast (" + why + ")");
         Equal(300, FirstMatchAbilities.CooldownLeft(s, thorin), "cooldown 300"); Equal(s.tick + 120, FirstMatchAbilities.ActiveUntil(s, thorin), "120 ticks"); Equal(0, FirstMatchHeroes.CooldownLeft(s, 0), "no War Cry cooldown"); False(FirstMatchHeroes.WarCryActive(s, 0), "no War Cry");
         Equal(3, FirstMatchAbilities.ArmorAura(s, ib), "an Ironbreaker 64 px away gets +3"); Equal(3, FirstMatchAbilities.ArmorAura(s, thorin), "the hero itself too");
         Equal(0, FirstMatchAbilities.ArmorAura(s, far), "an Ironbreaker 160 px away does not"); Equal(0, FirstMatchAbilities.ArmorAura(s, delver), "a worker does not"); Equal(0, FirstMatchAbilities.ArmorAura(s, FirstMatchSimulation.Find(s, 61)), "an enemy does not");

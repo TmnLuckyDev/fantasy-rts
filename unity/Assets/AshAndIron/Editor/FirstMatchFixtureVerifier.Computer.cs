@@ -64,7 +64,7 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
-    // computer.ts:144 an Elf computer trains a Scout with 4 workers and an idle Hall; :212-214 one Druid at the Moon Sanctuary first. The Orc does neither.
+    // computer.ts:144 an Elf computer trains a Scout with 4 workers and an idle Hall; :212-214 one Druid at the Dawn Sanctuary first. The Orc does neither.
     private static void VerifyAi161fElf()
     {
         const int c = FirstMatchRaces.ComputerTeam;

@@ -99,7 +99,7 @@ public static partial class FirstMatchFixtureVerifier
             "vanguard: { health: 385, speed: 69, damage: 32 }, pathfinder: { speed: 72, damage: 26, range: 149 }", "stats[kind].health = Math.round(stats[kind].health * 1.12)", "stats[kind].damage += 2" })
             True(ts.Contains(line), "units.ts carries: " + line);
         True(File.ReadAllText("../src/shared/race-rules.ts").Contains("training: { heavy: { gold: 253 } }, defense: { tower: 1.12, wall: 1.12 }") && File.ReadAllText("../src/shared/race-rules.ts").Contains("stoneYield: 1.15"), "race-rules.ts carries Heavy 253 gold, stone 1.15");
-        Equal(431, (int)Math.Round(385 * 1.12), "Thorin HP rule"); Equal(297, (int)Math.Round(265 * 1.12), "Bromm HP rule"); Equal(34, 32 + 2, "Thorin damage rule"); Equal(28, 26 + 2, "Bromm damage rule");
+        Equal(431, (int)Math.Round(385 * 1.12), "Durgan HP rule"); Equal(297, (int)Math.Round(265 * 1.12), "Bromm HP rule"); Equal(34, 32 + 2, "Durgan damage rule"); Equal(28, 26 + 2, "Bromm damage rule");
 
         // kind, role, hp, damage, armor, range, cooldown, gold, wood, ticks, pace (round(9 * 77 / speed); the Scout 6 and Siege 12 per the spec and D-161-02)
         var rows = new (string kind, Role role, int hp, int dmg, int armor, int range, int cd, int gold, int wood, int ticks, int pace)[]
@@ -107,7 +107,7 @@ public static partial class FirstMatchFixtureVerifier
             ("Delver", Role.Worker, 55, 5, 0, 24, 20, 60, 0, 95, 8), ("Ironbreaker", Role.Blade, 101, 14, 3, 24, 12, 75, 0, 95, 11), ("Hammerguard", Role.Polearm, 124, 19, 5, 34, 17, 105, 0, 120, 11),
             ("Thunderer", Role.Ranged, 74, 17, 1, 112, 25, 90, 0, 120, 11), ("Runebolt Gunner", Role.Marksman, 92, 24, 2, 145, 25, 135, 0, 145, 13), ("Stoneguard", Role.Heavy, 248, 34, 8, 28, 21, 253, 0, 180, 9),
             ("Siege Cannon", Role.Siege, 205, 38, 5, 180, 39, 245, 95, 230, 12), ("Tunnel Pathfinder", Role.Scout, 48, 0, 0, 0, 20, 85, 0, 110, 6),
-            ("Thorin Stoneheart", Role.Vanguard, 431, 34, 7, 30, 18, 460, 80, 480, 10), ("Bromm Thunderforge", Role.Pathfinder, 297, 28, 4, 149, 18, 460, 80, 480, 10),
+            ("Durgan Stoneheart", Role.Vanguard, 431, 34, 7, 30, 18, 460, 80, 480, 10), ("Bromm Thunderforge", Role.Pathfinder, 297, 28, 4, 149, 18, 460, 80, 480, 10),
             ("Iron Warship", Role.Warship, 665, 35, 5, 120, 29, 230, 185, 270, 9),
         };
         foreach (var r in rows)
@@ -140,7 +140,7 @@ public static partial class FirstMatchFixtureVerifier
         var tower = FirstMatchRaces.Of("Stone Bastion"); Equal("20,205,20", tower.Damage + "," + tower.BaseRange + "," + tower.CooldownTicks, "Stone Bastion damage, range, cooldown (units.ts:44, :85)");
         Equal(87, FirstMatchRaces.FoundationHp("Runestone Wall"), "Wall foundation ceil(20% of 432)"); Equal(111, FirstMatchRaces.FoundationHp("Stone Bastion"), "Tower foundation ceil(20% of 552)");
         // producers: Mountain Hall (worker, scout, heroes), Barracks (blade, polearm), Range (ranged, marksman), Elite (heavy, siege), Port (ships)
-        foreach (var (kind, producer) in new[] { ("Delver", Role.Headquarters), ("Tunnel Pathfinder", Role.Headquarters), ("Thorin Stoneheart", Role.Headquarters), ("Ironbreaker", Role.Barracks), ("Hammerguard", Role.Barracks),
+        foreach (var (kind, producer) in new[] { ("Delver", Role.Headquarters), ("Tunnel Pathfinder", Role.Headquarters), ("Durgan Stoneheart", Role.Headquarters), ("Ironbreaker", Role.Barracks), ("Hammerguard", Role.Barracks),
             ("Thunderer", Role.Range), ("Runebolt Gunner", Role.Range), ("Stoneguard", Role.Elite), ("Siege Cannon", Role.Elite), ("Iron Warship", Role.Port) })
             Equal(producer, FirstMatchRaces.Of(kind).Producer.Value, kind + " producer");
         Equal(253, FirstMatchRaces.GoldCost("Stoneguard"), "dwarf_heavy_253"); Equal(220, FirstMatchRaces.GoldCost(FirstMatchRaces.Knight), "the Knight stays 220");
@@ -188,7 +188,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         var s = FundedOpen(new MatchSetup { playerRace = FirstMatchRaces.Dwarf });
         foreach (var (role, id) in new[] { (Role.Worker, "TRAIN DELVER"), (Role.Blade, "TRAIN IRONBREAKER"), (Role.Polearm, "TRAIN HAMMERGUARD"), (Role.Ranged, "TRAIN THUNDERER"), (Role.Marksman, "TRAIN RUNEBOLT GUNNER"), (Role.Heavy, "TRAIN STONEGUARD"),
-            (Role.Siege, "TRAIN SIEGE CANNON"), (Role.Scout, "TRAIN TUNNEL PATHFINDER"), (Role.Vanguard, "TRAIN THORIN STONEHEART"), (Role.Pathfinder, "TRAIN BROMM THUNDERFORGE"), (Role.Warship, "TRAIN IRON WARSHIP") })
+            (Role.Siege, "TRAIN SIEGE CANNON"), (Role.Scout, "TRAIN TUNNEL PATHFINDER"), (Role.Vanguard, "TRAIN DURGAN STONEHEART"), (Role.Pathfinder, "TRAIN BROMM THUNDERFORGE"), (Role.Warship, "TRAIN IRON WARSHIP") })
         {
             Equal(id, AshAndIron.Game.FirstMatchCommandCard.TrainId(FirstMatchRaces.Dwarf, role), role + " slot id"); Equal(FirstMatchRaces.Kind(FirstMatchRaces.Dwarf, role), AshAndIron.Game.FirstMatchCommandCard.TrainKind(id), id + " maps to the kind");
             True(AshAndIron.Game.FirstMatchCommandCard.IsTrainId(id), id + " is a train id");
@@ -253,7 +253,7 @@ public static partial class FirstMatchFixtureVerifier
             }
             // sprites differ from each other: no two Dwarf unit kinds share a texture look
             var seen = new System.Collections.Generic.HashSet<string>();
-            foreach (var kind in new[] { "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Thorin Stoneheart", "Bromm Thunderforge" })
+            foreach (var kind in new[] { "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Durgan Stoneheart", "Bromm Thunderforge" })
                 True(seen.Add(string.Join("", Array.ConvertAll(AshAndIron.Game.FirstMatchKindArt.Build(kind, 2, 0).texture.GetPixels32(), c => c.a.ToString("x2") + c.r.ToString("x2")))), kind + " art is distinct");
             // the Human and Orc paint is unchanged by the Dwarf entries
             Equal(AshAndIron.Game.FirstMatchKindArt.Build("Pikeman", 0, 0).texture.GetPixels32().Length, 36 * 44, "Human Pikeman unchanged");
@@ -300,7 +300,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         var args = Environment.GetCommandLineArgs(); string dir = "."; for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-dwarfSheet") dir = args[i + 1];
         Directory.CreateDirectory(dir);
-        var units = new[] { "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Thorin Stoneheart", "Bromm Thunderforge", "Tunnel Pathfinder", "Siege Cannon", "Iron Warship" };
+        var units = new[] { "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Durgan Stoneheart", "Bromm Thunderforge", "Tunnel Pathfinder", "Siege Cannon", "Iron Warship" };
         var builds = new[] { "Mountain Hall", "Iron Barracks", "Powder Hall", "Deep Mine", "Rune Forge", "Stone Bastion", "Foundry", "Iron Dock", "Runestone Wall" };
         const int S = 3, cw = 150, ch = 180; int cols = 11, rows = 1 + 1 + 1;
         foreach (var gray in new[] { false, true })

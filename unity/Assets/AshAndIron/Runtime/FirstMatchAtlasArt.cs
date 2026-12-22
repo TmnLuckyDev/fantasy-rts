@@ -21,11 +21,11 @@ namespace AshAndIron.Game
             { "Gorak Ironhand", "orc_gorak" }, { "Vesha Emberbow", "orc_vesha" }, // AI-313e: the Orc heroes (150 px cell, like Aldren and Nera)
             // AI-326: the six approved Dwarf units and the two Dwarf heroes (Art/Wave2/Dwarf/Resources/dw_<name>_atlas*). Dwarf ids are Dwarf-only. Siege Cannon and Tunnel Pathfinder have no atlas yet (default art).
             { "Delver", "dw_delver" }, { "Ironbreaker", "dw_ironbreaker" }, { "Hammerguard", "dw_hammerguard" }, { "Thunderer", "dw_thunderer" }, { "Runebolt Gunner", "dw_gunner" }, { "Stoneguard", "dw_stoneguard" },
-            { "Thorin Stoneheart", "dw_thorin" }, { "Bromm Thunderforge", "dw_bromm" },
+            { "Durgan Stoneheart", "dw_thorin" }, { "Bromm Thunderforge", "dw_bromm" },
             // AI-336: the nine approved Elf units and two Elf heroes (Art/Wave2/Elf/Resources/el_<name>_atlas*). Elf ids are Elf-only.
             { "Grove Tender", "el_tender" }, { "Bladedancer", "el_bladedancer" }, { "Thorn Guard", "el_thornguard" }, { "Sylvan Archer", "el_archer" }, { "Forest Sentinel", "el_sentinel" },
             { "Grove Warden", "el_warden" }, { "Druid", "el_druid" }, { "Woodland Scout", "el_scout" }, { "Thorn Ballista", "el_ballista" },
-            { "Faelar Swiftwind", "el_faelar" }, { "Aelindra Moonwhisper", "el_aelindra" } };
+            { "Faelar Swiftwind", "el_faelar" }, { "Aelindra Dawnsong", "el_aelindra" } };
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
@@ -54,8 +54,8 @@ namespace AshAndIron.Game
 
         static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
             "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow",
-            "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Thorin Stoneheart", "Bromm Thunderforge",
-            "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden", "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Moonwhisper" };
+            "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Durgan Stoneheart", "Bromm Thunderforge",
+            "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden", "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Dawnsong" };
         public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
         public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 
@@ -331,20 +331,20 @@ namespace AshAndIron.Game
             // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only; Runestone Wall and Iron Dock have no atlas.
             { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" },
             // AI-339: the seven approved Elf buildings (Art/Wave2/Elf/Buildings/Resources/elf_<name>_atlas*). The ids are Elf-only; Briar Wall, Willow Harbor and Grove Warship have no atlas.
-            { "Ancient Grove", "elf_hall" }, { "Blade Circle", "elf_circle" }, { "Sacred Tree", "elf_tree" }, { "Living Watchtower", "elf_watch" }, { "Ranger Lodge", "elf_lodge" }, { "Leafweave Atelier", "elf_atelier" }, { "Moon Sanctuary", "elf_sanctuary" },
+            { "Elder Hall", "elf_hall" }, { "Blade Circle", "elf_circle" }, { "Seed Grove", "elf_tree" }, { "Living Watchtower", "elf_watch" }, { "Ranger Lodge", "elf_lodge" }, { "Leafweave Atelier", "elf_atelier" }, { "Dawn Sanctuary", "elf_sanctuary" },
             // AI-364: the seven approved Undead buildings (Art/Wave2/Undead/Buildings/Resources/undead_<name>_atlas*). The ids are Undead-only; Ossuary Wall and Drowned Pier have no atlas.
             { "Necropolis", "undead_hall" }, { "Crypt", "undead_crypt" }, { "Graveyard", "undead_grave" }, { "Bone Spire", "undead_spire" }, { "Bone Arsenal", "undead_arsenal" }, { "Dark Sanctum", "undead_sanctum" }, { "Fleshworks", "undead_works" } };
         // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
         static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .60f; case "Stone Bastion": return .62f; case "Deep Mine": return .56f; default: return ElfScale(kind); } }
-        // AI-339: per-kind Elf draw scale (measured against the Human counterpart at the same camera; the Watchtower is about .8 of the Ancient Grove's height and no narrower than the Guard Tower).
-        static float ElfScale(string kind) { switch (kind) { case "Ancient Grove": return .73f; case "Blade Circle": return .63f; case "Sacred Tree": return .57f; case "Living Watchtower": return .51f; case "Ranger Lodge": return .62f; case "Leafweave Atelier": return .57f; case "Moon Sanctuary": return .70f; default: return UndeadScale(kind); } }
+        // AI-339: per-kind Elf draw scale (measured against the Human counterpart at the same camera; the Watchtower is about .8 of the Elder Hall's height and no narrower than the Guard Tower).
+        static float ElfScale(string kind) { switch (kind) { case "Elder Hall": return .73f; case "Blade Circle": return .63f; case "Seed Grove": return .57f; case "Living Watchtower": return .51f; case "Ranger Lodge": return .62f; case "Leafweave Atelier": return .57f; case "Dawn Sanctuary": return .70f; default: return UndeadScale(kind); } }
         // AI-364: per-kind Undead draw scale vs the Human counterpart at BuildingScale (idle frame w x h before draw_scale): Necropolis .74 = 1.03w/.99h of the Town Hall; Crypt .68 = 1.14w/.96h of the Barracks; Graveyard .60 = 1.05w/1.43h of the Farm; Bone Spire .52 = 1.03w/1.08h of the Guard Tower; Bone Arsenal .66 = 1.13w/1.06h of the Archery Range; Dark Sanctum .62 = 1.13w/1.17h of the Blacksmith; Fleshworks .64 = 1.14w/1.16h of the Barracks.
         static float UndeadScale(string kind) { switch (kind) { case "Necropolis": return .74f; case "Crypt": return .68f; case "Graveyard": return .60f; case "Bone Spire": return .52f; case "Bone Arsenal": return .66f; case "Dark Sanctum": return .62f; case "Fleshworks": return .64f; default: return BuildingScale; } }
         public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
             "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",
             "Mountain Hall", "Stone Bastion", "Iron Barracks", "Rune Forge", "Powder Hall", "Deep Mine", "Foundry",
-            "Ancient Grove", "Blade Circle", "Sacred Tree", "Living Watchtower", "Ranger Lodge", "Leafweave Atelier", "Moon Sanctuary",
+            "Elder Hall", "Blade Circle", "Seed Grove", "Living Watchtower", "Ranger Lodge", "Leafweave Atelier", "Dawn Sanctuary",
             "Necropolis", "Crypt", "Graveyard", "Bone Spire", "Bone Arsenal", "Dark Sanctum", "Fleshworks" };
         public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
         public static string BuildingAt(int i) => BuildingList[Mathf.Clamp(i, 0, BuildingList.Length - 1)];

@@ -3,7 +3,7 @@ namespace AshAndIron.Game.Rules
     // AI-161b: the Elf (Sylvan Covenant) rows, docs/team/ai-161-races-spec.md section 3, recomputed from Phaser src/shared/units.ts:63-74 and
     // :100-106 (the roster override, then speed x1.1 and HP x0.85 rounded for blade, polearm, heavy, ranged, marksman, scout and support;
     // range x1.1 rounded for ranged and marksman; tower and wall HP x0.9; heroes HP x1.12 rounded and damage +2), costs economy.ts:85-99 with
-    // race-rules.ts:22-26 (Heavy 255 gold, Marksman 150 gold; the Moon Sanctuary trains Heavy, Druid and Siege), names protocol.ts:63-69.
+    // race-rules.ts:22-26 (Heavy 255 gold, Marksman 150 gold; the Dawn Sanctuary trains Heavy, Druid and Siege), names protocol.ts:63-69.
     // Pace = round(9 * 77 / Phaser speed) (Footman 9); the Thorn Ballista per D-161-02 is 9 * 47 / 57 = 7. Scout sight x1.1 (race-rules.ts:24,
     // Phaser visibility): Unity's Scout sees 9 cells, the Woodland Scout round(9.9) = 10. Foundations are ceil(20% HP) (match.ts:287) and the
     // other columns (radius, sight, build radius) copy the Human row of the same role. Settlement and Transport Ship are the shared rows.
@@ -12,9 +12,9 @@ namespace AshAndIron.Game.Rules
     public static partial class FirstMatchRaces
     {
         public const string GroveTender = "Grove Tender", Bladedancer = "Bladedancer", ThornGuard = "Thorn Guard", SylvanArcher = "Sylvan Archer", WoodlandScout = "Woodland Scout",
-            AncientGrove = "Ancient Grove", BladeCircle = "Blade Circle", RangerLodge = "Ranger Lodge", SacredTree = "Sacred Tree", LeafweaveAtelier = "Leafweave Atelier",
-            LivingWatchtower = "Living Watchtower", BriarWall = "Briar Wall", ThornBallista = "Thorn Ballista", MoonSanctuary = "Moon Sanctuary", GroveWarden = "Grove Warden",
-            FaelarSwiftwind = "Faelar Swiftwind", AelindraMoonwhisper = "Aelindra Moonwhisper", ForestSentinel = "Forest Sentinel", WillowHarbor = "Willow Harbor",
+            AncientGrove = "Elder Hall", BladeCircle = "Blade Circle", RangerLodge = "Ranger Lodge", SacredTree = "Seed Grove", LeafweaveAtelier = "Leafweave Atelier",
+            LivingWatchtower = "Living Watchtower", BriarWall = "Briar Wall", ThornBallista = "Thorn Ballista", MoonSanctuary = "Dawn Sanctuary", GroveWarden = "Grove Warden",
+            FaelarSwiftwind = "Faelar Swiftwind", AelindraMoonwhisper = "Aelindra Dawnsong", ForestSentinel = "Forest Sentinel", WillowHarbor = "Willow Harbor",
             GroveWarship = "Grove Warship", Druid = "Druid";
         public const int ElfScoutSight = 10; // round(FirstMatchScout.Sight 9 * 1.1)
 

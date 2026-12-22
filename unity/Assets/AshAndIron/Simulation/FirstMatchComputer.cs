@@ -215,7 +215,7 @@ namespace AshAndIron.Game.Rules
         static int Count(List<MatchUnit> army, Role role) => army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == role).Count;
 
         // computer.ts:203-234 for a later race. Producers are every finished building that trains an army role (the Undead Dark Sanctum trains
-        // the Necromancer, the Elf Moon Sanctuary the Druid). Priority: support (Elf one, Undead one then two from an army of 14), siege
+        // the Necromancer, the Elf Dawn Sanctuary the Druid). Priority: support (Elf one, Undead one then two from an army of 14), siege
         // (Dwarf always one; two seen towers two), Range while ranged * (Elf 2, else 3 or the Hard counter 4) < army, the Elite heavy from 8,
         // then the Undead Crypt order blade, ranged, blade, ranged, polearm, then any Barracks. A second open Crypt alternates skeleton / archer.
         // The army count adds the support units (Phaser army is every non-worker unit; Unity IsCombat leaves Support out).

@@ -152,13 +152,16 @@ namespace AshAndIron.Game
                 state.reserved[0] >= 0 && state.reserved[1] >= 0;
         }
 
+        // AI-362: five display names changed; kinds are stored by name, so an older save is rewritten before it is parsed.
+        public static string MigrateNames(string json) => json.Replace("Thorin Stoneheart", "Durgan Stoneheart").Replace("Aelindra Moonwhisper", "Aelindra Dawnsong").Replace("Ancient Grove", "Elder Hall").Replace("Sacred Tree", "Seed Grove").Replace("Moon Sanctuary", "Dawn Sanctuary");
+
         static bool TryRead(string path, out MatchState state)
         {
             state = null;
             try
             {
                 if (!File.Exists(path)) return false;
-                var candidate = JsonUtility.FromJson<MatchState>(File.ReadAllText(path));
+                var candidate = JsonUtility.FromJson<MatchState>(MigrateNames(File.ReadAllText(path)));
                 if (!IsValid(candidate)) return false;
                 state = candidate;
                 return true;
@@ -172,7 +175,7 @@ namespace AshAndIron.Game
             try
             {
                 if (string.IsNullOrEmpty(json)) return false;
-                var candidate = JsonUtility.FromJson<MatchState>(json);
+                var candidate = JsonUtility.FromJson<MatchState>(MigrateNames(json));
                 if (!IsValid(candidate)) return false;
                 state = candidate;
                 return true;
