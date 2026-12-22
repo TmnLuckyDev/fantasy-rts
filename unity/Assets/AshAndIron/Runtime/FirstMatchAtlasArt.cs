@@ -329,19 +329,24 @@ namespace AshAndIron.Game
             // AI-328: the seven approved Orc buildings (Art/Wave2/Orc/Buildings/Resources/orc_<name>_atlas*, orc_<name>_shadow). The ids are Orc-only.
             { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" },
             // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only; Runestone Wall and Iron Dock have no atlas.
-            { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" } };
+            { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" },
+            // AI-339: the seven approved Elf buildings (Art/Wave2/Elf/Buildings/Resources/elf_<name>_atlas*). The ids are Elf-only; Briar Wall, Willow Harbor and Grove Warship have no atlas.
+            { "Ancient Grove", "elf_hall" }, { "Blade Circle", "elf_circle" }, { "Sacred Tree", "elf_tree" }, { "Living Watchtower", "elf_watch" }, { "Ranger Lodge", "elf_lodge" }, { "Leafweave Atelier", "elf_atelier" }, { "Moon Sanctuary", "elf_sanctuary" } };
         // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
-        static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .60f; case "Stone Bastion": return .62f; case "Deep Mine": return .56f; default: return BuildingScale; } }
+        static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .60f; case "Stone Bastion": return .62f; case "Deep Mine": return .56f; default: return ElfScale(kind); } }
+        // AI-339: per-kind Elf draw scale (measured against the Human counterpart at the same camera; the Watchtower is about .8 of the Ancient Grove's height and no narrower than the Guard Tower).
+        static float ElfScale(string kind) { switch (kind) { case "Ancient Grove": return .73f; case "Blade Circle": return .63f; case "Sacred Tree": return .57f; case "Living Watchtower": return .51f; case "Ranger Lodge": return .62f; case "Leafweave Atelier": return .57f; case "Moon Sanctuary": return .70f; default: return BuildingScale; } }
         public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
             "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",
-            "Mountain Hall", "Stone Bastion", "Iron Barracks", "Rune Forge", "Powder Hall", "Deep Mine", "Foundry" };
+            "Mountain Hall", "Stone Bastion", "Iron Barracks", "Rune Forge", "Powder Hall", "Deep Mine", "Foundry",
+            "Ancient Grove", "Blade Circle", "Sacred Tree", "Living Watchtower", "Ranger Lodge", "Leafweave Atelier", "Moon Sanctuary" };
         public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
         public static string BuildingAt(int i) => BuildingList[Mathf.Clamp(i, 0, BuildingList.Length - 1)];
         static readonly Dictionary<int, string> buildingIds = new Dictionary<int, string>();
 
         // True when atlas art is on and this is a Human Hall, Tower, Barracks, Smithy, Range or Farm that has its atlas (race decides the shared Barracks and Farm ids).
-        public static bool HasBuilding(string kind, string race) => Enabled && kind != null && BuildingAtlases.TryGetValue(kind, out var n) && race == (n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") ? "dwarf" : "human") && Get(kind) != null; // AI-328: Orc ids draw only for an Orc seat
+        public static bool HasBuilding(string kind, string race) => Enabled && kind != null && BuildingAtlases.TryGetValue(kind, out var n) && race == (n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") ? "dwarf" : n.StartsWith("elf_") ? "elf" : "human") && Get(kind) != null; // AI-328: Orc ids draw only for an Orc seat
 
         static int Clip(Atlas a, string name) { for (var i = 0; i < a.data.clips.Length; i++) if (a.data.clips[i].name == name) return i; return -1; }
 
