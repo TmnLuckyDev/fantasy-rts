@@ -58,7 +58,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             "Grove Tender|Worker|Headquarters|55 5 0 24 8 12 5 60 0 95 8", "Bladedancer|Blade|Barracks|82 20 1 24 9 12 5 75 0 95 8", "Thorn Guard|Polearm|Barracks|102 19 2 34 10 15 5 105 0 120 8",
             "Sylvan Archer|Ranged|Range|56 17 1 140 9 16 6 90 0 120 9", "Woodland Scout|Scout|Headquarters|41 0 0 0 7 12 10 85 0 110 4", "Thorn Ballista|Siege|Elite|125 25 1 205 13 35 6 245 95 230 7",
-            "Grove Warden|Heavy|Elite|204 29 4 28 12 18 6 255 0 180 6", "Faelar Swiftwind|Vanguard|Headquarters|330 41 4 30 15 18 5 460 80 480 7", "Aelindra Moonwhisper|Pathfinder|Headquarters|269 32 4 165 13 18 6 460 80 480 7",
+            "Grove Warden|Heavy|Elite|204 29 4 28 12 18 6 255 0 180 6", "Faelar Swiftwind|Vanguard|Headquarters|330 41 4 30 15 18 5 460 80 480 7", "Aelindra Dawnsong|Pathfinder|Headquarters|269 32 4 165 13 18 6 460 80 480 7",
             "Forest Sentinel|Marksman|Range|70 27 2 166 10 21 6 150 0 145 10", "Transport Ship|Transport|Port|550 0 4 0 18 0 6 160 130 220 7", "Grove Warship|Warship|Port|645 35 5 120 19 28 6 230 185 270 8",
             "Druid|Support|Elite|66 0 1 0 9 12 6 130 0 155 7",
         };
@@ -70,8 +70,8 @@ public static partial class FirstMatchFixtureVerifier
             True(r.IsTrainable, parts[0] + " is trainable");
         }
         // Buildings: kind | role | hp armor wood stone ticks foundation.
-        foreach (var line in new[] { "Ancient Grove|Headquarters|1500 5 0 0", "Blade Circle|Barracks|550 3 90 45 140 110", "Ranger Lodge|Range|490 2 100 40 155 98", "Sacred Tree|Farm|310 1 70 20 100 110",
-            "Leafweave Atelier|Smithy|620 4 105 65 150 124", "Living Watchtower|Tower|414 3 55 85 145 83", "Briar Wall|Wall|324 4 0 28 55 65", "Moon Sanctuary|Elite|690 4 135 100 180 138",
+        foreach (var line in new[] { "Elder Hall|Headquarters|1500 5 0 0", "Blade Circle|Barracks|550 3 90 45 140 110", "Ranger Lodge|Range|490 2 100 40 155 98", "Seed Grove|Farm|310 1 70 20 100 110",
+            "Leafweave Atelier|Smithy|620 4 105 65 150 124", "Living Watchtower|Tower|414 3 55 85 145 83", "Briar Wall|Wall|324 4 0 28 55 65", "Dawn Sanctuary|Elite|690 4 135 100 180 138",
             "Settlement|Settlement|580 3 150 75 160 116", "Willow Harbor|Port|750 3 145 80 170 150" })
         {
             var parts = line.Split('|'); var role = (Role)Enum.Parse(typeof(Role), parts[1]); Equal(parts[0], FirstMatchRaces.Kind(E, role), "elf " + role + " kind"); var r = FirstMatchRaces.Of(parts[0]);
@@ -94,7 +94,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal("Elf", AshAndIron.Game.FirstMatchSetup.Name(E), "short name"); Equal("Sylvan Covenant", FirstMatchRaces.FactionName(E), "faction name");
         var started = AshAndIron.Game.FirstMatchSetup.Start(elfSetup, out var toast); True(started != null, "an Elf player starts (" + toast + ")");
         True(AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup { opponentRace = E }, out toast) != null, "an Elf opponent starts");
-        Equal("Ancient Grove,Grove Tender,Grove Tender,Grove Tender,Bladedancer,Bladedancer", string.Join(",", started.units.FindAll(u => u.team == 0).ConvertAll(u => u.kind)), "the Elf seat's start names");
+        Equal("Elder Hall,Grove Tender,Grove Tender,Grove Tender,Bladedancer,Bladedancer", string.Join(",", started.units.FindAll(u => u.team == 0).ConvertAll(u => u.kind)), "the Elf seat's start names");
         Equal(82, started.units.Find(u => u.kind == FirstMatchRaces.Bladedancer).hp, "Bladedancers start at their row HP");
 
         // Producers: every trainable Elf kind at its own building; the others refuse.
@@ -112,17 +112,17 @@ public static partial class FirstMatchFixtureVerifier
         for (int t = 0; t < 700; t++) { int n = s.units.Count; FirstMatchSimulation.Step(s, NoThink); for (int i = n; i < s.units.Count; i++) if (!seen.ContainsKey(s.units[i].kind)) seen[s.units[i].kind] = s.units[i].hp; }
         foreach (var (_, kind) in plan) True(seen.TryGetValue(kind, out var hp) && hp == FirstMatchRaces.MaxHp(kind), kind + " spawns with its row HP");
 
-        // Command card: the Elf ids name their kinds; the hall, the Moon Sanctuary (three trains) and the build menu.
+        // Command card: the Elf ids name their kinds; the hall, the Dawn Sanctuary (three trains) and the build menu.
         var c = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(1) });
-        Equal("TRAIN GROVE TENDER|TRAIN WOODLAND SCOUT", c.Slots[4] + "|" + c.Slots[5], "the Ancient Grove card");
+        Equal("TRAIN GROVE TENDER|TRAIN WOODLAND SCOUT", c.Slots[4] + "|" + c.Slots[5], "the Elder Hall card");
         var elite = CardOf(s, new AshAndIron.Game.CardContext { Site = 43 });
-        Equal("TRAIN THORN BALLISTA|TRAIN GROVE WARDEN|TRAIN DRUID|CANCEL", elite.Slots[4] + "|" + elite.Slots[5] + "|" + elite.Slots[6] + "|" + elite.Slots[7], "the Moon Sanctuary trains three kinds");
+        Equal("TRAIN THORN BALLISTA|TRAIN GROVE WARDEN|TRAIN DRUID|CANCEL", elite.Slots[4] + "|" + elite.Slots[5] + "|" + elite.Slots[6] + "|" + elite.Slots[7], "the Dawn Sanctuary trains three kinds");
         Equal("TRAIN\nDRUID", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext(), elite, "TRAIN DRUID"), "short label");
         Equal("TRAIN\nDANCER", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext(), elite, "TRAIN BLADEDANCER"), "a long single word keeps its tail");
         foreach (var (_, kind) in plan) Equal(kind, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainId(E, FirstMatchRaces.RoleOf(kind).Value)), kind + " TRAIN id round-trips");
         True(CardOf(s, new AshAndIron.Game.CardContext { Site = 42 }).Hint.Contains("Sentinel 150g."), "the Ranger Lodge hint names the Sentinel");
         var build = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true });
-        Equal("LEAFWEAVE ATELIER,LIVING WATCHTOWER,BRIAR WALL,BLADE CIRCLE,SACRED TREE,RANGER LODGE", string.Join(",", new[] { build.Slots[0], build.Slots[1], build.Slots[2], build.Slots[4], build.Slots[5], build.Slots[6] }), "the Elf build card");
+        Equal("LEAFWEAVE ATELIER,LIVING WATCHTOWER,BRIAR WALL,BLADE CIRCLE,SEED GROVE,RANGER LODGE", string.Join(",", new[] { build.Slots[0], build.Slots[1], build.Slots[2], build.Slots[4], build.Slots[5], build.Slots[6] }), "the Elf build card");
         foreach (var id in new[] { build.Slots[0], build.Slots[1], build.Slots[2], build.Slots[4], build.Slots[5], build.Slots[6] }) True(AshAndIron.Game.FirstMatchCommandCard.IsBuildId(id) && FirstMatchRaces.OwnerRace(AshAndIron.Game.FirstMatchCommandCard.KindOf(id)) == E, id + " names an Elf building");
         True(RuntimeSource().Contains("presentation?.ShowWallLine(wallCells,placing.Kind)") && RuntimeSource().Contains("if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);"), "the Runtime places the seat's wall line and dispatches the ability button");
 
@@ -218,6 +218,13 @@ public static partial class FirstMatchFixtureVerifier
         Equal(3, FirstMatchAbilities.HitBonus(s, 40, FirstMatchRaces.ForestSentinel, target), "the arrow still lands with +3");
         s.missiles.list.Clear(); FirstMatchAbilities.Tick(s); Equal(0, s.abilities.timers.Count, "then it is dropped");
         Equal(0, FirstMatchAbilities.HitBonus(plain, 40, FirstMatchRaces.ForestSentinel, pt), "no block, no bonus");
+    }
+
+    // AI-362: the five renamed kinds are the rule names, and an older save naming them still loads under the new names.
+    private static void VerifyRenamedKinds()
+    {
+        Equal("Durgan Stoneheart|Aelindra Dawnsong|Elder Hall|Seed Grove|Dawn Sanctuary", string.Join("|", FirstMatchRaces.ThorinStoneheart, FirstMatchRaces.AelindraMoonwhisper, FirstMatchRaces.AncientGrove, FirstMatchRaces.SacredTree, FirstMatchRaces.MoonSanctuary), "renamed kind names");
+        Equal("{\"kind\":\"Elder Hall\"} Durgan Stoneheart Aelindra Dawnsong Seed Grove Dawn Sanctuary", AshAndIron.Game.MatchSaveStore.MigrateNames("{\"kind\":\"Ancient Grove\"} Thorin Stoneheart Aelindra Moonwhisper Sacred Tree Moon Sanctuary"), "old save names migrate");
     }
 }
 

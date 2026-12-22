@@ -45,7 +45,7 @@
       "dwarf-vanguard": {
         "id": 5,
         "race": "dwarf",
-        "kind": "Thorin Stoneheart",
+        "kind": "Durgan Stoneheart",
         "role": 15,
         "signature": 3,
         "innate": [],
@@ -72,7 +72,7 @@
       "elf-pathfinder": {
         "id": 8,
         "race": "elf",
-        "kind": "Aelindra Moonwhisper",
+        "kind": "Aelindra Dawnsong",
         "role": 16,
         "signature": 6,
         "innate": [],
@@ -295,7 +295,7 @@
       "dwarf-vanguard": {
         "id": 5,
         "race": "dwarf",
-        "kind": "Thorin Stoneheart",
+        "kind": "Durgan Stoneheart",
         "role": 15,
         "signature": 3,
         "innate": [],
@@ -322,7 +322,7 @@
       "elf-pathfinder": {
         "id": 8,
         "race": "elf",
-        "kind": "Aelindra Moonwhisper",
+        "kind": "Aelindra Dawnsong",
         "role": 16,
         "signature": 6,
         "innate": [],

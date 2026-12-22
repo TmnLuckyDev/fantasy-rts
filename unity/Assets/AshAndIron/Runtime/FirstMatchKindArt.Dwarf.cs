@@ -177,7 +177,7 @@ namespace AshAndIron.Game
             return p.ToSprite(FootPivot(48), "ai161a-stoneguard-" + frame);
         }
 
-        // Thorin Stoneheart 46x56 (Vanguard): the Dwarf king in dark plate, a gold-banded crown helm, a long braided beard, a great warhammer and a
+        // Durgan Stoneheart 46x56 (Vanguard): the Dwarf king in dark plate, a gold-banded crown helm, a long braided beard, a great warhammer and a
         // tapered team cloak; gold glow on head and feet like the other heroes. Frame 1 swings the hammer.
         static Sprite DwThorin(Ramp t, int frame)
         {
