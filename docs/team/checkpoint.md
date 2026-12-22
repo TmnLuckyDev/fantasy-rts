@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 10:05 / Coordinator (Claude): AI-339 deployed, AI-269 merged, limit pause and resume
+
+- Render serves 7562e4e (AI-339 Elf buildings): web-build a847dc0, deploy dep-dcl2v2vavr4c73eb7d6g, live check-web PASS 20.2 s, AppId grep 0.
+- AI-269/307 (Claude finish of Codex card, phone awareness) merged 5a46109; merged-tree fixture 602 pins 0 diff. Pins baseline unchanged (602).
+- AI-337 Undead units baked (branch c/ai-337-undead-units 75f1902, all gates pass); art director blind review in progress.
+- 5-hour limit hit ~09:30; resumed at 10:03 per user request (Claude only, not Codex): AI-361 diagonal pace (c/ai-361-diagonal), AI-338 Undead buildings, art director review resumed; AI-362 Unity renames dispatched (c/ai-362-renames).
+- Next: merge AI-361 and AI-362 with merged-tree fixture; then AI-363 balance 1-4, AI-353b computer memory, Codex leftovers AI-303/304/305/296.
+
 ### 2026-12-22 morning / Coordinator (Claude): user decisions and queue
 
 **User decisions (2026-12-22)**

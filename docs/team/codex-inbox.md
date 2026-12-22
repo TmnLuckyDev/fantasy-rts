@@ -4,7 +4,7 @@
 >
 > - **AI-245: Claude-owned from 2026-12-22.** A Claude agent finishes it from `origin/codex/ai-245-abilities-ferries` (8fd69d1) on branch `c/ai-245-finish`. Merged at a0b053e.
 > - **AI-273: Claude-owned from 2026-12-22.** A Claude agent finishes it from `origin/codex/ai-273-command-card` (15a60e5) on branch `c/ai-273-finish`. Merged at fdd0c4a.
-> - **AI-269/AI-307: Claude-owned from 2026-12-22.** A Claude agent finishes it from `origin/codex/ai-269-phone-awareness` (757c574) on branch `c/ai-269-finish`.
+> - **AI-269/AI-307: Claude-owned, merged 5a46109 (2026-12-22).** Finished on `c/ai-269-finish`; merged-tree fixture 602 pins 0 diff.
 
 > **FINISH ONLY (user, 2026-12-21 22:10):** finish the cards you already started, then stop. Do not start any new card. In progress now: the rebased integration fixture (AI-242..AI-244, 574 pins), AI-245 (gates pending), AI-273, and the checkpointed branches AI-303, AI-304, AI-305, AI-269/AI-307 and AI-296. For each: bring it to Done or Blocked (with the reason), merge passing cards into `codex/integration-20261219`, push, and write the report in `codex-outbox.md`. When all are Done or Blocked, write `CODEX FINISHED` at the top of the outbox and stop. AI-275, the rest of Wave 8 and the Wave 7 buffer are NOT to be started. The lane rules below still apply.
 
