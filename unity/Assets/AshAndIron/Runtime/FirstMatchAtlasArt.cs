@@ -25,7 +25,10 @@ namespace AshAndIron.Game
             // AI-336: the nine approved Elf units and two Elf heroes (Art/Wave2/Elf/Resources/el_<name>_atlas*). Elf ids are Elf-only.
             { "Grove Tender", "el_tender" }, { "Bladedancer", "el_bladedancer" }, { "Thorn Guard", "el_thornguard" }, { "Sylvan Archer", "el_archer" }, { "Forest Sentinel", "el_sentinel" },
             { "Grove Warden", "el_warden" }, { "Druid", "el_druid" }, { "Woodland Scout", "el_scout" }, { "Thorn Ballista", "el_ballista" },
-            { "Faelar Swiftwind", "el_faelar" }, { "Aelindra Dawnsong", "el_aelindra" } };
+            { "Faelar Swiftwind", "el_faelar" }, { "Aelindra Dawnsong", "el_aelindra" },
+            // AI-364: the nine approved Undead units and two Undead heroes (Art/Wave2/Undead/Resources/un_<name>_atlas*). Undead ids are Undead-only; Bone Catapult is the siege unit.
+            { "Thrall", "un_thrall" }, { "Skeleton Warrior", "un_skeleton" }, { "Ghoul", "un_ghoul" }, { "Bone Archer", "un_archer" }, { "Grave Marksman", "un_marksman" }, { "Grave Wisp", "un_scout" },
+            { "Necromancer", "un_necromancer" }, { "Bone Catapult", "un_catapult" }, { "Abomination", "un_abomination" }, { "Malachar the Lich", "un_malachar" }, { "Vorrak the Deathlord", "un_vorrak" } };
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
@@ -55,7 +58,8 @@ namespace AshAndIron.Game
         static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
             "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow",
             "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Durgan Stoneheart", "Bromm Thunderforge",
-            "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden", "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Dawnsong" };
+            "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden", "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Dawnsong",
+            "Thrall", "Skeleton Warrior", "Ghoul", "Bone Archer", "Grave Marksman", "Grave Wisp", "Necromancer", "Bone Catapult", "Abomination", "Malachar the Lich", "Vorrak the Deathlord" };
         public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
         public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
 

@@ -33,6 +33,32 @@ namespace AshAndIron.Game
             for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Grove Tender" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
         }
 
+        // AI-364: developer-only ?ushow=1 (use with ?seat=undead,human), same gate: the eleven Undead units beside the Hall (?ushow=b instead lists the six non-Hall Undead buildings, a mirror match adds seat 1's in Marigold), a Human Peasant and Orc Peon for scale, and two Thralls gathering wood.
+        public static bool UndeadOn => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("ushow=");
+        public static void AddUndead(MatchState state)
+        {
+            var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind));
+            if (hall == null) return;
+            var url = Application.absoluteURL ?? ""; var buildingsOnly = url.Contains("ushow=b");
+            if (!buildingsOnly)
+            {
+                Row(state, hall, new[] { "Thrall", "Skeleton Warrior", "Ghoul", "Bone Archer", "Grave Marksman", "Grave Wisp" }, 6);
+                Row(state, hall, new[] { "Necromancer", "Bone Catapult", "Abomination", "Malachar the Lich", "Vorrak the Deathlord" }, 4);
+                Row(state, hall, new[] { "Thrall", "Peasant", "Peon" }, 8);
+                for (var i = 0; i < 2; i++) FirstMatchSimulation.Issue(state, 0, Row(state, hall, new[] { "Thrall" }, 10 + i * 2, i * 2 - 3), "Gather", 1, 0, 0);
+            }
+            var kinds = new[] { "Crypt", "Graveyard", "Bone Spire", "Bone Arsenal", "Dark Sanctum", "Fleshworks" };
+            // seat=undead,undead: a second row for seat 1 shows the other seat colour (Marigold) beside Violet.
+            for (var t = 0; t < (FirstMatchRaces.RaceOf(state, 1) == FirstMatchRaces.Undead ? 2 : 1); t++)
+                for (var i = 0; buildingsOnly && i < kinds.Length; i++)
+                {
+                    // ?ushow=b: two rows of three per seat, north of the Hall for seat 0 and south for seat 1 (a phone view is about twelve cells wide).
+                    var b = new MatchUnit { id = state.nextId++, team = t, kind = kinds[i], x = hall.x - 7 + (i % 3) * 7, y = hall.y + (t == 0 ? 7 + (i / 3) * 7 : -7 - (i / 3) * 7), order = "Idle" };
+                    b.targetX = b.x; b.targetY = b.y; b.hp = FirstMatchCombatFx.MaxHp(b);
+                    state.buildings.Add(b);
+                }
+        }
+
         // AI-319: developer-only ?seat=orc,human (player race, opponent race; the opponent is optional) for the colour captures; the lobby choice is unchanged without it.
         public static MatchSetup SeatOverride(MatchSetup s)
         {
