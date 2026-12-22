@@ -26,6 +26,10 @@ component WorldUnit
     // AI-242: zero is a level-one wall or tower, and zero remaining ticks means no upgrade.
     Int32 FortificationLevelOffset;
     Int32 FortificationUpgradeLeft;
+    // AI-331 (AI-320): the auto-fight overlay: target id, leash home (y * stride + x + 1) and expiry tick; zero = none.
+    Int32 FightTarget;
+    Int32 FightHome;
+    Int32 FightUntil;
 }
 
 // AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.

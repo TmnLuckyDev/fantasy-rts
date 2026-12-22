@@ -96,3 +96,12 @@ Both scenarios run on First Land with two human seats. One-tick checkpoints capt
 - `p1-progression` uses the `pvp1v1` Hall rules and checks Hall 2 and 3, rejected early hero requests, all seven research lines, the tower hit enabled by Reach and Fortress Engineering raising its maximum HP. The optional eighth field on the replay `settings` row selects the Quantum progression profile. The oracle uses the explicit progression flag in the preceding field.
 - `p1-progression-ai221` replays the six accepted AI-221 Research and UpgradeHall rows at the original ticks and seats on a prepared First Land opening. Map-specific Blacksmith/War Forge IDs 23 and 28 become 13 and 15. The original AI-221 recording also includes computer decisions, such as the seat 1 Hall upgrade at tick 460. The reduced fixture retains only recorded progression commands and their construction setup.
 - Both scenarios use the optional `progression` summary area. It compares each seat's Hall tier, Hall timer, research levels in generated table order and active jobs ordered by site ID.
+
+## AI-331 fight scripts (AI-320, AI-340, AI-341)
+
+`gen-p1-fight.mjs` writes five First Land scripts (human against Orc, both seats human, orders from tick 3, groups out of sight at tick 0): `p1-fight-acquire` (melee and Pikeman at 4 cells, Archer at 6), `p1-fight-leash` (the target runs, the chaser gives up and walks home), `p1-fight-worker` (idle and gathering workers hit by Grunts, Stop and Move that the fight must not override), `p1-fight-priority` (two Footmen against an Archer, a nearer Grunt and a Peon; Defend switches by rank) and `p1-fight-overkill` (four Archers against three Advancing Grunts, arrows in flight cover a target). The port is `WorldSim` in `CombatTargets.cs` (acquire, ranking, overlay, pending arrow damage) with hooks in `CombatRules.cs` and the unit loop in `WorldSim.cs`; the overlay state is `WorldUnit.FightTarget/FightHome/FightUntil` (checksummed with the frame).
+
+| ID | Owner | Area/tier | Scenario and tick | Expected / observed | Reason | Compare flag | Fixture |
+|---|---|---|---|---|---|---|---|
+| AI-331 none | Quantum world | Combat / P1 | all 29 p1 scripts (24 earlier, 5 fight) | none: 0 diffs at tolerance 0 in match, units, bank, queues, fog, buildings, progression | none | none | `Tools/world-parity.ps1` |
+| AI-331 gaps | Quantum world | Combat / known gaps | Hard raider worker preference; abilities (Steady Aim, Shield Wall, auras) in the arrow prediction | not modelled (computer AI-247, abilities AI-245) | the port has neither yet | none | none |

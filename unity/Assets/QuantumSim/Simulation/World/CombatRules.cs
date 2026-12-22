@@ -52,18 +52,32 @@ namespace Quantum
         {
             int range = RowOf(f, u).BaseRange; if (u->Role == WorldRules.Siege) range = Math.Max(range, SiegeStructureRange);
             if (range <= 0) return null;
-            long reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + MaxRadius, UnitsPerCell), maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
+            long reach = Math.Max(range + WorldProgression.RangeBonus(f, u->Team, u->Role) + MaxRadius, UnitsPerCell);
             GridQueries++;
-            if (!cs.All.FindBest(u->X, u->Y, u->Team, new ReachFilter { F = f, A = a, U = u }, maxD2, out int idx, 1)) return null;
-            return a->A[cs.All.Item(idx).Id];
+            // AI-331 (AI-340): the shared ranking (class, separation, hp, id) over every hostile entity in reach.
+            int n = GatherFoes(cs.All, u, (int)(reach / UnitsPerCell) + 1); WorldUnit* best = null;
+            for (int k = 0; k < n; k++)
+            {
+                var e = a->A[cs.All.Item(cs.Rank[k]).Id];
+                if (e->Team == u->Team || e->Hp <= 0 || !Reaches(f, u, u->X, u->Y, e) || !Sees(f, u->Team, e)) continue;
+                if (Outranks(f, a, u, e, best)) best = e;
+            }
+            return best;
         }
 
         // Advance and Raid acquisition (AdvanceTarget / RaidTarget): the nearest hostile combat unit within RaidAcquireCells by squared cell distance, ties by lower id.
         static WorldUnit* NearestFoe(Frame f, Actors* a, WorldUnit* u)
         {
             GridQueries++;
-            if (!cs.Fight.FindBest(u->X, u->Y, u->Team, new LiveFilter { F = f, A = a, Team = u->Team }, RaidAcquireCells * RaidAcquireCells, out int idx, 1)) return null;
-            return a->A[cs.Fight.Item(idx).Id];
+            // AI-331 (AI-340): combat units inside RaidAcquireCells, best by the shared ranking.
+            int n = GatherFoes(cs.Fight, u, RaidAcquireCells); WorldUnit* best = null;
+            for (int k = 0; k < n; k++)
+            {
+                var e = a->A[cs.Fight.Item(cs.Rank[k]).Id];
+                if (e->Team == u->Team || e->Hp <= 0 || D2(e->X, e->Y, u->X, u->Y) > RaidAcquireCells * RaidAcquireCells || !Sees(f, u->Team, e)) continue;
+                if (Outranks(f, a, u, e, best)) best = e;
+            }
+            return best;
         }
 
         static WorldUnit* RaidTarget(Frame f, Actors* a, WorldUnit* u)
@@ -87,8 +101,9 @@ namespace Quantum
 
         static void Strike(Frame f, Actors* a, WorldUnit* u, WorldUnit* b)
         {
+            if (IsRangedRole(u->Role) && Covered(f, a, b)) return; // AI-331 (AI-341): the arrows in flight already kill it; keep the shot (no cooldown spent)
             WorldFog.Reveal(f, u); // AI-240: a ranged ambusher is exposed when it fires.
-            u->Cooldown = RowOf(f, u).CooldownTicks;
+            if (u->Role == WorldRules.Worker) u->Queued = f.Global->Tick + RowOf(f, u).CooldownTicks; else u->Cooldown = RowOf(f, u).CooldownTicks; // AI-331 (AI-320): a worker's Cooldown is Gather's
             if (IsRangedRole(u->Role)) { Launch(f, u, b); return; } // the arrow lands FlightTicks later; no damage now
             Damage(f, a, u->Team, u->Role, b, 0);
             if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
@@ -98,13 +113,8 @@ namespace Quantum
         // The population of a dead unit is released here, as the oracle's Damage does (every hit that leaves Hp <= 0).
         static void Damage(Frame f, Actors* a, int team, int role, WorldUnit* b, int extra)
         {
-            bool alive = b->Hp > 0; int race = f.Global->WRace[team];
-            int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
-            bonus -= StructureRules.ArmorBonus(b); // AI-242
-            int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
-            int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
-            bonus += HeroDamageBonus(f, team, role, b);
-            b->Hp -= Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research);
+            bool alive = b->Hp > 0;
+            b->Hp -= HitDamage(f, team, role, b, extra);
             if (alive)
             {
                 WorldFog.Reveal(f, b); // AI-240: a target is exposed on impact.
@@ -118,13 +128,26 @@ namespace Quantum
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));
         }
 
+        // AI-331 (AI-341): the damage of one hit with every term (the oracle's HitBonusSum), shared by Damage and the arrow prediction (PendingDamage).
+        static int HitDamage(Frame f, int team, int role, WorldUnit* b, int extra)
+        {
+            int race = f.Global->WRace[team];
+            int bonus = extra + (race == WorldRules.Undead && role == WorldRules.Polearm && b->Role == WorldRules.Worker ? GhoulWorkerBonus : 0);
+            bonus -= StructureRules.ArmorBonus(b); // AI-242
+            int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
+            int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
+            bonus += HeroDamageBonus(f, team, role, b);
+            return Math.Max(1, WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research);
+        }
+
         // AI-178: a worker or Scout strikes back in place when hit from an adjacent cell (its Queued field holds the cooldown).
         static void Retaliate(Frame f, Actors* a, WorldUnit* victim, WorldUnit* attacker)
         {
+            StartWorkerFight(f, victim, attacker); // AI-331 (AI-320)
             if (victim->Hp <= 0 || victim->Order == Stop || victim->Queued > f.Global->Tick || !(victim->Role == WorldRules.Worker || victim->Role == WorldRules.Scout)) return;
             if (D2(victim->X, victim->Y, attacker->X, attacker->Y) > 1 || !CanSee(f, victim, attacker)) return;
             victim->Queued = f.Global->Tick + StrikeCooldownTicks;
-            Damage(f, a, victim->Team, victim->Role, attacker, RetaliationDamage);
+            Damage(f, a, victim->Team, victim->Role, attacker, victim->Role == WorldRules.Worker ? 0 : RetaliationDamage); // AI-331 (AI-320): a worker hits with its own damage; a Scout keeps the flat 4
         }
 
         // ---- arrows (FirstMatchMissiles) ------------------------------------------------------------------------------------------------------
@@ -182,7 +205,7 @@ namespace Quantum
                 if (u->Order == Defend && u->Work != attacker->Id)
                 {
                     var current = DefenseTarget(f, a, u);
-                    if (current != null && D2(u->X, u->Y, current->X, current->Y) <= D2(u->X, u->Y, attacker->X, attacker->Y)) continue;
+                    if (current != null && !Outranks(f, a, u, attacker, current)) continue; // AI-331 (AI-340): switch only to a better-ranked attacker
                 }
                 u->Order = Defend; u->Work = attacker->Id; u->Cargo = anchor; u->Queued = f.Global->Tick + DefenseTicks;
             }
@@ -212,7 +235,7 @@ namespace Quantum
         static string IssueAttack(Frame f, Actors* a, WorldUnit* u, int targetId)
         {
             if (IsShip(u->Role)) return NotYet; // AI-245
-            if (!WorldRules.IsCombat(u->Role)) return "not_combat";
+            if (!WorldRules.IsCombat(u->Role) && u->Role != WorldRules.Worker) return "not_combat"; // AI-331 (AI-320): workers fight too
             var e = Find(a, targetId);
             if (e == null || e->Team == u->Team) return "bad_target";
             if (e->Hp <= 0 || !SeatSeesCell(f, u->Team, e->X, e->Y) || !WorldFog.PassesAmbush(f, u->Team, e)) return "hidden"; // AI-240
@@ -228,7 +251,7 @@ namespace Quantum
             if (CanSee(f, u, t))
             {
                 u->TargetX = t->X; u->TargetY = t->Y;
-                if (Reaches(f, u, u->X, u->Y, t)) { if (u->Cooldown == 0) { Strike(f, a, u, t); if (t->Hp <= 0) u->Order = Idle; } return; }
+                if (Reaches(f, u, u->X, u->Y, t)) { if (StrikeReady(f, u)) { Strike(f, a, u, t); if (t->Hp <= 0) u->Order = Idle; } return; }
             }
             else if (t != null && t->Hp <= 0 && SeatSeesCell(f, u->Team, t->X, t->Y)) { u->Order = Idle; return; }
             else StrikeInReach(f, a, u);

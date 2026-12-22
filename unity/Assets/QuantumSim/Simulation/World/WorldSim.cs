@@ -444,7 +444,12 @@ namespace Quantum
                 WorldFog.ResetWalk(f, u); // AI-240
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
-                if (u->Order == Gather) GatherTick(f, a, u);
+                bool wasChase = u->Order == Attack || u->Order == Defend; // AI-331 (AI-341): a kill ends these orders Idle; the unit then takes the next target in the same tick
+                bool engaged = false; // AI-331 (AI-320): acquire (Idle combat units; Guard never acquires) and the fight overlay run before the unit's own order
+                if (u->FightTarget != 0 || (u->Order == Idle && WorldRules.IsCombat(u->Role)))
+                { if (u->FightTarget == 0) Acquire(f, a, u, false); if (u->FightTarget != 0) engaged = EngageTick(f, a, u); }
+                if (engaged) { }
+                else if (u->Order == Gather) GatherTick(f, a, u);
                 // AI-238: workers act before queue advancement and recruitment.
                 else if (u->Order == Build) BuildRules.BuildTick(f, a, u);
                 else if (u->Order == Repair) BuildRules.RepairTick(f, a, u);
@@ -455,6 +460,7 @@ namespace Quantum
                 else if (u->Order == Attack) AttackTick(f, a, u); // AI-241
                 else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
                 else if (u->Order == Idle || u->Order == Guard) StrikeInReach(f, a, u); // AI-241
+                if (wasChase && u->Order == Idle && u->FightTarget == 0 && u->Hp > 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true); // AI-331 (AI-341)
             }
             // AI-238: reconcile abandoned work and drop reservations before production.
             BuildRules.AdvanceQueues(f, a);
