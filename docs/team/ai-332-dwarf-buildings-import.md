@@ -1,0 +1,12 @@
+# AI-332 Dwarf building atlas import (technique D)
+
+## Checkpoint 2026-12-22 (Game Coder)
+- Status: Done, committed on c/ai-332-dwarf-buildings-import (not pushed). Presentation only, behind `?art=atlas`.
+- Art: art/out/ai329 (c/ai-329-dwarf-buildings 0c16a7f) -> unity/Assets/AshAndIron/Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_{atlas.png,atlas_mask.png,atlas.json,shadow.png} (28 files plus metas cloned from the Orc importer settings, new GUIDs). Cells 256-320 wide, read from each JSON; draw_scale 0.943 and clips idle, c1-c3, d1, d2, rubble on all seven.
+- Kind map (Dwarf-only ids, HasBuilding requires a Dwarf seat): hall = Mountain Hall (300x300), barracks = Iron Barracks (288x224), mine = Deep Mine (320x224, Farm role), bastion = Stone Bastion (256x240, Tower), powder = Powder Hall (288x224, Range), forge = Rune Forge (288x224, Smithy), foundry = Foundry (320x240, Elite). No atlas: Runestone Wall (shared role), Iron Dock (default art). Every atlas has a kind.
+- Code: FirstMatchAtlasArt.cs only (BuildingAtlases, BuildingList, race check by `dwarf_` prefix). The race-aware showcase already covers Dwarf by Role (bshow=1 shows the six others incl. Foundry). Seat colour, stencil 1, states, ghost and rubble go through the shared paths unchanged.
+- Validation: RunOpeningEconomy exit 0, AI004_OPENING_FIXTURES_SUCCEEDED printed (no new rule or key); pins 600 lines, 0 diff vs .tmp/pins-current.txt (CR ignored). Dev build AI018_WEBGL_BUILD_SUCCEEDED bytes=59791926; port 4260; check-web --mobile `?art=atlas` PASS in 16149 ms. Provisional until the SHA is frozen.
+- Captures (412x915, dpr 2) in unity/Logs/ai332-shots/ (not committed): bshow-dwarf, bshow-dwarf-states, dwarf-base, dwarf-silhouette (cshow=1), human-hall (same camera), dwarf-base-default. Script unity/scripts/shot-dwarf-buildings.mjs.
+- Hall width (screen px at dpr 2, same camera): Mountain Hall about 347 (x 238-585), Human Hall about 298 (x 262-560); ratio 1.16 at BuildingScale .71. Clearly wider: propose a per-kind scale for Mountain Hall of about 0.61 (about 298 px), as AI-330 did for the Great Hall (0.64). Not applied in this card.
+- Weak spots: Hall scale as above; Mountain Hall and the other buildings read wide next to Delver and Ironbreaker; Wall and Iron Dock stay default art; no footprint check beyond the showcase.
+- Next action: art-director review of the captures (restart serve-web from .tmp/ai-332 on 4260), decide the Mountain Hall scale, then merge.
