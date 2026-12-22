@@ -120,9 +120,9 @@ namespace AshAndIron.Game
             Iron = new Ramp(120, 120, 136, 70, 70, 86, 38, 38, 50), Dirt = new Ramp(150, 118, 78, 112, 86, 56, 76, 58, 40), Leather = new Ramp(150, 104, 62, 108, 72, 44, 66, 42, 28), Skin = new Ramp(240, 196, 150, 214, 160, 118, 160, 108, 84), Brass = new Ramp(255, 231, 151, 227, 170, 87, 167, 118, 66);
 
         // AI-161p: Dwarf bronze, Elf green with silver light, Undead violet; Human cobalt and Orc vermilion unchanged.
-        static readonly Ramp Bronze = new Ramp(232, 178, 104, 184, 128, 60, 116, 76, 36), Sylvan = new Ramp(196, 232, 200, 86, 164, 104, 40, 100, 64), Violet = new Ramp(190, 146, 232, 132, 86, 182, 78, 46, 116);
+        static readonly Ramp Bronze = new Ramp(232, 178, 104, 184, 128, 60, 116, 76, 36), Sylvan = new Ramp(176, 236, 212, 60, 164, 116, 28, 100, 76), Violet = new Ramp(190, 146, 232, 132, 86, 182, 78, 46, 116);
         // AI-319: ramps by seat colour (FirstMatchSeatColour order: Cobalt, Vermilion, Violet, Marigold/Bronze, Emerald/Sylvan, Teal), not by race.
-        static readonly Ramp Teal = new Ramp(150, 226, 236, 40, 164, 182, 24, 96, 112);
+        static readonly Ramp Teal = new Ramp(150, 214, 244, 30, 150, 200, 20, 86, 128);
         static Ramp ColourRamp(int colour) => colour == 1 ? Vermilion : colour == 2 ? Violet : colour == 3 ? Bronze : colour == 4 ? Sylvan : colour == 5 ? Teal : Cobalt;
         static Ramp TeamRamp(int race) => ColourRamp(FirstMatchSeatColour.DefaultFor(RaceName(race)));
         // The three tones painted as team colour, for the readability fixtures (the race default colour).
