@@ -30,7 +30,7 @@ Ported: auto-gather, rally-on-resource, rally acceptance and `Split` (`WorldWork
 
 - `world-parity.ps1`: `WORLD_PARITY_OK scripts=32` (before and after the extra pinewatch rows).
 - Skirmish goldens (`WorldSkirmishTest -skirmishPhase golden`): `AI248A_GOLDEN scripts=6 runs=2 flushed=1 checksumsEqual=1`, `AI248A_SKIRMISH_OK checks=4206`; goldens unchanged.
-- `RunOpeningEconomy`: 4 runs used (budget spent). Run 1 to 3 each stopped on one stale assertion; run 4 ran in a local soft mode (failures logged, not thrown; the soft hook is not committed) and found the last 5 (listed below), then the determinism lint (a missing `det-ok` on `SplitUseful`). All 5 and the lint were fixed afterwards without a further fixture run. `VerifyWorkerAutoGather` itself passed in run 4 (no FIXSOFT line from it). **The final green marker line `AI004_OPENING_FIXTURES_SUCCEEDED ... worker_auto_gather=1` has not been seen yet: one confirmation run is needed.**
+- `RunOpeningEconomy`: 5 runs in total (the coordinator granted 2 more). Run 5, no soft mode, exit 0, marker `AI004_OPENING_FIXTURES_SUCCEEDED ... worker_auto_gather=1` present. Runs 1 to 3 each stopped on one stale assertion; run 4 was a local soft-mode survey (not committed).
 
 ## Updated assertions (`// AI-369`, none weakened)
 
@@ -44,16 +44,17 @@ Ported: auto-gather, rally-on-resource, rally acceptance and `Split` (`WorldWork
 | UpgradeHall test gold | `bank - 240 - 60` | `bank - 240 - 60 + 75` | the new Peasant delivers 3 loads of 25 during the 480 ticks |
 | `MapRaidPin` orc/easy hall_hit | 3618 | 3632 | computer Peon gathers earlier |
 
-## Pin diff (baseline `.tmp/pins-current.txt`, 603 lines; `ai-369-pins-new.txt` is from run 4)
+## Pin diff (baseline `.tmp/pins-current.txt`, 603 lines; `ai-369-pins-new.txt` from run 5, 604 lines, extractor `^AI[0-9]+[A-Za-z]?_[A-Z0-9_]+ `)
 
-`ai-369-pins-new.txt` has 565 lines: run 4 stopped at the determinism lint, so every pin printed after it is missing (AI117B_*, AI127A_HARD_ORC_WORKER, AI161F_MATRIX x25, AI353B, AI263, AI261, AI259, AI301_*). Those need the confirmation run. Changed groups seen (all from workers gathering at spawn, none from rule edits elsewhere):
-
-- AI135_SKIRMISH_PASSIVE (2): barracks_ready 283 to 278 (computer workers gather earlier).
+Changed groups (cause: workers gather at spawn; the computer's workers too):
+- AI117B_RAID: orc/easy hall_hit 3618 to 3632 (the only value that moved).
+- AI135_SKIRMISH_PASSIVE (2): barracks_ready 283 to 278.
 - AI130_PROGRESSION_BASELINE: smithy 463 to 458.
 - AI162_MAP (3): computer_buildings 3 to 4.
 - AI187_COMPUTER_PASSIVE: tick 2577 to 2580.
-- AI264_COMPUTER_PATHFINDER: spawn_tick and cast_tick 1100 to 1080.
-- AI216_COMMAND_DATA: first_land and skirmish hashes (the scripted Hall trains Peasants).
-- AI221_REPLAY, AI222_TWO_SEATS, AI223_QUEUE: command counts, chains and final hashes (a recorded Train now yields a gathering worker).
+- AI161F_MATRIX: 10 of 25 rows moved (end ticks and trained counts, e.g. human vs elf 4592 to 4598, human vs undead 3496 to 3491 with trained 22 to 21).
+- AI264_COMPUTER_PATHFINDER: spawn and cast tick 1100 to 1080.
+- AI216_COMMAND_DATA: first_land and skirmish hashes.
+- AI221_REPLAY, AI222_TWO_SEATS, AI223_QUEUE: counts, chains, final hashes.
 - AI137_NAV_BUDGET: timing noise only.
-- Unchanged: AI027/AI036 first-land computer milestones, AI083, AI029, AI106, AI092, passive/opening/troops identity hashes.
+Unchanged: AI027/AI036 first-land computer milestones, AI083, AI029, AI092, AI106, AI127A, AI353B and the passive, opening, troops identity hashes (the `hall` hash is re-pinned above).
