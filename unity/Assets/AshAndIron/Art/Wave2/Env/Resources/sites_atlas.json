@@ -12,7 +12,7 @@
  "team_colour": false,
  "atlas": {
   "w": 512,
-  "h": 256,
+  "h": 240,
   "colour": "sites_atlas.png"
  },
  "shadow": {
@@ -26,46 +26,12 @@
    "name": "mine_idle",
    "frames": [
     {
-     "x": 318,
-     "y": 1,
-     "w": 169,
-     "h": 120,
-     "ox": 20,
-     "oy": 32
-    },
-    {
      "x": 1,
-     "y": 132,
-     "w": 169,
-     "h": 120,
-     "ox": 20,
-     "oy": 32
-    }
-   ],
-   "loop": true,
-   "ms": [
-    400,
-    400
-   ],
-   "shadow": {
-    "rx_px": 66,
-    "ry_px": 20,
-    "dy_px": 0
-   },
-   "target_lum": 0.32,
-   "outline_px": 1,
-   "default_set": true
-  },
-  {
-   "name": "mine_depleted",
-   "frames": [
-    {
-     "x": 146,
      "y": 1,
-     "w": 170,
-     "h": 124,
-     "ox": 20,
-     "oy": 32
+     "w": 147,
+     "h": 154,
+     "ox": 28,
+     "oy": 5
     }
    ],
    "loop": false,
@@ -73,11 +39,36 @@
     1000
    ],
    "shadow": {
-    "rx_px": 66,
-    "ry_px": 20,
+    "rx_px": 74,
+    "ry_px": 22,
     "dy_px": 0
    },
-   "target_lum": 0.3,
+   "target_lum": 0.31,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "mine_depleted",
+   "frames": [
+    {
+     "x": 150,
+     "y": 1,
+     "w": 147,
+     "h": 154,
+     "ox": 28,
+     "oy": 5
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 74,
+    "ry_px": 22,
+    "dy_px": 0
+   },
+   "target_lum": 0.31,
    "outline_px": 1,
    "default_set": true
   },
@@ -85,7 +76,7 @@
    "name": "quarry_idle",
    "frames": [
     {
-     "x": 1,
+     "x": 299,
      "y": 1,
      "w": 143,
      "h": 129,
@@ -102,7 +93,7 @@
     "ry_px": 20,
     "dy_px": 0
    },
-   "target_lum": 0.33,
+   "target_lum": 0.32,
    "outline_px": 1,
    "default_set": true
   },
@@ -110,8 +101,8 @@
    "name": "quarry_depleted",
    "frames": [
     {
-     "x": 172,
-     "y": 132,
+     "x": 1,
+     "y": 157,
      "w": 124,
      "h": 82,
      "ox": 34,

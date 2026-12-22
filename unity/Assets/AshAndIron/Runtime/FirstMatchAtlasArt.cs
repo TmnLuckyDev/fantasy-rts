@@ -42,7 +42,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public int idle, walk, attack, death, gather = -1; public Sprite shadowSprite;
+            public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1; public Sprite shadowSprite;
         }
 
         static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
@@ -107,7 +107,7 @@ namespace AshAndIron.Game
             a = new Atlas { colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
             a.sprites = new Sprite[a.data.clips.Length][][];
             for (var i = 0; i < a.data.clips.Length; i++)
-                switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; }
+                switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; case "gather_wood": a.gatherWood = i; break; case "gather_mine": a.gatherMine = i; break; }
             var occluder = BuildingAtlases.ContainsKey(kind); // AI-319: buildings write stencil 1 (they hide units), units write 0 (they clear it where they stand in front)
             for (var s = 0; s < FirstMatchSeatColour.Count; s++)
             {
@@ -199,6 +199,15 @@ namespace AshAndIron.Game
         // 0 S, 1 E, 2 N, 3 W from a ground direction (x, z) seen from the camera: screen right and screen up along the ground.
         // AI-311: hysteresis. The current axis (horizontal E/W or vertical S/N) is kept until the other axis wins the smoothed heading, and it switches at once
         // only when it wins by ClearRatio (about 25 degrees past the diagonal); a narrower win must hold HoldSeconds. Diagonals are ties and keep the facing.
+        // AI-325: the gather clip by resource (0 gold, 1 wood, 2 stone): wood swings the axe, gold and stone the pickaxe. Without a known site the plain `gather` alias plays.
+        public static string GatherClipName(int resource, bool siteKnown) => !siteKnown ? "gather" : resource == 1 ? "gather_wood" : "gather_mine";
+        static int GatherClip(Atlas a, MatchUnit e)
+        {
+            var wood = e.order == "Gather" && e.harvestSite > 0 && e.resource == 1; var mine = e.order == "Gather" && e.harvestSite > 0;
+            var c = wood ? a.gatherWood : mine ? a.gatherMine : a.gather;
+            return c >= 0 ? c : a.gather;
+        }
+
         static int Facing(Camera cam, Vector2 d, Unit st, float now, bool instant)
         {
             if (d.sqrMagnitude < .0004f) return st.facing;
@@ -242,6 +251,11 @@ namespace AshAndIron.Game
             var walkShown = (e.walking && moving) || (!e.walking && st.wasWalking && now - st.lastMove < SettleSeconds);
             Vector2 dir = default; var walkDir = false;
             if (e.walking && (next - logical).sqrMagnitude > 1e-4f) { dir = next - logical; walkDir = true; }
+            else if (e.order == "Gather" && e.harvestSite > 0 && e.cargo == 0)
+            {
+                // AI-325: a working gatherer faces the tree, mine or quarry it works (the deposit cell); the target is fixed, so Facing's axis hysteresis is all it needs
+                AshAndIron.Game.Rules.FirstMatchDeposits.Decode(e.harvestSite, out var gx, out var gy); dir = new Vector2(gx - logical.x, gy - logical.y);
+            }
             else if (e.order == "Attack" || e.cooldown > 0) dir = new Vector2(e.targetX - e.x, e.targetY - e.y);
             if (walkDir)
             {
@@ -274,7 +288,7 @@ namespace AshAndIron.Game
                 frame = FrameAt(wc, (st.phase - Mathf.Floor(st.phase)) * total / 1000f);
             }
             else if (e.walking) { clip = at.idle; frame = FrameAt(data.clips[clip], now + e.id * .21f); } // blocked in a queue: stand, do not march in place
-            else if (at.gather >= 0 && (e.order == "Gather" || e.order == "Build") && e.cooldown == 0) { clip = at.gather; frame = FrameAt(data.clips[clip], now + e.id * .17f); }
+            else if (at.gather >= 0 && (e.order == "Gather" || e.order == "Build") && e.cooldown == 0) { clip = GatherClip(at, e); frame = FrameAt(data.clips[clip], now + e.id * .17f); }
             else if (e.cooldown > 0 || e.order == "Attack")
             {
                 // The sim strike is the impact frame: cooldown jumps to the kind's cooldown on the hit and counts down. Clip time runs over that whole cooldown

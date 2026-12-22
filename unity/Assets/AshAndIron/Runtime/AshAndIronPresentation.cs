@@ -332,7 +332,7 @@ namespace AshAndIron.Game
                     position = new Vector3(-facing * .21f, .045f + bob, 0f);
                     angle = -facing * (8f + bob * 120f);
                 }
-                else if (working && unit.resource == 0 && unit.work > 0)
+                else if (working && unit.resource == 0 && unit.work > 0 && !atlas) // AI-325: an atlas worker stays out and swings the pickaxe at the mine
                 {
                     mining = true;
                     exitTick = float.NegativeInfinity;
