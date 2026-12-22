@@ -58,8 +58,9 @@ namespace AshAndIron.Game
             return s.bank[2] < StoneCost(kind) ? FirstMatchSimulation.BuildStone : "";
         }
 
+        // AI-370: the status line over the card, short enough for the four hint slots and never over the ghost.
         public static string PlacementHint(string kind, int placed, string funds) =>
-            kind + " x" + placed + " - " + (funds.Length > 0 ? funds : placed > 0 ? "Tap land to place another." : "Choose a site and CONFIRM.");
+            "Placing " + kind + " · " + placed + " placed · " + (funds.Length > 0 ? funds : "tap map to place");
 
         public static int WoodCost(string kind) => FirstMatchTroops.BuildWood(kind);
         public static int StoneCost(string kind) => FirstMatchTroops.BuildStone(kind);
@@ -68,7 +69,7 @@ namespace AshAndIron.Game
         public static string GhostNotice(string kind, string reason) => GhostNotice(null, kind, reason);
         // F-093-07: the rejection text names the player's race (a null state reads Human).
         public static string GhostNotice(MatchState s, string kind, string reason) =>
-            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Tap again or CONFIRM.";
+            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Tap to place it.";
 
         // AI-123 wall line: before the first CONFIRM the preview is the one cell under the ghost; after it, the line from the start cell.
         public static WallPreview WallPreviewOf(MatchState s, int workerId, bool anchored, int ax, int ay, int x, int y) => FirstMatchWalls.Preview(s, FirstMatchRaces.PlayerTeam, workerId, anchored ? ax : x, anchored ? ay : y, x, y);
@@ -79,7 +80,7 @@ namespace AshAndIron.Game
             : (anchored ? "Wall line: " + p.Valid + " of " + p.Cells.Length + " segments, " + p.Stone + " stone. Tap the end again or CONFIRM to build." : "Wall start is clear. Tap again or CONFIRM, then pick the end.") + (p.Notice.Length > 0 && p.Valid < p.Cells.Length ? " " + p.Notice : "");
 
         public static string StartNotice(string kind) => FirstMatchWalls.IsWall(kind) ? "Tap the ground to place the WALL start, then CONFIRM. Then pick the end of the line and CONFIRM (" + StoneCost(kind) + " stone each)." :
-            "Tap the ground to move the " + Label(kind) + " ghost. Tap it again or CONFIRM to build (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone).";
+            "Tap the ground to place the " + Label(kind) + " (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone). Each tap builds one. STOP BUILDING ends it."; // AI-370: no confirm tap
 
         // Living own workers in the id list, sorted.
         public static int[] Workers(MatchState s, IEnumerable<int> ids)

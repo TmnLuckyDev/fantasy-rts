@@ -351,7 +351,18 @@ namespace AshAndIron.Game
         bool IsHud(Vector2 p)=>AwarenessIsHud(p)||Hud().IsHud(p.y,Screen.height)||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
-        bool SheetTap(){if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;CloseSheet();return true;}
+        // AI-370: a tap on an own unit closes the sheet and goes on to select it (placement started from the build sheet ends); any other world tap only closes the sheet.
+        bool tapOnOwnUnit;
+        bool SheetTap(){bool unit=tapOnOwnUnit;tapOnOwnUnit=false;if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;if(unit){CloseSheet();if(placing.Active)CancelPlacement();return false;}CloseSheet();return true;}
+        bool OwnUnitAtPoint(Vector2 point)
+        {
+            if(state==null||gameCamera==null||!GroundHit(gameCamera.ScreenPointToRay(point),out var hit))return false;
+            int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
+            var u=BodyAt(point)??NearestAt(x,y,out _);
+            return u!=null&&u.team==0&&u.hp>0;
+        }
+        // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
+        void CloseUnitMenus(){confirm="";buildOpen=false;workerQueueOpen=false;CloseSheet();}
         void OpenSheet(SheetKind kind,int site){sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
         void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;}
         const float MenuGrace=.3f;float menuShut=-1f;
@@ -415,6 +426,7 @@ namespace AshAndIron.Game
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
             if(IsHud(point))return;
+            tapOnOwnUnit=OwnUnitAtPoint(point); // AI-370: a tap on an own unit selects it even with a building menu or sheet open
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(!WorldCell(point,mouse,out int x,out int y))return;
@@ -479,6 +491,7 @@ namespace AshAndIron.Game
         bool TouchWork(int x,int y,MatchUnit nearest,float unitDist)
         {
             if(SelectedWorkers().Length==0)return false;
+            if(nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&doubleTap.Pending(nearest.id,tapScreen,tapClock))return false; // AI-370: the second tap of a double-tap selects the kind, it never orders
             var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);
             if(o.Kind!=PointerOrderKind.Gather&&o.Kind!=PointerOrderKind.Repair&&o.Kind!=PointerOrderKind.Return)return false; // AI-205: Return delivers the cargo
             if(o.Kind!=PointerOrderKind.Gather&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)&&unitDist<Vector2.Distance(new Vector2(o.X,o.Y),new Vector2(x,y)))return false;
@@ -497,7 +510,7 @@ namespace AshAndIron.Game
         void SelectSameKind(MatchUnit u)
         {
             var ids=FirstMatchSelection.SameKind(state,u,v=>gameCamera==null||LandPixels().Contains(ScreenPoint(v)));
-            FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);siteSel=-1;enemySel=-1;
+            FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);siteSel=-1;enemySel=-1;CloseUnitMenus();
             notice=FirstMatchSelection.Counts(state,ids)+" selected.";
             Debug.Log("AI110_SELECT mode=same-kind kind="+u.kind+" units="+ids.Length+" tick="+state.tick);
         }
@@ -515,7 +528,7 @@ namespace AshAndIron.Game
 
         void SelectUnit(MatchUnit unit)
         {
-            selected=unit.id;siteSel=-1;enemySel=-1;selectedGroup.Clear();notice=unit.kind+" #"+unit.id+" selected.";
+            selected=unit.id;siteSel=-1;enemySel=-1;selectedGroup.Clear();CloseUnitMenus();notice=unit.kind+" #"+unit.id+" selected.";
             presentation?.ShowMarker(unit.x,unit.y,MarkerKind.Select);
             Debug.Log("AI023_SELECT unit="+unit.id+" kind="+unit.kind);
         }
@@ -746,7 +759,7 @@ namespace AshAndIron.Game
 
         void PlacementTap(int x,int y)
         {
-            if(!FirstMatchWalls.IsWall(placing.Kind) && placedCount>0)
+            if(!FirstMatchWalls.IsWall(placing.Kind)) // AI-370: every tap places one building, no ghost-move step and no confirm tap
             {
                 if(placeBusy)return;
                 placing.MoveTo(x,y);ConfirmPlacement();return;
@@ -798,7 +811,8 @@ namespace AshAndIron.Game
         void ConfirmQueued(int[] workers,int pick,int x,int y,string kind)
         {
             var check=FirstMatchPlacement.Affordability(state,kind);
-            if(check.Length==0)check=FirstMatchPlacement.Check(state,kind,x,y);
+            if(check.Length>0){EndPlacementShort(kind);return;} // AI-370: out of a resource ends placement with the AI-369 hint
+            check=FirstMatchPlacement.Check(state,kind,x,y);
             if(check.Length>0)
             {
                 var message=FirstMatchPlacement.GhostNotice(state,kind,check);
@@ -833,8 +847,9 @@ namespace AshAndIron.Game
                 Debug.Log("AI287_PLACE kind="+kind+" x="+x+" y="+y+" worker="+wid+" placed="+placedCount+" waiting="+waiting+" tick="+state.tick);
                 presentation?.ShowMarker(x,y,MarkerKind.Move);
                 notice=FirstMatchPlacement.AssignedNotice(FirstMatchPlacement.WorkerName(state),kind,waiting);
-                toast.Show(notice,Time.unscaledTime);
+                if(!placing.Active)toast.Show(notice,Time.unscaledTime); // AI-370: while placing, the status line counts them and a toast would cover the ghost
                 orderSeq++;telemetry?.Intent("world",true,"order=Build kind="+kind+" unit="+wid);Save();
+                if(placing.Active&&FirstMatchPlacement.Affordability(state,kind).Length>0)EndPlacementShort(kind); // AI-370: the next one is unaffordable, so placement ends now
             }
         }
 
@@ -864,6 +879,14 @@ namespace AshAndIron.Game
         }
 
         void CancelPlacement() => FinishPlacement(false);
+
+        // AI-370: placement ends because a resource ran out; the hint names it ("Need 15 wood.") and how many were placed.
+        void EndPlacementShort(string kind)
+        {
+            var need=FirstMatchCommandCard.CostNotice(state,kind);int n=placedCount;
+            FinishPlacement(true);notice=(n>0?kind+" x"+n+" placed. ":"")+need;toast.Show(notice,Time.unscaledTime);
+            Debug.Log("AI370_PLACE_SHORT kind="+kind.Replace(' ','_')+" placed="+n+" tick="+state.tick);
+        }
 
         void FinishPlacement(bool done)
         {
@@ -1141,7 +1164,7 @@ namespace AshAndIron.Game
             if(menuOpen)DrawMenu(h);
             if(placing.Active&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(toast.Active(Time.unscaledTime))DrawToast(h,Say(toast.Text),toastStyle);
+            if(toast.Active(Time.unscaledTime)){if(!ToastCoversGhost(h))DrawToast(h,Say(toast.Text),toastStyle);} // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
         }
@@ -1170,7 +1193,18 @@ namespace AshAndIron.Game
                 bool isArmed=armed.Length>0&&FirstMatchCommandCard.ArmOf(id)==armed;
                 var cardStyle=isArmed?armedStyle:SlotStyle(id)??buttonStyle;
                 if(Btn(rects[i],CardText(id,label,rects[i],cardStyle),cardStyle))CardTap(id);
+                if(id==FirstMatchCommandCard.StopBuilding&&placing.Active)DrawKindIcon(new Rect(rects[i].x+8,rects[i].y+(rects[i].height-32)*.5f,32,32),placing.Kind); // AI-370: the building being placed
             }
+        }
+
+        void DrawKindIcon(Rect ir,string kind)
+        {
+            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);
+            var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),FirstMatchRaces.RaceIndex(race),0);
+            if(sp==null||sp.texture==null)return;
+            var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(ir.width/tr.width,ir.height/tr.height);
+            var dr=new Rect(ir.center.x-tr.width*sc*.5f,ir.center.y-tr.height*sc*.5f,tr.width*sc,tr.height*sc);
+            GUI.DrawTextureWithTexCoords(dr,t,new Rect(tr.x/t.width,tr.y/t.height,tr.width/t.width,tr.height/t.height));
         }
 
         bool SupportsCardOrder(string id)
@@ -1192,7 +1226,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:return stopButtonStyle;
                 case FirstMatchCommandCard.ConfirmDismiss:case FirstMatchCommandCard.ConfirmDemolish:return confirmStyle; // AI-190: strong red only while a destroy is one tap away
                 case FirstMatchCommandCard.Build:return sheet==SheetKind.Build?modeOnStyle:null;
-                case FirstMatchCommandCard.Done:case FirstMatchCommandCard.AssignWorker:return modeOnStyle;
+                case FirstMatchCommandCard.StopBuilding:return stopBuildingStyle; // AI-370: its own colour, apart from the order buttons
+                case FirstMatchCommandCard.AssignWorker:return modeOnStyle;
                 case FirstMatchCommandCard.BuildQueue:case FirstMatchCommandCard.QueueNext:return p2Style;
                 case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:p2Style;
                 case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
@@ -1230,7 +1265,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.UpgradeOne:case FirstMatchCommandCard.UpgradeAll:UpgradeFort(id==FirstMatchCommandCard.UpgradeAll);break;
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:CastHeroTap(id);break; // AI-189
                 case FirstMatchCommandCard.FortressBtn:StartFortressTap();break; // AI-161d
-                case FirstMatchCommandCard.Split:Disarm();Order(FirstMatchWorkers.Split,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeWorkers),0,0,0);break; // AI-369
+                case FirstMatchCommandCard.Split:confirm="";Disarm();Order(FirstMatchWorkers.Split,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeWorkers),0,0,0);break; // AI-369
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
@@ -1240,13 +1275,13 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
                 case FirstMatchCommandCard.ConfirmDismiss:DoDismiss();break;
                 case FirstMatchCommandCard.ConfirmDemolish:DoDemolish();break;
-                case FirstMatchCommandCard.BuildQueue:workerQueueOpen=true;workerQueuePage=0;break;
+                case FirstMatchCommandCard.BuildQueue:confirm="";workerQueueOpen=true;workerQueuePage=0;break;
                 case FirstMatchCommandCard.QueueNext:workerQueuePage++;break;
-                case FirstMatchCommandCard.Done:FinishPlacement(true);break;
+                case FirstMatchCommandCard.StopBuilding:FinishPlacement(true);break; // AI-370
                 case FirstMatchCommandCard.AssignWorker:AssignSite(CardSite(),false);break;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:BuildKind(FirstMatchCommandCard.KindOf(id));break;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:BuildKind(FirstMatchCommandCard.KindOf(id));break; // AI-093 step 4: the Orc build menu
-                case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:case FirstMatchCommandCard.Rally:ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
+                case FirstMatchCommandCard.Move:case FirstMatchCommandCard.Attack:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Repair:case FirstMatchCommandCard.Rally:if(id==FirstMatchCommandCard.Repair)confirm="";ToggleArm(FirstMatchCommandCard.ArmOf(id));break;
                 case FirstMatchCommandCard.BoardBtn:ToggleArm(FirstMatchCommandCard.ArmBoard);break; // AI-191: the next tap on an own Transport boards the selected land units
                 case FirstMatchCommandCard.UnloadBtn:ToggleArm(FirstMatchCommandCard.ArmUnload);break; // AI-198: UNLOAD arms; the next tap picks the shore cell (Phaser unload at)
                 case FirstMatchCommandCard.Stop:Disarm();Issue("Stop",0,0,0);break;
@@ -1400,11 +1435,13 @@ namespace AshAndIron.Game
         MatchUnit CardProducer()=>card!=null&&card.Producer>0?(state.buildings.Find(b=>b.id==card.Producer&&b.hp>0)??Find(card.Producer)):null;
         MatchUnit CardSite()=>card!=null&&card.Site>0?state.buildings.Find(b=>b.id==card.Site&&b.hp>0):null;
 
+        string buyPending="";float buyUntil=-1f; // AI-370: presentation only
         void Train(string kind)
         {
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
             if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
+            if(!FirstMatchCommandCard.BuyTap(kind,Time.unscaledTime,ref buyPending,ref buyUntil)){notice=FirstMatchCommandCard.ConfirmText(kind);toast.Show(notice,Time.unscaledTime);Debug.Log("AI370_BUY_CONFIRM kind="+kind.Replace(' ','_')+" tick="+state.tick);return;} // AI-370: 300 g or more needs a second tap within 2 s
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.Train,new[]{id},0,0,0,kind),(text,reason)=>
             {
                 Debug.Log("AI087_TRAIN kind="+kind+" producer="+id+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
@@ -1529,7 +1566,7 @@ namespace AshAndIron.Game
         GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
         // A tile tap is the old slot tap: BuildKind toasts the reason and keeps the sheet; a started placement closes it (wall: the two-tap line follows).
         string buildInfoKind=""; // AI-207: the tile whose description the strip shows; a second tap on it places
-        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(buildInfoKind!=kind){buildInfoKind=kind;Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));return;}BuildKind(kind);if(placing.Active)CloseSheet();}
+        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildInfoKind!=kind){buildInfoKind=kind;Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));return;}BuildKind(kind);} // AI-370: the pick starts placement and the sheet stays until the first tap outside it closes it; the same tile again stops placement
 
         void ConfirmHallTap()
         {
@@ -1642,6 +1679,12 @@ namespace AshAndIron.Game
 
         bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
 
+        bool ToastCoversGhost(HudLayout h)
+        {
+            if(!placing.Active||gameCamera==null)return false;
+            var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
+            var zone=new Rect(h.Toast.x-24,h.Toast.yMax-96,h.Toast.width+48,96+24);return zone.Contains(g);
+        }
         void DrawToast(HudLayout h,string text,GUIStyle style)
         {
             var rect=h.Toast;
@@ -1691,7 +1734,7 @@ namespace AshAndIron.Game
         }
 
         // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).
-        GUIStyle p2Style,confirmStyle,closeStyle,chipStyle,idleNumStyle,idleCapStyle,cardTrayStyle;
+        GUIStyle stopBuildingStyle,p2Style,confirmStyle,closeStyle,chipStyle,idleNumStyle,idleCapStyle,cardTrayStyle;
         Texture2D barSlate, bronzeHighlight, bronzeFace, bronzeShadow, pieceFillTex, humanPortraitWell, orcPortraitWell;
         static Color Hex(int rgb,float a=1f)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
         static Texture2D Tile(int top,int bottom,int border,float lift=0f)
@@ -1725,6 +1768,7 @@ namespace AshAndIron.Game
             systemButtonStyle=TierStyle(0x182326,0x182326,0x3B3326,0x8A8470,14,.04f,0x886E4D);
             stopButtonStyle=TierStyle(0x241F21,0x241F21,0x7A4036,0xFFF0CC,14,.05f,0xD9705F);
             confirmStyle=TierStyle(0x7A2E27,0x5A211C,0xD9705F,0xFFF0CC,14,.08f,0xFFF0CC);
+            stopBuildingStyle=TierStyle(0x2D6A5A,0x1F4B40,0x7FD1B5,0xF2FFF8,14,.06f,0xF2FFF8); // AI-370: teal, distinct from the brass orders and the red stops
             idleNumStyle=new GUIStyle(GUI.skin.label){fontSize=24,fontStyle=FontStyle.Bold,alignment=TextAnchor.LowerCenter,clipping=TextClipping.Clip,normal={textColor=Hex(0xEFBD71)},padding=new RectOffset(0,0,0,0)};
             idleCapStyle=new GUIStyle(GUI.skin.label){fontSize=14,fontStyle=FontStyle.Bold,alignment=TextAnchor.UpperCenter,clipping=TextClipping.Clip,normal={textColor=Hex(0xD4C7AF)},padding=new RectOffset(0,0,0,0)};
             closeStyle=new GUIStyle(GUI.skin.label){fontSize=22,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,normal={textColor=Hex(0xA9A28F)}};

@@ -23,7 +23,7 @@ namespace AshAndIron.Game
     {
         public string State = "empty", Tab = "n", Hint = "";
         public readonly string[] Slots = { "", "", "", "", "", "", "", "" };
-        public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts, Hero = -1; // AI-189: Hero = the selected own live hero the ability button casts for
+        public bool MoreMark; public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts, Hero = -1; // AI-189: Hero = the selected own live hero the ability button casts for
         public string UnitAbility = ""; public int Caster = -1; // AI-161c: the unit a tap would cast for when the card was built; // AI-161b: the unit-ability slot id on this card (the ability name in capitals), "" when none
         public bool Has(string id) => Array.IndexOf(Slots, id) >= 0;
         public int IndexOf(string id) => Array.IndexOf(Slots, id);
@@ -57,7 +57,7 @@ namespace AshAndIron.Game
         // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
         // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm.
         public const string More = "MORE", Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", Rally = "RALLY"; // AI-122b: RALLY arms; the next map tap sets the cell, a tap on the producer clears it
-        public const string Done = "DONE", AssignWorker = "ASSIGN WORKER", BuildQueue = "BUILD QUEUE", QueueNext = "MORE SITES", QueueSitePrefix = "queue-site ";
+        public const string StopBuilding = "STOP BUILDING", AssignWorker = "ASSIGN WORKER", BuildQueue = "BUILD QUEUE", QueueNext = "MORE SITES", QueueSitePrefix = "queue-site ";
         public const string Wall = "WALL", UpgradeOne = "UPGRADE STRUCTURE", UpgradeAll = "UPGRADE ALL";
         public const string Blacksmith = "BLACKSMITH", GuardTower = "GUARD TOWER", WarForge = "WAR FORGE", WatchTower = "WATCH TOWER", Upgrade = FirstMatchSheet.Upgrade, Research = FirstMatchSheet.Research;
         // AI-093 step 4: the Orc slot ids. A slot id names its kind, so ids stay unique across races and the AI087_CARD log
@@ -68,10 +68,21 @@ namespace AshAndIron.Game
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board", ArmUnload = "unload";
         public const string BoardBtn = "BOARD", UnloadBtn = "UNLOAD"; // AI-191: transports; BOARD arms and the next tap on an own Transport boards, UNLOAD lands the cargo
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
-            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to move the ghost, then CONFIRM.",
+            EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to place. Tap STOP BUILDING when done.",
             FriendlyAttackNotice = "That is your unit. Tap an enemy. ATTACK stays armed.",
             PausedHint = "Paused. Tap RESUME to continue.";
         public const float NewConfirmSeconds = 3f;
+        // AI-370: a purchase of 300 gold or more (a hero) needs a second tap inside ConfirmSeconds; the first shows the price.
+        public const int ConfirmGold = 300; public const float ConfirmSeconds = 2f;
+        public static bool NeedsConfirm(string kind) => FirstMatchTroops.GoldCost(kind) >= ConfirmGold;
+        public static string ConfirmText(string kind) => "Tap again to buy " + kind + " (" + FirstMatchTroops.GoldCost(kind) + "g)";
+        // True when the purchase may go ahead now: a cheap kind, or the second tap on the same kind inside the window. A first tap arms it.
+        public static bool BuyTap(string kind, float now, ref string pending, ref float until)
+        {
+            if (!NeedsConfirm(kind)) { pending = ""; return true; }
+            if (pending == kind && now < until) { pending = ""; until = -1f; return true; }
+            pending = kind; until = now + ConfirmSeconds; return false;
+        }
         // Default tab on a tie: Army, then Workers, then Scouts. The tab button flips through the present types in this order.
         public static readonly string[] TypeOrder = { TypeArmy, TypeWorkers, TypeScouts };
 
@@ -165,10 +176,9 @@ namespace AshAndIron.Game
             if (c.Paused) { k.State = "paused"; k.LowerCols = 1; k.Slots[4] = Resume; k.Hint = PausedHint; k.HintSlots = 4; return k; }
             if (c.Placing)
             {
-                k.State = "placing"; k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[5] = Done; k.Slots[6] = Cancel; k.HintSlots = 4;
-                k.Hint = FirstMatchWalls.IsWall(c.PlaceKind)
-                    ? c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "Drag a line and CONFIRM.")
-                    : FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds);
+                k.State = "placing"; k.HintSlots = 4; k.Site = -1;
+                if (FirstMatchWalls.IsWall(c.PlaceKind)) { k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[5] = StopBuilding; k.Slots[6] = Cancel; k.Hint = c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "Drag a line and CONFIRM."); }
+                else { k.LowerCols = 1; k.Slots[4] = StopBuilding; k.Hint = FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds); } // AI-370: every tap on the map places one building; STOP BUILDING (full width, the thumb row) ends it
                 return k;
             }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
@@ -266,7 +276,14 @@ namespace AshAndIron.Game
             if (c.Confirm == "more" && !mixed && tab != TypeArmy)
             {
                 k.State = "more"; k.LowerCols = 3; k.HintSlots = 4;
-                k.Slots[4] = Dismiss; k.Slots[6] = Back; if (tab == TypeWorkers) { var w1 = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null; var j1 = w1 == null ? null : FirstMatchPlacement.WorkSites(s, w1.id); if (j1?.Count > 1 || RepairRelevant(s) || k.Workers > 1) k.Slots[5] = Attack; if (k.Workers > 1 && RepairRelevant(s)) { k.Slots[3] = Split; k.HintSlots = 3; } } k.Hint = "Unit options."; return k; // AI-369: SPLIT is on the main card (slot 2, or slot 3 in a mixed group); only when REPAIR holds slot 2 does it wait here. AI-273: a worker Attack (AI-320) keeps a button here when slot 2 holds Repair or the queue
+                k.Slots[4] = Dismiss; k.Slots[6] = Back; k.Hint = "Unit options.";
+                if (tab == TypeWorkers) // AI-370: the contextual actions live in the first slots of this page; the hint gives way to them
+                {
+                    var w1 = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null; var j1 = w1 == null ? null : FirstMatchPlacement.WorkSites(s, w1.id); int n1 = 0;
+                    if (j1?.Count > 1) k.Slots[n1++] = BuildQueue; if (RepairRelevant(s)) k.Slots[n1++] = Repair; if (k.Workers > 1) k.Slots[n1++] = Split;
+                    if (n1 > 0) k.HintSlots = 0;
+                }
+                return k;
             }
             if (tab == TypeWorkers && c.BuildOpen)
             {
@@ -275,17 +292,17 @@ namespace AshAndIron.Game
                 k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); k.Slots[2] = FirstMatchRaces.Kind(race, Role.Wall) == FirstMatchRaces.Wall ? Wall : BuildId(race, Role.Wall); // AI-161a: a later race's own Wall kind; AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
                 return k;
             }
-            if (!mixed && tab != TypeArmy) k.Slots[3] = More;
-            if (mixed) k.Slots[2] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
+            // AI-370 fixed core slots: ATTACK is slot 4, MOVE slot 6 and STOP slot 7 on every card that has them (workers, army, mixed groups); a scout has no
+            // ATTACK, so slot 4 stays empty and MOVE and STOP keep 6 and 7. Slot 3 is MORE, or the mixed-group tab. Contextual buttons (BUILD QUEUE, REPAIR, SPLIT) live on the MORE page and never take a core slot; the army's slots 0 to 2 keep RETREAT and the abilities.
+            if (mixed) k.Slots[3] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
+            else if (tab == TypeScouts) k.Slots[3] = More;
             if (tab == TypeWorkers)
             {
                 var worker = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null;
                 var jobs = worker == null ? null : FirstMatchPlacement.WorkSites(s, worker.id);
                 if (c.QueueOpen && jobs?.Count > 1) return QueueCard(s, c, worker, jobs);
-                k.Slots[0] = Move; k.Slots[1] = Stop;
-                if (!mixed) k.Slots[2] = jobs?.Count > 1 ? BuildQueue : RepairRelevant(s) ? Repair : k.Workers > 1 ? Split : Attack; // AI-273: workers fight (AI-320); Attack takes the free slot; AI-369: two or more workers get SPLIT here and ATTACK moves to MORE
-                else if (k.Workers > 1) k.Slots[3] = Split; // AI-369: a mixed group has slot 3 free
-                k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
+                k.Slots[0] = Gold; k.Slots[1] = Wood; k.Slots[2] = Stone; k.Slots[4] = Attack; k.Slots[5] = Build; k.Slots[6] = Move; k.Slots[7] = Stop; // AI-273: workers fight (AI-320)
+                if (!mixed) { k.Slots[3] = More; k.MoreMark = jobs?.Count > 1 || RepairRelevant(s) || k.Workers > 1; } // AI-370: slot 3 is always MORE (and DISMISS); BUILD QUEUE, REPAIR and SPLIT sit on its page, MORE shows a mark when one applies
             }
             else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
             else if (tab == TypeArmy)
@@ -295,7 +312,7 @@ namespace AshAndIron.Game
                 var au = AbilityCaster(s, c.Selection); // AI-161b: the unit-ability button takes the first free upper slot (1, then 2); the pinned slots never move
                 if (au != null) foreach (int ai in new[] { 1, 2 }) if (k.Slots[ai].Length == 0) { k.Slots[ai] = k.UnitAbility = UnitAbilityId(au.kind); k.Caster = au.id; break; }
             }
-            else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop;  }
+            else { k.Slots[5] = Explore; k.Slots[6] = Move; k.Slots[7] = Stop; }
             if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
@@ -358,10 +375,11 @@ namespace AshAndIron.Game
                 case TabArmy: return "ARMY\n> (" + k.Combat + ")";
                 case TabWorkers: return "WORKER\n> (" + k.Workers + ")";
                 case TabScouts: return "SCOUT\n> (" + k.Scouts + ")";
+                case More: return k.MoreMark ? "MORE •" : More;
                 case Demolish: return "TEAR\nDOWN"; // 8 letters of DEMOLISH overflow a 98-unit slot at 320 px (AI-084 finding 1)
                 case ConfirmDismiss: return "CONFIRM\nDISMISS";
                 case ConfirmDemolish: return "CONFIRM\nDEMOLISH";
-                case Done: return Done;
+                case StopBuilding: return k.LowerCols == 1 ? StopBuilding : "STOP\nBUILDING"; // AI-370
                 case AssignWorker: return "ASSIGN\nWORKER";
                 case BuildQueue: return "BUILD\nQUEUE";
                 case QueueNext: return "MORE\nSITES";
