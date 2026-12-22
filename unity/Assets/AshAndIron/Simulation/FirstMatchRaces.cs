@@ -131,7 +131,7 @@ namespace AshAndIron.Game.Rules
         {
             // Human: AI-009, AI-081 (Pikeman, Archer, Archery Range), AI-074 (Scout), AI-099 (Peasant).
             Define(Human,
-                (Peasant, Unit(Role.Worker, FirstMatchTroops.PeasantHp, 0, 0, 0, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
+                (Peasant, Unit(Role.Worker, FirstMatchTroops.PeasantHp, FirstMatchTroops.WorkerDamage, 0, FirstMatchTroops.WorkerRange, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
                 (Footman, Unit(Role.Blade, 96, 15, 3, 24, 9, Cd, DefaultSight, FirstMatchEconomy.FootmanGoldCost, FirstMatchSimulation.ProductionTicks)),
                 (Pikeman, Unit(Role.Polearm, FirstMatchTroops.PikemanHp, 19, 4, 34, 10, 15, FirstMatchTroops.PikemanSight, FirstMatchTroops.PikemanGold, FirstMatchTroops.PikemanTicks)),
                 (Archer, Unit(Role.Ranged, FirstMatchTroops.ArcherHp, 13, 1, 127, 9, 17, FirstMatchTroops.ArcherSight, FirstMatchTroops.ArcherGold, FirstMatchTroops.ArcherTicks)),
@@ -154,7 +154,7 @@ namespace AshAndIron.Game.Rules
             // Orc: Phaser units.ts. Peon as Peasant (55 HP, 60 gold); Grunt 94 HP, range 23; Cleaver 118 HP, armor 3, the rest
             // as Pikeman; Spearman range 123, the rest as Archer; buildings as the Human ones.
             Define(Orc,
-                (Peon, Unit(Role.Worker, FirstMatchTroops.PeasantHp, 0, 0, 0, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
+                (Peon, Unit(Role.Worker, FirstMatchTroops.PeasantHp, FirstMatchTroops.WorkerDamage, 0, FirstMatchTroops.WorkerRange, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
                 (Grunt, Unit(Role.Blade, 94, 15, 3, 23, 9, Cd, DefaultSight, FirstMatchEconomy.FootmanGoldCost, FirstMatchSimulation.ProductionTicks)),
                 (Cleaver, Unit(Role.Polearm, 118, 19, 3, 34, 10, 15, FirstMatchTroops.PikemanSight, FirstMatchTroops.PikemanGold, FirstMatchTroops.PikemanTicks)),
                 (Spearman, Unit(Role.Ranged, FirstMatchTroops.ArcherHp, 13, 1, 123, 9, 17, FirstMatchTroops.ArcherSight, FirstMatchTroops.ArcherGold, FirstMatchTroops.ArcherTicks)),

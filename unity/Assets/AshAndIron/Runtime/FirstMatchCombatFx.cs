@@ -287,7 +287,7 @@ namespace AshAndIron.Game
                 if (!tracks.TryGetValue(e.id, out var t)) { Add(e, building); continue; }
                 t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
                 t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
-                bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
+                bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
                 if (!building && e.hp > 0 && struck) strikers.Add(t);
                 t.cooldown = e.cooldown; t.hp = e.hp;
                 if (building) Damage(t, e);

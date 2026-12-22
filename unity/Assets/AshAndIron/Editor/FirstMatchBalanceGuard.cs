@@ -27,6 +27,8 @@ public static class FirstMatchBalanceGuard
 
     // Empty of unexplained entries: each line cites a register ID (docs/team/deviation-register.md).
     public static readonly Accepted[] AllowList = {
+        new Accepted(FirstMatchRaces.Human, "worker", "damage", 5, "D-320-01"), new Accepted(FirstMatchRaces.Human, "worker", "range", 24, "D-320-01"), // AI-320 (user 2026-12-22): workers fight
+        new Accepted(FirstMatchRaces.Orc, "worker", "damage", 5, "D-320-01"), new Accepted(FirstMatchRaces.Orc, "worker", "range", 24, "D-320-01"),
     };
 
     static readonly (Role role, string phaser)[] Map = {

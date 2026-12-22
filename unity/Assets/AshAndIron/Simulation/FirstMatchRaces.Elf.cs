@@ -23,7 +23,7 @@ namespace AshAndIron.Game.Rules
         static partial void DefineElf()
         {
             Define(Elf,
-                (GroveTender, Unit(Role.Worker, FirstMatchTroops.PeasantHp, 0, 0, 0, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
+                (GroveTender, Unit(Role.Worker, FirstMatchTroops.PeasantHp, FirstMatchTroops.WorkerDamage, 0, FirstMatchTroops.WorkerRange, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
                 (Bladedancer, Unit(Role.Blade, Role.Barracks, 82, 20, 1, 24, 9, Cd, DefaultSight, FirstMatchEconomy.FootmanGoldCost, FirstMatchSimulation.ProductionTicks, 8)),         // speed 84.7
                 (ThornGuard, Unit(Role.Polearm, Role.Barracks, 102, 19, 2, 34, 10, 15, FirstMatchTroops.PikemanSight, FirstMatchTroops.PikemanGold, FirstMatchTroops.PikemanTicks, 8)), // 83.6
                 (SylvanArcher, Unit(Role.Ranged, Role.Range, 56, 17, 1, 140, 9, 16, FirstMatchTroops.ArcherSight, FirstMatchTroops.ArcherGold, FirstMatchTroops.ArcherTicks, 9)),        // 80.3, range 127 x1.1
