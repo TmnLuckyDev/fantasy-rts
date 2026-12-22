@@ -8,6 +8,8 @@ public static partial class FirstMatchFixtureVerifier // AI-319: the seat colour
     {
         Equal(0, FirstMatchSeatColour.DefaultFor(FirstMatchRaces.Human), "seat_colours: Human is Cobalt");
         Equal(1, FirstMatchSeatColour.DefaultFor(FirstMatchRaces.Orc), "seat_colours: Orc is Vermilion");
+        Equal(5, FirstMatchSeatColour.DefaultFor(FirstMatchRaces.Elf), "seat_colours: Elf is Teal"); // AI-377
+        var mirrorE = FirstMatchSeatColour.Resolve(FirstMatchRaces.Elf, FirstMatchRaces.Elf); Equal(5, mirrorE[0], "seat_colours: Elf mirror first seat is Teal"); Equal(4, mirrorE[1], "seat_colours: Elf mirror spare is Emerald, not Cobalt"); // AI-377
         foreach (var a in FirstMatchRaces.AllRaceIds) foreach (var b in FirstMatchRaces.AllRaceIds)
         {
             var c = FirstMatchSeatColour.Resolve(a, b);
