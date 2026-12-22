@@ -133,12 +133,13 @@ namespace AshAndIron.Game
             return loaded[name] = a;
         }
 
-        // AI-319: occlusion silhouettes. Buildings, trees, rocks, mines and quarries write stencil 1 (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
+        // AI-319: occlusion silhouettes. Buildings (atlas and default-art structures) write stencil 1; AI-377b: trees, rocks, mines and quarries do not (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
         // and one extra sprite per unit (OcclusionSilhouette, order SilhouetteOrder) redraws the unit's shape in a flat seat colour wherever 1 is left, i.e. where something sorted
         // in front of it covers it. Every visible atlas unit of either seat gets it (WC3 shows enemies too; they are only drawn while visible anyway). Default-art units do not.
         public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .13f;
         public static bool OcclusionOn => Enabled && !(DevBuild && (Application.absoluteURL ?? "").Contains("occl=0"));
         public static Color SeatColour(int colour) => Seats[colour][1];
+        public static Color PopSwatch(int team) => Color.Lerp(SeatColour(FirstMatchSeatColour.Of(team)), Color.white, .15f); // AI-377b: the POP swatch wears the seat colour
         static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Count];
         public static Material OccluderMaterial
         {

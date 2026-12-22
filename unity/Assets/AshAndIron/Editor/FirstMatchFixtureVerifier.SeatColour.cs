@@ -21,6 +21,13 @@ public static partial class FirstMatchFixtureVerifier // AI-319: the seat colour
         var s = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = MatchSetup.Orc, opponentRace = MatchSetup.Human });
         FirstMatchSeatColour.Observe(s); Equal(1, FirstMatchSeatColour.Of(0), "seat_colours: an Orc player (team 0) is Vermilion"); Equal(0, FirstMatchSeatColour.Of(1), "seat_colours: the Human opponent is Cobalt");
         FirstMatchSeatColour.Observe(null); Equal(0, FirstMatchSeatColour.Of(0), "seat_colours: no state answers the seat default");
+        foreach (var r in FirstMatchRaces.AllRaceIds) foreach (var o in new[] { r, FirstMatchRaces.Human }) // AI-377b: the POP swatch is the player seat colour for every race, mirror included
+        {
+            var ps = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = r, opponentRace = o }); FirstMatchSeatColour.Observe(ps);
+            var want = Color.Lerp(FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.DefaultFor(r)), Color.white, .15f);
+            True(FirstMatchAtlasArt.PopSwatch(FirstMatchRaces.PlayerTeam) == want, "seat_colours: the POP swatch of " + r + " vs " + o + " is its seat colour");
+        }
+        FirstMatchSeatColour.Observe(null);
         var orc = FirstMatchKindArt.TeamTones(FirstMatchKindArt.Orc); var hum = FirstMatchKindArt.TeamTones(FirstMatchKindArt.Human);
         True(orc[1].r > orc[1].b && hum[1].b > hum[1].r, "seat_colours: the default art ramp of the Orc is red and of the Human blue");
         foreach (var sh in new[] { "TeamSprite", "OccluderSprite", "OcclusionSilhouette" }) True(Resources.Load<Shader>(sh) != null, "seat_colours: shader " + sh + " is in Resources");

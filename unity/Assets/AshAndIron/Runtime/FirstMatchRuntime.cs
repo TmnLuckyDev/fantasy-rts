@@ -1160,7 +1160,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[0],goldIconTexture,"GOLD",MatchView.Bank(0,0));
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
-            DrawResource(h.Resources[3],FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)==FirstMatchRaces.Orc?orcDotTexture:foodIconTexture,"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
+            DrawResource(h.Resources[3],PopSwatchTexture(),"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
             DrawAttackAlert(h);
             DrawHqHp(h);
             DrawBase(h.Base);
@@ -2009,6 +2009,7 @@ namespace AshAndIron.Game
         }
         Texture2D miniEdge;
         readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
+        Texture2D PopSwatchTexture(){FirstMatchSeatColour.Observe(state);return SeatDot(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam));} // AI-377b
         Texture2D SeatDot(int c){var t=seatDots[c];if(t==null){var k=FirstMatchAtlasArt.SeatColour(c);t=seatDots[c]=Solid(Color.Lerp(k,Color.white,.15f));}return t;}
         void DrawMiniActor(Rect map,MatchUnit unit)
         {
