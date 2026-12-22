@@ -37,6 +37,13 @@ public static partial class FirstMatchFixtureVerifier
         return run;
     }
 
+    static int NaturalFirstScout(string difficulty)
+    {
+        var s = DeterminismStart(difficulty);
+        while (s.tick < 9600) { DeterminismStep(s); if (s.computerMemory.scoutId != 0) return s.tick; }
+        return -1;
+    }
+
     static void VerifyComputerTuning(System.Text.StringBuilder keys)
     {
         var fall = new Dictionary<string, TuneRun>(); var held = new Dictionary<string, TuneRun>();
@@ -53,6 +60,13 @@ public static partial class FirstMatchFixtureVerifier
         var he = held[MatchSetup.Easy]; var hn = held[MatchSetup.Normal]; var hh = held[MatchSetup.Hard];
         True(he.Army5 < hn.Army5 && hn.Army5 < hh.Army5, "AI-353f: a bigger army at minute 5 on a harder level (" + he.Army5 + ", " + hn.Army5 + ", " + hh.Army5 + ")");
         True(he.Army8 < hn.Army8 && hn.Army8 < hh.Army8, "AI-353f: a bigger army at minute 8 on a harder level (" + he.Army8 + ", " + hn.Army8 + ", " + hh.Army8 + ")");
+        // AI-353g: the scout now needs only one idle unit above Guard. Natural passive run on the AI-373 setup (invulnerable Hall, raiders beaten at its door, so no wave stays live): Easy never scouts, Normal and Hard send one.
+        var nat = new Dictionary<string, int>();
+        foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard }) nat[d] = NaturalFirstScout(d);
+        Debug.Log("AI353G_NATURAL_SCOUT natural_first easy=" + nat[MatchSetup.Easy] + " normal=" + nat[MatchSetup.Normal] + " hard=" + nat[MatchSetup.Hard]);
+        True(nat[MatchSetup.Easy] < 0, "AI-353g: Easy never scouts (" + nat[MatchSetup.Easy] + ")");
+        True(nat[MatchSetup.Normal] > 0 && nat[MatchSetup.Normal] < 9600, "AI-353g: a natural Normal scout leaves within 9600 ticks (natural_first=" + nat[MatchSetup.Normal] + ")");
+        True(nat[MatchSetup.Hard] > 0 && nat[MatchSetup.Hard] < 9600, "AI-353g: a natural Hard scout leaves within 9600 ticks (natural_first=" + nat[MatchSetup.Hard] + ")");
         keys.Append(" computer_tuning=1");
     }
 
@@ -70,6 +84,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         const int c = FirstMatchRaces.ComputerTeam; MatchUnit pick = null; var army = s.units.FindAll(u => u.team == c && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((x, y) => x.id.CompareTo(y.id));
         foreach (var u in army) if (u.order == "Idle" && !FirstMatchRaces.IsHero(u.kind) && FirstMatchRaces.RoleOf(u.kind) != Role.Siege) { pick = u; break; }
+        if (s.computerMemory.scoutId != 0) return; // AI-353g: a natural scout may already be out; keep it
         if (pick == null || !FirstMatchComputerMemory.StalestApproach(s, c, out int sector, out _) || !FirstMatchComputerMemory.SectorCell(s, sector, out int x0, out int y0)) return;
         if (FirstMatchSimulation.Issue(s, c, pick.id, "Move", x0, y0, 0) != "") return; var m = FirstMatchComputerMemory.Writable(s); m.scoutId = pick.id; m.scoutAt = s.tick;
     }

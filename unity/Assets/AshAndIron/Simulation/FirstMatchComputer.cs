@@ -482,7 +482,7 @@ namespace AshAndIron.Game.Rules
             }
             if (s.tick < FirstMatchComputerMemory.StaleTicks(s) || NextAssault(s) - s.tick > ScoutLeadTicks || (m != null && m.scoutAt > 0 && s.tick - m.scoutAt < gap) || army.Exists(u => u.order == "Raid")) return;
             if (!FirstMatchComputerMemory.StalestApproach(s, team, out int sector, out _) || !FirstMatchComputerMemory.SectorCell(s, sector, out int x, out int y)) return;
-            if (army.FindAll(u => u.order != "Raid").Count <= Of(s).Guard + Of(s).WaveSize(WaveIndex(hall))) return; // a surplus unit only: scouting never leaves the next wave short
+            if (army.FindAll(u => u.order != "Raid").Count <= Of(s).Guard) return; // AI-353g: one unit above guard is enough; the wave launches one lighter (it never waits for the scout)
             MatchUnit pick = null;
             foreach (var u in army) // army is sorted by id, so a strict < on the cost keeps the lowest id
             {
