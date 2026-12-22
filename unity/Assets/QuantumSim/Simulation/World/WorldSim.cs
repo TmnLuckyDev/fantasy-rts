@@ -212,6 +212,10 @@ namespace Quantum
             gx = cells[first] % nav.W; gy = cells[first] / nav.W; return true;
         }
 
+        // AI-327: the view seam reads the deposit an empty-handed Gather worker works (FirstMatchDeposits.Key + 1), 0 otherwise. Read-only, no state change.
+        public static int GatherSite(Frame f, Actors* a, WorldUnit* u)
+        { if (u->Order != Gather || u->Cargo != 0) return 0; DepositCell(f, a, u, out int gx, out int gy); return gy * Stride + gx + 1; }
+
         static void DepositCell(Frame f, Actors* a, WorldUnit* u, out int gx, out int gy)
         {
             if (Tapped(f, u, out gx, out gy)) return;

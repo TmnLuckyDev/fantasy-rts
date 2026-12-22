@@ -96,7 +96,7 @@ namespace AshAndIron.QuantumSim.View
                     {
                         Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Fx = u->X, Fy = u->Y,
                         Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Cargo = u->Cargo, CargoType = u->CargoType,
-                        Cooldown = u->Cooldown, Work = u->Work
+                        Cooldown = u->Cooldown, Work = u->Work, Resource = u->Resource, Site = WorldSim.GatherSite(f, &a, u)
                     };
                     WorldSim.ReadAbilityTimes(f, u, out unit.AbilityReadyAt, out unit.AbilityActiveUntil, out unit.ClassicHeroAbility);
                     if (passengers != null && passengers.TryGetValue(u->Id, out var aboard)) unit.FerryPassengers = aboard;
