@@ -59,13 +59,18 @@ namespace AshAndIron.Game.Rules
             return "";
         }
 
-        // Called where a producer spawns a unit: the new unit walks to the rally cell.
+        // Called where a producer spawns a unit: the new unit walks to the rally cell. AI-378: with no rally set, a non-worker land unit walks to the default rally in front of the door.
         public static void Apply(MatchState s, MatchUnit producer, MatchUnit trained)
         {
-            if (s.rally == null || s.rally.version != Version || s.rally.entries == null || s.rally.entries.Count == 0) return;
-            if (!TryGet(s, producer.id, out int x, out int y)) return;
-            if (FirstMatchWorkers.GatherRally(s, trained, x, y)) return; // AI-369: a worker rallied on a resource gathers it
-            if (!FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchWorkers.ResourceAt(s, trained.team, x, y, out _) >= 0) return; // AI-369: a deposit cell cannot be walked to; a non-worker stays where it spawned (a ship's water cell still moves)
+            if (!TryGet(s, producer.id, out int x, out int y))
+            {
+                if (FirstMatchRaces.IsWorker(trained.kind) || FirstMatchScout.IsScout(trained) || FirstMatchRaces.IsShip(trained.kind) || !FirstMatchSpread.DefaultRally(s, producer, out x, out y)) return;
+            }
+            else
+            {
+                if (FirstMatchWorkers.GatherRally(s, trained, x, y)) return; // AI-369: a worker rallied on a resource gathers it
+                if (!FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchWorkers.ResourceAt(s, trained.team, x, y, out _) >= 0) return; // AI-369: a deposit cell cannot be walked to; a non-worker stays where it spawned (a ship's water cell still moves)
+            }
             trained.order = "Move"; trained.targetX = x; trained.targetY = y; trained.work = 0;
         }
     }
