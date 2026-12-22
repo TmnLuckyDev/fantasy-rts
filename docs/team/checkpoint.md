@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 12:30 / Coordinator (Claude): diagonal, renames, balance, Undead art, review fixes deployed
+
+- Merged to main (each with merged-tree fixture green, 602 pins, 0 diff vs the card's new pins): AI-361 diagonal pace c5b17c6, AI-362 Unity renames 06c2f4d (save migration), AI-363 balance 822ba55, AI-364 Undead buildings+units cc24a24, AI-366 review fixes c229a698 (parity replays renamed + kind guard, expected files regenerated, diagonal render glide). Docs: AI-353b design be615be, review-20261222 7e324da.
+- Pin baseline .tmp/pins-current.txt = docs/team/ai-363-pins-new.txt (602).
+- Render serves c229a698: web-build 8015cf47, deploy dep-dcl5qa59fdbs73c3dsh0, live check-web PASS 21.6 s, AppId grep 0, release 18.6 MB.
+- Art approved: AI-337 Undead units (3 rounds), AI-338 Undead buildings, AI-365 Elf Circle rubble + Delver/Tender gather clips (branch c/ai-365-art-followups 17c811ac). Worker budget: 75 KB colour / 26 KB P8.
+- Decision: Phaser protocol keeps old names (not published; online is Quantum) - no TS rename, no name map.
+- Running: AI-353b memory save section (c/ai-353b-memory-section), AI-368 import AI-365 art (c/ai-368-art-import), AI-367 Opus playtest + visual audit (c/ai-367-audit).
+- Next: merge AI-353b then AI-353c (record/decay/gate); act on AI-367 top list; Codex leftovers AI-303/304/305/296.
+
 ### 2026-12-22 10:05 / Coordinator (Claude): AI-339 deployed, AI-269 merged, limit pause and resume
 
 - Render serves 7562e4e (AI-339 Elf buildings): web-build a847dc0, deploy dep-dcl2v2vavr4c73eb7d6g, live check-web PASS 20.2 s, AppId grep 0.
