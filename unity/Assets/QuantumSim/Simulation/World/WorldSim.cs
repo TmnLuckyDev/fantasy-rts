@@ -396,7 +396,8 @@ namespace Quantum
             }
             // passage queue: a Move takes a free passage lane, else holds its stride for at most PassageWaitTicks
             if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny, out _); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
-            u->Movement = 0; int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy); // AI-241
+            u->Movement = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0; // AI-361: diagonal costs sqrt(2) a straight step
+            int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy); // AI-241
         }
 
         // The Hall is the first drop-off candidate. A finished Settlement can win on distance.

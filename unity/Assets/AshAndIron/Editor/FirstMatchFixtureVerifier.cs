@@ -3046,7 +3046,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,625,575,400,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "175,175,150,200,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
+    private const string RaidExpected = "0,0,0,575,525,375,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "150,175,125,175,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -4478,7 +4478,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             // Upper bound: a worker with no walking at all fills a load every work-tick count.
             True(gg <= 3 * (1200 / FirstMatchSimulation.GatherWorkTicks[r]) * load, "group rate under the zero-walk bound, resource " + r);
             // Same-trip first delivery tick.
-            int fs = FirstDelivery(r, false), fg = FirstDelivery(r, true); Equal(fs, fg, "first delivery tick equal, resource " + r);
+            int fs = FirstDelivery(r, false), fg = FirstDelivery(r, true); True(Math.Abs(fs - fg) <= 2 * FirstMatchSimulation.DiagonalDebt(9), "first delivery tick within two diagonal debts, resource " + r + " (" + fs + " vs " + fg + ")"); // AI-361: single and group trips may differ in diagonal steps
             log += " res" + r + "_single=" + gs + " res" + r + "_group=" + gg + " res" + r + "_first=" + fs;
         }
         Debug.Log(log);
@@ -5065,10 +5065,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=4500:none:5a45cb108065f27c", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
-        Equal("opening=4500:none:53a646c1b7d185f5", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
-        Equal("hall=4500:none:41e2ba2c0892d5b2", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
-        Equal("troops=4500:none:acb0a864fdc63e21", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal("passive=4500:none:91b0afa272658953", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal("opening=4500:none:a89f61d82c6a900b", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal("hall=4500:none:837037b31872f74a", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal("troops=4500:none:10f2a9fc3f6b65cb", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -6020,7 +6020,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
-    private const string Ai027Economy = "first_gold=108 first_wood=120 first_stone=368 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
+    private const string Ai027Economy = "first_gold=114 first_wood=126 first_stone=380 barracks_paid=1 war_barracks_ready=186 reinforcements_done=390 first_raid=3601"; // AI-361 re-pin: diagonal steps cost sqrt(2) (was 108/120/368/180/370). AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
     // default think and no player input to the outcome or `cap`.
@@ -6046,13 +6046,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned from the first trace on this card (see the step 3 report): an Orc player against a Human computer, passive.
-    private const string Ai093HumanComputerTail = "hq_attacked=5913 end_tick=6801 outcome=Defeat"; // AI-211; AI-320 re-pin: idle defenders hold the first waves // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+    private const string Ai093HumanComputerTail = "hq_attacked=5944 end_tick=6840 outcome=Defeat"; // AI-211; AI-320 re-pin: idle defenders hold the first waves // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
 
     // computer_human_milestones
     private static void VerifyComputerHumanMilestones()
     {
         var human = ComputerMilestones(new MatchSetup(), 9000, out _);
-        Equal(Ai027Economy + " hq_attacked=5913 end_tick=6801 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal(Ai027Economy + " hq_attacked=5944 end_tick=6840 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
         var orc = ComputerMilestones(OrcPlayer(), 9000, out var end);
         Debug.Log("AI093_HUMAN_COMPUTER " + orc);
         True(orc.StartsWith(Ai027Economy + " "), "a Human computer reaches the AI-027 economic milestones on the same ticks (seat-based economy, equal costs)");
@@ -6180,7 +6180,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "625575d0a9e9aea57a37f5957475937f0fb2e2e5441f686053bafe35dca8163e"; // D-268-03 harvest timing.
+    private const string StateMoveGolden = "3919f86e190a45c9df59de3587957de7ef284c1a6dff4ee3701cdcb6a5c2ae7c"; // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace.
 
     private static string Sha256Hex(string text)
     {
@@ -7010,7 +7010,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(JsonUtility.ToJson(good), JsonUtility.ToJson(bad), "a save with an unknown difficulty plays exactly as Normal (and is normalised to normal)");
 
         // difficulty_normal_identical: the AI-027 trace through the new gates.
-        Equal(Ai027Economy + " hq_attacked=5913 end_tick=6801 outcome=Defeat", ComputerMilestones(Diff(Normal), 9000, out _), "Normal: AI-211 economy milestones and the passive Defeat"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal(Ai027Economy + " hq_attacked=5944 end_tick=6840 outcome=Defeat", ComputerMilestones(Diff(Normal), 9000, out _), "Normal: AI-211 economy milestones and the passive Defeat"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
 
         // Knob traces: Easy and Hard, both computer races.
         var results = new System.Collections.Generic.Dictionary<string, string>();
@@ -7749,10 +7749,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static string Knobs(string d) => Knobs(FirstMatchDifficulty.Of(d));
     private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference + "," + k.WaveRestTicks;
-    private const string Ai094Easy = "barracks_ready=180 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7733 end_tick=8621 outcome=Defeat", // AI-211 bank and raid times // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
-        Ai094Hard = "barracks_ready=180 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2846 end_tick=3743 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
-        Ai094EasyHuman = "barracks_ready=180 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7733 end_tick=8621 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
-        Ai094HardHuman = "barracks_ready=180 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2846 end_tick=3743 outcome=Defeat"; // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+    private const string Ai094Easy = "barracks_ready=186 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8640 outcome=Defeat", // AI-211 bank and raid times // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Ai094Hard = "barracks_ready=186 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2889 end_tick=3789 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Ai094EasyHuman = "barracks_ready=186 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8640 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Ai094HardHuman = "barracks_ready=186 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2889 end_tick=3789 outcome=Defeat"; // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
 
     // ---- AI-110: mobile touch controls (FirstMatchTouch, docs/team/ai-110-mobile-touch-controls.md) and AI-087c. ----
     // Frames are scripted touch samples (Unity Input.GetTouch); a strip at y < 60 stands in for the HUD.
@@ -8970,7 +8970,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         while (s.tick < 1000 && (f.x != 57 || f.y != 20)) { FirstMatchSimulation.Step(s, NoThink); if (f.x != px || f.y != py) { seen.Add(new Vector2Int(f.x, f.y)); px = f.x; py = f.y; } }
         Debug.Log("AI117B_WALK arrive_tick=" + s.tick + " steps=" + seen.Count + " cost=" + 41726 + " distance=" + t.Distance(30, 20, 57, 20));
         Equal(NavCells(route), NavCells(seen), "Walk takes the terrain route cell by cell");
-        Equal(route.Count * 9, s.tick, "one cell per Footman pace (9 ticks)");
+        int walkTicks = 0, lx = 30, ly = 20; for (int ri = 0; ri < route.Count; ri++) { walkTicks += 9; if (ri < route.Count - 1 && route[ri].x != lx && route[ri].y != ly) walkTicks += FirstMatchSimulation.DiagonalDebt(9); lx = route[ri].x; ly = route[ri].y; }
+        Equal(walkTicks, s.tick, "one cell per Footman pace (9 ticks), a diagonal step pays sqrt(2) (AI-361)");
         Equal(route.Count, t.Distance(30, 20, 57, 20), "the path distance counts the same steps");
     }
 
@@ -9005,8 +9006,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // computer_reaches_base_every_site (AI-130h, D-130-02): on every start site of every loaded map the raid heads for the
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3513 human/normal:site=75,26,raid=1501,hall_hit=2252 human/hard:site=75,26,raid=1161,hall_hit=2008" +
-        " orc/easy:site=75,26,raid=2121,hall_hit=3470 orc/normal:site=75,26,raid=1501,hall_hit=2254 orc/hard:site=75,26,raid=1161,hall_hit=1995"; // AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=3622 human/normal:site=75,26,raid=1501,hall_hit=2324 human/hard:site=75,26,raid=1161,hall_hit=2095" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=3618 orc/normal:site=75,26,raid=1501,hall_hit=2325 orc/hard:site=75,26,raid=1161,hall_hit=2099"; // AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();
@@ -9087,7 +9088,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(b), "the passive first-land run is identical through either start");
         Debug.Log("AI117B_FIRST_LAND end_tick=" + a.tick + " outcome=" + a.outcome);
         Equal("Defeat", a.outcome, "the passive first-land run still ends in Defeat");
-        Equal(6801, a.tick, "the passive first-land Defeat tick (AI-083; AI-211 raid at 3600; AI-320 re-pin, was 5742)"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal(6840, a.tick, /* AI-361 */ "the passive first-land Defeat tick (AI-083; AI-211 raid at 3600; AI-320 re-pin, was 5742)"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
     }
     // ---- AI-143: the skirmish start (Phaser match.ts:152-172 on Ashford Crossing Classic) through NewMatch(setup, settings). ----
     private static AshAndIron.Game.MatchState Skirmish(string player = MatchSetup.Human, string difficulty = MatchSetup.Normal) =>
