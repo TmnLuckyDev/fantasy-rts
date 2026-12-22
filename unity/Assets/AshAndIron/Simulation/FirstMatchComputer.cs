@@ -20,19 +20,30 @@ namespace AshAndIron.Game.Rules
         public readonly struct Plan
         {
             public readonly int Workers, FirstWaveTick, IntervalTicks, Guard, Wave, QueueDepth, FarmSlack, MarginPercent, HoldTicks; public readonly bool AdvancedEconomy;
-            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold)
-            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; }
+            // AI-373: the escalation columns. Target = worker target once the first wave is due (Workers stays the opening count); Waves = the wave size by wave number
+            // (the last entry repeats); Second / Third = the tick the second / third production building may be started.
+            public readonly int Target, Second, Third, Wave2, Wave3, Wave4;
+            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third)
+            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; }
+            public int WaveSize(int index) => index <= 0 ? Wave : index == 1 ? Wave2 : index == 2 ? Wave3 : Wave4;
+            public int WaveCap => Wave4;
         }
-
         // computer.ts:12-16 in ticks (20 Hz), plus :205 queue depth and :246 farm slack; cadence stays FirstMatchDifficulty.ThinkTicks (40 / 20 / 20, the same values).
-        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600), Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true, 150, 2400), Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800);
+        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 6, 6, 8, 10, 8400, int.MaxValue),
+            Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true, 150, 2400, 9, 9, 11, 13, 4800, int.MaxValue),
+            Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18
         // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
         // Hard 120), or HoldTicks after the wave was due (the timer fallback; the table above only changed by these two columns).
-        public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; return d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal; }
+        public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; var p = d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal; return Before ? Opening(p) : p; }
+        // AI-373: the plan as it was before the escalation (no worker growth, no extra production, one wave size). Fixture-only A/B switch for the before/after
+        // measurement: never set by the game, never saved or hashed; a fixture toggles it around a run and restores it.
+        // det-ok: fixture-only switch, false in every real match.
+        public static bool Before;
+        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue);
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
         // det-ok: Fixed opening resource assignments, read by index.
-        static readonly int[] Assignments = { 0, 1, 2, 0 }; // computer.ts:11 gold, wood, stone, gold; the rest gold
+        static readonly int[] Assignments = { 0, 1, 2, 0 }, ExtraAssignments = { 0, 1, 0, 2, 0, 1 }; // AI-373: workers past the fourth split gold 3 : wood 2 : stone 1 // computer.ts:11 gold, wood, stone, gold; the rest gold
         // det-ok: Fixed recruitment mixes. The planner reads the arrays in their declared order.
         static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Marksman }, EasyRangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // computer.ts:32-33; AI-192: the Marksman (Crossbowman / Axe Thrower) takes the third Range slot on Normal and Hard (D-192-01: Easy keeps Archers only); :33 elite heavy
         // AI-187 (computer.ts:27, :257): the Elite building (Stables / Ogre Den) closes both orders, at offset (3, -2), once the match
@@ -89,6 +100,7 @@ namespace AshAndIron.Game.Rules
             bool later = Later(race); // AI-161f: Dwarf, Elf and Undead use their own economy, production and ability rules.
             var strategy = later ? ComputerStrategy.Balanced : EnsureStrategy(hall, terrain);
             int target = plan.Workers + ((later && race == FirstMatchRaces.Undead) || (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick) ? 1 : 0); // computer.ts:132
+            if (WaveIndex(hall) >= 2 || s.tick >= plan.FirstWaveTick + plan.HoldTicks) target = Math.Max(target, plan.Target + (target - plan.Workers)); // AI-373: the economy grows once the second wave has left (or the first is a hold overdue), so growth never starves the opening army (the bonus worker stays on top)
             if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
             // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
             // level's buildings stand, and saves for it (no army, no research) until it is paid; then Weapons L1 and Armor L1.
@@ -98,7 +110,7 @@ namespace AshAndIron.Game.Rules
             if (later) Scout(s, terrain, hall, race, workers.Count);
             for (int i = 0; i < workers.Count; i++)
             {
-                var w = workers[i]; int r = i < Assignments.Length ? Assignments[i] : 0;
+                var w = workers[i]; int r = i < Assignments.Length ? Assignments[i] : ExtraAssignments[(i - Assignments.Length) % ExtraAssignments.Length];
                 if (w.order == "Build" || (w.order == "Gather" && w.resource == r)) continue;
                 FirstMatchSimulation.Issue(s, team, w.id, "Gather", r, 0, 0);
             }
@@ -139,7 +151,7 @@ namespace AshAndIron.Game.Rules
             bool needsFarm = limit - s.used[team] - s.reserved[team] <= plan.FarmSlack && limit < FirstMatchSettings.Cap(s);
             int fx = 0, fy = 0; bool settle = plan.AdvancedEconomy && !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement) && FarDeposit(s, out fx, out fy); // AI-192
             bool later = Later(race);
-            foreach (var (role, ox, oy, count, start) in later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder) : Classic(BuildOrder))
+            foreach (var (role, ox, oy, count, start) in later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder, plan) : Classic(BuildOrder, plan))
             {
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
                 if (s.tick < start || (!later && role == Role.Elite && s.tick < EliteTick)) continue; // AI-187; AI-161f: the race order carries its own start tick
@@ -156,7 +168,18 @@ namespace AshAndIron.Game.Rules
             }
         }
 
-        static IEnumerable<(Role, int, int, int, int)> Classic((Role role, int ox, int oy)[] order) { foreach (var (r, x, y) in order) yield return (r, x, y, 1, 0); }
+        static IEnumerable<(Role, int, int, int, int)> Classic((Role role, int ox, int oy)[] order, Plan plan)
+        {
+            foreach (var (r, x, y) in order) yield return (r, x, y, 1, 0);
+            foreach (var e in Extra(plan, 1)) yield return e;
+        }
+
+        // AI-373: the second (and on Hard the third) production building, last in the order so the opening is unchanged; the race's own Barracks at the usual offset.
+        static IEnumerable<(Role, int, int, int, int)> Extra(Plan plan, int have)
+        {
+            yield return (Role.Barracks, 6, 2, have + 1, plan.Second);
+            if (plan.Third != int.MaxValue) yield return (Role.Barracks, 6, 2, have + 2, plan.Third);
+        }
 
         // ---- AI-161f: the Dwarf, Elf and Undead computer (Phaser computer.ts race branches :132, :144, :181-185, :192-198, :203-234, :247-258) ----
         public static bool Later(string race) => race != FirstMatchRaces.Human && race != FirstMatchRaces.Orc;
@@ -177,6 +200,9 @@ namespace AshAndIron.Game.Rules
             yield return (Role.Tower, 8, 0, 1, 0);
             yield return (Role.Elite, 3, -2, 1, dwarf ? DwarfEliteTick : race == FirstMatchRaces.Elf ? ElfEliteTick : EliteTick); // :257
             if (undead || plan.AdvancedEconomy) yield return (Role.Smithy, 2, 5, 1, undead ? UndeadSmithyTick : SmithyTick); // :258 (Easy is the plan without advanced economy)
+            // AI-373: the Undead already own two Crypts at 30 s, so only their Hard third is new.
+            if (undead) { if (plan.Third != int.MaxValue) yield return (Role.Barracks, 6, 2, 3, plan.Third); }
+            else foreach (var e in Extra(plan, 1)) yield return e;
         }
 
         // computer.ts:141-145: an Elf computer with 4 workers and an idle Hall trains one Scout; an idle later-race Scout walks to the enemy start
@@ -385,18 +411,23 @@ namespace AshAndIron.Game.Rules
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
             {
-                if (e.team == team || e.hp <= 0 || FirstMatchSimulation.IsWorker(e) || Dist2(e, hall) >= HomeDefenseCells * HomeDefenseCells) continue;
+                if (e.team == team || e.hp <= 0 || FirstMatchSimulation.IsWorker(e) || !NearHome(s, team, hall, e)) continue;
                 if (!FirstMatchSimulation.TeamSees(s, team, e) || (intruder != null && e.id > intruder.id)) continue;
                 intruder = e;
             }
             if (intruder != null)
             {
                 foreach (var u in reserve) if (u.order == "Idle" && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
+                // AI-373: a wave still within HomeRecallCells of the Hall turns back to the intruder (a wave far out keeps going).
+                foreach (var u in army) if (u.order == "Raid" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 return;
             }
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
             int raiders = army.FindAll(u => u.order == "Raid").Count;
-            if (raiders == 0 && (s.tick < NextAssault(s) || reserve.Count < plan.Guard + 4)) return;
+            // AI-373: wave number n (stored on the Hall) sets the size. The first two waves keep the AI-135 gate (guard + 4, so the opening stays as fast as before);
+            // from the third a wave waits for two thirds of its size (rounded up) above the guard, or HoldTicks past its due time (then guard + 4 again).
+            int index = WaveIndex(hall), size = plan.WaveSize(index), need = index <= 1 || plan.Wave4 == plan.Wave || s.tick >= NextAssault(s) + plan.HoldTicks ? 4 : (2 * size + 2) / 3;
+            if (raiders == 0 && (s.tick < NextAssault(s) || reserve.Count < plan.Guard + need)) return;
             // AI-187 (computer.ts:345-350): 2+ seen towers near the enemy start hold the wave until an engine is ready or the reserve
             // covers guard + wave + 2 per tower; then engines lead and the wave grows by one per tower.
             int towers = 0;
@@ -406,15 +437,15 @@ namespace AshAndIron.Game.Rules
             // AI-350: a live wave is topped up from the idle reserve above the guard, never past the wave cap (wave size, plus one per tower).
             if (raiders > 0)
             {
-                var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.Wave + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
+                var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.WaveSize(index - 1) + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
                 if (more < Math.Min(2, free) || more <= 0) return;
                 for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; hall.movement += (int)Strength(u); }
                 return;
             }
             bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
-            if (towers >= SiegeTowers && !siegeReady && reserve.Count < plan.Guard + plan.Wave + towers * 2) return;
+            if (towers >= SiegeTowers && !siegeReady && reserve.Count < plan.Guard + size + towers * 2) return;
             if (towers >= SiegeTowers) { var engines = reserve.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.RemoveAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.InsertRange(0, engines); } // stable, as the JS sort
-            int n = Math.Min(plan.Wave + (towers >= SiegeTowers ? towers : 0), reserve.Count - plan.Guard);
+            int n = Math.Min(size + (towers >= SiegeTowers ? towers : 0), reserve.Count - plan.Guard);
             long mine = 0; for (int i = 0; i < n; i++) mine += Strength(reserve[i]);
             if (s.tick < NextAssault(s) + plan.HoldTicks && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
             for (int i = 0; i < n; i++)
@@ -423,7 +454,19 @@ namespace AshAndIron.Game.Rules
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
                 u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by;
             }
-            hall.work = s.tick + plan.IntervalTicks; hall.movement = (int)mine;
+            hall.work = s.tick + plan.IntervalTicks; hall.movement = (int)mine; hall.targetX = hall.x + index + 1; // AI-373: the next wave is one larger on the schedule
+        }
+
+        // AI-373: waves launched so far, as targetX - x on the computer Hall (a Hall never walks and starts with targetX = x, so older saves read the first wave). Private const: not exported.
+        const int HomeRecallCells = 14;
+        public static int WaveIndex(MatchUnit hall) => hall == null ? 0 : Math.Max(0, hall.targetX - hall.x);
+
+        // AI-373: a seen enemy within HomeDefenseCells of the Hall or of any computer structure is an attack on the base (integer squared distances).
+        static bool NearHome(MatchState s, int team, MatchUnit hall, MatchUnit e)
+        {
+            if (Dist2(e, hall) < HomeDefenseCells * HomeDefenseCells) return true;
+            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && Dist2(e, b) < HomeDefenseCells * HomeDefenseCells) return true;
+            return false;
         }
 
         // AI-352: a wave whose strength fell under WaveRetreatPercent of its departure strength walks back to the rally cell as one; otherwise a

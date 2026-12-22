@@ -89,7 +89,7 @@ namespace AshAndIron.Game
         static readonly Color[][] Seats = {
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
             new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("9E5A08"), C("EE9A1A"), C("FFD070") }, // Violet, Marigold (art bible section 4)
-            new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0D5A7A"), C("1BA0C8"), C("8ED8F2") } }; // AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
+            new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0F6585"), C("22AAD2"), C("8EDCF6") } }; // AI-377: Teal value lifted (mid luminance 144 vs Cobalt 104) so Elf Teal reads apart from Human Cobalt; AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
         public static bool Enabled
@@ -136,7 +136,7 @@ namespace AshAndIron.Game
         // AI-319: occlusion silhouettes. Buildings, trees, rocks, mines and quarries write stencil 1 (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
         // and one extra sprite per unit (OcclusionSilhouette, order SilhouetteOrder) redraws the unit's shape in a flat seat colour wherever 1 is left, i.e. where something sorted
         // in front of it covers it. Every visible atlas unit of either seat gets it (WC3 shows enemies too; they are only drawn while visible anyway). Default-art units do not.
-        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .35f;
+        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .13f;
         public static bool OcclusionOn => Enabled && !(DevBuild && (Application.absoluteURL ?? "").Contains("occl=0"));
         public static Color SeatColour(int colour) => Seats[colour][1];
         static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Count];
@@ -156,7 +156,8 @@ namespace AshAndIron.Game
             if (silShader == null) silShader = Resources.Load<Shader>("OcclusionSilhouette");
             if (silShader == null) return null;
             var m = new Material(silShader) { name = "OcclusionSilhouette " + FirstMatchSeatColour.Names[colour] };
-            m.SetColor("_Colour", Seats[colour][1]); // AI-334: the saturated seat tone at .35 alpha (the lightened tone read as the Hall tan) m.SetFloat("_Alpha", SilhouetteAlpha);
+            m.SetColor("_Colour", Seats[colour][1]); // AI-334: the saturated seat tone at .35 alpha (the lightened tone read as the Hall tan); AI-377: fill alpha .13 plus outline (shader)
+            m.SetFloat("_Alpha", SilhouetteAlpha);
             return silMats[colour] = m;
         }
 
@@ -346,10 +347,11 @@ namespace AshAndIron.Game
         // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
         static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .60f; case "Stone Bastion": return .62f; case "Deep Mine": return .56f; default: return ElfScale(kind); } }
         // AI-339: per-kind Elf draw scale (measured against the Human counterpart at the same camera; the Watchtower is about .8 of the Elder Hall's height and no narrower than the Guard Tower).
-        static float ElfScale(string kind) { switch (kind) { case "Elder Hall": return .73f; case "Blade Circle": return .63f; case "Seed Grove": return .57f; case "Living Watchtower": return .51f; case "Ranger Lodge": return .62f; case "Leafweave Atelier": return .57f; case "Dawn Sanctuary": return .70f; default: return UndeadScale(kind); } }
+        static float ElfScale(string kind) { switch (kind) { case "Elder Hall": return .71f; case "Blade Circle": return .63f; case "Seed Grove": return .57f; case "Living Watchtower": return .51f; case "Ranger Lodge": return .62f; case "Leafweave Atelier": return .57f; case "Dawn Sanctuary": return .70f; default: return UndeadScale(kind); } }
         // AI-364: per-kind Undead draw scale vs the Human counterpart at BuildingScale (idle frame w x h before draw_scale): Necropolis .74 = 1.03w/.99h of the Town Hall; Crypt .68 = 1.14w/.96h of the Barracks; Graveyard .60 = 1.05w/1.43h of the Farm; Bone Spire .52 = 1.03w/1.08h of the Guard Tower; Bone Arsenal .66 = 1.13w/1.06h of the Archery Range; Dark Sanctum .62 = 1.13w/1.17h of the Blacksmith; Fleshworks .64 = 1.14w/1.16h of the Barracks.
-        static float UndeadScale(string kind) { switch (kind) { case "Necropolis": return .74f; case "Crypt": return .68f; case "Graveyard": return .60f; case "Bone Spire": return .52f; case "Bone Arsenal": return .66f; case "Dark Sanctum": return .62f; case "Fleshworks": return .64f; default: return BuildingScale; } }
-        public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
+        static float UndeadScale(string kind) { switch (kind) { case "Necropolis": return .68f; case "Crypt": return .68f; case "Graveyard": return .60f; case "Bone Spire": return .52f; case "Bone Arsenal": return .66f; case "Dark Sanctum": return .62f; case "Fleshworks": return .64f; default: return BuildingScale; } }
+        // AI-377: HQ widths vs the Human Hall (250x262 at .71): Orc Great Hall 294x294 at .62 = 1.03w/.98h; Elf Elder Hall 251x277 at .71 = 1.00w/1.06h; Undead Necropolis 272x269 at .68 = 1.04w/.98h; Dwarf Hall 290x281 at .64 = 1.05w/.97h.
+        public const float GreatHallScale = .62f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
             "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",
             "Mountain Hall", "Stone Bastion", "Iron Barracks", "Rune Forge", "Powder Hall", "Deep Mine", "Foundry",
