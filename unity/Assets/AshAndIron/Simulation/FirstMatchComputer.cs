@@ -95,6 +95,7 @@ namespace AshAndIron.Game.Rules
             var terrain = FirstMatchTerrain.Of(s); var hall = Hall(s);
             if (terrain == null || hall == null) return;
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
+            FirstMatchComputerMemory.Record(s, team); // AI-353c: write what the computer sees now into its last-seen memory
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
             bool later = Later(race); // AI-161f: Dwarf, Elf and Undead use their own economy, production and ability rules.
@@ -488,15 +489,9 @@ namespace AshAndIron.Game.Rules
             if (all) hall.movement = 0;
         }
 
-        // AI-350: HP x damage of one unit or tower; the defence is what the computer sees this think (its live sight, no memory, no bonus).
+        // AI-350: HP x damage of one unit or tower; AI-353c: the defence is live sight plus the aged last-seen memory of the sectors it does not see now (no bonus, no fog cheat).
         public static long Strength(MatchUnit u) => (long)u.hp * FirstMatchRaces.Of(u.kind).Damage;
-        public static long SeenDefence(MatchState s, int team)
-        {
-            long sum = 0;
-            foreach (var e in s.units) if (e.team != team && e.hp > 0 && FirstMatchSimulation.IsCombat(e) && FirstMatchSimulation.TeamSees(s, team, e)) sum += Strength(e);
-            foreach (var b in s.buildings) if (b.team != team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchSimulation.TeamSees(s, team, b)) sum += Strength(b);
-            return sum;
-        }
+        public static long SeenDefence(MatchState s, int team) => FirstMatchComputerMemory.RememberedDefence(s, team);
 
         // Completed enemy towers the computer sees now (computer.ts:215); `walls` adds Walls (the bombard targets).
         static int SeenTowers(MatchState s, int team, bool walls)
