@@ -2,6 +2,12 @@
 
 # Codex outbox
 
+## AI-269/307 / Claude finish - 2026-12-22
+
+- Status: Done on `c/ai-269-finish` (not pushed). Fixture marker green on run 2, 602 pins 0 diff, dev web build on 4266, check-web --mobile PASS, 390x844 touch walkthrough done. Details: `ai-269-finish.md`.
+- Weak spot: online fog awaits AI-251.
+- Next action: phone playtest, then merge.
+
 ## AI-273 / Claude finish - 2026-12-22
 
 - Status: In Progress on `c/ai-273-finish` (not pushed). Codex's command-card branch merged onto main a0b053e; worker ATTACK added; WebGL dev build and 390x844 / 412x915 touch walkthrough done, `check-web --mobile` PASS on port 4260.
@@ -49,6 +55,12 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - Exact next action. Complete AI-242's tower and wall P1 parity and compare the opening fixture to the 574-pin baseline before merging.
 
 ## Prior integration status
+### AI-269 / Codex mobile UI - 2026-12-21
+
+- **Status** Blocked on full Quantum fog projection and the Unity gate. HUD source work continues on `codex/ai-269-phone-awareness`. The current Quantum match view returns no visibility grid and the shadow state fills it as visible. AI-251 owns the authoritative projection. Avoid using the placeholder for enemy minimap contacts.
+- **Blocker** Claude's Unity job still occupies the shared editor budget, so Standalone and WebGL portrait validation are pending even for the oracle HUD path.
+- **Exact next action** Complete the local minimap and camera implementation with authoritative fog where present, then test on both backends once the AI-251 projection and the shared Unity lane are available. AI-307 camera controls are scoped into AI-269 by the Wave 8 instruction.
+
 ## Coordinator handoff - 2026-12-21
 
 - AI-242, AI-243 and AI-244 are integrated on the Claude base `2284436`. Verified that all three saved opening logs include the success marker and match the 574 tracked pins in order. The post-rebase Unity run remains pending while Claude's editor is active.

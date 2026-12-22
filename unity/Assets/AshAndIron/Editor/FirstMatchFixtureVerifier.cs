@@ -5651,7 +5651,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             Equal(AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)).BottomPixels, boundary, tag + "the boundary has no selection input");
         }
         var src = RuntimeSource();
-        True(src.Contains("bool IsHud(Vector2 p)=>Hud().IsHud(p.y,Screen.height)") && !src.Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only");
+        True(src.Contains("bool IsHud(Vector2 p)=>AwarenessIsHud(p)||Hud().IsHud(p.y,Screen.height)") && !src.Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only");
     }
 
     // R-1 (AI-081 review): no Runtime file writes a producer queue; every TRAIN and CANCEL goes through FirstMatchTroops.
