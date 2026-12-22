@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 17:30 / Coordinator (Claude): big QOL/AI batch deployed
+
+- Merged (each verified on the merged tree): AI-353b save section 43200223, AI-368 rubble+gather clips, AI-369 worker economy b8828f83, AI-371 alerts/HQ bar/hit area/construction bars/tower shots b6e16962, AI-376 hammer clips + zoom/minimap 213746a0, AI-377 new HQs + Elf Teal + outline x-ray 4c514466, AI-373 computer escalation d8ec982f, AI-377b POP swatch + stencil buildings-only 7e78dd93, AI-353c computer memory ef89f3b7, AI-370 HUD flow e9ec5c78. Docs: AI-367 audit + art response.
+- Pin baseline .tmp/pins-current.txt = docs/team/ai-370-merged-pins.txt (638).
+- Render serves e9ec5c78: web-build eea25787, deploy dep-dcla47l9el5s73e3b6o0, live check-web PASS 17.5 s, AppId 0, release 18.8 MB.
+- User decisions today: placement = tap places until STOP BUILDING (no double-tap confirm); workers hammer + progress bar; tower shots visible; double-tap selects same kind on screen; unit tap closes building menus; zoom further out. See memory build-placement-flow.
+- Coordinator decisions: worker atlas budget 90 KB colour / 35 KB P8 (art director confirmed); slot 3 = MORE always, contextual on MORE page, map-tap repair; Phaser keeps old names.
+- Running: AI-353d+e soft target + scouting (c/ai-353de-target-scout).
+- Next: AI-353f tuning; Codex leftovers AI-303/304/305/296; ground paint + fog edge (AI-367 item 10); spawn at door/rally/separation (item 4); Dwarf mountain-gate HQ (low).
+
 ### 2026-12-22 12:30 / Coordinator (Claude): diagonal, renames, balance, Undead art, review fixes deployed
 
 - Merged to main (each with merged-tree fixture green, 602 pins, 0 diff vs the card's new pins): AI-361 diagonal pace c5b17c6, AI-362 Unity renames 06c2f4d (save migration), AI-363 balance 822ba55, AI-364 Undead buildings+units cc24a24, AI-366 review fixes c229a698 (parity replays renamed + kind guard, expected files regenerated, diagonal render glide). Docs: AI-353b design be615be, review-20261222 7e324da.
