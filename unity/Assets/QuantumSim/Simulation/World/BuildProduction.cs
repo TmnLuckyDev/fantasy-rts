@@ -211,6 +211,7 @@ namespace Quantum
                 }
             }
             else if (trained->Role == Worker) WorldSim.AutoGather(f, a, trained); // AI-369: no rally: gather the least-worked resource
+            else if (p->Role != Port && trained->Role != Scout && trained->Role != WorldRules.Transport && trained->Role != WorldRules.Warship && WorldSim.DefaultRally(f, p, out int rx, out int ry)) { trained->Order = WorldSim.Move; trained->TargetX = rx; trained->TargetY = ry; } // AI-378: no rally: walk to the default rally in front of the door
             p->Cooldown = 0;
             p->Queued--;
             int held = Math.Min(TrainLimit - 1, p->Queued);
@@ -227,7 +228,7 @@ namespace Quantum
         static bool SpawnCell(Frame f, WorldUnit* p, int role, out int x, out int y)
         {
             var nav = WorldSim.Nav(f);
-            if (IsHero(role))
+            if (p->Role != Port) // AI-378: every land unit takes the door cell (AI-263 hero fan: 2 cells out toward the map centre) first
             {
                 int facing = p->X < nav.W / 2 ? 1 : -1;
                 for (int i = 0; i < HeroSlotDx.Length; i++)
