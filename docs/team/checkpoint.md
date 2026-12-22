@@ -22,6 +22,43 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 morning / Coordinator (Claude): user decisions and queue
+
+**User decisions (2026-12-22)**
+- Online is PvP only, with no computer seat in Quantum. A campaign comes later, so keep improving the offline computer AI.
+- Rename Thorin Stoneheart to Durgan Stoneheart, Aelindra Moonwhisper to Aelindra Dawnsong, Ancient Grove to Elder Hall, Sacred Tree to Seed Grove, and Moon Sanctuary to Dawn Sanctuary.
+  - Do this in Unity only. The Phaser version will not be published.
+  - Sentinel, Warden and Druid stay.
+- Fix the diagonal pace. Today a diagonal step costs the same as a straight one, so diagonals are about 1.4x faster. Separation steering is parked.
+- General balance review approved. AI-360 is running (analysis first).
+- Work on computer memory: the computer should remember the last-seen player army.
+
+**Merged since last entry**
+- AI-352 (65f55fe)
+- AI-331/331b (Quantum parity and goldens)
+- AI-332 (Dwarf buildings)
+- AI-334 (scales, tint, Elf teal)
+- AI-336 (Elf units)
+- AI-245 (Quantum abilities and ferries)
+- AI-327 (Quantum gather view)
+- AI-273 (touch command card)
+
+Render serves 4ca3414. Deploy after AI-339.
+
+**Running**
+- AI-339: Elf buildings import (Unity).
+- AI-269/307: phone awareness (Unity, Codex leftover).
+- AI-337: Undead units (Blender).
+- AI-338: Undead buildings (Blender).
+- AI-360: balance review.
+
+**Unity queue, in order**
+1. AI-361: diagonal pace. A sim change in FirstMatch plus the Quantum port; pins and parity change.
+2. AI-362: Unity renames.
+3. AI-353b: computer last-seen memory.
+4. Codex leftovers AI-303/304/305 and AI-296.
+5. Undead units and buildings import.
+
 ### 2026-12-22 ~04:45 / Coordinator (Claude): 5-hour limit hit, resume at 05:04
 
 **Merged and live**
