@@ -13,6 +13,7 @@ namespace AshAndIron.Game
         Texture2D miniTexture;string miniMap=""; // AI-144: presentation-only terrain colours of a map minimap
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
+        readonly FirstMatchWaveNotice waveNotice=new FirstMatchWaveNotice(); // AI-373: transient, read-only
         readonly FirstMatchAttackAlert attackAlert=new FirstMatchAttackAlert(); // AI-209: transient, read-only view of own hp losses
         static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
         MatchState state;
@@ -1018,6 +1019,7 @@ namespace AshAndIron.Game
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),text=>notice=text);
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
+            var waveText=waveNotice.Observe(state);if(waveText!=null)notice=waveText; // AI-373: a computer wave left for the player's base
             ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
