@@ -104,7 +104,7 @@ public static partial class FirstMatchFixtureVerifier
         // kind, role, hp, damage, armor, range, cooldown, gold, wood, ticks, pace (round(9 * 77 / speed); the Scout 6 and Siege 12 per the spec and D-161-02)
         var rows = new (string kind, Role role, int hp, int dmg, int armor, int range, int cd, int gold, int wood, int ticks, int pace)[]
         {
-            ("Delver", Role.Worker, 55, 0, 0, 0, 20, 60, 0, 95, 8), ("Ironbreaker", Role.Blade, 101, 14, 3, 24, 12, 75, 0, 95, 11), ("Hammerguard", Role.Polearm, 124, 19, 5, 34, 17, 105, 0, 120, 11),
+            ("Delver", Role.Worker, 55, 5, 0, 24, 20, 60, 0, 95, 8), ("Ironbreaker", Role.Blade, 101, 14, 3, 24, 12, 75, 0, 95, 11), ("Hammerguard", Role.Polearm, 124, 19, 5, 34, 17, 105, 0, 120, 11),
             ("Thunderer", Role.Ranged, 74, 17, 1, 112, 25, 90, 0, 120, 11), ("Runebolt Gunner", Role.Marksman, 92, 24, 2, 145, 25, 135, 0, 145, 13), ("Stoneguard", Role.Heavy, 248, 34, 8, 28, 21, 253, 0, 180, 9),
             ("Siege Cannon", Role.Siege, 205, 38, 5, 180, 39, 245, 95, 230, 12), ("Tunnel Pathfinder", Role.Scout, 48, 0, 0, 0, 20, 85, 0, 110, 6),
             ("Thorin Stoneheart", Role.Vanguard, 431, 34, 7, 30, 18, 460, 80, 480, 10), ("Bromm Thunderforge", Role.Pathfinder, 297, 28, 4, 149, 18, 460, 80, 480, 10),

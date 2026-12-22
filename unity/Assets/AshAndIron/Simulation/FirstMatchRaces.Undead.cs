@@ -26,7 +26,7 @@ namespace AshAndIron.Game.Rules
         {
             const int B = FirstMatchEconomy.BarracksInitialHitPoints;
             Define(Undead,
-                (Thrall, Unit(Role.Worker, FirstMatchTroops.PeasantHp, 0, 0, 0, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
+                (Thrall, Unit(Role.Worker, FirstMatchTroops.PeasantHp, FirstMatchTroops.WorkerDamage, 0, FirstMatchTroops.WorkerRange, DefaultRadius, Cd, DefaultSight, FirstMatchTroops.PeasantGold, FirstMatchTroops.PeasantTicks)),
                 (SkeletonWarrior, Unit(Role.Blade, 82, 14, 2, 24, 9, Cd, DefaultSight, 60, 76, 9)),
                 (Ghoul, Unit(Role.Polearm, 97, 15, 2, 34, 10, 15, FirstMatchTroops.PikemanSight, 105, 120, 7)),
                 (BoneArcher, Unit(Role.Ranged, Role.Barracks, 56, 13, 0, 115, 9, 17, FirstMatchTroops.ArcherSight, 72, 96, 9)),
