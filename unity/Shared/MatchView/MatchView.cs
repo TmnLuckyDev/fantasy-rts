@@ -11,6 +11,7 @@ namespace AshAndIron.Game.View
     public struct ViewUnit
     {
         public int Id, Seat, X, Y, Hp, Cargo, CargoType, Cooldown, Work;
+        public int Resource, Site; // AI-327: a gatherer's resource (0 gold, 1 wood, 2 stone) and the deposit cell it works as Key + 1 (0 = none/unknown), for facing and the gather clip
         public float Fx, Fy;
         public string Kind, Order; // the oracle's kind text and order label
         public int AbilityReadyAt, AbilityActiveUntil;
