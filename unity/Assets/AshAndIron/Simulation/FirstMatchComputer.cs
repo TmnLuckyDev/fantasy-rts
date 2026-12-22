@@ -380,6 +380,7 @@ namespace AshAndIron.Game.Rules
         {
             const int team = FirstMatchRaces.ComputerTeam;
             var reserve = army.FindAll(u => u.order != "Raid" && !(u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege)); // AI-187: a bombarding engine is on the wave
+            Retreat(s, hall, army);
             MatchUnit intruder = null;
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
@@ -407,7 +408,7 @@ namespace AshAndIron.Game.Rules
             {
                 var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.Wave + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
                 if (more < Math.Min(2, free) || more <= 0) return;
-                for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; }
+                for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; hall.movement += (int)Strength(u); }
                 return;
             }
             bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
@@ -422,7 +423,26 @@ namespace AshAndIron.Game.Rules
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
                 u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by;
             }
-            hall.work = s.tick + plan.IntervalTicks;
+            hall.work = s.tick + plan.IntervalTicks; hall.movement = (int)mine;
+        }
+
+        // AI-352: a wave whose strength fell under WaveRetreatPercent of its departure strength walks back to the rally cell as one; otherwise a
+        // member under WoundedPercent of its max HP falls back alone. A plain Move (no acquire, no leash overlay), then the unit is a reserve again.
+        // Reads only the computer's own units; the same for every race and difficulty.
+        // The departure strength lives in the Hall's `movement` (a Hall never walks, so the field was always 0; it is already saved and hashed, so no save or hash change).
+        const int WaveRetreatPercent = 40, WoundedPercent = 25; // private on purpose: public consts of this class are exported to rules-export.json
+        static void Retreat(MatchState s, MatchUnit hall, List<MatchUnit> army)
+        {
+            if (hall == null) return;
+            var wave = army.FindAll(u => u.order == "Raid" || (u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege));
+            if (wave.Count == 0) { hall.movement = 0; return; }
+            if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var rally)) return;
+            long now = 0; foreach (var u in wave) now += Strength(u);
+            bool all = hall.movement > 0 && now * 100 < (long)hall.movement * WaveRetreatPercent;
+            foreach (var u in wave)
+                if (all || u.hp * 100 < FirstMatchProgression.MaxHp(s, u) * WoundedPercent)
+                { u.order = "Move"; u.work = 0; u.targetX = rally.x; u.targetY = rally.y; FirstMatchSimulation.ClearHold(u); }
+            if (all) hall.movement = 0;
         }
 
         // AI-350: HP x damage of one unit or tower; the defence is what the computer sees this think (its live sight, no memory, no bonus).
