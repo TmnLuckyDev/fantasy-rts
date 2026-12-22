@@ -22,6 +22,30 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-22 / Coordinator (Claude): AI-319 and AI-325 merged, Dwarf art approved
+
+**Merged**
+- `8cb07e4` (AI-319) adds race seat colours, so Orc is red. It also draws occlusion silhouettes behind buildings and trees using stencil. The silhouettes are untested on a real phone.
+- `4611d7c` (AI-325) picks gather clips by resource (axe on wood, pickaxe on gold and stone) and makes workers face the site. It also drops in the v2 gold mine. The art director approved it.
+- The pin baseline `.tmp/pins-current.txt` is now 587 lines. It includes the AI308 table rows.
+
+**Art**
+- AI-318e Dwarf units are approved for import at `87cd23d`. They scored 22/24 in the blind test. The Delver colour budget is now 62 KB.
+
+**Running**
+- AI-320: worker combat and auto-attack. This is a sim change, and pins will change.
+- AI-326: Dwarf units import.
+- AI-316j: Orc building fixes and 3 new buildings.
+
+**Follow-up queue**
+- AI-327: stand gold workers on the dirt in front of the mine door, and carry `harvestSite`/`resource` in the Quantum view so PvP gets the right clip and facing.
+- Orc buildings import.
+- AI-340/341/350.
+- Codex leftovers through Claude: AI-245 first.
+- Release build and Render deploy.
+
+**Open user decisions:** diagonal pace, separation steering, Thorin rename.
+
 ### 2026-12-21 late / Coordinator (Claude): pause for the 5-hour limit, resume at 00:03 (backup 12:03)
 
 **Merged since the evening entry**
