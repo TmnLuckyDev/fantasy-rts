@@ -26,6 +26,7 @@ namespace AshAndIron.Game
     public sealed class MatchState
     {
         public int revision = 1, tick, nextId = 12;
+        [NonSerialized] public bool fixtureNoArrowGuard; // AI-341: fixture-only A/B switch for the arrow guard; never saved, hashed or set by the game
         public int[] bank = {45,55,20,75,55,20};
         public int[] used = {5,4};
         public int[] reserved = {0,0};

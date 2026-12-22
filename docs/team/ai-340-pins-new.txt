@@ -1,0 +1,600 @@
+AI036_ORC_MILESTONES war_barracks_ready=180 first_raid=3601 end_tick=6000 outcome=
+AI027_ORC_MILESTONES first_gold=108 first_wood=120 first_stone=368 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601 hq_attacked=5913 end_tick=6000 outcome=
+AI083_PASSIVE end_tick=6801 outcome=Defeat hall_hp_at_3000=1500
+AI029_GROUP_PASSAGE run=1 goal=23,13 last_unit=43 last_kind=Footman last_cell=24,13 last_order=Idle last_tick=126 queue_holds=9
+AI029_GROUP_PASSAGE run=2 goal=12,13 last_unit=45 last_kind=Footman last_cell=11,12 last_order=Idle last_tick=126 queue_holds=0
+AI029_GROUP_PASSAGE run=3 goal=24,17 last_unit=40 last_kind=Footman last_cell=24,18 last_order=Idle last_tick=135 queue_holds=0
+AI029_GROUP_REDIRECT at_tick=45 end_tick=144
+AI029_GROUP_RETREAT at_tick=46 end_tick=171
+AI029_GROUP_HEAD_ON end_tick=129 held_ticks=280 max_hold=20 release_after=20 shared_after_release=6
+AI029_SINGLE_QUEUE six_holds=9 six_max_hold=9 pair_end_tick=64
+AI029_GROUP_SLOTS #40=23,13 #41=23,12 #42=22,13 #43=24,13 #44=23,14 #45=22,12
+AI023_SELECT unit=51 kind=Pikeman
+AI074_EXPLORE reveal=125 crossed=95 ended=301
+AI080_STATS line=raid tick=3000 outcome=none human_gathered=0/0/0 orc_gathered=625/575/400 trained=0/2 built=0/1 razed=0/0 killed=0/0 units_lost=0/0 buildings_lost=0/0 army=2/3 military=150/225
+AI080_STATS line=opening tick=1000 outcome=none human_gathered=175/175/150 orc_gathered=200/175/100 trained=1/2 built=1/1 razed=0/0 killed=0/0 units_lost=0/0 buildings_lost=0/0 army=3/3 military=225/225
+AI097_RATES res0_single=750 res0_group=700 res0_first=108 res1_single=675 res1_group=650 res1_first=120 res2_single=500 res2_group=500 res2_first=160
+AI093_STATE_MOVE sha=625575d0a9e9aea57a37f5957475937f0fb2e2e5441f686053bafe35dca8163e bytes=5444
+AI087_BOTTOM view=420x740 inset_b=0 bottom_px=182 layout_px=182 share=0.246
+AI087_BOTTOM view=412x915 inset_b=0 bottom_px=180 layout_px=180 share=0.197
+AI087_BOTTOM view=360x800 inset_b=0 bottom_px=172 layout_px=170 share=0.216
+AI087_BOTTOM view=320x568 inset_b=0 bottom_px=169 layout_px=162 share=0.298
+AI087_BOTTOM view=412x915 inset_b=34 bottom_px=214 layout_px=180 share=0.234
+AI087_BOTTOM view=320x568 inset_b=34 bottom_px=203 layout_px=162 share=0.358
+AI093_SETUP action=player value=orc
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=orc opponent=human difficulty=normal supported=0
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=keep-save
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=keep-save
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=resume
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI093_ORC_PLAYER_PASSIVE end_tick=6801 outcome=Defeat seats=1:orc,human:normal
+AI023_SELECT unit=5 kind=Footman
+AI070_SELECT mode=deselect tick=0
+AI023_SELECT unit=5 kind=Footman
+AI070_SELECT mode=toggle-unit unit=6 units=2
+AI070_SELECT mode=toggle-unit unit=6 units=1
+AI087_SELECT enemy=59 kind=Grunt tick=0
+AI075_SELECT site=40 kind=Barracks order=Ready
+AI023_SELECT unit=5 kind=Footman
+AI087_ARMED_TAP armed=move x=14 y=11 order=Move miss=0 tick=0
+AI087_ORDER order=Move units=1 accepted=1 x=14 y=11 target=0 reason=ok tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
+AI087_ARM armed=none was=move
+AI023_SELECT unit=5 kind=Footman
+AI127_RIGHT kind=Move x=14 y=11 units=1 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=1 accepted=1 x=14 y=11 target=0 reason=ok tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
+AI127_RIGHT kind=Move x=14 y=13 units=3 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=3 accepted=3 x=14 y=13 target=0 reason=ok tick=0
+AI023_ORDER seq=2 order=Move unit=2 x=14 y=13 target=0 tick=0
+AI127_RIGHT kind=Advance x=14 y=16 units=2 target=0 reason=ok tick=0
+AI087_ARM armed=none was=advance
+AI087_ORDER order=Advance units=2 accepted=2 x=14 y=16 target=0 reason=ok tick=0
+AI023_ORDER seq=3 order=Advance unit=5 x=14 y=16 target=0 tick=0
+AI127_RIGHT kind=Attack x=10 y=10 units=2 target=59 reason=ok tick=0
+AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
+AI023_ORDER seq=1 order=Attack unit=5 x=10 y=10 target=59 tick=0
+AI023_SELECT unit=5 kind=Footman
+AI127_RIGHT kind=Move x=10 y=10 units=1 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=1 accepted=1 x=10 y=10 target=0 reason=ok tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=10 y=10 target=0 tick=0
+AI023_SELECT unit=2 kind=Peasant
+AI127_RIGHT kind=Gather x=2 y=10 units=1 target=0 reason=ok tick=0
+AI087_ORDER order=Gather units=1 accepted=1 x=0 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=1 order=Gather unit=2 x=0 y=1 target=0 tick=0
+AI127_RIGHT kind=Gather x=2 y=17 units=3 target=0 reason=ok tick=0
+AI087_ORDER order=Gather units=3 accepted=3 x=1 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=2 order=Gather unit=2 x=1 y=1 target=0 tick=0
+AI127_RIGHT kind=Gather x=9 y=18 units=2 target=0 reason=ok tick=0
+AI087_ORDER order=Gather units=2 accepted=2 x=2 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=3 order=Gather unit=2 x=2 y=1 target=0 tick=0
+AI127_RIGHT kind=None x=14 y=11 units=0 target=0 reason=no_selection tick=0
+AI127_RIGHT kind=None x=10 y=10 units=0 target=0 reason=no_selection tick=0
+AI127_RIGHT kind=None x=2 y=10 units=0 target=0 reason=no_selection tick=0
+AI087_SELECT enemy=59 kind=Grunt tick=0
+AI127_RIGHT kind=None x=14 y=11 units=0 target=0 reason=no_selection tick=0
+AI023_SELECT unit=5 kind=Footman
+AI023_REJECT seq=1 reason=Paused. Tap Resume to select or command.
+AI023_REJECT seq=2 reason=Match ended. Tap NEW to start another match.
+AI023_REJECT seq=3 reason=Match ended. Tap NEW to start another match.
+AI127_RIGHT kind=Resume x=12 y=9 units=2 target=40 reason=ok tick=0
+AI077_RESUME reason=ok site=40 tick=0
+AI023_SELECT unit=3 kind=Peasant
+AI127_RIGHT kind=Repair x=12 y=16 units=1 target=41 reason=ok tick=0
+AI087_ORDER order=Repair units=1 accepted=1 x=12 y=16 target=41 reason=ok tick=0
+AI023_ORDER seq=1 order=Repair unit=3 x=12 y=16 target=41 tick=0
+AI093_HUMAN_COMPUTER first_gold=108 first_wood=120 first_stone=368 barracks_paid=1 war_barracks_ready=180 reinforcements_done=370 first_raid=3601 hq_attacked=5913 end_tick=6801 outcome=Defeat
+AI138_ACCEPTED human worker damage phaser=0 unity=5 [D-320-01]
+AI138_ACCEPTED human worker range phaser=0 unity=24 [D-320-01]
+AI138_ACCEPTED orc worker damage phaser=0 unity=5 [D-320-01]
+AI138_ACCEPTED orc worker range phaser=0 unity=24 [D-320-01]
+AI138_NOT_PORTED human heavy
+AI138_NOT_PORTED human support
+AI138_NOT_PORTED human siege
+AI138_NOT_PORTED human vanguard
+AI138_NOT_PORTED human pathfinder
+AI138_NOT_PORTED human settlement
+AI138_NOT_PORTED human elite
+AI138_NOT_PORTED human wall
+AI138_NOT_PORTED orc heavy
+AI138_NOT_PORTED orc support
+AI138_NOT_PORTED orc siege
+AI138_NOT_PORTED orc vanguard
+AI138_NOT_PORTED orc pathfinder
+AI138_NOT_PORTED orc settlement
+AI138_NOT_PORTED orc elite
+AI138_NOT_PORTED orc wall
+AI138_PENDING AI-143/AI-135 start.bank.gold=300
+AI138_PENDING AI-143/AI-135 start.bank.wood=180
+AI138_PENDING AI-143/AI-135 start.bank.stone=120
+AI138_PENDING AI-143/AI-135 pop.cap=500
+AI138_PENDING AI-143/AI-135 pop.perHall=10
+AI138_PENDING AI-143/AI-135 pop.perFarm=10
+AI138_PENDING AI-143/AI-135 start.unit.blade=3
+AI138_PENDING AI-143/AI-135 start.unit.headquarters=1
+AI138_PENDING AI-143/AI-135 start.unit.polearm=1
+AI138_PENDING AI-143/AI-135 start.unit.ranged=2
+AI138_PENDING AI-143/AI-135 start.unit.worker=3
+AI138_PENDING AI-143/AI-135 plan.easy.cadence=2
+AI138_PENDING AI-143/AI-135 plan.easy.workers=4
+AI138_PENDING AI-143/AI-135 plan.easy.first=105
+AI138_PENDING AI-143/AI-135 plan.easy.interval=38
+AI138_PENDING AI-143/AI-135 plan.easy.guard=3
+AI138_PENDING AI-143/AI-135 plan.easy.wave=5
+AI138_PENDING AI-143/AI-135 plan.normal.cadence=1
+AI138_PENDING AI-143/AI-135 plan.normal.workers=4
+AI138_PENDING AI-143/AI-135 plan.normal.first=75
+AI138_PENDING AI-143/AI-135 plan.normal.interval=28
+AI138_PENDING AI-143/AI-135 plan.normal.guard=3
+AI138_PENDING AI-143/AI-135 plan.normal.wave=7
+AI138_PENDING AI-143/AI-135 plan.hard.cadence=1
+AI138_PENDING AI-143/AI-135 plan.hard.workers=5
+AI138_PENDING AI-143/AI-135 plan.hard.first=58
+AI138_PENDING AI-143/AI-135 plan.hard.interval=24
+AI138_PENDING AI-143/AI-135 plan.hard.guard=4
+AI138_PENDING AI-143/AI-135 plan.hard.wave=10
+AI137_NAV_SMALL pairs=2714 unreachable=314
+AI137_NAV_TIE fwd=1,1 2,2 3,2 4,2 5,2 | back=4,3 3,2 2,1 1,0 0,0
+AI137_NAV_BRIDGE cost=41726 cells=31,21 32,22 33,23 34,24 35,25 35,26 35,27 35,28 36,29 37,29 38,29 39,29 40,29 41,29 42,29 43,29 44,29 45,29 46,28 47,28 48,28 49,28 50,28 51,28 52,28 53,28 54,28 55,28 56,28 57,27 58,26 58,25 58,24 58,23 58,22 58,21 58,20 57,20
+AI094_EASY barracks_ready=180 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7733 end_tick=8621 outcome=Defeat
+AI094_HARD barracks_ready=180 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2846 end_tick=3743 outcome=Defeat
+AI094_EASY_HUMAN_COMPUTER barracks_ready=180 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7733 end_tick=8621 outcome=Defeat
+AI094_HARD_HUMAN_COMPUTER barracks_ready=180 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2846 end_tick=3743 outcome=Defeat
+AI023_SELECT unit=5 kind=Footman
+AI023_SELECT unit=51 kind=Pikeman
+AI075_SELECT site=40 kind=Barracks order=Ready
+AI070_SELECT mode=deselect tick=0
+AI023_SELECT unit=1 kind=Town Hall
+AI023_SELECT unit=5 kind=Footman
+AI110_TAP kind=Move x=14 y=11 units=1 target=0 tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
+AI023_SELECT unit=5 kind=Footman
+AI127_RIGHT kind=Move x=14 y=11 units=1 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=1 accepted=1 x=14 y=11 target=0 reason=ok tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
+AI110_TAP kind=Move x=14 y=13 units=2 target=0 tick=0
+AI029_GROUP_ORDER reason=ok units=2 at=14,13 order=Move tick=0
+AI127_RIGHT kind=Move x=14 y=13 units=2 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=2 accepted=2 x=14 y=13 target=0 reason=ok tick=0
+AI023_ORDER seq=2 order=Move unit=5 x=14 y=13 target=0 tick=0
+AI110_TAP kind=Attack x=10 y=10 units=2 target=59 tick=0
+AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
+AI023_ORDER seq=3 order=Attack unit=5 x=10 y=10 target=59 tick=0
+AI127_RIGHT kind=Attack x=10 y=10 units=2 target=59 reason=ok tick=0
+AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
+AI023_ORDER seq=3 order=Attack unit=5 x=10 y=10 target=59 tick=0
+AI110_TAP kind=Gather x=2 y=10 units=1 target=0 tick=0
+AI087_ORDER order=Gather units=1 accepted=1 x=0 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=4 order=Gather unit=2 x=0 y=1 target=0 tick=0
+AI127_RIGHT kind=Gather x=2 y=10 units=1 target=0 reason=ok tick=0
+AI087_ORDER order=Gather units=1 accepted=1 x=0 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=4 order=Gather unit=2 x=0 y=1 target=0 tick=0
+AI110_TAP kind=Gather x=9 y=18 units=2 target=0 tick=0
+AI087_ORDER order=Gather units=2 accepted=2 x=2 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=5 order=Gather unit=3 x=2 y=1 target=0 tick=0
+AI127_RIGHT kind=Gather x=9 y=18 units=2 target=0 reason=ok tick=0
+AI087_ORDER order=Gather units=2 accepted=2 x=2 y=1 target=0 reason=ok tick=0
+AI023_ORDER seq=5 order=Gather unit=3 x=2 y=1 target=0 tick=0
+AI110_TAP kind=Resume x=12 y=9 units=2 target=40 tick=0
+AI077_RESUME reason=ok site=40 tick=0
+AI127_RIGHT kind=Resume x=12 y=9 units=2 target=40 reason=ok tick=0
+AI077_RESUME reason=ok site=40 tick=0
+AI070_SELECT mode=deselect tick=0
+AI023_REJECT seq=1 reason=Select a unit first, then tap the ground.
+AI023_REJECT seq=2 reason=Select a unit first, then tap the ground.
+AI087_SELECT enemy=59 kind=Grunt tick=0
+AI023_SELECT unit=5 kind=Footman
+AI110_SELECT mode=same-kind kind=Footman units=3 tick=0
+AI070_SELECT mode=deselect tick=0
+AI023_SELECT unit=5 kind=Footman
+AI023_SELECT unit=5 kind=Footman
+AI070_SELECT mode=deselect tick=0
+AI023_SELECT unit=6 kind=Footman
+AI110_SELECT mode=same-kind kind=Footman units=3 tick=0
+AI070_SELECT mode=deselect tick=0
+AI023_SELECT unit=1 kind=Town Hall
+AI023_SELECT unit=1 kind=Town Hall
+AI075_PLACE_MOVE x=14 y=11
+AI227_START_NOTICE text=Tap a unit or drag a box to select. Drag empty ground to pan. Pinch to zoom.
+AI087_ARMED_TAP armed=attack x=8 y=14 order=- miss=1 tick=0
+AI023_REJECT seq=1 reason=That is your unit. Tap an enemy. ATTACK stays armed.
+AI087_ARMED_TAP armed=attack x=8 y=14 order=- miss=1 tick=0
+AI023_REJECT seq=2 reason=That is your unit. Tap an enemy. ATTACK stays armed.
+AI110_TAP kind=Move x=12 y=11 units=2 target=0 tick=0
+AI029_GROUP_ORDER reason=ok units=2 at=12,11 order=Move tick=0
+AI087_ARMED_TAP armed=attack x=12 y=11 order=Attack miss=0 tick=0
+AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
+AI023_ORDER seq=1 order=Attack unit=5 x=10 y=10 target=59 tick=0
+AI087_ARM armed=none was=attack
+AI087_ARMED_TAP armed=attack x=13 y=13 order=- miss=1 tick=0
+AI023_REJECT seq=1 reason=Tap an enemy to attack. ATTACK stays armed.
+AI087_ARMED_TAP armed=attack x=11 y=10 order=- miss=1 tick=0
+AI023_REJECT seq=1 reason=Tap an enemy to attack. ATTACK stays armed.
+AI087_ARM armed=none was=attack
+AI110_SELECTION_EMPTIED reason=died tick=0
+AI070_SELECT mode=deselect tick=0
+AI110_SELECTION_EMPTIED reason=deselected tick=0
+AI075_SELECT site=40 kind=Barracks order=Ready
+AI110_SELECTION_EMPTIED reason=replaced tick=0
+AI127A_HARD_ORC_WORKER worker_hit=2657 hq_hit=2846 raiders_adjacent=2
+AI093_SETUP action=player value=orc
+AI092_SETUP action=play player=orc opponent=human difficulty=normal supported=1
+AI093_SETUP action=difficulty value=hard
+AI092_SETUP action=play player=human opponent=orc difficulty=hard supported=1
+AI092_SETUP action=play player=orc opponent=human difficulty=hard supported=1
+AI117B_START 1:Town Hall@6,11 2:Peasant@5,8 3:Peasant@5,14 4:Peasant@8,13 5:Footman@9,10 6:Footman@9,12 7:Great Hall@81,28 8:Peon@82,25 9:Peon@82,31 10:Peon@79,30 11:Grunt@78,27
+AI117B_WALK arrive_tick=342 steps=38 cost=41726 distance=38
+AI117B_DEPOSITS 5,18 6,7 4,15 82,21 81,32 83,24
+AI117B_GATHER first_gold=188 first_stone=128
+AI117B_RAID map=ashford-original human/easy:site=75,26,raid=2121,hall_hit=3531 human/normal:site=75,26,raid=1501,hall_hit=2252 human/hard:site=75,26,raid=1161,hall_hit=2320 orc/easy:site=75,26,raid=2121,hall_hit=3524 orc/normal:site=75,26,raid=1501,hall_hit=2253 orc/hard:site=75,26,raid=1161,hall_hit=2304
+AI117B_FIRST_LAND end_tick=6801 outcome=Defeat
+AI143_SKIRMISH_START 1:Town Hall@6,11 2:Peasant@5,12 3:Peasant@6,13 4:Peasant@7,13 5:Footman@8,10 6:Footman@8,11 7:Great Hall@81,28 8:Peon@82,27 9:Peon@81,26 10:Peon@80,26 11:Grunt@79,29 12:Footman@8,12 13:Archer@7,10 14:Archer@7,12 15:Pikeman@9,11 16:Grunt@79,28 17:Grunt@79,27 18:Spearman@80,29 19:Spearman@80,27 20:Cleaver@78,28
+AI143_SKIRMISH_RUN tick=2712 outcome=Defeat units=19 bank=300,180,120,70,360,390
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=step field=populationCap value=480 message=
+AI106_SETTINGS action=step field=populationCap value=470 message=
+AI106_SETTINGS action=step field=gold value=185 message=
+AI106_SETTINGS action=step field=gold value=190 message=
+AI106_SETTINGS action=reset cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=step field=populationCap value=480 message=
+AI106_SETTINGS action=step field=populationCap value=470 message=
+AI106_SETTINGS action=step field=populationCap value=460 message=
+AI106_SETTINGS action=step field=populationCap value=450 message=
+AI106_SETTINGS action=step field=populationCap value=440 message=
+AI106_SETTINGS action=step field=populationCap value=430 message=
+AI106_SETTINGS action=step field=populationCap value=420 message=
+AI106_SETTINGS action=step field=populationCap value=410 message=
+AI106_SETTINGS action=step field=populationCap value=400 message=
+AI106_SETTINGS action=step field=populationCap value=390 message=
+AI106_SETTINGS action=step field=populationCap value=380 message=
+AI106_SETTINGS action=step field=populationCap value=370 message=
+AI106_SETTINGS action=step field=populationCap value=360 message=
+AI106_SETTINGS action=step field=populationCap value=350 message=
+AI106_SETTINGS action=step field=populationCap value=340 message=
+AI106_SETTINGS action=step field=populationCap value=330 message=
+AI106_SETTINGS action=step field=populationCap value=320 message=
+AI106_SETTINGS action=step field=populationCap value=310 message=
+AI106_SETTINGS action=step field=populationCap value=300 message=
+AI106_SETTINGS action=step field=populationCap value=290 message=
+AI106_SETTINGS action=step field=populationCap value=280 message=
+AI106_SETTINGS action=step field=populationCap value=270 message=
+AI106_SETTINGS action=step field=populationCap value=260 message=
+AI106_SETTINGS action=step field=populationCap value=250 message=
+AI106_SETTINGS action=step field=populationCap value=240 message=
+AI106_SETTINGS action=step field=populationCap value=230 message=
+AI106_SETTINGS action=step field=populationCap value=220 message=
+AI106_SETTINGS action=step field=populationCap value=210 message=
+AI106_SETTINGS action=step field=populationCap value=200 message=
+AI106_SETTINGS action=step field=populationCap value=190 message=
+AI106_SETTINGS action=step field=populationCap value=180 message=
+AI106_SETTINGS action=step field=populationCap value=170 message=
+AI106_SETTINGS action=step field=populationCap value=160 message=
+AI106_SETTINGS action=step field=populationCap value=150 message=
+AI106_SETTINGS action=step field=populationCap value=140 message=
+AI106_SETTINGS action=step field=populationCap value=130 message=
+AI106_SETTINGS action=step field=populationCap value=120 message=
+AI106_SETTINGS action=step field=populationCap value=110 message=
+AI106_SETTINGS action=step field=populationCap value=100 message=
+AI106_SETTINGS action=step field=populationCap value=90 message=
+AI106_SETTINGS action=step field=populationCap value=80 message=
+AI106_SETTINGS action=step field=populationCap value=70 message=
+AI106_SETTINGS action=step field=populationCap value=60 message=
+AI106_SETTINGS action=step field=populationCap value=50 message=
+AI106_SETTINGS action=step field=populationCap value=40 message=
+AI106_SETTINGS action=step field=populationCap value=30 message=
+AI106_SETTINGS action=step field=populationCap value=20 message=
+AI106_SETTINGS action=step field=gold value=175 message=
+AI106_SETTINGS action=step field=gold value=170 message=
+AI106_SETTINGS action=step field=gold value=165 message=
+AI106_SETTINGS action=step field=gold value=160 message=
+AI106_SETTINGS action=step field=gold value=155 message=
+AI106_SETTINGS action=step field=gold value=150 message=
+AI106_SETTINGS action=step field=gold value=145 message=
+AI106_SETTINGS action=step field=gold value=140 message=
+AI106_SETTINGS action=step field=gold value=135 message=
+AI106_SETTINGS action=step field=gold value=130 message=
+AI106_SETTINGS action=step field=gold value=125 message=
+AI106_SETTINGS action=step field=gold value=120 message=
+AI106_SETTINGS action=step field=gold value=115 message=
+AI106_SETTINGS action=step field=gold value=110 message=
+AI106_SETTINGS action=step field=gold value=105 message=
+AI106_SETTINGS action=step field=gold value=100 message=
+AI106_SETTINGS action=save cap=20 start=100,110,60
+AI106_SETTINGS action=open cap=20 start=100,110,60
+AI106_SETTINGS action=reset cap=500 start=180,110,60
+AI106_SETTINGS action=save cap=500 start=180,110,60
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=step field=populationCap value=480 message=
+AI106_SETTINGS action=step field=populationCap value=470 message=
+AI106_SETTINGS action=step field=stone value=65 message=
+AI106_SETTINGS action=close cap=500 start=180,110,60
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=wood value=115 message=
+AI106_SETTINGS action=step field=wood value=120 message=
+AI106_SETTINGS action=save cap=500 start=180,120,60
+AI106_SETTINGS action=open cap=500 start=180,120,60
+AI106_SETTINGS action=step field=wood value=115 message=
+AI106_SETTINGS action=step field=wood value=110 message=
+AI106_SETTINGS action=step field=wood value=105 message=
+AI106_SETTINGS action=step field=wood value=100 message=
+AI106_SETTINGS action=close cap=500 start=180,120,60
+AI106_SETTINGS action=open cap=500 start=180,120,60
+AI106_SETTINGS action=step field=populationCap value=10 message=
+AI106_SETTINGS action=step field=populationCap value=10 message=Population cap must be at least 10.
+AI106_SETTINGS action=step field=populationCap value=20 message=
+AI106_SETTINGS action=step field=populationCap value=2000 message=Population cap can be at most 2000.
+AI106_SETTINGS action=step field=gold value=0 message=Starting gold must be 0 to 100000.
+AI106_SETTINGS action=step field=gold value=0 message=Starting gold must be 0 to 100000.
+AI106_SETTINGS action=step field=stone value=100000 message=Starting stone must be 0 to 100000.
+AI106_SETTINGS action=step field=gold value=280 message=
+AI106_SETTINGS action=step field=gold value=380 message=
+AI106_SETTINGS action=step field=gold value=375 message=
+AI106_SETTINGS action=step field=populationCap value=400 message=
+AI106_SETTINGS action=step field=populationCap value=300 message=
+AI106_SETTINGS action=step field=populationCap value=200 message=
+AI106_SETTINGS action=step field=populationCap value=100 message=
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=later field=mode message=Control Points arrives in a later update.
+AI106_SETTINGS action=later field=map message=More maps arrive in a later update.
+AI106_SETTINGS action=later field=minutes message=Time limit arrives in a later update.
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=step field=populationCap value=480 message=
+AI106_SETTINGS action=step field=populationCap value=470 message=
+AI106_SETTINGS action=step field=populationCap value=460 message=
+AI106_SETTINGS action=step field=populationCap value=450 message=
+AI106_SETTINGS action=step field=populationCap value=440 message=
+AI106_SETTINGS action=step field=populationCap value=430 message=
+AI106_SETTINGS action=step field=populationCap value=420 message=
+AI106_SETTINGS action=step field=populationCap value=410 message=
+AI106_SETTINGS action=step field=populationCap value=400 message=
+AI106_SETTINGS action=step field=populationCap value=390 message=
+AI106_SETTINGS action=step field=populationCap value=380 message=
+AI106_SETTINGS action=step field=populationCap value=370 message=
+AI106_SETTINGS action=step field=populationCap value=360 message=
+AI106_SETTINGS action=step field=populationCap value=350 message=
+AI106_SETTINGS action=step field=populationCap value=340 message=
+AI106_SETTINGS action=step field=populationCap value=330 message=
+AI106_SETTINGS action=step field=populationCap value=320 message=
+AI106_SETTINGS action=step field=populationCap value=310 message=
+AI106_SETTINGS action=step field=populationCap value=300 message=
+AI106_SETTINGS action=step field=populationCap value=290 message=
+AI106_SETTINGS action=step field=populationCap value=280 message=
+AI106_SETTINGS action=step field=populationCap value=270 message=
+AI106_SETTINGS action=step field=populationCap value=260 message=
+AI106_SETTINGS action=step field=populationCap value=250 message=
+AI106_SETTINGS action=step field=populationCap value=240 message=
+AI106_SETTINGS action=step field=populationCap value=230 message=
+AI106_SETTINGS action=step field=populationCap value=220 message=
+AI106_SETTINGS action=step field=populationCap value=210 message=
+AI106_SETTINGS action=step field=populationCap value=200 message=
+AI106_SETTINGS action=step field=populationCap value=190 message=
+AI106_SETTINGS action=step field=populationCap value=180 message=
+AI106_SETTINGS action=step field=populationCap value=170 message=
+AI106_SETTINGS action=step field=populationCap value=160 message=
+AI106_SETTINGS action=step field=populationCap value=150 message=
+AI106_SETTINGS action=step field=populationCap value=140 message=
+AI106_SETTINGS action=step field=populationCap value=130 message=
+AI106_SETTINGS action=step field=populationCap value=120 message=
+AI106_SETTINGS action=step field=populationCap value=110 message=
+AI106_SETTINGS action=step field=populationCap value=100 message=
+AI106_SETTINGS action=step field=populationCap value=90 message=
+AI106_SETTINGS action=step field=populationCap value=80 message=
+AI106_SETTINGS action=step field=populationCap value=70 message=
+AI106_SETTINGS action=step field=populationCap value=60 message=
+AI106_SETTINGS action=step field=populationCap value=50 message=
+AI106_SETTINGS action=step field=populationCap value=40 message=
+AI106_SETTINGS action=step field=populationCap value=30 message=
+AI106_SETTINGS action=step field=populationCap value=20 message=
+AI106_SETTINGS action=step field=gold value=175 message=
+AI106_SETTINGS action=step field=gold value=170 message=
+AI106_SETTINGS action=step field=gold value=165 message=
+AI106_SETTINGS action=step field=gold value=160 message=
+AI106_SETTINGS action=step field=gold value=155 message=
+AI106_SETTINGS action=step field=gold value=150 message=
+AI106_SETTINGS action=step field=gold value=145 message=
+AI106_SETTINGS action=step field=gold value=140 message=
+AI106_SETTINGS action=step field=gold value=135 message=
+AI106_SETTINGS action=step field=gold value=130 message=
+AI106_SETTINGS action=step field=gold value=125 message=
+AI106_SETTINGS action=step field=gold value=120 message=
+AI106_SETTINGS action=step field=gold value=115 message=
+AI106_SETTINGS action=step field=gold value=110 message=
+AI106_SETTINGS action=step field=gold value=105 message=
+AI106_SETTINGS action=step field=gold value=100 message=
+AI106_SETTINGS action=save cap=20 start=100,110,60
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=step field=populationCap value=480 message=
+AI106_SETTINGS action=close cap=500 start=180,110,60
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=close cap=500 start=180,110,60
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=step field=populationCap value=480 message=
+AI106_SETTINGS action=step field=populationCap value=470 message=
+AI106_SETTINGS action=step field=populationCap value=460 message=
+AI106_SETTINGS action=step field=populationCap value=450 message=
+AI106_SETTINGS action=step field=populationCap value=440 message=
+AI106_SETTINGS action=step field=populationCap value=430 message=
+AI106_SETTINGS action=step field=populationCap value=420 message=
+AI106_SETTINGS action=step field=populationCap value=410 message=
+AI106_SETTINGS action=step field=populationCap value=400 message=
+AI106_SETTINGS action=step field=populationCap value=390 message=
+AI106_SETTINGS action=step field=populationCap value=380 message=
+AI106_SETTINGS action=step field=populationCap value=370 message=
+AI106_SETTINGS action=step field=populationCap value=360 message=
+AI106_SETTINGS action=step field=populationCap value=350 message=
+AI106_SETTINGS action=step field=populationCap value=340 message=
+AI106_SETTINGS action=step field=populationCap value=330 message=
+AI106_SETTINGS action=step field=populationCap value=320 message=
+AI106_SETTINGS action=step field=populationCap value=310 message=
+AI106_SETTINGS action=step field=populationCap value=300 message=
+AI106_SETTINGS action=step field=populationCap value=290 message=
+AI106_SETTINGS action=step field=populationCap value=280 message=
+AI106_SETTINGS action=step field=populationCap value=270 message=
+AI106_SETTINGS action=step field=populationCap value=260 message=
+AI106_SETTINGS action=step field=populationCap value=250 message=
+AI106_SETTINGS action=step field=populationCap value=240 message=
+AI106_SETTINGS action=step field=populationCap value=230 message=
+AI106_SETTINGS action=step field=populationCap value=220 message=
+AI106_SETTINGS action=step field=populationCap value=210 message=
+AI106_SETTINGS action=step field=populationCap value=200 message=
+AI106_SETTINGS action=step field=populationCap value=190 message=
+AI106_SETTINGS action=step field=populationCap value=180 message=
+AI106_SETTINGS action=step field=populationCap value=170 message=
+AI106_SETTINGS action=step field=populationCap value=160 message=
+AI106_SETTINGS action=step field=populationCap value=150 message=
+AI106_SETTINGS action=step field=populationCap value=140 message=
+AI106_SETTINGS action=step field=populationCap value=130 message=
+AI106_SETTINGS action=step field=populationCap value=120 message=
+AI106_SETTINGS action=step field=populationCap value=110 message=
+AI106_SETTINGS action=step field=populationCap value=100 message=
+AI106_SETTINGS action=step field=populationCap value=90 message=
+AI106_SETTINGS action=step field=populationCap value=80 message=
+AI106_SETTINGS action=step field=populationCap value=70 message=
+AI106_SETTINGS action=step field=populationCap value=60 message=
+AI106_SETTINGS action=step field=populationCap value=50 message=
+AI106_SETTINGS action=step field=gold value=185 message=
+AI106_SETTINGS action=step field=gold value=190 message=
+AI106_SETTINGS action=step field=gold value=195 message=
+AI106_SETTINGS action=step field=gold value=200 message=
+AI106_SETTINGS action=save cap=50 start=200,110,60
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI106_SETTINGS action=open cap=50 start=200,110,60
+AI106_SETTINGS action=reset cap=500 start=180,110,60
+AI106_SETTINGS action=save cap=500 start=180,110,60
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI106_SETTINGS action=pref-reset
+AI106_SETTINGS action=pref-reset
+AI106_SETTINGS action=pref-reset
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=step field=populationCap value=490 message=
+AI106_SETTINGS action=save cap=490 start=180,110,60
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI106_SETTINGS action=open cap=490 start=180,110,60
+AI106_SETTINGS action=close cap=490 start=180,110,60
+AI106_SETTINGS action=open cap=490 start=180,110,60
+AI092_SETUP action=play player=human opponent=orc difficulty=normal supported=1
+AI135_SKIRMISH_PASSIVE diff=normal computer=orc waves=2 wave_ticks=1501,2061 wave_sizes=7,4 workers_max=4 barracks_ready=280 gold_above_600_run=0 army=12 end_tick=2720 outcome=Defeat bank=1650,180,120,70,385,390
+AI135_SKIRMISH_PASSIVE diff=normal computer=human waves=2 wave_ticks=1501,2061 wave_sizes=7,4 workers_max=4 barracks_ready=280 gold_above_600_run=0 army=11 end_tick=2712 outcome=Defeat bank=1650,180,120,70,360,390
+AI093_SETUP action=player value=orc
+AI093_SETUP action=difficulty value=hard
+AI144_SETUP action=map value=ashford-original
+AI144_SETUP action=map value=ashford-expanded
+AI144_SETUP action=map value=pinewatch-vale
+AI144_SETUP action=map value=ironbreak-pass
+AI144_SETUP action=map value=twinmere-basin
+AI144_SETUP action=map value=first-land
+AI179_WORKER_ECONOMY_ART_SUCCEEDED wood=1 stone=1 gold=1 delivery=1
+AI130_PROGRESSION_BASELINE diff=normal smithy=454 hall2=1640 hall3=4240 weapons=3900 armor=1400 first_raid=1501 outcome=Defeat tick=5272
+AI106_SETTINGS action=tiers value=on start=300,180,120
+AI106_SETTINGS action=tiers value=off start=180,110,60
+AI106_SETTINGS action=tiers value=on start=100,55,20
+AI106_SETTINGS action=tiers value=off start=100,55,20
+AI106_SETTINGS action=step field=stock value=500 message=
+AI106_SETTINGS action=step field=workers value=1 message=
+AI106_SETTINGS action=step field=workers value=0 message=
+AI106_SETTINGS action=step field=workers value=0 message=Workers on gold must be 0 (unlimited) to 100.
+AI106_SETTINGS action=open cap=500 start=180,110,60
+AI106_SETTINGS action=tiers value=on start=300,180,120
+AI106_SETTINGS action=save cap=500 start=300,180,120 tiers=on
+AI162_MAP ashford-expanded size=176x80 bases=6,11/169,68 computer_buildings=3
+AI162_MAP pinewatch-vale size=112x64 bases=6,6/105,57 computer_buildings=4
+AI162_MAP ironbreak-pass size=144x72 bases=6,6/137,65 computer_buildings=4
+AI162_MAP twinmere-basin size=160x88 bases=6,6/153,81 computer_buildings=4
+AI187_COMPUTER_PASSIVE diff=normal elite=1801 heavy=2720 siege=-1 hero=-1 outcome=Defeat tick=2720
+AI187_COMPUTER_PASSIVE diff=hard elite=1801 heavy=2740 siege=-1 hero=-1 outcome=Defeat tick=2854
+AI192_SETTLEMENT deposit=62,34 site=62,32 tick=101 emptied=1
+AI205_RETURN_CARGO load=25 delivered_after=116
+AI205_MINE_EXIT max_sprite_step=0.177 max_root_step=0.177 walk_step=0.125 samples=14
+AI211_FIRST_LAND easy=5401/5697/7521 normal=3601/3897/5701 hard=2401/-1/-1
+AI216_COMMAND_DATA first_land=30b28fe1205898cc accepted=16/16 skirmish=f96cc2ab79ced892 accepted=21/33
+AI308_ROW solo Peasant                 taps= 63 old= 63 (100.0%) new= 63 (100.0%)
+AI308_ROW solo Footman                 taps= 63 old= 63 (100.0%) new= 63 (100.0%)
+AI308_ROW solo Pikeman                 taps= 63 old= 42 ( 66.7%) new= 63 (100.0%)
+AI308_ROW solo Knight                  taps= 63 old= 49 ( 77.8%) new= 63 (100.0%)
+AI308_ROW solo Siege Engine            taps= 63 old= 49 ( 77.8%) new= 63 (100.0%)
+AI308_ROW overlap 2 Footmen (0.5 apart) taps=126 old= 47 ( 37.3%) new=126 (100.0%)
+AI308_ROW overlap Peasant behind Knight taps=126 old= 21 ( 16.7%) new=126 (100.0%)
+AI308_ROW cluster 4 Footmen (0.7 apart) taps=252 old= 42 ( 16.7%) new=252 (100.0%)
+AI308_ROW Footman beside Barracks      taps=126 old= 91 ( 72.2%) new=126 (100.0%)
+AI308_ROW Peasant in front of Barracks taps=126 old= 91 ( 72.2%) new=126 (100.0%)
+AI308_ROW Knight beside Town Hall      taps=126 old= 50 ( 39.7%) new=126 (100.0%)
+AI308_ROW 2 Footmen at Farm and Range  taps=252 old=131 ( 52.0%) new=252 (100.0%)
+AI308_TOTAL taps=1449 old=739 (51.0%) new=1449 (100.0%)
+AI320_WORKER_DAMAGE damage=5 range=24 grunt_hp_after_12_ticks=92
+AI320_ACQUIRE_IN radius=4 foe_hp=-2 tick=120
+AI320_LEASH max_from_home=9 home_idle=1
+AI320_RETALIATE_IDLE footman_x=14 order=Defend
+AI320_WORKER_RETALIATE strikes=4 worker_hp=-5 order=Idle
+AI320_FORCE_MOVE arrived=25,10
+AI340_TARGET_PRIORITY classes=0,2,3 first_target=14,14 advance_target=14
+AI341_REACQUIRE guard=0 wasted_arrows=2 max_idle_gap=1 kills=3 end_tick=57 archers_left=4
+AI341_REACQUIRE guard=1 wasted_arrows=0 max_idle_gap=0 kills=3 end_tick=49 archers_left=4
+AI161F_MATRIX player=human computer=human outcome=Defeat tick=2720 trained=10 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=human computer=orc outcome=Defeat tick=2720 trained=10 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=human computer=dwarf outcome=Defeat tick=3178 trained=9 first_raid=1501 elite=1281 support=0 siege=1 casters=0
+AI161F_MATRIX player=human computer=elf outcome=Defeat tick=2609 trained=10 first_raid=1501 elite=1301 support=1 siege=0 casters=0
+AI161F_MATRIX player=human computer=undead outcome=Defeat tick=3115 trained=20 first_raid=1501 elite=2721 support=0 siege=0 casters=0
+AI161F_MATRIX player=orc computer=human outcome=Defeat tick=2712 trained=9 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=orc computer=orc outcome=Defeat tick=2712 trained=9 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=orc computer=dwarf outcome=Defeat tick=2950 trained=8 first_raid=1501 elite=1281 support=0 siege=1 casters=0
+AI161F_MATRIX player=orc computer=elf outcome=Defeat tick=2751 trained=10 first_raid=1501 elite=1301 support=1 siege=0 casters=1
+AI161F_MATRIX player=orc computer=undead outcome=Defeat tick=3062 trained=20 first_raid=1501 elite=2721 support=0 siege=0 casters=0
+AI161F_MATRIX player=dwarf computer=human outcome=Defeat tick=2901 trained=11 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=dwarf computer=orc outcome=Defeat tick=2902 trained=11 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=dwarf computer=dwarf outcome=Defeat tick=3419 trained=10 first_raid=1501 elite=1281 support=0 siege=1 casters=0
+AI161F_MATRIX player=dwarf computer=elf outcome=Defeat tick=3183 trained=12 first_raid=1501 elite=1301 support=2 siege=0 casters=1
+AI161F_MATRIX player=dwarf computer=undead outcome=Defeat tick=3226 trained=21 first_raid=1501 elite=2721 support=0 siege=0 casters=0
+AI161F_MATRIX player=elf computer=human outcome=Defeat tick=2752 trained=10 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=elf computer=orc outcome=Defeat tick=2852 trained=10 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=elf computer=dwarf outcome=Defeat tick=4259 trained=12 first_raid=1501 elite=1281 support=0 siege=2 casters=0
+AI161F_MATRIX player=elf computer=elf outcome=Defeat tick=5574 trained=22 first_raid=1501 elite=1301 support=1 siege=0 casters=1
+AI161F_MATRIX player=elf computer=undead outcome=Defeat tick=3030 trained=19 first_raid=1501 elite=2721 support=0 siege=0 casters=0
+AI161F_MATRIX player=undead computer=human outcome=Defeat tick=2570 trained=9 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=undead computer=orc outcome=Defeat tick=2570 trained=9 first_raid=1501 elite=1801 support=0 siege=0 casters=0
+AI161F_MATRIX player=undead computer=dwarf outcome=Defeat tick=2781 trained=7 first_raid=1501 elite=1281 support=0 siege=0 casters=0
+AI161F_MATRIX player=undead computer=elf outcome=Defeat tick=2544 trained=10 first_raid=1501 elite=1301 support=1 siege=0 casters=0
+AI161F_MATRIX player=undead computer=undead outcome=Defeat tick=3025 trained=19 first_raid=1501 elite=2721 support=0 siege=0 casters=0
+AI208_SETUP action=opponent value=dwarf
+AI208_SETUP action=opponent value=elf
+AI208_SETUP action=opponent value=undead
+AI208_SETUP action=opponent value=orc
+AI093_SETUP action=player value=undead
+AI208_OPPONENT_PICKER opponent_picker=1 layouts=16
+AI228_COMPUTER_HERO_CASTS races=2 war_cry_bonus=8 war_cry_ticks=120 war_cry_cooldown=260 arrow_storm_targets=3 arrow_storm_power=24 arrow_storm_cooldown=220
+AI264_COMPUTER_PATHFINDER map=ironbreak-pass difficulties=3 control=vanguard spawn_tick=1080 cast_tick=1080
+AI217_QHASH first-land-human-normal 6e7f7652919b0a71@1000 11fe5101bc65133d@2000 21f214002c28d8c1@3000
+AI217_QHASH first-land-orc-hard fcf872be45b14ac5@1000 552e3b25c51f32bf@2000 4a19557f583476c9@3000
+AI217_QHASH first-land-human-easy-late 42240e4a3e027cd7@1000 47bf497bea2d8d2b@2000 72b8104882beda27@3000 52c2a36dc5554160@4000 a3287924e558347c@5000 fc3f98df474b2e0e@6000
+AI217_QHASH save-roundtrip 6328db25d98dc4f1 6328db25d98dc4f1
+AI220_TABLES count=3382 sha=6a1c095463b5e569
+AI220_TABLES_LEGACY count=3313 sha=8717847c462d4555
+AI221_REPLAY commands=425 accepted=47 rejected=378 hashes=31 bytes=15947 chain=6817fd68923b4aa5 final=final:3000:82713bb677302938 tamper_tick=1770 first_diff=1800
+AI222_TWO_SEATS commands=329 accepted=61 rejected=268 hashes=31 bytes=13063 chain=d32418b3fa691b02 final=final:3000:bc7ee9dfb01701d1 seat1_accepted=11111 fog=7063/3535 idle_thinks=0
+AI223_QUEUE commands=36 accepted=18 rejected=18 callbacks=30 flushed=2 hashes=22 chain=a9402bc7fa8ee87f final=final:420:3b4b30a9ee2844f1
+AI263_HERO_SPAWN offsets_from_hall: human0=2,0 fallback0=0,-1 human1=-2,0 fallback1=0,-1 orc0=2,0 orc1=-2,0 dwarf0=2,0 dwarf1=-2,0 elf0=2,0 elf1=-2,0 undead0=2,0 undead1=-2,0
+AI261_ELF_AMBUSH kinds=3 seats=2 reveal_px=36 scout_reveal_px=112 reveal_ticks=60 elf_scout_sight=10
+AI259_HUD rapid_trains=3 drag_trains=0 upgrade_confirms=1 sheet_closed=1
+AI301_HERO_TABLE values=657 sha=9b32c36f34c80ed6 live_hash=811031184 draft_hash=-1024891420
+AI301_LOADOUT_GOLDEN cases=53 standard_hash_human_vanguard=620349044
+AI301_PROFILE checks=64 golden_sha_len=683

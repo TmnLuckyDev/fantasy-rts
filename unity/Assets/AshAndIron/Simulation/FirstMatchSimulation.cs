@@ -559,6 +559,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (u.hp <= 0) continue;
                 if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
+                bool wasChase = u.order == "Attack" || u.order == "Defend"; // AI-341: a kill ends these orders Idle; the unit then takes the next target in the same tick
                 bool engaged = false; // AI-320: acquire (Idle/Guard combat units) and the fight overlay run before the unit's own order
                 if (u.fightTarget != 0 || (u.order == "Idle" && IsCombat(u))) // Guard (the computer's hold marker) never acquires; it strikes what is in reach
                 { if (u.fightTarget == 0) Acquire(s, u); if (u.fightTarget != 0) engaged = EngageTick(s, u, strike); }
@@ -575,6 +576,7 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Idle" || u.order == "Guard") StrikeInReach(s, u, strike);
                 else if (u.order == FirstMatchFerry.BoardOrder) FirstMatchFerry.BoardTick(s, u); // AI-163c
                 else if (u.order == FirstMatchFerry.PickupOrder) FirstMatchFerry.PickupTick(s, u);
+                if (wasChase && u.order == "Idle" && u.fightTarget == 0 && u.hp > 0 && IsCombat(u)) Acquire(s, u, true); // AI-341
                 if (FirstMatchRaces.HasElfAmbush(u.kind))
                     u.ambushWalking = u.walking && (u.order == "Advance" || u.order == "Raid");
             }
@@ -958,12 +960,11 @@ namespace AshAndIron.Game.Rules
         // resumes the walk once none is visible. Reaching the destination with no target ends it Idle like a Move.
         public static MatchUnit AdvanceTarget(MatchState s, MatchUnit u)
         {
-            MatchUnit target = null; int best = RaidAcquireCells * RaidAcquireCells + 1;
+            MatchUnit target = null; // AI-340: the shared ranking (class, separation, hp, id) inside RaidAcquireCells
             foreach (var e in s.units)
             {
-                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || !CanSee(s, u, e)) continue;
-                int d = CellDist2(e, u);
-                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (Outranks(s, u, e, target)) target = e;
             }
             return target;
         }
@@ -979,12 +980,11 @@ namespace AshAndIron.Game.Rules
         // AI-009 Orc raid: nearest combat unit within three cells, ties by lower ID; otherwise the route, then the HQ.
         static MatchUnit RaidTarget(MatchState s, MatchUnit u)
         {
-            MatchUnit target = null; int best = RaidAcquireCells * RaidAcquireCells + 1;
+            MatchUnit target = null; // AI-340: the shared ranking
             foreach (var e in s.units)
             {
-                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || !CanSee(s, u, e)) continue;
-                int d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
-                if (d < best || (target != null && d == best && e.id < target.id)) { best = d; target = e; }
+                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (Outranks(s, u, e, target)) target = e;
             }
             if (target == null && FirstMatchDifficulty.WorkerPreference(s)) // AI-094 (D-130-06): Hard takes the nearest worker the raider sees, any distance, ties by lower id
             {
@@ -1048,8 +1048,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (e.team == u.team || e.hp <= 0 || !Reaches(s, u, u.x, u.y, e)) continue;
                 if (!CanSee(s, u, e)) continue;
-                int c = target == null ? -1 : FirstMatchCombat.CompareSeparation(u, e, u, target); // AI-219: exact integer ranking
-                if (c < 0 || (c == 0 && e.id < target.id)) target = e;
+                if (Outranks(s, u, e, target)) target = e; // AI-340: class, then AI-219 separation, then hp, then id
             }
             return target;
         }
@@ -1093,26 +1092,90 @@ namespace AshAndIron.Game.Rules
             u.order = "Move"; u.targetX = hx; u.targetY = hy; u.work = 0; ClearHold(u);
         }
 
-        static void Acquire(MatchState s, MatchUnit u)
+        // AI-340: the shared candidate for Acquire and re-acquire (units only, ships only fight ships, inside the acquire radius, seen).
+        static MatchUnit PickAcquire(MatchState s, MatchUnit u)
         {
-            if ((s.tick + u.id) % AcquireEvery != 0) return;
-            int r = AcquireCells(u.kind), best = 0; bool bestCombat = false; MatchUnit target = null; bool ship = FirstMatchRaces.IsShip(u.kind);
+            int r = AcquireCells(u.kind); MatchUnit target = null; bool ship = FirstMatchRaces.IsShip(u.kind);
             foreach (var e in s.units)
             {
                 if (e.team == u.team || e.hp <= 0 || !FirstMatchRaces.Of(e.kind).IsUnit || FirstMatchRaces.IsShip(e.kind) != ship) continue;
-                int d = CellDist2(e, u); if (d > r * r || !CanSee(s, u, e)) continue;
-                bool combat = IsCombat(e);
-                if (target == null || (combat && !bestCombat) || (combat == bestCombat && (d < best || (d == best && e.id < target.id)))) { target = e; best = d; bestCombat = combat; }
+                if (CellDist2(e, u) > r * r || !CanSee(s, u, e)) continue;
+                if (Outranks(s, u, e, target)) target = e;
             }
+            return target;
+        }
+
+        // `force` skips the 4-tick cadence (AI-341: a unit whose Attack or Defend just ended by a kill looks again at once).
+        static void Acquire(MatchState s, MatchUnit u, bool force = false)
+        {
+            if (!force && (s.tick + u.id) % AcquireEvery != 0) return;
+            var target = PickAcquire(s, u);
             if (target == null) return;
             u.fightTarget = target.id; u.fightHome = HomeOf(s, u); u.fightUntil = s.tick + EngageTicks;
         }
+
+        // AI-340: does candidate `e` rank before `best` for striker `u`? A ranged striker first leaves out a target that its team's arrows in flight already
+        // kill (AI-341), then: class (can hit back now, ranged, melee, worker or Scout, structure), edge separation (AI-219), lower hp, lower id.
+        // Pure on the state, the same for every seat; best == null always loses.
+        public static bool Outranks(MatchState s, MatchUnit u, MatchUnit e, MatchUnit best)
+        {
+            if (best == null) return true;
+            if (!s.fixtureNoArrowGuard && FirstMatchTroops.IsRanged(u.kind)) { bool ce = Covered(s, e), cb = Covered(s, best); if (ce != cb) return cb; }
+            int ke = TargetClass(s, u, e), kb = TargetClass(s, u, best);
+            if (ke != kb) return ke < kb;
+            int c = FirstMatchCombat.CompareSeparation(u, e, u, best);
+            if (c != 0) return c < 0;
+            if (e.hp != best.hp) return e.hp < best.hp;
+            return e.id < best.id;
+        }
+
+        public const int ClassHitsBack = 0, ClassRanged = 1, ClassMelee = 2, ClassWorker = 3, ClassStructure = 4;
+
+        public static int TargetClass(MatchState s, MatchUnit u, MatchUnit e)
+        {
+            if (!FirstMatchRaces.Of(e.kind).IsUnit) return ClassStructure;
+            if (!IsCombat(e)) return ClassWorker;
+            if (Reaches(s, e, e.x, e.y, u)) return ClassHitsBack;
+            return FirstMatchTroops.IsRanged(e.kind) ? ClassRanged : ClassMelee;
+        }
+
+        // AI-341: damage of the arrows in flight at `b` (each predicted with the hit's own terms), and whether it already covers b's hp.
+        // Derived from the missile list; no state of its own.
+        public static int PendingDamage(MatchState s, MatchUnit b)
+        {
+            var list = s.missiles?.list; if (list == null || list.Count == 0) return 0;
+            int sum = 0;
+            foreach (var m in list)
+            {
+                if (m.target != b.id) continue;
+                sum += ArrowDamage(s, m, b);
+            }
+            return sum;
+        }
+
+        // What the arrow `m` would do to `b` if it landed now (same terms as Hit).
+        public static int ArrowDamage(MatchState s, MatchMissile m, MatchUnit b)
+        { int hp = b.hp; return FirstMatchCombat.ApplyHit(m.kind, b.kind, ref hp, HitBonusSum(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker), m.attacker), FirstMatchAbilities.IncomingPercent(s, b)); }
+
+        public static bool Covered(MatchState s, MatchUnit b) => b.hp > 0 && PendingDamage(s, b) >= b.hp;
 
         // Runs the overlay as an Attack order on the target and puts the real order back (a Gather worker also gets its stand cell back).
         static bool EngageTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
             var t = FightTarget(s, u);
-            if (t == null) { EndFight(s, u); return false; }
+            if (t == null)
+            {
+                // AI-341: a combat unit whose target died takes the next one in reach at once (same tick, home and leash kept); none = the home walk.
+                var old = u.fightTarget == 0 ? null : Find(s, u.fightTarget);
+                if (!IsWorker(u) && u.fightHome > 0 && CanFight(u) && s.tick < u.fightUntil && (u.fightTarget == 0 || old == null || old.hp <= 0))
+                {
+                    var next = PickAcquire(s, u);
+                    if (next != null) { u.fightTarget = next.id; u.fightUntil = s.tick + EngageTicks; t = FightTarget(s, u); }
+                }
+                if (t == null) { EndFight(s, u); return false; }
+            }
+            if (!s.fixtureNoArrowGuard && !IsWorker(u) && FirstMatchTroops.IsRanged(u.kind) && Covered(s, t)) // AI-341: its arrows are already enough: take the best target that is not
+            { var alt = PickAcquire(s, u); if (alt != null && alt != t && !Covered(s, alt)) { u.fightTarget = alt.id; t = alt; } }
             string order = u.order; int work = u.work, tx = u.targetX, ty = u.targetY;
             u.order = "Attack"; u.work = t.id;
             AttackTick(s, u, strike);
@@ -1158,6 +1221,7 @@ namespace AshAndIron.Game.Rules
 
         static void Strike(MatchState s, MatchUnit a, MatchUnit b, Action<int, int> strike)
         {
+            if (!s.fixtureNoArrowGuard && FirstMatchTroops.IsRanged(a.kind) && Covered(s, b)) return; // AI-341: the arrows already in flight kill it; keep the shot (no cooldown spent)
             FirstMatchCombat.RevealAmbusher(s, a);
             strike?.Invoke(a.id, s.tick);
             if (IsWorker(a)) { a.queued = s.tick + FirstMatchCombat.CooldownTicks(a.kind); a.retaliationTarget = b.id; } else a.cooldown = FirstMatchCombat.CooldownTicks(a.kind); // AI-320: a worker's cooldown field is Gather's
@@ -1186,12 +1250,16 @@ namespace AshAndIron.Game.Rules
             Damage(s, victim.team, victim.kind, attacker, retaliationDamage, victim.id);
         }
 
+        // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
+        // AI-340: pulled out of Damage unchanged, so PendingDamage predicts an arrow's hit with the same terms.
+        static int HitBonusSum(MatchState s, int team, string kind, MatchUnit b, int extra, int attacker) =>
+            FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
+            - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
+
         static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0)
         {
             bool alive = b.hp > 0;
-            // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
-                - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers, Shield Wall
+            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, HitBonusSum(s, team, kind, b, extra, attacker), FirstMatchAbilities.IncomingPercent(s, b));
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); } // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); } // AI-080; AI-186; AI-161d: Grave Might
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
@@ -1240,7 +1308,7 @@ namespace AshAndIron.Game.Rules
                 if (u.order == "Defend" && u.work != attacker.id)
                 {
                     var current = DefenseTarget(s, u);
-                    if (current != null && CellDist2(u, current) <= CellDist2(u, attacker)) continue;
+                    if (current != null && !Outranks(s, u, attacker, current)) continue; // AI-340: switch only to a better-ranked attacker
                 }
                 u.order = "Defend"; u.work = attacker.id; u.cargo = anchor; u.queued = s.tick + DefenseTicks;
             }
