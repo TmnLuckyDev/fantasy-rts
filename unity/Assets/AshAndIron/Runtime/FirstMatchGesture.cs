@@ -181,6 +181,7 @@ namespace AshAndIron.Game
             if (hit) lastId = -1; else { lastId = unitId; lastTime = time; lastAt = screen; }
             return hit;
         }
+        public bool Pending(int unitId, Vector2 screen, float time) => lastId == unitId && unitId > 0 && time - lastTime <= Seconds && Vector2.Distance(lastAt, screen) <= Pixels; // AI-370: Check without consuming
         public void Clear() => lastId = -1;
     }
 
