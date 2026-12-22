@@ -30,6 +30,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyReplay(keys); // AI-221
         VerifyTwoSeats(keys); // AI-222
         VerifyComputerMemorySection(keys); // AI-353b
+        VerifyComputerMemory(keys); // AI-353c
         VerifyCommandQueue(keys); // AI-223
         VerifyDeterminismLint(keys); // AI-229
         VerifyHeroSpawn(keys); // AI-263
