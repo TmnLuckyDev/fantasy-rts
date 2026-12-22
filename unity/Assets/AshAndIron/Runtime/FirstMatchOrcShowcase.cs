@@ -17,7 +17,9 @@ namespace AshAndIron.Game
             if (!FirstMatchAtlasArt.DevBuild || at < 0) return s;
             var v = url.Substring(at + 5); var end = v.IndexOfAny(new[] { '&', '#' }); if (end >= 0) v = v.Substring(0, end);
             var p = v.Split(','); var o = new MatchSetup { playerRace = p[0], opponentRace = p.Length > 1 ? p[1] : "", difficulty = s.difficulty };
-            return FirstMatchRaces.IsRace(o.playerRace) ? o : s;
+            if (!FirstMatchRaces.IsRace(o.playerRace)) return s;
+            FirstMatchSetup.MirrorPlayable = true; // dev capture of a mirror match (two seats of one race)
+            return o;
         }
 
         // AI-319: developer-only ?cshow=1: three own units stand just behind the Hall (north, drawn under its roof) and two behind the nearest tree, for the occlusion silhouette captures.
@@ -27,16 +29,13 @@ namespace AshAndIron.Game
             var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)); if (hall == null) return;
             var kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, 0), Role.Blade);
             Unit(state, kind, hall.x - 1, hall.y + 2); Unit(state, kind, hall.x, hall.y + 3); Unit(state, kind, hall.x + 1, hall.y + 2); Unit(state, kind, hall.x + 5, hall.y + 2);
-            var terrain = FirstMatchTerrain.Of(state); if (terrain == null) return;
-            var best = -1; int bx = 0, by = 0;
-            for (var y = 0; y < terrain.Map.Height; y++) for (var x = 0; x < terrain.Map.Width; x++)
-                if (terrain.Map.TileAt(x, y) == MapTile.Forest && ((x + y) & 1) == 0)
-                { var d = (x - hall.x) * (x - hall.x) + (y - hall.y) * (y - hall.y); if (d > 36 && (best < 0 || d < best)) { best = d; bx = x; by = y; } }
-            if (best >= 0) { Unit(state, kind, bx, by + 1); Unit(state, kind, bx + 1, by + 1); }
+            Unit(state, kind, hall.x - 4, hall.y + 4); Unit(state, kind, hall.x - 3, hall.y + 5); Unit(state, kind, hall.x - 5, hall.y + 4); // behind the tree clump west of the Hall
+            var foe = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, 1), Role.Blade); // two seat-1 units beside, to compare the two seat colours in one frame
+            Unit(state, foe, hall.x + 4, hall.y - 3, 1); Unit(state, foe, hall.x + 4, hall.y - 5, 1);
         }
-        static void Unit(MatchState state, string kind, int x, int y)
+        static void Unit(MatchState state, string kind, int x, int y, int team = 0)
         {
-            var u = new MatchUnit { id = state.nextId++, team = 0, kind = kind, x = x, y = y, order = "Idle" };
+            var u = new MatchUnit { id = state.nextId++, team = team, kind = kind, x = x, y = y, order = "Idle" };
             u.targetX = u.x; u.targetY = u.y; u.hp = FirstMatchCombatFx.MaxHp(u); state.units.Add(u);
         }
 
