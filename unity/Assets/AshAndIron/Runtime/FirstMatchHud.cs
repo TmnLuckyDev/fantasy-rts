@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace AshAndIron.Game
 {
@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Base, Notice, Idle, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -29,7 +29,7 @@ namespace AshAndIron.Game
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
         public static string EmptySelection(bool desktop, bool selectMode) =>
-            selectMode ? (desktop ? "SELECT ON\nClick or drag to add" : "SELECT ON\nTap or drag to add") : desktop ? "NO UNIT SELECTED\nClick a unit or drag a box" : "NO UNIT SELECTED\nTap or drag a box";
+            selectMode ? (desktop ? "SELECT ON\nClick units" : "SELECT ON\nTap units") : desktop ? "NO UNIT\nClick a unit" : "NO UNIT\nTap a unit";
         // AI-110: the first notice names the touch scheme; Say turns it into the PC one.
         const string TouchCameraNotice = "Drag empty ground to pan. Pinch to zoom.";
         public const string StartNotice = "Tap a unit or drag a box to select. " + TouchCameraNotice;
@@ -49,6 +49,8 @@ namespace AshAndIron.Game
         public const int CardRows = 2, CardCols = 4, SheetItems = 3;
         public const string EndedNotice = "Match ended. Tap NEW to start another match.";
         // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.
+        public const float NarrowScale = .93f; // AI-273: font units grow below scale 1 (15 at .98, 17 at .857); "SELECT" no longer fits a 64 unit button from about font 16
+        public static string SelectLabel(bool on, float scale) => scale < NarrowScale ? (on ? "SEL\nON" : "SEL") : (on ? "SELECT\nON" : "SELECT"); // AI-273
         public static int FontUnits(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
         public const string MissNotice = "Outside the map. Tap the land.";
         public const float ToastSeconds = 1.2f;
@@ -94,11 +96,12 @@ namespace AshAndIron.Game
                 + Mathf.Max(0, l.StripH - baseStrip - BottomMargin);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
             float sy = l.Bottom.y + Margin;
-            l.Idle = new Rect(left + Margin, sy, IdleW, l.StripH);
-            l.Minimap = new Rect(right - Margin - MinimapW, sy, MinimapW, l.StripH);
+            l.Idle = new Rect(left + Margin, sy, l.ControlH, l.StripH);
+            l.Minimap = new Rect(right - Margin - l.ControlH, sy, l.ControlH, l.StripH);
             l.MinimapLabel = new Rect(l.Minimap.x, l.Minimap.y + 1, l.Minimap.width, 18);
             l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.StripH - 24);
-            l.Selection = Rect.MinMaxRect(l.Idle.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
+            l.SelectMode = new Rect(l.Idle.xMax + Gap, sy, scale < NarrowScale ? l.ControlH : Mathf.Max(l.ControlH, 64f), l.ControlH); // AI-273: 64 layout units fit the label SELECT (live check: 64f / scale clipped it at Unity scale 1.86); at 320 px wide it would starve the counts lines, so it shrinks to the 48 dp target with a short label
+            l.Selection = Rect.MinMaxRect(l.SelectMode.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
             l.Deselect = new Rect(l.Selection.xMax - l.ControlH, sy + (Mathf.Max(StripMin, l.ControlH) - l.ControlH) * .5f, l.ControlH, l.ControlH); // AI-191: the 48 dp rect keeps its place when the strip grows
             l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
             // The portrait is drawn only where the text beside it still fits "PIKEMAN #99" (about 6.6 em) at the policy font.

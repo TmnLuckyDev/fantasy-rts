@@ -55,7 +55,7 @@ namespace AshAndIron.Game
         // AI-130j: the progression buildings (Human and Orc kinds) and the two sheet buttons.
         // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
         // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm.
-        public const string Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", Rally = "RALLY"; // AI-122b: RALLY arms; the next map tap sets the cell, a tap on the producer clears it
+        public const string More = "MORE", Dismiss = "DISMISS", Demolish = "DEMOLISH", ConfirmDismiss = "CONFIRM DISMISS", ConfirmDemolish = "CONFIRM DEMOLISH", Rally = "RALLY"; // AI-122b: RALLY arms; the next map tap sets the cell, a tap on the producer clears it
         public const string Done = "DONE", AssignWorker = "ASSIGN WORKER", BuildQueue = "BUILD QUEUE", QueueNext = "MORE SITES", QueueSitePrefix = "queue-site ";
         public const string Wall = "WALL", UpgradeOne = "UPGRADE STRUCTURE", UpgradeAll = "UPGRADE ALL";
         public const string Blacksmith = "BLACKSMITH", GuardTower = "GUARD TOWER", WarForge = "WAR FORGE", WatchTower = "WATCH TOWER", Upgrade = FirstMatchSheet.Upgrade, Research = FirstMatchSheet.Research;
@@ -189,6 +189,11 @@ namespace AshAndIron.Game
                 k.State = "confirm"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4; k.Slots[4] = ConfirmDemolish; k.Slots[6] = Cancel;
                 k.Hint = "Demolish " + site.kind + " #" + site.id + "? No refund. Tap CONFIRM DEMOLISH or CANCEL."; return k;
             }
+            if (site != null && c.Confirm == "more")
+            {
+                k.State = "more"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4;
+                k.Slots[4] = Demolish; k.Slots[6] = Back; k.Hint = "Building options."; return k;
+            }
             var producer = site ?? hall;
             if (producer != null)
             {
@@ -236,7 +241,7 @@ namespace AshAndIron.Game
                 {
                     int rs = site != null ? 2 : 3; k.Slots[rs] = Rally; k.HintSlots = Math.Min(k.HintSlots, rs); // upper row: the lower row keeps its wide TRAIN slots; TEAR DOWN keeps slot 3
                 }
-                if (site != null) { k.Slots[3] = Demolish; k.HintSlots = Math.Min(k.HintSlots, 3); } // AI-171c: a finished own building (never the Hall, never a foundation)
+                if (site != null) { k.Slots[3] = More; k.HintSlots = Math.Min(k.HintSlots, 3); } // AI-171c: a finished own building (never the Hall, never a foundation)
                 return k;
             }
             k.Workers = Ids(s, c.Selection, TypeWorkers).Length; k.Combat = Ids(s, c.Selection, TypeArmy).Length; k.Scouts = Ids(s, c.Selection, TypeScouts).Length;
@@ -244,7 +249,7 @@ namespace AshAndIron.Game
             {
                 var enemy = c.Enemy > 0 ? FirstMatchSimulation.Find(s, c.Enemy) : null;
                 if (enemy != null && enemy.team != 0 && enemy.hp > 0) { k.State = "enemy"; k.Hint = EnemyHint; k.HintSlots = 4; return k; }
-                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 3; k.Slots[3] = Select; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers;
+                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 4; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers;
                 return k;
             }
             int types = (k.Workers > 0 ? 1 : 0) + (k.Combat > 0 ? 1 : 0) + (k.Scouts > 0 ? 1 : 0);
@@ -257,6 +262,11 @@ namespace AshAndIron.Game
                 k.State = "confirm"; k.LowerCols = 3; k.HintSlots = 4; k.Slots[4] = ConfirmDismiss; k.Slots[6] = Cancel;
                 k.Hint = "Dismiss " + n + (tab == TypeWorkers ? " worker" : " scout") + (n == 1 ? "" : "s") + " for good? No refund. Tap CONFIRM DISMISS or CANCEL."; return k;
             }
+            if (c.Confirm == "more" && !mixed && tab != TypeArmy)
+            {
+                k.State = "more"; k.LowerCols = 3; k.HintSlots = 4;
+                k.Slots[4] = Dismiss; k.Slots[6] = Back; if (tab == TypeWorkers) { var w1 = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null; var j1 = w1 == null ? null : FirstMatchPlacement.WorkSites(s, w1.id); if (j1?.Count > 1 || RepairRelevant(s)) k.Slots[5] = Attack; } k.Hint = "Unit options."; return k; // AI-273: a worker Attack (AI-320) keeps a button here when slot 2 holds Repair or the queue
+            }
             if (tab == TypeWorkers && c.BuildOpen)
             {
                 k.State = "build"; k.Hint = BuildHint; k.HintSlots = 3; k.Slots[3] = Back; k.LowerCols = 3;
@@ -264,7 +274,7 @@ namespace AshAndIron.Game
                 k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); k.Slots[2] = FirstMatchRaces.Kind(race, Role.Wall) == FirstMatchRaces.Wall ? Wall : BuildId(race, Role.Wall); // AI-161a: a later race's own Wall kind; AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
                 return k;
             }
-            k.Slots[3] = Select;
+            if (!mixed && tab != TypeArmy) k.Slots[3] = More;
             if (mixed) k.Slots[2] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
             if (tab == TypeWorkers)
             {
@@ -272,7 +282,7 @@ namespace AshAndIron.Game
                 var jobs = worker == null ? null : FirstMatchPlacement.WorkSites(s, worker.id);
                 if (c.QueueOpen && jobs?.Count > 1) return QueueCard(s, c, worker, jobs);
                 k.Slots[0] = Move; k.Slots[1] = Stop;
-                if (!mixed) k.Slots[2] = jobs?.Count > 1 ? BuildQueue : RepairRelevant(s) ? Repair : Dismiss;
+                if (!mixed) k.Slots[2] = jobs?.Count > 1 ? BuildQueue : RepairRelevant(s) ? Repair : Attack; // AI-273: workers fight (AI-320); Attack takes the free slot
                 k.Slots[4] = Gold; k.Slots[5] = Wood; k.Slots[6] = Stone; k.Slots[7] = Build;
             }
             else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
@@ -283,7 +293,7 @@ namespace AshAndIron.Game
                 var au = AbilityCaster(s, c.Selection); // AI-161b: the unit-ability button takes the first free upper slot (1, then 2); the pinned slots never move
                 if (au != null) foreach (int ai in new[] { 1, 2 }) if (k.Slots[ai].Length == 0) { k.Slots[ai] = k.UnitAbility = UnitAbilityId(au.kind); k.Caster = au.id; break; }
             }
-            else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop; if (!mixed) k.Slots[7] = Dismiss; }
+            else { k.Slots[4] = Explore; k.Slots[5] = Move; k.Slots[6] = Stop;  }
             if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
@@ -440,7 +450,7 @@ namespace AshAndIron.Game
                     }
                     if (nearest == null) nearest = FirstMatchPointer.EnemyBuildingAt(s, x, y); // AI-148: a visible enemy building is a target too
                     if (nearest == null || nearest.hp <= 0) return ArmMissNotice(arm);
-                    order = "Attack"; ids = Ids(s, selection, TypeArmy); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
+                    order = "Attack"; ids = Ids(s, selection, TypeArmy); if (ids.Length == 0) ids = Ids(s, selection, TypeWorkers); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
                 case ArmBoard:
                     MatchUnit ship = null; int bd = 5;
                     foreach (var v in s.units) { int d = Math.Max(Math.Abs(v.x - x), Math.Abs(v.y - y)); if (v.team == 0 && v.hp > 0 && FirstMatchFerry.IsTransport(v) && d < bd) { bd = d; ship = v; } }

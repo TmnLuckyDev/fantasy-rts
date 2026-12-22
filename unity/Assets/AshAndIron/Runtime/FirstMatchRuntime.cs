@@ -1117,6 +1117,7 @@ namespace AshAndIron.Game
             var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
             if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
             DrawIdleChip(h.Idle,idleCount);
+            if(live && !paused && !placing.Active && sheet==SheetKind.None && !menuOpen && confirm.Length==0 && Btn(h.SelectMode,FirstMatchHud.SelectLabel(selectMode,h.Scale),selectMode?modeOnStyle:p2Style)){Disarm();ToggleSelectMode();}
             DrawSelection(h);
             DrawMinimap(h);
             DrawCard(h);
@@ -1218,7 +1219,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
                 case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind="";OpenSheet(SheetKind.Build,-1);notice="Pick a building, then tap the land to place it.";break; // AI-181: the build sheet with pictures
-                case FirstMatchCommandCard.Back:if(st=="build-queue")workerQueueOpen=false;else buildOpen=false;break;
+                case FirstMatchCommandCard.Back:if(st=="more")confirm="";else if(st=="build-queue")workerQueueOpen=false;else buildOpen=false;break;
+                case FirstMatchCommandCard.More:Disarm();confirm="more";break;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
                 case FirstMatchCommandCard.ConfirmDismiss:DoDismiss();break;
                 case FirstMatchCommandCard.ConfirmDemolish:DoDemolish();break;
@@ -1632,7 +1634,7 @@ namespace AshAndIron.Game
             rect.yMin=rect.yMax-height;
             GUI.Box(rect,text,style);
         }
-        string Say(string text)=>FirstMatchHud.Say(text,desktopInput); // AI-110 (AI-127 finding 2): "Tap" reads "Click" on PC
+        string Say(string text)=>FirstMatchHud.Say(text,false)?.Replace("Drag empty ground to pan. Pinch to zoom.","Two fingers pan and pinch to zoom."); // AI-273: touch instructions at draw time; preserve the recorded start text
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
@@ -1821,14 +1823,14 @@ namespace AshAndIron.Game
         {
             var rect=h.Selection;DrawPiece(rect);var group=selectedGroup;
             var unit=enemySel>0?Find(enemySel):Find(selected)??(siteSel>0?state.buildings.Find(b=>b.id==siteSel):null);
-            if(unit==null){GUI.Label(h.SelEmpty,FirstMatchHud.EmptySelection(desktopInput,selectMode),statusStyle);return;}
+            if(unit==null){GUI.Label(h.SelEmpty,FirstMatchHud.EmptySelection(false,selectMode),statusStyle);return;}
             if(GUI.Button(h.Deselect,GUIContent.none,GUIStyle.none))Deselect();GUI.Label(new Rect(h.Deselect.x,h.Deselect.y,h.Deselect.width,26),"x",closeStyle); // AI-190: a calm grey cross; the hit rect stays ControlH
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
                 string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
                 string w1=combat.Length>0?combat:rest;
                 bool mixed=combat.Length>0&&rest.Length>0;
-                string w2=mixed?rest:FirstMatchGroup.Panel2(desktopInput);
+                string w2=mixed?rest:FirstMatchGroup.Panel2(false);
                 MatchUnit rep=null;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;tally[gu.kind]=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;}
                 foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchSimulation.IsCombat(gu)&&!FirstMatchSimulation.IsCombat(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
                 if(rep!=null&&h.Portrait.width>0&&statusStyle.CalcSize(new GUIContent(w1)).x<=h.SelLine1.width&&statusStyle.CalcSize(new GUIContent(w2)).x<=h.SelLine2.width)
@@ -1844,7 +1846,7 @@ namespace AshAndIron.Game
                 var composition=new GUIContent(w1+"\n"+w2);
                 if(!mixed&&statusStyle.CalcHeight(composition,groupRect.width)>groupRect.height)composition.text=w1;
                 if(statusStyle.CalcHeight(composition,groupRect.width)>groupRect.height)
-                    composition.text=group.Count+" units selected\n"+FirstMatchGroup.Panel2(desktopInput);
+                    composition.text=group.Count+" units";
                 GUI.Label(groupRect,composition,statusStyle);
                 statusStyle.wordWrap=false;
                 return;
@@ -1854,7 +1856,7 @@ namespace AshAndIron.Game
             var line1=FirstMatchCommandCard.PanelLine1(unit);
             FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),Initial(NoId(line1)),LastWord(NoId(line1)),FirstWord(NoId(line1))); // AI-213: "ANCIENT GROVE" -> "A. GROVE" -> "GROVE", not just "ANCIENT" // AI-200: the panel never shrinks below 14, it picks a shorter wording
             string hp=FirstMatchCommandCard.PanelHealth(unit,max);
-            FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"));
+            FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"),Mathf.Max(0,unit.hp)+"/"+max);
             string hall=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):"";
             string builder=FirstMatchPlacement.BuilderLine(state,unit);
             string cargo=FirstMatchCommandCard.WorkerCargo(unit);
@@ -1905,7 +1907,7 @@ namespace AshAndIron.Game
             }
             var cameraTarget=new Vector2(gameCamera.transform.position.x,gameCamera.transform.position.z+CameraGroundForward);
             var cameraDot=new Rect(map.x+cameraTarget.x/W*map.width-2,map.y+(1-cameraTarget.y/H)*map.height-2,4,4);GUI.DrawTexture(cameraDot,brassTexture);
-            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&map.Contains(Event.current.mousePosition))
+            if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition))
             {
                 float targetX=Mathf.Clamp((Event.current.mousePosition.x-map.x)/map.width*W,0,W-1);
                 float targetZ=Mathf.Clamp((1-(Event.current.mousePosition.y-map.y)/map.height)*H,0,H-1);

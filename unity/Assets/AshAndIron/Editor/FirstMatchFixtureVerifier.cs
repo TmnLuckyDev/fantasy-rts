@@ -5286,10 +5286,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = CardArena(); var c = Ctx(); var k = CardOf(s, c);
         Equal("empty", k.State, "nothing selected: the empty card");
-        Equal("-,-,-,SELECT,SELECT_ARMY,WORKERS,-,-", k.SlotList(), "SELECT, SELECT ARMY and WORKERS only");
+        Equal("-,-,-,-,SELECT_ARMY,WORKERS,-,-", k.SlotList(), "SELECT, SELECT ARMY and WORKERS only");
         foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Attack, AshAndIron.Game.FirstMatchCommandCard.Move, AshAndIron.Game.FirstMatchCommandCard.Stop, AshAndIron.Game.FirstMatchCommandCard.Gold, AshAndIron.Game.FirstMatchCommandCard.Wood, AshAndIron.Game.FirstMatchCommandCard.Stone })
             False(k.Has(id), "the empty card has no " + id);
-        True(k.HintSlots == 3 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.EmptyHint && k.LowerCols == 3, "a hint over slots 0-2, two wide group buttons below");
+        True(k.HintSlots == 4 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.EmptyHint /* AI-273: SELECT moved to the strip, the hint spans slots 0-3 */ && k.LowerCols == 3, "a hint over slots 0-3, two wide group buttons below");
         Equal("ARMY\n(4)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.Army), "live army count");
         Equal("WORKERS\n(3)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.Workers), "live worker count");
         Equal("SELECT\nON", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { SelectMode = true }, k, AshAndIron.Game.FirstMatchCommandCard.Select), "SELECT ON while latched");
@@ -5302,8 +5302,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var k = CardOf(s, Ctx(sel)); var tag = sel.Length + " worker(s) ";
             Equal("worker", k.State, tag + "state"); Equal("n", k.Tab, tag + "no tab");
-            Equal("MOVE,STOP,DISMISS,SELECT,GOLD,WOOD,STONE,BUILD", k.SlotList(), tag + "slots of section 8");
-            foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Attack, AshAndIron.Game.FirstMatchCommandCard.AttackMove, AshAndIron.Game.FirstMatchCommandCard.Retreat, AshAndIron.Game.FirstMatchCommandCard.TrainFootman, AshAndIron.Game.FirstMatchCommandCard.Explore })
+            Equal("MOVE,STOP,ATTACK,MORE,GOLD,WOOD,STONE,BUILD", k.SlotList(), tag + "slots of section 8 (AI-273: workers fight since AI-320, so slot 2 is ATTACK when no repair or queue)");
+            foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.AttackMove, AshAndIron.Game.FirstMatchCommandCard.Retreat, AshAndIron.Game.FirstMatchCommandCard.TrainFootman, AshAndIron.Game.FirstMatchCommandCard.Explore }) // AI-273: ATTACK is a worker slot now
                 False(k.Has(id), tag + "no " + id);
         }
     }
@@ -5315,7 +5315,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var k = CardOf(s, Ctx(sel)); var tag = string.Join("+", sel) + " ";
             Equal("combat", k.State, tag + "state");
-            Equal("RETREAT,-,-,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP", k.SlotList(), tag + "slots of section 8");
+            Equal("RETREAT,-,-,-,ATTACK,ATTACK_MOVE,MOVE,STOP", k.SlotList(), tag + "slots of section 8");
             foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Gold, AshAndIron.Game.FirstMatchCommandCard.Wood, AshAndIron.Game.FirstMatchCommandCard.Stone, AshAndIron.Game.FirstMatchCommandCard.Build, AshAndIron.Game.FirstMatchCommandCard.Repair })
                 False(k.Has(id), tag + "no " + id);
         }
@@ -5328,7 +5328,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var sel in new[] { new[] { 50 }, new[] { 50, 53 } })
         {
             var k = CardOf(s, Ctx(sel));
-            Equal("scout", k.State, "Scout card"); Equal("-,-,-,SELECT,EXPLORE,MOVE,STOP,DISMISS", k.SlotList(), "EXPLORE, MOVE, STOP and SELECT");
+            Equal("scout", k.State, "Scout card"); Equal("-,-,-,MORE,EXPLORE,MOVE,STOP,-", k.SlotList(), "EXPLORE, MOVE, STOP and SELECT");
             False(k.Has(AshAndIron.Game.FirstMatchCommandCard.Attack) || k.Has(AshAndIron.Game.FirstMatchCommandCard.Retreat) || k.Has(AshAndIron.Game.FirstMatchCommandCard.Gold), "no ATTACK, RETREAT or gather");
         }
         var t = CardArena(); string order = AshAndIron.Game.FirstMatchCommandCard.Execute(t, FirstMatchScout.ExploreOrder, AshAndIron.Game.FirstMatchCommandCard.Ids(t, L(2, 50, 53), AshAndIron.Game.FirstMatchCommandCard.TypeScouts), 0, 0, 0, out int n);
@@ -5340,12 +5340,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s = CardArena(); s.units.Find(u => u.id == 1).hp = 1000; var sel = L(2, 3, 4, 5, 6);
         var c = new AshAndIron.Game.CardContext { Selection = sel }; var k = CardOf(s, c);
         True(k.State == "mixed" && k.Tab == "workers", "3 Peasants + 2 Footmen: the workers tab");
-        Equal("MOVE,STOP,ARMY>,SELECT,GOLD,WOOD,STONE,BUILD", k.SlotList(), "the tab slot reads ARMY> and REPAIR is absent in a mixed group");
+        Equal("MOVE,STOP,ARMY>,-,GOLD,WOOD,STONE,BUILD", k.SlotList(), "the tab slot reads ARMY> and REPAIR is absent in a mixed group");
         Equal("ARMY\n> (2)", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, AshAndIron.Game.FirstMatchCommandCard.TabArmy), "the tab names the type it switches to and its count");
         True(CardOf(s, Ctx(2)).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "the same damaged Hall shows REPAIR for workers alone");
         c.Tab = AshAndIron.Game.FirstMatchCommandCard.TabType(k.Slots[2]); var a = CardOf(s, c);
         True(a.State == "mixed" && a.Tab == "army", "flipping gives the combat tab");
-        Equal("RETREAT,-,WORKERS>,SELECT,ATTACK,ATTACK_MOVE,MOVE,STOP", a.SlotList(), "the combat card with the tab back to workers");
+        Equal("RETREAT,-,WORKERS>,-,ATTACK,ATTACK_MOVE,MOVE,STOP", a.SlotList(), "the combat card with the tab back to workers");
         Equal("2,3,4,5,6", string.Join(",", c.Selection), "flipping never changes the selection");
         Equal("army", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(2, 2, 2), "ties: Army first");
         Equal("workers", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(2, 0, 2), "ties: Workers before Scouts");
@@ -5366,7 +5366,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(k.LowerCols == 3 && k.HintSlots == 0 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.BuildHint, "three wide kinds; the hint is the BUILD notice, the upper slots hold the progression kinds (AI-130j)");
         c.BuildOpen = false; Equal("worker", CardOf(s, c).State, "BACK returns to the worker card");
         var src = RuntimeSource();
-        True(src.Contains("case FirstMatchCommandCard.Back:if(st==\"build-queue\")workerQueueOpen=false;else buildOpen=false;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
+        True(src.Contains("case FirstMatchCommandCard.Back:if(st==\"more\")confirm=\"\";else if(st==\"build-queue\")workerQueueOpen=false;else buildOpen=false;") && src.Contains("if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;") && Between(src, "void Deselect()", "void ToggleSelectMode()").Contains("Disarm();buildOpen=false;"), "BACK, a selection change and DESELECT close the sub-card");
         True(AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(3, L(), -1, -1) && AshAndIron.Game.FirstMatchCommandCard.SelectionKey(-1, L(), -1, -1) != AshAndIron.Game.FirstMatchCommandCard.SelectionKey(2, L(), -1, -1), "a selection change or deselect changes the key");
         s.bank[1] = 89; s.bank[2] = 45;
         False(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Barracks"), "89 wood cannot pay a Barracks: it is muted"); True(AshAndIron.Game.FirstMatchCommandCard.CanAfford(s, "Farm"), "the Farm is affordable");
@@ -5408,9 +5408,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = CardArena(); s.bank[0] = 1000; Producer(s, 40, 0, "Barracks", 12, 9); Producer(s, 41, 0, FirstMatchTroops.Range, 12, 16);
         var b = CardOf(s, new AshAndIron.Game.CardContext { Site = 40 });
-        Equal("barracks", b.State, "Barracks card"); Equal("-,-,RALLY,DEMOLISH,TRAIN_FOOTMAN,TRAIN_PIKEMAN,CANCEL,-", b.SlotList(), "TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL");
+        Equal("barracks", b.State, "Barracks card"); Equal("-,-,RALLY,MORE,TRAIN_FOOTMAN,TRAIN_PIKEMAN,CANCEL,-", b.SlotList(), "TRAIN FOOTMAN, TRAIN PIKEMAN, CANCEL");
         var r = CardOf(s, new AshAndIron.Game.CardContext { Site = 41 });
-        Equal("range", r.State, "Range card"); Equal("-,-,RALLY,DEMOLISH,TRAIN_ARCHER,TRAIN_CROSSBOWMAN,CANCEL,-", r.SlotList(), "TRAIN ARCHER and CANCEL; CANCEL keeps the last slot");
+        Equal("range", r.State, "Range card"); Equal("-,-,RALLY,MORE,TRAIN_ARCHER,TRAIN_CROSSBOWMAN,CANCEL,-", r.SlotList(), "TRAIN ARCHER and CANCEL; CANCEL keeps the last slot");
         Equal("Footman", AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainFootman), "button kinds");
         Equal(FirstMatchTroops.Pikeman, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainPikeman), "button kinds");
         TrainAccepted(s, 40, "Footman"); TrainAccepted(s, 40, FirstMatchTroops.Pikeman);
@@ -5562,10 +5562,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + what + " is 48 dp (" + r.width * h.Scale + "x" + r.height * h.Scale + ")");
                 True(r.xMin >= safeL - .01f && r.xMax <= safeR + .01f && r.yMin >= safeT - .01f && r.yMax <= safeB + .01f, tag + what + " inside the safe area");
             }
-            Target(h.Idle, "IDLE"); Target(h.Deselect, "X"); Target(h.Menu, "MENU"); Target(h.Minimap, "minimap");
+            Target(h.Idle, "IDLE"); Target(h.SelectMode, "SELECT"); Target(h.Deselect, "X"); Target(h.Menu, "MENU"); Target(h.Minimap, "minimap");
+            True(LabelFits(AshAndIron.Game.FirstMatchHud.SelectLabel(true, h.Scale), h.SelectMode, font), tag + "SELECT label fits");
+            True(RuntimeSource().Contains("FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)"), tag + "minimap uses the full target");
             foreach (var r in h.Sheet) Target(r, "sheet button");
             True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[2], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
-            True(h.Idle.xMax + 4 <= h.Selection.x + .01f && h.Selection.xMax + 4 <= h.Minimap.x + .01f, tag + "strip controls keep 4 units apart");
+            True(h.Idle.xMax + 4 <= h.SelectMode.x + .01f && h.SelectMode.xMax + 4 <= h.Selection.x + .01f && h.Selection.xMax + 4 <= h.Minimap.x + .01f, tag + "strip controls keep 4 units apart");
             foreach (var st in states)
             {
                 var k = CardOf(st.s, st.c); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, k);
@@ -5597,11 +5599,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
             var pk = FirstMatchSimulation.Find(s, 99);
-            True(LabelFits(AshAndIron.Game.FirstMatchCommandCard.PanelLine1(pk), h.SelLine1, font) && LabelFits(AshAndIron.Game.FirstMatchCommandCard.PanelLine2(pk, 120), h.SelLine2, font), tag + "PIKEMAN #99 / HP 120 / 120 fits");
+            True(LabelFits("PIKEMAN", h.SelLine1, font) && LabelFits("120/120", h.SelLine2, font), tag + "compact PIKEMAN / 120/120 fits");
             Equal("PIKEMAN #99", AshAndIron.Game.FirstMatchCommandCard.PanelLine1(pk), "line 1"); Equal("HP 120 / 120", AshAndIron.Game.FirstMatchCommandCard.PanelLine2(pk, 120), "line 2");
-            foreach (var id in new[] { 2, 5, 50, 52 }) { var u = FirstMatchSimulation.Find(s, id); True(LabelFits(AshAndIron.Game.FirstMatchCommandCard.PanelLine1(u), h.SelLine1, font), tag + u.kind + " line 1 fits"); }
-            True(LabelFits("4 Footmen", h.SelWide1, font) && LabelFits("2 Peasants", h.SelWide2, font), tag + "group lines fit");
-            True(LabelFits("NO UNIT SELECTED\nTap a friendly actor", h.SelEmpty, font), tag + "the empty panel fits");
+            foreach (var id in new[] { 2, 5, 50, 52 }) { var u = FirstMatchSimulation.Find(s, id); True(LabelFits(u.kind.ToUpperInvariant(), h.SelLine1, font), tag + u.kind + " compact line 1 fits"); }
+            True(LabelFits("4 units", h.SelWide1, font), tag + "compact group count fits");
+            True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, false), h.SelEmpty, font), tag + "the empty panel fits");
             True(h.SelLine1.xMax <= h.Deselect.x && h.SelWide1.xMax <= h.Deselect.x && h.SelBar.xMax <= h.Deselect.x, tag + "the X does not overlap the text");
             True(h.SelLine2.yMax <= h.SelBar.y + .01f && h.SelBar.yMax <= h.Selection.yMax, tag + "lines stack above the HP bar inside the panel");
             True(h.Selection.x >= h.Idle.xMax && h.Selection.xMax <= h.Minimap.x, tag + "no overlap with IDLE or the minimap");
@@ -6473,7 +6475,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var src = RuntimeSource();
         True(src.Contains("if(mouseOrderGesture.Up(point.x,point.y,Time.unscaledTime))TryMouseOrder(point);") && src.Contains("if(Input.GetMouseButton(FirstMatchPointer.Right))mouseOrderGesture.Move(point.x,point.y,out _,out _);"), "the right button orders only on a clean release and never pans");
         True(src.Contains("mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);") && !Between(src, "void DrawSelectBox(", "void DrawFrame(").Contains("mouseOrderGesture") && !Between(src, "void CommitBox(", "int[] SelectedWorkers()").Contains("mouseOrderGesture"), "the right button never starts a box or a selection");
-        True(src.Contains("if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;}") && src.Contains("Event.current.button==FirstMatchPointer.Left&&map.Contains("), "only the left button presses HUD buttons and the minimap");
+        True(src.Contains("if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;}") && src.Contains("Event.current.button==FirstMatchPointer.Left&&rect.Contains("), "only the left button presses HUD buttons and the minimap");
         True(src.Contains("if(placing.Active){CancelPlacement();return;} // Phaser orderAt"), "a right click drops the placement ghost");
     }
 
@@ -7938,16 +7940,16 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var v in CardViews)
         {
             var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
-            True(LabelFits(AshAndIron.Game.FirstMatchGroup.Panel2(false), h.SelWide2, font), tag + "the touch group hint fits beside the X");
+            True(LabelFits("4 units", h.SelWide2, font), tag + "the compact group count fits beside the X");
             True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, true), h.SelEmpty, font), tag + "the touch empty-panel texts fit");
         }
         foreach (var (w, hh) in new[] { (420f, 740f), (1280f, 800f), (1440f, 900f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(w, hh, new Rect(0, 0, w, hh)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
-            True(LabelFits(AshAndIron.Game.FirstMatchGroup.Panel2(true), h.SelWide2, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, true), h.SelEmpty, font), w + "x" + hh + " the PC panel texts fit");
+            True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, true), h.SelEmpty, font), w + "x" + hh + " the PC panel texts fit");
         }
         False(LabelFits("Tap ground: group move", ViewHud(CardViews[0]).SelWide2, 14), "the old hint did clip at 420x740 (the AI-087c finding)");
-        True(RuntimeSource().Contains("FirstMatchGroup.Panel2(desktopInput)"), "the panel picks the device text");
+        True(RuntimeSource().Contains("FirstMatchGroup.Panel2(false)"), "the panel uses touch text");
     }
 
     private static void VerifyDeviceWordingPc()
@@ -8417,10 +8419,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = FundedOpen(OrcPlayer()); Producer(s, 40, 0, FirstMatchRaces.HuntingGrounds, 12, 16); Producer(s, 41, 0, FirstMatchRaces.WarBarracks, 12, 9); Producer(s, 42, 0, FirstMatchRaces.BoarFarm, 14, 12);
         var c = new AshAndIron.Game.CardContext { Site = 40 }; var k = CardOf(s, c);
-        Equal("range", k.State, "the Hunting Grounds card"); Equal("-,-,RALLY,DEMOLISH,TRAIN_SPEARMAN,TRAIN_AXE_THROWER,CANCEL,-", k.SlotList(), "TRAIN SPEARMAN and CANCEL");
+        Equal("range", k.State, "the Hunting Grounds card"); Equal("-,-,RALLY,MORE,TRAIN_SPEARMAN,TRAIN_AXE_THROWER,CANCEL,-", k.SlotList(), "TRAIN SPEARMAN and CANCEL");
         True(k.Hint.StartsWith("Spearman 90g."), "hint: " + k.Hint); Equal("TRAIN\nSPEARMAN", AshAndIron.Game.FirstMatchCommandCard.Label(s, c, k, k.Slots[4]), "label");
         var b = CardOf(s, new AshAndIron.Game.CardContext { Site = 41 });
-        Equal("barracks", b.State, "the War Barracks card"); Equal("-,-,RALLY,DEMOLISH,TRAIN_GRUNT,TRAIN_CLEAVER,CANCEL,-", b.SlotList(), "TRAIN GRUNT, TRAIN CLEAVER, CANCEL");
+        Equal("barracks", b.State, "the War Barracks card"); Equal("-,-,RALLY,MORE,TRAIN_GRUNT,TRAIN_CLEAVER,CANCEL,-", b.SlotList(), "TRAIN GRUNT, TRAIN CLEAVER, CANCEL");
         True(b.Hint.StartsWith("Grunt 75g. Cleaver 105g."), "hint: " + b.Hint);
         var f = CardOf(s, new AshAndIron.Game.CardContext { Site = 42 });
         Equal("building", f.State, "the Boar Farm card"); True(f.Hint.EndsWith("Raises the population limit."), "the Boar Farm hint names the population");
@@ -10099,7 +10101,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyRallyUi()
     {
         var s = RallyScene(out var bar); var card = AshAndIron.Game.FirstMatchCommandCard.Compute(s, new AshAndIron.Game.CardContext { Site = bar.id });
-        True(card.Has(AshAndIron.Game.FirstMatchCommandCard.Rally) && card.Has(AshAndIron.Game.FirstMatchCommandCard.Demolish), "the Barracks card shows RALLY beside TEAR DOWN");
+        True(card.Has(AshAndIron.Game.FirstMatchCommandCard.Rally) && card.Has(AshAndIron.Game.FirstMatchCommandCard.More), "the Barracks card shows RALLY beside TEAR DOWN");
         Equal(AshAndIron.Game.FirstMatchCommandCard.ArmRally, AshAndIron.Game.FirstMatchCommandCard.ArmOf(AshAndIron.Game.FirstMatchCommandCard.Rally), "RALLY arms the rally mode"); True(AshAndIron.Game.FirstMatchCommandCard.ArmBanner(AshAndIron.Game.FirstMatchCommandCard.ArmRally).Length > 0, "the armed banner");
         var hall = AshAndIron.Game.FirstMatchCommandCard.Compute(s, new AshAndIron.Game.CardContext { Selection = L(1) }); True(hall.Has(AshAndIron.Game.FirstMatchCommandCard.Rally), "the Hall card shows RALLY");
         var src = RuntimeSource(); var tap = Between(src, "void RallyTap(", "void DrawRally(");
@@ -10140,7 +10142,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
 
         var s = BuildArena(500, 500); var scout = ScoutAt(s, 50, 10, 10); var foot = Unit(s, 51, 0, "Footman", 11, 10);
-        True(CardOf(s, Ctx(2)).Has("DISMISS") && CardOf(s, Ctx(50)).Has("DISMISS"), "a worker and a scout card offer DISMISS");
+        True(CardOf(s, Ctx(2)).Has("MORE") && CardOf(s, Ctx(50)).Has("MORE") && !CardOf(s, Ctx(2)).Has("DISMISS") && CardOf(s, new AshAndIron.Game.CardContext { Selection = L(2), Confirm = "more" }).Has("DISMISS") && CardOf(s, new AshAndIron.Game.CardContext { Selection = L(50), Confirm = "more" }).Has("DISMISS"), "worker and scout MORE cards offer DISMISS");
         False(CardOf(s, Ctx(51)).Has("DISMISS"), "a soldier card has no DISMISS");
         var arm = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(2), Confirm = "dismiss" });
         Equal("confirm", arm.State, "DISMISS arms the confirm card"); Equal("CONFIRM DISMISS", arm.Slots[4], "CONFIRM DISMISS on the lower row"); Equal("CANCEL", arm.Slots[6], "CANCEL beside it");
@@ -10149,7 +10151,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var src = RuntimeSource();
         True(!Between(src, "case FirstMatchCommandCard.Dismiss:", "case FirstMatchCommandCard.ConfirmDismiss:").Contains("TryDismiss") && Between(src, "void DoDismiss()", "void DoDemolish()").Contains("MatchCommandKind.Dismiss,ids.ToArray()") && Between(src, "void DoDismiss()", "void DoDemolish()").Contains("toast.Show(text"), "one tap never dismisses; the confirm calls TryDismiss and toasts a refusal");
         var t = BuildArena(500, 500); var bar = ReadyBuilding(t, 0, Role.Barracks, 9, 9); var fnd = new AshAndIron.Game.MatchUnit { id = t.nextId++, team = 0, kind = FirstMatchRaces.Farm, x = 12, y = 16, hp = FirstMatchTroops.FoundationHp(FirstMatchRaces.Farm), order = "Building" }; t.buildings.Add(fnd);
-        True(CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id }).Has("DEMOLISH"), "a finished building shows DEMOLISH");
+        True(CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id }).Has("MORE") && !CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id }).Has("DEMOLISH") && CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id, Confirm = "more" }).Has("DEMOLISH"), "a finished building offers DEMOLISH behind MORE");
         var fc = CardOf(t, new AshAndIron.Game.CardContext { Site = fnd.id }); True(fc.Has("CANCEL") && !fc.Has("DEMOLISH"), "confirm_distinct_from_cancel_foundation: a foundation shows CANCEL, never DEMOLISH");
         False(CardOf(t, Ctx(1)).Has("DEMOLISH"), "confirm_hall_has_no_demolish");
         var dc = CardOf(t, new AshAndIron.Game.CardContext { Site = bar.id, Confirm = "demolish" }); Equal("CONFIRM DEMOLISH", dc.Slots[4], "CONFIRM DEMOLISH on the lower row"); Equal("CANCEL", dc.Slots[6], "CANCEL beside it");
@@ -10207,7 +10209,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = CardArena(); s.bank[0] = 1000; s.bank[1] = 500; Producer(s, 42, 0, FirstMatchRaces.Stables, 12, 9);
         var k = CardOf(s, new AshAndIron.Game.CardContext { Site = 42 });
-        Equal("elite", k.State, "elite_card_and_art: the Stables card"); Equal("-,-,RALLY,DEMOLISH,TRAIN_SIEGE_ENGINE,TRAIN_KNIGHT,CANCEL,-", k.SlotList(), "elite_card_and_art: TRAIN SIEGE ENGINE and CANCEL");
+        Equal("elite", k.State, "elite_card_and_art: the Stables card"); Equal("-,-,RALLY,MORE,TRAIN_SIEGE_ENGINE,TRAIN_KNIGHT,CANCEL,-", k.SlotList(), "elite_card_and_art: TRAIN SIEGE ENGINE and CANCEL");
         True(k.Hint.Contains("245g 95w"), "elite_card_and_art: the hint shows the cost (" + k.Hint + ")");
         Equal(FirstMatchRaces.SiegeEngine, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainSiegeEngine), "elite_card_and_art: the button kind");
         Equal("TRAIN\nSIEGE ENGINE", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Site = 42 }, k, AshAndIron.Game.FirstMatchCommandCard.TrainSiegeEngine), "elite_card_and_art: the label");
@@ -10276,7 +10278,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var tie = SettlementScene("Ready", 0, 580, out var tiew, out var tiesite); tiesite.x = 5; tiesite.y = 13; Equal(1, FirstMatchSimulation.DropOff(tie, tiew).id, "settlement_hall_when_none: an equal distance keeps the Hall");
         // settlement_card_and_art (AI-169a): a finished Settlement card has TEAR DOWN and no train slot, its hint names the drop-off, and the shared art paints for both seats (previews beside unity/ when art-preview exists).
         var cs = CardArena(); Producer(cs, 44, 0, FirstMatchRaces.SettlementKind, 12, 9); var ck = CardOf(cs, new AshAndIron.Game.CardContext { Site = 44 });
-        Equal("building", ck.State, "settlement_card_and_art: a plain building card"); True(ck.SlotList().Contains("DEMOLISH") && !ck.SlotList().Contains("TRAIN"), "settlement_card_and_art: Demolish and no train slot (" + ck.SlotList() + ")");
+        Equal("building", ck.State, "settlement_card_and_art: a plain building card"); True(ck.SlotList().Contains("MORE") && !ck.SlotList().Contains("TRAIN"), "settlement_card_and_art: Demolish and no train slot (" + ck.SlotList() + ")");
         True(ck.Hint.Contains("Gold, wood and stone drop-off"), "settlement_card_and_art: the hint (" + ck.Hint + ")");
         var sart = NewArt(out var scam);
         try
@@ -10374,7 +10376,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = CardArena(); s.bank[0] = 1000; Producer(s, 41, 0, FirstMatchTroops.Range, 12, 16);
         var k = CardOf(s, new AshAndIron.Game.CardContext { Site = 41 });
-        Equal("-,-,RALLY,DEMOLISH,TRAIN_ARCHER,TRAIN_CROSSBOWMAN,CANCEL,-", k.SlotList(), "marksman_card_and_art: the Range card slots"); True(k.Hint.Contains("135g"), "marksman_card_and_art: the hint shows 135g (" + k.Hint + ")");
+        Equal("-,-,RALLY,MORE,TRAIN_ARCHER,TRAIN_CROSSBOWMAN,CANCEL,-", k.SlotList(), "marksman_card_and_art: the Range card slots"); True(k.Hint.Contains("135g"), "marksman_card_and_art: the hint shows 135g (" + k.Hint + ")");
         Equal(FirstMatchRaces.Crossbowman, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainCrossbowman), "marksman_card_and_art: button kind");
         Equal(FirstMatchRaces.AxeThrower, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainAxeThrower), "marksman_card_and_art: Orc button kind");
         True(RuntimeSource().Contains("case FirstMatchCommandCard.TrainCrossbowman:case FirstMatchCommandCard.TrainAxeThrower:"), "marksman_card_and_art: the click is routed to Train");
@@ -10422,7 +10424,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         // port_card
         var c = CardArena(); c.bank[0] = 1000; c.bank[1] = 500; Producer(c, 42, 0, hv, 12, 9);
         var k = CardOf(c, new AshAndIron.Game.CardContext { Site = 42 });
-        Equal("port", k.State, "port_card: the Harbor card"); Equal("-,-,RALLY,DEMOLISH,TRAIN_TRANSPORT_SHIP,TRAIN_WARSHIP,CANCEL,-", k.SlotList(), "port_card: TRAIN TRANSPORT, TRAIN WARSHIP, CANCEL, TEAR DOWN, RALLY (AI-195)");
+        Equal("port", k.State, "port_card: the Harbor card"); Equal("-,-,RALLY,MORE,TRAIN_TRANSPORT_SHIP,TRAIN_WARSHIP,CANCEL,-", k.SlotList(), "port_card: TRAIN TRANSPORT, TRAIN WARSHIP, CANCEL, TEAR DOWN, RALLY (AI-195)");
         var tr = FirstMatchRaces.Of(FirstMatchRaces.TransportShip); var ws = FirstMatchRaces.Of(FirstMatchRaces.WarshipKind);
         True(k.Hint.Contains(tr.Gold + "g") && k.Hint.Contains(ws.Gold + "g"), "port_card: the hint reads the race rows (" + k.Hint + ")");
         Equal(FirstMatchRaces.TransportShip, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainTransport), "port_card: the Transport button kind"); Equal(FirstMatchRaces.WarshipKind, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainWarship), "port_card: the Warship button kind");
@@ -10438,7 +10440,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         // ship_orders_ui: ships select, the card orders them, water moves, land toasts
         var w = WaterScene(out _, out var coast, out var a, out var b); FirstMatchSimulation.Add(w, 70, 0, FirstMatchRaces.WarshipKind, a.x, a.y, 650); FirstMatchSimulation.Add(w, 71, 0, FirstMatchRaces.TransportShip, a.x, a.y, 550);
         True(Array.IndexOf(AshAndIron.Game.FirstMatchSelection.Own(w), 70) >= 0 && Array.IndexOf(AshAndIron.Game.FirstMatchSelection.Own(w), 71) >= 0, "ship_orders_ui: ships are selectable");
-        Equal("-,-,-,SELECT,ATTACK,-,MOVE,STOP", CardOf(w, Ctx(70)).SlotList(), "ship_orders_ui: the Warship card is Move, Stop and Attack"); Equal("-,-,-,SELECT,-,-,MOVE,STOP", CardOf(w, Ctx(71)).SlotList(), "ship_orders_ui: the Transport card has no Attack");
+        Equal("-,-,-,-,ATTACK,-,MOVE,STOP", CardOf(w, Ctx(70)).SlotList(), "ship_orders_ui: the Warship card is Move, Stop and Attack"); Equal("-,-,-,-,-,-,MOVE,STOP", CardOf(w, Ctx(71)).SlotList(), "ship_orders_ui: the Transport card has no Attack");
         var po = AshAndIron.Game.FirstMatchPointer.Resolve(w, L(70), b.x, b.y, null, false); True(po.Kind == AshAndIron.Game.PointerOrderKind.Move && po.Ids.Length == 1, "ship_orders_ui: a tap on water resolves to Move");
         Equal("", FirstMatchSimulation.Issue(w, 0, 70, "Move", b.x, b.y, 0), "ship_orders_ui: the water Move is accepted"); Equal(FirstMatchSimulation.ShipWaterNotice, FirstMatchSimulation.Issue(w, 0, 71, "Move", coast.x, coast.y, 0), "ship_orders_ui: a tap on land gives the water notice");
         // port_ship_art
