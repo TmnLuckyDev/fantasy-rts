@@ -6539,8 +6539,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 var cueBottom = Vector3.Dot(cueT.position - (view.transform.position + new Vector3(0, .8f, 0)), up);
                 True(cueBottom >= sprite.bounds.min.y * 1.25f && cueBottom <= sprite.bounds.min.y * 1.25f + 9f * px, u.kind + " cue sits on the unit's own feet (inside its figure, never on the next rank's head)");
                 True(Math.Abs(cueR.sprite.rect.width / 28f - 1f) < .01f && cueR.sprite.rect.height >= 4, "cue sprite is 28x4 art px with two 8 px dashes");
-                int cueGold = 0; foreach (var cp in cueR.sprite.texture.GetPixels32()) if (cp.r > 250 && cp.g > 205 && cp.g < 213 && cp.b < 60) cueGold++;
-                True(cueGold >= 2 * 8 * 2, u.kind + " cue has " + cueGold + " gold texels (at least 32)");
+                int cueGold = 0; foreach (var cp in cueR.sprite.texture.GetPixels32()) if (cp.r == 247 && cp.g == 245 && cp.b == 236) cueGold++;
+                True(cueGold >= 2 * 8 * 2, u.kind + " cue has " + cueGold + " white texels (AI-330) (at least 32)");
                 view.transform.Find("selection cue").gameObject.SetActive(false); art.UpdateEntity(view, u, false, true, new Vector2(u.x, u.y), 0, false); True(!view.transform.Find("selection cue").gameObject.activeSelf, u.kind + " cue hides when deselected"); art.UpdateEntity(view, u, true, true, new Vector2(u.x, u.y), 0, false);
                 True(bar.GetChild(0).GetComponent<SpriteRenderer>().sortingOrder >= AshAndIron.Game.AshAndIronPresentation.BarOrder && AshAndIron.Game.AshAndIronPresentation.BarOrder > 23, u.kind + " bar is above every unit sprite and effect");
                 True(Math.Abs(ring.localScale.x - AshAndIron.Game.AshAndIronPresentation.UnitRingWidth) < .001f && Math.Abs(ring.localScale.y - AshAndIron.Game.AshAndIronPresentation.UnitRingDiameter) < .001f, u.kind + " ring is an oval");

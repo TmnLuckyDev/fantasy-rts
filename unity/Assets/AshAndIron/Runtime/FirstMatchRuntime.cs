@@ -1934,6 +1934,7 @@ namespace AshAndIron.Game
             miniTexture=new Texture2D(m.Width,m.Height,TextureFormat.RGBA32,false){name="minimap "+m.Id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             miniTexture.SetPixels32(px);miniTexture.Apply(false,false);miniMap=m.Id;return miniTexture;
         }
+        Texture2D miniEdge;
         readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
         Texture2D SeatDot(int c){var t=seatDots[c];if(t==null){var k=FirstMatchAtlasArt.SeatColour(c);t=seatDots[c]=Solid(Color.Lerp(k,Color.white,.15f));}return t;}
         void DrawMiniActor(Rect map,MatchUnit unit)
@@ -1941,6 +1942,7 @@ namespace AshAndIron.Game
             if(unit.hp<=0||(unit.team==1&&!FirstMatchSimulation.TeamSees(state,0,unit)))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
+            miniEdge??=Solid(new Color(.05f,.04f,.03f,1f)); GUI.DrawTexture(new Rect(dot.x-1,dot.y-1,dot.width+2,dot.height+2),miniEdge); // AI-330: a dark edge keeps a Marigold dot apart from the gold tiles
             GUI.DrawTexture(dot,SeatDot(FirstMatchSeatColour.Of(unit.team))); // AI-319: the dot wears the seat colour (race default, a mirror seat takes the next one)
         }
         // AI-093 step 4: minimap marker size by role (a Boar Farm and the Hunting Grounds are buildings too).

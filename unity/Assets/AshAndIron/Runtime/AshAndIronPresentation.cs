@@ -226,6 +226,12 @@ namespace AshAndIron.Game
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
             var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
             var drawn = rendered + motion.SpreadOf(entity.id); // AI-317: crowd spread moves the whole view (sprite, ring, bar, y-sort); `rendered` stays the walk distance source
+            if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && AtlasKind(entity))
+            {   // AI-330: an atlas gold gatherer swings on the dirt in front of the mine door (darker value behind the pick), not on the stone flank; drawn only, the sim cell is untouched
+                FirstMatchDeposits.Decode(entity.harvestSite, out var sx, out var sy);
+                var t = Mathf.SmoothStep(0f, 1f, (entity.work - 1 + renderTick % 1f) / 6f);
+                drawn = Vector2.Lerp(drawn, new Vector2(sx, Mathf.Min(drawn.y, sy - 1.05f)), t);
+            }
             view.transform.position = new Vector3(drawn.x, .18f, drawn.y);
             workMotion.TryGetValue(entity.id, out var worker);
             if (!visible) { worker?.Clear(); return; }
@@ -462,7 +468,7 @@ namespace AshAndIron.Game
                 var r = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f));
                 Color c;
                 if (r >= 29f && r <= 31.5f) c = new Color(.07f, .05f, .04f);       // outer dark stroke, 3 texels
-                else if (r >= 23f && r < 29f) c = new Color(1f, .82f, .2f);        // gold stroke, 6 texels (2 art px)
+                else if (r >= 23f && r < 29f) c = new Color(.97f, .96f, .92f);      // AI-330: bone-white stroke (never a seat colour), 6 texels (2 art px)
                 else if (r >= 21.5f && r < 23f) c = new Color(.07f, .05f, .04f);   // thin inner dark edge
                 else continue;
                 if (front != (y < RingSplitTexel)) continue;
@@ -506,7 +512,7 @@ namespace AshAndIron.Game
         {
             if (cueSprite != null) return cueSprite;
             var tex = new Texture2D(CueTexW, CueTexH, TextureFormat.RGBA32, false) { name = "ai129c-cue", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[CueTexW * CueTexH]; var dark = new Color32(18, 13, 10, 255); var gold = new Color32(255, 209, 51, 255);
+            var px = new Color32[CueTexW * CueTexH]; var dark = new Color32(18, 13, 10, 255); var gold = new Color32(247, 245, 236, 255); // AI-330: white cue, dark edged
             for (var y = 0; y < CueTexH; y++) for (var x = 0; x < CueTexW; x++)
             {
                 if (x >= CueDashW && x < CueTexW - CueDashW) continue;

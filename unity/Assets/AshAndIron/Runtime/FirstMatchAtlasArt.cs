@@ -79,7 +79,7 @@ namespace AshAndIron.Game
 
         static readonly Color[][] Seats = {
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
-            new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("A8660A"), C("F2B21B"), C("FFE07A") }, // Violet, Marigold (art bible section 4)
+            new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("9E5A08"), C("EE9A1A"), C("FFD070") }, // Violet, Marigold (art bible section 4)
             new[] { C("0F5F3A"), C("2FA862"), C("8FE8A8") }, new[] { C("0E5A66"), C("1FA3B5"), C("8EE3EE") } }; // AI-319: Emerald (Elf default), Teal (spare for mirror seats); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
@@ -127,7 +127,7 @@ namespace AshAndIron.Game
         // AI-319: occlusion silhouettes. Buildings, trees, rocks, mines and quarries write stencil 1 (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
         // and one extra sprite per unit (OcclusionSilhouette, order SilhouetteOrder) redraws the unit's shape in a flat seat colour wherever 1 is left, i.e. where something sorted
         // in front of it covers it. Every visible atlas unit of either seat gets it (WC3 shows enemies too; they are only drawn while visible anyway). Default-art units do not.
-        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .55f;
+        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .35f;
         public static bool OcclusionOn => Enabled && !(DevBuild && (Application.absoluteURL ?? "").Contains("occl=0"));
         public static Color SeatColour(int colour) => Seats[colour][1];
         static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Count];
@@ -323,7 +323,7 @@ namespace AshAndIron.Game
             { "Town Hall", "hall" }, { "Guard Tower", "tower" }, { "Barracks", "barracks" }, { "Blacksmith", "smithy" }, { "Archery Range", "range" }, { "Farm", "farm" },
             // AI-328: the seven approved Orc buildings (Art/Wave2/Orc/Buildings/Resources/orc_<name>_atlas*, orc_<name>_shadow). The ids are Orc-only.
             { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" } };
-        public const float BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
+        public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
             "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den" };
         public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
@@ -344,7 +344,7 @@ namespace AshAndIron.Game
             return i < 0 ? Clip(a, "idle") : i;
         }
 
-        public static float BuildingSc(string kind) { var a = Get(kind); return BuildingScale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); }
+        public static float BuildingSc(string kind) { var a = Get(kind); return (kind == "Great Hall" ? GreatHallScale : BuildingScale) * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); }
 
         // Top of the current state's sprite above the root, world units (for the structure bar).
         public static float BuildingTop(MatchUnit e, float buildFrac, float hpFrac) { var a = Get(e.kind); var f = SpriteFrame(a, Stage(a, buildFrac, hpFrac)); return FootY + (a.data.pivot_px[1] - f.oy) / Ppu * BuildingSc(e.kind); }
