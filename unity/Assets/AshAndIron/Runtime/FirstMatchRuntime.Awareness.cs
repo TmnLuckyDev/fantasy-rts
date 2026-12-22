@@ -3,6 +3,7 @@
 namespace AshAndIron.Game
 {
     using AshAndIron.Game.Rules;
+    using AshAndIron.Game.View;
 
     // AI-269: presentation-only phone awareness. The map never supplies game orders.
     public sealed partial class FirstMatchRuntime
@@ -24,7 +25,7 @@ namespace AshAndIron.Game
         {
             if (state == null) return false;
             var h = Hud();
-            return h.ToPixels(AwarenessButtons(h)).Contains(p) || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
+            return h.ToPixels(AwarenessButtons(h)).Contains(p) || (OffScreenAlert() != null && !menuOpen && sheet == SheetKind.None && h.ToPixels(AlertRect(h)).Contains(p)) || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
         }
         void DrawAwarenessControls(HudLayout h)
         {
@@ -39,6 +40,56 @@ namespace AshAndIron.Game
                 gameCamera.orthographicSize = zoom == 0 ? normal : zoom == 1 ? far : close;
             if (Btn(Button(2), followSelection ? "FOLLOW\nON" : "FOLLOW", followSelection ? modeOnStyle : p2Style)) { followSelection = !followSelection; if (followSelection) CentreSelection(); }
             if (Btn(Button(3), "CENTRE", p2Style)) CentreSelection();
+        }
+        // AI-371: the live attack the player cannot see (hit cell outside the land view), or null. Presentation only.
+        FirstMatchAttackAlert.Entry? OffScreenAlert()
+        {
+            if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None) return null;
+            var h = Hud();
+            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, (x, y) => { var sp = gameCamera.WorldToScreenPoint(new Vector3(x, .4f, y)); return sp.z > 0 && FirstMatchAttackAlert.InLand(sp.x, sp.y, Screen.width, Screen.height, h.BottomPixels, h.TopPixels); });
+        }
+        Rect AlertRect(HudLayout h) => h.AlertBtn;
+        void DrawBaseAlertButton(HudLayout h)
+        {
+            if (menuOpen || sheet != SheetKind.None || OffScreenAlert() is not { } a) return;
+            float pulse = .5f + .5f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
+            var r = AlertRect(h); var col = GUI.color; GUI.color = new Color(1f, .45f + .35f * (1 - pulse), .4f + .3f * (1 - pulse), .8f + .2f * pulse);
+            bool hit = Btn(r, FirstMatchAttackAlert.Text(a.Kind).ToUpperInvariant().Replace("!", "") + FirstMatchAttackAlert.ButtonSuffix, bannerStyle); GUI.color = col;
+            if (hit) JumpToAttack(a.X, a.Y);
+        }
+        // The HQ HP bar in the top bar, only below 75%.
+        void DrawHqHp(HudLayout h)
+        {
+            var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
+            if (hall == null) return;
+            int max = MaxHp(hall); if (!FirstMatchAttackAlert.HqLow(hall.hp, max)) return;
+            var r = h.HqBar; float f = Mathf.Clamp01(hall.hp / (float)max);
+            GUI.DrawTexture(r, blackTexture); var fill = r; fill.width *= f; GUI.DrawTexture(fill, HpTex(f));
+            if (r.height >= 14) { var lab = new Rect(r.x + 4, r.y - 1, r.width - 8, r.height + 2); GUI.Label(lab, "HQ " + Mathf.CeilToInt(f * 100) + "%", hqHpStyle ?? (hqHpStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } })); }
+        }
+        // AI-371: a thin bar over the sprite of every visible building under construction; gone when it completes.
+        void DrawBuildBars(HudLayout h)
+        {
+            if (gameCamera == null) return;
+            foreach (var b in state.buildings)
+            {
+                float f = FirstMatchAttackAlert.BuildFraction(b, b.team == 0 || FirstMatchTerrain.Fog(state, b.x, b.y) == 2); if (f < 0) continue;
+                var top = new Vector3(b.x, 1.6f, b.y);
+                if (views.TryGetValue(b.id, out var v) && v != null) { var art = v.transform.Find("painted sprite"); var sr = art != null ? art.GetComponent<SpriteRenderer>() : null; if (sr != null && sr.sprite != null) top = new Vector3(sr.bounds.center.x, sr.bounds.max.y, sr.bounds.center.z); }
+                var sp = gameCamera.WorldToScreenPoint(top); if (sp.z <= 0) continue;
+                float x = sp.x / h.Scale, y = (Screen.height - sp.y) / h.Scale - 9, w = 46;
+                if (sp.y < h.BottomPixels || sp.y > Screen.height - h.TopPixels) continue;
+                var r = new Rect(x - w * .5f, y, w, 7);
+                GUI.DrawTexture(new Rect(r.x - 1, r.y - 1, r.width + 2, r.height + 2), blackTexture); GUI.DrawTexture(new Rect(r.x, r.y, r.width * f, r.height), brassTexture);
+            }
+        }
+        GUIStyle hqHpStyle;
+        void DrawMinimapAlertEdge(Rect rect)
+        {
+            if (OffScreenAlert() == null) return;
+            float pulse = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)), t = 2 + 2 * pulse; var col = GUI.color; GUI.color = new Color(1f, .3f, .25f, .6f + .4f * pulse);
+            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, t), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(rect.x, rect.yMax - t, rect.width, t), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(rect.x, rect.y, t, rect.height), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(rect.xMax - t, rect.y, t, rect.height), Texture2D.whiteTexture); GUI.color = col;
         }
         void CentreSelection()
         {
