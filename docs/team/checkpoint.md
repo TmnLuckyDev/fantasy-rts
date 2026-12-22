@@ -25,11 +25,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-22 ~20:30 / Coordinator (Claude): STOP at 99% weekly usage
 
 - Pushed to main: AI-353d+e 9d96d134, AI-378 1500e3d8, AI-305 400d2f56, AI-353f ca513a80, AI-379 playtest doc ab2649e4, AI-353g 1c68c38b. Render serves 400d2f56 (web-build 2c11fbbb, dep-dclascl9fdbs73cjn75g, check-web PASS 16.7 s, AppId 0).
-- LOCAL ONLY, NOT PUSHED: merge AI-380 touch fixes (c/ai-380-touch 8b6bf446) + merge AI-381 default map Ashford e0607474 (fixture-marker conflict resolved: both VerifyComputerLivePath and VerifyTouchFlow kept). Merged-tree fixture was started in .tmp/ai-339 (log unity/Logs/m381.log); result not yet read.
+- UPDATE: merged-tree fixture GREEN (only AI144_SETUP first-land + AI381_LIVE_PATH new); AI-380 + AI-381 PUSHED to main 44fea5e5+; pins-current = 681. Was: merge AI-380 touch fixes (c/ai-380-touch 8b6bf446) + merge AI-381 default map Ashford e0607474 (fixture-marker conflict resolved: both VerifyComputerLivePath and VerifyTouchFlow kept). Merged-tree fixture was started in .tmp/ai-339 (log unity/Logs/m381.log); result not yet read.
 - User decision 2026-12-22: default map = Ashford Classic (memory default-map-ashford). First Land keeps flat legacy computer.
 - Pin baseline .tmp/pins-current.txt = 646 (post-353g). After AI-380+381 expect ai-380 pins (679) + AI381_LIVE_PATH + AI144_SETUP first-land line.
 - No agents running.
-- Exact next action: read .tmp/ai-339/unity/Logs/m381.log; if AI004_OPENING_FIXTURES_SUCCEEDED and pin diff vs docs/team/ai-380-pins-new.txt is only the two AI-381 lines, push HEAD to ai-004-first-unity-match and main, set pins-current, release build + Render deploy, then playtester retests AI-379 items 1, 3d, 4, 5 (fresh profile, Ashford).
+- Exact next action: release build + Render deploy, then playtester retests AI-379 items 1, 3d, 4, 5 (fresh profile, Ashford).
 - Queue after: AI-382 group-move spacing, AI-384 edge-arrow sprite/ripple size, damage numbers off HP bar, AI-387 camera, Codex leftovers AI-303/304/296, ground paint + fog edge, Dwarf HQ.
 
 ### 2026-12-22 17:30 / Coordinator (Claude): big QOL/AI batch deployed
