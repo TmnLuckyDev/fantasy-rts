@@ -136,6 +136,17 @@ namespace AshAndIron.Game
                 case FirstMatchTroops.TrainTier: return "Reach Town Hall level 3 to train a hero.";
                 case FirstMatchTroops.TrainHeroLimit: return "You can have one hero at a time.";
                 case "match_ended": return FirstMatchHud.EndedNotice;
+                case "ability_cooldown": return "Ability is on cooldown.";
+                case "out_of_range": return "Out of range.";
+                case "not_hero": return "Select your hero first.";
+                case "hero_dead": return "The hero has fallen.";
+                case "not_own_unit": return "Select your own unit first.";
+                case "unit_dead": return "That unit has fallen.";
+                case "no_ability": return "That unit has no ability.";
+                case FirstMatchAbilities.NoWounded:
+                case FirstMatchAbilities.NoTarget: return FirstMatchAbilities.Notice(reason);
+                case FirstMatchCorpses.NoCorpse:
+                case FirstMatchCorpses.Limit: return FirstMatchCorpses.Notice(reason);
                 case "no_unit": case "no_id": case "actor": case "empty": return "Select a unit first.";
                 case "unknown_order": case "bad_kind": case "bad_command": return "The rules do not know that order.";
                 case "too_many_ids": return "Too many units in one order.";

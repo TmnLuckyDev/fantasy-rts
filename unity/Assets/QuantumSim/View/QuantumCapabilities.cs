@@ -7,7 +7,7 @@ namespace AshAndIron.QuantumSim.View
     public static class QuantumCapabilities
     {
         static readonly string[] SingleOrders = { "Gather", "Return", "Stop", "Move", "Advance", "Attack", "Repair", "Explore" }; // AI-240
-        static readonly string[] GroupOrders = { "Gather", "Return", "Move", "Advance", "Retreat", "Build", "Repair", "Explore" }; // AI-240
+        static readonly string[] GroupOrders = { "Gather", "Return", "Move", "Advance", "Retreat", "Build", "Repair", "Explore", "Board", "Unload" };
 
         public static bool Supports(int kind, string extra)
         {
@@ -34,6 +34,8 @@ namespace AshAndIron.QuantumSim.View
                 case SimKind.UpgradeHall:
                 case SimKind.Research:
                 case SimKind.Train:
+                case SimKind.HeroCast:
+                case SimKind.AbilityCast:
                     return true;
                 default:
                     return false;

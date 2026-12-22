@@ -101,6 +101,10 @@ namespace Quantum
                 case SimKind.IssueGroup: reason = WorldSim.IssueGroup(f, w, seat, o.Ids, extra, o.X, o.Y, o.Target); break;
                 case SimKind.UpgradeHall: reason = WorldProgression.UpgradeHall(f, w, seat); break;
                 case SimKind.Research: reason = WorldProgression.StartResearch(f, w, seat, o.Ids[0], extra); break;
+                case SimKind.HeroCast:
+                case SimKind.AbilityCast:
+                    reason = WorldSim.CastAbility(f, w, seat, o.Ids[0], o.Kind == SimKind.HeroCast, o.X, o.Y);
+                    return reason == "" ? "" : Reject(f, seat, o, reason, o.Ids[0], 0);
                 default: reason = WorldSim.NotYet; break;
             }
             return reason == WorldSim.NotYet ? Reject(f, seat, o, NotYet, 0, f.Global->NotYetRejected++) : reason;

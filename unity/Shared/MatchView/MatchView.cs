@@ -13,6 +13,9 @@ namespace AshAndIron.Game.View
         public int Id, Seat, X, Y, Hp, Cargo, CargoType, Cooldown, Work;
         public float Fx, Fy;
         public string Kind, Order; // the oracle's kind text and order label
+        public int AbilityReadyAt, AbilityActiveUntil;
+        public bool ClassicHeroAbility;
+        public IReadOnlyList<ViewUnit> FerryPassengers;
         public int BuildQueueActive;
         public IReadOnlyList<int> BuildQueueWaiting; // ordered foundation IDs after the active site
     }

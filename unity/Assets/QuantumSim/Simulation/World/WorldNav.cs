@@ -33,6 +33,8 @@ namespace Quantum
         public readonly TerrainMap Map;
         public readonly bool Route; // false only for First Land
         readonly bool[] open;
+        readonly int travelClass;
+        WorldNav water;
         readonly Dictionary<int, int[]> fields = new Dictionary<int, int[]>();
         readonly Dictionary<long, int> steps = new Dictionary<long, int>();
         readonly int[][] depositLists = new int[6][];
@@ -41,19 +43,21 @@ namespace Quantum
         readonly int[] g, f, h, parent, seen, closed, heap, heapPos;
         int generation, heapCount;
 
-        WorldNav(int index, List<int> closedCells = null)
+        WorldNav(int index, List<int> closedCells = null, int travelClass = NavWorld.Land)
         {
             Index = index; Map = MapTables.Get(MapIds[index]); W = Map.Width; H = Map.Height;
+            this.travelClass = travelClass;
             // First Land uses the same A* route step as file maps while its hostile-wall view is active.
             Route = index != 0 || closedCells != null;
             open = new bool[W * H];
-            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) open[y * W + x] = Map.IsLand(x, y);
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) open[y * W + x] = travelClass == NavWorld.Water ? Map.IsWater(x, y) : Map.IsLand(x, y);
             if (closedCells != null) foreach (int cell in closedCells) open[cell] = false;
             int n = W * H; g = new int[n]; f = new int[n]; h = new int[n]; parent = new int[n]; seen = new int[n]; closed = new int[n]; heap = new int[n]; heapPos = new int[n];
             for (int i = 0; i < first.Length; i++) first[i] = -2;
         }
 
         internal WorldNav WithClosedCells(List<int> cells) => new WorldNav(Index, cells); // AI-242
+        internal WorldNav Water { get { lock (this) return water ?? (water = new WorldNav(Index, travelClass: NavWorld.Water)); } }
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < W && y < H;
         public bool Passable(int x, int y) => InBounds(x, y) && open[y * W + x];
@@ -75,7 +79,7 @@ namespace Quantum
         public int Distance(int x, int y, int tx, int ty)
         {
             if (!InBounds(x, y)) return -1;
-            return NavWorld.Field(Math.Clamp(tx, 0, W - 1), Math.Clamp(ty, 0, H - 1), NavWorld.Land).CostAt(x, y);
+            return NavWorld.Field(Math.Clamp(tx, 0, W - 1), Math.Clamp(ty, 0, H - 1), travelClass).CostAt(x, y);
         }
 
         // AI-240: choosing an Explore goal reads public terrain only. The returned field is immutable.
@@ -120,7 +124,7 @@ namespace Quantum
             ox = x; oy = y;
             if (x == tx && y == ty) return;
             if (Route) { tx = Math.Clamp(tx, 0, W - 1); ty = Math.Clamp(ty, 0, H - 1); }
-            var field = NavWorld.Field(tx, ty, NavWorld.Land);
+            var field = NavWorld.Field(tx, ty, travelClass);
             if (Route && !NavWorld.IsSkirmish) // AI-248a: the real flag; Skirmish routes on the shared hop field alone (the A* route step stays for Oracle)
             {
                 int current = field.CostAt(x, y);

@@ -26,6 +26,7 @@ namespace Quantum
             var it = f.Filter<WorldUnit>();
             while (it.NextUnsafe(out var e, out var u))
             {
+                if (u->FerryShip != 0) continue;
                 if (a->N >= MaxActors) break;
                 int i = a->N++;
                 while (i > 0 && a->A[i - 1]->Id > u->Id) { a->A[i] = a->A[i - 1]; a->E[i] = a->E[i - 1]; i--; }
@@ -54,7 +55,7 @@ namespace Quantum
             var e = f.Create();
             f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = UnitMaxHp(f, team, role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
             if (WorldRules.IsHero(role)) f.Global->WLiveHeroId[team] = id;
-            if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = NavWorld.Land }); // AI-239: every walker carries its goal cell and class
+            if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = IsShip(role) ? NavWorld.Water : NavWorld.Land });
             return e;
         }
 
@@ -96,9 +97,12 @@ namespace Quantum
             g->WTaken = f.AllocateDictionary<int, int>();
             g->WMissiles = f.AllocateList<WorldMissile>(); // AI-241
             if (UsesCorpses(f)) g->WCorpses = f.AllocateList<WorldCorpse>();
+            g->WAbilityTimers = f.AllocateList<WorldAbilityTimer>();
+            g->WSummons = f.AllocateList<WorldSummon>();
             var nav = WorldNav.Get(map);
             for (int i = 0; i < NavWorld.MaxCells; i++) g->NavMask[i] = 0;
-            for (int y = 0; y < nav.H; y++) for (int x = 0; x < nav.W; x++) g->NavMask[y * nav.W + x] = (byte)(nav.Passable(x, y) ? 1 << NavWorld.Land : 0);
+            for (int y = 0; y < nav.H; y++) for (int x = 0; x < nav.W; x++)
+                g->NavMask[y * nav.W + x] = (byte)(nav.Passable(x, y) ? 1 << NavWorld.Land : nav.Map.IsWater(x, y) ? 1 << NavWorld.Water : 0);
 
             if (map == 0)
             {
@@ -229,7 +233,7 @@ namespace Quantum
                 u->Order = Gather; u->Resource = Math.Clamp(x, 0, 2); u->Work = 0; u->Cooldown = Valid(f, u->Resource, target) ? target : 0; ClearHold(f, u); return "";
             }
             if (order == "Stop") { ClearDefend(u); /* AI-241 */ u->Order = Stop; u->TargetX = u->X; u->TargetY = u->Y; u->Work = 0; ClearHold(f, u); return ""; }
-            if (order == "Move" || order == "Advance") { var r = IssueMove(f, u, order, x, y); if (r == "" && f.Global->WNavRuleset == 1) SkirmishSingle(f, a, u, x, y); return r; } // AI-239, AI-248a
+            if (order == "Move" || order == "Advance") { var r = IssueMove(f, u, order, x, y); if (r == "" && !IsShip(u->Role) && f.Global->WNavRuleset == 1) SkirmishSingle(f, a, u, x, y); return r; } // AI-239, AI-248a
             if (order == "Attack") return IssueAttack(f, a, u, target); // AI-241
             if (order == "Explore") return IssueExplore(f, u); // AI-240
             return KnownOrder(order) ? NotYet : "unknown_order";
@@ -255,6 +259,8 @@ namespace Quantum
             if (order == "Move" || order == "Advance" || order == "Retreat") return GroupMove(f, a, team, group, order, x, y); // AI-239
             if (order == "Attack") return "unknown_order"; // AI-241: the oracle has no group Attack
             if (order == "Explore") return GroupExplore(f, group); // AI-240
+            if (order == "Board") return IssueBoard(f, a, team, group, target);
+            if (order == "Unload") return IssueUnload(f, a, team, group, target > 0, x, y);
             return KnownOrder(order) ? NotYet : "unknown_order";
         }
 
@@ -348,8 +354,13 @@ namespace Quantum
             int gx = u->TargetX, gy = u->TargetY;
             if (pursuing && !ApproachCell(f, a, u, target, out gx, out gy)) { gx = target->X; gy = target->Y; }
             bool avoid = pursuing || u->Order == Attack || u->Order == Defend;
-            if (a->Agent != null) { a->Agent->GoalX = gx; a->Agent->GoalY = gy; a->Agent->Class = NavWorld.Land; } // AI-239
+            if (a->Agent != null) { a->Agent->GoalX = gx; a->Agent->GoalY = gy; a->Agent->Class = TravelClass(u); }
             var blocked = new StepBlock { F = f, A = a, Self = u, Queue = queue, FirstLand = !nav.Route, Avoid = avoid };
+            if (IsShip(u->Role))
+            {
+                nav.Water.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
+                return;
+            }
             bool useGroup = !pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance);
             var walls = HostileWallTerrain(f, a, u->Team, nav); // AI-242
             var baseLayer = walls == null ? null : NavWorld.SwapLayer(walls.Layer);
@@ -368,7 +379,7 @@ namespace Quantum
         {
             WorldFog.NoteWalk(f, u); // AI-240: includes ticks spent accumulating a stride.
             int pace = Pace(f, u);
-            u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team); if (u->Movement < pace) return;
+            u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u); if (u->Movement < pace) return;
             if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && NearestFoe(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
             Next(f, a, u, false, out int nx, out int ny, out bool pursuing);
             if (nx == u->X && ny == u->Y)
@@ -458,6 +469,8 @@ namespace Quantum
                 else if (u->Order == Explore) ExploreTick(f, a, u); // AI-240
                 else if (u->Order == Raid) RaidTick(f, a, u); // AI-239
                 else if (u->Order == Attack) AttackTick(f, a, u); // AI-241
+                else if (u->Order == Board) BoardTick(f, a, u);
+                else if (u->Order == Pickup) PickupTick(f, a, u);
                 else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
                 else if (u->Order == Idle || u->Order == Guard) StrikeInReach(f, a, u); // AI-241
                 if (wasChase && u->Order == Idle && u->FightTarget == 0 && u->Hp > 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true); // AI-331 (AI-341)
@@ -465,11 +478,14 @@ namespace Quantum
             // AI-238: reconcile abandoned work and drop reservations before production.
             BuildRules.AdvanceQueues(f, a);
             FireTowers(f, a); // AI-242: towers target after movement and construction, before production.
-            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) BuildRules.DropReservations(f, a, a->A[i]);
+            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0 && a->A[i]->FerryShip == 0) BuildRules.DropReservations(f, a, a->A[i]);
+            StepSummons(f, a);
             StepCorpses(f, a);
             BuildRules.Produce(f, a);
             RegenerateHeroes(f, a);
-            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0) f.Destroy(a->E[i]);
+            StepAbilityTimers(f, a);
+            SweepFerry(f, a);
+            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0 && a->A[i]->FerryShip == 0) f.Destroy(a->E[i]);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
             int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
             if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; }

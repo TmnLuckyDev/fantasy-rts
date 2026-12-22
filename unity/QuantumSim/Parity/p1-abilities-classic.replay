@@ -1,0 +1,18 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 750
+every 1
+spawn 0 Vanguard 12 6
+spawn 1 Pathfinder 14 6
+spawn 0 Worker 14 5
+spawn 1 Worker 13 6
+spawn 0 Worker 14 7
+spawn 1 Worker 13 7
+cmd 1 0 HeroCast 12 99 99 0 0 0
+cmd 2 0 HeroCast 12 12 6 0 0 0
+cmd 3 0 HeroCast 12 12 6 0 0 0
+cmd 4 1 HeroCast 13 14 6 0 0 0
+cmd 5 1 HeroCast 13 14 6 0 0 0
+cmd 224 1 HeroCast 13 14 6 0 0 0
+cmd 262 0 HeroCast 12 12 6 0 0 0

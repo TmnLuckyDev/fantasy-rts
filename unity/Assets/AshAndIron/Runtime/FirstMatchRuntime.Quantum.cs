@@ -99,10 +99,41 @@ namespace AshAndIron.Game
             s.used[0] = v.Used(0); s.used[1] = v.Used(1); s.reserved[0] = v.Reserved(0); s.reserved[1] = v.Reserved(1);
             s.units.Clear(); s.buildings.Clear();
             s.buildQueue?.entries?.Clear();
+            s.abilities?.timers?.Clear();
+            if (s.heroes != null)
+            {
+                Array.Clear(s.heroes.ready, 0, s.heroes.ready.Length);
+                Array.Clear(s.heroes.cry, 0, s.heroes.cry.Length);
+            }
+            s.ferry?.cargo?.Clear();
+            s.ferry?.ship?.Clear();
             for (int i = 0; i < v.UnitCount; i++)
             {
                 var unit = v.Unit(i);
                 s.units.Add(FirstMatchViewBridge.Shell(unit));
+                if (unit.ClassicHeroAbility && s.heroes != null)
+                {
+                    s.heroes.ready[unit.Seat] = unit.AbilityReadyAt;
+                    s.heroes.cry[unit.Seat] = unit.AbilityActiveUntil;
+                }
+                else if (unit.AbilityReadyAt > 0)
+                {
+                    var abilities = s.abilities ?? (s.abilities = new MatchAbilities());
+                    abilities.version = FirstMatchAbilities.Version;
+                    abilities.timers.Add(new MatchAbilityTimer { unit = unit.Id, readyAt = unit.AbilityReadyAt, activeUntil = unit.AbilityActiveUntil });
+                }
+                if (unit.FerryPassengers != null)
+                {
+                    FirstMatchFerry.Ensure(s);
+                    s.ferry.version = FirstMatchFerry.Version;
+                    foreach (var passenger in unit.FerryPassengers)
+                    {
+                        var shell = FirstMatchViewBridge.Shell(passenger);
+                        shell.team = unit.Seat;
+                        s.ferry.cargo.Add(shell);
+                        s.ferry.ship.Add(unit.Id);
+                    }
+                }
                 if (unit.BuildQueueActive == 0) continue;
                 var entry = new BuildQueueEntry { worker = unit.Id, active = unit.BuildQueueActive };
                 if (unit.BuildQueueWaiting != null) entry.sites.AddRange(unit.BuildQueueWaiting);
