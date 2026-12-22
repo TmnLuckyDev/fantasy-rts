@@ -319,7 +319,8 @@ namespace Quantum
                 return;
             }
             if (u->Order == Move && u->Movement < Pace(u) + SliceTables.PassageWaitTicks) { Next(a, u, out _, true, out nx, out ny); if (nx == u->X && ny == u->Y) return; }
-            u->Movement = 0; u->PrevX = u->X; u->PrevY = u->Y; u->SinceStep = 0; u->X = nx; u->Y = ny;
+            u->Movement = nx != u->X && ny != u->Y ? -((Pace(u) * 414 + 500) / 1000) : 0; // AI-361: diagonal costs sqrt(2) a straight step
+            u->PrevX = u->X; u->PrevY = u->Y; u->SinceStep = 0; u->X = nx; u->Y = ny;
         }
 
         static void AttackTick(Actors* a, SliceUnit* u)

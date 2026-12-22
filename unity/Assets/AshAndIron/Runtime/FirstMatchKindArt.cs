@@ -80,7 +80,7 @@ namespace AshAndIron.Game
         public static int Frame(MatchUnit e)
         {
             if (!TryGet(e.kind, out var entry)) return 0;
-            return entry.Mode == Frames.Worker ? (e.movement / 4) % 2 : entry.Mode == Frames.Blade ? ((e.cooldown > 7 || e.movement > 4) ? 1 : 0) : 0;
+            return entry.Mode == Frames.Worker ? (Math.Max(0, e.movement) / 4) % 2 /* AI-361: movement is negative while a diagonal debt is paid */ : entry.Mode == Frames.Blade ? ((e.cooldown > 7 || e.movement > 4) ? 1 : 0) : 0;
         }
 
         internal static int OwnerForArt(string kind, int owner)
