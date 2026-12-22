@@ -144,7 +144,7 @@ AI138_PENDING AI-143/AI-135 plan.hard.wave=10
 AI137_NAV_SMALL pairs=2714 unreachable=314
 AI137_NAV_TIE fwd=1,1 2,2 3,2 4,2 5,2 | back=4,3 3,2 2,1 1,0 0,0
 AI137_NAV_BRIDGE cost=41726 cells=31,21 32,22 33,23 34,24 35,25 35,26 35,27 35,28 36,29 37,29 38,29 39,29 40,29 41,29 42,29 43,29 44,29 45,29 46,28 47,28 48,28 49,28 50,28 51,28 52,28 53,28 54,28 55,28 56,28 57,27 58,26 58,25 58,24 58,23 58,22 58,21 58,20 57,20
-AI137_NAV_BUDGET pairs=200 passes=3 p95_ms=0.144 max_ms=0.771 max_expanded=914 alloc_bytes=0 alloc_counter=0 heap_delta=0 heap_counter=1
+AI137_NAV_BUDGET pairs=200 passes=3 p95_ms=0.120 max_ms=0.724 max_expanded=914 alloc_bytes=0 alloc_counter=0 heap_delta=0 heap_counter=1
 AI094_EASY barracks_ready=186 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat
 AI094_HARD barracks_ready=186 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2885 end_tick=3785 outcome=Defeat
 AI094_EASY_HUMAN_COMPUTER barracks_ready=186 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat
@@ -626,10 +626,13 @@ AI217_QHASH first-land-human-easy-late ce9705d90d875783@1000 ebd199238714509f@20
 AI217_QHASH save-roundtrip 11fed19f51e2876d 11fed19f51e2876d
 AI220_TABLES count=3382 sha=8fa903206a16a95f
 AI220_TABLES_LEGACY count=3313 sha=2b3961da078544e4
-AI221_REPLAY commands=458 accepted=46 rejected=412 hashes=31 bytes=17267 chain=540f47f915d2f50e final=final:3000:6d31d2ec778c45f6 tamper_tick=1830 first_diff=1900
+AI221_REPLAY commands=458 accepted=46 rejected=412 hashes=31 bytes=17267 chain=189ff4fd6b5d57c5 final=final:3000:a2db76f5d9c24856 tamper_tick=1830 first_diff=1900
 AI222_TWO_SEATS commands=324 accepted=61 rejected=263 hashes=31 bytes=12900 chain=a3cc8be617d55165 final=final:3000:0b1673259302a536 seat1_accepted=11111 fog=6649/3570 idle_thinks=0
-AI353B_COMPUTER_MEMORY empty=3a593aeabe826ce2 written=1d91dcea244b6ddb
-AI353C_COMPUTER_MEMORY shown=17280 old_launch=1500 normal_launch=2640 normal_hold=3900 easy_walk=2100 easy_launch=2600 easy_580=576 easy_600=0 memory_ticks=600,1800,3600 hash=ae29879c0b22a095
+AI353B_COMPUTER_MEMORY empty=3a593aeabe826ce2 written=5f8d80a343bd0d0b
+AI353C_COMPUTER_MEMORY shown=17280 old_launch=1500 normal_launch=2640 normal_hold=3900 easy_walk=2100 easy_launch=2600 easy_580=576 easy_600=0 memory_ticks=600,1800,3600 hash=9da3785509636065
+AI353D_SOFT_TARGET normal_launch=3900 goal=75,21,8 flank_sector=57 equal_goal=6,11,0 hard70=75,21,8 easy_goal=6,11,0
+AI353E_SCOUT normal_first=1300 normal_second=3700 sector=0 age=1300 scout_id=11
+AI353E_SCOUT hard_first=960 hard_second=2160 sector=0 age=960
 AI223_QUEUE commands=36 accepted=18 rejected=18 callbacks=30 flushed=2 hashes=22 chain=a4cd18980dc18f48 final=final:420:eb0fa55bb192a083
 AI263_HERO_SPAWN offsets_from_hall: human0=2,0 fallback0=0,-1 human1=-2,0 fallback1=0,-1 orc0=2,0 orc1=-2,0 dwarf0=2,0 dwarf1=-2,0 elf0=2,0 elf1=-2,0 undead0=2,0 undead1=-2,0
 AI261_ELF_AMBUSH kinds=3 seats=2 reveal_px=36 scout_reveal_px=112 reveal_ticks=60 elf_scout_sight=10
