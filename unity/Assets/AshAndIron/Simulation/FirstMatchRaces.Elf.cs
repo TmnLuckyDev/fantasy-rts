@@ -37,7 +37,7 @@ namespace AshAndIron.Game.Rules
                 (BriarWall, Structure(Role.Wall, 324, 4, 16, 2, 0, 28, 55, 65, 14)),
                 (ThornBallista, new Stats(Role.Siege, Role.Elite, 125, 25, 1, 205, 13, 35, FirstMatchTroops.ArcherSight, 245, 95, 0, 230, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius, 7)),
                 (MoonSanctuary, EliteRow()),
-                (GroveWarden, Unit(Role.Heavy, Role.Elite, 204, 29, 4, 28, 12, 18, FirstMatchTroops.ArcherSight, 255, 180, 6)),                                                        // 114.4
+                (GroveWarden, Unit(Role.Heavy, Role.Elite, 240, 29, 5, 28, 12, 18, FirstMatchTroops.ArcherSight, 240, 180, 6)),                                                        // 114.4
                 (FaelarSwiftwind, new Stats(Role.Vanguard, Role.Headquarters, 330, 41, 4, 30, 15, 18, FirstMatchTroops.PikemanSight, 460, 80, 0, 480, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius, 7)),   // 295 x1.12, speed 104
                 (AelindraMoonwhisper, new Stats(Role.Pathfinder, Role.Headquarters, 269, 32, 4, 165, 13, 18, FirstMatchTroops.ArcherSight, 460, 80, 0, 480, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius, 7)), // 240 x1.12, 94
                 (ForestSentinel, Unit(Role.Marksman, Role.Range, 70, 27, 2, 166, 10, 21, FirstMatchTroops.ArcherSight, 150, 145, 10)),                                                // 70.4, range 151 x1.1
