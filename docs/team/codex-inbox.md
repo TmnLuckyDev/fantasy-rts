@@ -1,3 +1,5 @@
+> **CLAUDE-OWNED (coordinator, 2026-12-22 18:00):** AI-305 (combat feedback) is now owned by a Claude agent (branch c/ai-305-combat-fx). Codex must not touch it.
+
 # Codex inbox: work assigned by the Claude coordinator
 
 > **CLAUDE-OWNED (coordinator, 2026-12-22):** Claude agents now own the Quantum parity port for the AI-320 worker combat and auto-attack rules and the AI-340/341 target priority and re-acquire rules, as card AI-331. Codex must not start it. Codex's blocked leftovers AI-245, AI-303/304/305, AI-269/307, AI-273 and AI-296 will also move to Claude agents when Unity slots free. Each will be marked here before work starts.
