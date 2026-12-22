@@ -7,14 +7,14 @@ spawn 1 Worker 18 10
 cmd 1 0 UpgradeHall - 0 0 0 0 0 -
 cmd 1 0 Build 2 9 9 0 0 0 Iron Barracks
 cmd 1 0 Build 3 11 16 0 0 0 Rune Forge
-cmd 9 0 Train 1 0 0 0 0 0 Thorin Stoneheart
+cmd 9 0 Train 1 0 0 0 0 0 Durgan Stoneheart
 cmd 10 0 Research 14 0 0 0 0 0 range
 cmd 250 0 UpgradeHall - 0 0 0 0 0 -
 cmd 251 0 UpgradeHall - 0 0 0 0 0 -
 cmd 730 0 Build 2 11 10 0 0 0 Stone Bastion
 cmd 730 0 Build 4 9 16 0 0 0 Powder Hall
 cmd 730 0 Research 14 0 0 0 0 0 range
-cmd 990 0 Train 1 0 0 0 0 0 Thorin Stoneheart
+cmd 990 0 Train 1 0 0 0 0 0 Durgan Stoneheart
 cmd 1000 0 UpgradeHall - 0 0 0 0 0 -
 cmd 1001 0 Research 14 0 0 0 0 0 vitality
 cmd 1252 0 Research 14 0 0 0 0 0 speed

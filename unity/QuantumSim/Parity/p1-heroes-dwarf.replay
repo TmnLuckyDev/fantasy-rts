@@ -22,5 +22,5 @@ cmd 740 0 Build 2 11 10 0 0 0 Stone Bastion
 cmd 740 0 Build 4 9 16 0 0 0 Powder Hall
 cmd 1000 0 UpgradeHall - 0 0 0 0 0 -
 cmd 1890 0 Train 1 0 0 0 0 0 Bromm Thunderforge
-cmd 1891 0 Train 1 0 0 0 0 0 Thorin Stoneheart
+cmd 1891 0 Train 1 0 0 0 0 0 Durgan Stoneheart
 cmd 2400 0 Issue 26 13 6 0 0 0 Move

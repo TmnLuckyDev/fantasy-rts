@@ -131,7 +131,7 @@ namespace AshAndIron.Game
             l.SheetRect = new Rect(left + Margin, shy, SheetW, 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
 
             float tw2 = Mathf.Min(inner - 2 * Margin, 440);
-            l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - 44, tw2, 34);
+            l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - l.ControlH - 2 * Gap - 34, tw2, 34); // AI-366: above the awareness button row
             return l;
         }
     }

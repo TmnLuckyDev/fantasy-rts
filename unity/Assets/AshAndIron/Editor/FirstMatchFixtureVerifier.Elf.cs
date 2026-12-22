@@ -220,6 +220,23 @@ public static partial class FirstMatchFixtureVerifier
         Equal(0, FirstMatchAbilities.HitBonus(plain, 40, FirstMatchRaces.ForestSentinel, pt), "no block, no bonus");
     }
 
+    // AI-366: render progress after a diagonal step glides over Pace + debt ticks (no stall); a straight step is the old formula.
+    private static void VerifyRenderDiagonalMonotonic()
+    {
+        int pace = FirstMatchRaces.PaceOf(FirstMatchRaces.Footman), debt = FirstMatchSimulation.DiagonalDebt(pace);
+        True(debt > 0, "diagonal debt exists");
+        float prev = -1f; int stalled = 0;
+        for (int m = -debt; m < pace; m++) for (int q = 0; q < 4; q++)
+        {
+            float f = q / 4f, p = AshAndIron.Game.FirstMatchRuntime.StepProgress(m, f, pace, debt);
+            True(p > prev, "diagonal glide strictly increasing at movement " + m + " frac " + f); prev = p;
+            if (Mathf.Clamp01((m + f) / pace) <= 0f) stalled++;
+        }
+        True(AshAndIron.Game.FirstMatchRuntime.StepProgress(-debt, 0f, pace, debt) == 0f && AshAndIron.Game.FirstMatchRuntime.StepProgress(pace, 0f, pace, debt) == 1f, "glide spans 0 to 1");
+        True(stalled >= debt * 4, "the old formula stood still for the debt ticks");
+        for (int m = 0; m < pace; m++) True(AshAndIron.Game.FirstMatchRuntime.StepProgress(m, .5f, pace, 0) == Mathf.Clamp01((m + .5f) / pace), "straight step unchanged");
+    }
+
     // AI-362: the five renamed kinds are the rule names, and an older save naming them still loads under the new names.
     private static void VerifyRenamedKinds()
     {

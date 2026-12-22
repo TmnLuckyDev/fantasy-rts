@@ -14,6 +14,9 @@ dotnet build -c Release $runner -v q --nologo | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host 'WORLD_PARITY_FAILED oracle build'; exit 1 }
 $dll = Get-ChildItem (Join-Path $runner 'bin\Release') -Recurse -Filter OracleRunner.dll | Select-Object -First 1
 $scripts = Get-ChildItem (Join-Path $proj 'Parity') -Filter 'p1-*.replay' | Sort-Object Name
+# AI-366 guard: a Train/Build kind that no longer exists would be rejected on both sides and still compare equal.
+node (Join-Path $proj 'Tools\check-replay-kinds.mjs') (Join-Path $uproj 'Assets\AshAndIron\Data\rules-export.json') ($scripts | ForEach-Object { $_.FullName })
+if ($LASTEXITCODE -ne 0) { Write-Host 'WORLD_PARITY_FAILED unknown Train/Build kind in a replay'; exit 1 }
 $in = @(); $quantum = @()
 foreach ($s in $scripts) {
     $name = $s.BaseName
