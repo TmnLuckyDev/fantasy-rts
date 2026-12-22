@@ -1,0 +1,219 @@
+{
+ "unit": "elf_tree",
+ "cell": 288,
+ "cell_h": 288,
+ "draw_scale": 0.943,
+ "outline_px": 2,
+ "shadow": {
+  "file": "tree_shadow.png",
+  "w": 167,
+  "h": 31,
+  "ox": 61,
+  "oy": 267,
+  "bytes": 916
+ },
+ "pivot_px": [
+  144,
+  282
+ ],
+ "atlas": {
+  "w": 640,
+  "h": 568,
+  "colour": "tree_atlas.png",
+  "mask": "tree_atlas_mask.png"
+ },
+ "mirror": {},
+ "checks": {},
+ "clips": [
+  {
+   "name": "idle",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 1,
+      "y": 1,
+      "w": 242,
+      "h": 226,
+      "ox": 37,
+      "oy": 58,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "c1",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 203,
+      "y": 443,
+      "w": 204,
+      "h": 91,
+      "ox": 42,
+      "oy": 193,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "c2",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 422,
+      "y": 229,
+      "w": 204,
+      "h": 138,
+      "ox": 42,
+      "oy": 146,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "c3",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 1,
+      "y": 229,
+      "w": 210,
+      "h": 212,
+      "ox": 42,
+      "oy": 72,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "d1",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 245,
+      "y": 1,
+      "w": 242,
+      "h": 226,
+      "ox": 37,
+      "oy": 58,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "d2",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 213,
+      "y": 229,
+      "w": 207,
+      "h": 192,
+      "ox": 42,
+      "oy": 92,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "rubble",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 1,
+      "y": 443,
+      "w": 200,
+      "h": 121,
+      "ox": 44,
+      "oy": 162,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  }
+ ],
+ "tools": {
+  "technique": "AI-309 painted Cycles emission + 4x Lanczos, 288x288 cell, pitch 35, 46.667 px/m",
+  "blender": "4.5.10 LTS",
+  "pillow": "11.3.0",
+  "exposure_gamma": 0.6885,
+  "contrast": 1.0,
+  "ref_mean": 0.4272
+ }
+}
