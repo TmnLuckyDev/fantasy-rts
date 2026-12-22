@@ -2,6 +2,12 @@
 
 # Codex outbox
 
+## AI-269/307 / Claude finish - 2026-12-22
+
+- Status: Done on `c/ai-269-finish` (not pushed). Fixture marker green on run 2, 602 pins 0 diff, dev web build on 4266, check-web --mobile PASS, 390x844 touch walkthrough done. Details: `ai-269-finish.md`.
+- Weak spot: online fog awaits AI-251.
+- Next action: phone playtest, then merge.
+
 ## AI-273 / Claude finish - 2026-12-22
 
 - Status: In Progress on `c/ai-273-finish` (not pushed). Codex's command-card branch merged onto main a0b053e; worker ATTACK added; WebGL dev build and 390x844 / 412x915 touch walkthrough done, `check-web --mobile` PASS on port 4260.
