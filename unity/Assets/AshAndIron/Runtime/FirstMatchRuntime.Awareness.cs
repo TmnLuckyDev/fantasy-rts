@@ -119,23 +119,31 @@ namespace AshAndIron.Game
         public static bool MiniLandmarkShown(ResourceKind r) => r == ResourceKind.Gold || r == ResourceKind.Stone;
         void DrawMiniLandmarks(Rect map)
         {
-            var t = FirstMatchTerrain.Of(state); if (t == null) return; var m = t.Map;
+            var t = FirstMatchTerrain.Of(state);
             miniEdge ??= Solid(new Color(.05f, .04f, .03f, 1f)); miniGold ??= Solid(new Color(1f, .82f, .2f, 1f)); miniStone ??= Solid(new Color(.85f, .88f, .92f, 1f)); miniEnemy ??= Solid(new Color(.95f, .2f, .15f, 1f));
+            var own = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
+            if (t == null)
+            {   // first-land: the fixed props of AshAndIronPresentation (mines at 2,9 and 33,9, quarries at 9,18 and 26,18); the enemy start mirrors the own Hall across the map
+                foreach (var (x, y) in new[] { (2, 9), (33, 9) }) MiniMark(map, x, y, 5, miniGold);
+                foreach (var (x, y) in new[] { (9, 18), (26, 18) }) MiniMark(map, x, y, 5, miniStone);
+                if (own != null) MiniMark(map, W - 1 - own.x, own.y, 9, miniEnemy, Texture2D.whiteTexture);
+                return;
+            }
+            var m = t.Map;
             for (int i = 0; i < m.DepositCount; i++)
             {
                 var d = m.DepositAt(i); if (!MiniLandmarkShown(d.Resource)) continue;
                 MiniMark(map, d.X, d.Y, 5, MiniLandmarkIsMine(d.Resource) ? miniGold : miniStone);
             }
-            var own = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
             int ox = own != null ? own.x : m.HumanX, oy = own != null ? own.y : m.HumanY;
             bool humanOwn = (m.HumanX - ox) * (m.HumanX - ox) + (m.HumanY - oy) * (m.HumanY - oy) <= (m.OrcX - ox) * (m.OrcX - ox) + (m.OrcY - oy) * (m.OrcY - oy);
-            MiniMark(map, humanOwn ? m.OrcX : m.HumanX, humanOwn ? m.OrcY : m.HumanY, 9, miniEnemy);
+            MiniMark(map, humanOwn ? m.OrcX : m.HumanX, humanOwn ? m.OrcY : m.HumanY, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
         }
         Texture2D miniGold, miniStone, miniEnemy;
-        void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill)
+        void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill, Texture2D edge = null)
         {
             var dot = new Rect(map.x + (cx + .5f) / W * map.width - size * .5f, map.y + (1 - (cy + .5f) / H) * map.height - size * .5f, size, size);
-            GUI.DrawTexture(new Rect(dot.x - 1, dot.y - 1, dot.width + 2, dot.height + 2), miniEdge); GUI.DrawTexture(dot, fill);
+            GUI.DrawTexture(new Rect(dot.x - 2, dot.y - 2, dot.width + 4, dot.height + 4), edge ?? miniEdge); GUI.DrawTexture(dot, fill);
         }
         void DrawMinimapAlertEdge(Rect rect)
         {
