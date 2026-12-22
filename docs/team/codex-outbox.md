@@ -1,6 +1,13 @@
-CODEX FINISHED
+﻿CODEX FINISHED
 
 # Codex outbox
+
+## AI-273 / Claude finish - 2026-12-22
+
+- Status: In Progress on `c/ai-273-finish` (not pushed). Codex's command-card branch merged onto main a0b053e; worker ATTACK added; WebGL dev build and 390x844 / 412x915 touch walkthrough done, `check-web --mobile` PASS on port 4260.
+- Fixture: not green yet. Both allowed runs stopped on stale assertions (320x568 counts lines, empty-card HintSlots); both are fixed in source plus an Elf slot 3 assertion, but a third run is needed for the marker and the pin diff.
+- Details: `docs/team/ai-273-finish.md`.
+- Next action: one `RunOpeningEconomy` in `.tmp/ai-273`, pin diff against `.tmp/pins-current.txt`, then merge.
 
 ## AI-245 / Claude finish - 2026-12-22
 
@@ -20,13 +27,13 @@ Owner: Codex Game Coder. Rebased onto Claude's `origin/ai-004-first-unity-match`
 | AI-242 | Done | Rebased integration merge `eb88f2d`. Saved P1 gate matched 17 replays at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
 | AI-243 | Done | Rebased integration merge `3e65b0b`. Saved P1 gate matched 19 scripts and 9,020 checkpoints at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
 | AI-244 | Done | Rebased integration merge `e2a8009`. Saved P1 gate matched 24 scripts and 22,125 checkpoints at tolerance zero and the opening fixture passed all 574 pins. | Included in the combined fixture below. |
-| AI-242–244 rebased integration fixture | Blocked | Claude's AI-319 and AI-320 Unity fixture processes were active on Unity 6000.6.5f1 Windows. Five saved pre-rebase logs contain the success marker and match the 574 tracked pins in order. | When the shared editor is free, run `FirstMatchFixtureVerifier.RunOpeningEconomy` on this branch and compare against `docs/team/codex-pins-baseline.txt`. |
+| AI-242â€“244 rebased integration fixture | Blocked | Claude's AI-319 and AI-320 Unity fixture processes were active on Unity 6000.6.5f1 Windows. Five saved pre-rebase logs contain the success marker and match the 574 tracked pins in order. | When the shared editor is free, run `FirstMatchFixtureVerifier.RunOpeningEconomy` on this branch and compare against `docs/team/codex-pins-baseline.txt`. |
 | AI-245 | Blocked | `codex/ai-245-abilities-ferries` at `8fd69d1`. OracleRunner verified abilities and ferry boarding, pickup, sailing and landing. Depends on AI-239 and AI-244. Shared Unity lane occupied. | Bootstrap with `-SkipParity -ForceCodegen -SdkPackage "c:\projects\Ash and Iron\.tmp\quantum sdk\Photon-Quantum-3.1.0-Stable-2313.unitypackage"`, then run all P1 comparisons at tolerance zero and the 574-pin opening fixture. |
-| AI-273 | Blocked | `codex/ai-273-command-card` at `15a60e5`. Shared Unity lane occupied. Opening pins, WebGL/mobile startup and the 412 × 915 portrait interaction checks are pending. | Stage over the rebased integration and run the fixture, then follow the card's player gate. |
-| AI-303 | Blocked | `codex/ai-303-training-hud` at `6a86c92`. C# syntax passed. The queue strip can cancel its newest recruit through the shared `CancelNewest` command. Shared Unity lane occupied. | Verify cancellation, then run the opening fixture, mobile WebGL startup and the 390 × 844 training walkthrough. |
+| AI-273 | Blocked | `codex/ai-273-command-card` at `15a60e5`. Shared Unity lane occupied. Opening pins, WebGL/mobile startup and the 412 Ã— 915 portrait interaction checks are pending. | Stage over the rebased integration and run the fixture, then follow the card's player gate. |
+| AI-303 | Blocked | `codex/ai-303-training-hud` at `6a86c92`. C# syntax passed. The queue strip can cancel its newest recruit through the shared `CancelNewest` command. Shared Unity lane occupied. | Verify cancellation, then run the opening fixture, mobile WebGL startup and the 390 Ã— 844 training walkthrough. |
 | AI-304 | Blocked | `codex/ai-304-worker-hud` at `f28795a`. Headless planner and Oracle checks passed on First Land and Ashford. Shared Unity lane occupied. | Run the opening fixture and mobile WebGL startup, then verify the Workers screen and bulk Gather orders in both backends, including Quantum seat 1. |
-| AI-305 | Blocked | `codex/ai-305-combat-feedback` at `1ccf4e3`. Whitespace passed. Shared Unity lane occupied. Enemy damage numbers online require the Quantum visibility grid. | Run the opening fixture and mobile WebGL startup, then verify visible hits, tap-to-jump alerts and ripples at 390 × 844. |
-| AI-269 / AI-307 | Blocked | `codex/ai-269-phone-awareness` at `757c574`. Static checks passed. Shared Unity lane occupied. AI-251 owns the Quantum fog grid needed for full online acceptance. | Run the opening fixture and verify minimap drags, fog, follow, centre and zoom steps in a 390 × 844 mobile build. |
+| AI-305 | Blocked | `codex/ai-305-combat-feedback` at `1ccf4e3`. Whitespace passed. Shared Unity lane occupied. Enemy damage numbers online require the Quantum visibility grid. | Run the opening fixture and mobile WebGL startup, then verify visible hits, tap-to-jump alerts and ripples at 390 Ã— 844. |
+| AI-269 / AI-307 | Blocked | `codex/ai-269-phone-awareness` at `757c574`. Static checks passed. Shared Unity lane occupied. AI-251 owns the Quantum fog grid needed for full online acceptance. | Run the opening fixture and verify minimap drags, fog, follow, centre and zoom steps in a 390 Ã— 844 mobile build. |
 | AI-296 | Blocked | `codex/ai-296-review-followups` at `4d4f54d`. Whitespace passed. Shared Unity lane occupied. N-6 affects Claude's fog renderer. | Run `WorldCombatTest`, P1 parity and the opening fixture, then measure p50 and p95 for `Recompute`, computer `Sees` and `PassesAmbush` in the 1,000-unit Skirmish bench. |
 
 AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those cards. AI-296 follows the AI-295 review. The pending cards remain on their checkpoint branches. No new assignment or graphics work was started.
@@ -34,7 +41,7 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 `check-hygiene.mjs` and the integration whitespace check passed. The named Git stash preserves the pre-rebase uncommitted checkpoint and local Unity import changes. Local Codex quota data was unavailable.
 
 
-## Integration status — 2026-12-21 evening
+## Integration status â€” 2026-12-21 evening
 
 - Rebased `codex/integration-20261219` onto `origin/ai-004-first-unity-match` at `d051bdf`. AI-287, AI-238 follow-up, AI-265 HUD, AI-282, AI-299 and AI-289 are already upstream.
 - Last green fixture: AI-299 on Unity 6000.6.5f1 Windows Standalone, `.tmp/ai-290/unity/Logs/ai299-fixture.log`. Its ordered 574 pins match `.tmp/pins-current.txt` exactly. The tracked baseline now includes the three AI-301 pins and drops the two wall drag-to-cancel pins superseded by AI-299.
@@ -48,6 +55,13 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - AI-245 is pushed separately at `7c87485` on `codex/ai-245-abilities-ferries`. OracleRunner verified seven active abilities and a ferry replay with boarding, pickup, sailing and landing. The card's outbox records the automatic-review rejection and the pending Quantum bootstrap, replay comparison and opening fixture.
 - AI-273 is the active HUD card. AI-275, AI-269, Wave 8, then the Wave 7 buffer follow the inbox order. No new Unity job was started during this handoff.
 - Exact next action. When Claude's Unity job exits, run the rebased integration fixture on Unity 6000.6.5f1 Windows Standalone and compare the 574 pins, then run AI-245's card gate.
+
+### AI-273 / Codex mobile UI - 2026-12-21
+
+- **Status** Blocked on the Unity gate. HUD source in `codex/ai-273-command-card` puts Dismiss and Demolish behind MORE, preserves confirmations, moves SELECT beside the selection panel and uses touch wording in battle. See the [AI-273 report](ai-273-command-card-ergonomics.md).
+- **Checks** Whitespace passed. Static review restored the original bottom-height calculation and pinned start notice, and updated the obsolete card assertions. The compact selection panel and narrower minimap still need portrait testing.
+- **Blocker** Claude's Unity job still occupies the shared editor budget. No code compilation, ordered pin comparison, WebGL/mobile startup, or touch walkthrough yet.
+- **Exact next action** Run the Windows Standalone opening fixture against the 574 pins, then verify the WebGL portrait layout and confirmation paths on the mobile viewport.
 
 ## Integration checkpoint - 2026-12-21
 
@@ -144,8 +158,8 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - Integrated and upstream via `2bbbf5e`: AI-264, AI-246, initial AI-238, AI-240, AI-265 terrain through FX and AI-289. These passing card tips are already ancestors of the integration branch. The remaining card branches are pending gates and stay separate. There are no unresolved merge conflicts.
 - Last green opening fixture: AI-289 on Unity 6000.6.5f1 Windows Standalone, with [572 pins](codex-pins-baseline.txt), including 50 deliberate re-pins. World and slice parity matched 2,414 and 120 checkpoints. The earlier post-merge fixture stopped in Bee. Log: `unity/Logs/integration-ai289-opening.log`.
 - Still In Progress: AI-287 `236adaa` needs the opening fixture and WebGL, startup and touch gates. AI-238 follow-up `fcd3c60` needs the rebased P1 suite after its 241-checkpoint queue replay match. AI-282 `0268ea9` passed P0 and needs the opening fixture. AI-242 and AI-243 drafts are on separate branches. AI-265 HUD and AI-299 remain pending.
-- 2026-12-21 continuation. Fetched origin and verified that the integration tip contains `2bbbf5e` and that the committed Unity tree matches that merge. The AI-287 retry in `unity/Logs/ai287-rebased-fixture-resume.log` reached `AI097_RATES` and stopped after a Unity Package Manager IPC disconnect, with no fixture success marker. An AI-265 Unity job was still active and its HUD gate was pending. The host reported 330–711 MiB free RAM during the checks, which blocked a separate Unity retry. Codex quota reporting was unavailable.
-- Exact next action. Once the AI-265 Unity job has exited and the host has memory for a single Codex editor, rerun AI-287's Windows Standalone opening fixture, compare the 572 pins and complete its 4245 WebGL/mobile and 412 × 915 touch gate before integrating.
+- 2026-12-21 continuation. Fetched origin and verified that the integration tip contains `2bbbf5e` and that the committed Unity tree matches that merge. The AI-287 retry in `unity/Logs/ai287-rebased-fixture-resume.log` reached `AI097_RATES` and stopped after a Unity Package Manager IPC disconnect, with no fixture success marker. An AI-265 Unity job was still active and its HUD gate was pending. The host reported 330â€“711 MiB free RAM during the checks, which blocked a separate Unity retry. Codex quota reporting was unavailable.
+- Exact next action. Once the AI-265 Unity job has exited and the host has memory for a single Codex editor, rerun AI-287's Windows Standalone opening fixture, compare the 572 pins and complete its 4245 WebGL/mobile and 412 Ã— 915 touch gate before integrating.
 
 ### AI-242 / Codex game coder (2026-12-21)
 
@@ -167,7 +181,7 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 ### AI-265 HUD / Codex game coder (2026-12-21)
 
 - In Progress at `5f93674` on `codex/ai-265-graphic-overhaul`, rebased onto `d22f434`. The previous Windows WebGL opening fixture matched 572 pins. The 575-pin run and corrected WebGL HUD captures on 4243 remain pending. The prior WebGL run stopped in Bee before the success marker.
-- Exact next action. Run the rebased opening fixture against the 575-pin `.tmp/pins-current.txt` baseline, then verify resource text at 320 × 740 and 915 × 412 on port 4243.
+- Exact next action. Run the rebased opening fixture against the 575-pin `.tmp/pins-current.txt` baseline, then verify resource text at 320 Ã— 740 and 915 Ã— 412 on port 4243.
 
 ### AI-299 / Codex game coder (2026-12-21)
 
@@ -197,14 +211,14 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 ### AI-299 / Codex Game Coder (2026-12-21)
 
 - In Progress on `codex/ai-299-drag-wall`, based on AI-287 at `236adaa`. `FirstMatchGesture.cs` preserves the direction of the one-finger drag. `FirstMatchRuntime.cs` snaps its preview to eight directions and keeps wall placement open after a successful confirmation. The tap-and-confirm path and two-finger camera path are preserved in source.
-- `git diff --check` passed. Unity compilation, the unchanged-pin fixture, WebGL/mobile startup, and the 412 × 915 touch walkthrough are pending behind AI-287's gate.
+- `git diff --check` passed. Unity compilation, the unchanged-pin fixture, WebGL/mobile startup, and the 412 Ã— 915 touch walkthrough are pending behind AI-287's gate.
 - Exact next action. After AI-287 passes, rebase on its gated tip and verify an eight-segment drag and a diagonal drag, each with one confirmation, plus two-finger camera control.
 
 ### AI-287 / Codex game coder (2026-12-20)
 
 - In progress on `codex/ai-287-build-queue-ux` at `a93f2b1`, rebased onto `2bbbf5e`. The scope is sticky placement, worker queue inspection and cancellation, and foundation assignment through the existing command sink. AI-238 owns atomic queued placement and queue-state projection for Quantum.
 - Runtime files are `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, `FirstMatchCommandCard.cs` and `FirstMatchViewBridge.cs`. Opening fixture changes in `FirstMatchFixtureVerifier.cs` and `FirstMatchFixtureVerifier.Dwarf.cs` follow the new card and dispatch paths. `HYGIENE_OK files=1502` and `git diff --check 2bbbf5e..HEAD` passed.
-- Unity 6000.6.5f1 on Windows reused the local SDK import, codegen and licensed ConfigureSim from this worktree. Before captures reproduced automatic exit after one Farm on the AI-265 WebGL baseline in Chromium Pixel 7 emulation at 412 × 915. See `.tmp/ai-287/before.json` with the two JPEGs.
+- Unity 6000.6.5f1 on Windows reused the local SDK import, codegen and licensed ConfigureSim from this worktree. Before captures reproduced automatic exit after one Farm on the AI-265 WebGL baseline in Chromium Pixel 7 emulation at 412 Ã— 915. See `.tmp/ai-287/before.json` with the two JPEGs.
 - The licensed fixture stalled in Bee after compiling the Quantum driver. A one-worker retry advanced to 320 of 355 build nodes and stalled with the `Quantum.Unity` compiler active. The host had about 0.55 GB free RAM, with other session editors active. Logs are `unity/Logs/ai287-rebased-fixture.log` and `unity/Logs/ai287-rebased-fixture-single-worker.log`.
 - Stopped the two stalled AI-287 editor jobs and released their orphan compiler processes. Preserved the locked generated cache under `unity/Library/Bee.ai287-stalled-20261220`. Host memory remained at 832 MB free, so the cold retry is pending. The 572-pin comparison, WebGL on 4245, mobile startup and the 412x915 touch walkthrough remain unverified.
 - Exact next action. Once host memory is available, run `powershell -NoProfile -File ../codex-opening-fixture-20261219.ps1 -Log unity/Logs/ai287-rebased-fixture-resume.log` from the AI-287 worktree and compare with `docs/team/codex-pins-baseline.txt`.
@@ -233,15 +247,15 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - Quantum P1 matched all 14 scripts and 2,414 checkpoints at tolerance zero across match, units, bank, queues, fog and buildings. AI-224 slice matched all 120 checkpoints at tolerance zero. Evidence is under `unity/QuantumSim/Logs/world-parity/` and `unity/QuantumSim/Logs/parity/`.
 - The standing-army First Land benchmark includes two starting Footmen. At 20 Hz, army 6/12/24 went from 666/983/1564 ticks (33.30/49.15/78.20 s) to 896/1286/2099 ticks (44.80/64.30/104.95 s). The .NET Release probe uses the same policy with computer thinking paused in both variants. Reproduction and logs are in `.tmp/ai-289/army-field-probe/`.
 - The opening fixture then identified four changed Ashford Original Hall-hit times. Easy Human/Orc are 3574/3568 and Hard 2337/2324. Normal was unchanged at 2289/2288. All six first raid ticks and Barracks locations match the previous expectations.
-- The final Windows Standalone opening fixture passed, including `gather_load_25=1`, `computer_pathfinder=1` and `determinism_lint=1`. All 572 pins retain their order. The 50 intentional changes are listed below. All 25 AI161F combinations reached defeat at ticks 2539–5566 after starting the first raid at tick 1501. The AI135 Human and Orc computers kept starts 1501/2061, changed wave sizes from 7/7 to 7/4 and both ended at 2767. The fixture checks the reduced delivery floor while retaining the construction and wave requirements.
+- The final Windows Standalone opening fixture passed, including `gather_load_25=1`, `computer_pathfinder=1` and `determinism_lint=1`. All 572 pins retain their order. The 50 intentional changes are listed below. All 25 AI161F combinations reached defeat at ticks 2539â€“5566 after starting the first raid at tick 1501. The AI135 Human and Orc computers kept starts 1501/2061, changed wave sizes from 7/7 to 7/4 and both ended at 2767. The fixture checks the reduced delivery floor while retaining the construction and wave requirements.
 - Re-pins (one-based lines in [the new baseline](codex-pins-baseline.txt)):
   - 2 `AI027_ORC_MILESTONES` and 94 `AI093_HUMAN_COMPUTER` record the later first deposits for both computer races.
-  - 14–15 `AI080_STATS` record lower raid and opening collection totals. 16 `AI097_RATES` covers the lower measured income and later first return for each resource. 17 `AI093_STATE_MOVE` hashes the changed opening economy and its save continuation.
+  - 14â€“15 `AI080_STATS` record lower raid and opening collection totals. 16 `AI097_RATES` covers the lower measured income and later first return for each resource. 17 `AI093_STATE_MOVE` hashes the changed opening economy and its save continuation.
   - 234 `AI117B_GATHER` records later first gold/stone on the file map. 235 `AI117B_RAID` captures the changed Hall-hit timings from the slower economy. 238 `AI143_SKIRMISH_RUN` records the resulting final bank, army size and defeat tick.
-  - 495–496 `AI135_SKIRMISH_PASSIVE` cover both computer races' lower second-wave recruitment, final banks and defeat times. 506 `AI130_PROGRESSION_BASELINE` covers delayed progression and the resulting defeat time. 518 `AI162_MAP ashford-expanded` counts the buildings the computer can afford in that map's test window.
-  - 522–523 `AI187_COMPUTER_PASSIVE` record slower heavy recruitment and consequent defeat times for Normal and Hard. 525 `AI205_RETURN_CARGO` records when the slower gather fixture delivers the load.
-  - 528 `AI216_COMMAND_DATA` hashes the resulting First Land and skirmish state. 529–553 `AI161F_MATRIX` record the changed economy and defeat time in each of the 25 player/computer race combinations.
-  - 562–565 `AI217_QHASH` cover the changed First Land traces and their matching save/restore traces. 566 `AI220_TABLES` includes the shared work-ticks export.
+  - 495â€“496 `AI135_SKIRMISH_PASSIVE` cover both computer races' lower second-wave recruitment, final banks and defeat times. 506 `AI130_PROGRESSION_BASELINE` covers delayed progression and the resulting defeat time. 518 `AI162_MAP ashford-expanded` counts the buildings the computer can afford in that map's test window.
+  - 522â€“523 `AI187_COMPUTER_PASSIVE` record slower heavy recruitment and consequent defeat times for Normal and Hard. 525 `AI205_RETURN_CARGO` records when the slower gather fixture delivers the load.
+  - 528 `AI216_COMMAND_DATA` hashes the resulting First Land and skirmish state. 529â€“553 `AI161F_MATRIX` record the changed economy and defeat time in each of the 25 player/computer race combinations.
+  - 562â€“565 `AI217_QHASH` cover the changed First Land traces and their matching save/restore traces. 566 `AI220_TABLES` includes the shared work-ticks export.
   - 567 `AI221_REPLAY`, 568 `AI222_TWO_SEATS` and 569 `AI223_QUEUE` record changed replay and command-queue state hashes and timing-dependent acceptance.
 - Windows Unity 6000.6.5f1 WebGL, built from `a3bc1b9`, exited 0 with `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=15017159` in `unity/Logs/ai289-web-resume.log`. `Web.wasm.gz` SHA-256 is `01a54130ea4680ac16f6e307a57675ee54bb95f0d2add3721df44e5041ad7bad`. `Web.data.gz` SHA-256 is `db31ef6ffad6dc72dc64563de8d3992dade2dd346cb4761f995e05b2ae63`.
 - `node unity/scripts/check-web.mjs http://127.0.0.1:4244/ --mobile --out unity/Logs/ai289-mobile` passed in headless Chromium Pixel 7 emulation in 16,321 ms. `unity/Logs/ai289-mobile/mobile-startup.json` reports one canvas, saved match tick 40, WASM HTTP 200 `application/wasm`, zero page errors and zero failed requests. Chromium reported GPU readback performance warnings and a Unity persistent-data sync deprecation warning.
@@ -329,7 +343,7 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 
 - Status: In Progress. Wrapped at 91% primary Codex quota after the initial Unity compilation failed.
 - Branch and implementation: `codex/ai-259-hud-followups`, based on `6cf151f`, with implementation commit `5778855` and the compilation fix at this checkpoint.
-- Dependencies: AI-225 findings 1–3, AI-223 command queue.
+- Dependencies: AI-225 findings 1â€“3, AI-223 command queue.
 - Changed files: Runtime command card, HUD geometry, WebGL card-touch input, and editor fixture.
 - Before / after: Burst Peasant taps reached the legacy command card once. On WebGL the card now buffers each complete press and release for the next update. An owned contact is consumed once and canceled on drag or multi-touch. BASE crossed the top notice, toasts clipped, and the selection card clipped cargo and composition text. The notice clears BASE, toasts wrap, group text has three lines, and cargo has its own field. The camera clears to black at map edges. Confirmed Hall upgrades used to leave their sheet open and the progress slot reopened it. A successful confirmation now closes the sheet, and progress displays in an inactive slot.
 - Fixture: Unity 6000.6.5f1 on Windows, batch standalone. Exit 1 before the fixture started. `.tmp/codex-ai-259-unity/unity/Logs/ai259-fixture.log` records CS0103 at `FirstMatchRuntime.HudTouch.cs:36` for `FirstMatchProgression`. Added the missing `AshAndIron.Game.Rules` import. The fix is unverified. Expected addition is `AI259_HUD` and key `hud_followups=1`. Existing pin comparison pending.
@@ -356,7 +370,7 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - Branch and implementation commit: codex/ai-260-nav-invalidation-repair @ d52d023 (base 6cf151f). The dependency is AI-235 NavCore.
 - Scope: NavCore shares an immutable legal-edge graph across goals and repairs each cached goal from changed edges. Unaffected fields reuse their cost array. Extensive changes fall back to a synchronous full build. New hop-count goals use a breadth-first queue. The cache keeps the latest field per goal and class, and returned fields retain their original distances and hash.
 - Checks: .NET SDK 5.0.401 Release on Windows x64. NAVCORE_TESTS_SUCCEEDED checks=37 includes all 31 previous checks, 2,499,840 per-cell comparisons against fresh fields across five cost models, and 700 warm-versus-flushed per-tick checksums with zero differences (final d696a925d40d601f, 61 repairs warm and zero cold). The isolated branch build succeeded.
-- Benchmark: 500 units per team on 128×128, 2,400 ticks with the first 400 dropped. Hop counts measured 0.433 ms average, 0.456 ms p95, 8.234 ms p99, and 16.742 ms worst. Octile 10/14 measured 0.673 ms average, 0.552 ms p95, 22.398 ms p99, and 42.202 ms worst. The alternate octile costs missed both targets. Unity processes were present during this Windows session and their activity during each sample was unverified.
+- Benchmark: 500 units per team on 128Ã—128, 2,400 ticks with the first 400 dropped. Hop counts measured 0.433 ms average, 0.456 ms p95, 8.234 ms p99, and 16.742 ms worst. Octile 10/14 measured 0.673 ms average, 0.552 ms p95, 22.398 ms p99, and 42.202 ms worst. The alternate octile costs missed both targets. Unity processes were present during this Windows session and their activity during each sample was unverified.
 - Rule dependency: The local AI-262 coordinator ruling selects hop counts for Quantum skirmish and the AI-235 wrapper. At this checkpoint origin still points to 6cf151f and does not contain that local ruling. Only the SDK-free .NET tools were used for this card.
 - Evidence: .tmp/codex-ai-260-session-snapshot/ contains the test log and both benchmark logs.
 - Exact next action: Compare this branch with the original AI-260 branch, select one implementation, and take that version into the AI-235 Quantum wrapper.
@@ -366,10 +380,10 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - Status: Done.
 - Branch and implementation commit: `q-x/ai-234-maps-terrain` @ `a0072f6` (pushed).
 - Changed files: `Tools/Data/TerrainMap.cs`, generated map tables and the SDK-free `Tools/MapCheck` generator and gate.
-- Completed: First Land and all five file maps preserve base cells, deposits and terrain classes. P0 checked 50,152 cells plus land/water classification, source settings and checksums. First Land canonical checksum is `52081a32`. The 128 × 128 synthetic map loaded and preserved the bridge, water, mine and far-edge cells. .NET SDK 5.0.401 on Windows.
-- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 pins match this branch’s coordinator base. AI-233’s declared re-pin is on its separate branch.
+- Completed: First Land and all five file maps preserve base cells, deposits and terrain classes. P0 checked 50,152 cells plus land/water classification, source settings and checksums. First Land canonical checksum is `52081a32`. The 128 Ã— 128 synthetic map loaded and preserved the bridge, water, mine and far-edge cells. .NET SDK 5.0.401 on Windows.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. All 568 pins match this branchâ€™s coordinator base. AI-233â€™s declared re-pin is on its separate branch.
 - Web build + check-web: Out of scope.
-- Open issues: The map data and terrain reader are staged under `Tools/Data` per Lane X’s Assets restriction. First Land derives grass and rock classes from the oracle’s passability and maps its six deposits by resource.
+- Open issues: The map data and terrain reader are staged under `Tools/Data` per Lane Xâ€™s Assets restriction. First Land derives grass and rock classes from the oracleâ€™s passability and maps its six deposits by resource.
 - Exact next action: Coordinator merges the Lane X branches and integrates both terrain C# files into `Assets/QuantumSim/Data` beside the AI-233 tables.
 
 
@@ -378,7 +392,7 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 - Branch and implementation commit: `q-x/ai-233-rule-tables` @ `881ad83` (pushed).
 - Changed files: Main project table exporter and JSON, SDK-free generator, `Tools/Data/RulesTables.g.cs` and compiled P0 verifier.
 - Completed: Added difficulty knobs, computer plans, named constants, composition and build order tables, hero constants and ability rule IDs. Preserved all 3,158 prior export values and added 149 leaves. Generator `--check` passed. .NET 5.0.401 P0 verified 2,447 non-map values across five races, 101 kinds and 10 registered abilities.
-- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. The only pin change was `AI220_TABLES count=3158 sha=b9a10a1f19435818` → `AI220_TABLES count=3307 sha=1073a4eb058a3a6d` for the additive export fields. The other 567 pins match.
+- Fixture: Unity 6000.6.5f1, Windows batch, default standalone target. `AI004_OPENING_FIXTURES_SUCCEEDED`. The only pin change was `AI220_TABLES count=3158 sha=b9a10a1f19435818` â†’ `AI220_TABLES count=3307 sha=1073a4eb058a3a6d` for the additive export fields. The other 567 pins match.
 - Web build + check-web: Out of scope.
 - Open issues: Generated C# is staged under `Tools/Data` per Lane X's Assets restriction. Behavior embedded in computer methods remains rule code for the computer port.
 - Exact next action: Coordinator merges the branch and integrates `RulesTables.g.cs` into `Assets/QuantumSim/Data` with AI-231. Lane X starts AI-234 from the coordinator base.
@@ -435,21 +449,22 @@ AI-303 through AI-305 share the HUD with AI-273 and AI-269/307 and follow those 
 
 ### AI-289 plan
 
-- Klar til implementering. Ejer: Game Coder. D-268-03 styrer First Land, skirmish, PvP og computeren. AI-282 genbruger de nye skirmish-værdier til `pvp1v1`.
-- `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs:607,627–628` (D-188-01/D-205-01): guld/træ/sten 42/48/60 → 84/96/120 work ticks, grundlast 25/25/25. Racejusteringer ligger i `FirstMatchRaces.Dwarf.cs:51` (dværgesten 29, Undead 23).
-- `unity/Assets/AshAndIron/Data/rules-export.json` har ingen indsamlingsrækker i dag. Tilføj dem via `Editor/FirstMatchTableExport.cs` (AI-233), og regenerér `unity/Assets/QuantumSim/Data/RulesTables.g.cs`.
-- `unity/Assets/QuantumSim/Data/SliceTables.g.cs:19–20` har kun guld, 42 → 84 ticks og last 25. Lad `unity/QuantumSim/Tools/import-rules.mjs:46–47` læse eksporten, og erstat dubletten i `unity/Assets/QuantumSim/Simulation/World/WorldSim.cs:20,393–394` med tabellen.
-- Forvent nye økonomi- og åbningspins, især `AI117B_GATHER`, `AI211_FIRST_LAND`, `AI135_SKIRMISH_PASSIVE` og `AI161F_MATRIX`. Opdatér tick-asserts i `FirstMatchFixtureVerifier.cs:4505,4660`, og registrér de faktiske ændringer i `docs/team/codex-pins-baseline.txt`.
-- Regenerér især `unity/QuantumSim/Parity/p1-economy-{ashford,first-land,pinewatch}.expected.jsonl`. Tjek øvrige P1-filer og slice-baselines `ai-221/222.expected.jsonl` for afledte ændringer. Kræv `PARITY_EQUAL` for world og slice.
-- Behold computerens tærskler som udgangspunkt. Justér kun ud fra AI161F's 25 racepar (ingen stall) og AI-135's bølgemål, hvis byggeri eller angreb går i stå eller falder uden for målene. Mål First Land-tid til 6/12/24 hærenheder før og efter.
-- Næste skridt: ændr de tre work ticks i simulationen, og kør indsamlingsfixtures. Planen er verificeret med git grep.
+- Klar til implementering. Ejer: Game Coder. D-268-03 styrer First Land, skirmish, PvP og computeren. AI-282 genbruger de nye skirmish-vÃ¦rdier til `pvp1v1`.
+- `unity/Assets/AshAndIron/Simulation/FirstMatchSimulation.cs:607,627â€“628` (D-188-01/D-205-01): guld/trÃ¦/sten 42/48/60 â†’ 84/96/120 work ticks, grundlast 25/25/25. Racejusteringer ligger i `FirstMatchRaces.Dwarf.cs:51` (dvÃ¦rgesten 29, Undead 23).
+- `unity/Assets/AshAndIron/Data/rules-export.json` har ingen indsamlingsrÃ¦kker i dag. TilfÃ¸j dem via `Editor/FirstMatchTableExport.cs` (AI-233), og regenerÃ©r `unity/Assets/QuantumSim/Data/RulesTables.g.cs`.
+- `unity/Assets/QuantumSim/Data/SliceTables.g.cs:19â€“20` har kun guld, 42 â†’ 84 ticks og last 25. Lad `unity/QuantumSim/Tools/import-rules.mjs:46â€“47` lÃ¦se eksporten, og erstat dubletten i `unity/Assets/QuantumSim/Simulation/World/WorldSim.cs:20,393â€“394` med tabellen.
+- Forvent nye Ã¸konomi- og Ã¥bningspins, isÃ¦r `AI117B_GATHER`, `AI211_FIRST_LAND`, `AI135_SKIRMISH_PASSIVE` og `AI161F_MATRIX`. OpdatÃ©r tick-asserts i `FirstMatchFixtureVerifier.cs:4505,4660`, og registrÃ©r de faktiske Ã¦ndringer i `docs/team/codex-pins-baseline.txt`.
+- RegenerÃ©r isÃ¦r `unity/QuantumSim/Parity/p1-economy-{ashford,first-land,pinewatch}.expected.jsonl`. Tjek Ã¸vrige P1-filer og slice-baselines `ai-221/222.expected.jsonl` for afledte Ã¦ndringer. KrÃ¦v `PARITY_EQUAL` for world og slice.
+- Behold computerens tÃ¦rskler som udgangspunkt. JustÃ©r kun ud fra AI161F's 25 racepar (ingen stall) og AI-135's bÃ¸lgemÃ¥l, hvis byggeri eller angreb gÃ¥r i stÃ¥ eller falder uden for mÃ¥lene. MÃ¥l First Land-tid til 6/12/24 hÃ¦renheder fÃ¸r og efter.
+- NÃ¦ste skridt: Ã¦ndr de tre work ticks i simulationen, og kÃ¸r indsamlingsfixtures. Planen er verificeret med git grep.
 
-### AI-299 — In Progress
+### AI-299 â€” In Progress
 
 - Owner: Codex Game Coder. Inbox: `7bf68a2`, Wave 6 item 2b. Worktree: `.tmp/codex-ai-299-unity`, branch `codex/ai-299-drag-wall`, base `236adaa` (AI-287 host gates pending).
 - Created the isolated worktree. Read the inbox spec and traced the existing wall preview, command sink, and touch arbitration in `FirstMatchPlacement.cs`, `FirstMatchRuntime.cs`, and `FirstMatchGesture.cs`. No gameplay edits or runtime checks completed. Quota data was unavailable.
-- The coordinator withheld the Unity slot because of host memory pressure and previous stalls. Before/after captures, one fixture run with zero changed pins, a Web build with `check-web --mobile`, and a 412×915 Playwright walkthrough confirming one eight-segment and one diagonal drag remain pending. Keep captures in `.tmp/ai-299/`. Keep integration behind AI-287 host gates.
+- The coordinator withheld the Unity slot because of host memory pressure and previous stalls. Before/after captures, one fixture run with zero changed pins, a Web build with `check-web --mobile`, and a 412Ã—915 Playwright walkthrough confirming one eight-segment and one diagonal drag remain pending. Keep captures in `.tmp/ai-299/`. Keep integration behind AI-287 host gates.
 - Next action: In the AI-299 worktree, add one-finger wall-drag ownership to `FirstMatchTouch.Frame`, preserving its two-finger camera path, then wire the existing wall preview and confirmation in `FirstMatchRuntime`.
 ### AI-242 structures in combat (In Progress, 2026-12-21)
 
 [Assignment checkpoint](ai-242-structures-combat.md). Unity parity is pending an editor slot.
+
