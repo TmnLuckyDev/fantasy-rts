@@ -155,6 +155,7 @@ namespace AshAndIron.Game
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
+            if(state!=null&&session==null&&FirstMatchOrcShowcase.DwarfOn)FirstMatchOrcShowcase.AddDwarf(state); // AI-326: ?dshow=1 developer showcase (Dwarf atlas units)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
