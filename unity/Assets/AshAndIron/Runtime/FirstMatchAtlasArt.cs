@@ -80,7 +80,7 @@ namespace AshAndIron.Game
         static readonly Color[][] Seats = {
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
             new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("9E5A08"), C("EE9A1A"), C("FFD070") }, // Violet, Marigold (art bible section 4)
-            new[] { C("0F5F3A"), C("2FA862"), C("8FE8A8") }, new[] { C("0E5A66"), C("1FA3B5"), C("8EE3EE") } }; // AI-319: Emerald (Elf default), Teal (spare for mirror seats); the order is FirstMatchSeatColour's
+            new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0D5A7A"), C("1BA0C8"), C("8ED8F2") } }; // AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
         public static bool Enabled
@@ -147,7 +147,7 @@ namespace AshAndIron.Game
             if (silShader == null) silShader = Resources.Load<Shader>("OcclusionSilhouette");
             if (silShader == null) return null;
             var m = new Material(silShader) { name = "OcclusionSilhouette " + FirstMatchSeatColour.Names[colour] };
-            m.SetColor("_Colour", Color.Lerp(Seats[colour][1], Seats[colour][2], .35f)); m.SetFloat("_Alpha", SilhouetteAlpha);
+            m.SetColor("_Colour", Seats[colour][1]); // AI-334: the saturated seat tone at .35 alpha (the lightened tone read as the Hall tan) m.SetFloat("_Alpha", SilhouetteAlpha);
             return silMats[colour] = m;
         }
 
@@ -325,6 +325,8 @@ namespace AshAndIron.Game
             { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" },
             // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only; Runestone Wall and Iron Dock have no atlas.
             { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" } };
+        // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
+        static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .54f; case "Stone Bastion": return .58f; default: return BuildingScale; } }
         public const float GreatHallScale = .64f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
         static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
             "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",
@@ -347,7 +349,7 @@ namespace AshAndIron.Game
             return i < 0 ? Clip(a, "idle") : i;
         }
 
-        public static float BuildingSc(string kind) { var a = Get(kind); return (kind == "Great Hall" ? GreatHallScale : BuildingScale) * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); }
+        public static float BuildingSc(string kind) { var a = Get(kind); return (kind == "Great Hall" ? GreatHallScale : DwarfScale(kind)) * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); }
 
         // Top of the current state's sprite above the root, world units (for the structure bar).
         public static float BuildingTop(MatchUnit e, float buildFrac, float hpFrac) { var a = Get(e.kind); var f = SpriteFrame(a, Stage(a, buildFrac, hpFrac)); return FootY + (a.data.pivot_px[1] - f.oy) / Ppu * BuildingSc(e.kind); }
