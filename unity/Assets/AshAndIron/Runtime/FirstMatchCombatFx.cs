@@ -659,7 +659,7 @@ namespace AshAndIron.Game
             }
             if (!UndeadCorpses) return;
             var pos = World(v, 0); pos.y = .1f;
-            var tint = v.team == 0 ? new Color(.58f, .72f, .82f) : new Color(.86f, .38f, .17f);
+            var tint = FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(v.team)); // AI-319: the corpse bar wears the seat colour
             var b = Begin(corpses, ref corpseCursor, CorpseBlob, now + delay, CorpseSeconds, blob, -1);
             b.tr.position = pos; b.tr.rotation = Quaternion.Euler(90, 0, 0); b.tr.localScale = new Vector3(.95f, .5f, 1); b.color = new Color(.2f, .15f, .13f, .55f);
             var r = Begin(corpses, ref corpseCursor, CorpseBar, now + delay, CorpseSeconds, pixel, -1);

@@ -41,7 +41,7 @@ namespace AshAndIron.Game
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
         {
-            public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[4];
+            public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
             public int idle, walk, attack, death, gather = -1; public Sprite shadowSprite;
         }
 
@@ -75,7 +75,8 @@ namespace AshAndIron.Game
 
         static readonly Color[][] Seats = {
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
-            new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("A8660A"), C("F2B21B"), C("FFE07A") } }; // Violet, Marigold (art bible section 4)
+            new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("A8660A"), C("F2B21B"), C("FFE07A") }, // Violet, Marigold (art bible section 4)
+            new[] { C("0F5F3A"), C("2FA862"), C("8FE8A8") }, new[] { C("0E5A66"), C("1FA3B5"), C("8EE3EE") } }; // AI-319: Emerald (Elf default), Teal (spare for mirror seats); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
         public static bool Enabled
@@ -107,15 +108,60 @@ namespace AshAndIron.Game
             a.sprites = new Sprite[a.data.clips.Length][][];
             for (var i = 0; i < a.data.clips.Length; i++)
                 switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; }
-            for (var s = 0; s < 4; s++)
+            var occluder = BuildingAtlases.ContainsKey(kind); // AI-319: buildings write stencil 1 (they hide units), units write 0 (they clear it where they stand in front)
+            for (var s = 0; s < FirstMatchSeatColour.Count; s++)
             {
                 var m = new Material(shader) { name = "TeamSprite " + name + " seat " + s };
                 m.SetTexture("_MainTex", colour); m.SetTexture("_MaskTex", mask);
-                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f);
+                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f); m.SetFloat("_StencilRef", occluder ? 1f : 0f);
                 a.mats[s] = m;
             }
             Debug.Log("AI302B_ATLAS_LOADED ms=" + Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f) + " kind=" + name + " atlas=" + colour.width + "x" + colour.height + " cell=" + a.data.cell + " filter=" + colour.filterMode);
             return loaded[name] = a;
+        }
+
+        // AI-319: occlusion silhouettes. Buildings, trees, rocks, mines and quarries write stencil 1 (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
+        // and one extra sprite per unit (OcclusionSilhouette, order SilhouetteOrder) redraws the unit's shape in a flat seat colour wherever 1 is left, i.e. where something sorted
+        // in front of it covers it. Every visible atlas unit of either seat gets it (WC3 shows enemies too; they are only drawn while visible anyway). Default-art units do not.
+        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .55f;
+        public static bool OcclusionOn => Enabled && !(DevBuild && (Application.absoluteURL ?? "").Contains("occl=0"));
+        public static Color SeatColour(int colour) => Seats[colour][1];
+        static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Count];
+        public static Material OccluderMaterial
+        {
+            get
+            {
+                if (!OcclusionOn) return null;
+                if (occluderMat == null) { var sh = Resources.Load<Shader>("OccluderSprite"); if (sh != null) occluderMat = new Material(sh) { name = "OccluderSprite" }; }
+                return occluderMat;
+            }
+        }
+
+        static Material SilhouetteMaterial(int colour)
+        {
+            if (silMats[colour] != null) return silMats[colour];
+            if (silShader == null) silShader = Resources.Load<Shader>("OcclusionSilhouette");
+            if (silShader == null) return null;
+            var m = new Material(silShader) { name = "OcclusionSilhouette " + FirstMatchSeatColour.Names[colour] };
+            m.SetColor("_Colour", Color.Lerp(Seats[colour][1], Seats[colour][2], .35f)); m.SetFloat("_Alpha", SilhouetteAlpha);
+            return silMats[colour] = m;
+        }
+
+        // Keeps the silhouette child of a unit's art in step with its sprite; show=false (hidden unit, inside a mine) switches it off.
+        public static void Silhouette(Transform art, SpriteRenderer src, int team, bool show)
+        {
+            var t = art.Find("occlusion silhouette");
+            if (!show || !OcclusionOn) { if (t != null && t.gameObject.activeSelf) t.gameObject.SetActive(false); return; }
+            SpriteRenderer sr;
+            if (t == null)
+            {
+                var m = SilhouetteMaterial(FirstMatchSeatColour.Of(team)); if (m == null) return;
+                var g = new GameObject("occlusion silhouette"); g.transform.SetParent(art, false);
+                sr = g.AddComponent<SpriteRenderer>(); sr.sortingOrder = SilhouetteOrder; sr.sharedMaterial = m; t = g.transform;
+            }
+            else { if (!t.gameObject.activeSelf) t.gameObject.SetActive(true); sr = t.GetComponent<SpriteRenderer>(); }
+            var mat = SilhouetteMaterial(FirstMatchSeatColour.Of(team)); if (sr.sharedMaterial != mat) sr.sharedMaterial = mat;
+            sr.sprite = src.sprite; sr.flipX = src.flipX; sr.color = src.color;
         }
 
         // True when the atlas art is on and this unit's kind has a baked atlas (race decides the shared "Scout" id).
@@ -246,7 +292,7 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = at.mats[e.team & 3];
+            renderer.sharedMaterial = at.mats[FirstMatchSeatColour.Of(e.team)];
             renderer.flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
@@ -304,7 +350,7 @@ namespace AshAndIron.Game
             var at = Get(e.kind); buildingIds[e.id] = e.kind;
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); }
             renderer.sprite = SpriteAt(at, Stage(at, buildFrac, hpFrac), 0, 0);
-            renderer.sharedMaterial = at.mats[e.team & 3]; renderer.flipX = false;
+            renderer.sharedMaterial = at.mats[FirstMatchSeatColour.Of(e.team)]; renderer.flipX = false;
             if (YSort) { renderer.sortingOrder = FirstMatchEnvArt.YOrder; renderer.spriteSortPoint = SpriteSortPoint.Pivot; } // AI-312d: same order as units and trees, sorted by the foot
             var sc = BuildingSc(e.kind);
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
@@ -332,14 +378,14 @@ namespace AshAndIron.Game
         public static void PaintBuildingGhost(SpriteRenderer sr, string kind, int team, bool rubble)
         {
             var a = Get(kind); var c = Clip(a, rubble ? "rubble" : "d2"); if (c < 0) c = Clip(a, "d1"); if (c < 0) c = Clip(a, "idle");
-            sr.sprite = SpriteAt(a, c, 0, 0); sr.sharedMaterial = a.mats[team & 3]; sr.flipX = false;
+            sr.sprite = SpriteAt(a, c, 0, 0); sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)]; sr.flipX = false;
         }
 
         // AI-302f: HUD portrait = the idle south frame 0 drawn through the seat's mask material into a small cached render texture (whole figure, aspect kept).
         static readonly Dictionary<(string, int), RenderTexture> portraits = new Dictionary<(string, int), RenderTexture>();
         public static Texture Portrait(string kind, int team)
         {
-            var key = (kind, team & 3);
+            var key = (kind, FirstMatchSeatColour.Of(team));
             if (portraits.TryGetValue(key, out var rt) && rt != null && rt.IsCreated()) return rt;
             var a = Get(kind); if (a == null) return null;
             var sp = SpriteAt(a, a.idle, 0, 0); var r = sp.textureRect;
@@ -350,7 +396,7 @@ namespace AshAndIron.Game
             GL.PushMatrix(); GL.LoadPixelMatrix(0, N, N, 0);
             var k = Mathf.Min((N - 2f) / r.width, (N - 2f) / r.height); var w = r.width * k; var h = r.height * k;
             // GL.LoadPixelMatrix with a flipped y puts texture-up at screen-up for Graphics.DrawTexture; the source rect is normalised, origin bottom-left.
-            Graphics.DrawTexture(new Rect((N - w) * .5f, (N - h) * .5f, w, h), a.colour, new Rect(r.x / a.colour.width, r.y / a.colour.height, r.width / a.colour.width, r.height / a.colour.height), 0, 0, 0, 0, Color.white, a.mats[team & 3]);
+            Graphics.DrawTexture(new Rect((N - w) * .5f, (N - h) * .5f, w, h), a.colour, new Rect(r.x / a.colour.width, r.y / a.colour.height, r.width / a.colour.width, r.height / a.colour.height), 0, 0, 0, 0, Color.white, a.mats[FirstMatchSeatColour.Of(team)]);
             GL.PopMatrix(); RenderTexture.active = prev;
             return portraits[key] = rt;
         }
@@ -372,7 +418,7 @@ namespace AshAndIron.Game
         {
             var a = Get(kind); var c = a.data.clips[a.death];
             sr.sprite = SpriteAt(a, a.death, facing == 1 || facing == 3 ? 1 : facing == 2 ? 2 : 0, FrameAt(c, seconds));
-            sr.sharedMaterial = a.mats[team & 3];
+            sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)];
             sr.flipX = facing == 3;
         }
 
