@@ -430,7 +430,7 @@ namespace AshAndIron.Game.Rules
         // member under WoundedPercent of its max HP falls back alone. A plain Move (no acquire, no leash overlay), then the unit is a reserve again.
         // Reads only the computer's own units; the same for every race and difficulty.
         // The departure strength lives in the Hall's `movement` (a Hall never walks, so the field was always 0; it is already saved and hashed, so no save or hash change).
-        const int WaveRetreatPercent = 40, WoundedPercent = 25; // private on purpose: public consts of this class are exported to rules-export.json
+        const int WaveRetreatPercent = 33, WoundedPercent = 25; // private on purpose: public consts of this class are exported to rules-export.json
         static void Retreat(MatchState s, MatchUnit hall, List<MatchUnit> army)
         {
             if (hall == null) return;

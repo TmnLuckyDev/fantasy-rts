@@ -41,7 +41,7 @@ public static partial class FirstMatchFixtureVerifier
 
         // Recomputed from the Phaser Human base (units.ts:35-45, speed in px/s) with the elf loop; Pace = round(9 * 77 / speed).
         int Pace(double speed) => ElfRound(9 * 77 / speed);
-        var derived = new (Role role, int hp, double speed)[] { (Role.Blade, 96, 77), (Role.Polearm, 120, 76), (Role.Ranged, 66, 73), (Role.Marksman, 82, 64), (Role.Heavy, 240, 104), (Role.Scout, 48, 148), (Role.Support, 78, 86) };
+        var derived = new (Role role, int hp, double speed)[] { (Role.Blade, 96, 77), (Role.Polearm, 120, 76), (Role.Ranged, 66, 73), (Role.Marksman, 82, 64), (Role.Scout, 48, 148), (Role.Support, 78, 86) }; // AI-363: Heavy left the x0.85 derivation; the Warden is a deliberate 240 HP / armor 5 / 240 gold deviation from units.ts (checked in the row table)
         foreach (var d in derived)
         {
             var r = FirstMatchRaces.Of(FirstMatchRaces.Kind(E, d.role));
@@ -58,7 +58,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             "Grove Tender|Worker|Headquarters|55 5 0 24 8 12 5 60 0 95 8", "Bladedancer|Blade|Barracks|82 20 1 24 9 12 5 75 0 95 8", "Thorn Guard|Polearm|Barracks|102 19 2 34 10 15 5 105 0 120 8",
             "Sylvan Archer|Ranged|Range|56 17 1 140 9 16 6 90 0 120 9", "Woodland Scout|Scout|Headquarters|41 0 0 0 7 12 10 85 0 110 4", "Thorn Ballista|Siege|Elite|125 25 1 205 13 35 6 245 95 230 7",
-            "Grove Warden|Heavy|Elite|204 29 4 28 12 18 6 255 0 180 6", "Faelar Swiftwind|Vanguard|Headquarters|330 41 4 30 15 18 5 460 80 480 7", "Aelindra Dawnsong|Pathfinder|Headquarters|269 32 4 165 13 18 6 460 80 480 7",
+            "Grove Warden|Heavy|Elite|240 29 5 28 12 18 6 240 0 180 6", "Faelar Swiftwind|Vanguard|Headquarters|330 41 4 30 15 18 5 460 80 480 7", "Aelindra Dawnsong|Pathfinder|Headquarters|269 32 4 165 13 18 6 460 80 480 7", // AI-363: Warden 240 HP, armor 5, 240 gold
             "Forest Sentinel|Marksman|Range|70 27 2 166 10 21 6 150 0 145 10", "Transport Ship|Transport|Port|550 0 4 0 18 0 6 160 130 220 7", "Grove Warship|Warship|Port|645 35 5 120 19 28 6 230 185 270 8",
             "Druid|Support|Elite|66 0 1 0 9 12 6 130 0 155 7",
         };

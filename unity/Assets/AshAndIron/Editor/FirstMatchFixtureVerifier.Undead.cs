@@ -77,8 +77,8 @@ public static partial class FirstMatchFixtureVerifier
         var want = new (Role role, string kind, int hp, int dmg, int arm, int range, int rad, int cd, int gold, int wood, int ticks, int pace, Role? producer)[]
         {
             (Role.Worker, "Thrall", 55, 5, 0, 24, 8, 12, 60, 0, 95, 8, Role.Headquarters), (Role.Blade, "Skeleton Warrior", 82, 14, 2, 24, 9, 12, 60, 0, 76, 9, Role.Barracks),
-            (Role.Polearm, "Ghoul", 97, 15, 2, 34, 10, 15, 105, 0, 120, 7, Role.Barracks), (Role.Ranged, "Bone Archer", 56, 13, 0, 115, 9, 17, 72, 0, 96, 9, Role.Barracks),
-            (Role.Marksman, "Grave Marksman", 68, 24, 1, 143, 10, 24, 135, 0, 145, 11, Role.Range), (Role.Heavy, "Abomination", 295, 36, 6, 28, 12, 23, 220, 0, 180, 12, Role.Elite),
+            (Role.Polearm, "Ghoul", 97, 17, 2, 34, 10, 15, 105, 0, 120, 7, Role.Barracks), (Role.Ranged, "Bone Archer", 56, 13, 0, 115, 9, 17, 72, 0, 96, 9, Role.Barracks),
+            (Role.Marksman, "Grave Marksman", 68, 24, 1, 143, 10, 24, 120, 0, 145, 11, Role.Range), (Role.Heavy, "Abomination", 295, 36, 6, 28, 12, 23, 220, 0, 180, 12, Role.Elite), // AI-363: Ghoul damage 17 (row above), Grave Marksman 120 gold
             (Role.Siege, "Bone Catapult", 135, 31, 1, 190, 13, 34, 245, 95, 230, 8, Role.Elite), (Role.Scout, "Grave Wisp", 48, 0, 0, 0, 7, 12, 85, 0, 110, 5, Role.Headquarters),
             (Role.Support, "Necromancer", 94, 0, 1, 0, 9, 12, 130, 0, 155, 9, Role.Smithy), (Role.Vanguard, "Vorrak the Deathlord", 403, 37, 5, 30, 15, 18, 460, 80, 480, 8, Role.Headquarters),
             (Role.Pathfinder, "Malachar the Lich", 258, 28, 4, 146, 13, 18, 460, 80, 480, 8, Role.Headquarters), (Role.Warship, "Dread Warship", 615, 31, 5, 120, 19, 28, 207, 167, 270, 8, Role.Port),
