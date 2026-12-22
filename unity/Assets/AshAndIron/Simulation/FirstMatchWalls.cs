@@ -347,7 +347,7 @@ namespace AshAndIron.Game.Rules
                 s.buildings.Add(b); placed++; if (first == null) first = b;
             }
             if (first == null) { reason = last; return FirstMatchSimulation.PlacementNotice(last, race); }
-            w.order = "Build"; w.work = first.id;
+            FirstMatchWorkers.MarkBuilder(w); w.order = "Build"; w.work = first.id; // AI-380
             return "";
         }
 

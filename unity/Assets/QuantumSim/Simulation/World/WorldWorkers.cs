@@ -39,6 +39,16 @@ namespace Quantum
             trained->Order = Gather; trained->Resource = r; trained->Work = 0; trained->Cooldown = target; return true;
         }
 
+        // AI-380 builder resume (mirror of FirstMatchWorkers.MarkBuilder/FinishBuild): `Hero` is unused on units; NoJob marks a builder that was not gathering.
+        public const int NoJob = 2;
+        public static void MarkBuilder(WorldUnit* u) { if (u->Order != Build) u->Hero = u->Order == Gather ? 0 : NoJob; }
+        public static void FinishBuild(Frame f, Actors* a, WorldUnit* u)
+        {
+            bool had = u->Hero != NoJob; u->Hero = 0;
+            if (had) { u->Order = Gather; return; }
+            u->Order = Idle; u->Work = 0; AutoGather(f, a, u);
+        }
+
         public static void AutoGather(Frame f, Actors* a, WorldUnit* u)
         {
             var nav = Nav(f); int best = -1, bestCount = 0, bestDist = 0, bestSite = 0;

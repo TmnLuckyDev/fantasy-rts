@@ -48,6 +48,18 @@ namespace AshAndIron.Game.Rules
             trained.order = "Gather"; trained.resource = r; trained.work = 0; trained.cooldown = target; return true;
         }
 
+        // AI-380 builder resume: a worker that finishes a building goes back to the gather job it had; with none it takes AutoGather.
+        // `hero` is unused on units (it is a Hall queue field), so a player-side Build order stores NoJob in it when the worker was not gathering.
+        // Other Build assignments (the computer) leave it 0 and keep the old rule: the worker goes back to Gather with its resource.
+        public const int NoJob = 2;
+        public static void MarkBuilder(MatchUnit u) { if (u.order != "Build") u.hero = u.order == "Gather" ? 0 : NoJob; }
+        public static void FinishBuild(MatchState s, MatchUnit u)
+        {
+            bool had = u.hero != NoJob; u.hero = 0;
+            if (had) { u.order = "Gather"; return; }
+            u.order = "Idle"; u.work = 0; AutoGather(s, u);
+        }
+
         public static void AutoGather(MatchState s, MatchUnit u)
         {
             int best = -1, bestCount = 0, bestDist = 0, bestSite = 0;
