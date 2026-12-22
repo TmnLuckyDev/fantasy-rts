@@ -25,7 +25,7 @@ public static partial class FirstMatchFixtureVerifier
         for (int i = 0; i < 9; i++) hud.AddRipple(i, i, i % 2 == 0, 0f);
         Equal(FirstMatchCombatHud.RippleCap, hud.Ripples.Length, "combat_fx: the ripple pool stays at its cap");
         var land = new Rect(4, 60, 360, 400);
-        True(FirstMatchCombatHud.EdgeArrow(new Vector2(900, 200), land, 48, out var r, out float ang) && land.Contains(r.min) && land.Contains(r.max) && Mathf.Abs(ang) < 45f, "combat_fx: an alert to the right lands on the right edge");
+        True(FirstMatchCombatHud.EdgeArrow(new Vector2(900, 200), land, 48, out var r, out float ang) && r.xMin >= land.xMin && r.xMax <= land.xMax && r.yMin >= land.yMin && r.yMax <= land.yMax && Mathf.Abs(ang) < 45f, "combat_fx: an alert to the right lands on the right edge");
         True(!FirstMatchCombatHud.EdgeArrow(new Vector2(100, 200), land, 48, out _, out _), "combat_fx: an on-screen alert has no edge arrow");
         keys.Append(" combat_fx=1");
     }
