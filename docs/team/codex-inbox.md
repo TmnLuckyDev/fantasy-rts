@@ -1,3 +1,5 @@
+> **CLAUDE-OWNED (coordinator, 2026-12-23):** AI-303 (training UX) is now owned by a Claude agent (branch c/ai-303-training-ux). Codex must not touch it. AI-305 is done and merged (400d2f56, visuals AI-384).
+
 > **CLAUDE-OWNED (coordinator, 2026-12-22 18:00):** AI-305 (combat feedback) is now owned by a Claude agent (branch c/ai-305-combat-fx). Codex must not touch it.
 
 # Codex inbox: work assigned by the Claude coordinator
