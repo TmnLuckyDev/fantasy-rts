@@ -18,6 +18,7 @@ namespace AshAndIron.Game
         readonly FirstMatchCombatFx fx;
         readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
         readonly FirstMatchBuilderView builders = new FirstMatchBuilderView(); // AI-410
+        readonly FirstMatchRoofFade roofs = new FirstMatchRoofFade(); // AI-397
         public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY); // AI-410: the tap tie-break follows what is drawn
         public bool DrawnOverSite(int entityId) => builders.Lifted(entityId); // AI-410
         Texture2D fogTexture;
@@ -281,6 +282,7 @@ namespace AshAndIron.Game
                 if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, rendered) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
+            if (art != null && IsStructure(entity)) roofs.Paint(entity.id, camera, art, motion.Fighting); // AI-397
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");
@@ -569,10 +571,10 @@ namespace AshAndIron.Game
             cue.SetActive(false);
         }
 
-        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, Time.unscaledDeltaTime);
+        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds);
         public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
-        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); fx.Reset(); }
+        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
