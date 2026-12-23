@@ -56,8 +56,10 @@ public static partial class FirstMatchFixtureVerifier
         True(n.Peak.Count >= 3 && n.Peak[2] > n.Peak[0], "AI-373: Normal's waves grow (" + string.Join(",", n.Peak) + ")");
         True(e.Workers[0] <= 6 && e.Workers[0] < n.Workers[0] && e.Production[0] <= n.Production[0] && (e.Peak.Count < 3 || e.Peak[2] < n.Peak[2]), "AI-373: Easy stays clearly easier (" + e.Workers[0] + " workers, " + e.Production[0] + " production, waves " + string.Join(",", e.Peak) + ")");
         True(h.Workers[0] >= n.Workers[0] && h.Production[1] >= 3 && h.Peak.Count >= 3 && h.Peak[2] >= n.Peak[2], "AI-373: Hard is at least Normal and holds 3 production buildings by 10 minutes (" + h.Workers[0] + ", " + h.Production[1] + ", " + string.Join(",", h.Peak) + ")");
-        Equal("6,10,14", FirstMatchComputer.Easy.Target + "," + (FirstMatchComputer.Normal.Target + 1) + "," + (FirstMatchComputer.Hard.Target + 1), "AI-373: the worker targets (the tier bonus makes Normal 10 and Hard 14)");
-        Equal("5,6,8,10|7,9,11,13|10,12,15,18", Sizes(FirstMatchComputer.Easy) + "|" + Sizes(FirstMatchComputer.Normal) + "|" + Sizes(FirstMatchComputer.Hard), "AI-373: the wave schedule");
+        Equal("4,10,14", // AI-390: Easy keeps its 4 opening workers
+             FirstMatchComputer.Easy.Target + "," + (FirstMatchComputer.Normal.Target + 1) + "," + (FirstMatchComputer.Hard.Target + 1), "AI-373: the worker targets (the tier bonus makes Normal 10 and Hard 14)");
+        Equal("5,5,5,5|7,9,11,13|10,12,15,18", // AI-390: Easy waves stay at 5
+             Sizes(FirstMatchComputer.Easy) + "|" + Sizes(FirstMatchComputer.Normal) + "|" + Sizes(FirstMatchComputer.Hard), "AI-373: the wave schedule");
 
         // Home guard: an enemy beside a Barracks far from the Hall pulls an idle unit; a wave still near the Hall turns back, one far out keeps going.
         var g = Skirmish(); var hall = FirstMatchComputer.Hall(g); string barracks = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(g, c), Role.Barracks); int fx = -1, fy = -1;
