@@ -286,7 +286,7 @@ namespace Quantum
         }
 
         // ---- pursuit ---------------------------------------------------------------------------------------------------------------------------
-        // The free cell from which `u` is in reach of `t`: nearest by hop path from u (static terrain, 8-connected, no corner cutting), ties by lower y then lower x, never the target's
+        // The free cell from which `u` is in reach of `t`: nearest by hop path from u (static terrain, 8-connected, no corner cutting), ties by SeatOrder (AI-408), never the target's
         // own cell. Free means no friendly or visible hostile there (AI-240). The oracle asks a field per candidate; the same distances come from one breadth-first search from u that stops at the first
         // level holding a candidate. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
@@ -306,12 +306,12 @@ namespace Quantum
             int start = u->Y * W + u->X; stamp[start] = gen; q[0] = start;
             while (head < end)
             {
-                bool found = false; int bx = 0, by = int.MaxValue;
+                bool found = false; int bx = 0, by = 0, order = int.MaxValue;
                 for (int i = head; i < end; i++)
                 {
                     int cx = q[i] % W, cy = q[i] / W, rx = cx - ox, ry = cy - oy;
                     if (rx < 0 || ry < 0 || rx >= side || ry >= side || cand[ry * side + rx] == 0) continue;
-                    if (!found || cy < by || (cy == by && cx < bx)) { found = true; bx = cx; by = cy; }
+                    int o = SeatOrder(nav, u->Team, cx, cy); if (!found || o < order) { found = true; order = o; bx = cx; by = cy; }
                 }
                 if (found) { ax = bx; ay = by; return true; }
                 for (int i = head; i < end; i++)

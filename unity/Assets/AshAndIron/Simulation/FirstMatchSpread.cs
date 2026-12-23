@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AshAndIron.Game.Rules
 {
     // AI-378: army clutter. A trained unit stands on the door cell (FirstMatchSimulation.TryHeroSlot, 2 cells out toward the map centre) and, with no rally set, walks to a default
-    // rally 3 cells out. Move arrivals and Idle stacks settle onto distinct nearby free cells: the nearest cell by squared distance, ties by lower y then lower x, never a cell that
+    // rally 3 cells out. Move arrivals and Idle stacks settle onto distinct nearby free cells: the nearest cell by squared distance, ties by SeatOrder (AI-408), never a cell that
     // holds another unit or structure or is the target of another walker. Integer only; the same rule is WorldSim.Spread in the Quantum world.
     public static class FirstMatchSpread
     {
@@ -55,13 +55,14 @@ namespace AshAndIron.Game.Rules
         // The nearest free passable cell around (cx, cy) within `rings` Chebyshev rings, not (cx, cy) itself.
         public static bool FindCell(MatchState s, MatchUnit self, int cx, int cy, int rings, out int nx, out int ny)
         {
-            nx = ny = 0; int best = int.MaxValue; bool firstLand = FirstMatchTerrain.Of(s) == null;
+            nx = ny = 0; int best = int.MaxValue, order = int.MaxValue; bool firstLand = FirstMatchTerrain.Of(s) == null;
             for (int y = cy - rings; y <= cy + rings; y++)
             for (int x = cx - rings; x <= cx + rings; x++)
             {
                 int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-                if (d == 0 || d >= best || !FirstMatchTerrain.IsPassable(s, x, y) || (firstLand && FirstMatchSimulation.InPassage(x, y)) || !CandidateFree(s, self, x, y)) continue;
-                best = d; nx = x; ny = y; // the scan ascends by y then x, so the first of equal distances (lower y, then lower x) stays
+                if (d == 0 || d > best || !FirstMatchTerrain.IsPassable(s, x, y) || (firstLand && FirstMatchSimulation.InPassage(x, y)) || !CandidateFree(s, self, x, y)) continue;
+                int o = FirstMatchSimulation.SeatOrder(s, self.team, x, y); if (d == best && o > order) continue;
+                best = d; order = o; nx = x; ny = y;
             }
             return best != int.MaxValue;
         }
@@ -88,13 +89,14 @@ namespace AshAndIron.Game.Rules
         {
             int facing = producer.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1, tx = producer.x + RallyAhead * facing, ty = producer.y;
             x = tx; y = ty; if (FirstMatchTerrain.IsPassable(s, tx, ty)) return true;
-            int best = int.MaxValue;
+            int best = int.MaxValue, order = int.MaxValue;
             for (int cy = ty - 2; cy <= ty + 2; cy++)
             for (int cx = tx - 2; cx <= tx + 2; cx++)
             {
                 int d = (cx - tx) * (cx - tx) + (cy - ty) * (cy - ty);
-                if (d >= best || !FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
-                best = d; x = cx; y = cy;
+                if (d > best || !FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
+                int o = FirstMatchSimulation.SeatOrder(s, producer.team, cx, cy); if (d == best && o > order) continue;
+                best = d; order = o; x = cx; y = cy;
             }
             return best != int.MaxValue;
         }

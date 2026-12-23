@@ -27,13 +27,14 @@ namespace AshAndIron.Game.Rules
             }
             int res = FirstMatchDeposits.TileResource(s, x, y);
             if (res >= 0) { target = FirstMatchDeposits.Key(x, y) + 1; return res; }
-            int best = int.MaxValue, bx = 0, by = 0; res = -1;
+            int best = int.MaxValue, order = int.MaxValue, bx = 0, by = 0; res = -1;
             for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
             {
                 int r = FirstMatchDeposits.TileResource(s, x + dx, y + dy), d = dx * dx + dy * dy;
-                if ((r != 0 && r != 2) || d >= best) continue;
-                best = d; res = r; bx = x + dx; by = y + dy;
+                if ((r != 0 && r != 2) || d > best) continue;
+                int o = FirstMatchSimulation.SeatOrder(s, team, x + dx, y + dy); if (d == best && o > order) continue; // AI-408
+                best = d; order = o; res = r; bx = x + dx; by = y + dy;
             }
             if (res >= 0) target = FirstMatchDeposits.Key(bx, by) + 1;
             return res;
@@ -141,17 +142,18 @@ namespace AshAndIron.Game.Rules
             return best;
         }
 
-        // The order target (Key + 1) of the seen, unexhausted deposit with a walkable neighbour nearest `from` (ties: lower y, x); 0 without one.
+        // The order target (Key + 1) of the seen, unexhausted deposit with a walkable neighbour nearest `from` (ties: SeatOrder, AI-408); 0 without one.
         static int DepositNear(MatchState s, int team, int resource, MatchUnit from)
         {
             var terrain = FirstMatchTerrain.Of(s); if (terrain == null || from == null) return 0;
-            int best = int.MaxValue, target = 0;
+            int best = int.MaxValue, order = int.MaxValue, target = 0;
             for (int y = 0; y < terrain.Height; y++)
             for (int x = 0; x < terrain.Width; x++)
             {
                 int d = (x - from.x) * (x - from.x) + (y - from.y) * (y - from.y);
-                if (d >= best || FirstMatchDeposits.TileResource(s, x, y) != resource || FirstMatchDeposits.Exhausted(s, resource, x, y) || FirstMatchTerrain.Fog(s, team, x, y) == 0 || !Open(s, x, y)) continue;
-                best = d; target = FirstMatchDeposits.Key(x, y) + 1;
+                if (d > best || FirstMatchDeposits.TileResource(s, x, y) != resource || FirstMatchDeposits.Exhausted(s, resource, x, y) || FirstMatchTerrain.Fog(s, team, x, y) == 0 || !Open(s, x, y)) continue;
+                int o = FirstMatchSimulation.SeatOrder(s, team, x, y); if (d == best && o > order) continue;
+                best = d; order = o; target = FirstMatchDeposits.Key(x, y) + 1;
             }
             return target;
         }
