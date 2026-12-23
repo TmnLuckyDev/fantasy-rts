@@ -62,7 +62,7 @@ By scene at 60 fps, largest step in walking steps before and after: single units
 
 **Status:** done, not playtested by a person.
 
-**Branch** `c/ai-415-walk-pop` from `8b0a1cb8`: `07d73707` (fix and fixture), `265319b9` (a paused frame keeps the interpolated spot). A trial merge with `ai-004-first-unity-match` had no conflicts.
+**Branch** `c/ai-415-walk-pop` from `8b0a1cb8`: `07d73707` (fix and fixture), `265319b9` (a paused frame keeps the interpolated spot). Merging into `ai-004-first-unity-match` (at `3442b9a4`) gives one conflict, the `var autoKeys = ...` line in `FirstMatchFixtureVerifier.cs`: keep the newer line and add `VerifyWalkPop(autoKeys);` to it. The merged code has not been run.
 
 **Run** on `265319b9`: `FirstMatchFixtureVerifier.RunOpeningEconomy` exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with `walk_pop=1`. 689 pins; 0 changed by this card. Two lines differ from `.tmp/pins-current.txt`, both from cards merged after the base: `AI373_HOME_GUARD` (AI-405 removed `direction=east`) and the Dwarf hall atlas size (AI-399).
 
