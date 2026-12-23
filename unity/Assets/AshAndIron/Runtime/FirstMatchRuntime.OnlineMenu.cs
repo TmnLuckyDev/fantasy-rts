@@ -10,7 +10,32 @@ namespace AshAndIron.Game
         bool surrenderAsk, surrenderSent;
         GUIStyle identityStyle;
 
-        bool OnlineMatch => session is IRoomSession;
+        // Developer showcase for screenshots without the game servers: ?backend=quantum&olshow=menu shows the online menu over the local session, and
+        // olshow=won|left|lost|hall ends it after 2 s with that reason. A real room match ignores it.
+        static string onlineShow;
+        static string OnlineShow
+        {
+            get
+            {
+                if (onlineShow != null) return onlineShow;
+                onlineShow = "";
+                var url = Application.absoluteURL; var q = string.IsNullOrEmpty(url) ? -1 : url.IndexOf('?');
+                if (q >= 0) foreach (var kv in url.Substring(q + 1).Split('&')) if (kv.StartsWith("olshow=")) onlineShow = kv.Substring(7);
+                return onlineShow;
+            }
+        }
+        bool OnlineMatch => session is IRoomSession || (session != null && OnlineShow.Length > 0);
+        string menuLog = "";
+
+        void OnlineShowcaseTick()
+        {
+            if (session is IRoomSession || OnlineShow.Length == 0) return;
+            if (flow != null) flow.OnlineMatch = true;
+            if (MatchView.Tick < 40 || state.outcome.Length > 0) return;
+            var reason = OnlineShow == "won" ? "surrender" : OnlineShow == "left" ? "opponent_left" : OnlineShow == "lost" ? "connection_lost" : OnlineShow == "hall" ? "headquarters" : "";
+            if (reason.Length == 0) return;
+            state.outcome = reason == "connection_lost" ? "Draw" : "Victory"; state.outcomeReason = reason; paused = true;
+        }
         Rect MenuArea() => OnlineMatch ? FirstMatchOnlineMenu.Compute(Hud()).Panel : Hud().SheetRect;
 
         // 0 = the top button, 1 = the bottom button of the online menu.
@@ -41,6 +66,8 @@ namespace AshAndIron.Game
         void DrawOnlineMenu(HudLayout h)
         {
             var l = FirstMatchOnlineMenu.Compute(h);
+            var at = "top=" + Mathf.RoundToInt(l.Top.center.x * h.Scale) + "," + Mathf.RoundToInt(l.Top.center.y * h.Scale) + " bottom=" + Mathf.RoundToInt(l.Bottom.center.x * h.Scale) + "," + Mathf.RoundToInt(l.Bottom.center.y * h.Scale);
+            if (menuLog != at) { menuLog = at; Debug.Log("AI270_MENU_UI " + at); } // screen pixels from the top left, for the two-client driver
             DrawFrame(l.Panel);
             GUI.Label(l.Title, surrenderAsk ? FirstMatchOnlineMenu.ConfirmTitle : FirstMatchOnlineMenu.Title, titleStyle);
             GUI.Label(l.Clock, "Match time " + FirstMatchOnlineMenu.Clock(MatchView.Tick), hintStyle);

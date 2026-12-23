@@ -83,6 +83,7 @@ namespace AshAndIron.Game
             shadowTick = v.Tick;
             FillShadow(state, v);
             if (centerOnBase) { var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)); if (hall != null) { gameCamera.transform.position = new Vector3(hall.x, gameCamera.transform.position.y, hall.y - CameraGroundForward); centerOnBase = false; } }
+            OnlineShowcaseTick();
             presentation?.ObserveCombat(state, true); // AI-251: true: unseen enemy buildings do not move decor
             attackAlert.Observe(state);
             ShowViewRejections();
