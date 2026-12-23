@@ -35,6 +35,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - 21:45: release candidate c5a1b236 (AI-399, AI-406, AI-104, AI-415) in test and build in .tmp/ai-339. AI-054 delivered; merged with it as da26192d in .tmp/ai-054, test and first Web build queued (rc-fix.log, rc-web.log); the user listens before it goes live. AI-270 waits for AI-408 (goldens). Running: AI-416 to 418, AI-125 with 420, AI-419, AI-408, AI-270, AI-400c.
 - 21:55: AI-400c art finished and looked at; import AI-400d (with AI-421) started from c5a1b236.
 - 22:10: AI-419 done (fd733ff8) and AI-270 done except parity, goldens and the two-client run (eb4bd2da, waits for AI-408). AI-400e art done; import AI-400f with AI-045 started from c5a1b236. Release candidate c5a1b236 passed (689 pins, 0 changes) and is building; the sound candidate da26192d passed too and is building in .tmp/ai-054.
+- 22:12: release 93096f91 live (web-build 86ffeb07, dep-dcm3flek1f9s73cmh0d0): AI-399, AI-406, AI-104, AI-415. Next release collects AI-419, AI-416 to 418 and AI-125/420.
 - Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
 - Waiting for the user: AI-403 ideas, wall CONFIRM.
 
