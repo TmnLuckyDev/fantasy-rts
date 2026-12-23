@@ -1,10 +1,12 @@
 # AI-270: online match menu and identity
 
-Branch `c/ai-270-online-menu` (worktree `.tmp/ai-270`), not pushed. Includes `origin/main` up to AI-405 and AI-397 (tested at `1c5bfaa7`); not AI-399.
+Branch `c/ai-270-online-menu` (worktree `.tmp/ai-270`), not pushed. Includes the local `ai-004-first-unity-match` up to AI-399.
 
 ## Checkpoint 2026-12-23
 
-**Status: In Progress.** Code complete and fixtures green. World parity, skirmish goldens, the Web build with screenshots and the two-client run have not been run.
+**Status: In Progress.** Code complete, fixtures green, Web build made and screenshots checked at 412x915 and 360x640. World parity, skirmish goldens and the two-client run have not been run; parity and goldens wait until AI-408 is in main (coordinator), so the goldens are rewritten once.
+
+The screenshots found one bug, fixed in `f72f4e5d`: the local Quantum session (`?backend=quantum`, developer path only) is also an `IRoomSession`, so it was treated as an online match, and the `olshow=won|left|lost|hall` showcase never ran. Only a session adopted from the lobby is online now. The normal offline game (oracle) was never affected.
 
 ## What the player gets online
 
@@ -34,14 +36,16 @@ Not merged. Its HUD rework moved the top bar and used fixed blue/red seat colour
 
 ## Evidence
 
-- Fixtures: `FirstMatchFixtureVerifier.RunOpeningEconomy` on `1c5bfaa7` (run finished 20:10, `unity/Logs/ai270-fix.log`): `AI004_OPENING_FIXTURES_SUCCEEDED` with `online_menu=1`, `online_lobby=1`, `online_fog=1`, no compile errors. The only later change is this report.
-- Pins: 689 lines, **0 differences** from `.tmp/pins-current.txt.bak-ai399` (the baseline before AI-399). Against today's `.tmp/pins-current.txt` there is one line, `AI302B_ATLAS_LOADED kind=dwarf_hall` atlas 640x780 here and 640x888 there: AI-399's new art, which this branch does not contain. AI-270 changes no pin.
+- Fixtures: `FirstMatchFixtureVerifier.RunOpeningEconomy` on the `f72f4e5d` tree (`unity/Logs/ai270-fix2.log`, 21:23): `AI004_OPENING_FIXTURES_SUCCEEDED` with `online_menu=1`, `online_lobby=1`, `online_fog=1`, no compile errors.
+- Pins: 689 lines, no differences from `.tmp/pins-current.txt` (`ms=` values masked).
+- Web build on `f72f4e5d` (`unity/Logs/ai270-web2.log`): `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=18796301`. SHA-256: `Web.wasm.unityweb` `557c2bc04d9cc2a35207ca9ab7e8d25c644c91d174bf02ef4df7637f64445da6`, `Web.data.unityweb` `b5351cab4d0ea46064dce1a170c38a8b97e7bad45ceebdf7d2134bb8aebcf1f9`.
+- Screenshots (`node unity/scripts/shot-ai270.mjs http://127.0.0.1:4260/`, `AI270_SHOTS failed=0`, headless Chromium, mouse clicks): `.tmp/ai-270-shots/412x915/` and `360x640/`. All looked at: opponent line, menu, menu 5 s later (clock 00:07 to 00:12), confirmation, and the results "You surrendered.", "Your opponent surrendered.", "Your opponent left the match.", "Connection lost. The match has no result." and "The Great Hall has fallen.". Nothing clipped or overlapping. The loser's "Your <Hall> has fallen." is checked in the fixture only.
 - `online_menu` covers: the four surrender scripts give the same outcome, reason and tick offline and in the Quantum world, seen from both seats; a real Runtime on an emulated room (both seats) where the opponent plays on under the open menu, PAUSE does nothing, the double tap keeps playing and YES ends the match through the real command sink; opponent left and connection lost; First Land not offered; menu geometry at four screen sizes.
 - Oracle runner (dotnet) on the new scripts: `-surrender` Victory/surrender tick 21; `-surrender-both` Draw/surrender tick 21; `-surrender-hall-winner` Draw/surrender tick 242; `-surrender-hall-loser` Victory/headquarters tick 242.
 
 ## Developer showcase
 
-`?backend=quantum&olshow=menu` shows the online menu over a local Quantum session (PLAY from the start menu); `olshow=won|left|lost|hall` ends it after 2 s with that reason. It does nothing in a real room. Used by `unity/scripts/shot-ai270.mjs`.
+`?backend=quantum&olshow=menu` shows the online menu over a local Quantum session (PLAY from the start menu); `olshow=won|left|lost|hall` ends it after 2 s with that reason (the result is forced in the showcase, not produced by the rules). It does nothing in a real room. Used by `unity/scripts/shot-ai270.mjs`.
 
 ## Two-client run (for the coordinator; not run, needs the game servers)
 
@@ -62,12 +66,11 @@ Output in `.tmp/ai-270-live/`: `<scenario>-summary.json` (`ok`, ticks, checksums
 
 ## Not verified
 
-- **World parity** (`world-parity.ps1`, expected `WORLD_PARITY_OK scripts=38`: the 34 old plus 4 surrender scripts). Not run.
+- **World parity** (`world-parity.ps1`, expected `WORLD_PARITY_OK scripts=38` (34 old plus 4 surrender scripts), more if AI-408 adds scripts). Not run.
 - **Skirmish goldens.** `WSurrender` adds 4 bytes to the Quantum frame, so the six `QuantumSim/Parity/skirmish-*.golden` checksum files are expected to fail until rewritten. Write and verify them with `WorldSkirmishTest.Run -skirmishPhase golden -writeGolden 1`, then once without `-writeGolden`. This needs doing before merge.
-- **Web build and phone screenshots.** Not built, so the menu, confirmation, opponent line and result texts have never been seen rendered. Build with `FirstMatchWebBuild.BuildWeb` through `.tmp/unity-run.sh`, then `node unity/scripts/serve-web.mjs 4260` and `node unity/scripts/shot-ai270.mjs http://127.0.0.1:4260/` (never run; its syntax is checked).
 - Two real clients (including AI-251 fog), a physical device, touch.
 
-Exact commands for the first two, from `.tmp/ai-270` in Git Bash:
+Exact commands for both, from `.tmp/ai-270` in Git Bash:
 
 ```
 powershell -File unity/QuantumSim/Tools/world-parity.ps1
@@ -83,7 +86,8 @@ bash "/c/projects/Ash and Iron/.tmp/unity-run.sh" "$PWD/unity" Logs/ai270-golden
 - A surrender shows its result only after the server confirms it; the menu says "Surrendering..." meanwhile.
 - The opponent line is drawn over the map and does not block taps.
 - An online result has no statistics until the session counts them.
+- The online result card is short and sits at the top of the screen with the menu art below it.
 
 ## Exact next action
 
-Run world parity and rewrite and verify the six goldens on this branch (commands above), then merge; after that the Web build, screenshots and the two-client run.
+When AI-408 is in main: merge it, run world parity and rewrite and verify the six goldens on this branch (commands above), then merge; after that the two-client run.
