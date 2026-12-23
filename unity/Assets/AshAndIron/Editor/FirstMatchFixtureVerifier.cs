@@ -4182,7 +4182,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("20,21,20,", picks, "unselected training balances the two queues");
         True(AshAndIron.Game.FirstMatchPlacement.CancelBarracks(BuildArena(0, 0), -1) == null && AshAndIron.Game.FirstMatchPlacement.TrainBarracks(BuildArena(0, 0), -1) == null, "no Barracks gives none");
         var src = RuntimeSource();
-        True(src.Contains("SubmitTraining(p,id,kind,amount);") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.TrainingHud.cs").Contains("FirstMatchOrders.Of(MatchCommandKind.Train, new[] { id }, 0, 0, 0, kind)") && src.Contains("FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})") && src.Contains("MatchUnit CardProducer()=>card!=null&&card.Producer>0"), "AI-087: TRAIN and the queue CANCEL act on the selected producer through FirstMatchTroops");
+        True(src.Contains("SubmitTraining(p,id,kind,amount);") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.TrainingHud.cs").Contains("FirstMatchOrders.Of(MatchCommandKind.Train, new[] { ids[i] }, 0, 0, 0, kind)") && src.Contains("FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})") && src.Contains("MatchUnit CardProducer()=>card!=null&&card.Producer>0"), "AI-087: TRAIN and the queue CANCEL act on the selected producer through FirstMatchTroops");
     }
     private static void Add2(AshAndIron.Game.MatchState s, int id, int queued) => s.buildings.Add(new AshAndIron.Game.MatchUnit { id = id, team = 0, kind = "Barracks", x = 10 + id, y = 9, hp = 550, order = "Ready", queued = queued });
 
