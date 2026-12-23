@@ -25,9 +25,11 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-23 13:20 / Coordinator (Claude): painted art is the default on main
 
 - Pushed: AI-296 8731a3a7, AI-394 backlog cleanup, AI-010 CI fix e8f31fba, AI-395 retest report, AI-251 online fog 1ca8b944, AI-402 painted art by default 7ce08d4e. Merged-tree fixture on 7ce08d4e green: 684 pins, 0 changes, online_fog=1, art_default=1. Not deployed yet; Render still serves 4492ec16.
-- Running: AI-393 start layout (c/ai-393-start-layout; needs parity 34 and goldens), AI-404 Easy army cap (c/ai-404-easy-army-cap; Easy only), AI-400a painted settlements, walls and Stables (c/ai-400a-walls-settlements; Blender only, needs a Unity import card after).
-- New card AI-407: release unused painted atlases (memory).
-- Exact next action: merge AI-393 and AI-404, each with a merged-tree fixture, then build and deploy. Check the plain link and `?art=classic`.
+- Merged after that: AI-393 start layout 3c08588f (unity tree identical to the tested 118eddbe; pin baseline 688).
+- Running: AI-404 Easy army cap (c/ai-404-easy-army-cap; Easy only), AI-400a painted settlements, walls and Stables (c/ai-400a-walls-settlements; Blender only, needs a Unity import card after).
+- New cards: AI-407 release unused painted atlases (memory), AI-408 group gather not mirrored between seats.
+- User request: if the 5-hour usage runs out, start again after the reset at 15:21. A session wake-up is set for 15:23.
+- Exact next action: merge AI-404 with a merged-tree fixture, then build and deploy. Check the plain link, `?art=classic` and the start layout by screenshot.
 - After that deploy: start AI-403 (RTS expert review, user request). Show the user the idea list before making cards.
 
 ### 2026-12-23 12:35 / Coordinator (Claude): third deploy of the day
