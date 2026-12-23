@@ -1,23 +1,59 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-416**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-421**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 7 | 3 | 4 | 0 |
-| Later | 16 | 7 | 5 | 4 |
+| Next | 13 | 8 | 5 | 0 |
+| Later | 15 | 7 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 15 | 17 | 6 |
+| **Total open** | **43** | 20 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-416 Walls build when you let go (S)
+
+- Player: Drag a wall and lift the finger: it is built.
+- Left: Running on c/ai-416-touch-orders. User decision 2026-12-23: no CONFIRM. A clear way to abandon a drag must remain, because a wrong drag costs stone.
+- Depends on: None
+
+### AI-417 Orders on the map (S)
+
+- Player: Tap the map to send the army there.
+- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 1). While Move or Attack Move is armed, a tap on either minimap or the large map orders the selection there with a ping; unarmed taps still move the camera.
+- Depends on: None
+
+### AI-418 Hold and drag selects a box (S)
+
+- Player: The help text says what your finger does, and hold-then-drag draws a selection box.
+- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 4). Correct the status line and HOW TO PLAY; plain drag still pans.
+- Depends on: None
+
+### AI-125 One production sheet (M)
+
+- Player: Train and upgrade from anywhere without finding each building.
+- Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
+- Depends on: None
+
+### AI-419 Goal and direction (S)
+
+- Player: You always know what to destroy and where it is.
+- Left: User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
+- Depends on: None
+
+### AI-420 One rally point for the army (S)
+
+- Player: Every new soldier gathers where the army is, with one tap.
+- Left: User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
+- Depends on: AI-125
 
 ### AI-415 Units walk without popping (S)
 
@@ -116,12 +152,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: No troop bar, groups or replenish. Group rally comes with it.
 - Depends on: None
 - Merges: AI-126, AI-139
-
-### AI-125 One production sheet (M)
-
-- Player: Train and upgrade from anywhere without finding each building.
-- Left: x1/x5 and per-building queue exist; no cross-building sheet.
-- Depends on: None
 
 ### AI-272 Online rematch (S)
 
