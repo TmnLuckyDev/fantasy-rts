@@ -4649,7 +4649,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         finally { DropArt(art, camera); }
     }
 
-    // build_role_info (AI-207): every build tile of every race has a role line; the strip sits above the 45% panel; first tap describes, second places.
+    // build_role_info (AI-207): every build tile of every race has a role line; the strip sits above the 45% panel; one tap picks and describes (AI-389).
     private static void VerifyBuildRoleInfo()
     {
         var s = ProgressionScene(true);
@@ -4665,7 +4665,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(l.Info.height * h.Scale >= 30f && l.Info.yMax <= l.Panel.y && l.Info.y >= h.Top.yMax && (c.Item1 < 360 || l.Panel.height <= h.Height * .45f + .01f), "the info strip sits above the panel at " + c.Item1);
         }
         var src = RuntimeSource(); var tap = Between(src, "void BuildTileTap(", "void ConfirmHallTap()");
-        True(tap.Contains("if(buildInfoKind!=kind){buildInfoKind=kind;") && tap.IndexOf("BuildKind(kind)") > tap.IndexOf("return;"), "the first tap describes, the second places");
+        True(tap.Contains("if(buildPick!=kind){buildInfoKind=kind;") && tap.Contains("if(buildPick.Length==0)BuildKind(kind);return;}"), "one tap picks and describes; a refused tile only says why"); // AI-389
     }
 
     // gather_load_25 (AI-205, D-205-01): base loads remain 25 at the D-268-03 rate, with Dwarf stone at 29 and Undead at 23.
