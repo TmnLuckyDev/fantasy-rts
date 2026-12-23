@@ -63,3 +63,14 @@ Late attack wins take time at 12 and 20 minutes: the attack goes in at 14400 / 2
 ### Fixtures and pins
 - `easy_army_cap=1` (`VerifyEasyArmyCap`): one match, the player stays home 20 minutes and then attacks. The computer's peak is at most cap + one wave (15), it still fills the cap and sends 10+ waves, and the attack wins.
 - Pins: `ai-404-pins-new.txt`.
+
+### Final run (commit 69886f4f, Unity 6000.6.5f1 batch, exit 0)
+- `AI004_OPENING_FIXTURES_SUCCEEDED` with `easy_curve=1`, `easy_army_cap=1`, `computer_pathfinder=1`.
+- `AI390_EASY_NEW` held 5 of 5 (army peak 10). `AI390_EASY_AVERAGE` won 3 of 3 at 6934/7107/7068, army 26 (before: 7133/7071/7052, army 24-26).
+- Pins against `pins-current.txt` (688 lines, now 689): `AI353F_CURVE` easy (army at 5 / 8 min 22 / 36 to 15 / 15), `AI353F_DETERMINISM` easy hash, `AI390_EASY_NEW` and `AI390_EASY_AVERAGE` raider counts and ends, new `AI404_EASY_ARMY`. Two `AI302B_ATLAS_LOADED` lines differ only in load milliseconds. No Normal or Hard value moved.
+
+### Not verified
+No person, device or Web build has played this. `RunEasyCurve` was not run in Unity.
+
+### Next action
+game-playtester: one Easy match on Ashford Classic on a Web build that contains this branch, building up for 10 minutes and then attacking.
