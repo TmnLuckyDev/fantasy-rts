@@ -1,14 +1,14 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-412**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-413**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 10 | 4 | 6 | 0 |
-| Later | 13 | 5 | 4 | 4 |
+| Next | 9 | 4 | 5 | 0 |
+| Later | 14 | 5 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
 | **Total open** | **38** | 14 | 18 | 6 |
@@ -25,12 +25,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-411-tap-area. BodyAt and BuildingBodyAt take screen rects from Renderer.bounds, which on the tilted camera is reported to be about a third of the drawn height (found in AI-410, not verified by a second source). Measure it first, then use the full drawn rect as the lifted builders already do. Keep the AI-389 and AI-392 tap priorities.
 - Depends on: None
 
-### AI-407 Release unused painted atlases (M)
-
-- Player: The game does not run out of memory on a phone after several matches with different races.
-- Left: Running on c/ai-407-release-atlases. Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Measured live (AI-409): Unity texture memory 94 MiB after one match, 158, 219 and 267 MiB as the other races are added, then flat; classic art 22 MiB. The painted art adds about 0.3 to 0.4 s after PLAY (emulated). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
-- Depends on: AI-402 (done)
-
 ### AI-405 Clearer attack alerts and small HUD texts (S)
 
 - Player: One clear attack alert instead of three on top of each other, and messages that say one thing.
@@ -40,7 +34,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-397 No melee pile-up at buildings (M)
 
 - Player: In a fight at a building you can still count your army and pick a target.
-- Left: ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
+- Left: Running on c/ai-397-melee-pileup (measure first, presentation before rules). ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
 - Depends on: RTS expert and art director check
 
 ### AI-270 Online match menu and identity (M)
@@ -85,6 +79,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
+
+### AI-412 Palette textures for the painted art (M)
+
+- Player: The game needs even less memory on old phones.
+- Left: All 97 colour atlases have at most 48 visible colours, so an R8 index plus a palette is lossless and saves about 36 MiB for Human against Orc (AI-407, calculated). Needs shader, importer, tap test, portrait and placement ghost work. Do it only if a phone test shows memory trouble.
+- Depends on: A phone test
 
 ### AI-408 Same first gold for both seats (S)
 
