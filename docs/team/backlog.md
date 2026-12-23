@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-415**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-421**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 8 | 3 | 5 | 0 |
-| Later | 16 | 7 | 5 | 4 |
+| Next | 13 | 8 | 5 | 0 |
+| Later | 15 | 7 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 15 | 18 | 6 |
+| **Total open** | **43** | 20 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,22 +19,52 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-405 Clearer attack alerts and small HUD texts (S)
+### AI-416 Walls build when you let go (S)
 
-- Player: One clear attack alert instead of three on top of each other, and messages that say one thing.
-- Left: Running on c/ai-405-attack-alerts. From ai-395-retest.md issues 2, 4 and 5: banner, TAP TO VIEW button and edge arrow repeat each other, and a tap just after the button expires hits the ground; a mixed success/refusal toast is all red; the zoom button names the next level; two wall instructions; 'Wall x0 placed.' after STOP; the selection ring is drawn in front of the Hall.
-- Depends on: AI-403 (the expert may have ideas about the same alerts)
+- Player: Drag a wall and lift the finger: it is built.
+- Left: Running on c/ai-416-touch-orders. User decision 2026-12-23: no CONFIRM. A clear way to abandon a drag must remain, because a wrong drag costs stone.
+- Depends on: None
 
-### AI-397 No melee pile-up at buildings (M)
+### AI-417 Orders on the map (S)
 
-- Player: In a fight at a building you can still count your army and pick a target.
-- Left: Running on c/ai-397-melee-pileup (measure first, presentation before rules). ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
-- Depends on: RTS expert and art director check
+- Player: Tap the map to send the army there.
+- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 1). While Move or Attack Move is armed, a tap on either minimap or the large map orders the selection there with a ping; unarmed taps still move the camera.
+- Depends on: None
+
+### AI-418 Hold and drag selects a box (S)
+
+- Player: The help text says what your finger does, and hold-then-drag draws a selection box.
+- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 4). Correct the status line and HOW TO PLAY; plain drag still pans.
+- Depends on: None
+
+### AI-125 One production sheet (M)
+
+- Player: Train and upgrade from anywhere without finding each building.
+- Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
+- Depends on: None
+
+### AI-419 Goal and direction (S)
+
+- Player: You always know what to destroy and where it is.
+- Left: User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
+- Depends on: None
+
+### AI-420 One rally point for the army (S)
+
+- Player: Every new soldier gathers where the army is, with one tap.
+- Left: User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
+- Depends on: AI-125
+
+### AI-415 Units walk without popping (S)
+
+- Player: Soldiers glide smoothly when they walk; none jumps ahead or back.
+- Left: Running on c/ai-415-walk-pop. Found in AI-397: the drawn position moves up to 0.93 cell in one frame from the existing walk interpolation, with and without the fan-out.
+- Depends on: None
 
 ### AI-270 Online match menu and identity (M)
 
 - Player: Online you can surrender, never pause your opponent, see who you face and the match clock, and learn why the match ended.
-- Left: Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
+- Left: Running on c/ai-270-online-menu. Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
 - Depends on: AI-251 first (same files)
 - Merges: AI-167c, AI-275
 
@@ -54,7 +84,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-054 Sound and options (M)
 
 - Player: You hear orders, finished troops and attacks on your base, and can turn sound off.
-- Left: There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
+- Left: Running on c/ai-054-sound. There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
 - Depends on: None
 - Merges: AI-108
 
@@ -95,25 +125,25 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-408 Same first gold for both seats (S)
 
 - Player: Both players get their first group gold at the same time in PvP.
-- Left: On Pinewatch, Ironbreak and Twinmere a group gold order pays the first load at tick 124 for seat 0 and 108 for seat 1 (before AI-393 it was 108 and 125, so the other seat had the lead). Cause: the stand-cell tie-break in group gather is not mirrored. Mirror it offline and in WorldSim; parity and goldens move. See ai-393-start-layout.md.
+- Left: Running on c/ai-408-mirror-gather. On Pinewatch, Ironbreak and Twinmere a group gold order pays the first load at tick 124 for seat 0 and 108 for seat 1 (before AI-393 it was 108 and 125, so the other seat had the lead). Cause: the stand-cell tie-break in group gather is not mirrored. Mirror it offline and in WorldSim; parity and goldens move. See ai-393-start-layout.md.
 - Depends on: None
 
 ### AI-406 Recover from a lost WebGL context (S)
 
 - Player: If the phone drops the graphics, you get a reload message and your match back instead of a blank screen.
-- Left: Seen once in AI-395 after about 170 two-finger drags with little free memory. Listen for webglcontextlost in the Web template, save, and show a reload prompt.
+- Left: Running on c/ai-406-webgl-recovery. Seen once in AI-395 after about 170 two-finger drags with little free memory. Listen for webglcontextlost in the Web template, save, and show a reload prompt.
 - Depends on: None
 
 ### AI-399 Dwarf mountain-gate Hall (M)
 
 - Player: The Dwarf base is recognisable at a glance.
-- Left: The HQ got a chimney roof in AI-377; the mountain-gate shape is not made.
+- Left: Running on c/ai-399-dwarf-hall. The HQ got a chimney roof in AI-377; the mountain-gate shape is not made.
 - Depends on: None
 
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Left after that: harbors and ships, the units, projectiles, effects and HUD icons.
+- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Part c (Orc Scout, Orc Siege Engine, two Dwarf units, harbors, ships) is running on c/ai-400c-ships-units. Left after that: harbors and ships, the units, projectiles, effects and HUD icons.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
@@ -122,12 +152,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: No troop bar, groups or replenish. Group rally comes with it.
 - Depends on: None
 - Merges: AI-126, AI-139
-
-### AI-125 One production sheet (M)
-
-- Player: Train and upgrade from anywhere without finding each building.
-- Left: x1/x5 and per-building queue exist; no cross-building sheet.
-- Depends on: None
 
 ### AI-272 Online rematch (S)
 
@@ -146,7 +170,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-104 Back closes the map view (S)
 
 - Player: Back on the phone closes the open map instead of doing something behind it.
-- Left: Add the MAP overview to EscapeKey.
+- Left: Running on c/ai-406-webgl-recovery. Add the MAP overview to EscapeKey.
 - Depends on: None
 
 ### AI-052 Openings and mixed armies worth choosing (M)

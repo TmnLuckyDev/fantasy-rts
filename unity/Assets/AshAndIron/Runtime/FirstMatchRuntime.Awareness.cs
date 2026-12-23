@@ -20,6 +20,7 @@ namespace AshAndIron.Game
         public static float ZoomFar(float close) => ZoomNormal(close) * FarOverNormal;
         public static float AreaRatio(float a, float b) => (a * a) / (b * b);
         float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), ZoomFar(AwarenessMinZoom()));
+        public static string ZoomLabel(int level) => level == 0 ? "ZOOM\nCLOSE" : level == 1 ? "ZOOM\nNORMAL" : "ZOOM\nFAR";
         Rect AwarenessButtons(HudLayout h) => FirstMatchHud.AwarenessRow(h);
         Rect AwarenessOverviewRect(HudLayout h)
         {
@@ -30,7 +31,7 @@ namespace AshAndIron.Game
         {
             if (state == null) return false;
             var h = Hud();
-            return h.ToPixels(AwarenessButtons(h)).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p) || (OffScreenAlert() != null && !menuOpen && sheet == SheetKind.None && h.ToPixels(AlertRect(h)).Contains(p)) || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
+            return h.ToPixels(AwarenessButtons(h)).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
         }
         void DrawAwarenessControls(HudLayout h)
         {
@@ -41,8 +42,8 @@ namespace AshAndIron.Game
             if (Btn(Button(0), overviewOpen ? "MAP\nCLOSE" : "MAP", overviewOpen ? modeOnStyle : p2Style)) overviewOpen = !overviewOpen;
             float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
             float size = gameCamera.orthographicSize;
-            int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // the label names the NEXT state; the button cycles CLOSE, NORMAL, FAR
-            if (Btn(Button(1), zoom == 0 ? "ZOOM\nNORMAL" : zoom == 1 ? "ZOOM\nFAR" : "ZOOM\nCLOSE", p2Style))
+            int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // AI-405: the label names the CURRENT level; a tap goes on through CLOSE, NORMAL, FAR
+            if (Btn(Button(1), ZoomLabel(zoom), p2Style))
                 gameCamera.orthographicSize = zoom == 0 ? normal : zoom == 1 ? far : close;
             if (Btn(Button(2), followSelection ? "FOLLOW\nON" : "FOLLOW", followSelection ? modeOnStyle : p2Style)) { followSelection = !followSelection; if (followSelection) CentreSelection(); }
             if (Btn(Button(3), "CENTRE", p2Style)) CentreSelection();
@@ -52,16 +53,12 @@ namespace AshAndIron.Game
         {
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None) return null;
             var h = Hud();
-            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, (x, y) => { var sp = gameCamera.WorldToScreenPoint(new Vector3(x, .4f, y)); return sp.z > 0 && FirstMatchAttackAlert.InLand(sp.x, sp.y, Screen.width, Screen.height, h.BottomPixels, h.TopPixels); });
+            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, OnScreen);
         }
-        Rect AlertRect(HudLayout h) => h.AlertBtn;
-        void DrawBaseAlertButton(HudLayout h)
+        bool OnScreen(int x, int y)
         {
-            if (menuOpen || sheet != SheetKind.None || OffScreenAlert() is not { } a) return;
-            float pulse = .5f + .5f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
-            var r = AlertRect(h); var col = GUI.color; GUI.color = new Color(1f, .45f + .35f * (1 - pulse), .4f + .3f * (1 - pulse), .8f + .2f * pulse);
-            bool hit = Btn(r, FirstMatchAttackAlert.Text(a.Kind).ToUpperInvariant().Replace("!", "") + FirstMatchAttackAlert.ButtonSuffix, bannerStyle); GUI.color = col;
-            if (hit) JumpToAttack(a.X, a.Y);
+            var h = Hud(); var sp = gameCamera.WorldToScreenPoint(new Vector3(x, .4f, y));
+            return sp.z > 0 && FirstMatchAttackAlert.InLand(sp.x, sp.y, gameCamera.pixelWidth, gameCamera.pixelHeight, h.BottomPixels, h.TopPixels);
         }
         // The HQ HP bar in the top bar, only below 75%.
         void DrawHqHp(HudLayout h)
@@ -99,7 +96,7 @@ namespace AshAndIron.Game
             DrawMiniLandmarks(map);
             foreach (var u in state.units) DrawMiniActor(map, u);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
-            DrawMinimapCamera(map, h); DrawMinimapAlertEdge(rect);
+            DrawMiniAlerts(map); DrawMinimapCamera(map, h);
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == FirstMatchPointer.Left && rect.Contains(e.mousePosition)) miniBigDrag = true;
             if (miniBigDrag && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag))
@@ -146,12 +143,15 @@ namespace AshAndIron.Game
             var dot = new Rect(map.x + (cx + .5f) / W * map.width - size * .5f, map.y + (1 - (cy + .5f) / H) * map.height - size * .5f, size, size);
             GUI.DrawTexture(new Rect(dot.x - 2, dot.y - 2, dot.width + 4, dot.height + 4), edge ?? miniEdge); GUI.DrawTexture(dot, fill);
         }
-        void DrawMinimapAlertEdge(Rect rect)
+        // AI-405: the minimap mark of the alert: a pulsing red square with a white edge at each live attack the player cannot see.
+        void DrawMiniAlerts(Rect map)
         {
-            if (OffScreenAlert() == null) return;
-            float pulse = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)), t = 2 + 2 * pulse; var col = GUI.color; GUI.color = new Color(1f, .3f, .25f, .6f + .4f * pulse);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, t), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(rect.x, rect.yMax - t, rect.width, t), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, t, rect.height), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(rect.xMax - t, rect.y, t, rect.height), Texture2D.whiteTexture); GUI.color = col;
+            foreach (var a in attackAlert.Visible)
+            {
+                if (OnScreen(a.X, a.Y)) continue;
+                float pulse = 6 + 3 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
+                MiniMark(map, a.X, a.Y, pulse, HpTex(0), Texture2D.whiteTexture);
+            }
         }
         void CentreSelection()
         {

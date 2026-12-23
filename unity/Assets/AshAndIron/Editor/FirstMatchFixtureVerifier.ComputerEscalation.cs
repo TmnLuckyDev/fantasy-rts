@@ -81,15 +81,29 @@ public static partial class FirstMatchFixtureVerifier
         Equal("Raid,Raid", far[0].order + "," + far[1].order, "AI-373: a wave far from home keeps going");
         Equal(0, FirstMatchComputer.WaveIndex(null), "AI-373: no Hall, no waves yet");
 
-        // The announcement: direction from the wave's position around the player's Hall; one notice per launch.
-        Equal("east,northeast,north,west,south,southwest", FirstMatchWaveNotice.Direction(10, 0) + "," + FirstMatchWaveNotice.Direction(10, 9) + "," + FirstMatchWaveNotice.Direction(1, 10) + "," + FirstMatchWaveNotice.Direction(-10, 2) + "," + FirstMatchWaveNotice.Direction(0, -4) + "," + FirstMatchWaveNotice.Direction(-6, -7), "AI-373: compass names (north is +y)");
-        var w = Skirmish(); var wn = new FirstMatchWaveNotice(); var pl = w.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
-        True(wn.Observe(w) == null, "AI-373: no raiders, no notice");
-        var r = FirstMatchSimulation.Add(w, w.nextId++, c, "Grunt", pl.x + 20, pl.y, FirstMatchRaces.SpawnHp("Grunt")); r.order = "Raid";
-        Equal("Enemy force approaching from the east", wn.Observe(w), "AI-373: the launch notice names the side"); w.tick++;
-        True(wn.Observe(w) == null, "AI-373: a live wave is announced once"); r.order = "Idle"; w.tick++; wn.Observe(w); w.tick++; r.order = "Raid"; r.x = pl.x; r.y = pl.y - 20;
-        Equal("Enemy force approaching from the south", wn.Observe(w), "AI-373: the next launch is announced again");
-        Debug.Log("AI373_HOME_GUARD watcher=" + watcher.order + " near=" + near[0].order + " far=" + far[0].order + " direction=east");
+        VerifyNoWaveWarning();
+        Debug.Log("AI373_HOME_GUARD watcher=" + watcher.order + " near=" + near[0].order + " far=" + far[0].order);
         keys.Append(" computer_escalation=1");
+    }
+
+    // AI-405: a computer wave leaving says nothing (user decision 2026-12-15: no warning before an attack); the alert comes with the first hit.
+    static void VerifyNoWaveWarning()
+    {
+        var w = Skirmish(); var hall = w.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        var r = FirstMatchSimulation.Add(w, w.nextId++, FirstMatchRaces.ComputerTeam, "Grunt", hall.x + (hall.x > 40 ? -20 : 20), hall.y, FirstMatchRaces.SpawnHp("Grunt")); r.order = "Raid"; r.targetX = hall.x; r.targetY = hall.y;
+        var logged = Debug.unityLogger.filterLogType; // this stage adds no pins
+        try
+        {
+            Debug.unityLogger.filterLogType = LogType.Warning;
+            using var p = new InputProbe(w); p.Set("density", false); // the real tick, not the density driver; no save before tick 20
+            var alert = p.Get<FirstMatchAttackAlert>("attackAlert");
+            p.Set("notice", "quiet"); p.Call("Tick");
+            Equal("Raid", r.order, "AI-373: the computer wave is under way");
+            Equal("quiet", p.Get<string>("notice"), "AI-373: a wave that leaves says nothing");
+            Equal(0, alert.Visible.Count, "AI-373: no alert before anything is hit");
+            hall.hp -= 5; p.Call("Tick");
+            True(alert.Visible.Count == 1 && alert.Top.Value.Kind == "base", "AI-373: the alert still appears when the Hall is hit");
+        }
+        finally { Debug.unityLogger.filterLogType = logged; }
     }
 }
