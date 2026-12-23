@@ -64,18 +64,76 @@ namespace Quantum
 
         // First Land roster of NewMatchCore (AI-009 ids and cells, Hall + 3 workers + 2 blades for seat 0, Hall + 3 workers + 1 blade for seat 1).
         static readonly int[] FlRole = { 5, 0, 0, 0, 1, 1, 5, 0, 0, 0, 1 }, FlTeam = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 };
-        static readonly int[] FlX = { 5, 4, 4, 7, 8, 8, 30, 31, 31, 28, 27 }, FlY = { 13, 10, 16, 15, 12, 14, 13, 10, 16, 15, 12 };
-        // NewSkirmish: (role, pixel dx, dy, id of seat 0, id of seat 1), in id order of seat 0 first; the rows are sorted by id before spawning.
+        static readonly int[] FlX = { 5, 4, 2, 8, 8, 8, 30, 31, 33, 27, 27 }, FlY = { 13, 10, 15, 15, 12, 14, 13, 10, 15, 15, 12 };
+        // NewSkirmish: (role, dx, dy, id of seat 0, id of seat 1), in id order of seat 0 first; the rows are sorted by id before spawning.
+        // AI-393: the start-cell table and rule of FirstMatchSimulation.SkirmishRoster / StartCell (offsets in the seat-0 frame, seat 1 the point mirror).
         static readonly int[] SkirmishRoster =
         {
             5, 0, 0, 1, 7,
-            0, -46, 38, 2, 8, 0, -12, 53, 3, 9, 0, 22, 50, 4, 10,
-            1, 74, -31, 5, 11, 1, 74, 1, 6, 16, 1, 74, 33, 12, 17,
-            3, 40, -23, 13, 18, 3, 40, 24, 14, 19, 2, 109, 1, 15, 20
+            0, -1, 1, 2, 8, 0, 0, 2, 3, 9, 0, 1, 2, 4, 10,
+            1, 5, -3, 5, 11, 1, 3, -1, 6, 16, 1, 5, 1, 12, 17,
+            3, 3, -3, 13, 18, 3, 3, 1, 14, 19, 2, 5, -1, 15, 20
         };
         public const int SkirmishFirstFreeId = 21, SkirmishUsed = 9, SkirmishSpawnSearch = 4;
+        const int StartBeside = 3, StartColumns = 3, StartReach = 3;
 
-        static int FloorDiv(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+        // The door cell and the default rally cell of the Hall (2 and FirstMatchSpread.RallyAhead = 3 cells toward the map centre); facing 0 = none.
+        static bool StartReserved(int x, int y, int bx, int by, int facing) => facing != 0 && y == by && (x == bx + 2 * facing || x == bx + 3 * facing);
+
+        // Every unit of a skirmish start as (id, team, role, cell x, cell y) in id order. Pure: the map only (read by the start_layout fixture).
+        public static List<int[]> SkirmishStart(WorldNav nav)
+        {
+            var rows = new List<int[]>();
+            for (int team = 0; team < 2; team++)
+                for (int i = 0; i < SkirmishRoster.Length; i += 5)
+                    rows.Add(new[] { SkirmishRoster[i + 3 + team], team, SkirmishRoster[i], SkirmishRoster[i + 1], SkirmishRoster[i + 2] });
+            rows.Sort((x, y) => x[0].CompareTo(y[0]));
+            var placed = new List<int[]>();
+            foreach (var r in rows)
+            {
+                StartCell(nav, placed, r[1], r[2], r[3], r[4], out int x, out int y);
+                placed.Add(new[] { x, y }); r[3] = x; r[4] = y;
+            }
+            return rows;
+        }
+
+        // The First Land start in the same form.
+        public static List<int[]> FirstLandStart()
+        {
+            var rows = new List<int[]>();
+            for (int i = 0; i < FlRole.Length; i++) rows.Add(new[] { i + 1, FlTeam[i], FlRole[i], FlX[i], FlY[i] });
+            return rows;
+        }
+
+        static void StartCell(WorldNav nav, List<int[]> placed, int team, int role, int rx, int ry, out int x, out int y)
+        {
+            nav.Base(team, out int bx, out int by); int dir = team == 0 ? 1 : -1, facing = bx < nav.W / 2 ? 1 : -1;
+            if (role == WorldRules.Headquarters) { SpawnCell(nav, placed, bx, by, bx, by, 0, out x, out y); return; }
+            nav.DepositFor(team, 0, out int gx, out int gy);
+            int vx = (gx - bx) * dir, vy = (gy - by) * dir, side = vx > 0 ? 1 : -1;
+            if (role != WorldRules.Worker) { SpawnCell(nav, placed, bx - side * rx * dir, by + ry * dir, bx, by, facing, out x, out y); return; }
+            int walk = Math.Max(Math.Abs(vx - rx), Math.Abs(vy - ry)), dy = Math.Clamp(vy >= 0 ? vy - walk : vy + walk, -StartReach, StartReach);
+            y = by + dy * dir;
+            for (int c = StartBeside; c < StartBeside + StartColumns; c++)
+            {
+                x = bx + side * c * dir;
+                if (nav.Passable(x, y) && !Occupied(placed, x, y) && !StartReserved(x, y, bx, by, facing)) return;
+            }
+            SpawnCell(nav, placed, bx + side * StartBeside * dir, y, bx, by, facing, out x, out y);
+        }
+
+        static void SpawnCell(WorldNav nav, List<int[]> placed, int wx, int wy, int bx, int by, int facing, out int x, out int y)
+        {
+            x = wx; y = wy; int best = int.MaxValue;
+            if (nav.Passable(wx, wy) && !Occupied(placed, wx, wy) && !StartReserved(wx, wy, bx, by, facing)) return;
+            for (int cy = wy - SkirmishSpawnSearch; cy <= wy + SkirmishSpawnSearch; cy++)
+                for (int cx = wx - SkirmishSpawnSearch; cx <= wx + SkirmishSpawnSearch; cx++)
+                {
+                    int d = D2(cx, cy, wx, wy);
+                    if (d >= best || !nav.Passable(cx, cy) || Occupied(placed, cx, cy) || StartReserved(cx, cy, bx, by, facing)) continue;
+                    best = d; x = cx; y = cy;
+                }
+        }
 
         public static void InitWorld(Frame f)
         {
@@ -106,37 +164,12 @@ namespace Quantum
 
             if (map == 0)
             {
-                for (int i = 0; i < FlRole.Length; i++) Spawn(f, i + 1, FlTeam[i], FlRole[i], FlX[i], FlY[i]);
+                foreach (var r in FirstLandStart()) Spawn(f, r[0], r[1], r[2], r[3], r[4]);
                 g->NextId = 12; g->WUsed[0] = 5; g->WUsed[1] = 4;
             }
             else
             {
-                var rows = new List<int[]>(); // id, team, role, cell x, cell y
-                for (int team = 0; team < 2; team++)
-                {
-                    nav.Base(team, out int bx, out int by); int dir = team == 0 ? 1 : -1;
-                    for (int i = 0; i < SkirmishRoster.Length; i += 5)
-                        rows.Add(new[] { SkirmishRoster[i + 3 + team], team, SkirmishRoster[i], FloorDiv(bx * 32 + 16 + SkirmishRoster[i + 1] * dir, 32), FloorDiv(by * 32 + 16 + SkirmishRoster[i + 2] * dir, 32) });
-                }
-                rows.Sort((x, y) => x[0].CompareTo(y[0]));
-                var placed = new List<int[]>();
-                foreach (var r in rows)
-                {
-                    int x = r[3], y = r[4];
-                    if (!(nav.Passable(x, y) && !Occupied(placed, x, y)))
-                    {
-                        int best = int.MaxValue, wx = x, wy = y;
-                        for (int cy = wy - SkirmishSpawnSearch; cy <= wy + SkirmishSpawnSearch; cy++)
-                            for (int cx = wx - SkirmishSpawnSearch; cx <= wx + SkirmishSpawnSearch; cx++)
-                            {
-                                int d = D2(cx, cy, wx, wy);
-                                if (d >= best || !nav.Passable(cx, cy) || Occupied(placed, cx, cy)) continue;
-                                best = d; x = cx; y = cy;
-                            }
-                    }
-                    placed.Add(new[] { x, y });
-                    Spawn(f, r[0], r[1], r[2], x, y);
-                }
+                foreach (var r in SkirmishStart(nav)) Spawn(f, r[0], r[1], r[2], r[3], r[4]);
                 g->NextId = SkirmishFirstFreeId; g->WUsed[0] = SkirmishUsed; g->WUsed[1] = SkirmishUsed;
             }
             g->WReserved[0] = 0; g->WReserved[1] = 0;

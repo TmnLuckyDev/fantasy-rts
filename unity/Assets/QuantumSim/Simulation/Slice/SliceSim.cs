@@ -57,8 +57,8 @@ namespace Quantum
         {
             int[] roles = { Hq, Worker, Worker, Worker, Blade, Blade, Hq, Worker, Worker, Worker, Blade };
             int[] teams = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 };
-            int[] xs = { 5, 4, 4, 7, 8, 8, 30, 31, 31, 28, 27 };
-            int[] ys = { 13, 10, 16, 15, 12, 14, 13, 10, 16, 15, 12 };
+            int[] xs = { 5, 4, 2, 8, 8, 8, 30, 31, 33, 27, 27 }; // AI-393
+            int[] ys = { 13, 10, 15, 15, 12, 14, 13, 10, 15, 15, 12 };
             for (int i = 0; i < roles.Length; i++) Spawn(f, i + 1, teams[i], roles[i], xs[i], ys[i], SliceTables.Row(teams[i], roles[i]).Hp, Ready);
             for (int i = 0; i < Cells; i++) f.Global->NavMask[i] = (byte)(Passable(i % W, i / W) ? 1 << NavWorld.Land : 0); // AI-235b: terrain into the frame's blocker array
             f.Global->NextId = 12; f.Global->Tick = 0;
