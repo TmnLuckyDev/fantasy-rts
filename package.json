@@ -11,7 +11,7 @@
     "check": "tsc --noEmit",
     "build": "vite build && node scripts/build-server.mjs",
     "start": "node dist/server/index.js",
-    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-timeout=60000 tests/*.test.ts",
     "test:browser": "playwright test",
     "build:web": "vite build",
     "build:mobile": "vite build --mode mobile --outDir dist/mobile",
