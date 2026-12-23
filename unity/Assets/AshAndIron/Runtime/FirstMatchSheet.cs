@@ -81,7 +81,15 @@ namespace AshAndIron.Game
                 default: return "";
             }
         }
-        public const string InfoHint = "Tap a building to see what it does. Tap it again to place it.";
+        public const string InfoHint = "Tap a building, then tap the map to start placing.";
+        public const string PickHint = "Tap the map to start placing.";
+        // AI-389: the strip of the tapped tile: the description, then the price and what to do next, or why it cannot be picked.
+        public static string PickInfo(MatchState s, string kind)
+        {
+            var why = TileReason(s, kind);
+            if (TileLock(s, kind).Length > 0) return TileInfo(s, kind); // the lock reason is part of it
+            return TileInfo(s, kind) + "\n" + (why.Length > 0 ? why : TileCostLine(s, kind, false) + ". " + PickHint);
+        }
         // The strip text for the last tapped tile: its name, the role line, then the lock reason or the price when it is not buildable now.
         public static string TileInfo(MatchState s, string kind)
         {
@@ -203,7 +211,7 @@ namespace AshAndIron.Game
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
                 l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
-                float ih2 = Mathf.Min(fu * 2.6f + 4, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207: two 14 px lines, drawn just above the panel (the panel keeps AI-182b's 45%)
+                float ih2 = Mathf.Min(fu * 3.9f + 6, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207, AI-389: three 14 px lines, drawn just above the panel (the panel keeps AI-182b's 45%)
                 l.Info = new Rect(px, l.Panel.y - 4 - ih2, pw, ih2);
                 l.Rows = new Rect[BuildTiles];
                 for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(px + p6 + (i % cols) * (tw + g6), l.Panel.y + p6 + (i / cols) * (rowH + g6), tw, rowH);

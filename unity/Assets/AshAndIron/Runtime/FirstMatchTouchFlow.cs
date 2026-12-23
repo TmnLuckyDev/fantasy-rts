@@ -4,7 +4,8 @@ using UnityEngine;
 namespace AshAndIron.Game
 {
     // AI-380 touch flow rules that need no camera, so a fixture can pin them: what a world tap does while a menu or sheet is open,
-    // the double-tap window in real time and device-independent pixels, and which tap wins between an idle unit and a building.
+    // the double-tap window in real time and device-independent pixels, and which tap wins between a unit and a building (AI-389: a unit whose drawn body is
+    // under the finger wins; the building wins only when the tap is in its hit area and misses every unit body).
     // Presentation only; nothing here writes the match.
     public enum MenuTap { Pass, Swallow, CloseAndSelect }
 
@@ -23,16 +24,18 @@ namespace AshAndIron.Game
 
         public static bool OrderAllowed(float now, float guardUntil) => now >= guardUntil;
 
-        public static bool IsIdle(MatchUnit u) => u.hp > 0 && (u.order == "Idle" || u.order == "Stop");
+        // AI-389: the margin around a unit's drawn body that still counts as the unit when a building contests the tap.
+        public const float TouchMarginDp = 8f;
+        public static float TouchMarginPixels(float dpi) => TouchMarginDp * (dpi >= 72f && dpi <= 1000f ? dpi : 160f) / 160f;
 
-        // The own building or Town Hall whose footprint covers the tapped cell while the nearest unit is idle; null keeps the unit.
-        public static MatchUnit BuildingOverIdleUnit(MatchState s, MatchUnit unit, int x, int y)
+        // The own building or Town Hall whose footprint covers the cell (nearest anchor); null = none. AI-389: the hit area when no camera
+        // draws the building; the runtime otherwise asks BuildingBodyAt.
+        public static MatchUnit BuildingAtCell(MatchState s, int x, int y)
         {
-            if (unit == null || unit.team != 0 || !IsIdle(unit)) return null;
             MatchUnit best = null; float bd = float.MaxValue;
             void Try(MatchUnit b)
             {
-                if (b.team != 0 || b.hp <= 0 || b.id == unit.id) return;
+                if (b.team != 0 || b.hp <= 0) return;
                 float h = FirstMatchTapPick.FootHalf(b.kind);
                 if (Mathf.Abs(b.x - x) > h || Mathf.Abs(b.y - y) > h) return;
                 float d = (b.x - x) * (b.x - x) + (b.y - y) * (b.y - y);

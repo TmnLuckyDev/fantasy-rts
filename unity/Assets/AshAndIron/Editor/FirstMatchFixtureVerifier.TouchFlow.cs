@@ -65,10 +65,10 @@ public static partial class FirstMatchFixtureVerifier
         using (var p = new InputProbe(b))
         {
             p.Touch(13, 17); Equal(40, p.Get<int>("siteSel"), "touch_flow: the Barracks is selected, not the idle Footman at its door"); Equal(-1, p.Selected, "touch_flow: no unit is selected");
-            p.Call("Deselect"); door.order = "Move"; p.Touch(13, 17); Equal(61, p.Selected, "touch_flow: a moving unit keeps its tap priority");
+            p.Call("Deselect"); door.order = "Move"; p.Touch(13, 17); Equal(40, p.Get<int>("siteSel"), "touch_flow: a moving unit missed by the tap does not beat the building"); // AI-389
             p.Call("Deselect"); door.order = "Idle"; p.Touch(13, 19); Equal(61, p.Selected, "touch_flow: a tap on the unit itself (outside the footprint) selects the unit");
         }
-        True(FirstMatchTouchFlow.BuildingOverIdleUnit(b, door, 13, 17)?.id == 40 && FirstMatchTouchFlow.BuildingOverIdleUnit(b, door, 16, 17) == null, "touch_flow: BuildingOverIdleUnit uses the footprint");
+        True(FirstMatchTouchFlow.BuildingAtCell(b, 13, 17)?.id == 40 && FirstMatchTouchFlow.BuildingAtCell(b, 16, 17) == null, "touch_flow: BuildingAtCell uses the footprint"); // AI-389
 
         // 5. A builder goes back to its gather job; with none it auto-gathers (not its stale resource).
         var g = BuildArena(1000, 1000); var cells = new List<Vector2Int>();
@@ -83,6 +83,173 @@ public static partial class FirstMatchFixtureVerifier
         True(w2.order == "Gather" && w2.resource == 1 && w2.hero == 0, "touch_flow: the worker that was gathering wood goes back to wood");
         True(w3.order == "Gather" && w3.resource != 2 && w3.hero == 0, "touch_flow: the idle builder auto-gathers a less-worked resource, got " + w3.order + " " + w3.resource);
 
+        VerifyBuildPickFlow(); VerifyUnitOverBuilding(); // AI-389
         keys.Append(" touch_flow=1");
+    }
+
+    // AI-389: the runtime with a camera and drawn views, so picks, placement and body taps run as in the game.
+    sealed class TouchStage : System.IDisposable
+    {
+        public readonly InputProbe P; public readonly Camera Cam; public readonly MatchState S; readonly GameObject camObject; readonly RenderTexture target; readonly AshAndIronPresentation art;
+        public TouchStage(MatchState s)
+        {
+            S = s; art = NewArt(out camObject); Cam = camObject.GetComponent<Camera>(); Cam.orthographic = true;
+            target = new RenderTexture(824, 1678, 16); Cam.targetTexture = target; // the retest phone: 412x839 at DPR 2
+            P = new InputProbe(s); P.Set("gameCamera", Cam); P.Set("presentation", art);
+        }
+        public void Frame(MatchUnit at, float size) { Cam.orthographicSize = size; Cam.transform.position = new Vector3(at.x, 28, at.y - 11.3f); P.Call("RenderUnits"); }
+        Dictionary<int, GameObject> Views => P.Get<Dictionary<int, GameObject>>("views");
+        public Rect Body(MatchUnit u)
+        {
+            var b = Views[u.id].transform.Find("painted sprite").GetComponent<SpriteRenderer>().bounds;
+            var r = Cam.transform.right * b.extents.x; var up = Cam.transform.up * b.extents.y;
+            var a = (Vector2)Cam.WorldToScreenPoint(b.center - r - up); var c = (Vector2)Cam.WorldToScreenPoint(b.center + r + up);
+            return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+        }
+        public void TapScreen(Vector2 screen)
+        {
+            var ray = Cam.ScreenPointToRay(screen); var g = ray.GetPoint(-ray.origin.y / ray.direction.y);
+            P.Call("Deselect"); P.Set("tapScreen", screen); P.Touch(Mathf.RoundToInt(g.x), Mathf.RoundToInt(g.z));
+        }
+        // A spot on the building's drawing that no unit body (with its margin) covers, nearest its middle.
+        public Vector2 Bare(MatchUnit building)
+        {
+            var area = Body(building); var units = S.units.FindAll(u => u.hp > 0 && !FirstMatchSimulation.IsHeadquarters(u) && Views.ContainsKey(u.id));
+            var taken = units.ConvertAll(u => { var r = Body(u); r.xMin -= 10; r.yMin -= 10; r.xMax += 10; r.yMax += 10; return r; });
+            var best = Vector2.zero; float bd = float.MaxValue;
+            for (int i = 1; i < 12; i++) for (int j = 1; j < 12; j++)
+            {
+                var p = new Vector2(area.x + area.width * i / 12f, area.y + area.height * j / 12f);
+                if (taken.Exists(r => r.Contains(p))) continue;
+                float d = (p - area.center).sqrMagnitude; if (d < bd) { bd = d; best = p; }
+            }
+            True(bd < float.MaxValue, "touch_flow: the building has a bare spot");
+            return best;
+        }
+        public void Dispose() { foreach (var v in Views.Values) UnityEngine.Object.DestroyImmediate(v); P.Dispose(); Cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(target); DropArt(art, camObject); }
+    }
+
+    // One world tap in the order TryWorldTap runs it (HUD presses never get here).
+    static void OutsideTap(InputProbe p, int x, int y)
+    {
+        if ((bool)p.Ret("PickTap")) return;
+        if ((bool)p.Ret("SheetTap")) return;
+        p.Call("WorldTapAt", x, y, false, false);
+    }
+
+    static void VerifyBuildPickFlow()
+    {
+        var src = RuntimeSource(); var world = Between(src, "void TryWorldTap(", "bool MenuTapConsumed(");
+        True(world.IndexOf("if(PickTap())return;") > 0 && world.IndexOf("if(PickTap())return;") < world.IndexOf("if(SheetTap())return;"), "touch_flow: the outside tap goes to the pick first");
+        var s = BuildArena(1000, 1000); var cells = new List<Vector2Int>();
+        for (int x = 10; x < 40 && cells.Count < 3; x += 5) for (int y = 14; y < 30 && cells.Count < 3; y += 5) if (FirstMatchPlacement.Check(s, FirstMatchRaces.Farm, x, y).Length == 0) cells.Add(new Vector2Int(x, y));
+        Equal(3, cells.Count, "touch_flow: three legal Farm cells");
+        using (var stage = new TouchStage(s))
+        {
+            var p = stage.P; var placing = p.Get<FirstMatchPlacement>("placing");
+            int Count() => s.buildings.FindAll(b => b.kind == FirstMatchRaces.Farm).Count;
+            bool Moving() => s.units.Exists(u => u.team == 0 && u.order == "Move");
+            void Open() => p.Call("OpenSheet", SheetKind.Build, -1);
+            void Tile(string kind) => p.Call("BuildTileTap", kind);
+            int farms = Count(); p.Select(2); Open();
+            Tile(FirstMatchRaces.Farm);
+            Equal(FirstMatchRaces.Farm, p.Get<string>("buildPick"), "touch_flow: one tap picks"); Equal(SheetKind.Build, p.Get<SheetKind>("sheet"), "touch_flow: the sheet stays with the description"); False(placing.Active, "touch_flow: and nothing is being placed yet");
+            var info = FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm);
+            True(info.Contains("+10 population") && info.Contains(FirstMatchTroops.BuildWood(FirstMatchRaces.Farm) + " wood") && info.EndsWith(FirstMatchSheet.PickHint), "touch_flow: description, cost and hint: " + info);
+            False((FirstMatchSheet.InfoHint + info).ToLowerInvariant().Contains("again"), "touch_flow: no text asks for a second tap");
+            Tile(FirstMatchRaces.Barracks); Equal(FirstMatchRaces.Barracks, p.Get<string>("buildPick"), "touch_flow: another tile switches the pick"); False(placing.Active, "touch_flow: switching places nothing");
+            p.Call("RefreshCard"); p.Call("CardTap", FirstMatchCommandCard.Build);
+            True(p.Get<SheetKind>("sheet") == SheetKind.None && p.Get<string>("buildPick") == "" && !placing.Active, "touch_flow: the BUILD button closes the sheet and cancels the pick");
+            Open(); Tile(FirstMatchRaces.Farm); p.Call("EscapeKey"); True(p.Get<string>("buildPick") == "" && !placing.Active, "touch_flow: so does Escape");
+
+            Open(); Tile(FirstMatchRaces.Farm); OutsideTap(p, cells[0].x, cells[0].y);
+            True(p.Get<SheetKind>("sheet") == SheetKind.None && placing.Active && placing.Kind == FirstMatchRaces.Farm, "touch_flow: the outside tap closes the sheet and starts placing");
+            Equal(farms, Count(), "touch_flow: the outside tap places nothing"); False(Moving(), "touch_flow: and orders no move");
+            p.Call("PlacementUpkeep"); Equal("", p.Get<string>("ghostReason"), "touch_flow: no error before the first map tap"); False(p.Get<string>("notice").Contains("Too close"), "touch_flow: nor in the notice");
+            False(placing.Set, "touch_flow: and no ghost yet");
+            for (int i = 0; i < 3; i++)
+            {
+                OutsideTap(p, cells[i].x, cells[i].y); p.Get<System.Action>("pendingPlacementUpdate")?.Invoke(); p.Call("PlacementUpkeep");
+                Equal(farms + i + 1, Count(), "touch_flow: map tap " + (i + 1) + " places one Farm"); Equal("", p.Get<string>("ghostReason"), "touch_flow: no verdict on the spot just built"); False(Moving(), "touch_flow: no move order");
+            }
+            var hall = FirstMatchSimulation.Find(s, 1); OutsideTap(p, hall.x, hall.y); p.Call("PlacementUpkeep");
+            True(p.Get<string>("ghostReason").Length > 0, "touch_flow: a tapped bad spot shows why"); Equal(farms + 3, Count(), "touch_flow: and builds nothing");
+            p.Call("CardTap", FirstMatchCommandCard.StopBuilding); False(placing.Active, "touch_flow: STOP BUILDING ends it"); False(Moving(), "touch_flow: still no move order");
+
+            p.Select(2); Open(); Tile(FirstMatchRaces.Farm); Tile(FirstMatchRaces.Farm);
+            True(placing.Active && p.Get<SheetKind>("sheet") == SheetKind.None, "touch_flow: the picked tile again is a shortcut"); p.Call("FinishPlacement", true);
+
+            var elite = FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Elite);
+            if (FirstMatchSheet.TileLock(s, elite).Length > 0)
+            {
+                Open(); Tile(elite); Equal("", p.Get<string>("buildPick"), "touch_flow: a locked tile is not picked"); True(FirstMatchSheet.PickInfo(s, elite).Contains("Requires Town Hall Level"), "touch_flow: and says why");
+                p.Call("CloseSheet");
+            }
+            s.bank[1] = 0; Open(); Tile(FirstMatchRaces.Farm);
+            Equal("", p.Get<string>("buildPick"), "touch_flow: an unaffordable tile is not picked"); True(FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm).Contains("Need "), "touch_flow: and says what is missing");
+            OutsideTap(p, cells[0].x + 1, cells[0].y); True(!placing.Active && !Moving() && p.Get<SheetKind>("sheet") == SheetKind.None, "touch_flow: the outside tap then only closes the sheet");
+        }
+    }
+
+    static void VerifyUnitOverBuilding()
+    {
+        var type = typeof(FirstMatchAtlasArt); const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+        bool pref = UnityEditor.EditorPrefs.GetBool("AshIron.ArtAtlas", false);
+        try
+        {
+            foreach (bool atlas in new[] { false, true })
+            {
+                UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", atlas); type.GetField("inited", F).SetValue(null, false); Equal(atlas, FirstMatchAtlasArt.Enabled, "touch_flow: art set");
+                var s = FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), ClassicSettings());
+                var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+                var own = s.units.FindAll(u => u.team == 0 && !FirstMatchSimulation.IsHeadquarters(u));
+                var worker = own.Find(FirstMatchSimulation.IsWorker); var soldier = own.Find(u => !FirstMatchSimulation.IsWorker(u));
+                True(worker != null && soldier != null, "touch_flow: Ashford starts with a worker and a soldier");
+                var barracks = Producer(s, 900, 0, "Barracks", hall.x + 6, hall.y);
+                using (var stage = new TouchStage(s))
+                {
+                    var p = stage.P; float close = Mathf.Max(12.8f, 7f / stage.Cam.aspect);
+                    foreach (float size in new[] { close, FirstMatchRuntime.ZoomFar(close) })
+                    {
+                        string tag = (atlas ? "atlas" : "default") + " art, zoom " + size.ToString("0.0");
+                        stage.Frame(hall, size);
+                        // every unit of the actual start: a tap on the middle of its body selects a unit, never a building
+                        foreach (var u in own)
+                        {
+                            stage.TapScreen(stage.Body(u).center);
+                            True(p.Selected > 0 && p.Selected != hall.id && p.Get<int>("siteSel") <= 0, "touch_flow: a start unit beside the Hall can be tapped (" + u.kind + " #" + u.id + ", " + tag + ", got " + p.Selected + ")");
+                        }
+                        // idle soldier, idle worker and moving unit inside the Hall's footprint and at the Barracks door
+                        foreach (var (unit, order) in new[] { (soldier, "Idle"), (worker, "Idle"), (soldier, "Move") })
+                            foreach (var building in new[] { hall, barracks })
+                            {
+                                int ox = unit.x, oy = unit.y; var was = unit.order; unit.x = building.x + 1; unit.y = building.y - 1; unit.order = order; stage.Frame(hall, size);
+                                var others = own.FindAll(o => o != unit); var saved = others.ConvertAll(o => (o.x, o.y)); for (int i = 0; i < others.Count; i++) { others[i].x = hall.x + 14 + i; others[i].y = hall.y + 14; } stage.Frame(hall, size);
+                                string what = order + " " + unit.kind + " at " + building.kind + ", " + tag;
+                                var body = stage.Body(unit);
+                                foreach (var at in new[] { body.center, new Vector2(body.center.x, body.yMin - 4), new Vector2(body.xMax + 4, body.center.y) })
+                                {
+                                    stage.TapScreen(at); Equal(unit.id, p.Selected, "touch_flow: the body and its margin give the unit: " + what + " at " + at + " body " + body + " site " + p.Get<int>("siteSel") + " contest " + (FirstMatchTouchFlow.BuildingAtCell(s, unit.x, unit.y)?.kind ?? "none"));
+                                }
+                                stage.TapScreen(stage.Bare(building));
+                                True(building == hall ? p.Selected == hall.id : p.Get<int>("siteSel") == building.id, "touch_flow: a tap on the building away from the unit selects the building: " + what + " (unit " + p.Selected + ", site " + p.Get<int>("siteSel") + ")");
+                                // the ground of the footprint right beside the unit, off its body: the foot radius finds the unit, the building takes the tap
+                                var grown = stage.Body(unit); grown.xMin -= 10; grown.yMin -= 10; grown.xMax += 10; grown.yMax += 10; int beside = 0;
+                                for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
+                                {
+                                    var at = (Vector2)stage.Cam.WorldToScreenPoint(new Vector3(building.x + dx, 0, building.y + dy));
+                                    if (grown.Contains(at) || Vector2.Distance(new Vector2(building.x + dx, building.y + dy), new Vector2(unit.x, unit.y)) >= FirstMatchTapPick.FootRadiusCells) continue;
+                                    beside++; stage.TapScreen(at);
+                                    True(building == hall ? p.Selected == hall.id : p.Get<int>("siteSel") == building.id, "touch_flow: ground beside the unit gives the building: " + what + " (" + dx + "," + dy + " unit " + p.Selected + ", site " + p.Get<int>("siteSel") + ")");
+                                }
+                                True(beside > 0, "touch_flow: such a spot exists: " + what);
+                                for (int i = 0; i < others.Count; i++) { others[i].x = saved[i].x; others[i].y = saved[i].y; }
+                                unit.x = ox; unit.y = oy; unit.order = was;
+                            }
+                    }
+                }
+            }
+        }
+        finally { UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", pref); type.GetField("inited", F).SetValue(null, false); }
     }
 }

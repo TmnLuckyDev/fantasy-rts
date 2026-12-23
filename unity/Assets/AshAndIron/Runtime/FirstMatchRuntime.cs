@@ -203,7 +203,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
-            if(placing.Active){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
+            if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             UpdateCameraFollow();ClampCamera();RenderUnits();presentation?.UpdateTransient();
         }
 
@@ -355,6 +355,12 @@ namespace AshAndIron.Game
         // AI-370: a tap on an own unit closes the sheet and goes on to select it (placement started from the build sheet ends); any other world tap only closes the sheet.
         bool tapOnOwnUnit;
         bool SheetTap(){bool unit=tapOnOwnUnit;tapOnOwnUnit=false;if(!FirstMatchSheet.ConsumesWorldTap(sheet))return false;if(unit){CloseSheet();if(placing.Active)CancelPlacement();return false;}CloseSheet();return true;}
+        // AI-389: with a building picked, the tap outside the sheet closes it and starts placing. It is used up: no order, no placement, no selection.
+        bool PickTap()
+        {
+            if(sheet!=SheetKind.Build||buildPick.Length==0||menuOpen)return false;
+            var kind=buildPick;tapOnOwnUnit=false;CloseSheet();BuildKind(kind);return true;
+        }
         bool OwnUnitAtPoint(Vector2 point)
         {
             if(state==null||gameCamera==null||!GroundHit(gameCamera.ScreenPointToRay(point),out var hit))return false;
@@ -365,7 +371,7 @@ namespace AshAndIron.Game
         // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
         void CloseUnitMenus(){confirm="";buildOpen=false;workerQueueOpen=false;CloseSheet();}
         void OpenSheet(SheetKind kind,int site){sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
-        void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;}
+        void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;buildPick=buildInfoKind="";}
         const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
         // Screen point to ground cell; a miss outside the map shows the reject toast.
@@ -389,19 +395,21 @@ namespace AshAndIron.Game
         // AI-308: the visible unit whose painted body (sprite bounds at its current scale, in screen pixels) covers the touch
         // point. Several: highest sorting order, then the front-most foot (smallest y), then the nearest foot to the finger.
         // None: null, and the foot-radius pick of NearestAt stays. Presentation only; reads views, writes nothing.
-        MatchUnit BodyAt(Vector2 screen)
+        // AI-389: with margin > 0 only real units (never a structure) count, by their drawn body rect grown by the margin, no alpha test.
+        MatchUnit BodyAt(Vector2 screen,float margin=0f)
         {
             if(gameCamera==null||presentation==null)return null;
             var bodies=new List<TapBody>();MatchUnit hit=null;
             foreach(var u in state.units)
             {
-                if(u.hp<=0||(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u)))continue;
+                if(u.hp<=0||(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u))||(margin>0f&&FirstMatchSimulation.IsHeadquarters(u)))continue;
                 if(!views.TryGetValue(u.id,out var v)||v==null||!v.activeInHierarchy)continue;
                 var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;if(sr==null||sr.sprite==null)continue;
                 var b=sr.bounds;var c=b.center;var r=gameCamera.transform.right*b.extents.x;var up=gameCamera.transform.up*b.extents.y;
                 var p0=(Vector2)gameCamera.WorldToScreenPoint(c-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(c+r+up);
                 var rect=Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y));
-                if(!rect.Contains(screen)||!BodyPixel(sr,screen))continue;
+                if(margin>0f){rect.xMin-=margin;rect.yMin-=margin;rect.xMax+=margin;rect.yMax+=margin;}
+                if(!rect.Contains(screen)||(margin<=0f&&!BodyPixel(sr,screen)))continue;
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
                 bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=rect,feetY=feet.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true});
             }
@@ -457,6 +465,7 @@ namespace AshAndIron.Game
         {
             if(IsHud(point))return;
             bool ownTap=OwnUnitAtPoint(point);tapOnOwnUnit=ownTap; // AI-370: a tap on an own unit selects it even with a building menu or sheet open
+            if(PickTap())return; // AI-389
             if(SheetTap())return;
             if(MenuTapConsumed(ownTap))return; // AI-380: the MENU sheet does the same
             if(!WorldCell(point,mouse,out int x,out int y))return;
@@ -481,7 +490,10 @@ namespace AshAndIron.Game
             if(paused){Reject("Paused. Tap Resume to select or command.",x,y,true);return;}
             if(placing.Active){PlacementTap(x,y);return;}
             var nearest=NearestAt(x,y,out var d,armed==FirstMatchCommandCard.ArmAttack);
-            var body=armed==FirstMatchCommandCard.ArmAttack?null:BodyAt(tapScreen);if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y)));}
+            var body=armed==FirstMatchCommandCard.ArmAttack?null:BodyAt(tapScreen);
+            var contest=armed.Length==0&&!append?BuildingUnder(x,y):null; // AI-389: the own building whose hit area holds the tap
+            if(armed.Length==0&&(contest!=null||nearest==null)&&(body==null||FirstMatchSimulation.IsHeadquarters(body)))body=BodyAt(tapScreen,FirstMatchTouchFlow.TouchMarginPixels(Screen.dpi))??body;
+            if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=FirstMatchSimulation.IsHeadquarters(body)?Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y))):-1f;} // AI-389: -1 = the finger is on the unit, no building takes the tap
             if(nearest!=null&&armed==FirstMatchCommandCard.ArmRepair&&nearest.team==0&&FirstMatchSimulation.IsHeadquarters(nearest)){x=nearest.x;y=nearest.y;} // the body pick found the Hall; Repair reads the cell
             else if(nearest==null&&FirstMatchTapPick.SnapsTo(armed)) // AI-371: no unit under the finger, so the drawn building (roof, walls or footprint corner) is the target
             {
@@ -489,10 +501,10 @@ namespace AshAndIron.Game
                 if(bld!=null){x=bld.x;y=bld.y;if(FirstMatchSimulation.IsHeadquarters(bld)){nearest=bld;d=0;}}
             }
             MatchUnit forcedSite=null;
-            if(armed.Length==0&&!append&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)) // AI-380: a tap on a building's body beats an idle unit standing at its door
+            if(contest!=null&&body==null&&nearest!=null&&nearest.team==0&&!FirstMatchSimulation.IsHeadquarters(nearest)) // AI-380, AI-389: a tap in a building's hit area that misses every unit body selects the building, not the unit nearby
             {
-                var over=FirstMatchTouchFlow.BuildingOverIdleUnit(state,nearest,x,y);
-                if(over!=null){Debug.Log("AI380_BUILDING_OVER_IDLE unit="+nearest.id+" building="+over.id);if(FirstMatchSimulation.IsHeadquarters(over)){nearest=over;d=0;}else{nearest=null;d=9f;forcedSite=over;}}
+                Debug.Log("AI389_BUILDING_TAP unit="+nearest.id+" building="+contest.id);x=contest.x;y=contest.y;
+                if(FirstMatchSimulation.IsHeadquarters(contest)){nearest=contest;d=0;}else{nearest=null;d=9f;forcedSite=contest;}
             }
             if(nearest==null||nearest.team!=0||append||armed.Length>0)doubleTap.Clear();
             if(armed.Length>0){ArmedTap(x,y,nearest);return;}
@@ -502,6 +514,12 @@ namespace AshAndIron.Game
             if(mouse){LeftClick(x,y,nearest,append);return;}
             if(append){if(nearest!=null&&nearest.team==0)ToggleUnit(nearest);else Reject(FirstMatchSelection.SelectOnNotice,x,y,true);return;}
             TouchTap(x,y,nearest);
+        }
+
+        MatchUnit BuildingUnder(int x,int y)
+        {
+            if(gameCamera==null||presentation==null)return FirstMatchTouchFlow.BuildingAtCell(state,x,y);
+            var b=BuildingBodyAt(tapScreen);return b!=null&&b.team==0?b:null;
         }
 
         // AI-110 one-finger tap (Phaser battle.ts click with touch): an own unit is selected (a double-tap selects its kind in
@@ -778,10 +796,13 @@ namespace AshAndIron.Game
             var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
             if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
             placementSession++;placementWorker=0;placedCount=0;placing.Begin(kind,cx,cy);
-            wallAnchored=false;wallDragPreview=null;siteSel=-1;lastHover=Input.mousePosition;ghostKey="";
+            wallAnchored=false;wallDragPreview=null;siteSel=-1;lastHover=Input.mousePosition;ghostKey="";ghostReason="";wallCells=null;
             notice=FirstMatchPlacement.StartNotice(kind);
             Debug.Log("AI075_PLACE_BEGIN kind="+kind+" x="+cx+" y="+cy+" tick="+state.tick);
         }
+
+        // AI-389: no ghost and no verdict until the player has tapped or dragged to a spot (or hovered one with the mouse).
+        bool GhostShown=>placing.Set||wallAnchored||wallDragPreview.HasValue;
 
         void PlacementUpkeep()
         {
@@ -791,6 +812,7 @@ namespace AshAndIron.Game
                 var m=(Vector2)Input.mousePosition;
                 if(m!=lastHover&&desktopInput){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
             }
+            if(!GhostShown){ghostReason="";ghostKey="";wallCells=null;return;} // AI-389
             if(FirstMatchWalls.IsWall(placing.Kind)) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
             {
                 var (ax,ay,x,y)=wallDragPreview??(wallAx,wallAy,placing.X,placing.Y);
@@ -828,6 +850,7 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
             if(paused){Reject("Resume before building.",0,0,false);return;}
             if(placeBusy)return; // AI-223: the last CONFIRM is still queued
+            if(!GhostShown){notice=FirstMatchPlacement.StartNotice(placing.Kind);return;} // AI-389: CONFIRM before any spot was tapped builds nothing
             var workers=SelectedWorkers();if(workers.Length==0){CancelPlacement();return;}
             int x=placing.X,y=placing.Y,wid=FirstMatchPlacement.PickWorker(state,workers,x,y);string kind=placing.Kind;
             if(FirstMatchWalls.IsWall(kind)&&!wallAnchored) // AI-123: the first CONFIRM fixes the start cell, the second builds the line
@@ -896,7 +919,7 @@ namespace AshAndIron.Game
                 {
                     placementWorker=wid;
                     placedCount++;
-                    ghostKey="";
+                    ghostKey="";ghostReason="";placing.Set=false; // AI-389: the foundation now marks the spot; no "too close" verdict on it
                 }
                 Debug.Log("AI287_PLACE kind="+kind+" x="+x+" y="+y+" worker="+wid+" placed="+placedCount+" waiting="+waiting+" tick="+state.tick);
                 presentation?.ShowMarker(x,y,MarkerKind.Move);
@@ -1223,7 +1246,7 @@ namespace AshAndIron.Game
             DrawRally(h);
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
-            if(placing.Active&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
+            if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawSelectBox(h);
             if(toast.Active(Time.unscaledTime)){if(!ToastCoversGhost(h))DrawToast(h,Say(toast.Text),toastStyle);} // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
@@ -1330,7 +1353,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
-                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind="";OpenSheet(SheetKind.Build,-1);notice="Pick a building, then tap the land to place it.";break; // AI-181: the build sheet with pictures
+                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind=buildPick="";OpenSheet(SheetKind.Build,-1);notice=FirstMatchSheet.InfoHint;break; // AI-181: the build sheet with pictures
                 case FirstMatchCommandCard.Back:if(st=="more")confirm="";else if(st=="build-queue")workerQueueOpen=false;else buildOpen=false;break;
                 case FirstMatchCommandCard.More:Disarm();confirm="more";break;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
@@ -1602,11 +1625,11 @@ namespace AshAndIron.Game
             if(panelFillTex==null){panelFillTex=Solid(new Color(.106f,.153f,.169f,.96f));panelEdgeTex=Solid(new Color(.776f,.608f,.408f));tileFillTex=Solid(new Color(.145f,.2f,.215f));tileEdgeTex=Solid(new Color(.533f,.431f,.302f));}
             var pr=l.Panel;GUI.DrawTexture(pr,panelEdgeTex);GUI.DrawTexture(new Rect(pr.x+1,pr.y+1,pr.width-2,pr.height-2),panelFillTex);
             var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.BuildKinds(race);var prev=GUI.color;
-            if(l.Info.height>0){var ir0=l.Info;GUI.DrawTexture(ir0,panelEdgeTex);GUI.DrawTexture(new Rect(ir0.x+1,ir0.y+1,ir0.width-2,ir0.height-2),panelFillTex);var st=TileCostStyle();st.wordWrap=true;st.alignment=TextAnchor.MiddleLeft;st.normal.textColor=new Color(1f,.941f,.8f);GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),buildInfoKind.Length>0?FirstMatchSheet.TileInfo(state,buildInfoKind):FirstMatchSheet.InfoHint,st);}
+            if(l.Info.height>0){var ir0=l.Info;GUI.DrawTexture(ir0,panelEdgeTex);GUI.DrawTexture(new Rect(ir0.x+1,ir0.y+1,ir0.width-2,ir0.height-2),panelFillTex);var st=TileCostStyle();st.wordWrap=true;st.alignment=TextAnchor.MiddleLeft;st.normal.textColor=new Color(1f,.941f,.8f);GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),buildInfoKind.Length>0?FirstMatchSheet.PickInfo(state,buildInfoKind):FirstMatchSheet.InfoHint,st);}
             for(int i=0;i<kinds.Length;i++)
             {
                 var kind=kinds[i];var r=l.Rows[i];var lockText=FirstMatchSheet.TileLock(state,kind);bool locked=lockText.Length>0;
-                GUI.color=prev;GUI.DrawTexture(r,kind==buildInfoKind?panelEdgeTex:tileEdgeTex);GUI.DrawTexture(new Rect(r.x+(kind==buildInfoKind?2:1),r.y+(kind==buildInfoKind?2:1),r.width-(kind==buildInfoKind?4:2),r.height-(kind==buildInfoKind?4:2)),tileFillTex);
+                GUI.color=prev;GUI.DrawTexture(r,kind==buildPick?panelEdgeTex:tileEdgeTex);GUI.DrawTexture(new Rect(r.x+(kind==buildPick?2:1),r.y+(kind==buildPick?2:1),r.width-(kind==buildPick?4:2),r.height-(kind==buildPick?4:2)),tileFillTex);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
                 GUI.color=locked?new Color(1,1,1,.55f):Color.white;
                 var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
@@ -1626,8 +1649,8 @@ namespace AshAndIron.Game
         GUIStyle TileCostStyle()=>tileCost??(tileCost=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,richText=true});
         GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
         // A tile tap is the old slot tap: BuildKind toasts the reason and keeps the sheet; a started placement closes it (wall: the two-tap line follows).
-        string buildInfoKind=""; // AI-207: the tile whose description the strip shows; a second tap on it places
-        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildInfoKind!=kind){buildInfoKind=kind;Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));return;}BuildKind(kind);if(placing.Active)CloseSheet();} // AI-380: the pick starts placement and the sheet collapses at once (the placing bar is the command card: status line plus STOP BUILDING), so the map and the ghost are visible and the next map tap places
+        string buildInfoKind="",buildPick=""; // AI-207: the tile whose description the strip shows. AI-389: the picked (affordable, unlocked) building
+        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildPick!=kind){buildInfoKind=kind;buildPick=FirstMatchSheet.TileReason(state,kind).Length==0?kind:"";Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));if(buildPick.Length==0)BuildKind(kind);return;}BuildKind(kind);if(placing.Active)CloseSheet();} // AI-389: one tap picks (a locked or unaffordable tile only says why); a tap outside the sheet starts placing (PickTap), the picked tile again is the shortcut
 
         void ConfirmHallTap()
         {
@@ -1742,7 +1765,7 @@ namespace AshAndIron.Game
 
         bool ToastCoversGhost(HudLayout h)
         {
-            if(!placing.Active||gameCamera==null)return false;
+            if(!placing.Active||!GhostShown||gameCamera==null)return false;
             var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
             var zone=new Rect(h.Toast.x-24,h.Toast.yMax-96,h.Toast.width+48,96+24);return zone.Contains(g);
         }
