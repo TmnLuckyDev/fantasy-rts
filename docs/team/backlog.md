@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-407**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-408**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 3 | 3 | 0 | 0 |
-| Next | 9 | 3 | 6 | 0 |
+| Now | 2 | 2 | 0 | 0 |
+| Next | 10 | 3 | 7 | 0 |
 | Later | 12 | 4 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 15 | 18 | 6 |
+| **Total open** | **39** | 14 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -29,13 +29,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-393-start-layout: merge, then check on the live build.
 - Depends on: None
 
-### AI-402 New painted art by default (S)
-
-- Player: The public link shows the new units, buildings and terrain without adding anything to the address.
-- Left: Running on c/ai-402-art-default. The atlas art is only on with `?art=atlas` (FirstMatchAtlasArt.cs:95-108; the published index.html adds nothing). Turn it on by default, keep an opt-out, check load size and every kind without an atlas.
-- Depends on: None. The user said yes on 2026-12-23.
-
 ## Next
+
+### AI-407 Release unused painted atlases (M)
+
+- Player: The game does not run out of memory on a phone after several matches with different races.
+- Left: Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
+- Depends on: AI-402 (done)
 
 ### AI-405 Clearer attack alerts and small HUD texts (S)
 
@@ -113,7 +113,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment).
+- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Part a (settlements, walls, Stables) is running on c/ai-400a-walls-settlements.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
