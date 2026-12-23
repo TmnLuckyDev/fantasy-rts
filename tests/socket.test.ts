@@ -51,11 +51,21 @@ async function startServer(t: TestContext, saveFile?: string) {
   // Node does not deliver process.kill('SIGTERM') as a catchable signal on
   // Windows. Bridge an IPC stop request to the server's own SIGTERM handler so
   // the test exercises the same graceful save path on every platform.
+  // The channel is unref'd so it never keeps the server alive: on Linux the
+  // cleanup kill() is a catchable SIGTERM, and a ref'd channel left the server
+  // (and therefore the whole test run) waiting forever.
   const processServer = spawn(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e',
-    "import './src/server/index.ts'; process.on('message', message => { if (message === 'stop') { process.emit('SIGTERM'); process.disconnect() } })"], {
+    "import './src/server/index.ts'; process.on('message', message => { if (message === 'stop') { process.emit('SIGTERM'); process.disconnect() } }); process.channel.unref()"], {
     env: { ...process.env, PORT: '0', MATCH_SAVE_FILE: saveFile ?? '' }, stdio: ['ignore', 'pipe', 'inherit', 'ipc']
   })
-  t.after(() => processServer.kill())
+  const exited = once(processServer, 'exit')
+  t.after(async () => {
+    const forced = setTimeout(() => processServer.kill('SIGKILL'), 5000)
+    processServer.kill()
+    const [, signal] = await exited
+    clearTimeout(forced)
+    assert.notEqual(signal, 'SIGKILL', 'Server did not shut down after SIGTERM')
+  })
   assert.ok(processServer.stdout)
   const [line] = await once(processServer.stdout, 'data') as [Buffer]
   const port = line.toString().trim().split(' ').at(-1)

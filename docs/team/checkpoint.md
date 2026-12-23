@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 12:35 / Coordinator (Claude): third deploy of the day
+
+- Render serves 4492ec16: web-build 44d7dc0a, deploy dep-dclr04vlk1mc73bqtsag, AppId 0, release 18.8 MB. New since e0ce0797: AI-303 training strip ea578aef, AI-390 easier Easy a44d3e57, AI-392 hidden-unit taps, camera and HUD b1398ff7. Fixture green, pin baseline .tmp/pins-current.txt = 684.
+- Merged locally, merged-tree fixture running (.tmp/ai-339, log unity/Logs/m296.log): AI-296 outcome order and fog reset 8731a3a7. World parity now has 34 scripts. Push after it is green.
+- Open user question: soften Normal? The scripted average player loses 5 of 5 (AI-390). Recommendation: the user plays Normal first. Computer reinforcements trickle in singly on Normal and Hard; cause in ai-390-easy.md.
+- Running: AI-393 start layout (c/ai-393-start-layout), AI-394 backlog cleanup (c/ai-394-backlog, user request), AI-395 live retest (c/ai-395-retest).
+- Exact next action: push AI-296 when green, merge AI-394 and report the true open count to the user, then AI-393 with a merged-tree fixture, parity and goldens.
+- Queue after: ground paint + fog edge, Dwarf HQ, melee pile-up at buildings.
+
 ### 2026-12-23 11:45 / Coordinator (Claude): worker rule restored, second deploy of the day
 
 - CORRECTION: AI-369 and AI-380 made workers gather by themselves. That broke the user decision of 2026-12-20 (idle after building and after training). AI-304 removed it for player seats and added ALL IDLE TO WORK. Check audit and playtest ideas against user decisions before making cards.
