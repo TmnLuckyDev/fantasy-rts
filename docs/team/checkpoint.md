@@ -32,6 +32,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 - User chose AI-403 ideas 1, 2, 3, 4 and 6, and walls without CONFIRM. Cards AI-416 to AI-420 and AI-125. Running: AI-416, AI-417 and AI-418 on c/ai-416-touch-orders. Start next as agents finish: AI-125 with AI-420, then AI-419. Ideas 5 and 7 to 12 were not chosen.
 - 19:51: a usage limit may stop work before 20:20. Wake-up set for 20:22. Agent ids to resume with SendMessage: AI-400c a926a3f6e12e39621, AI-399 a04585c1317c9e2b6, AI-054 a20492ff5302bfb21, AI-408 af8a1457e44115bbd, AI-270 a106b1f0b9e6de1ca, AI-406 ad71f1f2eb7cd5921, AI-415 ab8e877507c30ae89, AI-416 to AI-418 a40ed2099c70bea32. Next action: resume the stopped ones, then review whatever has reported.
 - 20:25: usage reset, all eight stopped agents resumed (AI-400c, 054, 408, 270, 406, 415, 416 to 418, and AI-125 with AI-420 as aaafba60f705282dd on c/ai-125-recruit-sheet). AI-399 art imported and merged (a022f0ed), not deployed. Next action: merge finished cards, deploy, start AI-419.
+- 21:45: release candidate c5a1b236 (AI-399, AI-406, AI-104, AI-415) in test and build in .tmp/ai-339. AI-054 delivered; merged with it as da26192d in .tmp/ai-054, test and first Web build queued (rc-fix.log, rc-web.log); the user listens before it goes live. AI-270 waits for AI-408 (goldens). Running: AI-416 to 418, AI-125 with 420, AI-419, AI-408, AI-270, AI-400c.
+- 21:55: AI-400c art finished and looked at; import AI-400d (with AI-421) started from c5a1b236.
 - Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
 - Waiting for the user: AI-403 ideas, wall CONFIRM.
 
