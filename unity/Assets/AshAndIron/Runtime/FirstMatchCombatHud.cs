@@ -12,8 +12,16 @@ namespace AshAndIron.Game
     public sealed class FirstMatchCombatHud
     {
         public const int Cap = 24, RippleCap = 4;
-        public const float NumberLife = .7f, RippleLife = .48f, NumberSideDx = 24f, NumberRise = 12f;
-        public struct Number { public string Text; public int X, Y; public float Start, End; }
+        public const float NumberLife = .7f, RippleLife = .55f, NumberRise = 12f;
+        // AI-384: numbers sit above the HP bar; simultaneous hits in one melee take different slots (three columns, then a row up).
+        public const float NumberWidth = 40f, NumberColumnDx = 20f, NumberGap = 3f;
+        public const int NumberSlots = 9;
+        public const float NominalCell = 30f; // one cell in layout units at the default zoom (412 wide), for the slot overlap test
+        // AI-384: the order ripple is a ring on the ground, radius in cells with a floor in layout units so it stays readable zoomed out.
+        public const float RippleFrom = .5f, RippleTo = 1.5f, RippleMinFrom = 14f, RippleMinTo = 34f, GroundSquash = .927f; // sin(68 deg camera pitch)
+        public const float ArrowExtra = 10f; // the edge arrow's side is ControlH (48 dp at reference width) plus this
+        public const int ArrowTextureSize = 96, ArrowSteps = 32, RingTextureSize = 128;
+        public struct Number { public string Text; public int X, Y, Id, Slot; public float Start, End; public bool Anchored; public Vector3 Anchor; public float BarW, BarH; }
         public struct Ripple { public int X, Y; public bool Attack; public float Start, End; }
 
         public readonly Number[] Numbers = new Number[Cap];
@@ -35,11 +43,123 @@ namespace AshAndIron.Game
                 if (e.Kind != ViewEventKind.Hit || e.Amount <= 0 || e.Tick <= lastTick) continue;
                 if (e.Tick > newest) newest = e.Tick;
                 if (visible != null && !visible(e)) continue;
-                Numbers[nextNumber] = new Number { Text = Label(e.Amount), X = e.X, Y = e.Y, Start = now, End = now + NumberLife };
+                Numbers[nextNumber] = new Number { Text = Label(e.Amount), X = e.X, Y = e.Y, Id = e.Id, Slot = FreeSlot(e.X, e.Y, now), Start = now, End = now + NumberLife };
                 nextNumber = (nextNumber + 1) % Cap; spawned++;
             }
             lastTick = newest;
             return spawned;
+        }
+
+        // The first slot whose text would not cover a live number, counting the cells the two hits are apart.
+        int FreeSlot(int x, int y, float now)
+        {
+            for (int slot = 0; slot < NumberSlots; slot++)
+            {
+                var at = SlotOffset(slot) + new Vector2(x, -y) * NominalCell;
+                bool free = true;
+                foreach (var n in Numbers)
+                {
+                    if (n.End <= now) continue;
+                    var other = SlotOffset(n.Slot) + new Vector2(n.X, -n.Y) * NominalCell;
+                    if (Mathf.Abs(at.x - other.x) < 18f && Mathf.Abs(at.y - other.y) < 13f) { free = false; break; }
+                }
+                if (free) return slot;
+            }
+            return nextNumber % NumberSlots;
+        }
+
+        // Three columns, then a row up (GUI space, y down).
+        public static Vector2 SlotOffset(int slot) => new Vector2((slot % 3 == 0 ? 0 : slot % 3 == 1 ? -1 : 1) * NumberColumnDx, -(slot / 3) * 14.5f);
+
+        // The number box in GUI units: always wholly above the bar rect, rising as it ages.
+        public static Rect NumberRect(Rect bar, int slot, float age, float height)
+        {
+            var o = SlotOffset(slot);
+            float bottom = bar.yMin - NumberGap + o.y - NumberRise * Mathf.Clamp01(age);
+            return new Rect(bar.center.x + o.x - NumberWidth / 2, bottom - height, NumberWidth, height);
+        }
+
+        public static Rect RippleRect(Vector2 centre, float age, float unitsPerCell)
+        {
+            float k = Mathf.Clamp01(age), e = 1 - (1 - k) * (1 - k);
+            float r = Mathf.Lerp(Mathf.Max(RippleFrom * unitsPerCell, RippleMinFrom), Mathf.Max(RippleTo * unitsPerCell, RippleMinTo), e);
+            return new Rect(centre.x - r, centre.y - r * GroundSquash, 2 * r, 2 * r * GroundSquash);
+        }
+        public static Color RippleColour(bool attack) => attack ? new Color(1f, .36f, .2f) : new Color(.62f, 1f, .66f);
+
+        // The arrow on the edge of the free land: above the attack banner and button rows, and beside the big minimap.
+        public static bool PlaceEdgeArrow(Vector2 point, HudLayout h, bool minimapShown, out Rect rect, out float angle)
+        {
+            var area = Rect.MinMaxRect(h.InsetL + 4, h.Top.yMax + 4, h.Width - h.InsetR - 4, h.AlertBtn.y - FirstMatchHud.Gap);
+            if (!EdgeArrow(point, area, h.ControlH + ArrowExtra, out rect, out angle)) return false;
+            if (minimapShown && rect.Overlaps(h.MiniBig))
+            {
+                var d = point - area.center;
+                if (Mathf.Abs(d.y) > Mathf.Abs(d.x)) rect.x = h.MiniBig.x - FirstMatchHud.Gap - rect.width;
+                else rect.y = h.MiniBig.yMax + FirstMatchHud.Gap;
+                var to = point - rect.center;
+                angle = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg;
+            }
+            return true;
+        }
+
+        // ---- generated art (texture pixels, row 0 at the bottom); no font glyph and no GUI rotation is involved ----
+        public static int ArrowStep(float angle) => ((Mathf.RoundToInt(angle * ArrowSteps / 360f) % ArrowSteps) + ArrowSteps) % ArrowSteps;
+        public static readonly Color32 ArrowFill = new Color32(255, 224, 112, 255);
+        // x forward, y across, both in fractions of the side. Head tip .36 is the farthest point of the arrow from the centre.
+        static bool InArrow(float x, float y) =>
+            x >= -.02f && x <= .36f && Mathf.Abs(y) <= .28f * (.36f - x) / .38f || x >= -.30f && x < -.02f && Mathf.Abs(y) <= .11f;
+
+        // angle in degrees, GUI space (0 right, 90 down), snapped to ArrowSteps.
+        public static Color32[] ArrowPixels(float angle)
+        {
+            float a = ArrowStep(angle) * 2f * Mathf.PI / ArrowSteps, c = Mathf.Cos(a), s = Mathf.Sin(a);
+            return Raster(ArrowTextureSize, (dx, dy) =>
+            {
+                float x = dx * c + dy * s, y = -dx * s + dy * c, r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (InArrow(x, y)) return ArrowFill;
+                const float o = .035f;
+                if (InArrow(x - o, y) || InArrow(x + o, y) || InArrow(x, y - o) || InArrow(x, y + o)) return new Color32(36, 14, 8, 255);
+                if (r > .49f) return new Color32(36, 14, 8, 0);
+                if (r > .455f) return new Color32(36, 14, 8, 255);
+                if (r > .39f) return new Color32(232, 74, 44, 255);
+                return new Color32(74, 24, 14, 235);
+            });
+        }
+
+        // A white band between two dark edges with a faint fill; tinted at draw time.
+        public static Color32[] RingPixels() => Raster(RingTextureSize, (dx, dy) =>
+        {
+            float r = 2f * Mathf.Sqrt(dx * dx + dy * dy);
+            if (r > 1f) return new Color32(30, 18, 10, 0);
+            if (r > .93f || r > .73f && r <= .78f) return new Color32(30, 18, 10, 225);
+            return r > .78f ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 30);
+        });
+
+        // 3x3 supersampling; sample(dx, dy) takes offsets from the centre as fractions of the side, y down (GUI).
+        static Color32[] Raster(int n, Func<float, float, Color32> sample)
+        {
+            var px = new Color32[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    int r = 0, g = 0, b = 0, a = 0;
+                    for (int v = 0; v < 3; v++)
+                        for (int u = 0; u < 3; u++)
+                        {
+                            var q = sample((i + (u + .5f) / 3f) / n - .5f, .5f - (j + (v + .5f) / 3f) / n);
+                            r += q.r * q.a; g += q.g * q.a; b += q.b * q.a; a += q.a;
+                        }
+                    if (a > 0) px[j * n + i] = new Color32((byte)(r / a), (byte)(g / a), (byte)(b / a), (byte)(a / 9));
+                }
+            return px;
+        }
+
+        public static Texture2D MakeTexture(Color32[] pixels, int n)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            t.SetPixels32(pixels); t.Apply(false, false);
+            return t;
         }
 
         public void AddRipple(int x, int y, bool attack, float now)

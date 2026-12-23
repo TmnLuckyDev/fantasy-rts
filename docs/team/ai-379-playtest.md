@@ -109,3 +109,9 @@ Suggested card: **AI-387 Camera bounds and match start recentre.**
 ## Exact next action
 
 Open AI-380 (build menu tap leak) first, then AI-381 (computer Normal audit); retest both on the live URL with this driver before the next device session.
+
+## AI-384 checkpoint (2026-12-23, Game Coder)
+
+Issue 5: fixed on branch `c/ai-384-alert-visuals`. The orange square was the arrow button background; the arrow itself was rotated with `GUIUtility.RotateAroundPivot` under a scaled `GUI.matrix`, which pivots at the unscaled point, so it was drawn off the button behind the top bar. The arrow is now a generated texture per direction. Ripple is an expanding ring; damage numbers sit above the HP bar. `RunOpeningEconomy` exit 0, `combat_fx=1`, 0 changed pins. Live WebGL, tap-on-arrow on a touch device: not verified.
+
+Exact next action: build Web and replay rows 2a-2e of this report at 412x839.
