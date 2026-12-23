@@ -31,9 +31,10 @@ public static partial class FirstMatchFixtureVerifier // AI-420 army_rally
         Equal(x + ",16", At(a), "army_rally: a building's own rally wins");
         False(FirstMatchArmyRally.Follows(s, a), "army_rally: it no longer follows");
 
-        var saved = JsonUtility.FromJson<MatchState>(JsonUtility.ToJson(s));
+        var saved = MatchSaveStore.Parse(MatchSaveStore.Text(s));
         True(saved.armyRally.on && saved.armyRally.x == x && saved.armyRally.own.Contains(a.id) && saved.armyRally.seen.Count == 3, "army_rally: it survives save and load");
-        False(JsonUtility.FromJson<MatchState>("{}").armyRally.on, "army_rally: an old save has none");
+        False(MatchSaveStore.Parse(JsonUtility.ToJson(s)).armyRally.on, "army_rally: an old save has none");
+        True(!JsonUtility.ToJson(s).Contains("armyRally"), "army_rally: the state's own JSON, and so every trace pin, is unchanged");
 
         Equal("", FirstMatchTroops.Train(s, 0, b.id, FirstMatchRaces.Footman, out _), "army_rally: train");
         int count = s.units.Count;

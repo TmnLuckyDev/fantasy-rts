@@ -40,13 +40,13 @@ namespace AshAndIron.Game
 #if UNITY_WEBGL && !UNITY_EDITOR
             var current = PlayerPrefs.GetString(WebCurrentKey, "");
             if (TryParse(current, out _)) PlayerPrefs.SetString(WebPreviousKey, current);
-            PlayerPrefs.SetString(WebCurrentKey, JsonUtility.ToJson(state));
+            PlayerPrefs.SetString(WebCurrentKey, Text(state));
             PlayerPrefs.SetString(WebSavedAtKey, DateTime.UtcNow.Ticks.ToString());
             PlayerPrefs.Save();
 #else
             var temp = path + ".tmp";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllText(temp, JsonUtility.ToJson(state));
+            File.WriteAllText(temp, Text(state));
             if (File.Exists(path)) File.Replace(temp, path, path + ".previous");
             else File.Move(temp, path);
 #endif
@@ -155,13 +155,28 @@ namespace AshAndIron.Game
         // AI-362: five display names changed; kinds are stored by name, so an older save is rewritten before it is parsed.
         public static string MigrateNames(string json) => json.Replace("Thorin Stoneheart", "Durgan Stoneheart").Replace("Aelindra Moonwhisper", "Aelindra Dawnsong").Replace("Ancient Grove", "Elder Hall").Replace("Sacred Tree", "Seed Grove").Replace("Moon Sanctuary", "Dawn Sanctuary");
 
+        // AI-420: the saved text is the state plus, while one is set, the army rally as one more key. A save without it loads with none.
+        [Serializable] sealed class ArmyRallyNote { public MatchArmyRally armyRally = new MatchArmyRally(); }
+        public static string Text(MatchState state)
+        {
+            var json = JsonUtility.ToJson(state);
+            return state.armyRally.on ? json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new ArmyRallyNote { armyRally = state.armyRally }).Substring(1) : json;
+        }
+
+        public static MatchState Parse(string json)
+        {
+            var state = JsonUtility.FromJson<MatchState>(MigrateNames(json));
+            if (state != null) state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
+            return state;
+        }
+
         static bool TryRead(string path, out MatchState state)
         {
             state = null;
             try
             {
                 if (!File.Exists(path)) return false;
-                var candidate = JsonUtility.FromJson<MatchState>(MigrateNames(File.ReadAllText(path)));
+                var candidate = Parse(File.ReadAllText(path));
                 if (!IsValid(candidate)) return false;
                 state = candidate;
                 return true;
@@ -175,7 +190,7 @@ namespace AshAndIron.Game
             try
             {
                 if (string.IsNullOrEmpty(json)) return false;
-                var candidate = JsonUtility.FromJson<MatchState>(MigrateNames(json));
+                var candidate = Parse(json);
                 if (!IsValid(candidate)) return false;
                 state = candidate;
                 return true;
