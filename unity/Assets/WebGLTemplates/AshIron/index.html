@@ -20,10 +20,8 @@
       #unity-pct { margin-top: 6px; font-size: 14px; }
       #unity-error { display: none; position: fixed; left: 0; right: 0; top: 40%; z-index: 3; margin: 0 auto; max-width: 320px; padding: 14px; text-align: center; color: #fff; background: #5a1a1a; border: 1px solid #c04040; font: 15px sans-serif; }
       #unity-warning { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; color: #fff; font: 14px sans-serif; }
-      #recovery { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9; box-sizing: border-box; overflow: auto; padding: 16px; background: #0d1a1c; color: #f0c77a; font: 16px/1.45 sans-serif; text-align: center; flex-direction: column; align-items: center; }
+      #recovery { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9; box-sizing: border-box; overflow: auto; padding: 16px; background: #0d1a1c; color: #f0c77a; font: 16px/1.45 sans-serif; text-align: center; flex-direction: column; align-items: center; justify-content: center; }
       #recovery > * { max-width: 288px; width: 100%; flex: none; }
-      #recovery > :first-child { margin-top: auto; }
-      #recovery > :last-child { margin-bottom: auto; }
       #recovery h1 { margin: 0 auto 12px; font-size: 22px; }
       #recovery p { margin: 0 auto 20px; color: #fcf0d3; }
       #recovery button { min-height: 56px; margin: 0 auto 12px; padding: 8px 12px; font: 700 18px sans-serif; color: #0d1a1c; background: #e0a84a; border: 2px solid #f0c77a; border-radius: 8px; touch-action: manipulation; }
@@ -90,7 +88,10 @@
         if (box.style.display === "flex") return;
         window.ashRecoveryKind = undefined;
         // The game saves, stops its clock and answers through FirstMatchRecovery.jslib: 0 = no match to resume, 1 = saved match, 2 = online match.
-        try { if (game) game.SendMessage("Ash & Iron First Match", "GraphicsLost"); } catch (error) { console.warn("Could not reach the game: " + error); }
+        // The runtime sits on the scene's entry object; the second name is the one the runtime gives the object it creates when a scene has none.
+        ["First Match Runtime Entry", "Ash & Iron First Match"].forEach(function (name) {
+          try { if (game && window.ashRecoveryKind === undefined) game.SendMessage(name, "GraphicsLost"); } catch (error) { console.warn("Could not reach the game: " + error); }
+        });
         var kind = window.ashRecoveryKind;
         var text = "Your phone stopped drawing the game. ";
         if (kind === 1) text += "Your match is saved. Press RELOAD, then RESUME.";

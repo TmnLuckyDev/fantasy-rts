@@ -36,7 +36,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal(FirstMatchRuntime.RecoverySavedMatch, FirstMatchRuntime.RecoveryKind(false, true), "AI-406: a saved match is");
         Equal(FirstMatchRuntime.RecoveryMenu, FirstMatchRuntime.RecoveryKind(false, false), "AI-406: no save, no promise");
         var html = System.IO.File.ReadAllText("Assets/WebGLTemplates/AshIron/index.html");
-        True(html.Contains("addEventListener(\"webglcontextlost\"") && html.Contains("\"GraphicsLost\""), "AI-406: the Web page asks the game to save when the context is lost");
+        True(html.Contains("addEventListener(\"webglcontextlost\"") && html.Contains("\"GraphicsLost\"") && html.Contains("[\"First Match Runtime Entry\"") && System.IO.File.ReadAllText("Assets/Scenes/FirstMatch.unity").Contains("m_Name: First Match Runtime Entry"), "AI-406: the Web page asks the game to save when the context is lost");
         keys.Append(" back_map=1 webgl_recovery=1");
     }
 }
