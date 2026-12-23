@@ -45,6 +45,11 @@ The pixel test is `OpaqueAt` -> `TexelAt` + `FirstMatchSpriteAlpha.Opaque` (AI-3
 `sprite.rect` giving the frame's place in that texture. Under `-nographics` the fixtures decode the source file by `AssetDatabase.GetAssetPath`. Masks are cached per `Sprite`. If atlases are unloaded and reloaded, old entries only waste memory.
 If the read fails the whole frame counts as opaque.
 
+## Merged with AI-407
+
+origin/main 96899dcc merged (06b7b5e7; one conflict, the `RunOpeningEconomy` call line). AI-407 already calls `FirstMatchSpriteAlpha.Forget()` when it releases atlases, so the note above is satisfied.
+`RunOpeningEconomy` on the merged tree: exit 0, 663 keys including `tap_area`, `touch_flow`, `hud_polish`, `start_layout`, `art_by_race`, `builder_visible`, `art_release`, `art_default`; pins equal to `.tmp/pins-current.txt`. The Web build below is from before this merge.
+
 ## Web check
 
 Unity Web build of the branch at 5a594773: `AI018_WEBGL_BUILD_SUCCEEDED bytes=19078817`; `Web.wasm.unityweb` SHA-256 504fdc216004d294cd870ac1e2960c23733010c9e6b9dd099551cb8d5e572093,
@@ -73,4 +78,4 @@ The Footman-feet spot is where the Pikeman in front draws its pennant over the F
 
 ## Next action
 
-Coordinator: merge `c/ai-411-tap-area`; merge AI-407 afterwards or before with the "For the AI-407 merge" note, and rerun `tap_area` once on the merged tree.
+Coordinator: merge `c/ai-411-tap-area` (AI-407 is already merged into it).
