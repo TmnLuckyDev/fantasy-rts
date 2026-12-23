@@ -20,6 +20,12 @@
       #unity-pct { margin-top: 6px; font-size: 14px; }
       #unity-error { display: none; position: fixed; left: 0; right: 0; top: 40%; z-index: 3; margin: 0 auto; max-width: 320px; padding: 14px; text-align: center; color: #fff; background: #5a1a1a; border: 1px solid #c04040; font: 15px sans-serif; }
       #unity-warning { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; color: #fff; font: 14px sans-serif; }
+      #recovery { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9; box-sizing: border-box; overflow: auto; padding: 16px; background: #0d1a1c; color: #f0c77a; font: 16px/1.45 sans-serif; text-align: center; flex-direction: column; align-items: center; justify-content: center; }
+      #recovery > * { max-width: 288px; width: 100%; flex: none; }
+      #recovery h1 { margin: 0 auto 12px; font-size: 22px; }
+      #recovery p { margin: 0 auto 20px; color: #fcf0d3; }
+      #recovery button { min-height: 56px; margin: 0 auto 12px; padding: 8px 12px; font: 700 18px sans-serif; color: #0d1a1c; background: #e0a84a; border: 2px solid #f0c77a; border-radius: 8px; touch-action: manipulation; }
+      #recovery #recovery-simple { color: #f0c77a; background: #12292b; border-color: #a96e2e; font-size: 16px; }
       #rotate-overlay { display: none; position: fixed; inset: 0; z-index: 10; background: #0d1a1c; color: #f0c77a; font: 700 18px sans-serif; text-align: center; align-items: center; justify-content: center; flex-direction: column; }
       #rotate-overlay .icon { width: 28px; height: 48px; border: 3px solid #f0c77a; border-radius: 6px; margin-bottom: 12px; }
       @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { #rotate-overlay { display: flex; } }
@@ -30,6 +36,12 @@
     <div id="unity-loading">Loading Ash &amp; Iron<div id="unity-bar"><div id="unity-bar-full"></div></div><div id="unity-pct">0%</div></div>
     <div id="unity-error"></div>
     <div id="unity-warning"></div>
+    <div id="recovery" role="alertdialog" aria-labelledby="recovery-title" aria-describedby="recovery-text">
+      <h1 id="recovery-title">Graphics were lost</h1>
+      <p id="recovery-text"></p>
+      <button id="recovery-reload" type="button">RELOAD</button>
+      <button id="recovery-simple" type="button" hidden>RELOAD WITH SIMPLE GRAPHICS</button>
+    </div>
     <div id="rotate-overlay"><div class="icon"></div>Rotate your phone to portrait</div>
     <div id="unity-fullscreen-button" hidden></div>
     <script>
@@ -68,6 +80,43 @@
       canvas.addEventListener("mousedown", function (event) {
         if (event.button === 1) event.preventDefault();
       });
+      // AI-406: a phone can take the graphics away. Unity cannot rebuild its textures and shaders in a restored context, so the only way back is a reload.
+      // The event is deliberately not preventDefault()ed: the browser then never restores a context that would stay blank. Nothing reloads by itself, so it cannot loop.
+      var game = null;
+      canvas.addEventListener("webglcontextlost", function () {
+        var box = document.querySelector("#recovery");
+        if (box.style.display === "flex") return;
+        window.ashRecoveryKind = undefined;
+        // The game saves, stops its clock and answers through FirstMatchRecovery.jslib: 0 = no match to resume, 1 = saved match, 2 = online match.
+        // The runtime sits on the scene's entry object; the second name is the one the runtime gives the object it creates when a scene has none.
+        ["First Match Runtime Entry", "Ash & Iron First Match"].forEach(function (name) {
+          try { if (game && window.ashRecoveryKind === undefined) game.SendMessage(name, "GraphicsLost"); } catch (error) { console.warn("Could not reach the game: " + error); }
+        });
+        var kind = window.ashRecoveryKind;
+        var text = "Your phone stopped drawing the game. ";
+        if (kind === 1) text += "Your match is saved. Press RELOAD, then RESUME.";
+        else if (kind === 2) text += "This online match cannot be resumed.";
+        else text += "Press RELOAD to bring it back.";
+        var twice = false;
+        try {
+          var before = Number(sessionStorage.getItem("ashGraphicsLostAt") || 0);
+          twice = before > 0 && Date.now() - before < 60000;
+          sessionStorage.setItem("ashGraphicsLostAt", String(Date.now()));
+        } catch (error) { }
+        if (twice && new URL(location.href).searchParams.get("art") !== "classic") {
+          text += " This happened twice in a minute. Simple graphics need much less memory.";
+          document.querySelector("#recovery-simple").hidden = false;
+        }
+        document.querySelector("#recovery-text").textContent = text;
+        document.querySelector("#unity-loading").style.display = "none";
+        box.style.display = "flex";
+      });
+      document.querySelector("#recovery-reload").onclick = function () { location.reload(); };
+      document.querySelector("#recovery-simple").onclick = function () {
+        var url = new URL(location.href);
+        url.searchParams.set("art", "classic");
+        location.replace(url.href);
+      };
       var script = document.createElement("script");
       script.src = buildUrl + "/Web.loader.js";
       script.onerror = function () { unityShowError("the game loader could not be downloaded"); };
@@ -76,7 +125,7 @@
           document.querySelector("#unity-bar-full").style.width = 100 * progress + "%";
           document.querySelector("#unity-pct").textContent = Math.round(100 * progress) + "%";
           if (progress >= 1) document.querySelector("#unity-loading").style.display = "none";
-        }).then(function (instance) { document.querySelector("#unity-fullscreen-button").onclick = function () { instance.SetFullscreen(1); }; })
+        }).then(function (instance) { game = instance; document.querySelector("#unity-fullscreen-button").onclick = function () { instance.SetFullscreen(1); }; })
           .catch(function (message) { unityShowError(message); });
       };
       document.body.appendChild(script);
