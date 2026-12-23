@@ -22,6 +22,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 15:23 / Coordinator (Claude): resumed after the 5-hour limit
+
+- All five agents were cut off by the limit and resumed from their own state: AI-403 RTS review, AI-409 painted check (checkpoint b799bca0), AI-404 Easy army cap (27e9f83f), AI-400a wall damage stages (uncommitted script edits), AI-400b Unity import (nothing committed yet). No work lost; Render still serves 8476c3af.
+- AI-404 review: its code also removed heroes and elite units from Easy. Asked the agent to restore them within the cap and measure; do not merge before that is answered.
+- Exact next action: AI-403 ideas to the user (after the check against user decisions), then merge AI-404 and AI-400b with merged-tree fixtures (baseline 688 pins).
+
 ### 2026-12-23 13:43 / Coordinator (Claude): fourth deploy of the day
 
 - Render serves main 72bc89ba: web-build 8476c3af, deploy dep-dcls2qjl550s73bqboq0, AppId 0, live files equal the local build, mobile check PASS on the plain link and on `?art=classic`. New: painted art by default (AI-402), online fog (AI-251), outcome order (AI-296), start layout (AI-393; seen on a screenshot, all nine units visible).
