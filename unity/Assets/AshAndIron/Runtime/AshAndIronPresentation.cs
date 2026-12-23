@@ -540,14 +540,14 @@ namespace AshAndIron.Game
         }
 
         // AI-405: a painted building's ring goes round its base and under its picture: the walls hide the back arc, the front arc shows below them.
-        public const float BaseRingWidth = 1.12f, BaseRingSquash = .55f, BaseRingDrop = .12f;
+        public const float BaseRingWidth = 1.16f, BaseRingSquash = .55f, BaseRingDrop = .09f; // drop: share of the width the front arc hangs below the picture
         void RingBehind(Transform ring, Transform art, SpriteRenderer renderer)
         {
             if (ring == null || renderer.sprite == null) return;
             var up = camera.transform.up; var drawn = renderer.sprite.bounds; var scale = art.localScale;
             float bottom = art.localPosition.y * up.y + drawn.min.y * scale.y; // screen-up offset of the lowest painted row from the root
             float d = drawn.size.x * scale.x * BaseRingWidth, half = d * BaseRingSquash * .5f * up.z;
-            ring.localPosition = new Vector3(0, .02f, (bottom - BaseRingDrop + half - .02f * up.y) / Mathf.Max(.1f, up.z));
+            ring.localPosition = new Vector3(0, .02f, (bottom - BaseRingDrop * d + half - .02f * up.y) / Mathf.Max(.1f, up.z));
             ring.localScale = new Vector3(d, d * BaseRingSquash, 1);
             var order = FirstMatchAtlasArt.YSort ? FirstMatchEnvArt.ShadowOrder : 4; // under the building, over its own baked shadow
             for (int i = 0; i < ring.childCount; i++) if (ring.GetChild(i).GetComponent<SpriteRenderer>() is SpriteRenderer arc) arc.sortingOrder = order;
