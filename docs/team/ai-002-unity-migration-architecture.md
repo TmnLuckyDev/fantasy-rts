@@ -1,6 +1,6 @@
 # AI-002: Unity migration architecture
 
-**Status** Proposed migration architecture. The user confirmed that the Unity project will start in this repository. See [AI-012](backlog.md#ai-012-unity-project-bootstrap) for project status.
+**Status** Proposed migration architecture. The user confirmed that the Unity project will start in this repository. See [AI-012](backlog-archive.md#ai-012-unity-project-bootstrap) for project status.
 
 ## Recommendation
 

@@ -125,7 +125,7 @@ Upgrades and other maps are planned.
 
 The [Ash & Iron agent team](docs/team/README.md) includes an architect, reviewer, coder, playtester and marketing specialist. Search the [backlog](docs/team/backlog.md) by assignment ID for owners, status and evidence. Use the [checkpoint index](docs/team/checkpoint.md) to resume work.
 
-The [Unity project](unity/README.md) lives in `unity/`. The first playable match and its acceptance checks are tracked in [AI-004](docs/team/backlog.md#ai-004-first-unity-mobile-vertical-slice).
+The [Unity project](unity/README.md) lives in `unity/`. The first playable match and its acceptance checks are tracked in [AI-004](docs/team/backlog-archive.md#ai-004-first-unity-mobile-vertical-slice).
 
 ## Batch production and restart recovery
 
