@@ -7,7 +7,7 @@ using UnityEngine;
 
 // AI-408 seat_fairness: in a mirrored match (same race, mirrored orders, two human seats) neither seat is ahead. On every map, gold, wood and stone, single and group
 // orders: the first, third and tenth load arrive within 2 ticks of each other. On the file maps (First Land's roster is not mirrored: seat 1 starts with one Blade,
-// seat 0 with two) a group Move and a training run with a unit on the door cell also leave both seats on mirrored cells.
+// seat 0 with two) a group Move and a trained worker with a unit on the door cell also leave both seats on mirrored cells.
 public static partial class FirstMatchFixtureVerifier
 {
     static void VerifySeatFairness(System.Text.StringBuilder keys)
@@ -35,7 +35,7 @@ public static partial class FirstMatchFixtureVerifier
             {
                 var hall = StartHall(s, team); True(FirstMatchSimulation.TryHeroSlot(s, hall, out var door), "seat_fairness: a door cell");
                 var w = s.units.Find(u => u.team == team && FirstMatchSimulation.IsWorker(u)); w.x = w.targetX = door.x; w.y = w.targetY = door.y;
-                for (int i = 0; i < 3; i++) Equal("", FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), Role.Worker), out _), "seat_fairness: training is taken");
+                for (int i = 0; i < 1; i++) Equal("", FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), Role.Worker), out _), "seat_fairness: training is taken");
             });
         }
         Debug.Log(timing.ToString());

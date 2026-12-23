@@ -310,7 +310,26 @@ namespace Quantum
             return (y << 10) | x;
         }
 
-        // Group Gather: every worker gets a standing cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then SeatOrder; the ring
+        // AI-408 (FirstMatchSimulation.StandsBefore): the shorter haul to the seat's nearest Hall or finished Settlement, then SeatOrder.
+        static bool StandsBefore(WorldNav nav, Actors* a, int team, int[] c, int[] d)
+        {
+            int hc = Haul(a, team, c), hd = Haul(a, team, d);
+            return hc != hd ? hc < hd : SeatOrder(nav, team, c[0], c[1]) < SeatOrder(nav, team, d[0], d[1]);
+        }
+
+        static int Haul(Actors* a, int team, int[] c)
+        {
+            int best = int.MaxValue;
+            for (int i = 0; i < a->N; i++)
+            {
+                var b = a->A[i];
+                if (b->Team != team || b->Hp <= 0 || !(b->Role == WorldRules.Headquarters || (b->Role == WorldRules.Settlement && b->Order == Ready))) continue;
+                best = Math.Min(best, D2(c[0], c[1], b->X, b->Y));
+            }
+            return best;
+        }
+
+        // Group Gather: every worker gets a standing cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then StandsBefore; the ring
         // is reused when the group is larger). The cell is kept in TargetX/Y; GatherTick works from it.
         static string GroupGather(Frame f, Actors* a, List<IntPtr> group, int resource, int tapped)
         {
@@ -336,7 +355,7 @@ namespace Quantum
                         {
                             int d = nav.Distance(u->X, u->Y, c[0], c[1]);
                             if (d < 0) continue;
-                            if (d < bd || (d == bd && (u->Id < bu->Id || (u->Id == bu->Id && SeatOrder(nav, u->Team, c[0], c[1]) < SeatOrder(nav, u->Team, bc[0], bc[1]))))) { bd = d; bu = u; bc = c; }
+                            if (d < bd || (d == bd && (u->Id < bu->Id || (u->Id == bu->Id && StandsBefore(nav, a, u->Team, c, bc))))) { bd = d; bu = u; bc = c; }
                         }
                     }
                     if (bu == null) break;

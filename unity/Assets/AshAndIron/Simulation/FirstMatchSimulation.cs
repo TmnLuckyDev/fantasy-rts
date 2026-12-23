@@ -390,8 +390,21 @@ namespace AshAndIron.Game.Rules
             GroupHasBuilder = "has_builder", GroupUnreachable = "unreachable", GroupComplete = "complete";
 
         // Group "Gather": `resource` is 0 gold, 1 wood, 2 stone (the x argument of IssueGroup). Every worker gets a standing
-        // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then SeatOrder;
+        // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then StandsBefore (AI-408);
         // the ring is reused when the group is larger). The cell is kept in targetX/Y; GatherTick works from it.
+        // AI-408: of two equally near stand cells the one with the shorter haul (squared distance to the seat's nearest Hall or finished Settlement) wins, then SeatOrder.
+        static bool StandsBefore(MatchState s, int team, Cell a, Cell b)
+        {
+            int ha = Haul(s, team, a), hb = Haul(s, team, b);
+            return ha != hb ? ha < hb : SeatOrder(s, team, a.x, a.y) < SeatOrder(s, team, b.x, b.y);
+        }
+
+        static int Haul(MatchState s, int team, Cell c)
+        {
+            var drop = DropOff(s, new MatchUnit { team = team, x = c.x, y = c.y });
+            return drop == null ? 0 : (c.x - drop.x) * (c.x - drop.x) + (c.y - drop.y) * (c.y - drop.y);
+        }
+
         internal static string GroupGather(MatchState s, List<MatchUnit> group, int resource, int tapped, out string reason)
         {
             reason = "";
@@ -414,7 +427,7 @@ namespace AshAndIron.Game.Rules
                     {
                         int d = FirstMatchTerrain.Distance(s, u.x, u.y, c.x, c.y);
                         if (d < 0) continue;
-                        if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && SeatOrder(s, u.team, c.x, c.y) < SeatOrder(s, u.team, bc.x, bc.y))))) { bd = d; bu = u; bc = c; }
+                        if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && StandsBefore(s, u.team, c, bc))))) { bd = d; bu = u; bc = c; }
                     }
                     if (bu == null) break;
                     plan.Add((bu, bc)); left.Remove(bu); free.Remove(bc); any = true;
@@ -939,13 +952,12 @@ namespace AshAndIron.Game.Rules
             return FirstMatchTerrain.NextStep(s, u.team, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
-        // The free cell from which `u` is in reach of `target`: nearest by path, ties by SeatOrder (AI-408), never
+        // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never
         // the target's own cell. Free means no other live unit or structure; a Human pursuer ignores hostiles it
         // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
             ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
-            int order = int.MaxValue;
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
@@ -953,8 +965,7 @@ namespace AshAndIron.Game.Rules
                 if ((x == target.x && y == target.y) || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y))) continue;
                 if (!Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
                 int d = ship ? FirstMatchTerrain.ShipDistance(s, u.x, u.y, x, y) : FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
-                if (d < 0 || d > best) continue;
-                int o = SeatOrder(s, u.team, x, y); if (d < best || o < order) { best = d; order = o; ax = x; ay = y; }
+                if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
             }
             return best != int.MaxValue;
         }
