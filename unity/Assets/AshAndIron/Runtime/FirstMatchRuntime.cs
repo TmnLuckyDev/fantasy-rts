@@ -440,7 +440,7 @@ namespace AshAndIron.Game
                 }
                 if(!rect.Contains(screen))return;
                 lookup[b.id]=b;
-                bodies.Add(new TapBody{id=b.id,order=sr!=null?sr.sortingOrder:0,rect=rect,feetY=b.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(b.x,.4f,b.y)),painted=true});
+                bodies.Add(new TapBody{id=b.id,order=sr==null?0:FirstMatchRaces.IsWall(b.kind)?6:sr.sortingOrder,rect=rect,feetY=b.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(b.x,.4f,b.y)),painted=true});
             }
             foreach(var b in state.buildings)Add(b);
             foreach(var u in state.units)if(FirstMatchSimulation.IsHeadquarters(u))Add(u);

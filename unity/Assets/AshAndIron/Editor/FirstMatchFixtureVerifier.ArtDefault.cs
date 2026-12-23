@@ -76,11 +76,11 @@ public static partial class FirstMatchFixtureVerifier
 
     // The kinds of each race that have no atlas yet and are drawn with the classic art.
     static readonly Dictionary<string, string> ArtClassicKinds = new Dictionary<string, string> {
-        { "human", "Harbor,Settlement,Stables,Transport Ship,Wall,Warship" },
-        { "orc", "Scout,Settlement,Transport Ship,Wall,War Port,Warship" },
-        { "dwarf", "Iron Dock,Iron Warship,Runestone Wall,Settlement,Siege Cannon,Transport Ship,Tunnel Pathfinder" },
-        { "elf", "Briar Wall,Grove Warship,Settlement,Transport Ship,Willow Harbor" },
-        { "undead", "Dread Warship,Drowned Pier,Ossuary Wall,Settlement,Transport Ship" } };
+        { "human", "Harbor,Transport Ship,Warship" },
+        { "orc", "Scout,Transport Ship,War Port,Warship" },
+        { "dwarf", "Iron Dock,Iron Warship,Siege Cannon,Transport Ship,Tunnel Pathfinder" },
+        { "elf", "Grove Warship,Transport Ship,Willow Harbor" },
+        { "undead", "Dread Warship,Drowned Pier,Transport Ship" } };
 
     [Serializable] class ArtClipName { public string name; }
     [Serializable] class ArtClipNames { public ArtClipName[] clips; }
@@ -104,7 +104,7 @@ public static partial class FirstMatchFixtureVerifier
                     True(old != null && old.name != "ai095-placeholder", "art_default: classic sprite for " + race + " " + kind);
                     classic.Add(kind); continue;
                 }
-                var sprite = FirstMatchAtlasArt.BuildingIdle(kind); // the idle south frame, units and buildings alike
+                var sprite = unit ? FirstMatchAtlasArt.UnitIdle(kind) : FirstMatchAtlasArt.BuildingIdle(kind, race); // the idle south frame
                 True(sprite != null && sprite.texture.name.EndsWith("_atlas"), "art_default: atlas sprite for " + race + " " + kind);
                 textures.Add(sprite.texture);
                 var prefix = sprite.texture.name.Substring(0, sprite.texture.name.Length - "_atlas".Length);
@@ -170,7 +170,7 @@ public static partial class FirstMatchFixtureVerifier
                     foreach (Role role in Enum.GetValues(typeof(Role)))
                     {
                         var kind = FirstMatchRaces.Kind(race, role);
-                        if (FirstMatchAtlasArt.Has(kind, race) || FirstMatchAtlasArt.HasBuilding(kind, race)) expected.Add(kind);
+                        if (FirstMatchAtlasArt.Has(kind, race)) expected.Add(kind); else if (FirstMatchAtlasArt.HasBuilding(kind, race)) expected.Add(race + "/" + kind); // AI-400b: one building kind can have an atlas per race
                     }
                 Equal(expected.Count, loaded.Count, "art_default: the atlases of " + player + " and " + opponent + " and no other race are loaded");
             }

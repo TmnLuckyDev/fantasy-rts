@@ -102,7 +102,7 @@ public static partial class FirstMatchFixtureVerifier
     static Rect HallRect(MatchState s, MatchUnit hall, bool atlas)
     {
         float cos = Mathf.Cos(68f * Mathf.Deg2Rad), scale, lift; Sprite sprite;
-        if (atlas) { sprite = FirstMatchAtlasArt.BuildingIdle(hall.kind); scale = FirstMatchAtlasArt.BuildingSc(hall.kind); lift = FirstMatchAtlasArt.FootHeight; }
+        if (atlas) { var race = FirstMatchRaces.RaceOf(s, hall.team); sprite = FirstMatchAtlasArt.BuildingIdle(hall.kind, race); scale = FirstMatchAtlasArt.BuildingSc(hall.kind, race); lift = FirstMatchAtlasArt.FootHeight; }
         else { sprite = FirstMatchKindArt.Build(hall.kind, FirstMatchKindArt.RaceOf(hall, s), 0, hall.team, hall.team); scale = 1.8f; lift = 1.35f; }
         True(sprite != null, "start_layout: " + hall.kind + " has its " + (atlas ? "atlas" : "default") + " sprite");
         var b = sprite.bounds; float y = (.18f + lift) * cos;
