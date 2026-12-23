@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AshAndIron.Game.Rules
 {
@@ -8,6 +9,31 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchSpread
     {
         public const int SettleReach = 3, SettleRings = 4, IdleRings = 3, RallyAhead = 3;
+
+        // AI-382: formation spacing of a group Move or Advance. `cells` are the free slots, nearest first. A group of up to WideGroup keeps a free cell between any two
+        // slots, up to CheckerGroup no two slots share an edge, a larger group stays dense. Slots that do not fit (passage, tight ground) follow in a tighter pass,
+        // down to the nearest free cell, so a group is never refused for spacing.
+        public const int WideGroup = 12, CheckerGroup = 24;
+        public static List<Cell> Spaced(List<Cell> cells, int count)
+        {
+            if (count < 2 || count > CheckerGroup) return cells;
+            var picked = new List<Cell>(); var used = new bool[cells.Count];
+            for (int gap = count <= WideGroup ? 2 : 1; gap >= 0 && picked.Count < count; gap--)
+                for (int i = 0; i < cells.Count && picked.Count < count; i++)
+                    if (!used[i] && Apart(picked, cells[i], gap)) { used[i] = true; picked.Add(cells[i]); }
+            return picked;
+        }
+
+        // gap 2: not adjacent, diagonals included; gap 1: no shared edge; gap 0: any other cell.
+        static bool Apart(List<Cell> picked, Cell c, int gap)
+        {
+            foreach (var p in picked)
+            {
+                int dx = Math.Abs(p.x - c.x), dy = Math.Abs(p.y - c.y);
+                if (gap == 2 ? Math.Max(dx, dy) < 2 : gap == 1 && dx + dy < 2) return false;
+            }
+            return true;
+        }
 
         static bool Leaving(MatchUnit v) => (v.order == "Move" || v.order == "Advance") && (v.x != v.targetX || v.y != v.targetY);
 
