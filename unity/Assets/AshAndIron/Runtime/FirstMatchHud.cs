@@ -146,6 +146,18 @@ namespace AshAndIron.Game
             return l;
         }
         public const float MiniBigPx = 96f, MiniBigBorder = 3f;
+        // AI-303: the training strip sits above the awareness row while a producer is selected; the toast and the attack button move up by its height.
+        public static Rect TrainStrip(HudLayout h) { var row = AwarenessRow(h); row.y -= h.ControlH + Gap; return row; }
+        public static HudLayout WithTrainStrip(HudLayout h)
+        {
+            h.Toast.y -= h.ControlH + Gap; h.AlertBtn.y -= h.ControlH + Gap;
+            if (h.MiniBig.width > 0 && h.AlertBtn.Overlaps(h.MiniBig)) // narrow screens: the attack button makes room for the big minimap
+            {
+                float left = h.InsetL + Margin, right = h.MiniBig.x - Gap;
+                h.AlertBtn.width = Mathf.Min(h.AlertBtn.width, right - left); h.AlertBtn.x = Mathf.Min(h.AlertBtn.x, right - h.AlertBtn.width);
+            }
+            return h;
+        }
         // AI-304: the awareness row has five equal slots; the first holds ALL IDLE TO WORK while a worker is idle.
         public const string IdleWorkLabel = "ALL IDLE\nTO WORK", IdleWorkShortLabel = "ALL\nWORK";
         public static string IdleWorkText(float slotWidth, float font) => slotWidth >= 4.85f * font + 4f ? IdleWorkLabel : IdleWorkShortLabel; // "TO WORK" is 4.83 em; it does not fit a 360 px wide screen
@@ -160,6 +172,7 @@ namespace AshAndIron.Game
     {
         string text = ""; float until;
         public void Show(string message, float now) { text = message; until = now + FirstMatchHud.ToastSeconds; }
+        public void Clear() { text = ""; until = 0f; }
         public bool Active(float now) => text.Length > 0 && now < until;
         public string Text => text;
     }
