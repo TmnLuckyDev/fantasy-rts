@@ -98,7 +98,14 @@ namespace AshAndIron.Game
             });
         }
 
-        void RefuseTraining(string message) { Reject(message, 0, 0, false); toast.Show(message, Time.unscaledTime); }
+        const string PartMark = " queued: "; // FirstMatchTraining.Result: "3 of 5 Footmen queued: not enough gold"
+        void RefuseTraining(string message)
+        {
+            Reject(message, 0, 0, false);
+            int cut = message.IndexOf(PartMark, System.StringComparison.Ordinal), why = cut + PartMark.Length;
+            if (cut < 0 || why >= message.Length) { toast.Show(message, Time.unscaledTime); return; }
+            toast.Mixed(message, message.Substring(0, cut) + " queued", char.ToUpperInvariant(message[why]) + message.Substring(why + 1), Time.unscaledTime); // AI-405
+        }
 
         // Session rule sets: the refused Train orders of this tick as one line. False = no train refusal, the caller shows the others.
         bool ShowTrainingRejections()

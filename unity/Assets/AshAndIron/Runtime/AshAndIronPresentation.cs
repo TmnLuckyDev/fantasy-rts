@@ -273,6 +273,7 @@ namespace AshAndIron.Game
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
                     FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
+                    RingBehind(view.transform.Find("selection ring"), art, renderer);
                 }
                 if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
@@ -536,6 +537,20 @@ namespace AshAndIron.Game
             }
             ring.SetActive(false);
             if (!structure) MakeCue(root, sprite, scale);
+        }
+
+        // AI-405: a painted building's ring goes round its base and under its picture: the walls hide the back arc, the front arc shows below them.
+        public const float BaseRingWidth = 1.12f, BaseRingSquash = .55f, BaseRingDrop = .12f;
+        void RingBehind(Transform ring, Transform art, SpriteRenderer renderer)
+        {
+            if (ring == null || renderer.sprite == null) return;
+            var up = camera.transform.up; var drawn = renderer.sprite.bounds; var scale = art.localScale;
+            float bottom = art.localPosition.y * up.y + drawn.min.y * scale.y; // screen-up offset of the lowest painted row from the root
+            float d = drawn.size.x * scale.x * BaseRingWidth, half = d * BaseRingSquash * .5f * up.z;
+            ring.localPosition = new Vector3(0, .02f, (bottom - BaseRingDrop + half - .02f * up.y) / Mathf.Max(.1f, up.z));
+            ring.localScale = new Vector3(d, d * BaseRingSquash, 1);
+            var order = FirstMatchAtlasArt.YSort ? FirstMatchEnvArt.ShadowOrder : 4; // under the building, over its own baked shadow
+            for (int i = 0; i < ring.childCount; i++) if (ring.GetChild(i).GetComponent<SpriteRenderer>() is SpriteRenderer arc) arc.sortingOrder = order;
         }
 
         // AI-129c: per-unit selection cue that survives rank overlap: two gold boot dashes (8x2 art px, 1 px dark edge) over the unit's own

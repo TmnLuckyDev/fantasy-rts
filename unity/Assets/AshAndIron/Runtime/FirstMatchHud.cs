@@ -132,7 +132,7 @@ namespace AshAndIron.Game
 
             float tw2 = Mathf.Min(inner - 2 * Margin, 440);
             l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - l.ControlH - 2 * Gap - 34, tw2, 34); // AI-366: above the awareness button row
-            // AI-371: the attack alert button sits in thumb reach, directly above the toast (which is above the awareness row), 48 dp high.
+            // AI-371/405: a 48 dp slot above the toast, kept free: the edge alert and the big minimap end above it (the button that stood here is gone).
             float aw = Mathf.Min(inner - 2 * Margin, 300);
             l.AlertBtn = new Rect(left + (inner - aw) * .5f, l.Toast.y - Gap - l.ControlH, aw, l.ControlH);
             // AI-371: the HQ HP bar under the resource tiles (phone width: the 14 unit slot between tile row and notice); wide layouts put it between BASE and the tiles.
@@ -172,9 +172,12 @@ namespace AshAndIron.Game
     {
         string text = ""; float until;
         public bool Bad { get; private set; } // AI-392: red for a refusal, neutral for information
-        public void Show(string message, float now) { text = message; Bad = true; until = now + FirstMatchHud.ToastSeconds; }
+        public string Done { get; private set; } = ""; // AI-405: a message that reports both keeps what worked here (neutral) ...
+        public string Refused { get; private set; } = ""; // ... and what did not here (red); Text stays the whole message
+        public void Show(string message, float now) { text = message; Done = Refused = ""; Bad = true; until = now + FirstMatchHud.ToastSeconds; }
+        public void Mixed(string message, string done, string refused, float now) { Show(message, now); Done = done; Refused = refused; }
         public void Info(string message, float now) { Show(message, now); Bad = false; }
-        public void Clear() { text = ""; until = 0f; }
+        public void Clear() { text = Done = Refused = ""; until = 0f; }
         public bool Active(float now) => text.Length > 0 && now < until;
         public string Text => text;
     }
