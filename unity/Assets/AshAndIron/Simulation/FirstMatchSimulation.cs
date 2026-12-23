@@ -342,6 +342,7 @@ namespace AshAndIron.Game.Rules
             else if (ships ? !FirstMatchTerrain.IsWater(s, x, y) : !FirstMatchTerrain.IsPassable(s, x, y)) { reason = GroupBlocked; return ships ? ShipWaterNotice : "That ground is blocked. Tap open land."; }
             var slots = GroupSlots(s, team, group, x, y);
             if (slots.Count < group.Count) { reason = GroupNoRoom; return "No room for the group there. Tap open land."; }
+            if (order != "Retreat") slots = FirstMatchSpread.Spaced(slots, group.Count); // AI-382: visible spacing between the slots
             // Nearest unit (path distance to the destination, ties by lower ID) takes the nearest slot.
             group.Sort((a, b) => { int c = (ships ? FirstMatchTerrain.ShipDistance(s, a.x, a.y, x, y) : FirstMatchTerrain.Distance(s, a.x, a.y, x, y)).CompareTo(ships ? FirstMatchTerrain.ShipDistance(s, b.x, b.y, x, y) : FirstMatchTerrain.Distance(s, b.x, b.y, x, y)); return c != 0 ? c : a.id.CompareTo(b.id); });
             for (int i = 0; i < group.Count; i++)
