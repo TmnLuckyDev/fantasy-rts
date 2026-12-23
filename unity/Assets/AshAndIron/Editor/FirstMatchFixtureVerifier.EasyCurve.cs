@@ -22,8 +22,34 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         foreach (var skill in new[] { FirstMatchEasyBot.Skill.New, FirstMatchEasyBot.Skill.Average, FirstMatchEasyBot.Skill.Good })
             Debug.Log("AI390_MATRIX " + EasyCurveRow(d, skill, FirstMatchEasyBot.Offsets.Select(o => FirstMatchEasyBot.Play(d, skill, o)).ToList()));
-        var keys = new StringBuilder(); var w = System.Diagnostics.Stopwatch.StartNew(); VerifyEasyCurve(keys);
+        // AI-404: the computer's army per minute over 25 minutes (all three levels), and late attacks on Easy.
+        foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
+        foreach (var skill in new[] { FirstMatchEasyBot.Skill.New, FirstMatchEasyBot.Skill.Average, FirstMatchEasyBot.Skill.Passive })
+            foreach (var o in FirstMatchEasyBot.Offsets)
+                Debug.Log("AI404_MATRIX " + EasyArmyRow(d, skill, o, FirstMatchEasyBot.Play(d, skill, o, 30000)));
+        foreach (var at in new[] { 9600, 14400, 24000 })
+            foreach (var o in FirstMatchEasyBot.Offsets)
+                Debug.Log("AI404_LATE attack=" + at + " " + EasyArmyRow(MatchSetup.Easy, FirstMatchEasyBot.Skill.Passive, o, FirstMatchEasyBot.Play(MatchSetup.Easy, FirstMatchEasyBot.Skill.Passive, o, at + 12000, at)));
+        var keys = new StringBuilder(); var w = System.Diagnostics.Stopwatch.StartNew(); VerifyEasyCurve(keys); VerifyEasyArmyCap(keys);
         Debug.Log("AI390_EASY_CURVE_SUCCEEDED" + keys + " fixture_ms=" + w.ElapsedMilliseconds + " total_ms=" + timer.ElapsedMilliseconds);
+    }
+
+    static string EasyArmyRow(string difficulty, FirstMatchEasyBot.Skill skill, int offset, FirstMatchEasyBot.Result r) =>
+        "diff=" + difficulty + " skill=" + skill.ToString().ToLowerInvariant() + " off=" + offset + " outcome=" + r.Outcome + " end=" + r.EndTick + " waves=" + r.Waves +
+        " enemy=" + string.Join(",", r.Fighters) + " own=" + string.Join(",", r.Own);
+
+    // AI-404: the Easy computer does not stockpile. One match: the player builds up to 20 fighters, stays home for 20 minutes, then attacks and wins.
+    // Over those 20 minutes the computer never has more than its home cap plus one wave alive.
+    static void VerifyEasyArmyCap(StringBuilder keys)
+    {
+        const int attack = 24000;
+        var r = FirstMatchEasyBot.Play(MatchSetup.Easy, FirstMatchEasyBot.Skill.Passive, 0, attack + 12000, attack);
+        Debug.Log("AI404_EASY_ARMY " + EasyArmyRow(MatchSetup.Easy, FirstMatchEasyBot.Skill.Passive, 0, r));
+        int peak = r.Fighters.Take(attack / 1200).Max(), limit = FirstMatchComputer.Easy.HomeCap + FirstMatchComputer.Easy.WaveCap;
+        True(peak <= limit, "AI-404: the Easy army stays within the home cap plus one wave over 20 minutes (peak " + peak + ", limit " + limit + ")");
+        True(peak >= FirstMatchComputer.Easy.HomeCap && r.Waves >= 10, "AI-404: the Easy computer still fills its cap and keeps sending waves (peak " + peak + ", waves " + r.Waves + ")");
+        True(r.Outcome == "Victory", "AI-404: an attack at 20 minutes with a modest army wins Easy (" + r.Outcome + " at " + r.EndTick + ")");
+        keys.Append(" easy_army_cap=1");
     }
 
     static void VerifyEasyCurve(StringBuilder keys)

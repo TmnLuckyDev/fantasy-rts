@@ -22,10 +22,20 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 15:23 / Coordinator (Claude): resumed after the 5-hour limit
+
+- All five agents were cut off by the limit and resumed from their own state: AI-403 RTS review, AI-409 painted check (checkpoint b799bca0), AI-404 Easy army cap (27e9f83f), AI-400a wall damage stages (uncommitted script edits), AI-400b Unity import (nothing committed yet). No work lost; Render still serves 8476c3af.
+- AI-404 review: its code also removed heroes and elite units from Easy. Asked the agent to restore them within the cap and measure; do not merge before that is answered.
+- AI-403 done: 12 ranked ideas in ai-403-rts-expert-review.md, shown to the user. Make cards only for the ideas the user picks. AI-400a wall damage fixed in 6fff8ef9 (approved for import).
+- AI-409 done (bug B1: builder hidden behind the painted site). Fix running as AI-410 on c/ai-410-visible-builder; include it in the next deploy.
+- AI-404 merged 17882a02 (unity tree identical to the tested 525145e3). Pin baseline 689, with ms= masked in the AI302B_ATLAS_LOADED lines: mask them in new runs before comparing.
+- Exact next action: wait for the user's pick among the AI-403 ideas; merge AI-410 and AI-400b with merged-tree fixtures (baseline 689), then build and deploy.
+
 ### 2026-12-23 13:43 / Coordinator (Claude): fourth deploy of the day
 
 - Render serves main 72bc89ba: web-build 8476c3af, deploy dep-dcls2qjl550s73bqboq0, AppId 0, live files equal the local build, mobile check PASS on the plain link and on `?art=classic`. New: painted art by default (AI-402), online fog (AI-251), outcome order (AI-296), start layout (AI-393; seen on a screenshot, all nine units visible).
 - Running: AI-403 RTS expert review (c/ai-403-rts-review), AI-409 live check of the painted default (c/ai-409-painted-check), AI-404 Easy army cap (c/ai-404-easy-army-cap; told to merge main first), AI-400a settlements, walls and Stables (c/ai-400a-walls-settlements).
+- Added 14:10: AI-400a art reviewed (idle approved, wall d1/d2 sent back because the flames read as shields); AI-400b Unity import running on c/ai-400b-import-walls.
 - Session wake-up set for 15:23 (usage reset 15:21).
 - Exact next action: when AI-403 reports, check its ideas against the user decisions and show the user the list before making cards. Merge AI-404 with a merged-tree fixture (baseline 688 pins).
 
