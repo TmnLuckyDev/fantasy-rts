@@ -80,6 +80,7 @@ namespace Quantum
                 }
             if (slots < n) return "no_room";
             Array.Sort(keys, 0, slots);
+            if (order != "Retreat") keys = Spaced(keys, slots, n); // AI-382: visible spacing between the slots
 
             var order2 = new long[n]; var units = new IntPtr[n];
             for (int i = 0; i < n; i++) { var u = (WorldUnit*)group[i]; units[i] = group[i]; order2[i] = ((long)(nav.Distance(u->X, u->Y, x, y) + 1) << 32) | (uint)u->Id; } // distance -1 (unreachable) sorts first, as the oracle's int compare

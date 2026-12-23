@@ -8,6 +8,28 @@ namespace Quantum
     {
         public const int SettleReach = 3, SettleRings = 4, IdleRings = 3, RallyAhead = 3;
 
+        // AI-382: the port of FirstMatchSpread.Spaced over the sorted slot keys (x in bits 0-9, y in bits 10-19). The first `count` entries of the result are the slots.
+        public const int WideGroup = 12, CheckerGroup = 24;
+        static long[] Spaced(long[] keys, int slots, int count)
+        {
+            if (count < 2 || count > CheckerGroup) return keys;
+            var picked = new long[count]; var used = new bool[slots]; int n = 0;
+            for (int gap = count <= WideGroup ? 2 : 1; gap >= 0 && n < count; gap--)
+                for (int i = 0; i < slots && n < count; i++)
+                    if (!used[i] && Apart(picked, n, keys[i], gap)) { used[i] = true; picked[n++] = keys[i]; }
+            return picked;
+        }
+
+        static bool Apart(long[] picked, int n, long key, int gap)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                int dx = Math.Abs((int)(picked[i] & 1023) - (int)(key & 1023)), dy = Math.Abs((int)((picked[i] >> 10) & 1023) - (int)((key >> 10) & 1023));
+                if (gap == 2 ? Math.Max(dx, dy) < 2 : gap == 1 && dx + dy < 2) return false;
+            }
+            return true;
+        }
+
         static bool Leaving(WorldUnit* v) => (v->Order == Move || v->Order == Advance) && (v->X != v->TargetX || v->Y != v->TargetY);
 
         // A cell holds another live unit that is not walking away, or any structure.
