@@ -1,0 +1,9 @@
+AI-389 pin changes against the post-AI-382 baseline (.tmp/pins-current.txt, 681 lines; new: 682). No simulation line changed.
+
+Removed (the old AI-380 check "a moving unit keeps its tap priority" now selects the Barracks):
+- AI023_SELECT unit=61 kind=Footman
+- AI380_BUILDING_OVER_IDLE unit=61 building=40
+
+Added:
++ AI075_SELECT site=40 kind=Barracks order=Ready
++ AI389_BUILDING_TAP unit=61 building=40   (x2; the log line replaces AI380_BUILDING_OVER_IDLE)
