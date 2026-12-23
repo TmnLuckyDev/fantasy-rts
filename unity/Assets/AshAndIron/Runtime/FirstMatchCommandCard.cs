@@ -417,9 +417,9 @@ namespace AshAndIron.Game
 
         public static string ArmNotice(string arm) => arm switch
         {
-            ArmMove => "MOVE armed: tap the ground. Tap MOVE again to cancel.",
+            ArmMove => "MOVE armed: tap the ground or a map. Tap MOVE again to cancel.",
             ArmAttack => "ATTACK armed: tap an enemy. Tap ATTACK again to cancel.",
-            ArmAdvance => "ATTACK MOVE armed: tap the ground. Tap it again to cancel.",
+            ArmAdvance => "ATTACK MOVE armed: tap the ground or a map. Tap it again to cancel.",
             ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
             ArmRally => "RALLY armed: tap the ground to set it, or tap the building to clear it.",
             ArmBoard => "BOARD armed: tap one of your Transports. Tap BOARD again to cancel.",
@@ -430,9 +430,9 @@ namespace AshAndIron.Game
         // The one-line banner above the card while a command is armed.
         public static string ArmBanner(string arm) => arm switch
         {
-            ArmMove => "MOVE ARMED: tap the ground",
+            ArmMove => "MOVE ARMED: tap the ground or map",
             ArmAttack => "ATTACK ARMED: tap an enemy",
-            ArmAdvance => "ATTACK MOVE ARMED: tap ground",
+            ArmAdvance => "ATTACK MOVE ARMED: tap ground or map",
             ArmRepair => "REPAIR ARMED: tap a building",
             ArmRally => "RALLY ARMED: tap ground (building clears)",
             ArmBoard => "BOARD ARMED: tap a Transport",

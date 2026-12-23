@@ -7983,7 +7983,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("Click a unit or drag a box to select. Arrows pan, the wheel zooms.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchHud.StartNotice, true), "the PC start notice");
         Equal("3 Footmen selected. Right-click the ground to move.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchSelection.BoxNotice(3, "3 Footmen"), true), "an unarmed order reads right-click on PC");
         True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), true).StartsWith("Click the ground to place the FARM"), "the PC building is placed by a left click, not a right click"); // AI-370
-        Equal("MOVE ARMED: click the ground", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
+        Equal("MOVE ARMED: click the ground or map", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
         var src = RuntimeSource();
         True(src.Contains("GUI.Label(h.Notice,HeaderText(h),noticeStyle);") && src.Contains("var text=Say(notice);") && src.Contains("DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(CardHint()),hintStyle);") && src.Contains("Say(FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device"); // AI-392: information toasts are neutral
         Debug.Log("AI227_START_NOTICE text=" + AshAndIron.Game.FirstMatchHud.StartNotice);

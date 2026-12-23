@@ -8,6 +8,35 @@ public static partial class FirstMatchFixtureVerifier
     private static void VerifyTouchOrders(System.Text.StringBuilder keys)
     {
         VerifyWallRelease(); keys.Append(" wall_release=1");
+        VerifyMapOrders(); keys.Append(" map_orders=1");
+    }
+
+    private static void VerifyMapOrders()
+    {
+        Equal(new Vector2Int(0, 0), FirstMatchMapOrder.Cell(new Rect(10, 10, 100, 50), new Vector2(11, 59), 40, 20), "map_orders: the bottom left of the map is cell 0,0");
+        Equal(new Vector2Int(39, 19), FirstMatchMapOrder.Cell(new Rect(10, 10, 100, 50), new Vector2(130, 0), 40, 20), "map_orders: the frame reads as the edge cell");
+        True(FirstMatchMapOrder.Armed("move") && FirstMatchMapOrder.Armed("advance"), "map_orders: Move and Attack Move take map taps");
+        foreach (var arm in new[] { "", "attack", "repair", "rally", "board", "unload" }) False(FirstMatchMapOrder.Armed(arm), "map_orders: '" + arm + "' leaves the map to the camera");
+        var drag = new FirstMatchGesture(8f); drag.Down(0, 0, 0, false); drag.Move(30, 0, out _, out _); False(drag.Up(0, 0, .2f), "map_orders: a map drag is never a tap, also when it returns");
+
+        // The map and the ground give the same order, for Move and Attack Move, also into unexplored ground, and reveal nothing.
+        foreach (var arm in new[] { "move", "advance" })
+        {
+            var a = CardArena(); var b = CardArena(); Refog(a); Refog(b); var seen = string.Join(",", a.humanVisibility);
+            int x = FirstMatchTerrain.Width(a) - 4, y = FirstMatchTerrain.Height(a) - 4; Equal(0, FirstMatchTerrain.Fog(a, x, y), "map_orders: the target is unexplored");
+            using (var pa = new InputProbe(a)) using (var pb = new InputProbe(b))
+            {
+                pa.Select(5, 6); pa.Set("armed", arm); pa.Call("MapOrderAt", x, y);
+                pb.Select(5, 6); pb.Set("armed", arm); pb.Touch(x, y);
+                Equal(JsonUtility.ToJson(b), JsonUtility.ToJson(a), "map_orders: " + arm + " from the map is the order of a ground tap");
+                Equal("", pa.Get<string>("armed"), "map_orders: and disarms"); Equal("5,6", Sel(pa), "map_orders: keeping the selection");
+                Equal(arm == "move" ? "Move" : "Advance", FirstMatchSimulation.Find(a, 5).order, "map_orders: the units have the order");
+                Equal(seen, string.Join(",", a.humanVisibility), "map_orders: nothing is revealed by ordering");
+            }
+        }
+        var c = CardArena(); string before = JsonUtility.ToJson(c);
+        using (var p = new InputProbe(c)) { p.Select(5); p.Call("MapOrderAt", 20, 12); p.Set("armed", "attack"); p.Call("MapOrderAt", 20, 12); Equal(before, JsonUtility.ToJson(c), "map_orders: unarmed or ATTACK armed, a map tap orders nothing"); }
+        True(FirstMatchCommandCard.ArmBanner("move").Contains("map") && FirstMatchCommandCard.ArmBanner("advance").Contains("map"), "map_orders: the banner names the map");
     }
 
     // One finger scripts through the touch classifier and the wall drag, the way TouchFrame and WallDragLost drive them.

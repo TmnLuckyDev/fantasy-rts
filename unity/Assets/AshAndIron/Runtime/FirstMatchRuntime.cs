@@ -1992,6 +1992,8 @@ namespace AshAndIron.Game
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
             DrawMinimapCamera(map,h);
+            DrawMiniPing(map);
+            if(MapMouse(rect,map))return; // AI-417: an armed order takes the tap
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)) miniMouseDrag=true;
             if(miniMouseDrag&&(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseDrag))
             {
