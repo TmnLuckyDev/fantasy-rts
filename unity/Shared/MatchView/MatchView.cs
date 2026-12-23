@@ -26,6 +26,8 @@ namespace AshAndIron.Game.View
         public int Id, Seat, X, Y, Hp, Work;
         public int QueuedGold, QueuedWood; // AI-304: cost of the units in this producer's queue, for a view-fed state without queues (Quantum); 0 from the oracle
         public string Kind, Order; // Order "Building" is a foundation under construction
+        public System.Collections.Generic.IReadOnlyList<string> TrainingKinds; // AI-303: the local seat's queue in order, head first; null for others and from the oracle
+        public int TrainingWork, TrainingTotal; // progress of the head
     }
 
     // FX events of one tick advance, derived from two consecutive snapshots by MatchEventDeriver (the same rule for both adapters).

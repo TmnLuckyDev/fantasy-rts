@@ -76,13 +76,18 @@ namespace AshAndIron.Game
         public const int ConfirmGold = 300; public const float ConfirmSeconds = 2f;
         public static bool NeedsConfirm(string kind) => FirstMatchTroops.GoldCost(kind) >= ConfirmGold;
         public static string ConfirmText(string kind) => "Tap again to buy " + kind + " (" + FirstMatchTroops.GoldCost(kind) + "g)";
-        // True when the purchase may go ahead now: a cheap kind, or the second tap on the same kind inside the window. A first tap arms it.
-        public static bool BuyTap(string kind, float now, ref string pending, ref float until)
+        // AI-303: an x5 tap is one purchase, so the threshold applies to the price of all the units asked for.
+        public static bool NeedsConfirm(string kind, int amount) => FirstMatchTroops.GoldCost(kind) * amount >= ConfirmGold;
+        public static string ConfirmText(string kind, int amount) => amount <= 1 ? ConfirmText(kind) : "Tap again to buy " + amount + " " + FirstMatchTraining.Plural(kind) + " (" + FirstMatchTroops.GoldCost(kind) * amount + "g)";
+        public static bool BuyTap(string kind, int amount, float now, ref string pending, ref float until)
         {
-            if (!NeedsConfirm(kind)) { pending = ""; return true; }
-            if (pending == kind && now < until) { pending = ""; until = -1f; return true; }
-            pending = kind; until = now + ConfirmSeconds; return false;
+            if (!NeedsConfirm(kind, amount)) { pending = ""; return true; }
+            string key = amount <= 1 ? kind : kind + " x" + amount;
+            if (pending == key && now < until) { pending = ""; until = -1f; return true; }
+            pending = key; until = now + ConfirmSeconds; return false;
         }
+        // True when the purchase may go ahead now: a cheap kind, or the second tap on the same kind inside the window. A first tap arms it.
+        public static bool BuyTap(string kind, float now, ref string pending, ref float until) => BuyTap(kind, 1, now, ref pending, ref until);
         // Default tab on a tie: Army, then Workers, then Scouts. The tab button flips through the present types in this order.
         public static readonly string[] TypeOrder = { TypeArmy, TypeWorkers, TypeScouts };
 

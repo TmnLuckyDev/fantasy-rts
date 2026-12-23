@@ -20,6 +20,7 @@ namespace AshAndIron.QuantumSim.View
         Frame lastFrame;
 
         // Quantum.Game with a running session: predicted and verified frames and the engine's interpolation factor.
+        public int TrainingSeat; // AI-303: the only seat whose queue contents are projected (the local player)
         public void Update(QuantumGame game) { var f = game.Frames; Update(f.Predicted, f.Verified, game.InterpolationFactor); }
 
         public void Update(Frame predicted, Frame verified, float interpolation, bool forceRead = false)
@@ -48,7 +49,7 @@ namespace AshAndIron.QuantumSim.View
             lastFrame = f; lastNumber = f.Number;
             int tick = f.Global->Tick; bool next = lastTick != int.MinValue && tick == lastTick + 1, same = tick == lastTick;
             if (next) prev.CopyFrom(cur); // the last tick becomes the smoothing baseline; the same tick again (rollback) keeps it
-            lastTick = tick; Read(f, cur);
+            lastTick = tick; Read(f, cur, TrainingSeat);
             if (!next && !same) prev.CopyFrom(cur); // first read, a jump or a rollback to another tick: no smoothing
             MapPrevious();
         }
@@ -67,7 +68,7 @@ namespace AshAndIron.QuantumSim.View
         }
 
         // Reads a frame into a snapshot. Waiting-site IDs are copied for builders with queued work.
-        public static void Read(Frame f, ViewSnapshot s)
+        public static void Read(Frame f, ViewSnapshot s, int trainingSeat = 0)
         {
             WorldUnit** ptrs = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[WorldSim.MaxActors];
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
@@ -96,6 +97,13 @@ namespace AshAndIron.QuantumSim.View
                     {
                         var row = WorldRules.Row(g->WRace[u->Team], BuildRules.QueuedRole(queued, q));
                         building.QueuedGold += row.Gold; building.QueuedWood += row.Wood;
+                    }
+                    if (queued != null && u->Team == trainingSeat) // AI-303: own queue only, read-only
+                    {
+                        var kinds = new string[u->Queued];
+                        for (int q = 0; q < kinds.Length; q++) kinds[q] = WorldRules.Kind(g->WRace[u->Team], BuildRules.QueuedRole(queued, q));
+                        building.TrainingKinds = kinds; building.TrainingWork = u->Cooldown;
+                        building.TrainingTotal = WorldRules.Row(g->WRace[u->Team], BuildRules.QueuedRole(queued, 0)).Ticks;
                     }
                     s.Add(building);
                 }
@@ -148,7 +156,8 @@ namespace AshAndIron.QuantumSim.View
         static readonly string[] Reasons = { SimCommands.Foreign, SimCommands.NotYet, SimCommands.BadSeat, SimCommands.BadKind, SimCommands.NoId, SimCommands.TooMany, SimCommands.BadCommand, "match_ended", "no_unit", "no_room", "blocked_destination", "no_headquarters", "actor",
             "queue_too_many", "team", "unknown_kind", "tier", "worker", "outside_map", "unexplored", "terrain", "coast", "too_close", "unit_in_way", "blocked_site", "need_wood", "need_stone", "unreachable", "world_full",
             "not_worker", "no_foundation", "complete", "has_builder", "queue_site_queued", "hall_tier", "hero_limit", "not_hero", "hero_dead", "not_own_unit", "unit_dead", "no_ability", "out_of_range", "ability_cooldown",
-            "no_wounded", "no_target", "no_corpse", "summon_limit", "population", "not_transport", "transport_full", "no_landing", "no_cargo" };
+            "no_wounded", "no_target", "no_corpse", "summon_limit", "population", "not_transport", "transport_full", "no_landing", "no_cargo",
+            "no_producer", "wrong_producer", "unfinished", "queue_full", "need_gold", "empty_queue" };
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;
