@@ -181,6 +181,7 @@ namespace AshAndIron.Game
             Kill(a.shadowSprite);
             for (var s = 0; s < a.mats.Length; s++)
             {
+                if (faded.TryGetValue(a.mats[s], out var glass)) { faded.Remove(a.mats[s]); solid.Remove(glass); Kill(glass); }
                 Kill(a.mats[s]);
                 if (portraits.TryGetValue((a.name, s), out var rt)) { portraits.Remove((a.name, s)); if (rt != null) { rt.Release(); Kill(rt); } }
             }
@@ -215,11 +216,27 @@ namespace AshAndIron.Game
             {
                 var m = new Material(shader) { name = "TeamSprite " + name + " seat " + s };
                 m.SetTexture("_MainTex", colour); m.SetTexture("_MaskTex", mask);
-                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f); m.SetFloat("_StencilRef", occluder ? 1f : 0f);
+                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f); m.SetFloat("_StencilRef", occluder ? 1f : 2f); // AI-397: units mark their pixels 2, a faded roof leaves them alone
                 a.mats[s] = m;
             }
             Debug.Log("AI302B_ATLAS_LOADED ms=" + Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f) + " kind=" + name + " atlas=" + colour.width + "x" + colour.height + " cell=" + a.data.cell + " filter=" + colour.filterMode);
             return loaded[name] = a;
+        }
+
+        // AI-397: the faded twin of a building material. It is not drawn where a unit already drew (stencil 2) and writes no stencil, so a unit behind a
+        // see-through roof shows in its normal colours without the silhouette; unfaded buildings keep theirs.
+        static readonly Dictionary<Material, Material> faded = new Dictionary<Material, Material>(), solid = new Dictionary<Material, Material>();
+        public static Material Roof(Material current, bool seeThrough)
+        {
+            if (current == null) return current;
+            var whole = solid.TryGetValue(current, out var w) ? w : current;
+            if (!seeThrough) return whole;
+            if (!whole.HasProperty("_StencilPass")) return whole;
+            if (faded.TryGetValue(whole, out var glass) && glass != null) return glass;
+            var seat = whole.name.IndexOf(" seat ", System.StringComparison.Ordinal);
+            glass = new Material(whole) { name = seat < 0 ? whole.name + " faded" : whole.name.Insert(seat, " faded") };
+            glass.SetFloat("_StencilRef", 2f); glass.SetFloat("_StencilComp", 6f); glass.SetFloat("_StencilPass", 0f);
+            faded[whole] = glass; solid[glass] = whole; return glass;
         }
 
         // AI-319: occlusion silhouettes. Buildings (atlas and default-art structures) write stencil 1; AI-377b: trees, rocks, mines and quarries do not (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
