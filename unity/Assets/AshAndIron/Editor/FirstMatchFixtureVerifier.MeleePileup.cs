@@ -13,17 +13,18 @@ public static partial class FirstMatchFixtureVerifier
 
     sealed class PileStats
     {
-        public int Units, Half, HalfNoBuild, HalfNoUnit, SameCell, Under1, Under05, Frames;
+        public int Units, Strict, Half, HalfNoBuild, HalfNoUnit, SameCell, Under1, Under05, Frames, Moved; public double Offset, MaxOffset;
         public double Drawn, ByUnit, ByBuild, BySameCell;
         public void Add(PileStats o)
         {
-            Units += o.Units; Half += o.Half; HalfNoBuild += o.HalfNoBuild; HalfNoUnit += o.HalfNoUnit; SameCell += o.SameCell; Under1 += o.Under1; Under05 += o.Under05; Frames += o.Frames;
+            Units += o.Units; Strict += o.Strict; Moved += o.Moved; Offset += o.Offset; MaxOffset = Math.Max(MaxOffset, o.MaxOffset); Half += o.Half; HalfNoBuild += o.HalfNoBuild; HalfNoUnit += o.HalfNoUnit; SameCell += o.SameCell; Under1 += o.Under1; Under05 += o.Under05; Frames += o.Frames;
             Drawn += o.Drawn; ByUnit += o.ByUnit; ByBuild += o.ByBuild; BySameCell += o.BySameCell;
         }
         static string P(double a, double b) => (100.0 * a / Math.Max(1.0, b)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-        public override string ToString() => "frames=" + Frames + " unit_samples=" + Units + " half_uncovered=" + P(Half, Units) + " without_buildings=" + P(HalfNoBuild, Units) + " without_units=" + P(HalfNoUnit, Units)
+        public override string ToString() => "frames=" + Frames + " unit_samples=" + Units + " half_uncovered=" + P(Half, Units) + " half_uncovered_faded_roof_counted=" + P(Strict, Units) + " without_buildings=" + P(HalfNoBuild, Units) + " without_units=" + P(HalfNoUnit, Units)
             + " covered_by_units=" + P(ByUnit, Drawn) + " of_which_same_cell=" + P(BySameCell, Drawn) + " covered_by_buildings=" + P(ByBuild, Drawn)
-            + " same_cell=" + P(SameCell, Units) + " drawn_under_1_cell=" + P(Under1, Units) + " drawn_under_half_cell=" + P(Under05, Units);
+            + " same_cell=" + P(SameCell, Units) + " drawn_under_1_cell=" + P(Under1, Units) + " drawn_under_half_cell=" + P(Under05, Units)
+            + " moved_over_half_cell=" + P(Moved, Units) + " mean_offset_cells=" + (Offset / Math.Max(1, Units)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " max_offset_cells=" + MaxOffset.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     static void VerifyMeleePileup(StringBuilder keys)
@@ -36,16 +37,23 @@ public static partial class FirstMatchFixtureVerifier
             FirstMatchAtlasArt.Force(true);
             foreach (var (a, b) in new[] { (MatchSetup.Human, MatchSetup.Orc), ("elf", "undead") })
             {
-                var total = new PileStats();
+                PileStats total = new PileStats(), old = new PileStats();
                 foreach (var scene in new[] { "open", "hall", "barracks" })
                 {
+                    FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = true;
+                    var before = PileRun(a, b, scene);
+                    FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = false;
                     var stats = PileRun(a, b, scene);
-                    total.Add(stats); lines.Add(a + "-" + b + " " + scene + " " + stats);
+                    total.Add(stats); old.Add(before); lines.Add(a + "-" + b + " " + scene + " before " + before); lines.Add(a + "-" + b + " " + scene + " after " + stats);
                 }
-                lines.Add(a + "-" + b + " all " + total);
+                lines.Add(a + "-" + b + " all before " + old); lines.Add(a + "-" + b + " all after " + total);
+                True(total.Half >= total.Units * .8f, "melee_pileup: at least 80 percent of " + a + "-" + b + " fighters are half uncovered, got " + total);
+                True(total.Half > old.Half + total.Units / 5, "melee_pileup: the measure sees the pile-up without the fix");
             }
+            lines.Add(PileStill());
+            lines.Add(PileCost());
         }
-        finally { FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
+        finally { FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = false; FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
         foreach (var line in lines) Debug.Log("ART397 " + line);
         keys.Append(" melee_pileup=1");
     }
@@ -105,15 +113,66 @@ public static partial class FirstMatchFixtureVerifier
                 if (tick % 20 != 0 || tick < 40) continue;
                 if (s.units.FindAll(u => u.team == 0 && FirstMatchSimulation.IsCombat(u) && u.hp > 0).Count < 6 || s.units.FindAll(u => u.team == 1 && FirstMatchSimulation.IsCombat(u) && u.hp > 0).Count < 6) break;
                 if (site != null && site.hp <= 0) break;
-                Refog(s);
                 // One settled frame: the views snap to the sim, then the standing crowd eases to its goal.
                 art.ResetEntityMotion(); stage.Frame(centre, 17.3f);
-                for (var i = 0; i < 8; i++) motion.Crowd(s.units, .1f);
+                for (var i = 0; i < 8; i++) motion.Crowd(s.units, s.buildings, .1f);
                 stage.Frame(centre, 17.3f);
+                var views = stage.P.Get<Dictionary<int, GameObject>>("views");
+                True(s.units.Exists(u => u.team == 1 && !FirstMatchSimulation.IsHeadquarters(u) && views.TryGetValue(u.id, out var v) && v.activeInHierarchy), "melee_pileup: the enemy is drawn too");
                 PileFrame(stage, s, stats);
             }
         }
         return stats;
+    }
+
+    // Ten fighters on one cell next to a foe: distinct spots, no change while nothing moves, a newcomer moves nobody, classic reach stays.
+    static string PileStill()
+    {
+        var motion = new FirstMatchMotion(); var units = new List<MatchUnit>();
+        MatchUnit Put(int id, int team, int x, int y)
+        {
+            var u = new MatchUnit { id = id, team = team, kind = FirstMatchRaces.Kind(team == 0 ? MatchSetup.Human : MatchSetup.Orc, Role.Blade), x = x, y = y, hp = 50 };
+            units.Add(u); motion.Sample(id, new Vector2(x, y), new Vector2(x, y), 0f, true, true); return u;
+        }
+        for (var i = 0; i < 10; i++) Put(100 + i, 0, 10, 10);
+        Put(200, 1, 12, 10);
+        for (var i = 0; i < 40; i++) motion.Crowd(units, null, .05f);
+        var held = units.ConvertAll(u => motion.SpreadOf(u.id));
+        var least = float.MaxValue;
+        for (var i = 0; i < 10; i++)
+        {
+            True(held[i].magnitude <= FirstMatchMotion.FanCells + .001f, "melee_pileup: a drawn spot stays within reach of its cell");
+            for (var j = 0; j < i; j++) least = Mathf.Min(least, (held[i] - held[j]).magnitude);
+        }
+        True(least > .5f, "melee_pileup: ten fighters on one cell are drawn apart, least " + least);
+        Put(50, 0, 10, 10); // a lower id arrives: nobody who has room gives it up
+        for (var i = 0; i < 40; i++) motion.Crowd(units, null, .05f);
+        for (var i = 0; i < 10; i++) True((motion.SpreadOf(100 + i) - held[i]).magnitude < .001f, "melee_pileup: the held spot of #" + (100 + i) + " does not move");
+        units.RemoveAll(u => u.team == 1);
+        for (var i = 0; i < 60; i++) motion.Crowd(units, null, .05f);
+        True(units.TrueForAll(u => motion.SpreadOf(u.id).magnitude <= .41f), "melee_pileup: without a foe the fighters are back on the small crowd ring");
+        return "still least_apart_cells=" + least.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    // The crowd pass with 1,000 fighting units, the first frame (everyone picks a spot) and a settled frame.
+    static string PileCost()
+    {
+        var motion = new FirstMatchMotion(); var units = new List<MatchUnit>();
+        for (var i = 0; i < 1000; i++)
+        {
+            var u = new MatchUnit { id = i + 1, team = i % 2, kind = FirstMatchRaces.Kind(MatchSetup.Human, Role.Blade), x = 10 + i / 2 % 25, y = 10 + i / 50 % 10 * 2 + i % 2, hp = 50 };
+            units.Add(u); motion.Sample(u.id, new Vector2(u.x, u.y), new Vector2(u.x, u.y), 0f, true, true);
+        }
+        double Ms(int frames)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (var i = 0; i < frames; i++) motion.Crowd(units, null, .016f);
+            return watch.Elapsed.TotalMilliseconds / frames;
+        }
+        var first = Ms(1); var settled = Ms(100);
+        FirstMatchMotion.FanOff = true; Ms(5); var off = Ms(100); FirstMatchMotion.FanOff = false;
+        return "cost units=1000 first_frame_ms=" + first.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " settled_ms=" + settled.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+            + " without_fan_ms=" + off.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     static bool PileOpen(MatchState s, int cx, int cy)
@@ -126,20 +185,20 @@ public static partial class FirstMatchFixtureVerifier
     {
         var views = stage.P.Get<Dictionary<int, GameObject>>("views");
         var units = new List<(MatchUnit u, SpriteRenderer r, Rect area, Vector2 at)>();
-        var builds = new List<(SpriteRenderer r, Rect area)>();
+        var builds = new List<(SpriteRenderer r, Rect area)>(); var faded = new List<(SpriteRenderer r, Rect area)>(); // AI-397: a faded roof hides nothing
         foreach (var u in s.units)
         {
             if (u.hp <= 0 || !views.TryGetValue(u.id, out var v) || !v.activeInHierarchy) continue;
-            var sr = ViewSprite(stage, u.id); var rect = FirstMatchBuilderView.ScreenRect(stage.Cam, sr);
-            if (FirstMatchSimulation.IsHeadquarters(u)) builds.Add((sr, rect));
+            var sr = ViewSprite(stage, u.id); var rect = FirstMatchTapPick.DrawnRect(stage.Cam, sr);
+            if (FirstMatchSimulation.IsHeadquarters(u)) (sr.color.a > .5f ? builds : faded).Add((sr, rect));
             else units.Add((u, sr, rect, new Vector2(v.transform.position.x, v.transform.position.z)));
         }
-        foreach (var b in s.buildings) if (b.hp > 0 && views.TryGetValue(b.id, out var v) && v.activeInHierarchy) { var sr = ViewSprite(stage, b.id); builds.Add((sr, FirstMatchBuilderView.ScreenRect(stage.Cam, sr))); }
+        foreach (var b in s.buildings) if (b.hp > 0 && views.TryGetValue(b.id, out var v) && v.activeInHierarchy) { var sr = ViewSprite(stage, b.id); (sr.color.a > .5f ? builds : faded).Add((sr, FirstMatchTapPick.DrawnRect(stage.Cam, sr))); }
         stats.Frames++;
         foreach (var me in units)
         {
             var over = units.FindAll(o => o.u != me.u && o.area.Overlaps(me.area) && ViewOver(o.r, me.r));
-            var roof = builds.FindAll(b => b.area.Overlaps(me.area) && ViewOver(b.r, me.r));
+            var roof = builds.FindAll(b => b.area.Overlaps(me.area) && ViewOver(b.r, me.r)); var glass = faded.FindAll(b => b.area.Overlaps(me.area) && ViewOver(b.r, me.r)); var strict = 0;
             int drawn = 0, byUnit = 0, byBuild = 0, bySame = 0, free = 0, freeNoBuild = 0, freeNoUnit = 0;
             for (var y = me.area.yMin + 1f; y < me.area.yMax; y += 3f) for (var x = me.area.xMin + 1f; x < me.area.xMax; x += 3f)
             {
@@ -149,11 +208,13 @@ public static partial class FirstMatchFixtureVerifier
                 bool unit = false, same = false, build = roof.Exists(b => b.area.Contains(p) && ViewOpaque(stage, b.r, p));
                 foreach (var o in over) if (o.area.Contains(p) && ViewOpaque(stage, o.r, p)) { unit = true; if (o.u.x == me.u.x && o.u.y == me.u.y) { same = true; break; } }
                 if (unit) byUnit++; if (same) bySame++; if (build) byBuild++;
-                if (!unit && !build) free++; if (!unit) freeNoBuild++; if (!build) freeNoUnit++;
+                if (!unit && !build) { free++; if (!glass.Exists(b => b.area.Contains(p) && ViewOpaque(stage, b.r, p))) strict++; } if (!unit) freeNoBuild++; if (!build) freeNoUnit++;
             }
             if (drawn == 0) continue;
+            var off = (me.at - new Vector2(me.u.x, me.u.y)).magnitude;
+            if (!me.u.walking) { stats.Offset += off; stats.MaxOffset = Math.Max(stats.MaxOffset, off); if (off > .5f) stats.Moved++; }
             stats.Units++; stats.Drawn += 1; stats.ByUnit += byUnit / (double)drawn; stats.ByBuild += byBuild / (double)drawn; stats.BySameCell += bySame / (double)drawn;
-            if (free * 2 >= drawn) stats.Half++; if (freeNoBuild * 2 >= drawn) stats.HalfNoBuild++; if (freeNoUnit * 2 >= drawn) stats.HalfNoUnit++;
+            if (strict * 2 >= drawn) stats.Strict++; if (free * 2 >= drawn) stats.Half++; if (freeNoBuild * 2 >= drawn) stats.HalfNoBuild++; if (freeNoUnit * 2 >= drawn) stats.HalfNoUnit++;
             if (units.Exists(o => o.u != me.u && o.u.x == me.u.x && o.u.y == me.u.y)) stats.SameCell++;
             if (units.Exists(o => o.u != me.u && (o.at - me.at).magnitude < .99f)) stats.Under1++;
             if (units.Exists(o => o.u != me.u && (o.at - me.at).magnitude < .5f)) stats.Under05++;

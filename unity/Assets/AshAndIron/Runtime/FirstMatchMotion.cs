@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AshAndIron.Game.Rules;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -13,7 +14,7 @@ namespace AshAndIron.Game
         {
             public Vector2 rendered;
             public bool visible;
-            public Vector2 spread, spreadGoal; public bool still;
+            public Vector2 spread, spreadGoal; public bool still, fanned; public float room; // AI-397: the free room the held spot had when taken
             public Vector2 offset, desired; // AI-311: decaying pop smoothing, presentation only
         }
 
@@ -82,23 +83,72 @@ namespace AshAndIron.Game
         readonly List<List<Track>> pool = new List<List<Track>>();
         public static bool Enabled => !(FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("spread=0"));
 
-        public void Crowd(IList<MatchUnit> units, float dt)
+        // AI-397: fighting units share cells (the rules let attackers that reach a target from one cell stop there). A combat unit that stands with a
+        // hostile near takes a free drawn spot around its cell instead of the small ring: a spot it already holds is kept while it stays free (no flicker,
+        // no drift), newcomers take the nearest free one, at most FanCells away. Presentation only.
+        public const float FanCells = 1.5f, FanX = 1f, FanZ = 1.35f, FanSeconds = .12f, FanBucket = 1.5f;
+        public const int NewSpotsPerFrame = 48; // the rest wait a frame: 1,000 units never pick at once
+        public const int FightCells = 5; // a hostile about 5 to 10 cells away (coarse blocks)
+        public static bool FanOff; // fixtures measure the fight without it
+        static readonly Vector2[] Spots = MakeSpots();
+        static Vector2[] MakeSpots()
+        {
+            var list = new List<Vector2>();
+            for (var j = -6; j <= 6; j++) for (var i = -7; i <= 7; i++)
+            {
+                var p = new Vector2(i * .23f, j * .28f);
+                if (p.sqrMagnitude <= FanCells * FanCells) list.Add(p);
+            }
+            list.Sort((a, b) => { var c = a.sqrMagnitude.CompareTo(b.sqrMagnitude); if (c != 0) return c; c = a.y.CompareTo(b.y); return c != 0 ? c : a.x.CompareTo(b.x); });
+            return list.ToArray();
+        }
+
+        // Drawn feet of the visible combat units with a hostile near, walking ones too (the roof fade reads them).
+        public readonly List<Vector2> Fighting = new List<Vector2>();
+        readonly List<(MatchUnit u, Track t)> fan = new List<(MatchUnit, Track)>();
+        readonly List<Track> fighters = new List<Track>();
+        readonly HashSet<int> foes = new HashSet<int>(); // (team, coarse block) of every visible living unit and building
+        readonly Dictionary<int, List<Vector2>> taken = new Dictionary<int, List<Vector2>>();
+
+        static int Block(int team, int x, int y) => ((x + FightCells) / FightCells) * 8192 + ((y + FightCells) / FightCells) * 8 + team;
+
+        bool HostileNear(MatchUnit u)
+        {
+            for (var dx = -FightCells; dx <= FightCells; dx += FightCells) for (var dy = -FightCells; dy <= FightCells; dy += FightCells)
+                for (var team = 0; team < 4; team++) if (team != u.team && foes.Contains(Block(team, u.x + dx, u.y + dy))) return true;
+            return false;
+        }
+
+        public void Crowd(IList<MatchUnit> units, IList<MatchUnit> buildings, float dt)
         {
             foreach (var kv in grid) { kv.Value.Clear(); pool.Add(kv.Value); }
-            grid.Clear();
+            grid.Clear(); foes.Clear(); fan.Clear(); fighters.Clear(); Fighting.Clear();
+            foreach (var l in taken.Values) l.Clear();
             foreach (var u in units)
             {
                 if (!tracks.TryGetValue(u.id, out var t)) continue;
                 t.still = !u.walking && u.hp > 0;
-                if (!t.visible || !Enabled) continue;
+                if (!t.visible) continue;
+                if (u.hp > 0) foes.Add(Block(u.team, u.x, u.y));
+                if (!Enabled) continue;
                 var k = Key(t.rendered);
                 if (!grid.TryGetValue(k, out var l)) { l = pool.Count > 0 ? pool[pool.Count - 1] : new List<Track>(); if (pool.Count > 0) pool.RemoveAt(pool.Count - 1); grid[k] = l; }
                 l.Add(t);
             }
-            var rate = 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, .1f) / SpreadSeconds);
+            if (buildings != null) foreach (var b in buildings) if (b.hp > 0) foes.Add(Block(b.team, b.x, b.y));
+
+            // Spots held from the last frame first, so a newcomer never moves a unit that already has room.
             foreach (var u in units)
             {
                 if (!tracks.TryGetValue(u.id, out var t)) continue;
+                var fights = Enabled && t.visible && u.hp > 0 && FirstMatchRaces.IsCombat(u.kind) && !FirstMatchRaces.IsShip(u.kind) && HostileNear(u);
+                if (fights) fighters.Add(t);
+                if (fights && t.still && !FanOff)
+                {
+                    if (t.fanned && Room(t.rendered + t.spreadGoal, -1f) >= Mathf.Min(1f, t.room) - .001f) Take(t.rendered + t.spreadGoal); else fan.Add((u, t));
+                    continue;
+                }
+                t.fanned = false;
                 var goal = Vector2.zero;
                 if (t.visible && t.still && Enabled && Crowded(t))
                 {
@@ -106,9 +156,50 @@ namespace AshAndIron.Game
                     var radius = .25f + .15f * Mathf.Repeat(u.id * .618034f, 1f);
                     goal = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
                 }
-                t.spread = Vector2.Lerp(t.spread, goal, rate);
-                if ((t.spread - goal).sqrMagnitude < 1e-6f) t.spread = goal;
+                t.spreadGoal = goal;
             }
+            var picks = 0;
+            foreach (var (u, t) in fan)
+            {
+                if (picks++ >= NewSpotsPerFrame) break;
+                var best = Vector2.zero; var room = -1f;
+                foreach (var spot in Spots)
+                {
+                    var r = Room(t.rendered + spot, room);
+                    if (r <= room) continue;
+                    room = r; best = spot; if (r >= 1f) break;
+                }
+                t.fanned = true; t.spreadGoal = best; t.room = room; Take(t.rendered + best);
+            }
+            var ringRate = 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, .1f) / SpreadSeconds);
+            var fanRate = 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, .1f) / FanSeconds);
+            foreach (var u in units)
+            {
+                if (!tracks.TryGetValue(u.id, out var t)) continue;
+                t.spread = Vector2.Lerp(t.spread, t.spreadGoal, t.fanned || t.spread.sqrMagnitude > .2f ? fanRate : ringRate); // a long way back is eased, never a jump
+                if ((t.spread - t.spreadGoal).sqrMagnitude < 1e-6f) t.spread = t.spreadGoal;
+            }
+            foreach (var t in fighters) Fighting.Add(t.rendered + t.spread);
+        }
+
+        // The smallest ellipse distance from a drawn spot to the spots already taken (1 or more = a free spot).
+        float Room(Vector2 p, float beat) // gives up as soon as the spot cannot beat `beat`
+        {
+            var floor = beat < 0f ? -1f : beat * beat;
+            var room = 4f; int cx = Mathf.FloorToInt(p.x / FanBucket), cy = Mathf.FloorToInt(p.y / FanBucket);
+            for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++)
+            {
+                if (!taken.TryGetValue((cx + dx) * 4096 + cy + dy, out var l)) continue;
+                foreach (var o in l) { float x = (o.x - p.x) / FanX, y = (o.y - p.y) / FanZ; room = Mathf.Min(room, x * x + y * y); if (room <= floor) return beat; }
+            }
+            return Mathf.Sqrt(room);
+        }
+
+        void Take(Vector2 p)
+        {
+            var k = Mathf.FloorToInt(p.x / FanBucket) * 4096 + Mathf.FloorToInt(p.y / FanBucket);
+            if (!taken.TryGetValue(k, out var l)) taken[k] = l = new List<Vector2>();
+            l.Add(p);
         }
 
         static long Key(Vector2 p) => ((long)Mathf.FloorToInt(p.x / StackCells) << 32) ^ (uint)Mathf.FloorToInt(p.y / StackCells);
