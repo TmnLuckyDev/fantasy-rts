@@ -1,0 +1,45 @@
+AIREPLAY 1
+setup human human normal nocomputer
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 215
+every 1
+spawn 0 Blade 29 12
+spawn 0 Blade 29 13
+spawn 0 Blade 29 14
+spawn 0 Blade 29 11
+spawn 0 Blade 31 13
+spawn 0 Blade 31 12
+spawn 0 Blade 31 14
+spawn 0 Blade 30 12
+spawn 0 Blade 29 15
+spawn 1 Blade 6 12
+spawn 1 Blade 6 13
+spawn 1 Blade 6 14
+spawn 1 Blade 6 11
+spawn 1 Blade 4 13
+spawn 1 Blade 4 12
+spawn 1 Blade 4 14
+spawn 1 Blade 5 12
+spawn 1 Blade 6 15
+spawn 1 Blade 16 3
+cmd 1 0 IssueGroup 3,4,5,6 16 22 0 0 0 Move
+cmd 1 1 IssueGroup 8,9,10,11 20 22 0 0 0 Move
+cmd 2 0 Issue 12 0 0 0 0 7 Attack
+cmd 2 0 Issue 13 0 0 0 0 7 Attack
+cmd 2 0 Issue 14 0 0 0 0 7 Attack
+cmd 2 0 Issue 15 0 0 0 0 7 Attack
+cmd 2 0 Issue 16 0 0 0 0 7 Attack
+cmd 2 0 Issue 17 0 0 0 0 7 Attack
+cmd 2 0 Issue 18 0 0 0 0 7 Attack
+cmd 2 0 Issue 19 0 0 0 0 7 Attack
+cmd 2 0 Issue 20 0 0 0 0 7 Attack
+cmd 2 1 Issue 21 0 0 0 0 1 Attack
+cmd 2 1 Issue 22 0 0 0 0 1 Attack
+cmd 2 1 Issue 23 0 0 0 0 1 Attack
+cmd 2 1 Issue 24 0 0 0 0 1 Attack
+cmd 2 1 Issue 25 0 0 0 0 1 Attack
+cmd 2 1 Issue 26 0 0 0 0 1 Attack
+cmd 2 1 Issue 27 0 0 0 0 1 Attack
+cmd 2 1 Issue 28 0 0 0 0 1 Attack
+cmd 2 1 Issue 29 0 0 0 0 1 Attack
+cmd 57 0 IssueGroup 2 16 4 0 0 0 Move

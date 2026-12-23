@@ -105,3 +105,7 @@ Both scenarios run on First Land with two human seats. One-tick checkpoints capt
 |---|---|---|---|---|---|---|---|
 | AI-331 none | Quantum world | Combat / P1 | all 29 p1 scripts (24 earlier, 5 fight) | none: 0 diffs at tolerance 0 in match, units, bank, queues, fog, buildings, progression | none | none | `Tools/world-parity.ps1` |
 | AI-331 gaps | Quantum world | Combat / known gaps | Hard raider worker preference; abilities (Steady Aim, Shield Wall, auras) in the arrow prediction | not modelled (computer AI-247, abilities AI-245) | the port has neither yet | none | none |
+
+## AI-296 outcome scripts
+
+`p1-outcome-hall` (a Hall and, in the middle of the actor array, a Peasant die on tick 241: Victory) and `p1-outcome-draw` (both Halls and a Peasant die on tick 195: Draw). Both write every tick. The death ticks depend on strike and movement timing: after a rule change, check the oracle output still has all the deaths on one tick.
