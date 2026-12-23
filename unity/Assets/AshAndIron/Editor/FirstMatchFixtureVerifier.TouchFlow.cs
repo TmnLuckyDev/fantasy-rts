@@ -83,7 +83,8 @@ public static partial class FirstMatchFixtureVerifier
         True(w2.order == "Gather" && w2.resource == 1 && w2.hero == 0, "touch_flow: the worker that was gathering wood goes back to wood");
         True(w3.order == "Gather" && w3.resource != 2 && w3.hero == 0, "touch_flow: the idle builder auto-gathers a less-worked resource, got " + w3.order + " " + w3.resource);
 
-        VerifyBuildPickFlow(); VerifyUnitOverBuilding(); // AI-389
+        bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false; // AI-389: the staged runtime logs load times and every tap; keep them out of the pins
+        try { VerifyBuildPickFlow(); VerifyUnitOverBuilding(); } finally { Debug.unityLogger.logEnabled = logged; }
         keys.Append(" touch_flow=1");
     }
 
@@ -229,7 +230,7 @@ public static partial class FirstMatchFixtureVerifier
                                 var body = stage.Body(unit);
                                 foreach (var at in new[] { body.center, new Vector2(body.center.x, body.yMin - 4), new Vector2(body.xMax + 4, body.center.y) })
                                 {
-                                    stage.TapScreen(at); Equal(unit.id, p.Selected, "touch_flow: the body and its margin give the unit: " + what + " at " + at + " body " + body + " site " + p.Get<int>("siteSel") + " contest " + (FirstMatchTouchFlow.BuildingAtCell(s, unit.x, unit.y)?.kind ?? "none"));
+                                    stage.TapScreen(at); Equal(unit.id, p.Selected, "touch_flow: the body and its margin give the unit: " + what + " at " + at + " body " + body);
                                 }
                                 stage.TapScreen(stage.Bare(building));
                                 True(building == hall ? p.Selected == hall.id : p.Get<int>("siteSel") == building.id, "touch_flow: a tap on the building away from the unit selects the building: " + what + " (unit " + p.Selected + ", site " + p.Get<int>("siteSel") + ")");
