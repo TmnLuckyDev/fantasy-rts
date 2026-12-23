@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // AI-270: an online (room) match. MENU never pauses the shared match: it offers RESUME, SURRENDER with one confirmation and the clock.
     public sealed partial class FirstMatchRuntime
     {
-        bool surrenderAsk, surrenderSent;
+        bool surrenderAsk, surrenderSent, roomMatch; // roomMatch: the session was adopted from the lobby (the local Quantum session is an IRoomSession too)
         GUIStyle identityStyle;
 
         // Developer showcase for screenshots without the game servers: ?backend=quantum&olshow=menu shows the online menu over the local session, and
@@ -24,12 +24,12 @@ namespace AshAndIron.Game
                 return onlineShow;
             }
         }
-        bool OnlineMatch => session is IRoomSession || (session != null && OnlineShow.Length > 0);
+        bool OnlineMatch => session != null && (roomMatch || OnlineShow.Length > 0);
         string menuLog = "";
 
         void OnlineShowcaseTick()
         {
-            if (session is IRoomSession || OnlineShow.Length == 0) return;
+            if (roomMatch || OnlineShow.Length == 0) return;
             if (flow != null) flow.OnlineMatch = true;
             if (MatchView.Tick < 40 || state.outcome.Length > 0) return;
             var reason = OnlineShow == "won" ? "surrender" : OnlineShow == "left" ? "opponent_left" : OnlineShow == "lost" ? "connection_lost" : OnlineShow == "hall" ? "headquarters" : "";

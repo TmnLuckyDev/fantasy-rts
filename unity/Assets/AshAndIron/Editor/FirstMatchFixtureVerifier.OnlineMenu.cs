@@ -142,6 +142,12 @@ public static partial class FirstMatchFixtureVerifier
             Equal(outcome, shadow.outcome, "online_menu: " + reason + " result"); Equal(reason, shadow.outcomeReason, "online_menu: " + reason + " reason");
             Equal(words, FirstMatchResultScreen.Reason(shadow), "online_menu: " + reason + " words"); Equal(headline, FirstMatchResultScreen.Headline(shadow), "online_menu: " + reason + " headline");
         }
+        using (var offline = new InputProbe(FirstMatchSimulation.NewMatch()))
+        {
+            offline.Set("session", new FogRoom { Seat = 0, Seen = new RoomMatchView(new StubView(), 0, () => false) }); // the local Quantum session is an IRoomSession too, but is never adopted
+            bool paused = offline.Get<bool>("pausedState"); offline.Ret("TogglePause");
+            True(offline.Get<bool>("pausedState") != paused, "online_menu: a local session that did not come from the lobby still pauses");
+        }
         var fallen = FirstMatchSimulation.NewMatch(); fallen.outcome = "Defeat"; fallen.outcomeReason = "headquarters";
         Equal("Your Town Hall has fallen.", FirstMatchResultScreen.Reason(fallen), "online_menu: headquarters words");
         True(!FirstMatchResultScreen.Detail(fallen, true).Contains("Normal") && FirstMatchResultScreen.Detail(fallen).Contains("Normal"), "online_menu: only an offline result names a difficulty");

@@ -34,7 +34,7 @@ namespace AshAndIron.Game
             if (session == null) return;
             try { session.Stop(); } catch (Exception e) { Debug.LogWarning("AI250B_STOP " + e.Message); }
             session = null; matchView = null; sink = null; shadowTick = int.MinValue; InvalidateView();
-            surrenderAsk = surrenderSent = false; if (flow != null) flow.OnlineMatch = false;
+            surrenderAsk = surrenderSent = roomMatch = false; if (flow != null) flow.OnlineMatch = false;
         }
 
         // Called right after a normal start built `state`: when a registered backend was asked for, hand the match to it. False = stay on the oracle.
@@ -63,7 +63,7 @@ namespace AshAndIron.Game
         {
             session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true;
             state.units.Clear(); state.buildings.Clear();
-            if (flow != null) flow.OnlineMatch = true; // AI-270: the result screen of an online match
+            roomMatch = true; if (flow != null) flow.OnlineMatch = true; // AI-270: the result screen of an online match
             Array.Clear(state.humanVisibility, 0, state.humanVisibility.Length); // AI-251: unexplored until the first frame; nothing of the oracle start of the other corner stays lit
             Debug.Log("AI253A_SESSION_ADOPTED code=" + room.RoomCode + " slot=" + room.Slot + " host=" + (room.IsHost ? 1 : 0));
             return true;

@@ -1,4 +1,4 @@
-// AI-270: phone screenshots (412x915) of the online menu, the confirmation and each result text, through the developer showcase ?backend=quantum&olshow=<...>
+// AI-270: phone screenshots (412x915 and 360x640) of the online menu, the confirmation and each result text, through the developer showcase ?backend=quantum&olshow=<...>
 // (a local Quantum session shown as an online match; no game servers, no AppId). Run from the repository root:
 //   node unity/scripts/shot-ai270.mjs http://127.0.0.1:4260/
 import { chromium } from 'playwright';
@@ -6,13 +6,15 @@ import fs from 'node:fs';
 import { geo } from './menu-geometry.mjs';
 
 const url = process.argv[2] ?? 'http://127.0.0.1:4260/';
-const out = '.tmp/ai-270-shots';
-fs.mkdirSync(out, { recursive: true });
-const G = geo(412, 915), MENU = [37, 30];
+const root = '.tmp/ai-270-shots';
 const browser = await chromium.launch({ headless: true });
 let failed = 0;
-for (const show of ['menu', 'won', 'left', 'lost', 'hall']) {
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
+for (const [VW, VH] of [[412, 915], [360, 640]]) {
+  const out = `${root}/${VW}x${VH}`, G = geo(VW, VH), scale = Math.min(VW / 420, VH / 740), ctl = Math.max(48, 48 / scale);
+  const MENU = [(8 + (ctl + 12) / 2) * scale, (6 + ctl / 2) * scale];
+  fs.mkdirSync(out, { recursive: true });
+  for (const show of ['menu', 'won', 'left', 'lost', 'hall']) {
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(), logs = [];
   page.on('console', m => logs.push(m.type() + ' ' + m.text()));
   page.on('pageerror', e => logs.push('pageerror ' + e));
@@ -39,6 +41,7 @@ for (const show of ['menu', 'won', 'left', 'lost', 'hall']) {
   if (errors.length) { failed++; console.log(show + ' console errors: ' + errors.slice(0, 5).join(' | ')); }
   fs.writeFileSync(`${out}/${show}-console.txt`, logs.join('\n'));
   await ctx.close();
+  }
 }
 await browser.close();
 console.log('AI270_SHOTS failed=' + failed);
