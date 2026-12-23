@@ -4,8 +4,8 @@ using AshAndIron.Game.Rules;
 using UnityEngine;
 
 // AI-380 touch_flow: a tap that closes the MENU or a sheet never orders; a unit tap with the menu open closes it and selects the unit; the
-// double tap is real time (0.35 s, 40 dp) so it holds at 20 and 60 fps; a building body beats an idle unit at its door; a builder goes back to
-// its gather job (else auto-gather). Presentation and input rules plus one sim rule (FirstMatchWorkers.FinishBuild, mirrored in WorldSim).
+// double tap is real time (0.35 s, 40 dp) so it holds at 20 and 60 fps; a building body beats an idle unit at its door; a finished builder stays
+// idle (AI-304). Presentation and input rules.
 public static partial class FirstMatchFixtureVerifier
 {
     static string OrderKey(MatchState s) { var sb = new System.Text.StringBuilder(); foreach (var u in s.units) sb.Append(u.id).Append(u.order).Append(u.targetX).Append(',').Append(u.targetY).Append(';'); return sb.ToString(); }
@@ -70,7 +70,7 @@ public static partial class FirstMatchFixtureVerifier
         }
         True(FirstMatchTouchFlow.BuildingAtCell(b, 13, 17)?.id == 40 && FirstMatchTouchFlow.BuildingAtCell(b, 16, 17) == null, "touch_flow: BuildingAtCell uses the footprint"); // AI-389
 
-        // 5. A builder goes back to its gather job; with none it auto-gathers (not its stale resource).
+        // 5. AI-304: a builder stays idle when its building is done, whether it was gathering before or not.
         var g = BuildArena(1000, 1000); var cells = new List<Vector2Int>();
         for (int x = 10; x < 40 && cells.Count < 2; x += 4) for (int y = 14; y < 30 && cells.Count < 2; y += 4) if (FirstMatchPlacement.Check(g, FirstMatchRaces.Farm, x, y).Length == 0) cells.Add(new Vector2Int(x, y));
         Equal(2, cells.Count, "touch_flow: two legal Farm cells");
@@ -80,8 +80,8 @@ public static partial class FirstMatchFixtureVerifier
         Equal("", BuildTry(g, 3, FirstMatchRaces.Farm, cells[1].x, cells[1].y, out _) == "" ? "" : "fail", "touch_flow: the idle worker builds a Farm");
         for (int t = 0; t < 4000 && g.buildings.Exists(v => v.order == "Building"); t++) FirstMatchSimulation.Step(g, NoThink);
         False(g.buildings.Exists(v => v.order == "Building"), "touch_flow: both Farms are finished");
-        True(w2.order == "Gather" && w2.resource == 1 && w2.hero == 0, "touch_flow: the worker that was gathering wood goes back to wood");
-        True(w3.order == "Gather" && w3.resource != 2 && w3.hero == 0, "touch_flow: the idle builder auto-gathers a less-worked resource, got " + w3.order + " " + w3.resource);
+        True(w2.order == "Idle", "touch_flow: the worker that was gathering wood stays idle after building, got " + w2.order); // AI-304
+        True(w3.order == "Idle", "touch_flow: the idle builder stays idle, got " + w3.order); // AI-304
 
         bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false; // AI-389: the staged runtime logs load times and every tap; keep them out of the pins
         try { VerifyBuildPickFlow(); VerifyUnitOverBuilding(); } finally { Debug.unityLogger.logEnabled = logged; }

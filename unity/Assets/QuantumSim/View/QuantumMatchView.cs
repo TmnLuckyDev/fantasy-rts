@@ -89,7 +89,16 @@ namespace AshAndIron.QuantumSim.View
             {
                 var u = a.A[i]; if (u->Hp <= 0) continue;
                 if (WorldRules.IsStructure(u->Role))
-                    s.Add(new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work });
+                    {
+                    var building = new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work };
+                    var queued = u->Queued > 0 ? BuildRules.State(f, &a, u->Id) : null; // AI-304: what ALL IDLE TO WORK counts as queued training cost
+                    for (int q = 0; queued != null && q < u->Queued; q++)
+                    {
+                        var row = WorldRules.Row(g->WRace[u->Team], BuildRules.QueuedRole(queued, q));
+                        building.QueuedGold += row.Gold; building.QueuedWood += row.Wood;
+                    }
+                    s.Add(building);
+                }
                 else
                 {
                     var unit = new ViewUnit

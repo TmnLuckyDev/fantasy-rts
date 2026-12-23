@@ -1349,7 +1349,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.UpgradeOne:case FirstMatchCommandCard.UpgradeAll:UpgradeFort(id==FirstMatchCommandCard.UpgradeAll);break;
                 case FirstMatchCommandCard.WarCry:case FirstMatchCommandCard.ArrowStorm:CastHeroTap(id);break; // AI-189
                 case FirstMatchCommandCard.FortressBtn:StartFortressTap();break; // AI-161d
-                case FirstMatchCommandCard.Split:confirm="";Disarm();Order(FirstMatchWorkers.Split,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeWorkers),0,0,0);break; // AI-369
+                case FirstMatchCommandCard.Split:confirm="";Disarm();SplitWorkers();break; // AI-369, AI-304
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;

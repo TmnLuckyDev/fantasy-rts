@@ -51,7 +51,7 @@ namespace AshAndIron.Game.Rules
                 if (hall.cooldown < ticks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
                 if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var cell)) continue;
                 var made = FirstMatchSimulation.Add(s, s.nextId++, hall.team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchHeroes.HpBonus(s, hall.team, kind)); FirstMatchStats.Trained(s, hall.team, kind); FirstMatchRally.Apply(s, hall, made); // AI-122
-                if (made.order == "Idle" && FirstMatchSimulation.IsWorker(made)) FirstMatchWorkers.AutoGather(s, made); // AI-369: no rally: gather the least-worked resource
+                if (made.order == "Idle" && FirstMatchSimulation.IsWorker(made) && !FirstMatchTwoSeats.HumanSeat(s, made.team)) FirstMatchComputer.WorkerSpawned(s, made); // AI-304: a player's worker stays idle
                 hall.cooldown = 0; hall.queued--; FirstMatchTroops.PopHead(hall); s.used[hall.team]++; s.reserved[hall.team] = Math.Max(0, s.reserved[hall.team] - 1);
             }
         }
