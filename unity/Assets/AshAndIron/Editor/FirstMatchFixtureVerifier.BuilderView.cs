@@ -137,9 +137,40 @@ public static partial class FirstMatchFixtureVerifier
                 }
                 if (!atHall) s.buildings.Remove(site);
             }
-            measured.Add("race=" + race + " worst_uncovered=" + worst.ToString("0.00") + " worst_without_fix=" + covered.ToString("0.00"));
+            var wallWorst = BuilderViewWall(stage, s, hall, race, workerKind);
+            measured.Add("race=" + race + " wall_uncovered=" + wallWorst.ToString("0.00") + " worst_uncovered=" + worst.ToString("0.00") + " worst_without_fix=" + covered.ToString("0.00"));
             True(covered < .5f, "builder_visible: without the move some side of " + race + " is hidden, the measure sees it");
         }
+    }
+
+    // A wall segment inside its line: built from north and south of a line across the screen, from east and west of a line up it. The bar stays
+    // within the segment's one cell, and a segment nobody has worked on yet has none.
+    static float BuilderViewWall(TouchStage stage, MatchState s, MatchUnit hall, string race, string workerKind)
+    {
+        float worst = 1f;
+        foreach (var (dx, dy) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })
+        {
+            var label = race + " wall (" + dx + "," + dy + ")";
+            var line = new List<MatchUnit>();
+            for (var i = -1; i <= 1; i++)
+            {
+                var w = ViewUnit(s, FirstMatchRaces.Kind(race, Role.Wall), hall.x + 9 + (dx == 0 ? i : 0), hall.y + (dx == 0 ? 0 : i), "Building");
+                line.Add(w); s.buildings.Add(w);
+            }
+            var site = line[1]; site.work = FirstMatchTroops.BuildTicks(site.kind) * 3 / 4;
+            var worker = ViewUnit(s, workerKind, site.x + dx, site.y + dy, "Build"); worker.work = site.id; s.units.Add(worker);
+            stage.Frame(site, 12.8f);
+            var share = ViewShare(stage, worker, out var spot, line.ToArray());
+            worst = Mathf.Min(worst, share);
+            True(share >= .9f, "builder_visible: " + label + " uncovered share " + share.ToString("0.00"));
+            stage.TapScreen(spot);
+            Equal(worker.id, stage.P.Selected, "builder_visible: a tap on the drawn worker selects it, " + label);
+            var bar = stage.P.Get<Dictionary<int, GameObject>>("views")[site.id].transform.Find("hp bar");
+            True(bar.gameObject.activeSelf && bar.GetChild(0).localScale.x <= 1f, "builder_visible: the wall bar is no wider than its cell, " + label);
+            True(!stage.P.Get<Dictionary<int, GameObject>>("views")[line[0].id].transform.Find("hp bar").gameObject.activeSelf, "builder_visible: a queued segment has no bar, " + label);
+            s.units.Remove(worker); foreach (var w in line) s.buildings.Remove(w); stage.P.Call("Deselect");
+        }
+        return worst;
     }
 
     // The construction bar (its dark backing) crosses neither the site's drawing nor the worker's.

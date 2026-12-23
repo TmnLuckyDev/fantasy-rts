@@ -227,7 +227,8 @@ namespace AshAndIron.Game
         bool AtlasKind(MatchUnit e) => FirstMatchAtlasArt.Has(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
 
         // AI-309b: true when this structure is drawn from a baked building atlas (art=atlas, a Human Hall, Tower, Barracks, Smithy, Range or Farm).
-        bool AtlasBuilding(MatchUnit e) => FirstMatchAtlasArt.HasBuilding(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
+        bool AtlasBuilding(MatchUnit e) => FirstMatchAtlasArt.HasBuilding(e.kind, SeatRace(e));
+        string SeatRace(MatchUnit e) => FirstMatchRaces.RaceOf(seats, e.team); // AI-400b: building art follows the owning seat's race
 
         public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f, bool concealed = false)
         {
@@ -271,7 +272,7 @@ namespace AshAndIron.Game
                 if (atlasBuilding)
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
-                    FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
+                    FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
                 }
                 if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
@@ -424,6 +425,7 @@ namespace AshAndIron.Game
             var building = entity.order == "Building";
             var construction = building && IsStructure(entity);
             var show = entity.hp > 0 && (construction || (!building && entity.hp < max));
+            if (construction && entity.work == 0 && FirstMatchAtlasArt.Enabled && FirstMatchWalls.IsWall(entity.kind)) show = false; // AI-410: a queued wall line stays clean until a segment is worked
             bar.gameObject.SetActive(show);
             if (!show) return;
             var f = Mathf.Clamp01(construction ? entity.work / (float)FirstMatchTroops.BuildTicks(entity.kind)
@@ -434,11 +436,12 @@ namespace AshAndIron.Game
             float fill = construction ? .045f : structure ? .08f : BarFill;
             var painted = construction && FirstMatchAtlasArt.Enabled; // AI-410: one bar above a painted site, thick enough to read on a phone
             if (painted) { fill = FirstMatchBuilderView.BarFill; frame = FirstMatchBuilderView.BarFrame; }
+            if (structure && FirstMatchAtlasArt.Enabled) w = Mathf.Min(w, FirstMatchRaces.Of(entity.kind).BuildRadius / 16f - 2 * frame); // AI-410: no wider than the footprint (32 px a cell)
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             else if (painted) bar.position = view.transform.position + camera.transform.up * (PaintedSiteTop(view, entity, f) + .1f + (fill + 2 * frame) * .5f); // AI-410
             else if (AtlasBuilding(entity)) // AI-309b: above the baked sprite of the current state
-                bar.position = view.transform.position + camera.transform.up * (FirstMatchAtlasArt.BuildingTop(entity, construction ? f : -1f, entity.hp / (float)max) + .12f + (fill + 2 * frame) * .5f);
+                bar.position = view.transform.position + camera.transform.up * (FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), construction ? f : -1f, entity.hp / (float)max) + .12f + (fill + 2 * frame) * .5f);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
             var atlasBar = !structure && AtlasKind(entity); // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
             back.localScale = atlasBar ? new Vector3(w + 4 * frame, fill + 4 * frame, 1) : new Vector3(w + 2 * frame, fill + 2 * frame, 1);
@@ -459,7 +462,7 @@ namespace AshAndIron.Game
                 // Only a builder north of the site reaches above it; then the bar goes over the raised hammer too.
                 var north = seats?.units.Find(u => u.order == "Build" && u.work == entity.id && u.team == entity.team && u.hp > 0 && u.y > entity.y);
                 var builder = north == null ? 0f : (north.y - entity.y) * camera.transform.up.z + FirstMatchAtlasArt.BarTop(north.kind) + FirstMatchBuilderView.SwingClear;
-                return Mathf.Max(builder, FirstMatchAtlasArt.BuildingTop(entity, f, 1f), FirstMatchAtlasArt.BuildingTop(entity, -1f, 1f));
+                return Mathf.Max(builder, FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), f, 1f), FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), -1f, 1f));
             }
             var art = view.transform.Find("painted sprite"); var sprite = art.GetComponent<SpriteRenderer>().sprite;
             var up = camera.transform.up;
@@ -728,12 +731,18 @@ namespace AshAndIron.Game
             ghost.SetActive(true);
             ghost.transform.position = new Vector3(x, .18f, y);
             ghostSprite.transform.rotation = camera.transform.rotation;
-            var atlasGhost = AtlasBuilding(proxy) ? FirstMatchAtlasArt.BuildingIdle(kind) : null; // AI-314: atlas idle sprite instead of the default icon
-            ghostSprite.sprite = atlasGhost ?? SpriteFor(proxy);
-            ghostSprite.transform.localScale = Vector3.one * (atlasGhost != null ? FirstMatchAtlasArt.BuildingSc(kind) : 1.55f);
-            ghostSprite.transform.localPosition = new Vector3(0, atlasGhost != null ? FirstMatchAtlasArt.FootHeight : 1.35f, 0);
+            PaintGhostArt(ghostSprite, proxy);
             ghostSprite.color = valid ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
             ghostDisc.sharedMaterial = Mat(valid ? "ghost valid" : "ghost invalid", valid ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
+        }
+
+        // AI-314, AI-400b: the placement ghosts (building and wall line) draw the painted idle piece of the placing seat's race, else the classic art.
+        void PaintGhostArt(SpriteRenderer sr, MatchUnit proxy)
+        {
+            var painted = AtlasBuilding(proxy) ? FirstMatchAtlasArt.BuildingIdle(proxy.kind, SeatRace(proxy)) : null;
+            sr.sprite = painted != null ? painted : SpriteFor(proxy);
+            sr.transform.localScale = Vector3.one * (painted != null ? FirstMatchAtlasArt.BuildingSc(proxy.kind, SeatRace(proxy)) : 1.55f);
+            sr.transform.localPosition = new Vector3(0, painted != null ? FirstMatchAtlasArt.FootHeight : 1.35f, 0);
         }
 
         public void HideGhost() { if (ghost != null && ghost.activeSelf) ghost.SetActive(false); HideWallLine(0); }
@@ -751,7 +760,6 @@ namespace AshAndIron.Game
                 {
                     var g = new GameObject("wall ghost " + i);
                     var art = new GameObject("sprite"); art.transform.SetParent(g.transform, false);
-                    art.transform.localScale = Vector3.one * 1.55f; art.transform.localPosition = new Vector3(0, 1.35f, 0);
                     art.AddComponent<SpriteRenderer>().sortingOrder = 12;
                     var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); disc.name = "footprint"; disc.transform.SetParent(g.transform, false);
                     disc.transform.localPosition = new Vector3(0, .06f, 0); disc.transform.localScale = new Vector3(1.2f, .02f, 1.2f);
@@ -760,7 +768,7 @@ namespace AshAndIron.Game
                 }
                 var go = wallGhosts[i]; var c = cells[i]; var ok = c.Valid;
                 go.SetActive(true); go.transform.position = new Vector3(c.X, .18f, c.Y);
-                var sr = go.GetComponentInChildren<SpriteRenderer>(); sr.transform.rotation = camera.transform.rotation; sr.sprite = SpriteFor(proxy);
+                var sr = go.GetComponentInChildren<SpriteRenderer>(); sr.transform.rotation = camera.transform.rotation; PaintGhostArt(sr, proxy);
                 sr.color = ok ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
                 go.GetComponentInChildren<MeshRenderer>().sharedMaterial = Mat(ok ? "ghost valid" : "ghost invalid", ok ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
             }
@@ -785,6 +793,7 @@ namespace AshAndIron.Game
         {
             if (selected == null) return null;
             if (AtlasKind(selected)) { var atlasPortrait = FirstMatchAtlasArt.Portrait(selected.kind, selected.team); if (atlasPortrait != null) return atlasPortrait; } // AI-302f
+            if (IsStructure(selected) && AtlasBuilding(selected)) { var painted = FirstMatchAtlasArt.BuildingPortrait(selected.kind, SeatRace(selected), selected.team); if (painted != null) return painted; } // AI-400b
             var sprite = SpriteFor(selected);
             return sprite == null ? null : sprite.texture;
         }

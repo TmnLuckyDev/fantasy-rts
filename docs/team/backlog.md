@@ -28,7 +28,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-407 Release unused painted atlases (M)
 
 - Player: The game does not run out of memory on a phone after several matches with different races.
-- Left: Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Measured live (AI-409): Unity texture memory 94 MiB after one match, 158, 219 and 267 MiB as the other races are added, then flat; classic art 22 MiB. The painted art adds about 0.3 to 0.4 s after PLAY (emulated). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
+- Left: Running on c/ai-407-release-atlases. Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Measured live (AI-409): Unity texture memory 94 MiB after one match, 158, 219 and 267 MiB as the other races are added, then flat; classic art 22 MiB. The painted art adds about 0.3 to 0.4 s after PLAY (emulated). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
 - Depends on: AI-402 (done)
 
 ### AI-405 Clearer attack alerts and small HUD texts (S)
@@ -107,7 +107,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Part a (settlements, walls, Stables) is drawn: fb3df0d7 on c/ai-400a-walls-settlements, wall damage stages being redone. Part b, the Unity import with a (race, kind) lookup, is running on c/ai-400b-import-walls. Left after that: harbors and ships, the units, projectiles, effects and HUD icons.
+- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Left after that: harbors and ships, the units, projectiles, effects and HUD icons.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
