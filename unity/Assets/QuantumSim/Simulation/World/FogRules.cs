@@ -2,6 +2,7 @@
 namespace Quantum
 {
     using System;
+    using System.Diagnostics;
     using System.Text;
     using AshAndIron.QuantumData;
 
@@ -30,7 +31,25 @@ namespace Quantum
         // The computer's legacy occupancy checks know all cells. Entity targeting still requires live sight.
         internal static bool SeesCell(Frame f, int team, int x, int y) => !Human(f, team) || At(f, team, x, y) == 2;
 
+        // AI-296: a match start also forgets exploration, so a second NewMatch on one Frame cannot inherit it.
+        public static void Initialize(Frame f)
+        {
+            for (int i = 0; i < 2 * WordsPerSeat; i++) f.Global->WFogVisible[i] = f.Global->WFogExplored[i] = 0;
+            Recompute(f);
+        }
+
+        // AI-296: cost probe for WorldScaleBench. Off by default, reads the clock only, never touches the simulation.
+        public static bool Measure;
+        public static long RecomputeClock, SeesClock, AmbushClock;
+        public static int SeesCalls, AmbushCalls;
+
         public static void Recompute(Frame f)
+        {
+            if (!Measure) { RecomputeCore(f); return; }
+            long t = Stopwatch.GetTimestamp(); RecomputeCore(f); RecomputeClock += Stopwatch.GetTimestamp() - t;
+        }
+
+        static void RecomputeCore(Frame f)
         {
             var nav = WorldSim.Nav(f);
             int words = (nav.W * nav.H + 63) / 64;
@@ -68,6 +87,13 @@ namespace Quantum
         }
 
         public static bool Sees(Frame f, int team, WorldUnit* target)
+        {
+            if (!Measure) return SeesCore(f, team, target);
+            long t = Stopwatch.GetTimestamp(); bool seen = SeesCore(f, team, target); SeesClock += Stopwatch.GetTimestamp() - t; SeesCalls++;
+            return seen;
+        }
+
+        static bool SeesCore(Frame f, int team, WorldUnit* target)
         {
             if (Human(f, team)) return SeesCell(f, team, target->X, target->Y) && PassesAmbush(f, team, target);
             var it = f.Filter<WorldUnit>();
@@ -116,6 +142,13 @@ namespace Quantum
             : y == 17 && (x == 2 || x == 33);
 
         public static bool PassesAmbush(Frame f, int team, WorldUnit* target)
+        {
+            if (!Measure) return PassesAmbushCore(f, team, target);
+            long t = Stopwatch.GetTimestamp(); bool passes = PassesAmbushCore(f, team, target); AmbushClock += Stopwatch.GetTimestamp() - t; AmbushCalls++;
+            return passes;
+        }
+
+        static bool PassesAmbushCore(Frame f, int team, WorldUnit* target)
         {
             if (target->Team == team || !Concealed(f, target)) return true;
             var it = f.Filter<WorldUnit>();
