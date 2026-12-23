@@ -23,15 +23,18 @@ namespace AshAndIron.Game.Rules
             // AI-373: the escalation columns. Target = worker target once the first wave is due (Workers stays the opening count); Waves = the wave size by wave number
             // (the last entry repeats); Second / Third = the tick the second / third production building may be started.
             public readonly int Target, Second, Third, Wave2, Wave3, Wave4;
-            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third)
-            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; }
+            public readonly int TopUp; // AI-390: the fewest units sent to reinforce a live wave (2: a pair, or the one slot left; above 2: that many or none)
+            public readonly int Rest; // AI-390: ticks added to IntervalTicks between waves. Separate so the exported (and Quantum-generated) intervalTicks stays unchanged.
+            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third, int topUp = 2, int rest = 0)
+            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; TopUp = topUp; Rest = rest; }
             public int WaveSize(int index) => index <= 0 ? Wave : index == 1 ? Wave2 : index == 2 ? Wave3 : Wave4;
             public int WaveCap => Wave4;
         }
         // computer.ts:12-16 in ticks (20 Hz), plus :205 queue depth and :246 farm slack; cadence stays FirstMatchDifficulty.ThinkTicks (40 / 20 / 20, the same values).
-        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 6, 6, 8, 10, 8400, int.MaxValue),
+        // AI-390: Easy is winnable for a new player: a wave of 5 at most every 2000 ticks (760 + 1240), 4 workers, and a wave that has left is never reinforced.
+        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 4, 5, 5, 5, 8400, int.MaxValue, int.MaxValue, 1240),
             Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true, 150, 2400, 9, 9, 11, 13, 4800, int.MaxValue),
-            Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18
+            Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18 (AI-390: Easy 4 workers, flat 5)
         // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
         // Hard 120), or HoldTicks after the wave was due (the timer fallback; the table above only changed by these two columns).
         public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; var p = d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal; return Before ? Opening(p) : p; }
@@ -39,7 +42,7 @@ namespace AshAndIron.Game.Rules
         // measurement: never set by the game, never saved or hashed; a fixture toggles it around a run and restores it.
         // det-ok: fixture-only switch, false in every real match.
         public static bool Before;
-        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue);
+        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue, p.TopUp, p.Rest);
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
         // det-ok: Fixed opening resource assignments, read by index.
@@ -464,7 +467,7 @@ namespace AshAndIron.Game.Rules
             if (raiders > 0)
             {
                 var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.WaveSize(index - 1) + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
-                if (more < Math.Min(2, free) || more <= 0) return;
+                if (more < (plan.TopUp > 2 ? plan.TopUp : Math.Min(2, free)) || more <= 0) return;
                 for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by; hall.movement += (int)Strength(u); }
                 return;
             }
@@ -480,7 +483,7 @@ namespace AshAndIron.Game.Rules
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
                 u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by;
             }
-            hall.work = s.tick + plan.IntervalTicks; hall.movement = (int)mine; hall.targetX = hall.x + index + 1; // AI-373: the next wave is one larger on the schedule
+            hall.work = s.tick + plan.IntervalTicks + plan.Rest; hall.movement = (int)mine; hall.targetX = hall.x + index + 1; // AI-373: the next wave is one larger on the schedule
         }
 
         // AI-353e: when a wave is near due and the approach to the player's base is stale, one idle reserve unit (the cheapest, then the lowest id) walks a plain Move to the stalest
