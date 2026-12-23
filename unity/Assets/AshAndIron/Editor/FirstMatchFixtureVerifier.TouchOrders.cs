@@ -9,6 +9,44 @@ public static partial class FirstMatchFixtureVerifier
     {
         VerifyWallRelease(); keys.Append(" wall_release=1");
         VerifyMapOrders(); keys.Append(" map_orders=1");
+        VerifyHoldBox(); keys.Append(" hold_box=1");
+    }
+
+    private static void VerifyHoldBox()
+    {
+        float hold = FirstMatchGesture.HoldSeconds; bool allowed = true;
+        Func<Vector2, bool> ground = p => false; // the drag begins on empty ground
+        (bool held, bool boxed, bool tapped, Vector2 pan) Run(params (float time, System.Collections.Generic.List<TouchSample> f)[] frames)
+        {
+            var t = new FirstMatchTouch(); bool held = false, boxed = false, tapped = false; var pan = Vector2.zero;
+            foreach (var (time, f) in frames) { t.Frame(f, time, NoHud, ground, () => allowed); held |= t.Gesture.Held; boxed |= t.Boxed; tapped |= t.Tapped; pan += t.PanPixels; }
+            return (held, boxed, tapped, pan);
+        }
+        var r = Run((0, TS((1, Began, 100, 300))), (hold, TS((1, Still, 100, 300))), (.6f, TS((1, Moved, 200, 380))), (.7f, TS((1, Ended, 200, 380))));
+        True(r.held && r.boxed && !r.tapped && r.pan == Vector2.zero, "hold_box: hold, then drag, draws a box from empty ground and does not pan");
+        r = Run((0, TS((1, Began, 100, 300))), (.1f, TS((1, Moved, 200, 300))), (hold + .2f, TS((1, Still, 200, 300))), (.9f, TS((1, Ended, 200, 300))));
+        True(!r.held && !r.boxed && r.pan != Vector2.zero, "hold_box: a plain drag still pans, also when it rests midway");
+        r = Run((0, TS((1, Began, 100, 300))), (hold, TS((1, Still, 100, 300))), (hold + .1f, TS((1, Ended, 101, 300))));
+        True(r.tapped && !r.boxed, "hold_box: a short hold without a drag is still a tap");
+        r = Run((0, TS((1, Began, 100, 300))), (hold, TS((1, Still, 100, 300))), (1.5f, TS((1, Ended, 100, 300))));
+        True(!r.tapped && !r.boxed, "hold_box: a long hold without a drag does nothing");
+        r = Run((0, TS((1, Began, 100, 300))), (.1f, TS((1, Still, 100, 300), (2, Began, 250, 400))), (.6f, TS((1, Moved, 200, 300), (2, Moved, 300, 400))), (.7f, TS((1, Ended, 200, 300), (2, Ended, 300, 400))));
+        True(!r.held && !r.boxed && !r.tapped, "hold_box: never during a pinch or two-finger pan");
+        r = Run((0, TS((1, Began, 100, 30))), (hold, TS((1, Still, 100, 30))), (.7f, TS((1, Ended, 100, 30))));
+        True(!r.held && !r.boxed, "hold_box: never from the HUD");
+        allowed = false;
+        r = Run((0, TS((1, Began, 100, 300))), (hold, TS((1, Still, 100, 300))), (.6f, TS((1, Moved, 200, 380))), (.7f, TS((1, Ended, 200, 380))));
+        True(!r.held && !r.boxed && r.pan != Vector2.zero, "hold_box: not while placing or with an order armed; the drag keeps its old meaning");
+
+        var s = CardArena();
+        using (var p = new InputProbe(s))
+        {
+            True((bool)p.Ret("HoldAllowed"), "hold_box: allowed in a plain match");
+            p.Set("armed", "advance"); False((bool)p.Ret("HoldAllowed"), "hold_box: not with an order armed"); p.Set("armed", "");
+            p.Get<FirstMatchPlacement>("placing").Begin(FirstMatchRaces.Farm, 12, 9); False((bool)p.Ret("HoldAllowed"), "hold_box: not while placing");
+        }
+        foreach (var text in new[] { FirstMatchHud.StartNotice, FirstMatchSelection.SelectOffNotice, FirstMatchSetupScreen.HowLines[0] })
+            True(text.ToLowerInvariant().Contains("hold"), "hold_box: the text says hold, then drag: " + text);
     }
 
     private static void VerifyMapOrders()

@@ -95,7 +95,7 @@ namespace AshAndIron.Game
         public const string HowTitle = "How to play", HowBack = "BACK";
         public static readonly string[] HowLines =
         {
-            "Tap a unit to select it. Drag a box to select many.", "Tap the ground to move. Armed MOVE also takes a tap on a map.", "Tap an enemy to attack.",
+            "Tap a unit to select it. Hold, then drag a box to select many.", "Tap the ground to move. Armed MOVE also takes a tap on a map.", "Tap an enemy to attack.",
             "BUILD: pick, then tap the ground. Walls: drag a line, lift to build.", "Tap a mine, forest or quarry to gather with workers.",
             "RALLY: tap the ground to set where new units walk.", "Queue mode: workers build waiting sites one after another.",
             "DISMISS frees a worker. TEAR DOWN removes a building. Both ask twice.", "Train heroes at the Hall.",

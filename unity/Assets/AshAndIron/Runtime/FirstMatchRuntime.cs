@@ -250,7 +250,7 @@ namespace AshAndIron.Game
         // and never select or order. SELECT on makes a tap toggle and a box add.
         void TouchFrame()
         {
-            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart);
+            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
@@ -274,6 +274,10 @@ namespace AshAndIron.Game
             var u=NearestAt(x,y,out _);
             return (u!=null&&u.team==0)||FirstMatchPlacement.OwnBuildingAt(state,x,y)!=null;
         }
+
+        // AI-418: hold-then-drag boxes only when a finger on the land could not mean something else (placing, an armed order,
+        // an open menu or sheet). HUD starts, pans and second fingers are already out in FirstMatchTouch.
+        bool HoldAllowed()=>state!=null&&!placing.Active&&armed.Length==0&&sheet==SheetKind.None&&!menuOpen&&!paused&&state.outcome.Length==0;
 
         // AI-212: BASE centres the camera on the player's Town Hall (the first live own headquarters).
         void DrawBase(Rect rect)
@@ -1181,6 +1185,7 @@ namespace AshAndIron.Game
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawWallDrag(h); // AI-416
             DrawSelectBox(h);
+            DrawHold(h); // AI-418
             if(toast.Active(Time.unscaledTime)){if(ToastShown(h))DrawToast(h);}
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
@@ -1714,7 +1719,7 @@ namespace AshAndIron.Game
             rect.yMin=rect.yMax-height;
             GUI.Box(rect,text,style);return rect;
         }
-        string Say(string text)=>FirstMatchHud.Say(text,false)?.Replace("Drag empty ground to pan. Pinch to zoom.","Two fingers pan and pinch to zoom."); // AI-273: touch instructions at draw time; preserve the recorded start text
+        string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
@@ -1753,6 +1758,18 @@ namespace AshAndIron.Game
             GUI.DrawTexture(r,boxFillTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),brassTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,2,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-2,r.y,2,r.height),brassTexture);
+        }
+
+        // AI-418: the moment the hold registers, a frame appears around the finger until it moves or lifts.
+        void DrawHold(HudLayout h)
+        {
+            var g=touch?.Gesture;if(g==null||!g.Held)return;
+            float side=72,cx=g.BoxStart.x/h.Scale,cy=(Screen.height-g.BoxStart.y)/h.Scale;var r=new Rect(cx-side*.5f,cy-side*.5f,side,side);
+            GUI.DrawTexture(r,boxFillTexture);
+            GUI.DrawTexture(new Rect(r.x,r.y,r.width,3),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-3,r.width,3),brassTexture);
+            GUI.DrawTexture(new Rect(r.x,r.y,3,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-3,r.y,3,r.height),brassTexture);
+            const float w=160,th=30;float x=Mathf.Clamp(cx-w*.5f,h.InsetL+8,h.Width-h.InsetR-8-w),y=Mathf.Max(r.y-th-36,h.Top.yMax+4); // above the thumb
+            GUI.Box(new Rect(x,y,w,th),"DRAG TO SELECT",bannerStyle);
         }
 
         // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).

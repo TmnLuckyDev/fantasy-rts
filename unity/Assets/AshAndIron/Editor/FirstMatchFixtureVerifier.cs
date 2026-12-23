@@ -7979,7 +7979,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var pc = AshAndIron.Game.FirstMatchHud.Say(text, true);
             False(pc.Contains("Tap") || pc.Contains("tap ") || pc.Contains("Two fingers") || pc.Contains("Drag cancels"), "the PC text has no touch verb: " + pc);
         }
-        Equal("Tap a unit or drag a box to select. Drag empty ground to pan. Pinch to zoom.", AshAndIron.Game.FirstMatchHud.StartNotice, "the touch start notice");
+        Equal("Tap a unit to select, or hold then drag a box. Drag empty ground to pan. Pinch to zoom.", AshAndIron.Game.FirstMatchHud.StartNotice, "the touch start notice");
         Equal("Click a unit or drag a box to select. Arrows pan, the wheel zooms.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchHud.StartNotice, true), "the PC start notice");
         Equal("3 Footmen selected. Right-click the ground to move.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchSelection.BoxNotice(3, "3 Footmen"), true), "an unarmed order reads right-click on PC");
         True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), true).StartsWith("Click the ground to place the FARM"), "the PC building is placed by a left click, not a right click"); // AI-370
