@@ -52,7 +52,7 @@ namespace AshAndIron.Game
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
         {
-            public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
+            public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
             public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite;
         }
 
@@ -151,23 +151,30 @@ namespace AshAndIron.Game
                 foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
                 {
                     var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
-                    if (!Has(kind, race) && HasBuilding(kind, race)) BuildingShadow(kind, Get(kind));
+                    if (!Has(kind, race) && HasBuilding(kind, race)) BuildingShadow(GetBuilding(kind, race));
                 }
         }
 
         // The atlas of a kind, loaded on first use; null when the kind has none or its files are missing (the default art stays).
         static Atlas Get(string kind)
         {
-            if (kind == null || !(Atlases.TryGetValue(kind, out var name) || BuildingAtlases.TryGetValue(kind, out name))) return null;
+            return kind != null && Atlases.TryGetValue(kind, out var name) ? Load(name, kind, false) : null;
+        }
+
+        // AI-400b: a building's atlas is chosen by (kind, race of the owning seat): Settlement is one kind for all five races and Wall is shared by Human and Orc.
+        static Atlas GetBuilding(string kind, string race) { var name = BuildingPrefix(kind, race); return name == null ? null : Load(name, kind, true); }
+
+        static Atlas Load(string name, string kind, bool occluder)
+        {
             if (loaded.TryGetValue(name, out var a)) return a;
             var t0 = Time.realtimeSinceStartup;
             var colour = Resources.Load<Texture2D>(name + "_atlas"); var mask = Resources.Load<Texture2D>(name + "_atlas_mask"); var json = Resources.Load<TextAsset>(name + "_atlas");
             if (colour == null || mask == null || json == null) { Debug.LogWarning("AI302C atlas art unavailable for " + kind + "; keeping the default art."); return loaded[name] = null; }
-            a = new Atlas { colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
+            a = new Atlas { name = name, colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
             a.sprites = new Sprite[a.data.clips.Length][][];
             for (var i = 0; i < a.data.clips.Length; i++)
                 switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; case "gather_wood": a.gatherWood = i; break; case "gather_mine": a.gatherMine = i; break; case "build": a.build = i; break; case "repair": a.repair = i; break; }
-            var occluder = BuildingAtlases.ContainsKey(kind); // AI-319: buildings write stencil 1 (they hide units), units write 0 (they clear it where they stand in front)
+            // AI-319: buildings write stencil 1 (they hide units), units write 0 (they clear it where they stand in front)
             for (var s = 0; s < FirstMatchSeatColour.Count; s++)
             {
                 var m = new Material(shader) { name = "TeamSprite " + name + " seat " + s };
@@ -391,6 +398,24 @@ namespace AshAndIron.Game
             { "Elder Hall", "elf_hall" }, { "Blade Circle", "elf_circle" }, { "Seed Grove", "elf_tree" }, { "Living Watchtower", "elf_watch" }, { "Ranger Lodge", "elf_lodge" }, { "Leafweave Atelier", "elf_atelier" }, { "Dawn Sanctuary", "elf_sanctuary" },
             // AI-364: the seven approved Undead buildings (Art/Wave2/Undead/Buildings/Resources/undead_<name>_atlas*). The ids are Undead-only; Ossuary Wall and Drowned Pier have no atlas.
             { "Necropolis", "undead_hall" }, { "Crypt", "undead_crypt" }, { "Graveyard", "undead_grave" }, { "Bone Spire", "undead_spire" }, { "Bone Arsenal", "undead_arsenal" }, { "Dark Sanctum", "undead_sanctum" }, { "Fleshworks", "undead_works" } };
+        // AI-400b: the (race, kind) table. The entries above take their race from the prefix; the shared ids (Settlement, Wall) and Stables are listed per race.
+        static readonly Dictionary<(string kind, string race), string> ByRace = BuildByRace();
+        static Dictionary<(string kind, string race), string> BuildByRace()
+        {
+            var table = new Dictionary<(string, string), string>();
+            foreach (var p in BuildingAtlases) table[(p.Key, RaceOfPrefix(p.Value))] = p.Value;
+            foreach (var race in AshAndIron.Game.Rules.FirstMatchRaces.AllRaceIds)
+            {
+                var lead = race == "human" ? "" : race + "_";
+                table[(AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, AshAndIron.Game.Rules.Role.Settlement), race)] = lead + "settlement";
+                table[(AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, AshAndIron.Game.Rules.Role.Wall), race)] = lead + "wall";
+            }
+            table[("Stables", "human")] = "stables";
+            return table;
+        }
+        static string RaceOfPrefix(string n) => n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") ? "dwarf" : n.StartsWith("elf_") ? "elf" : n.StartsWith("undead_") ? "undead" : "human";
+        public static string BuildingPrefix(string kind, string race) => kind != null && race != null && ByRace.TryGetValue((kind, race), out var n) ? n : null;
+
         // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
         static float DwarfScale(string kind) { switch (kind) { case "Mountain Hall": case "Iron Barracks": return .64f; case "Powder Hall": return .62f; case "Rune Forge": return .60f; case "Stone Bastion": return .62f; case "Deep Mine": return .56f; default: return ElfScale(kind); } }
         // AI-339: per-kind Elf draw scale (measured against the Human counterpart at the same camera; the Watchtower is about .8 of the Elder Hall's height and no narrower than the Guard Tower).
@@ -399,17 +424,12 @@ namespace AshAndIron.Game
         static float UndeadScale(string kind) { switch (kind) { case "Necropolis": return .68f; case "Crypt": return .68f; case "Graveyard": return .60f; case "Bone Spire": return .52f; case "Bone Arsenal": return .66f; case "Dark Sanctum": return .62f; case "Fleshworks": return .64f; default: return BuildingScale; } }
         // AI-377: HQ widths vs the Human Hall (250x262 at .71): Orc Great Hall 294x294 at .62 = 1.03w/.98h; Elf Elder Hall 251x277 at .71 = 1.00w/1.06h; Undead Necropolis 272x269 at .68 = 1.04w/.98h; Dwarf Hall 290x281 at .64 = 1.05w/.97h.
         public const float GreatHallScale = .62f, BuildingScale = .71f, DamageD1 = .7f, DamageD2 = .35f; // d1 below 70 percent HP, d2 below 35 percent
-        static readonly string[] BuildingList = { "Town Hall", "Guard Tower", "Barracks", "Blacksmith", "Archery Range", "Farm",
-            "Great Hall", "Watch Tower", "War Barracks", "War Forge", "Hunting Grounds", "Boar Farm", "Ogre Den",
-            "Mountain Hall", "Stone Bastion", "Iron Barracks", "Rune Forge", "Powder Hall", "Deep Mine", "Foundry",
-            "Elder Hall", "Blade Circle", "Seed Grove", "Living Watchtower", "Ranger Lodge", "Leafweave Atelier", "Dawn Sanctuary",
-            "Necropolis", "Crypt", "Graveyard", "Bone Spire", "Bone Arsenal", "Dark Sanctum", "Fleshworks" };
-        public static int BuildingIndex(string kind) => Array.IndexOf(BuildingList, kind);
-        public static string BuildingAt(int i) => BuildingList[Mathf.Clamp(i, 0, BuildingList.Length - 1)];
-        static readonly Dictionary<int, string> buildingIds = new Dictionary<int, string>();
+        static readonly Dictionary<int, (string kind, string race)> buildingIds = new Dictionary<int, (string, string)>();
+        static List<(string kind, string race)> buildingKeys; // the death ghost carries one number for (kind, race)
+        static List<(string kind, string race)> BuildingKeys => buildingKeys ??= new List<(string kind, string race)>(ByRace.Keys);
 
-        // True when atlas art is on and this is a Human Hall, Tower, Barracks, Smithy, Range or Farm that has its atlas (race decides the shared Barracks and Farm ids).
-        public static bool HasBuilding(string kind, string race) => Enabled && kind != null && BuildingAtlases.TryGetValue(kind, out var n) && race == (n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") ? "dwarf" : n.StartsWith("elf_") ? "elf" : n.StartsWith("undead_") ? "undead" : "human") && Get(kind) != null; // AI-328: Orc ids draw only for an Orc seat
+        // True when atlas art is on and this race's building of this kind has its atlas; otherwise (no entry or a missing file) the classic art is drawn.
+        public static bool HasBuilding(string kind, string race) => Enabled && GetBuilding(kind, race) != null; // AI-328: Orc ids draw only for an Orc seat
 
         static int Clip(Atlas a, string name) { for (var i = 0; i < a.data.clips.Length; i++) if (a.data.clips[i].name == name) return i; return -1; }
 
@@ -422,13 +442,14 @@ namespace AshAndIron.Game
             return i < 0 ? Clip(a, "idle") : i;
         }
 
-        public static float BuildingSc(string kind) { var a = Get(kind); return (kind == "Great Hall" ? GreatHallScale : DwarfScale(kind)) * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); }
+        public static float BuildingSc(string kind, string race) { var a = GetBuilding(kind, race); return (kind == "Great Hall" ? GreatHallScale : DwarfScale(kind)) * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); }
 
         // Top of the current state's sprite above the root, world units (for the structure bar).
-        public static float BuildingTop(MatchUnit e, float buildFrac, float hpFrac) { var a = Get(e.kind); var f = SpriteFrame(a, Stage(a, buildFrac, hpFrac)); return FootY + (a.data.pivot_px[1] - f.oy) / Ppu * BuildingSc(e.kind); }
+        public static float BuildingTop(MatchUnit e, string race, float buildFrac, float hpFrac) { var a = GetBuilding(e.kind, race); var f = SpriteFrame(a, Stage(a, buildFrac, hpFrac)); return FootY + (a.data.pivot_px[1] - f.oy) / Ppu * BuildingSc(e.kind, race); }
 
         // AI-314: the idle sprite of a building kind for the placement ghost (null without an atlas); scale and height match ApplyBuilding.
-        public static Sprite BuildingIdle(string kind) { var a = Get(kind); return a == null ? null : SpriteAt(a, Clip(a, "idle"), 0, 0); }
+        public static Sprite BuildingIdle(string kind, string race) { var a = GetBuilding(kind, race); return a == null ? null : SpriteAt(a, Clip(a, "idle"), 0, 0); }
+        public static Sprite UnitIdle(string kind) { var a = Get(kind); return a == null ? null : SpriteAt(a, a.idle, 0, 0); }
         public static float FootHeight => FootY;
 
         static FrameData SpriteFrame(Atlas a, int clip) => a.data.clips[clip].frames.S[0];
@@ -437,59 +458,68 @@ namespace AshAndIron.Game
         public static bool BuildingExtent(int id, string kind, out float hw, out float hh, out float cy)
         {
             hw = hh = cy = 0f;
-            if (!buildingIds.TryGetValue(id, out var k) || k != kind) return false;
-            var a = Get(kind); var f = SpriteFrame(a, Clip(a, "idle")); var sc = BuildingSc(kind) / Ppu;
+            if (!buildingIds.TryGetValue(id, out var k) || k.kind != kind) return false;
+            var a = GetBuilding(kind, k.race); var f = SpriteFrame(a, Clip(a, "idle")); var sc = BuildingSc(kind, k.race) / Ppu;
             hw = f.w * .5f * sc; hh = f.h * .5f * sc; cy = FootY + (a.data.pivot_px[1] - f.oy - f.h * .5f) * sc;
             return true;
         }
 
         // Called by AshAndIronPresentation.UpdateEntity for a drawn Human building after the default art and pose were applied.
-        public static void ApplyBuilding(Transform art, SpriteRenderer renderer, MatchUnit e, float buildFrac, float hpFrac, Camera cam, CombatPose pose)
+        public static void ApplyBuilding(Transform art, SpriteRenderer renderer, MatchUnit e, string race, float buildFrac, float hpFrac, Camera cam, CombatPose pose)
         {
-            var at = Get(e.kind); buildingIds[e.id] = e.kind;
+            var at = GetBuilding(e.kind, race); buildingIds[e.id] = (e.kind, race);
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); }
             renderer.sprite = SpriteAt(at, Stage(at, buildFrac, hpFrac), 0, 0);
             renderer.sharedMaterial = at.mats[FirstMatchSeatColour.Of(e.team)]; renderer.flipX = false;
             if (YSort) { renderer.sortingOrder = FirstMatchEnvArt.YOrder; renderer.spriteSortPoint = SpriteSortPoint.Pivot; } // AI-312d: same order as units and trees, sorted by the foot
-            var sc = BuildingSc(e.kind);
-            art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
+            var sc = BuildingSc(e.kind, race);
+            // AI-400b: a wall's pivot is its cell centre, so a unit in the same row ties with it; a hair away from the camera lets the unit win.
+            var back = AshAndIron.Game.Rules.FirstMatchRaces.IsWall(e.kind) ? .02f : 0f;
+            art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz + back);
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
             var sh = art.Find("atlas building shadow");
             if (sh == null && at.data.shadow != null)
             {
                 var g = new GameObject("atlas building shadow"); sh = g.transform; sh.SetParent(art, false);
-                g.AddComponent<SpriteRenderer>().sprite = BuildingShadow(e.kind, at);
+                g.AddComponent<SpriteRenderer>().sprite = BuildingShadow(at);
             }
             if (sh != null) sh.GetComponent<SpriteRenderer>().sortingOrder = YSort ? FirstMatchEnvArt.ShadowOrder - 1 : renderer.sortingOrder - 1;
             var old = art.parent.Find("structure contact shadow"); if (old != null && old.gameObject.activeSelf) old.gameObject.SetActive(false); // the default ground blob would double the baked shadow
         }
 
-        static Sprite BuildingShadow(string kind, Atlas a)
+        static Sprite BuildingShadow(Atlas a)
         {
             if (a.shadowSprite != null) return a.shadowSprite;
-            var s = a.data.shadow; if (s == null) return null; var tex = Resources.Load<Texture2D>(BuildingAtlases[kind] + "_shadow"); if (tex == null) return null;
+            var s = a.data.shadow; if (s == null) return null; var tex = Resources.Load<Texture2D>(a.name + "_shadow"); if (tex == null) return null;
             return a.shadowSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2((a.data.pivot_px[0] - s.ox) / (float)s.w, (s.h - (a.data.pivot_px[1] - s.oy)) / (float)s.h), Ppu, 0, SpriteMeshType.FullRect);
         }
 
         // Destroyed building: true when this id was drawn from an atlas (then the ghost shows the last damage state, then the rubble).
-        public static bool TryBuildingDeath(int id, string kind) { if (!Enabled || !buildingIds.TryGetValue(id, out var k) || k != kind) return false; buildingIds.Remove(id); return true; }
-
-        public static void PaintBuildingGhost(SpriteRenderer sr, string kind, int team, bool rubble)
+        public static bool TryBuildingDeath(int id, string kind, out int index, out float scale)
         {
-            var a = Get(kind); var c = Clip(a, rubble ? "rubble" : "d2"); if (c < 0) c = Clip(a, "d1"); if (c < 0) c = Clip(a, "idle");
+            index = 0; scale = 1f;
+            if (!Enabled || !buildingIds.TryGetValue(id, out var k) || k.kind != kind) return false;
+            buildingIds.Remove(id); index = BuildingKeys.IndexOf(k); scale = BuildingSc(k.kind, k.race); return true;
+        }
+
+        public static void PaintBuildingGhost(SpriteRenderer sr, int index, int team, bool rubble)
+        {
+            var key = BuildingKeys[Mathf.Clamp(index, 0, BuildingKeys.Count - 1)]; var a = GetBuilding(key.kind, key.race); var c = Clip(a, rubble ? "rubble" : "d2"); if (c < 0) c = Clip(a, "d1"); if (c < 0) c = Clip(a, "idle");
             sr.sprite = SpriteAt(a, c, 0, 0); sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)]; sr.flipX = false;
         }
 
         // AI-302f: HUD portrait = the idle south frame 0 drawn through the seat's mask material into a small cached render texture (whole figure, aspect kept).
         static readonly Dictionary<(string, int), RenderTexture> portraits = new Dictionary<(string, int), RenderTexture>();
-        public static Texture Portrait(string kind, int team)
+        public static Texture Portrait(string kind, int team) => Portrait(Get(kind), team);
+        public static Texture BuildingPortrait(string kind, string race, int team) => Portrait(GetBuilding(kind, race), team);
+        static Texture Portrait(Atlas a, int team)
         {
-            var key = (kind, FirstMatchSeatColour.Of(team));
+            if (a == null) return null;
+            var key = (a.name, FirstMatchSeatColour.Of(team));
             if (portraits.TryGetValue(key, out var rt) && rt != null && rt.IsCreated()) return rt;
-            var a = Get(kind); if (a == null) return null;
             var sp = SpriteAt(a, a.idle, 0, 0); var r = sp.textureRect;
             const int N = 64;
-            rt = new RenderTexture(N, N, 0, RenderTextureFormat.ARGB32) { name = "ai302f-portrait " + kind, filterMode = FilterMode.Bilinear };
+            rt = new RenderTexture(N, N, 0, RenderTextureFormat.ARGB32) { name = "ai302f-portrait " + a.name, filterMode = FilterMode.Bilinear };
             var prev = RenderTexture.active; RenderTexture.active = rt;
             GL.Clear(false, true, new Color(0, 0, 0, 0));
             GL.PushMatrix(); GL.LoadPixelMatrix(0, N, N, 0);
