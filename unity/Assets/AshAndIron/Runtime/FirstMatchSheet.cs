@@ -19,6 +19,7 @@ namespace AshAndIron.Game
     {
         public const string Upgrade = "UPGRADE", Research = "RESEARCH";
         public const int ResearchRows = 6, BuildTiles = 9;
+        public const float BuildRowH = 52f;
         public static readonly Role[] BuildRoles = { Role.Barracks, Role.Farm, Role.Range, Role.Smithy, Role.Settlement, Role.Tower, Role.Wall, Role.Elite, Role.Port }; // AI-163b: the Harbor / War Port tile closes the sheet (tier 3, as in Phaser); // AI-182b: the Elite tile (Stables / Ogre Den, tier 3); AI-169a: the Settlement tile sits between Blacksmith and Tower (as in Phaser)
 
         // AI-181: the build sheet. One tile per building the player's race can place, in the card's old slot order (Phaser sorts by
@@ -93,7 +94,9 @@ namespace AshAndIron.Game
         // The strip text for the last tapped tile: its name, the role line, then the lock reason or the price when it is not buildable now.
         public static string TileInfo(MatchState s, string kind)
         {
-            var t = kind + " - " + RoleText(FirstMatchRaces.RoleOf(kind));
+            var role = RoleText(FirstMatchRaces.RoleOf(kind)); int cut = role.IndexOf(": ", StringComparison.Ordinal);
+            if (cut >= 0) role = char.ToUpperInvariant(role[cut + 2]) + role.Substring(cut + 3); // AI-392: the name only once
+            var t = kind + " - " + role;
             var lk = TileLock(s, kind); if (lk.Length > 0) return t + " " + lk + ".";
             return t;
         }
@@ -207,7 +210,7 @@ namespace AshAndIron.Game
                 bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (BuildTiles + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
                 float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
                 float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, avail);
-                float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, 64);
+                float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
                 l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
