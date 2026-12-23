@@ -22,7 +22,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-411 Tap area matches the drawn unit and building (S)
 
 - Player: A tap on any part of a soldier or building hits it.
-- Left: BodyAt and BuildingBodyAt take screen rects from Renderer.bounds, which on the tilted camera is reported to be about a third of the drawn height (found in AI-410, not verified by a second source). Measure it first, then use the full drawn rect as the lifted builders already do. Keep the AI-389 and AI-392 tap priorities.
+- Left: Running on c/ai-411-tap-area. BodyAt and BuildingBodyAt take screen rects from Renderer.bounds, which on the tilted camera is reported to be about a third of the drawn height (found in AI-410, not verified by a second source). Measure it first, then use the full drawn rect as the lifted builders already do. Keep the AI-389 and AI-392 tap priorities.
 - Depends on: None
 
 ### AI-407 Release unused painted atlases (M)

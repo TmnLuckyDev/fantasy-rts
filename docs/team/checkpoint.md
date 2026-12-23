@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 16:45 / Coordinator (Claude): fifth deploy of the day
+
+- Render serves main 6f7c319d: web-build e6e1ca3b, deploy dep-dcluo440916s73alnteg, AppId 0, live files equal the local build, mobile check PASS. New: painted settlements, walls and Stables (AI-400a/b), visible builder and one slim bar (AI-410), Easy army cap (AI-404). A three-segment wall was built by touch on the live link; the builder was visible and idle afterwards.
+- Running: AI-407 release unused atlases (c/ai-407-release-atlases), AI-411 tap area (c/ai-411-tap-area).
+- Waiting for the user: which AI-403 ideas to build (recommended 1, 2, 3, 4, 6). Make no cards for them before that.
+- Exact next action: merge AI-407 and AI-411 with merged-tree fixtures (baseline 689), then deploy.
+
 ### 2026-12-23 15:23 / Coordinator (Claude): resumed after the 5-hour limit
 
 - All five agents were cut off by the limit and resumed from their own state: AI-403 RTS review, AI-409 painted check (checkpoint b799bca0), AI-404 Easy army cap (27e9f83f), AI-400a wall damage stages (uncommitted script edits), AI-400b Unity import (nothing committed yet). No work lost; Render still serves 8476c3af.
