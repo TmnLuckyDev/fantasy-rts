@@ -78,16 +78,6 @@ namespace AshAndIron.Game
 
         public bool Lifted(int id) => depths.ContainsKey(id);
 
-        // The screen rect of a billboard sprite's frame. (Renderer.bounds is a world box: on the tilted camera its height is only a third of the drawing.)
-        public static Rect ScreenRect(Camera camera, SpriteRenderer r)
-        {
-            var b = r.sprite.bounds; float x0 = b.min.x, x1 = b.max.x;
-            if (r.flipX) { x0 = -b.max.x; x1 = -b.min.x; }
-            var p = (Vector2)camera.WorldToScreenPoint(r.transform.TransformPoint(new Vector3(x0, b.min.y, 0)));
-            var q = (Vector2)camera.WorldToScreenPoint(r.transform.TransformPoint(new Vector3(x1, b.max.y, 0)));
-            return Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
-        }
-
         // The point on the same view ray at world depth z: it projects to the same pixel.
         public static Vector3 ToDepth(Camera camera, Vector3 point, float z) { var f = camera.transform.forward; return point + f * ((z - point.z) / f.z); }
     }

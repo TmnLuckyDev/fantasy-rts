@@ -393,29 +393,27 @@ namespace AshAndIron.Game
             return nearest;
         }
 
-        // AI-308: the visible unit whose painted body (sprite bounds at its current scale, in screen pixels) covers the touch
-        // point. Several: highest sorting order, then the front-most foot (smallest y), then the nearest foot to the finger.
-        // None: null, and the foot-radius pick of NearestAt stays. Presentation only; reads views, writes nothing.
-        // AI-389: with margin > 0 only real units (never a structure) count, by their drawn body rect grown by the margin, no alpha test.
-        MatchUnit BodyAt(Vector2 screen,float margin=0f,MatchUnit cover=null)
+        // AI-308, AI-411: the visible unit under the touch point: any opaque pixel of its drawing (head to feet), or the finger-sized body rect around its
+        // middle. Several: FirstMatchTapPick.Unit. None: null, and the foot-radius pick of NearestAt stays. Presentation only; reads views, writes nothing.
+        // AI-389: with margin > 0 only real units (never a structure) count, by the body rect grown by the margin. enemies: the pick of an ATTACK order.
+        MatchUnit BodyAt(Vector2 screen,float margin=0f,MatchUnit cover=null,bool enemies=false)
         {
             if(gameCamera==null||presentation==null)return null;
             var bodies=new List<TapBody>();MatchUnit hit=null;
             foreach(var u in state.units)
             {
-                if(u.hp<=0||(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u))||(margin>0f&&FirstMatchSimulation.IsHeadquarters(u)))continue;
+                if(u.hp<=0||(u.team!=0&&!FirstMatchSimulation.TeamSees(state,0,u))||(margin>0f&&FirstMatchSimulation.IsHeadquarters(u))||(enemies&&(u.team==0||FirstMatchSimulation.IsHeadquarters(u))))continue;
                 if(!views.TryGetValue(u.id,out var v)||v==null||!v.activeInHierarchy)continue;
                 var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;if(sr==null||sr.sprite==null)continue;
-                var b=sr.bounds;var c=b.center;var r=gameCamera.transform.right*b.extents.x;var up=gameCamera.transform.up*b.extents.y;
-                var p0=(Vector2)gameCamera.WorldToScreenPoint(c-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(c+r+up);
-                var rect=Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y));
-                if(presentation.DrawnOverSite(u.id))rect=FirstMatchBuilderView.ScreenRect(gameCamera,sr); // AI-410: a builder over its site is hit by its whole drawing, else the building takes the tap
+                var drawn=FirstMatchTapPick.DrawnRect(gameCamera,sr);
+                var rect=presentation.DrawnOverSite(u.id)?drawn:FirstMatchTapPick.BoundsRect(gameCamera,sr); // AI-410: a builder over its site is hit by its whole drawing, else the building takes the tap
                 if(margin>0f){rect.xMin-=margin;rect.yMin-=margin;rect.xMax+=margin;rect.yMax+=margin;}
-                if(!rect.Contains(screen)||(margin<=0f&&!BodyPixel(sr,screen))||Covered(u,cover))continue; // AI-392
+                bool opaque=!FirstMatchSimulation.IsHeadquarters(u)&&drawn.Contains(screen)&&OpaqueAt(sr,screen); // a Hall is a building: its roof goes to BuildingBodyAt, which snaps the order to it
+                if((!opaque&&!rect.Contains(screen))||Covered(u,cover))continue; // AI-392
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
-                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=rect,feetY=presentation.SortDepth(u.id,feet.y),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true});
+                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=opaque?FirstMatchTapPick.Join(rect,drawn):rect,feetY=presentation.SortDepth(u.id,feet.y),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true,opaque=opaque});
             }
-            var id=FirstMatchTapPick.Body(bodies,screen);
+            var id=FirstMatchTapPick.Unit(bodies,screen);
             if(id>=0)foreach(var u in state.units)if(u.id==id){hit=u;break;}
             return hit;
         }
@@ -433,13 +431,13 @@ namespace AshAndIron.Game
                 var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;
                 float hf=FirstMatchTapPick.FootHalf(b.kind);var c0=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(b.x-hf,0,b.y-hf));var c1=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(b.x+hf,0,b.y+hf));
                 var rect=Rect.MinMaxRect(Mathf.Min(c0.x,c1.x),Mathf.Min(c0.y,c1.y),Mathf.Max(c0.x,c1.x),Mathf.Max(c0.y,c1.y));
-                if(sr!=null&&sr.sprite!=null)
-                {
-                    var bb=sr.bounds;var r=gameCamera.transform.right*bb.extents.x;var up=gameCamera.transform.up*bb.extents.y;
-                    var p0=(Vector2)gameCamera.WorldToScreenPoint(bb.center-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(bb.center+r+up);
-                    rect=FirstMatchTapPick.Join(rect,Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y)));
+                if(sr!=null&&sr.sprite!=null)rect=FirstMatchTapPick.Join(rect,FirstMatchTapPick.BoundsRect(gameCamera,sr));
+                if(!rect.Contains(screen))
+                {   // AI-411: or on a drawn pixel outside that area (a roof, a tower top)
+                    if(sr==null||sr.sprite==null)return;
+                    var drawn=FirstMatchTapPick.DrawnRect(gameCamera,sr);if(!drawn.Contains(screen)||!OpaqueAt(sr,screen))return;
+                    rect=drawn;
                 }
-                if(!rect.Contains(screen))return;
                 lookup[b.id]=b;
                 bodies.Add(new TapBody{id=b.id,order=sr==null?0:FirstMatchRaces.IsWall(b.kind)?6:sr.sortingOrder,rect=rect,feetY=b.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(b.x,.4f,b.y)),painted=true});
             }
@@ -449,18 +447,8 @@ namespace AshAndIron.Game
             return id>=0&&lookup.TryGetValue(id,out var hit)?hit:null;
         }
 
-        // The painted pixel under the point: a transparent texel is not the body. An unreadable texture keeps the whole rect.
-        bool BodyPixel(SpriteRenderer sr,Vector2 screen)
-        {
-            var sp=sr.sprite;var tex=sp.texture;if(tex==null||!tex.isReadable)return true;
-            var t=sr.transform;var ray=gameCamera.ScreenPointToRay(screen);var plane=new Plane(t.forward,t.position);
-            if(!plane.Raycast(ray,out var enter))return true;
-            var d=ray.GetPoint(enter)-t.position;var sc=t.lossyScale;
-            float lx=Vector3.Dot(d,t.right)/Mathf.Max(sc.x,.0001f),ly=Vector3.Dot(d,t.up)/Mathf.Max(sc.y,.0001f);if(sr.flipX)lx=-lx;
-            var r=sp.rect;int px=Mathf.FloorToInt(r.x+sp.pivot.x+lx*sp.pixelsPerUnit),py=Mathf.FloorToInt(r.y+sp.pivot.y+ly*sp.pixelsPerUnit);
-            if(px<r.x||py<r.y||px>=r.xMax||py>=r.yMax)return false;
-            return tex.GetPixel(px,py).a>.25f;
-        }
+        // AI-411: the drawn pixel under the point. An atlas is not readable: FirstMatchSpriteAlpha reads it back.
+        bool OpaqueAt(SpriteRenderer sr,Vector2 screen)=>TexelAt(sr,screen,out int px,out int py)&&FirstMatchSpriteAlpha.Opaque(sr.sprite,px,py);
 
         // A clean tap (touch) or left click (mouse). The touch tap selects or orders (AI-110); the PC left click only selects (AI-127).
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
@@ -493,7 +481,7 @@ namespace AshAndIron.Game
             if(placing.Active){PlacementTap(x,y);return;}
             var cover=tapCover=armed==FirstMatchCommandCard.ArmAttack?null:CoverAt(tapScreen); // AI-392: a unit hidden here cannot win; an armed ATTACK still reaches it
             var nearest=NearestAt(x,y,out var d,armed==FirstMatchCommandCard.ArmAttack,cover);
-            var body=armed==FirstMatchCommandCard.ArmAttack?null:BodyAt(tapScreen,0f,cover);
+            var body=BodyAt(tapScreen,0f,cover,armed==FirstMatchCommandCard.ArmAttack);
             var contest=armed.Length==0&&!append?(cover!=null&&cover.team==0?cover:BuildingUnder(x,y)):null; // AI-389: the own building whose hit area holds the tap
             if(armed.Length==0&&(contest!=null||nearest==null)&&(body==null||FirstMatchSimulation.IsHeadquarters(body)))body=BodyAt(tapScreen,FirstMatchTouchFlow.TouchMarginPixels(Screen.dpi),cover)??body;
             if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=FirstMatchSimulation.IsHeadquarters(body)?Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y))):-1f;} // AI-389: -1 = the finger is on the unit, no building takes the tap
@@ -615,10 +603,11 @@ namespace AshAndIron.Game
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active){CancelPlacement();return;} // Phaser orderAt: a right click drops the ghost
-            if(WorldCell(point,true,out int x,out int y))MouseOrderAt(x,y);
+            if(WorldCell(point,true,out int x,out int y)){aimed=BodyAt(point,0f,null,true);MouseOrderAt(x,y);aimed=null;} // AI-411
         }
 
-        MatchUnit CrowdedOrNearest(int x,int y){tapCover=null;var n=NearestAt(x,y,out _);return CrowdedTarget(x,y,n)??n;}
+        MatchUnit aimed; // AI-411: the enemy drawn under a right click
+        MatchUnit CrowdedOrNearest(int x,int y){tapCover=null;if(aimed!=null)return aimed;var n=NearestAt(x,y,out _);return CrowdedTarget(x,y,n)??n;}
 
         void MouseOrderAt(int x,int y)
         {
