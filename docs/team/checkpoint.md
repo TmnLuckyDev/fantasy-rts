@@ -36,6 +36,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - 21:55: AI-400c art finished and looked at; import AI-400d (with AI-421) started from c5a1b236.
 - 22:10: AI-419 done (fd733ff8) and AI-270 done except parity, goldens and the two-client run (eb4bd2da, waits for AI-408). AI-400e art done; import AI-400f with AI-045 started from c5a1b236. Release candidate c5a1b236 passed (689 pins, 0 changes) and is building; the sound candidate da26192d passed too and is building in .tmp/ai-054.
 - 22:12: release 93096f91 live (web-build 86ffeb07, dep-dcm3flek1f9s73cmh0d0): AI-399, AI-406, AI-104, AI-415. Next release collects AI-419, AI-416 to 418 and AI-125/420.
+- 99 % usage on 2026-12-23 in the evening; wake-up set for 01:22 on 2026-12-24. Resume with SendMessage: AI-416 to 418 a40ed2099c70bea32, AI-125/420 aaafba60f705282dd, AI-408 af8a1457e44115bbd, AI-400d/421 ad48ce2fb5d0c9674, AI-400f/045 ad3de72d811a9a79e; AI-270 a106b1f0b9e6de1ca only after AI-408 is merged. AI-419 is merged as e4d4a317 in .tmp/ai-339 (detached, untested on the merged tree). Sound build: .tmp/ai-054 rc-web.log (da26192d); needs the user to approve the sounds. Next action: resume the agents, then merge AI-416 to 418 and AI-125 on top of e4d4a317, test, deploy.
 - Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
 - Waiting for the user: AI-403 ideas, wall CONFIRM.
 
