@@ -45,7 +45,8 @@ namespace AshAndIron.Game
                 track.cell = logicalPosition;
                 return desired;
             }
-            return advance ? desired : track.rendered;
+            if (advance) track.rendered = desired; // Glide, when the caller uses it, moves this back to where the unit is drawn
+            return track.rendered;
         }
 
         // AI-415: the last step of a unit's placement. `want` is where the unit should be drawn now (path point, crowd offset, work spot); the drawing

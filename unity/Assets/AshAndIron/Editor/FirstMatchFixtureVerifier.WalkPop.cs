@@ -276,5 +276,5 @@ public static partial class FirstMatchFixtureVerifier
         return "cost units=1000 motion_ms_per_frame=" + ms.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    static void PopSample(FirstMatchMotion motion, int id, Vector2 cell, Vector2 next, float progress) => motion.Sample(id, cell, next, progress, true, true);
+    static void PopSample(FirstMatchMotion motion, int id, Vector2 cell, Vector2 next, float progress) => motion.Glide(id, cell, motion.Sample(id, cell, next, progress, true, true), 20f / 9f, true);
 }
