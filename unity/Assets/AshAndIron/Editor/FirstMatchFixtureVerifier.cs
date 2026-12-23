@@ -3052,7 +3052,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,575,525,375,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "150,175,125,175,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
+    private const string RaidExpected = "0,0,0,575,525,375,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "0,175,125,175,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-304: the scripted builder stays idle, so no gold after the Barracks. AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -5078,9 +5078,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyRacesDefaultIdentity()
     {
         Equal("passive=4500:none:799e05fe9b61daa7", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Equal("opening=4500:none:0bd24e3e0f30cce5", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Equal("hall=4500:none:9666100bb5dcd8c0", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Equal("troops=4500:none:f7ae1c78c9d50000", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource
+        Equal("opening=4500:none:186bcd06a995e8e4", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle
+        Equal("hall=4500:none:308314c5b0259113", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle
+        Equal("troops=4500:none:c76d770f18ae541b", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -6194,7 +6194,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "a9fd6692dabd2bd49719c0bef2f35171e4d4830d92181c9458a1bb506dacb7e4"; // AI-378 re-pin: door spawn, default rally, separation. // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace.
+    private const string StateMoveGolden = "a50b14aab76e1a85c236ec18b3ce383c88b064e283177cb400c1807098e23c48"; // AI-378 re-pin: door spawn, default rally, separation. // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace. // AI-304 re-pin: scripted builders stay idle
 
     private static string Sha256Hex(string text)
     {
