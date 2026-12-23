@@ -192,6 +192,7 @@ namespace AshAndIron.Game
             SelectionUpkeep();
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
+            RecruitInput(); // AI-125
             if(session!=null)SessionFrame(); // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
             {
@@ -1242,7 +1243,7 @@ namespace AshAndIron.Game
             if(menuOpen)DrawMenu(h);
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(toast.Active(Time.unscaledTime)){if(ToastShown(h))DrawToast(h);}
+            if(toast.Active(Time.unscaledTime)){if(ToastShown(h)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);}} // AI-125: above the recruit sheet
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
         }
@@ -1271,7 +1272,10 @@ namespace AshAndIron.Game
                 if(!IsCardButton(id)){GUI.Box(rects[i],label,systemButtonStyle);continue;}
                 bool isArmed=armed.Length>0&&FirstMatchCommandCard.ArmOf(id)==armed;
                 var cardStyle=isArmed?armedStyle:NarrowStop(id)?StopIconStyle():SlotStyle(id)??buttonStyle;
-                if(Btn(rects[i],CardText(id,label,rects[i],cardStyle),cardStyle))CardTap(id);
+                var text=CardText(id,label,rects[i],cardStyle);int size=cardStyle.fontSize;
+                if(FirstMatchCommandCard.IsTrainId(id))cardStyle.fontSize=trainFit; // AI-125: every unit name fits its button
+                bool tapped=Btn(rects[i],text,cardStyle);cardStyle.fontSize=size;
+                if(tapped)CardTap(id);
                 if(id==FirstMatchCommandCard.StopBuilding&&placing.Active)DrawKindIcon(StopIconRect(rects[i],NarrowStop(id)),placing.Kind); // AI-370: the building being placed
             }
         }
@@ -1309,7 +1313,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.AssignWorker:return modeOnStyle;
                 case FirstMatchCommandCard.BuildQueue:case FirstMatchCommandCard.QueueNext:return p2Style;
                 case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:p2Style;
-                case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
+                case FirstMatchCommandCard.Recruit:case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
                 case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
@@ -1332,7 +1336,7 @@ namespace AshAndIron.Game
             string st=card.State;
             if(!SupportsCardOrder(id)){notice=FirstMatchViewBridge.NotAvailableNotice;toast.Show(notice,Time.unscaledTime);Debug.Log("AI250A_CARD_GREY id="+id.Replace(' ','_')+" tick="+state.tick);return;} // AI-250a
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
-            bool wasBuildSheet=sheet==SheetKind.Build; // AI-182b: BUILD toggles its panel
+            bool wasBuildSheet=sheet==SheetKind.Build,wasRecruit=sheet==SheetKind.Recruit; // AI-182b: BUILD toggles its panel; AI-125: so does RECRUIT
             if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
             if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
             switch(id)
@@ -1349,6 +1353,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
                 case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind=buildPick="";OpenSheet(SheetKind.Build,-1);notice=FirstMatchSheet.InfoHint;break; // AI-181: the build sheet with pictures
+                case FirstMatchCommandCard.Recruit:if(!wasRecruit&&SelectGate()){recruitScroll=0f;recruitFinger=false;OpenSheet(SheetKind.Recruit,-1);}break; // AI-125
                 case FirstMatchCommandCard.Back:if(st=="more")confirm="";else if(st=="build-queue")workerQueueOpen=false;else buildOpen=false;break;
                 case FirstMatchCommandCard.More:Disarm();confirm="more";break;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
@@ -1585,6 +1590,7 @@ namespace AshAndIron.Game
         void DrawSheet(HudLayout h)
         {
             var l=FirstMatchSheet.Compute(h,sheet);
+            if(sheet==SheetKind.Recruit){DrawRecruitSheet(h,l);return;} // AI-125
             if(sheet==SheetKind.Build){DrawBuildSheet(h,l);return;} // AI-182b: the compact panel has its own frame and no CLOSE bar
             DrawFrame(l.Panel);
             if(sheet==SheetKind.Hall)
@@ -1893,9 +1899,9 @@ namespace AshAndIron.Game
             if(FirstMatchCommandCard.IsTrainId(id))
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
-                string name=label.Contains("\n")?label.Substring(label.IndexOf('\n')+1):label;
+                string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().Scale),out trainFit); // AI-125
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
-                return Title(name)+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
+                return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
             }
             var t=Title(label);
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}

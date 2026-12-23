@@ -66,6 +66,7 @@ namespace AshAndIron.Game
             TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", TrainTransport = "TRAIN TRANSPORT SHIP", TrainWarship = "TRAIN WARSHIP", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
         public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board", ArmUnload = "unload";
+        public const string Recruit = "RECRUIT"; // AI-125
         public const string BoardBtn = "BOARD", UnloadBtn = "UNLOAD"; // AI-191: transports; BOARD arms and the next tap on an own Transport boards, UNLOAD lands the cargo
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
             EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to place. Tap STOP BUILDING when done.",
@@ -265,7 +266,7 @@ namespace AshAndIron.Game
             {
                 var enemy = c.Enemy > 0 ? FirstMatchSimulation.Find(s, c.Enemy) : null;
                 if (enemy != null && enemy.team != 0 && enemy.hp > 0) { k.State = "enemy"; k.Hint = EnemyHint; k.HintSlots = 4; return k; }
-                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 4; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers;
+                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 4; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers; k.Slots[6] = Recruit; // AI-125
                 return k;
             }
             int types = (k.Workers > 0 ? 1 : 0) + (k.Combat > 0 ? 1 : 0) + (k.Scouts > 0 ? 1 : 0);
