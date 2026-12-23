@@ -38,7 +38,7 @@ namespace AshAndIron.Game
         public static string Say(string text, bool desktop)
         {
             if (!desktop || string.IsNullOrEmpty(text)) return text;
-            return text.Replace(TouchCameraNotice, "Arrows pan, the wheel zooms.").Replace("Drag cancels.", "Right-click cancels.")
+            return text.Replace("lift to build", "release to build").Replace(TouchCameraNotice, "Arrows pan, the wheel zooms.").Replace("Drag cancels.", "Right-click cancels.")
                 .Replace("Tap the ground to move the ", "Click the ground to move the ").Replace("Tap selects or orders", "Click selects, right-click orders")
                 .Replace("Tap the ground to move", "Right-click the ground to move").Replace("then tap the ground", "then right-click the ground")
                 .Replace("Tap ", "Click ").Replace("tap ", "click ");
