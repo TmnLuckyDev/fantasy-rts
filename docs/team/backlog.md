@@ -52,7 +52,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-419 Goal and direction (S)
 
 - Player: You always know what to destroy and where it is.
-- Left: User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
+- Left: Done on c/ai-419-goal (fd733ff8), waits for merge. User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
 - Depends on: None
 
 ### AI-420 One rally point for the army (S)
@@ -97,7 +97,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-045 Visible hero and caster abilities (S)
 
 - Player: You see when War Cry, Arrow Storm, Mend and the other abilities fire and who they hit.
-- Left: No ability effects in FirstMatchCombatFx.cs. Selection, order and hit effects are done.
+- Left: Running on c/ai-400f-effects-import. No ability effects in FirstMatchCombatFx.cs. Selection, order and hit effects are done.
 - Depends on: None
 - Merges: AI-057, AI-058
 
@@ -143,7 +143,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Part c art is finished on c/ai-400c-ships-units (Orc Scout, Orc Siege Engine, two Dwarf units, harbors, ships). Part d, the import and the building icons, is running on c/ai-400d-import. Left after that: projectiles and effects.
+- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Part c art is finished on c/ai-400c-ships-units (Orc Scout, Orc Siege Engine, two Dwarf units, harbors, ships). Part d, the import and the building icons, is running on c/ai-400d-import. Part e, the painted projectiles and effects, is finished on c/ai-400e-effects; part f, their import together with AI-045, is running on c/ai-400f-effects-import.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
