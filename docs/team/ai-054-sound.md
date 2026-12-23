@@ -1,6 +1,6 @@
 # AI-054 Sound and options
 
-Branch `c/ai-054-sound`, from origin/main b01a4e35. Status: built, evidence below.
+Branch `c/ai-054-sound`, from origin/main b01a4e35. Status: code and fixtures done; no Web build yet, sound not yet tried in a browser.
 
 **Nobody has listened to these sounds.** The agent cannot hear. Levels, clicks and clipping were checked by numbers and by a
 waveform and spectrogram sheet. Whether they sound good is for the user to judge: `.tmp/ai-054-sound/all-sounds.wav`
@@ -42,3 +42,38 @@ It is a button and not a row because a row of its own pushes the buttons off a 3
 
 ## Evidence
 
+
+- Fixtures: `FirstMatchFixtureVerifier.RunOpeningEconomy` passed on the merge with AI-405 (adbbb56b, `unity/Logs/merged.log`,
+  20:47): `AI004_OPENING_FIXTURES_SUCCEEDED` with `sound=1` (also `RunSound` for this card alone).
+- Pins: 689 lines against `.tmp/pins-current.txt`, one differs: `AI302B_ATLAS_LOADED kind=dwarf_hall atlas=640x780` against
+  `640x888`. That is AI-399's new art, which was not yet merged in that run. AI-054 changes no pins.
+- Sound script: `CHECK_OK`, 34 files, 13.53 s, 650934 source bytes; peaks -8 to -24 dBFS, no clipped samples, silent edges.
+- After that run: the alarm now uses the banner's `OnScreen` test (8d06f14a) and AI-399 was merged (8337e60e). Neither has
+  been compiled or run.
+
+## Not verified
+
+- No Web build (the coordinator builds the release). The `#if UNITY_WEBGL` call and `FirstMatchAudio.jslib` (dependency
+  `$WEBAudio`) have never been compiled or linked for the Web.
+- Size added to the release (target under 400 KB) is not measured.
+- Audio context unlock and sound starts in a browser. `unity/scripts/check-sound.mjs` was written for it and never run.
+- Real phones, iOS Safari and its silent switch.
+- Nobody has heard anything.
+
+## Check in the browser
+
+1. Fresh load, tap PLAY NOW: every later tap on a button gives a short blip (the first one may be silent while audio unlocks).
+2. Select a worker (race tone), order it to gold (two rising notes), tap rock or water with a unit selected (low double buzz).
+3. Place a building (wooden thud), wait while the worker builds (hammer about twice a second), finished (three rising notes).
+4. Train a unit (two horn notes).
+5. Fight: sword, arrow, death, collapse; quieter when panned away, silent for fights the fog hides.
+6. Pan away from the base while it is hit: alarm; no alarm while the hit is on screen.
+7. Menu, MATCH SETTINGS: SOUND NORMAL cycles to OFF, LOW; OFF is silent; the choice survives a reload.
+8. Phone 360x640: the four buttons of the bottom row fit and read.
+
+Automated: `node unity/scripts/check-sound.mjs <url> <out-dir>` prints the context state and the lengths of started sounds.
+
+## Exact next action
+
+Build the Web player from `c/ai-054-sound` (8337e60e or later), run `check-sound.mjs` against it, compare
+`Web.data.unityweb` with the previous release, and let the user listen to `.tmp/ai-054-sound/all-sounds.wav`.
