@@ -53,7 +53,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite;
+            public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
         static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
@@ -141,12 +141,14 @@ namespace AshAndIron.Game
         }
 
         // AI-402: every atlas of the match's two races (units, buildings, building shadows), read before the first view is drawn, so no kind that
-        // first appears in the middle of a match stalls for its textures. Atlases of earlier matches' races stay cached.
+        // first appears in the middle of a match stalls for its textures. AI-407: the atlases of races that are not in this match are released first,
+        // so a phone only holds the two races it draws; a released race loads again the next time it is in a match.
         static string preloaded0, preloaded1;
         public static void Preload(string race0, string race1)
         {
             if (!Enabled || (race0 == preloaded0 && race1 == preloaded1)) return;
             preloaded0 = race0; preloaded1 = race1;
+            ReleaseAllBut(race0, race1);
             foreach (var race in new[] { race0, race1 })
                 foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
                 {
@@ -154,6 +156,39 @@ namespace AshAndIron.Game
                     if (!Has(kind, race) && HasBuilding(kind, race)) BuildingShadow(GetBuilding(kind, race));
                 }
         }
+
+        // AI-407: frees everything made from the other races' atlases. BeginViews calls this when the race pair changes, which is a new or loaded match:
+        // its views and effects were destroyed or cleared with the old one. What is still cached by name or by sprite is dropped here.
+        static void ReleaseAllBut(string race0, string race1)
+        {
+            var gone = new List<string>();
+            foreach (var name in loaded.Keys) { var race = RaceOfPrefix(name); if (race != race0 && race != race1) gone.Add(name); }
+            if (gone.Count == 0) return;
+            var dropped = new List<int>();
+            foreach (var p in units) if (p.Value.atlas != null && gone.Contains(p.Value.atlas.name)) dropped.Add(p.Key);
+            foreach (var id in dropped) units.Remove(id);
+            dropped.Clear();
+            foreach (var p in buildingIds) if (p.Value.race != race0 && p.Value.race != race1) dropped.Add(p.Key);
+            foreach (var id in dropped) buildingIds.Remove(id);
+            foreach (var name in gone) { var a = loaded[name]; loaded.Remove(name); if (a != null) Unload(a); }
+            FirstMatchSpriteAlpha.Forget(); // the tap test's alpha copies are keyed by the destroyed sprites
+            if (!Application.isEditor) Debug.Log("AI407_ATLAS_RELEASED count=" + gone.Count + " kept=" + loaded.Count);
+        }
+
+        static void Unload(Atlas a)
+        {
+            foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
+            Kill(a.shadowSprite);
+            for (var s = 0; s < a.mats.Length; s++)
+            {
+                Kill(a.mats[s]);
+                if (portraits.TryGetValue((a.name, s), out var rt)) { portraits.Remove((a.name, s)); if (rt != null) { rt.Release(); Kill(rt); } }
+            }
+            Resources.UnloadAsset(a.colour); Resources.UnloadAsset(a.mask); if (a.shadow != null) Resources.UnloadAsset(a.shadow);
+        }
+
+        // Destroy is deferred and not allowed outside play mode (the fixtures).
+        static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
 
         // The atlas of a kind, loaded on first use; null when the kind has none or its files are missing (the default art stays).
         static Atlas Get(string kind)
@@ -171,6 +206,7 @@ namespace AshAndIron.Game
             var colour = Resources.Load<Texture2D>(name + "_atlas"); var mask = Resources.Load<Texture2D>(name + "_atlas_mask"); var json = Resources.Load<TextAsset>(name + "_atlas");
             if (colour == null || mask == null || json == null) { Debug.LogWarning("AI302C atlas art unavailable for " + kind + "; keeping the default art."); return loaded[name] = null; }
             a = new Atlas { name = name, colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
+            Resources.UnloadAsset(json); // AI-407: parsed, the text is not needed again
             a.sprites = new Sprite[a.data.clips.Length][][];
             for (var i = 0; i < a.data.clips.Length; i++)
                 switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; case "gather_wood": a.gatherWood = i; break; case "gather_mine": a.gatherMine = i; break; case "build": a.build = i; break; case "repair": a.repair = i; break; }
@@ -413,7 +449,8 @@ namespace AshAndIron.Game
             table[("Stables", "human")] = "stables";
             return table;
         }
-        static string RaceOfPrefix(string n) => n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") ? "dwarf" : n.StartsWith("elf_") ? "elf" : n.StartsWith("undead_") ? "undead" : "human";
+        // The race of an atlas file prefix: buildings are orc_, dwarf_, elf_, undead_; units orc_, dw_, el_, un_; everything else is Human.
+        static string RaceOfPrefix(string n) => n.StartsWith("orc_") ? "orc" : n.StartsWith("dwarf_") || n.StartsWith("dw_") ? "dwarf" : n.StartsWith("elf_") || n.StartsWith("el_") ? "elf" : n.StartsWith("undead_") || n.StartsWith("un_") ? "undead" : "human";
         public static string BuildingPrefix(string kind, string race) => kind != null && race != null && ByRace.TryGetValue((kind, race), out var n) ? n : null;
 
         // AI-334: per-kind Dwarf draw scale (Deep Mine and Foundry keep BuildingScale); draw only, footprints and the sim are unchanged.
@@ -491,6 +528,7 @@ namespace AshAndIron.Game
         {
             if (a.shadowSprite != null) return a.shadowSprite;
             var s = a.data.shadow; if (s == null) return null; var tex = Resources.Load<Texture2D>(a.name + "_shadow"); if (tex == null) return null;
+            a.shadow = tex;
             return a.shadowSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2((a.data.pivot_px[0] - s.ox) / (float)s.w, (s.h - (a.data.pivot_px[1] - s.oy)) / (float)s.h), Ppu, 0, SpriteMeshType.FullRect);
         }
 

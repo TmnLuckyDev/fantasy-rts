@@ -138,6 +138,7 @@ namespace AshAndIron.Game
     public static class FirstMatchSpriteAlpha
     {
         static readonly Dictionary<Sprite, byte[]> masks = new Dictionary<Sprite, byte[]>();
+        public static void Forget() => masks.Clear(); // AI-407: released atlases take their sprites with them
 
         public static bool Opaque(Sprite sprite, int px, int py)
         {
