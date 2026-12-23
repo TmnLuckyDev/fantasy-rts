@@ -28,7 +28,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 - AI-404 review: its code also removed heroes and elite units from Easy. Asked the agent to restore them within the cap and measure; do not merge before that is answered.
 - AI-403 done: 12 ranked ideas in ai-403-rts-expert-review.md, shown to the user. Make cards only for the ideas the user picks. AI-400a wall damage fixed in 6fff8ef9 (approved for import).
 - AI-409 done (bug B1: builder hidden behind the painted site). Fix running as AI-410 on c/ai-410-visible-builder; include it in the next deploy.
-- Exact next action: AI-403 ideas to the user (after the check against user decisions), then merge AI-404 and AI-400b with merged-tree fixtures (baseline 688 pins).
+- AI-404 merged 17882a02 (unity tree identical to the tested 525145e3). Pin baseline 689, with ms= masked in the AI302B_ATLAS_LOADED lines: mask them in new runs before comparing.
+- Exact next action: wait for the user's pick among the AI-403 ideas; merge AI-410 and AI-400b with merged-tree fixtures (baseline 689), then build and deploy.
 
 ### 2026-12-23 13:43 / Coordinator (Claude): fourth deploy of the day
 

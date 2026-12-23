@@ -6,12 +6,12 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 2 | 2 | 0 | 0 |
+| Now | 1 | 1 | 0 | 0 |
 | Next | 9 | 3 | 6 | 0 |
 | Later | 13 | 5 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 15 | 18 | 6 |
+| **Total open** | **38** | 14 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -21,12 +21,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: The worker is seen hammering on the building, as the user asked.
 - Left: Running on c/ai-410-visible-builder. With painted art the builder is hidden behind the construction site, 5 of 5 races (AI-409 B1). Also a slimmer progress bar.
-- Depends on: None
-
-### AI-404 Easy computer stockpiles an army (S)
-
-- Player: A late attack on Easy meets a beatable army, and the phone does not have to draw 100 idle enemies.
-- Left: Running on c/ai-404-easy-army-cap. AI-395 counted 42 enemy fighters at 10 minutes and 111 at 25 on Easy, a side effect of the AI-390 pause and flat waves.
 - Depends on: None
 
 ## Next
