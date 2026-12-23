@@ -4,9 +4,10 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    // AI-302b phase 2: the baked Human Footman atlas (Art/Wave2/Human), drawn only behind ?art=atlas (WebGL URL, or -art atlas on a desktop command
-    // line, or the editor menu toggle). Default OFF: no resource is touched and no unit changes. Presentation only: it reads MatchUnit and the
-    // rendered positions and never writes logical cell coordinates. One material per seat (TeamSprite shader, mask recolour), so each seat batches.
+    // AI-302b phase 2: the baked Wave 2 atlases (Art/Wave2). AI-402: the painted art is the default in player builds; ?art=classic (WebGL URL) or
+    // -art classic (desktop command line) draws the old art for comparison, ?art=atlas stays valid. Editor play mode follows the same rule (menu toggle
+    // for classic); the Editor outside play mode (batch fixtures, tools) is classic unless a caller says otherwise through Force. A missing shader or
+    // atlas keeps the classic art. Presentation only: it reads MatchUnit and the rendered positions and never writes logical cell coordinates. One material per seat (TeamSprite shader, mask recolour), so each seat batches.
     // Facing S/E/N from the movement or target direction on screen, W = E with flipX around the foot pivot. Clips at the bake's ms timings.
     public static class FirstMatchAtlasArt
     {
@@ -92,21 +93,66 @@ namespace AshAndIron.Game
             new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0F6585"), C("22AAD2"), C("8EDCF6") } }; // AI-377: Teal value lifted (mid luminance 144 vs Cobalt 104) so Elf Teal reads apart from Human Cobalt; AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
+        // AI-402: the mode a player gets from the page URL and the command line. Only the exact query parameter art=classic (or the argument pair
+        // -art classic) turns the painted art off; no parameter, art=atlas, any other value and unrelated parameters are painted.
+        public static bool WantsPainted(string url, string[] args)
+        {
+            url = url ?? "";
+            var hash = url.IndexOf('#'); if (hash >= 0) url = url.Substring(0, hash);
+            var query = url.IndexOf('?');
+            if (query >= 0) foreach (var part in url.Substring(query + 1).Split('&')) if (part.StartsWith("art=", StringComparison.Ordinal)) return part != "art=classic";
+            if (args != null) for (var i = 0; i + 1 < args.Length; i++) if (args[i] == "-art") return args[i + 1] != "classic";
+            return true;
+        }
+
+        static bool? forced;
+        public static bool? Forced => forced;
+        // Fixtures and tools state the mode here instead of relying on a URL or an editor preference; null returns to the rule above.
+        public static void Force(bool? painted) { forced = painted; inited = false; preloaded0 = preloaded1 = null; units.Clear(); buildingIds.Clear(); }
+        // Where the team-colour shader comes from (the fixture replaces it to check the fallback).
+        public static Func<Shader> ShaderSource = LoadShader;
+        public static Shader LoadShader() => Resources.Load<Shader>("TeamSprite") ?? Shader.Find("AshAndIron/TeamSprite");
+
+        static bool Wanted()
+        {
+            if (forced.HasValue) return forced.Value;
+#if UNITY_EDITOR
+            if (!Application.isPlaying || UnityEditor.EditorPrefs.GetBool(ClassicPref, false)) return false;
+#endif
+            return WantsPainted(Application.absoluteURL, Environment.GetCommandLineArgs());
+        }
+        public const string ClassicPref = "AshIron.ArtClassic";
+
         public static bool Enabled
         {
             get
             {
                 if (inited) return enabled && ready;
                 inited = true;
-                var url = Application.absoluteURL ?? "";
-                enabled = url.Contains("art=atlas");
-#if UNITY_EDITOR
-                enabled |= UnityEditor.EditorPrefs.GetBool("AshIron.ArtAtlas", false);
-#endif
-                foreach (var a in Environment.GetCommandLineArgs()) if (a == "atlas") enabled = true;
-                if (enabled) ready = (shader = Resources.Load<Shader>("TeamSprite") ?? Shader.Find("AshAndIron/TeamSprite")) != null;
+                enabled = Wanted();
+                if (enabled)
+                {
+                    shader = ShaderSource();
+                    ready = shader != null && (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || shader.isSupported);
+                    if (!ready) Debug.LogWarning("AI402 the team-colour shader is unavailable; keeping the classic art.");
+                }
                 return enabled && ready;
             }
+        }
+
+        // AI-402: every atlas of the match's two races (units, buildings, building shadows), read before the first view is drawn, so no kind that
+        // first appears in the middle of a match stalls for its textures. Atlases of earlier matches' races stay cached.
+        static string preloaded0, preloaded1;
+        public static void Preload(string race0, string race1)
+        {
+            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1)) return;
+            preloaded0 = race0; preloaded1 = race1;
+            foreach (var race in new[] { race0, race1 })
+                foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
+                {
+                    var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
+                    if (!Has(kind, race) && HasBuilding(kind, race)) BuildingShadow(kind, Get(kind));
+                }
         }
 
         // The atlas of a kind, loaded on first use; null when the kind has none or its files are missing (the default art stays).
@@ -421,7 +467,7 @@ namespace AshAndIron.Game
         static Sprite BuildingShadow(string kind, Atlas a)
         {
             if (a.shadowSprite != null) return a.shadowSprite;
-            var s = a.data.shadow; var tex = Resources.Load<Texture2D>(BuildingAtlases[kind] + "_shadow"); if (tex == null) return null;
+            var s = a.data.shadow; if (s == null) return null; var tex = Resources.Load<Texture2D>(BuildingAtlases[kind] + "_shadow"); if (tex == null) return null;
             return a.shadowSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2((a.data.pivot_px[0] - s.ox) / (float)s.w, (s.h - (a.data.pivot_px[1] - s.oy)) / (float)s.h), Ppu, 0, SpriteMeshType.FullRect);
         }
 

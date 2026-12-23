@@ -1156,6 +1156,7 @@ namespace AshAndIron.Game
             presentation?.UpdateFog(state.humanVisibility); // AI-251: the local seat's grid; in a session FillShadow copies it from the view
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
+            presentation?.BeginViews(state); // AI-402
             presentation?.SpreadCrowd(state.units);
             foreach (var u in state.units)
             {

@@ -21,11 +21,10 @@ public static partial class FirstMatchFixtureVerifier
 
     static void PolishHiddenUnits()
     {
-        var type = typeof(FirstMatchAtlasArt); const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-        bool pref = UnityEditor.EditorPrefs.GetBool("AshIron.ArtAtlas", false);
+        var was = FirstMatchAtlasArt.Forced;
         try
         {
-            UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", true); type.GetField("inited", F).SetValue(null, false); Equal(true, FirstMatchAtlasArt.Enabled, "hud_polish: atlas art");
+            FirstMatchAtlasArt.Force(true); Equal(true, FirstMatchAtlasArt.Enabled, "hud_polish: atlas art");
             var s = FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), ClassicSettings());
             var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
             var own = s.units.FindAll(u => u.team == 0 && !FirstMatchSimulation.IsHeadquarters(u));
@@ -82,7 +81,7 @@ public static partial class FirstMatchFixtureVerifier
                 Equal("Attack", soldier.order, "hud_polish: an armed ATTACK still hits the enemy behind the own Hall");
             }
         }
-        finally { UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", pref); type.GetField("inited", F).SetValue(null, false); }
+        finally { FirstMatchAtlasArt.Force(was); }
     }
 
     static void PolishCamera()

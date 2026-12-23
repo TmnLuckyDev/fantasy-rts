@@ -17,6 +17,6 @@ public sealed class Wave2AtlasImporter : AssetPostprocessor
         t.SetPlatformTextureSettings(p);
     }
 
-    [MenuItem("Ash and Iron/Art/Atlas Footman (editor)")]
-    static void Toggle() { var on = !EditorPrefs.GetBool("AshIron.ArtAtlas", false); EditorPrefs.SetBool("AshIron.ArtAtlas", on); Debug.Log("AI302B editor atlas Footman " + (on ? "ON" : "OFF") + " (applies at the next play)"); }
+    [MenuItem("Ash and Iron/Art/Classic art in play mode")]
+    static void Toggle() { var key = AshAndIron.Game.FirstMatchAtlasArt.ClassicPref; var on = !EditorPrefs.GetBool(key, false); EditorPrefs.SetBool(key, on); Debug.Log("AI402 editor play mode art: " + (on ? "classic" : "painted") + " (applies at the next play)"); }
 }
