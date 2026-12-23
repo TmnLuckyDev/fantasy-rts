@@ -5,8 +5,8 @@ namespace AshAndIron.Game
 {
     public struct SettingsLayout
     {
-        public Rect Panel, Title, Tiers, LaterLabel, Message, Reset, Save, Close;
-        public Rect[] Labels, Minus, Values, Plus, Later;
+        public Rect Panel, Title, Tiers, LaterLabel, Message, Reset, Save, Close, SoundLabel;
+        public Rect[] Labels, Minus, Values, Plus, Later, Sound;
         public float Bottom;
     }
 
@@ -151,6 +151,11 @@ namespace AshAndIron.Game
             for (int i = 0; i < n; i++) l.Later[i] = new Rect(x + (i % 2) * (cw + 8), y + (i / 2) * (c + gap), cw, c);
             l.Tiers = new Rect(x + (n % 2) * (cw + 8), y + (n / 2) * (c + gap), cw, c); // AI-130j: the toggle is the last grid cell
             y += (n + 2) / 2 * (c + gap);
+            // AI-054: SOUND is a device setting: a tap applies and saves it at once, outside the match draft and its SAVE
+            float sw = Mathf.Max(c, fu * 4.4f), slw = w - 3 * sw - 2 * gap;
+            l.SoundLabel = new Rect(x, y, slw, c); l.Sound = new Rect[3];
+            for (int i = 0; i < 3; i++) l.Sound[i] = new Rect(x + slw + i * (sw + gap), y, sw, c);
+            y += c + gap;
             l.Message = new Rect(x, y, w, fu * 2.4f); y = l.Message.yMax + 4;
             float bw = (w - 16) / 3f;
             l.Reset = new Rect(x, y, bw, c); l.Save = new Rect(x + bw + 8, y, bw, c); l.Close = new Rect(x + 2 * (bw + 8), y, bw, c);
