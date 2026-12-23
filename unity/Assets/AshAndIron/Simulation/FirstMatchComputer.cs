@@ -25,14 +25,17 @@ namespace AshAndIron.Game.Rules
             public readonly int Target, Second, Third, Wave2, Wave3, Wave4;
             public readonly int TopUp; // AI-390: the fewest units sent to reinforce a live wave (2: a pair, or the one slot left; above 2: that many or none)
             public readonly int Rest; // AI-390: ticks added to IntervalTicks between waves. Separate so the exported (and Quantum-generated) intervalTicks stays unchanged.
-            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third, int topUp = 2, int rest = 0)
-            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; TopUp = topUp; Rest = rest; }
+            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third, int topUp = 2, int rest = 0, int homeCap = int.MaxValue)
+            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; TopUp = topUp; Rest = rest; HomeCap = homeCap; }
+            // AI-404: the standing army. No new soldier is ordered while the fighters at home (every one not on a Raid) plus those in production number at least
+            // HomeCap; losses and a departed wave are replaced. int.MaxValue = no cap (Normal, Hard). Not exported, like Rest.
+            public readonly int HomeCap;
             public int WaveSize(int index) => index <= 0 ? Wave : index == 1 ? Wave2 : index == 2 ? Wave3 : Wave4;
             public int WaveCap => Wave4;
         }
         // computer.ts:12-16 in ticks (20 Hz), plus :205 queue depth and :246 farm slack; cadence stays FirstMatchDifficulty.ThinkTicks (40 / 20 / 20, the same values).
         // AI-390: Easy is winnable for a new player: a wave of 5 at most every 2000 ticks (760 + 1240), 4 workers, and a wave that has left is never reinforced.
-        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 4, 5, 5, 5, 8400, int.MaxValue, int.MaxValue, 1240),
+        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 4, 5, 5, 5, 8400, int.MaxValue, int.MaxValue, 1240, 10),
             Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true, 150, 2400, 9, 9, 11, 13, 4800, int.MaxValue),
             Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18 (AI-390: Easy 4 workers, flat 5)
         // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
@@ -42,7 +45,7 @@ namespace AshAndIron.Game.Rules
         // measurement: never set by the game, never saved or hashed; a fixture toggles it around a run and restores it.
         // det-ok: fixture-only switch, false in every real match.
         public static bool Before;
-        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue, p.TopUp, p.Rest);
+        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue, p.TopUp, p.Rest, p.HomeCap);
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
         // det-ok: Fixed opening resource assignments, read by index.
@@ -123,12 +126,16 @@ namespace AshAndIron.Game.Rules
             if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
             // AI-264 (computer.ts:187-189): the counter strategy changes only the classic hero kind.
             // Train still checks population, resources, progression and live or queued heroes.
-            if (army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
+            if (army.Count >= HeroArmy && !HomeCovered(s, army, plan) && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
             {
                 Role hero = strategy == ComputerStrategy.Counter ? Role.Pathfinder : Role.Vanguard;
-                FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, hero), out _);
+                string kind = FirstMatchRaces.Kind(race, hero);
+                // AI-404: a capped (Easy) computer never saves up for a hero: the match's starting gold must pay for one. Its gold used to go to soldiers,
+                // so on the default start it had none; with the cap it banks gold, and a hero bought from that makes late attacks lose.
+                if (plan.HomeCap == int.MaxValue || FirstMatchSettings.StartBank(s.settings)[0] >= FirstMatchRaces.GoldCost(kind))
+                    FirstMatchTroops.Train(s, team, hall.id, kind, out _);
             }
-            if (!saving) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
+            if (!saving && !HomeCovered(s, army, plan)) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
             if (later) { Cast(s, army); Escort(s, army); }
             else CastClassicHero(s, army);
             Bombard(s, terrain, hall, army);
@@ -424,6 +431,18 @@ namespace AshAndIron.Game.Rules
             var role = at == mortar ? Role.Siege : heavySeen && mix == BarracksMix ? Role.Polearm : mix[Math.Max(0, hall.cargo) % mix.Length];
             if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
                 (role != mix[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, mix[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
+        }
+
+        // AI-404: fighters at home plus those already ordered: every building queue and a hero queued at the Hall (queued workers do not count).
+        static bool HomeCovered(MatchState s, List<MatchUnit> army, Plan plan)
+        {
+            if (plan.HomeCap == int.MaxValue) return false;
+            const int team = FirstMatchRaces.ComputerTeam;
+            int n = army.FindAll(u => u.order != "Raid").Count;
+            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && b.queued > 0) n += b.queued;
+            var hall = Hall(s); int slot = hall == null ? 0 : FirstMatchTroops.HeroSlot(hall);
+            if (slot > 0 && slot <= hall.queued) n++;
+            return n >= plan.HomeCap;
         }
 
         // computer.ts:319-360: idle reserves answer a seen intruder within 7 cells (and no wave leaves then); otherwise a wave of
