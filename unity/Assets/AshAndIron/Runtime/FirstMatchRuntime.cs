@@ -409,10 +409,11 @@ namespace AshAndIron.Game
                 var b=sr.bounds;var c=b.center;var r=gameCamera.transform.right*b.extents.x;var up=gameCamera.transform.up*b.extents.y;
                 var p0=(Vector2)gameCamera.WorldToScreenPoint(c-r-up);var p1=(Vector2)gameCamera.WorldToScreenPoint(c+r+up);
                 var rect=Rect.MinMaxRect(Mathf.Min(p0.x,p1.x),Mathf.Min(p0.y,p1.y),Mathf.Max(p0.x,p1.x),Mathf.Max(p0.y,p1.y));
+                if(presentation.DrawnOverSite(u.id))rect=FirstMatchBuilderView.ScreenRect(gameCamera,sr); // AI-410: a builder over its site is hit by its whole drawing, else the building takes the tap
                 if(margin>0f){rect.xMin-=margin;rect.yMin-=margin;rect.xMax+=margin;rect.yMax+=margin;}
                 if(!rect.Contains(screen)||(margin<=0f&&!BodyPixel(sr,screen))||Covered(u,cover))continue; // AI-392
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
-                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=rect,feetY=feet.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true});
+                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=rect,feetY=presentation.SortDepth(u.id,feet.y),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true});
             }
             var id=FirstMatchTapPick.Body(bodies,screen);
             if(id>=0)foreach(var u in state.units)if(u.id==id){hit=u;break;}

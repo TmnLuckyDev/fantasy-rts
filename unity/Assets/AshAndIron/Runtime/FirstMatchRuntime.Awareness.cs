@@ -76,7 +76,7 @@ namespace AshAndIron.Game
         // AI-371: a thin bar over the sprite of every visible building under construction; gone when it completes.
         void DrawBuildBars(HudLayout h)
         {
-            if (gameCamera == null) return;
+            if (gameCamera == null || FirstMatchAtlasArt.Enabled) return; // AI-410: painted sites carry their bar in the world, above the building
             foreach (var b in state.buildings)
             {
                 float f = FirstMatchAttackAlert.BuildFraction(b, b.team == 0 || FirstMatchTerrain.Fog(state, b.x, b.y) == 2); if (f < 0) continue;
