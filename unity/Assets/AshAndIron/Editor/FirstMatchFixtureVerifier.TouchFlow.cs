@@ -240,7 +240,7 @@ public static partial class FirstMatchFixtureVerifier
                                 for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
                                 {
                                     var at = (Vector2)stage.Cam.WorldToScreenPoint(new Vector3(building.x + dx, 0, building.y + dy));
-                                    if (grown.Contains(at) || Vector2.Distance(new Vector2(building.x + dx, building.y + dy), new Vector2(unit.x, unit.y)) >= FirstMatchTapPick.FootRadiusCells) continue;
+                                    if (grown.Contains(at) || ViewOpaque(stage, ViewSprite(stage, unit.id), at) /* AI-411: its drawn feet are the unit */ || Vector2.Distance(new Vector2(building.x + dx, building.y + dy), new Vector2(unit.x, unit.y)) >= FirstMatchTapPick.FootRadiusCells) continue;
                                     beside++; stage.TapScreen(at);
                                     True(building == hall ? p.Selected == hall.id : p.Get<int>("siteSel") == building.id, "touch_flow: ground beside the unit gives the building: " + what + " (" + dx + "," + dy + " unit " + p.Selected + ", site " + p.Get<int>("siteSel") + ")");
                                 }
