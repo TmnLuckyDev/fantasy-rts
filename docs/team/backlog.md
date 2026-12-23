@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 2 | 2 | 0 | 0 |
-| Next | 10 | 3 | 7 | 0 |
+| Next | 9 | 3 | 6 | 0 |
 | Later | 13 | 5 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 15 | 19 | 6 |
+| **Total open** | **39** | 15 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -42,12 +42,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: One clear attack alert instead of three on top of each other, and messages that say one thing.
 - Left: From ai-395-retest.md issues 2, 4 and 5: banner, TAP TO VIEW button and edge arrow repeat each other, and a tap just after the button expires hits the ground; a mixed success/refusal toast is all red; the zoom button names the next level; two wall instructions; 'Wall x0 placed.' after STOP; the selection ring is drawn in front of the Hall.
 - Depends on: AI-403 (the expert may have ideas about the same alerts)
-
-### AI-403 RTS gameplay expert review of the live game (M)
-
-- Player: The next improvements come from someone who judges how the game plays, not only whether it works.
-- Left: User request 2026-12-23. Start it as soon as the next batch (at least AI-393 and AI-402) is live on Render. game-rts-gameplay-expert plays full matches on the live build and returns ranked ideas for gameplay and UI. Check every idea against the user decisions, then show the user the list before making cards.
-- Depends on: Nothing. Running on c/ai-403-rts-review since the deploy of 72bc89ba.
 
 ### AI-397 No melee pile-up at buildings (M)
 

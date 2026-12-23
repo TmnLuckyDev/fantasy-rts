@@ -26,6 +26,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - All five agents were cut off by the limit and resumed from their own state: AI-403 RTS review, AI-409 painted check (checkpoint b799bca0), AI-404 Easy army cap (27e9f83f), AI-400a wall damage stages (uncommitted script edits), AI-400b Unity import (nothing committed yet). No work lost; Render still serves 8476c3af.
 - AI-404 review: its code also removed heroes and elite units from Easy. Asked the agent to restore them within the cap and measure; do not merge before that is answered.
+- AI-403 done: 12 ranked ideas in ai-403-rts-expert-review.md, shown to the user. Make cards only for the ideas the user picks. AI-400a wall damage fixed in 6fff8ef9 (approved for import).
 - Exact next action: AI-403 ideas to the user (after the check against user decisions), then merge AI-404 and AI-400b with merged-tree fixtures (baseline 688 pins).
 
 ### 2026-12-23 13:43 / Coordinator (Claude): fourth deploy of the day
