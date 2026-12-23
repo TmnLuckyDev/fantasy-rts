@@ -1156,6 +1156,7 @@ namespace AshAndIron.Game
             presentation?.UpdateFog(MatchView.Visibility); // AI-250a: null from the view means no fog.
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
+            presentation?.BeginViews(state); // AI-402
             presentation?.SpreadCrowd(state.units);
             foreach (var u in state.units)
             {
