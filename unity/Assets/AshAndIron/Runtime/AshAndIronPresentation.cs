@@ -245,6 +245,7 @@ namespace AshAndIron.Game
                 var t = Mathf.SmoothStep(0f, 1f, (entity.work - 1 + renderTick % 1f) / 6f);
                 drawn = Vector2.Lerp(drawn, new Vector2(sx, Mathf.Min(drawn.y, sy - 1.05f)), t);
             }
+            if (!IsStructure(entity)) drawn = motion.Glide(entity.id, logical, drawn, CellsPerSecond(entity), advanceMotion); // AI-415: no popping
             view.transform.position = new Vector3(drawn.x, .18f, drawn.y);
             workMotion.TryGetValue(entity.id, out var worker);
             if (!visible) { worker?.Clear(); return; }
@@ -269,7 +270,7 @@ namespace AshAndIron.Game
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
-                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, rendered, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
                 if (atlasBuilding)
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
@@ -279,7 +280,7 @@ namespace AshAndIron.Game
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                     atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
                 // AI-410: a working builder is drawn in front of its own painted site
-                if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, rendered) is MatchUnit site && AtlasBuilding(site))
+                if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
             if (art != null && IsStructure(entity)) roofs.Paint(entity.id, camera, art, motion.Fighting); // AI-397
@@ -292,6 +293,10 @@ namespace AshAndIron.Game
             }
             var cue = view.transform.Find("selection cue"); if (cue != null) cue.gameObject.SetActive(selected && !insideMine);
         }
+
+        // AI-415: the unit's normal walking speed (20 ticks a second, one cell per Pace movement points, with Troop Speed and speed auras).
+        float CellsPerSecond(MatchUnit u) => 20f * (1f + (seats == null ? 0f : .05f * FirstMatchProgression.Level(seats, u.team, FirstMatchProgression.Speed) + FirstMatchAbilities.SpeedStep(seats, u)))
+            / Mathf.Max(1, FirstMatchSimulation.Pace(u));
 
         // One cached attachment per worker. Gather order, work, load, and the completed work tick drive the pose.
         sealed class WorkerMotion
