@@ -36,7 +36,7 @@ namespace AshAndIron.Game
         const float TouchMouseQuiet=.5f;
         // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
         readonly FirstMatchGesture mouseOrderGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels), mousePanGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
-        readonly FirstMatchCommandQueue queue=new FirstMatchCommandQueue();IMatchCommandSink sink;IMatchCommandSink Sink=>sink??=new OracleCommandSink(queue);bool saveDue,placeBusy; // AI-223: every order is a MatchCommand applied at the start of the next tick; never saved
+        readonly FirstMatchCommandQueue queue=new FirstMatchCommandQueue();IMatchCommandSink sink;IMatchCommandSink Sink=>Watched(sink??=new OracleCommandSink(queue)); /* AI-419 */ bool saveDue,placeBusy; // AI-223: every order is a MatchCommand applied at the start of the next tick; never saved
         int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
@@ -204,6 +204,7 @@ namespace AshAndIron.Game
             RefreshCard();
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             UpdateCameraFollow();ClampCamera();RenderUnits();presentation?.UpdateTransient();
+            GoalFrame(); // AI-419
         }
 
         // AI-127 PC mouse (contract in FirstMatchPointer). One button gesture at a time: left selects (click) or box-selects
@@ -1238,6 +1239,7 @@ namespace AshAndIron.Game
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawRally(h);
+            DrawGoal(h); // AI-419
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
