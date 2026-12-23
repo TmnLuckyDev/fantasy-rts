@@ -17,6 +17,9 @@ namespace AshAndIron.Game
         readonly Camera camera;
         readonly FirstMatchCombatFx fx;
         readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
+        readonly FirstMatchBuilderView builders = new FirstMatchBuilderView(); // AI-410
+        public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY); // AI-410: the tap tie-break follows what is drawn
+        public bool DrawnOverSite(int entityId) => builders.Lifted(entityId); // AI-410
         Texture2D fogTexture;
         Material fogMaterial;
         Renderer fogRenderer;
@@ -229,6 +232,7 @@ namespace AshAndIron.Game
         public void UpdateEntity(GameObject view, MatchUnit entity, bool selected, bool visible, Vector2 nextPosition, float stepProgress, bool advanceMotion, float renderTick = 0f, bool concealed = false)
         {
             view.SetActive(visible);
+            builders.Restore(entity.id); // AI-410
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
             var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
@@ -272,6 +276,9 @@ namespace AshAndIron.Game
                 if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                     atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
+                // AI-410: a working builder is drawn in front of its own painted site
+                if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, rendered) is MatchUnit site && AtlasBuilding(site))
+                    builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
@@ -425,8 +432,11 @@ namespace AshAndIron.Game
             float w = construction ? 1.1f : structure ? 1.5f : BarWidth;
             float frame = structure ? .025f : BarFrame;
             float fill = construction ? .045f : structure ? .08f : BarFill;
+            var painted = construction && FirstMatchAtlasArt.Enabled; // AI-410: one bar above a painted site, thick enough to read on a phone
+            if (painted) { fill = FirstMatchBuilderView.BarFill; frame = FirstMatchBuilderView.BarFrame; }
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
+            else if (painted) bar.position = view.transform.position + camera.transform.up * (PaintedSiteTop(view, entity, f) + .1f + (fill + 2 * frame) * .5f); // AI-410
             else if (AtlasBuilding(entity)) // AI-309b: above the baked sprite of the current state
                 bar.position = view.transform.position + camera.transform.up * (FirstMatchAtlasArt.BuildingTop(entity, construction ? f : -1f, entity.hp / (float)max) + .12f + (fill + 2 * frame) * .5f);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
@@ -438,6 +448,22 @@ namespace AshAndIron.Game
             track.GetComponent<SpriteRenderer>().color = construction ? new Color(.20f, .15f, .10f) : new Color(.26f, .08f, .08f);
             bright.GetComponent<SpriteRenderer>().color = construction ? new Color(.84f, .63f, .31f)
                 : f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .8f, .2f) : new Color(.95f, .2f, .15f);
+        }
+
+        // AI-410: the screen-up height, above the view root, that the construction bar must clear: the drawn site, the finished building
+        // (so the bar does not jump between stages) and a worker hammering north of it.
+        float PaintedSiteTop(GameObject view, MatchUnit entity, float f)
+        {
+            if (AtlasBuilding(entity))
+            {
+                // Only a builder north of the site reaches above it; then the bar goes over the raised hammer too.
+                var north = seats?.units.Find(u => u.order == "Build" && u.work == entity.id && u.team == entity.team && u.hp > 0 && u.y > entity.y);
+                var builder = north == null ? 0f : (north.y - entity.y) * camera.transform.up.z + FirstMatchAtlasArt.BarTop(north.kind) + FirstMatchBuilderView.SwingClear;
+                return Mathf.Max(builder, FirstMatchAtlasArt.BuildingTop(entity, f, 1f), FirstMatchAtlasArt.BuildingTop(entity, -1f, 1f));
+            }
+            var art = view.transform.Find("painted sprite"); var sprite = art.GetComponent<SpriteRenderer>().sprite;
+            var up = camera.transform.up;
+            return sprite == null ? 2f : Vector3.Dot(art.localPosition, up) + sprite.bounds.max.y * art.localScale.y;
         }
 
         // The unit bar centre in world space: the sprite centre plus (sprite top + 2 art px + half the bar) along the camera's up.
@@ -541,9 +567,9 @@ namespace AshAndIron.Game
         }
 
         public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, Time.unscaledDeltaTime);
-        public void RemoveEntity(int entityId) { motion.Remove(entityId); workMotion.Remove(entityId); }
+        public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
-        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); fx.Reset(); }
+        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); fx.Reset(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
