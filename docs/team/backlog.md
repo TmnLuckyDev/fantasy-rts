@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 3 | 3 | 0 | 0 |
-| Next | 10 | 3 | 7 | 0 |
+| Next | 9 | 3 | 6 | 0 |
 | Later | 12 | 4 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 15 | 19 | 6 |
+| **Total open** | **39** | 15 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -55,17 +55,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
 - Depends on: RTS expert and art director check
 
-### AI-251 Fog of war in online matches (M)
-
-- Player: Online you only see what your own units see.
-- Left: Running on c/ai-251-online-fog. QuantumMatchView.Visibility returns null and the Runtime marks every cell seen (FirstMatchRuntime.Quantum.cs:54-65), although the Quantum world has fog. Feed the view and minimap, then play-check scouting.
-- Depends on: None
-- Merges: AI-276
-
 ### AI-270 Online match menu and identity (M)
 
 - Player: Online you can surrender, never pause your opponent, see who you face and the match clock, and learn why the match ended.
-- Left: Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
+- Left: Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
 - Depends on: AI-251 first (same files)
 - Merges: AI-167c, AI-275
 
