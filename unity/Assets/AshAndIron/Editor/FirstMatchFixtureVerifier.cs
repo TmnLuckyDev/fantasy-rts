@@ -6417,7 +6417,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var place = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
         place.Down(75, 115, 0f, false, boxMode: false); True(place.Move(105, 145, out _, out _), "during placement a left drag pans instead");
         var src = RuntimeSource();
-        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active||PlacingWall)") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox))CommitBox(mbox,mouseAppend)"), "the left button draws and commits the box with no SELECT mode");
+        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active||PlacingWall)") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}"), "the left button draws and commits the box with no SELECT mode");
         True(src.Contains("box=Hud().ClipWorldBox(box,Screen.height);") && src.Contains("var px=h.ClipWorldBox(g.BoxRect,Screen.height);"), "the box is clipped to the land between the bars");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740)); var c = h.ClipWorldBox(new Rect(10, 0, 100, 740), 740);
         True(c.yMin >= h.BottomPixels - .01f && c.yMax <= 740 - h.TopPixels + .01f, "ClipWorldBox keeps the box off both bars");
@@ -7944,7 +7944,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         r = Script(t, TS((1, Began, 100, 300)), TS((1, Still, 100, 300), (2, Began, 200, 300)), TS((1, Moved, 100, 340), (2, Moved, 200, 340)), TS((1, Ended, 100, 340), (2, Ended, 200, 340)));
         True(r.Taps == 0 && r.Boxes == 0, "a two-finger pan over the ghost neither moves, confirms nor cancels it");
         var src = RuntimeSource();
-        True(src.Contains("placing.Active&&FirstMatchWalls.IsWall(placing.Kind)&&(touch.Boxed||touch.BoxDragging)") && src.Contains("if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)") && src.Contains("if(m!=lastHover&&desktopInput){"), "wall placement owns one-finger drag previews and only the mouse hover moves the desktop ghost");
+        True(src.Contains("if(PlacingWall&&(touch.Boxed||touch.BoxDragging))") && src.Contains("if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)") && src.Contains("if(m!=lastHover&&desktopInput){"), "wall placement owns one-finger drag previews and only the mouse hover moves the desktop ghost");
         True(CardOf(s, new AshAndIron.Game.CardContext { Placing = true, PlaceKind = "Farm" }).Has("STOP BUILDING"), "sticky placement exposes a STOP BUILDING action"); // AI-370
     }
 
