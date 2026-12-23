@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 11:45 / Coordinator (Claude): worker rule restored, second deploy of the day
+
+- CORRECTION: AI-369 and AI-380 made workers gather by themselves. That broke the user decision of 2026-12-20 (idle after building and after training). AI-304 removed it for player seats and added ALL IDLE TO WORK. Check audit and playtest ideas against user decisions before making cards.
+- Merged and pushed: AI-384 fa6afc04, AI-388 retest report 77c2911c, AI-382 274c27a6, AI-389 732285d4, AI-304 e0ce0797. Merged-tree fixture on e0ce0797 green; only the six documented AI-304 lines moved. Pin baseline .tmp/pins-current.txt = 682.
+- Render serves e0ce0797: web-build e0c10737, deploy dep-dclq84flk1mc73bog4bg, AppId 0, release 18.8 MB.
+- Running: AI-303 training UX (c/ai-303-training-ux; no Build Farm hint, user decision 2026-12-15), AI-390 Easy winnable for new players (c/ai-390-easy; changes Easy only), AI-391 live retest (c/ai-391-retest).
+- Exact next action: merge AI-303 and AI-390 when green (merged-tree fixture for the second one), act on AI-391, then build and deploy.
+- Queue after: AI-387 camera, AI-296 review follow-ups, ground paint + fog edge, Dwarf HQ.
+
 ### 2026-12-23 10:45 / Coordinator (Claude): resumed after weekly reset
 
 - User request 2026-12-23: agents run on Claude 5.6. Checked: the `sonnet` and `opus` aliases resolve to claude-sonnet-5-6 and claude-opus-5-6, so the agent profiles are unchanged. Start fresh agents instead of resuming ones from 2026-12-22.
