@@ -1153,7 +1153,7 @@ namespace AshAndIron.Game
         public static float StepProgress(int movement, float frac, int pace, int debt) => Mathf.Clamp01((movement + debt + frac) / (pace + debt));
         void RenderUnits()
         {
-            presentation?.UpdateFog(MatchView.Visibility); // AI-250a: null from the view means no fog.
+            presentation?.UpdateFog(state.humanVisibility); // AI-251: the local seat's grid; in a session FillShadow copies it from the view
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
             presentation?.SpreadCrowd(state.units);
@@ -1165,11 +1165,11 @@ namespace AshAndIron.Game
                 float progress = u.walking ? StepProgress(u.movement, accumulator / Step, FirstMatchSimulation.Pace(u), StepDebt(u)) : 0f;
                 if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
-                bool visible = u.team == 0 || (session != null ? state.humanVisibility[Mathf.Clamp(u.y * FirstMatchTerrain.Width(state) + u.x, 0, state.humanVisibility.Length - 1)] == 2 : FirstMatchSimulation.TeamSees(state, 0, u));
+                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||session!=null||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);stepDebt.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()

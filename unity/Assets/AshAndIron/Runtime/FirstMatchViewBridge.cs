@@ -64,7 +64,12 @@ namespace AshAndIron.Game
 
         // A MatchUnit shell for the entity views of a rule set with no MatchState: the fields the view carries, the rest at their defaults. AI-250b feeds it to
         // MakeEntity/UpdateEntity with next = (Fx, Fy) and progress 1 so no logical coordinate is ever written.
-        public static MatchUnit Shell(ViewUnit v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, cargo = v.Cargo, cargoType = v.CargoType, cooldown = v.Cooldown, work = v.Work, resource = v.Resource, harvestSite = v.Site };
+        public static MatchUnit Shell(ViewUnit v)
+        {
+            var u = new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, cargo = v.Cargo, cargoType = v.CargoType, cooldown = v.Cooldown, work = v.Work, resource = v.Resource, harvestSite = v.Site };
+            if (FirstMatchRaces.HasElfAmbush(u.kind)) { u.ambushRevealedUntil = v.AmbushRevealedUntil; u.ambushWalking = v.AmbushWalking; u.targetX = v.TargetX; u.targetY = v.TargetY; } // AI-251: concealment on a view-fed state
+            return u;
+        }
         public static MatchUnit Shell(ViewBuilding v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, work = v.Work };
 
         // ---- command card: grey what the active rule set cannot apply yet ----

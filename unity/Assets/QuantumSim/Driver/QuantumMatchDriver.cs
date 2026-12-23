@@ -283,7 +283,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (runner == null || runner.Game == null || runner.Game.Frames.Predicted == null) return;
             if (room && !ResolveSlot()) return;
             sink.Flush(); // orders reach the next sim step, in push order, each once
-            view.TrainingSeat = room ? slot : 0;
+            view.LocalSeat = room ? slot : 0;
             view.Update(runner.Game);
             if (!room && view.Outcome != ViewOutcome.None && status == "running") status = "ended";
         }

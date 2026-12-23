@@ -14,13 +14,8 @@ namespace AshAndIron.Game
         readonly Texture2D[] arrowArt = new Texture2D[FirstMatchCombatHud.ArrowSteps];
         Texture2D ringArt;
 
-        bool NumberVisible(ViewEvent e)
-        {
-            if (e.Seat == FirstMatchRaces.PlayerTeam) return true;
-            var v = MatchView.Visibility;
-            if (v == null) return true; // no fog grid in this rule set: everything is shown
-            return e.X >= 0 && e.Y >= 0 && e.X < W && e.Y < H && e.Y * W + e.X < v.Length && v[e.Y * W + e.X] == 2;
-        }
+        // AI-251: an enemy hit is numbered only on a cell this seat sees now; the same grid offline and in a session.
+        bool NumberVisible(ViewEvent e) => e.Seat == FirstMatchRaces.PlayerTeam || FirstMatchTerrain.Fog(state, e.X, e.Y) == 2;
 
         void ObserveCombatHud()
         {
