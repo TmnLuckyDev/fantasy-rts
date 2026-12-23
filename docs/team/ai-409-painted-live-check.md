@@ -16,3 +16,11 @@ Status: In progress (checkpoint).
 - No classic art in any captured frame after PLAY. The world is black for a short time (HUD only), then appears already painted.
 
 Next action: finish timing (3), build (2), memory (4), classic ranking (5).
+
+## Checkpoint 2 (15:30)
+
+- Timing medians, PLAY tap to first frame with the world (SwiftShader, 3 runs each): Human painted 2149 ms, classic 1855 ms; Undead painted 2163 ms, classic 1774 ms.
+- Build: all five barracks-type buildings place, progress and finish; the builder is hidden behind the painted site.
+- Memory: GL texture 111, 176, 237, 284 MiB after races 2, 3, 4, 5, then flat; wasm heap 96.7 MiB throughout.
+
+Next action: classic-art leftovers ranking (5), then final report text.
