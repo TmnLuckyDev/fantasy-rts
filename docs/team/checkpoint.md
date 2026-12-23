@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 10:45 / Coordinator (Claude): resumed after weekly reset
+
+- User request 2026-12-23: agents run on Claude 5.6. Checked: the `sonnet` and `opus` aliases resolve to claude-sonnet-5-6 and claude-opus-5-6, so the agent profiles are unchanged. Start fresh agents instead of resuming ones from 2026-12-22.
+- Render serves main 7a597c14: web-build ec59e89f, deploy dep-dclpc47lot8c7383rh00, live files match the build by hash, check-web PASS 19.9 s, AppId 0, release 18.8 MB.
+- Pin baseline .tmp/pins-current.txt = 681.
+- Running: AI-382 group-move spacing (c/ai-382-group-spacing), AI-384 combat alert visuals (c/ai-384-alert-visuals), AI-388 live retest (c/ai-388-retest).
+- Exact next action: merge AI-382 and AI-384 when green (merged-tree fixture for the second one), then act on the AI-388 findings.
+- Queue after: AI-387 camera, Codex leftovers AI-303/304/296, ground paint + fog edge, Dwarf HQ.
+
 ### 2026-12-22 ~20:30 / Coordinator (Claude): STOP at 99% weekly usage
 
 - Pushed to main: AI-353d+e 9d96d134, AI-378 1500e3d8, AI-305 400d2f56, AI-353f ca513a80, AI-379 playtest doc ab2649e4, AI-353g 1c68c38b. Render serves 400d2f56 (web-build 2c11fbbb, dep-dclascl9fdbs73cjn75g, check-web PASS 16.7 s, AppId 0).
