@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-409**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-410**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 1 | 1 | 0 | 0 |
+| Now | 2 | 2 | 0 | 0 |
 | Next | 10 | 3 | 7 | 0 |
 | Later | 13 | 5 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 14 | 19 | 6 |
+| **Total open** | **40** | 15 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-409 Live check of the painted default (S)
+
+- Player: The new look works for all five races on the public link.
+- Left: Running on c/ai-409-painted-check: all races from the menu, start flash, wait after PLAY, memory over several matches (baseline for AI-407), which classic objects disturb most.
+- Depends on: Deploy 8476c3af (live)
 
 ### AI-404 Easy computer stockpiles an army (S)
 
@@ -41,7 +47,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: The next improvements come from someone who judges how the game plays, not only whether it works.
 - Left: User request 2026-12-23. Start it as soon as the next batch (at least AI-393 and AI-402) is live on Render. game-rts-gameplay-expert plays full matches on the live build and returns ranked ideas for gameplay and UI. Check every idea against the user decisions, then show the user the list before making cards.
-- Depends on: Next deploy with AI-393 and AI-402
+- Depends on: Nothing. Running on c/ai-403-rts-review since the deploy of 72bc89ba.
 
 ### AI-397 No melee pile-up at buildings (M)
 

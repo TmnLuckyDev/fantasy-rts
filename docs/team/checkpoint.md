@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 13:43 / Coordinator (Claude): fourth deploy of the day
+
+- Render serves main 72bc89ba: web-build 8476c3af, deploy dep-dcls2qjl550s73bqboq0, AppId 0, live files equal the local build, mobile check PASS on the plain link and on `?art=classic`. New: painted art by default (AI-402), online fog (AI-251), outcome order (AI-296), start layout (AI-393; seen on a screenshot, all nine units visible).
+- Running: AI-403 RTS expert review (c/ai-403-rts-review), AI-409 live check of the painted default (c/ai-409-painted-check), AI-404 Easy army cap (c/ai-404-easy-army-cap; told to merge main first), AI-400a settlements, walls and Stables (c/ai-400a-walls-settlements).
+- Session wake-up set for 15:23 (usage reset 15:21).
+- Exact next action: when AI-403 reports, check its ideas against the user decisions and show the user the list before making cards. Merge AI-404 with a merged-tree fixture (baseline 688 pins).
+
 ### 2026-12-23 13:20 / Coordinator (Claude): painted art is the default on main
 
 - Pushed: AI-296 8731a3a7, AI-394 backlog cleanup, AI-010 CI fix e8f31fba, AI-395 retest report, AI-251 online fog 1ca8b944, AI-402 painted art by default 7ce08d4e. Merged-tree fixture on 7ce08d4e green: 684 pins, 0 changes, online_fog=1, art_default=1. Not deployed yet; Render still serves 4492ec16.
