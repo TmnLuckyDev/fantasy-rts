@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-413**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-415**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 9 | 4 | 5 | 0 |
-| Later | 14 | 5 | 5 | 4 |
+| Next | 8 | 3 | 5 | 0 |
+| Later | 16 | 7 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 14 | 18 | 6 |
+| **Total open** | **39** | 15 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,16 +19,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-411 Tap area matches the drawn unit and building (S)
-
-- Player: A tap on any part of a soldier or building hits it.
-- Left: Running on c/ai-411-tap-area. BodyAt and BuildingBodyAt take screen rects from Renderer.bounds, which on the tilted camera is reported to be about a third of the drawn height (found in AI-410, not verified by a second source). Measure it first, then use the full drawn rect as the lifted builders already do. Keep the AI-389 and AI-392 tap priorities.
-- Depends on: None
-
 ### AI-405 Clearer attack alerts and small HUD texts (S)
 
 - Player: One clear attack alert instead of three on top of each other, and messages that say one thing.
-- Left: From ai-395-retest.md issues 2, 4 and 5: banner, TAP TO VIEW button and edge arrow repeat each other, and a tap just after the button expires hits the ground; a mixed success/refusal toast is all red; the zoom button names the next level; two wall instructions; 'Wall x0 placed.' after STOP; the selection ring is drawn in front of the Hall.
+- Left: Running on c/ai-405-attack-alerts. From ai-395-retest.md issues 2, 4 and 5: banner, TAP TO VIEW button and edge arrow repeat each other, and a tap just after the button expires hits the ground; a mixed success/refusal toast is all red; the zoom button names the next level; two wall instructions; 'Wall x0 placed.' after STOP; the selection ring is drawn in front of the Hall.
 - Depends on: AI-403 (the expert may have ideas about the same alerts)
 
 ### AI-397 No melee pile-up at buildings (M)
@@ -79,6 +73,18 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
+
+### AI-414 Retire the old slice parity check (S)
+
+- Player: None directly: a clean setup of a new worktree no longer reports a false parity failure.
+- Left: bootstrap.ps1 runs parity.ps1, which compares the AI-224 prototype (SliceSim) with today's rules. It fails from tick 20 because new units now walk to the default rally (likely AI-378; not bisected). The live online simulation is WorldSim, checked by world-parity.ps1 (34 scripts, green in AI-393). Remove the check from the bootstrap, or freeze it with its own rules, and see what still uses SliceSim.
+- Depends on: None
+
+### AI-413 Ground taps beside a crowd (S)
+
+- Player: A move order next to your own soldiers is a move order, not a new selection.
+- Left: In a dense group 1321 of 3048 bare-ground taps select a soldier through the 1.6-cell foot radius (AI-411, measured in the editor, not new). Now that every drawn pixel is tappable the radius may shrink. Try it on a real phone before and after.
+- Depends on: A phone test
 
 ### AI-412 Palette textures for the painted art (M)
 
