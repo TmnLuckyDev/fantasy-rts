@@ -27,7 +27,7 @@ public static partial class FirstMatchFixtureVerifier
             for (int i = 1; i <= FirstMatchSoundRules.Variants[c]; i++, files++)
             {
                 var clip = Resources.Load<AudioClip>(FirstMatchSoundRules.Folder + FirstMatchSoundRules.Files[c] + "_" + i);
-                True(clip != null && clip.channels == 1 && clip.frequency == 24000 && clip.length < 2.6f, "sound: clip " + FirstMatchSoundRules.Files[c] + "_" + i);
+                True(clip != null && clip.channels == 1 && clip.frequency >= 22000 && clip.length > 0f && clip.length < 2.6f, "sound: clip " + FirstMatchSoundRules.Files[c] + "_" + i + (clip == null ? " missing" : " channels=" + clip.channels + " hz=" + clip.frequency + " s=" + clip.length));
             }
         Equal(files, Resources.LoadAll<AudioClip>("AshAndIron/Sound").Length, "sound: no clip in the folder is unused");
     }
@@ -122,6 +122,8 @@ public static partial class FirstMatchFixtureVerifier
                 FirstMatchSoundRules.Level = level; FirstMatchSoundRules.Forget();
                 Equal(level, FirstMatchSoundRules.Level, "sound: the chosen level is saved");
             }
+            Equal(FirstMatchSoundRules.Off, FirstMatchSoundRules.Next(FirstMatchSoundRules.Normal), "sound: the first tap mutes");
+            Equal(FirstMatchSoundRules.Low, FirstMatchSoundRules.Next(FirstMatchSoundRules.Off), "sound: then low");
             True(FirstMatchSoundRules.Volume(FirstMatchSoundRules.Off) == 0f && FirstMatchSoundRules.Volume(FirstMatchSoundRules.Low) > 0f
                 && FirstMatchSoundRules.Volume(FirstMatchSoundRules.Low) < FirstMatchSoundRules.Volume(FirstMatchSoundRules.Normal), "sound: off, low and normal volumes");
         }

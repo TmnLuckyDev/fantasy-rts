@@ -20,6 +20,9 @@ namespace AshAndIron.Game
         public static readonly int[] Priority = { 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 1, 1, 1, 2, 2, 3, 5, 6, 6, 0 };
 
         public static bool IsBattle(SoundCue c) => c >= SoundCue.Sword && c <= SoundCue.Collapse;
+        // One button cycles the levels; from the default the first tap mutes.
+        public static int Next(int level) => (level + 1) % LevelNames.Length;
+        public static string ButtonLabel => "SOUND\n" + LevelNames[Level];
         public static float Volume(int level) => level <= Off ? 0f : level == Low ? .4f : 1f;
 
         // The player's saved choice; a device setting, not part of a match or its save.

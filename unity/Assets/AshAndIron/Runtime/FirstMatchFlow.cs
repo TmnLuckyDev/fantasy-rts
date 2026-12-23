@@ -439,11 +439,10 @@ namespace AshAndIron.Game
                 var one = MatchSettingsForm.LaterText(i); var r = l.Later[i];
                 if (GUI.Button(r, laterStyle.CalcSize(new GUIContent(one)).x <= r.width - 8 ? one : MatchSettingsForm.LaterTwoLines(i), laterStyle)) TapLater(i, now);
             }
-            GUI.Label(l.SoundLabel, "SOUND", label);
-            for (int i = 0; i < l.Sound.Length; i++) if (GUI.Button(l.Sound[i], FirstMatchSoundRules.LevelNames[i], FirstMatchSoundRules.Level == i ? buttonOn : button)) SelectSound(i); // AI-054
             if (ToastActive) GUI.Box(l.Message, ToastText, toastStyle);
             else if (Form.Message.Length > 0) GUI.Label(l.Message, Form.Message, errorStyle);
             else GUI.Label(l.Message, MatchSettingsForm.Hint, info2);
+            if (GUI.Button(l.Sound, FirstMatchSoundRules.ButtonLabel, button)) SelectSound(FirstMatchSoundRules.Next(FirstMatchSoundRules.Level)); // AI-054
             if (GUI.Button(l.Reset, "RESET", button)) { ResetSettings(now); return; }
             if (GUI.Button(l.Save, "SAVE", buttonOn)) { SaveSettings(now); return; }
             if (GUI.Button(l.Close, "CLOSE", button)) CloseSettings(now);

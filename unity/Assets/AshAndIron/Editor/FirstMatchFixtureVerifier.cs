@@ -9265,8 +9265,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)); var tag = v.w + "x" + v.h + "/" + v.t + "," + v.b + " ";
             int fu = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale); var l = AshAndIron.Game.FirstMatchSettingsScreen.Compute(h);
-            var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.AddRange(l.Later); targets.Add(l.Tiers); targets.AddRange(l.Sound); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
-            Equal(6 + 6 + 3 + 1 + 3 + 3, targets.Count, tag + "22 targets");
+            var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.AddRange(l.Later); targets.Add(l.Tiers); targets.Add(l.Sound); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
+            Equal(6 + 6 + 3 + 1 + 4, targets.Count, tag + "20 targets");
             for (int i = 0; i < targets.Count; i++)
             {
                 var t = targets[i];
@@ -9283,8 +9283,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             }
             for (int i = 0; i < l.Later.Length; i++) True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTwoLines(i), l.Later[i], fu), tag + "greyed row " + i + " fits on two lines");
             True(LabelFits("HALL TIERS\nOFF", l.Tiers, fu), tag + "the tiers toggle fits");
-            True(LabelFits("SOUND", l.SoundLabel, fu), tag + "SOUND fits");
-            for (int i = 0; i < l.Sound.Length; i++) True(LabelFits(AshAndIron.Game.FirstMatchSoundRules.LevelNames[i], l.Sound[i], fu), tag + AshAndIron.Game.FirstMatchSoundRules.LevelNames[i] + " fits");
+            foreach (var level in AshAndIron.Game.FirstMatchSoundRules.LevelNames) True(LabelFits("SOUND\n" + level, l.Sound, fu), tag + "SOUND " + level + " fits");
             foreach (var b in new[] { ("RESET", l.Reset), ("SAVE", l.Save), ("CLOSE", l.Close) }) True(LabelFits(b.Item1, b.Item2, fu), tag + b.Item1 + " fits");
             True(TextW("Population cap can be at most 2000.", fu) + 4 <= l.Message.width && l.Message.height >= fu * 1.15f * 2, tag + "the message line holds the longest message");
             True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTitle, l.LaterLabel, fu), tag + "the LATER heading fits");
