@@ -61,6 +61,6 @@ Cost at 1,000 fighting units (editor, Mono): the crowd pass takes 2.39 ms agains
 
 **Run:** `RunOpeningEconomy` on the code of `e9089dbb` (plus a temporary state dump, removed before the commit): `AI004_OPENING_FIXTURES_SUCCEEDED` with `melee_pileup=1`, `tap_area=1`, `touch_flow=1`, `builder_visible=1`; 689 pins, 0 changes against `.tmp/pins-current.txt`. Web build `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=18793508`, `Web.wasm.unityweb` SHA-256 `609a400693bdcc8216f19eab45ec358b8ee99133d2445b87210c99a31c7ea90a`, `Web.data.unityweb` `5931a641d0f71fa8829826d99e6bf28503f9d7bf62855ebfb32b159313e5c95f`.
 
-**Screenshots** (412x915, DPR 2, headless Chromium with SwiftShader, same injected fight in both builds): `.tmp/ai-397/unity/Logs/shots/{human-hall,human-open,elf-hall,elf-barracks}-{before,after}-{normal,far}.png`. The `far` shots of the open and Barracks fights may not show the fight centred.
+**Screenshots** (412x915, DPR 2, headless Chromium with SwiftShader, same injected fight in both builds): `.tmp/ai-397/unity/Logs/shots/{human-hall,human-open,elf-hall,elf-barracks}-{before,after}-{normal,far}.png`. The open and Barracks shots were taken after TAP TO VIEW centred the camera.
 
 **Next:** the game-playtester replays one fight at a Barracks and one at a Hall on a phone and says whether the drawn offset and the see-through roof read well while units walk.
