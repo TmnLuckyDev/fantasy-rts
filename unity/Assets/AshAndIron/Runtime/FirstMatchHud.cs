@@ -171,7 +171,9 @@ namespace AshAndIron.Game
     public sealed class HudToast
     {
         string text = ""; float until;
-        public void Show(string message, float now) { text = message; until = now + FirstMatchHud.ToastSeconds; }
+        public bool Bad { get; private set; } // AI-392: red for a refusal, neutral for information
+        public void Show(string message, float now) { text = message; Bad = true; until = now + FirstMatchHud.ToastSeconds; }
+        public void Info(string message, float now) { Show(message, now); Bad = false; }
         public void Clear() { text = ""; until = 0f; }
         public bool Active(float now) => text.Length > 0 && now < until;
         public string Text => text;

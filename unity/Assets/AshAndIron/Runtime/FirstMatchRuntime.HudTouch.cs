@@ -45,7 +45,7 @@ namespace AshAndIron.Game
             if (menuOpen && h.ToPixels(h.SheetRect).Contains(point)) return default; // the MENU sheet sits over the card
             var slots = FirstMatchCommandCard.Rects(h, card);
             for (int i = 0; i < slots.Length; i++)
-                if (IsCardButton(card.Slots[i]) && h.ToPixels(slots[i]).Contains(point))
+                if (IsCardButton(card.Slots[i]) && !CardSlotHidden(card.Slots[i]) && h.ToPixels(slots[i]).Contains(point))
                     return new CardTouch(card.Slots[i], card);
             return default;
         }

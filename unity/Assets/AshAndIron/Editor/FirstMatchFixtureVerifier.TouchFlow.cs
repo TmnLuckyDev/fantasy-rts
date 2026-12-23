@@ -217,8 +217,9 @@ public static partial class FirstMatchFixtureVerifier
                         // every unit of the actual start: a tap on the middle of its body selects a unit, never a building
                         foreach (var u in own)
                         {
-                            stage.TapScreen(stage.Body(u).center);
-                            True(p.Selected > 0 && p.Selected != hall.id && p.Get<int>("siteSel") <= 0, "touch_flow: a start unit beside the Hall can be tapped (" + u.kind + " #" + u.id + ", " + tag + ", got " + p.Selected + ")");
+                            var centre = stage.Body(u).center; bool hidden = (bool)p.Ret("Covered", u, p.Ret("CoverAt", centre)); // AI-392: a unit painted over by the Hall gives the Hall
+                            stage.TapScreen(centre);
+                            True(hidden ? p.Selected != u.id : p.Selected > 0 && p.Selected != hall.id && p.Get<int>("siteSel") <= 0, "touch_flow: a start unit beside the Hall can be tapped (" + u.kind + " #" + u.id + ", " + tag + ", got " + p.Selected + ")"); // AI-392
                         }
                         // idle soldier, idle worker and moving unit inside the Hall's footprint and at the Barracks door
                         foreach (var (unit, order) in new[] { (soldier, "Idle"), (worker, "Idle"), (soldier, "Move") })
