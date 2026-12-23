@@ -93,7 +93,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Split: kind = MatchCommandKind.IssueGroup; extra = FirstMatchWorkers.Split; return true; // AI-369
                 case FirstMatchCommandCard.BoardBtn: extra = FirstMatchFerry.BoardOrder; return true;
                 case FirstMatchCommandCard.UnloadBtn: extra = FirstMatchFerry.UnloadOrder; return true;
-                case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
+                case FirstMatchCommandCard.RallyHere: case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
                 case FirstMatchCommandCard.Dismiss: case FirstMatchCommandCard.ConfirmDismiss: kind = MatchCommandKind.Dismiss; return true;
                 case FirstMatchCommandCard.Demolish: case FirstMatchCommandCard.ConfirmDemolish: kind = MatchCommandKind.Demolish; return true;
                 case FirstMatchCommandCard.AssignWorker: kind = MatchCommandKind.QueueBuild; return true;

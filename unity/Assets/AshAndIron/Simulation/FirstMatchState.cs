@@ -43,6 +43,7 @@ namespace AshAndIron.Game
         public MatchFortify fort = new MatchFortify(); // AI-123: optional, versioned (FirstMatchWalls.Ensure); wall and tower levels above 1 and running upgrade jobs
         public MatchBuildQueue buildQueue = new MatchBuildQueue(); // AI-170a: optional, versioned (FirstMatchBuildQueue.Ensure); version 0 = no queues
         public MatchRally rally = new MatchRally(); // AI-122: optional, versioned (FirstMatchRally); producer rally cells, version 0 until first used
+        public MatchArmyRally armyRally = new MatchArmyRally(); // AI-420: the player's army rally; only the HUD reads it (Step and MatchHash never do), off in old saves
         public MatchHeroes heroes = new MatchHeroes(); // AI-186: optional, versioned (FirstMatchHeroes); XP per hero kind, version 0 until a hero fights
         public MatchFerry ferry = new MatchFerry(); // AI-163c: optional, versioned (FirstMatchFerry); embarked units, version 0 until first used
         public MatchAbilities abilities = new MatchAbilities(); // AI-161p: optional, versioned (FirstMatchAbilities); unit ability timers, version 0 until a unit ability is cast

@@ -193,10 +193,10 @@ namespace AshAndIron.Game
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
             RecruitInput(); // AI-125
-            if(session!=null)SessionFrame(); // AI-250b: the session owns the clock, Tick() never runs
+            if(session!=null){SessionFrame();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
             {
-                accumulator+=Mathf.Min(Time.deltaTime,.2f);
+                accumulator+=Mathf.Min(Time.deltaTime,.2f);ArmyRallyUpkeep();
                 while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
             }
             pendingPlacementUpdate?.Invoke();
@@ -1274,6 +1274,7 @@ namespace AshAndIron.Game
                 var cardStyle=isArmed?armedStyle:NarrowStop(id)?StopIconStyle():SlotStyle(id)??buttonStyle;
                 var text=CardText(id,label,rects[i],cardStyle);int size=cardStyle.fontSize;
                 if(FirstMatchCommandCard.IsTrainId(id))cardStyle.fontSize=trainFit; // AI-125: every unit name fits its button
+                if(id==FirstMatchCommandCard.RallyHere&&isArmed&&state.armyRally.on)text="Clear\nRally";
                 bool tapped=Btn(rects[i],text,cardStyle);cardStyle.fontSize=size;
                 if(tapped)CardTap(id);
                 if(id==FirstMatchCommandCard.StopBuilding&&placing.Active)DrawKindIcon(StopIconRect(rects[i],NarrowStop(id)),placing.Kind); // AI-370: the building being placed
@@ -1313,7 +1314,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.AssignWorker:return modeOnStyle;
                 case FirstMatchCommandCard.BuildQueue:case FirstMatchCommandCard.QueueNext:return p2Style;
                 case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:p2Style;
-                case FirstMatchCommandCard.Recruit:case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
+                case FirstMatchCommandCard.RallyHere:case FirstMatchCommandCard.Recruit:case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
                 case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
@@ -1354,6 +1355,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
                 case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind=buildPick="";OpenSheet(SheetKind.Build,-1);notice=FirstMatchSheet.InfoHint;break; // AI-181: the build sheet with pictures
                 case FirstMatchCommandCard.Recruit:if(!wasRecruit&&SelectGate()){recruitScroll=0f;recruitFinger=false;OpenSheet(SheetKind.Recruit,-1);}break; // AI-125
+                case FirstMatchCommandCard.RallyHere:RallyHereTap();break; // AI-420
                 case FirstMatchCommandCard.Back:if(st=="more")confirm="";else if(st=="build-queue")workerQueueOpen=false;else buildOpen=false;break;
                 case FirstMatchCommandCard.More:Disarm();confirm="more";break;
                 case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
@@ -1437,6 +1439,7 @@ namespace AshAndIron.Game
         void ArmedTap(int x,int y,MatchUnit nearest)
         {
             if(armed==FirstMatchCommandCard.ArmRally){RallyTap(x,y);return;}
+            if(armed==FirstMatchCommandCard.ArmRallyHere){SetArmyRally(x,y);return;} // AI-420
             var miss=FirstMatchCommandCard.ArmedOrder(state,armed,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,out var order,out var ids,out var tx,out var ty,out var target);
             Debug.Log("AI087_ARMED_TAP armed="+armed+" x="+x+" y="+y+" order="+(order.Length>0?order:"-")+" miss="+(miss.Length>0?1:0)+" tick="+state.tick);
             if(miss.Length>0){Reject(miss,x,y,true);toast.Show(miss,Time.unscaledTime);return;}
@@ -1448,18 +1451,23 @@ namespace AshAndIron.Game
         {
             var p=CardProducer();if(p==null){Disarm();return;}
             bool onProducer=Mathf.Abs(x-(int)Mathf.Round(p.x))<=1&&Mathf.Abs(y-(int)Mathf.Round(p.y))<=1;
-            Sink.Submit(onProducer?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},x,y),(text,why)=>
+            // AI-420: with an army rally on, clearing a building's own rally gives it the army rally again
+            var army=state.armyRally;bool back=onProducer&&army.on&&FirstMatchArmyRally.Military(state,p);
+            if(back){x=army.x;y=army.y;}
+            Sink.Submit(onProducer&&!back?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},x,y),(text,why)=>
             {
                 Debug.Log("AI122B_RALLY producer="+p.id+" "+(onProducer?"clear":"set")+" x="+x+" y="+y+" reason="+(why.Length>0?why:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
-                notice=onProducer?"Rally cleared.":"Rally set. New units walk there.";Disarm();orderSeq++;Save();
+                notice=back?"Back to the army rally.":onProducer?"Rally cleared.":"Rally set. New units walk there.";if(army.on&&FirstMatchArmyRally.Military(state,p))FirstMatchArmyRally.Note(army,p.id,!back);Disarm();orderSeq++;Save();
             });
         }
 
         // AI-122b: a small flag at the rally cell and a thin line from the selected producer; presentation only.
         void DrawRally(HudLayout h)
         {
-            var p=CardProducer();if(p==null||gameCamera==null||!FirstMatchRally.TryGet(state,p.id,out int rx,out int ry))return;
+            DrawArmyFlag(h);
+            var p=CardProducer();if(p==null||gameCamera==null)return;
+            if(!FirstMatchRally.TryGet(state,p.id,out int rx,out int ry)){if(!FirstMatchArmyRally.Follows(state,p))return;rx=state.armyRally.x;ry=state.armyRally.y;} // AI-420: a session does not mirror the rally cells
             var a=gameCamera.WorldToScreenPoint(new Vector3(p.x+.5f,.4f,p.y+.5f));var b=gameCamera.WorldToScreenPoint(new Vector3(rx+.5f,.4f,ry+.5f));if(a.z<0||b.z<0)return;
             // AI-392: drawn in screen pixels (a pivot under the scaled matrix rotated the line into the header) and cut to the land.
             var pa=new Vector2(a.x,Screen.height-a.y);var pb=new Vector2(b.x,Screen.height-b.y);float top=h.TopPixels,bottom=Screen.height-h.BottomPixels,s=h.Scale;
