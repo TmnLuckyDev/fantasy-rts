@@ -26,8 +26,8 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-402 New painted art by default (S)
 
 - Player: The public link shows the new units, buildings and terrain without adding anything to the address.
-- Left: The atlas art is only on with `?art=atlas` (FirstMatchAtlasArt.cs:95-108; the published index.html adds nothing). Turn it on by default, keep an opt-out, check load size and every kind without an atlas.
-- Depends on: User yes (see below)
+- Left: Running on c/ai-402-art-default. The atlas art is only on with `?art=atlas` (FirstMatchAtlasArt.cs:95-108; the published index.html adds nothing). Turn it on by default, keep an opt-out, check load size and every kind without an atlas.
+- Depends on: None. The user said yes on 2026-12-23.
 
 ### AI-392 Live retest of tap and HUD fixes (S)
 
