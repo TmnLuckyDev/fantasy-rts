@@ -26,7 +26,7 @@ namespace AshAndIron.Game
                 }
                 Debug.Log("AI304_IDLE_TO_WORK gold="+sent[0]+" wood="+sent[1]+" stone="+sent[2]+" reason="+(rejection.Length>0?rejection:"ok")+" tick="+state.tick);
                 if(sent[0]+sent[1]+sent[2]==0){Reject(rejection,0,0,false);toast.Show(rejection,Time.unscaledTime);return;}
-                notice=FirstMatchWorkers.SplitText(sent[0],sent[1],sent[2]);toast.Show(notice,Time.unscaledTime);
+                notice=FirstMatchWorkers.SplitText(sent[0],sent[1],sent[2]);toast.Info(notice,Time.unscaledTime);
                 orderSeq++;telemetry?.Intent("hud",true,"order=IdleToWork units="+plan.Count);Save();
             });
         }
@@ -39,7 +39,7 @@ namespace AshAndIron.Game
             {
                 var sent=planned;
                 if(session==null){sent=new int[3];foreach(var id in ids){var u=Find(id);if(u!=null&&u.order=="Gather")sent[u.resource]++;}} // the oracle has applied the order by now
-                notice=FirstMatchWorkers.SplitText(sent[0],sent[1],sent[2]);toast.Show(notice,Time.unscaledTime);
+                notice=FirstMatchWorkers.SplitText(sent[0],sent[1],sent[2]);toast.Info(notice,Time.unscaledTime);
             });
         }
     }
