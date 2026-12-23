@@ -28,6 +28,8 @@ Copy the header row and add one row per asset. The first row below is an example
 | id | asset and output paths | author | tool and version | source files path | licence | AI involvement and prompt record | human repaint note | approver | date | status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A2-0000 (example) | `unity/Assets/AshAndIron/Art/Human/human_footman_atlas.png` (+ mask, meta) | game-coder (Claude) with art direction | Blender 4.5.x LTS (record exact), bake script commit `abc1234`, Python 3.x, Pillow x.y | `art-src/human/footman/footman.blend`, `footman_albedo.png`, `bake_config.json` | Proprietary (Ash & Iron) | none | n/a (hand-painted in-repo) | Art Director, initials | 2026-12-22 | draft |
+| A2-0403 | `art/out/ai399/hall/` (Dwarf headquarters, replaces the AI-374 Hall) | game-coder (Claude) | Blender 4.5 LTS, Python 3.9.7, Pillow 11.3.0 | `art/dwarf/hall/`, `art/run399.sh` | Proprietary (Ash & Iron) | none (no generated images; scripted models) | n/a | pending Art Director | 2026-12-23 | draft |
+| A2-0404 | `art/out/ai399/undead/{crypt,grave,settlement}/` (roof rework) | game-coder (Claude) | same | `art/undead/{crypt,grave,settlement}/`, `art/undead/common_undead.py`, `art/run399u.sh` | Proprietary (Ash & Iron) | none (no generated images; scripted models) | n/a | pending Art Director | 2026-12-23 | draft |
 
 ### Prompt record format (use inside the AI column when AI involvement is not `none`)
 
