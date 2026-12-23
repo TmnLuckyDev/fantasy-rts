@@ -17,10 +17,13 @@ namespace AshAndIron.Game
             public Vector2 spread, spreadGoal; public bool still, fanned; public float room; // AI-397: the free room the held spot had when taken
             public int cellX, cellY; // the cell the held spot belongs to
             public float stillFor, walkFor, fight; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near
-            public Vector2 offset, desired; // AI-311: decaying pop smoothing, presentation only
+            public Vector2 drawn; public bool fresh = true; // AI-415: where the unit was last drawn; fresh = place it at once
+            public Vector2 cell; public readonly List<Vector2> trail = new List<Vector2>(); // AI-415: cells entered that the drawing has not passed yet
         }
 
-        const float PopCells = .7f, SnapCells = 3f, EaseSeconds = .08f;
+        // AI-415: the drawn unit follows the simulation at no more than CatchUp times its walking step for the frame. SnapCells or farther is a teleport.
+        public const float CatchUp = 1.45f, SnapCells = 3f;
+        const int TrailCells = 3;
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
 
         public Vector2 Sample(int entityId, Vector2 logicalPosition, Vector2 nextPosition, float stepProgress, bool visible, bool advance)
@@ -28,7 +31,7 @@ namespace AshAndIron.Game
             var desired = Vector2.Lerp(logicalPosition, nextPosition, Mathf.Clamp01(stepProgress));
             if (!tracks.TryGetValue(entityId, out var track))
             {
-                track = new Track { rendered = desired, desired = desired, visible = visible };
+                track = new Track { rendered = desired, visible = visible, cell = logicalPosition };
                 tracks.Add(entityId, track);
                 return desired;
             }
@@ -36,31 +39,47 @@ namespace AshAndIron.Game
             // Hidden actors follow their authoritative location without producing a
             // hidden transition. Reappearing actors snap once, so old last-seen
             // positions cannot create a stale or fog-visible ghost trail.
-            if (!visible)
+            if (!visible || !track.visible)
             {
-                Snap(track, desired, false);
+                Snap(track, desired, visible);
+                track.cell = logicalPosition;
                 return desired;
             }
-            if (!track.visible)
-            {
-                Snap(track, desired, true);
-                return desired;
-            }
-
-            if (advance)
-            {
-                // AI-311: when the step destination changes mid-step (chase target moved, blocker left the next cell) the desired point jumps by up to a cell.
-                // A jump above PopCells is absorbed into an offset that decays in about EaseSeconds; an ordinary frame step is never that big.
-                var jump = track.desired - desired; // how far the target point moved between two frames
-                if (jump.sqrMagnitude >= SnapCells * SnapCells) track.offset = Vector2.zero;
-                else if (jump.sqrMagnitude > PopCells * PopCells) track.offset += jump;
-                else track.offset *= Mathf.Exp(-Mathf.Min(FrameSeconds, .1f) / (EaseSeconds * .33f));
-                if (track.offset.sqrMagnitude < 1e-6f) track.offset = Vector2.zero;
-                track.desired = desired;
-                track.rendered = desired + track.offset;
-            }
-            track.visible = true;
+            if (advance) track.rendered = desired; // Glide, when the caller uses it, moves this back to where the unit is drawn
             return track.rendered;
+        }
+
+        // AI-415: the last step of a unit's placement. `want` is where the unit should be drawn now (path point, crowd offset, work spot); the drawing
+        // walks there, through the cells the unit has passed (never straight across a corner it walked around), at a bounded speed.
+        // cellsPerSecond is the unit's normal walking speed. A new, reappearing or loaded unit and a jump of SnapCells are placed at once.
+        public Vector2 Glide(int entityId, Vector2 cell, Vector2 want, float cellsPerSecond, bool advance)
+        {
+            if (!tracks.TryGetValue(entityId, out var t)) return want;
+            var spread = t.spread;
+            if (!t.visible || t.fresh || !Timed || (want - t.drawn).sqrMagnitude >= SnapCells * SnapCells)
+            {
+                t.trail.Clear(); t.cell = cell; t.drawn = want; t.rendered = want - spread; t.fresh = !t.visible;
+                return want;
+            }
+            if (!advance) return t.drawn;
+            if (cell != t.cell)
+            {
+                if (t.trail.Count == TrailCells) t.trail.RemoveAt(0);
+                t.trail.Add(cell); t.cell = cell;
+            }
+            var budget = CatchUp * cellsPerSecond * Mathf.Min(FrameSeconds, .2f);
+            var at = t.drawn;
+            while (t.trail.Count > 0)
+            {
+                var corner = t.trail[0] + spread;
+                if ((want - at).sqrMagnitude <= (want - corner).sqrMagnitude) { t.trail.RemoveAt(0); continue; } // already as near as the corner is
+                var far = (corner - at).magnitude;
+                if (far > budget) { at = Vector2.MoveTowards(at, corner, budget); budget = 0f; break; }
+                at = corner; budget -= far; t.trail.RemoveAt(0);
+            }
+            at = Vector2.MoveTowards(at, want, budget);
+            t.drawn = at; t.rendered = at - spread;
+            return at;
         }
 
         public void Remove(int entityId) => tracks.Remove(entityId);
@@ -252,8 +271,9 @@ namespace AshAndIron.Game
 
         static void Snap(Track track, Vector2 position, bool visible)
         {
-            track.rendered = track.desired = position;
-            track.offset = Vector2.zero;
+            track.rendered = position;
+            track.trail.Clear();
+            track.fresh = true;
             track.visible = visible;
         }
     }
