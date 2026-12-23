@@ -13,6 +13,10 @@ Date: 2026-12-23. Status: implemented, fixtures green, Web build and emulated-ph
 
 Wall instructions, wall CONFIRM and worker behaviour are unchanged. No new HUD element.
 
+## Follow-up: the wave warning is removed
+
+The coordinator confirmed that "Enemy force approaching from the ..." (AI-373) goes against the user decision of 2026-12-15. `FirstMatchWaveNotice.cs` and its call in `Tick` are deleted; `VerifyNoWaveWarning` checks that a leaving wave says nothing and that the alert still appears on a hit. A search of the player-facing strings in Runtime, Simulation, View and Shared found no other text that announces an attack before it happens. One pin changes: `AI373_HOME_GUARD` loses its ` direction=east` tail, which described the removed notice. No new Web build; the screenshots above still show the old line in `10-attack-offscreen.png`.
+
 ## Changed files
 
 - `unity/Assets/AshAndIron/Runtime/`: `FirstMatchCombatHud.cs`, `FirstMatchRuntime.CombatHud.cs`, `FirstMatchRuntime.Awareness.cs`, `FirstMatchRuntime.cs`, `FirstMatchRuntime.TrainingHud.cs`, `FirstMatchHud.cs`, `FirstMatchAttackAlert.cs`, `AshAndIronPresentation.cs` (building ring only; no unit drawing).
@@ -27,7 +31,6 @@ Wall instructions, wall CONFIRM and worker behaviour are unchanged. No new HUD e
 
 ## Still weak or left alone
 
-- The top line still says "Enemy force approaching from the east" when a computer wave leaves (AI-373). It reports an attack that is not yet happening; the user decision on alerts may cover it. Not changed here.
 - With the Build sheet open and nothing picked, the sheet's hint and the top line say the same sentence (existing, noted by AI-395).
 - The ghost label near the top of the screen covers the big minimap (existing).
 - Unit selection rings are unchanged.
