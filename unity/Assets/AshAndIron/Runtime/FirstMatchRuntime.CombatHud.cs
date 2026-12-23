@@ -19,7 +19,7 @@ namespace AshAndIron.Game
 
         void ObserveCombatHud()
         {
-            if (!ReferenceEquals(combatHudOwner, state)) { combatHudOwner = state; combatHud.Reset(); }
+            if (!ReferenceEquals(combatHudOwner, state)) { combatHudOwner = state; combatHud.Reset(); alertShownAt = -1f; }
             combatHud.Ingest(MatchView.Events, Time.unscaledTime, NumberVisible);
         }
 
@@ -39,29 +39,36 @@ namespace AshAndIron.Game
             return arrowArt[i];
         }
 
-        bool EdgeArrowRect(HudLayout h, out Rect r, out float angle, out FirstMatchAttackAlert.Entry alert)
+        // AI-405: the one alert for an attack the player cannot see: rect (all of it takes the tap) = arrow + words. False when nothing is off screen or a sheet, menu, pause or the large map is up.
+        bool EdgeAlert(HudLayout h, out Rect rect, out Rect arrow, out Rect label, out float angle, out FirstMatchAttackAlert.Entry alert)
         {
-            r = default; angle = 0; alert = default;
+            rect = arrow = label = default; angle = 0; alert = default;
             if (gameCamera == null || menuOpen || sheet != SheetKind.None || paused || overviewOpen || OffScreenAlert() is not { } a) return false;
             alert = a;
             var p = CombatPoint(h, a.X, a.Y, .4f);
-            return p.z > 0 && FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), h, BigMinimapShown(h), out r, out angle);
+            if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), h, BigMinimapShown(h), out arrow, out angle)) return false;
+            rect = FirstMatchCombatHud.AlertWithLabel(ref arrow, h, BigMinimapShown(h), out label);
+            angle = Mathf.Atan2(p.y - arrow.center.y, p.x - arrow.center.x) * Mathf.Rad2Deg; // the arrow may have moved under the minimap
+            return true;
         }
 
-        bool CombatHudHit(Vector2 pixel, HudLayout h) => EdgeArrowRect(h, out var r, out _, out _) && h.ToPixels(r).Contains(pixel);
+        Rect alertShown; float alertShownAt = -1f; // AI-405: screen pixels of the alert as last drawn
+        bool CombatHudHit(Vector2 pixel, HudLayout h) => EdgeAlert(h, out var r, out _, out _, out _, out _) && h.ToPixels(r).Contains(pixel) || FirstMatchCombatHud.LateAlertTap(alertShown, alertShownAt, Time.unscaledTime, pixel);
 
         void DrawCombatHud(HudLayout h)
         {
             if (gameCamera == null || menuOpen || sheet != SheetKind.None) return;
             var land = CombatLand(h);
             if (Event.current.type == EventType.Repaint) { DrawRipples(h, land); DrawNumbers(h, land); }
-            if (!EdgeArrowRect(h, out var r, out float angle, out var alert)) return;
+            if (!EdgeAlert(h, out var r, out var arrow, out var label, out float angle, out var alert)) return;
+            alertShown = h.ToPixels(r); alertShownAt = Time.unscaledTime;
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);
             if (Event.current.type != EventType.Repaint) return;
             var before = GUI.color;
             float pulse = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)), grow = 3f * pulse;
             GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(r.x - grow, r.y - grow, r.width + 2 * grow, r.height + 2 * grow), ArrowArt(angle));
+            GUI.Box(label, FirstMatchAttackAlert.Text(alert.Kind), toastStyle);
+            GUI.DrawTexture(new Rect(arrow.x - grow, arrow.y - grow, arrow.width + 2 * grow, arrow.height + 2 * grow), ArrowArt(angle));
             GUI.color = before;
         }
 

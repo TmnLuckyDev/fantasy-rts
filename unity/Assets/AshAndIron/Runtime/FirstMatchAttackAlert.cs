@@ -25,9 +25,8 @@ namespace AshAndIron.Game
         public static string Text(string kind) => kind == "base" ? BaseText : kind == "building" ? BuildingText : kind == "workers" ? WorkersText : ArmyText;
         public Entry? Top => visible.Count > 0 ? visible[0] : (Entry?)null;
 
-        // AI-371: the thumb-reach button. It follows the live (5 s, 8 s per region) alerts, so it is throttled like them, and shows only
-        // when the hit cell is outside the land view between the bars. Pure: the caller supplies the on-screen test.
-        public const string ButtonSuffix = " TAP TO VIEW";
+        // AI-371/405: the alert to draw. It follows the live (5 s, 8 s per region) alerts, so it is throttled like them, and there is none
+        // while every hit cell is inside the land view between the bars. Pure: the caller supplies the on-screen test.
         public static Entry? OffScreen(IReadOnlyList<Entry> live, System.Func<int, int, bool> onScreen)
         {
             foreach (var a in live) if (!onScreen(a.X, a.Y)) return a;
