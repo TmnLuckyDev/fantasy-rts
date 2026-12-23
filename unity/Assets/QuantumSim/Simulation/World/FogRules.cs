@@ -26,6 +26,15 @@ namespace Quantum
             return (f.Global->WFogVisible[word] & mask) != 0 ? 2 : (f.Global->WFogExplored[word] & mask) != 0 ? 1 : 0;
         }
 
+        // AI-251: a seat's grid for the presentation (index y * width + x; 0 unexplored, 1 explored, 2 visible). Reads only; `cells` is reused while the map size holds.
+        public static void CopyTo(Frame f, int team, ref int[] cells)
+        {
+            var nav = WorldSim.Nav(f); int count = nav.W * nav.H;
+            if (cells == null || cells.Length != count) cells = new int[count];
+            bool human = Human(f, team);
+            for (int cell = 0; cell < count; cell++) cells[cell] = human ? AtIndex(f, team, cell) : 0;
+        }
+
         public static bool Unexplored(Frame f, int team, int x, int y) => Human(f, team) && At(f, team, x, y) == 0;
 
         // The computer's legacy occupancy checks know all cells. Entity targeting still requires live sight.

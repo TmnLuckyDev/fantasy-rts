@@ -59,7 +59,8 @@ namespace AshAndIron.Game
                 {
                     Id = u.id, Seat = u.team, Kind = u.kind, X = u.x, Y = u.y, Fx = u.x, Fy = u.y, Hp = u.hp,
                     Order = u.order, Cargo = u.cargo, CargoType = u.cargoType, Cooldown = u.cooldown, Work = u.work, Resource = u.resource, Site = u.order == "Gather" && u.cargo == 0 ? u.harvestSite : 0,
-                    BuildQueueActive = queue?.active ?? 0, BuildQueueWaiting = queue?.sites?.ToArray()
+                    BuildQueueActive = queue?.active ?? 0, BuildQueueWaiting = queue?.sites?.ToArray(),
+                    AmbushRevealedUntil = u.ambushRevealedUntil, AmbushWalking = u.ambushWalking, TargetX = u.targetX, TargetY = u.targetY
                 });
             }
             foreach (var b in s.buildings) if (b.hp > 0) cur.Add(BuildingOf(b));
