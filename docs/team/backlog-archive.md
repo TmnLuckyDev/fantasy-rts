@@ -2,6 +2,10 @@
 
 Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
+## Closed after the 2026-12-23 cleanup
+
+- **AI-296 Online review follow-ups: DONE** 2026-12-23, merge 8731a3a7. Outcome decided before dead entities are destroyed, fog reset at match start, fog cost under 2 ms p95 with 1,000 units, parity gate hardened (34 scripts). Fixture green on the merged tree, 684 pins, 0 changed. Report: [ai-296-review-followups.md](ai-296-review-followups.md).
+
 ## Verdicts for cards open on paper (AI-394, 2026-12-23)
 
 Checked against code on `ai-004-first-unity-match` at 4492ec16. "Marker" means a key in the `AI004_OPENING_FIXTURES_SUCCEEDED` line of the last merged-tree fixture log (AI-392). Code paths are under `unity/Assets/AshAndIron/Runtime/` or `Simulation/`. A merged card stays open inside the card named.

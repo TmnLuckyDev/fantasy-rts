@@ -6,12 +6,12 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 5 | 4 | 1 | 0 |
+| Now | 4 | 4 | 0 | 0 |
 | Next | 8 | 2 | 6 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 14 | 19 | 6 |
+| **Total open** | **38** | 14 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -34,12 +34,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Taps on the Town Hall select the Hall, the camera stays on the map and messages read clearly on the live game.
 - Left: Running as AI-395 on the live build of 4492ec16 (c/ai-395-retest). Merged (b1398ff7) but never played in a Web build. Replay ai-391 issues 1-4.
 - Depends on: Deploy
-
-### AI-296 Online review follow-ups (M)
-
-- Player: Online matches end correctly and stay smooth with large armies.
-- Left: Done and merged locally (8731a3a7); push after the merged-tree fixture. Running on c/ai-296-review-followups (ai-295 I-1, I-3, N-3, N-6): finish, gate, merge.
-- Depends on: None
 
 ### AI-010 Green CI again (S)
 
