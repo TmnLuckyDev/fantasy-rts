@@ -201,12 +201,12 @@ public static partial class FirstMatchFixtureVerifier
             foreach (bool atlas in new[] { false, true })
             {
                 UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", atlas); type.GetField("inited", F).SetValue(null, false); Equal(atlas, FirstMatchAtlasArt.Enabled, "touch_flow: art set");
-                var s = FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), ClassicSettings());
+                var s = FirstMatchSimulation.NewMatch(new MatchSetup(), ClassicSettings()); // AI-393: the start the player gets
                 var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
                 var own = s.units.FindAll(u => u.team == 0 && !FirstMatchSimulation.IsHeadquarters(u));
                 var worker = own.Find(FirstMatchSimulation.IsWorker); var soldier = own.Find(u => !FirstMatchSimulation.IsWorker(u));
                 True(worker != null && soldier != null, "touch_flow: Ashford starts with a worker and a soldier");
-                var barracks = Producer(s, 900, 0, "Barracks", hall.x + 6, hall.y);
+                var barracks = Producer(s, 900, 0, "Barracks", hall.x + 12, hall.y); // AI-393: clear of the start soldiers (dx 4 and 6)
                 using (var stage = new TouchStage(s))
                 {
                     var p = stage.P; float close = Mathf.Max(12.8f, 7f / stage.Cam.aspect);
@@ -217,9 +217,10 @@ public static partial class FirstMatchFixtureVerifier
                         // every unit of the actual start: a tap on the middle of its body selects a unit, never a building
                         foreach (var u in own)
                         {
-                            var centre = stage.Body(u).center; bool hidden = (bool)p.Ret("Covered", u, p.Ret("CoverAt", centre)); // AI-392: a unit painted over by the Hall gives the Hall
+                            var centre = stage.Body(u).center;
+                            False((bool)p.Ret("Covered", u, p.Ret("CoverAt", centre)), "touch_flow: no start unit is painted over by the Hall (" + u.kind + " #" + u.id + ", " + tag + ")"); // AI-393 (a really hidden unit: hud_polish)
                             stage.TapScreen(centre);
-                            True(hidden ? p.Selected != u.id : p.Selected > 0 && p.Selected != hall.id && p.Get<int>("siteSel") <= 0, "touch_flow: a start unit beside the Hall can be tapped (" + u.kind + " #" + u.id + ", " + tag + ", got " + p.Selected + ")"); // AI-392
+                            Equal(u.id, p.Selected, "touch_flow: a start unit beside the Hall can be tapped (" + u.kind + " #" + u.id + ", " + tag + ")"); // AI-393
                         }
                         // idle soldier, idle worker and moving unit inside the Hall's footprint and at the Barracks door
                         foreach (var (unit, order) in new[] { (soldier, "Idle"), (worker, "Idle"), (soldier, "Move") })

@@ -3052,7 +3052,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned on the rebased baseline cbea7f1 (AI-076 counterattack + AI-079 repair). Order as StatsOracle.
-    private const string RaidExpected = "0,0,0,575,525,375,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "0,175,125,175,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-304: the scripted builder stays idle, so no gold after the Barracks. AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
+    private const string RaidExpected = "0,0,0,575,525,375,0,2,0,1,0,0,0,0,0,0,0,0", OpeningExpected = "0,150,125,175,175,100,1,2,1,1,0,0,0,0,0,0,0,0"; // AI-304: the scripted builder stays idle, so no gold after the Barracks. AI-211 starting bank, AI-205 base loads and D-268-03 work ticks. // AI-393: worker 3 at 1,16; one wood load fewer lands inside the 1000 ticks (was 0,175,..)
 
     private static void VerifyStatsOldSaveLoads()
     {
@@ -5077,10 +5077,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=4500:none:799e05fe9b61daa7", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Equal("opening=4500:none:186bcd06a995e8e4", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle
-        Equal("hall=4500:none:308314c5b0259113", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle
-        Equal("troops=4500:none:c76d770f18ae541b", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle
+        Equal("passive=4500:none:bc78d7fdb41ac0eb", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
+        Equal("opening=4500:none:1e133e73884fae3b", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
+        Equal("hall=4500:none:db41da702e439655", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
+        Equal("troops=4500:none:5aab68b9dd8cf99d", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b)
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -5682,7 +5682,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 2: seats block, NewMatch(MatchSetup), player-seat build and train ----
     // ToJson(NewMatch()) on the parent 912756d (before the seats block): SHA-256 and length. The default JSON with the
     // "seats" member removed must still equal it (the AI-080 strip-and-pin pattern).
-    private const string Ai093S2NewMatchGolden = "1d31b18fa94f19b88923bf67d3c2e57b70b7d7e1a35804c6b7a3f888f16ce675"; // AI-211: re-pinned for the 180/110/60 bank (was 8c1cf4db..., 4419 bytes)
+    private const string Ai093S2NewMatchGolden = "7654b81483a5f03c09be039cdea4355a361817d750ec8413eaa8562e1dbd9eb1"; // AI-211: re-pinned for the 180/110/60 bank (was 8c1cf4db..., 4419 bytes) // AI-393: First Land start cells (was 1d31b18f...)
     private const int Ai093S2NewMatchBytes = 4423;
     private const string Ai093S2DefaultSeats = ",\"seats\":{\"version\":1,\"races\":[\"human\",\"orc\"],\"difficulty\":\"normal\"}";
 
@@ -5721,9 +5721,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifySetupOrcPlayerStart()
     {
         var s = FirstMatchSimulation.NewMatch(OrcPlayer());
-        // AI-393: workers 3, 4, 9 and 10 stand beside their Halls (were 4,16 7,15 31,16 28,15, under the Hall drawing)
-        Equal("1:Great Hall:0:1500@5,13,2:Peon:0:55@4,10,3:Peon:0:55@2,15,4:Peon:0:55@8,15,5:Grunt:0:94@8,12,6:Grunt:0:94@8,14," +
-              "7:Town Hall:1:1500@30,13,8:Peasant:1:55@31,10,9:Peasant:1:55@33,15,10:Peasant:1:55@27,15,11:Footman:1:96@27,12",
+        // AI-393: workers 3, 4, 9 and 10 stand beside their Halls (were 4,16 7,15 31,16 28,15, under the Hall drawing; same first wood delivery)
+        Equal("1:Great Hall:0:1500@5,13,2:Peon:0:55@4,10,3:Peon:0:55@1,16,4:Peon:0:55@8,15,5:Grunt:0:94@8,12,6:Grunt:0:94@8,14," +
+              "7:Town Hall:1:1500@30,13,8:Peasant:1:55@31,10,9:Peasant:1:55@34,16,10:Peasant:1:55@27,15,11:Footman:1:96@27,12",
             Roster(s), "Orc player start: ids, cells, names and HP per seat race (D6)");
         Equal("180,110,60,180,110,60", string.Join(",", s.bank), "AI-211 seat banks (D-211-01)"); Equal("5,4", string.Join(",", s.used), "used 5/4");
         Equal("0,0", string.Join(",", s.reserved), "nothing reserved"); Equal(12, s.nextId, "next id 12"); Equal(0, s.buildings.Count, "no buildings");
@@ -6035,7 +6035,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // ---- AI-093 step 3: race-generic computer script and the seat-only visibility seam ----
-    private const string Ai027Economy = "first_gold=114 first_wood=126 first_stone=380 barracks_paid=1 war_barracks_ready=186 reinforcements_done=390 first_raid=3601"; // AI-361 re-pin: diagonal steps cost sqrt(2) (was 108/120/368/180/370). AI-211 starting bank, AI-205 base loads and D-268-03 work ticks.
+    private const string Ai027Economy = "first_gold=114 first_wood=126 first_stone=377 barracks_paid=1 war_barracks_ready=183 reinforcements_done=390 first_raid=3601"; // AI-361 re-pin: diagonal steps cost sqrt(2) (was 108/120/368/180/370). AI-211 starting bank, AI-205 base loads and D-268-03 work ticks. // AI-393: computer worker 10 at 27,15 (was stone 380, barracks 186)
 
     // The AI-027 milestone trace for any setup, read by the computer seat's race (its Barracks and Blade kinds), run with the
     // default think and no player input to the outcome or `cap`.
@@ -6195,7 +6195,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "a50b14aab76e1a85c236ec18b3ce383c88b064e283177cb400c1807098e23c48"; // AI-378 re-pin: door spawn, default rally, separation. // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace. // AI-304 re-pin: scripted builders stay idle
+    private const string StateMoveGolden = "d161c2b49637c1afec8d9f46758d3a32f95dd8b14e1accbc53fa22be988498d0"; // AI-378 re-pin: door spawn, default rally, separation. // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace. // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was a50b14aa...)
 
     private static string Sha256Hex(string text)
     {
@@ -6520,7 +6520,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             Equal("Idle", FirstMatchSimulation.Find(s, 5).order, "the Footman in the selection is left alone");
         }
         var r = CardArena(); var bk = Producer(r, 41, 0, "Barracks", 12, 16); bk.hp = 300;
-        using (var p = new InputProbe(r)) { p.Left(4, 16); p.Right(12, 16); True(FirstMatchSimulation.Find(r, 3).order == "Repair" && FirstMatchSimulation.Find(r, 3).work == 41, "a right click on a damaged own building repairs it (Phaser workOnBuilding)"); }
+        using (var p = new InputProbe(r)) { p.Left(1, 16); p.Right(12, 16); True(FirstMatchSimulation.Find(r, 3).order == "Repair" && FirstMatchSimulation.Find(r, 3).work == 41, "a right click on a damaged own building repairs it (Phaser workOnBuilding)"); } // AI-393: worker 3 starts at 1,16
     }
 
     // AI-129: the unit HP bar sits 2 art px above the sprite top (no overlap with the head), is a 1 px frame no wider than 80% of the
@@ -7764,10 +7764,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static string Knobs(string d) => Knobs(FirstMatchDifficulty.Of(d));
     private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference + "," + k.WaveRestTicks;
-    private const string Ai094Easy = "barracks_ready=186 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat", // AI-211 bank and raid times // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Ai094Hard = "barracks_ready=186 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2885 end_tick=3785 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Ai094EasyHuman = "barracks_ready=186 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        Ai094HardHuman = "barracks_ready=186 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2885 end_tick=3785 outcome=Defeat"; // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
+    private const string Ai094Easy = "barracks_ready=183 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat", // AI-211 bank and raid times // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+        Ai094Hard = "barracks_ready=183 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2885 end_tick=3785 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+        Ai094EasyHuman = "barracks_ready=183 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+        Ai094HardHuman = "barracks_ready=183 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2885 end_tick=3785 outcome=Defeat"; // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
 
     // ---- AI-110: mobile touch controls (FirstMatchTouch, docs/team/ai-110-mobile-touch-controls.md) and AI-087c. ----
     // Frames are scripted touch samples (Unity Input.GetTouch); a strip at y < 60 stands in for the HUD.
@@ -9023,8 +9023,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
     // AI-390: Easy no longer reinforces a live wave, so its first Hall hit on a defended Hall comes later (was 3603 / 3604).
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=4805 human/normal:site=75,26,raid=1501,hall_hit=2331 human/hard:site=75,26,raid=1161,hall_hit=2091" +
-        " orc/easy:site=75,26,raid=2121,hall_hit=4815 orc/normal:site=75,26,raid=1501,hall_hit=2317 orc/hard:site=75,26,raid=1161,hall_hit=2080"; // AI-378 re-pin: door spawn, default rally, separation. AI-369 re-pin: orc/easy hall_hit 3618 to 3632 (a computer-trained Peon auto-gathers before the computer reassigns it). AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=4841 human/normal:site=75,26,raid=1501,hall_hit=2305 human/hard:site=75,26,raid=1161,hall_hit=1965" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=4852 orc/normal:site=75,26,raid=1501,hall_hit=2302 orc/hard:site=75,26,raid=1161,hall_hit=1962"; // AI-393: new start cells move the first Hall hit (Human 4805/2331/2091, Orc 4815/2317/2080 before); the raid tick and site are unchanged, easy still hits later than normal, normal than hard. AI-378 re-pin: door spawn, default rally, separation. AI-369 re-pin: orc/easy hall_hit 3618 to 3632 (a computer-trained Peon auto-gathers before the computer reassigns it). AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();
@@ -9117,8 +9117,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s = Skirmish();
         string cells = UnitCells(s);
         Debug.Log("AI143_SKIRMISH_START " + cells);
-        Equal("1:Town Hall@6,11 2:Peasant@3,12 3:Peasant@3,13 4:Peasant@2,13 5:Footman@11,8 6:Footman@9,10 7:Great Hall@81,28 8:Peon@84,27 9:Peon@84,26 10:Peon@85,26 11:Grunt@76,31 " +
-            "12:Footman@11,12 13:Archer@9,8 14:Archer@9,12 15:Pikeman@11,10 16:Grunt@78,29 17:Grunt@76,27 18:Spearman@78,31 19:Spearman@78,27 20:Cleaver@76,29", cells, "the Phaser roster on the AI-393 start cells (workers beside the Hall on the gold side, soldiers opposite), mirrored for the east seat"); // AI-393
+        Equal("1:Town Hall@6,11 2:Peasant@3,12 3:Peasant@3,13 4:Peasant@2,13 5:Footman@12,12 6:Footman@10,10 7:Great Hall@81,28 8:Peon@84,27 9:Peon@84,26 10:Peon@85,26 11:Grunt@75,27 " +
+            "12:Footman@12,8 13:Archer@10,12 14:Archer@10,8 15:Pikeman@12,10 16:Grunt@77,29 17:Grunt@75,31 18:Spearman@77,27 19:Spearman@77,31 20:Cleaver@75,29", cells, "the Phaser roster on the AI-393 start cells (workers beside the Hall on the gold side, soldiers opposite), mirrored for the east seat"); // AI-393
         Equal(FirstMatchSettings.AshfordOriginal, s.settings.map, "settings.map names the map"); Equal(Ruleset.Skirmish, FirstMatchSettings.RulesetOf(s), "skirmish ruleset");
         Equal("300,180,120,300,180,120", string.Join(",", s.bank), "300/180/120 for both seats, no head start (match.ts:152, D-133-04)");
         Equal("9,9", string.Join(",", s.used), "9 of 10 population used at tick 0"); Equal(10, FirstMatchSimulation.PopulationLimit(s, 0), "limit 10 per Hall");
@@ -9126,7 +9126,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var seen = new HashSet<int>(); var cellSet = new HashSet<Vector2Int>();
         foreach (var u in s.units) { True(seen.Add(u.id), "unique id " + u.id); True(cellSet.Add(new Vector2Int(u.x, u.y)), "unit " + u.id + " has its own cell"); True(FirstMatchTerrain.IsPassable(s, u.x, u.y), "unit " + u.id + " on open ground"); True(u.hp == FirstMatchRaces.SpawnHp(u.kind) && u.order == "Idle", "unit " + u.id + " full hp, idle"); }
         var orc = Skirmish(MatchSetup.Orc);
-        True(UnitCells(orc).StartsWith("1:Great Hall@6,11 2:Peon@3,12") && UnitCells(orc).Contains("13:Spearman@9,8 14:Spearman@9,12 15:Cleaver@11,10") && UnitCells(orc).Contains("7:Town Hall@81,28 8:Peasant@84,27"), "an Orc player holds the west seat with its own kinds"); // AI-393
+        True(UnitCells(orc).StartsWith("1:Great Hall@6,11 2:Peon@3,12") && UnitCells(orc).Contains("13:Spearman@10,12 14:Spearman@10,8 15:Cleaver@12,10") && UnitCells(orc).Contains("7:Town Hall@81,28 8:Peasant@84,27"), "an Orc player holds the west seat with its own kinds"); // AI-393
         Equal(2, s.units.FindAll(u => u.team == 1 && FirstMatchRaces.RoleOf(u.kind) == Role.Ranged).Count, "the computer starts with 2 Ranged (D-086-01 trigger 2, AI-091 landed)");
         Equal(FirstMatchSimulation.Find(s, 8).team, 1, "computer workers keep ids 8, 9, 10 (ThinkOrcs)");
         Equal("", FirstMatchSimulation.Issue(s, 0, 5, "Move", 57, 20, 0), "the map walks");
@@ -9221,7 +9221,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         string legacy = JsonUtility.ToJson(FirstMatchSimulation.NewMatch());
         Equal(legacy, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), null)), "no settings: first-land");
         Equal(legacy, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.Defaults())), "first-land settings: first-land");
-        Equal("1:Town Hall@5,13 2:Peasant@4,10 3:Peasant@2,15 4:Peasant@8,15 5:Footman@8,12 6:Footman@8,14 7:Great Hall@30,13 8:Peon@31,10 9:Peon@33,15 10:Peon@27,15 11:Grunt@27,12", UnitCells(FirstMatchSimulation.NewMatch()), "the AI-009 roster"); // AI-393: workers 3, 4, 9, 10 beside their Halls
+        Equal("1:Town Hall@5,13 2:Peasant@4,10 3:Peasant@1,16 4:Peasant@8,15 5:Footman@8,12 6:Footman@8,14 7:Great Hall@30,13 8:Peon@31,10 9:Peon@34,16 10:Peon@27,15 11:Grunt@27,12", UnitCells(FirstMatchSimulation.NewMatch()), "the AI-009 roster"); // AI-393: workers 3, 4, 9, 10 beside their Halls
         Equal("180,110,60,180,110,60", string.Join(",", FirstMatchSimulation.NewMatch().bank), "the first-land bank is 180/110/60 for both seats (D-211-01)");
         Equal("5,4", string.Join(",", FirstMatchSimulation.NewMatch().used), "first-land population"); Equal(12, FirstMatchSimulation.NewMatch().nextId, "first-land ids");
         var c = Custom(60, 100, 50, 10); Equal(FirstMatchSettings.FirstLand, FirstMatchSimulation.NewMatch(new MatchSetup(), c).settings.map, "custom first-land settings stay first-land");

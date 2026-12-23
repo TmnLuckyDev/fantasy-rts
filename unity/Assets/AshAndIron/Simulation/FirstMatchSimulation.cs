@@ -41,8 +41,8 @@ namespace AshAndIron.Game.Rules
             // AI-009 seat start (D6): ids, cells and roles by seat; names and HP from the seat's race (FirstMatchRaces).
             // AI-393: the workers that stood behind a Hall stand beside it, at the same walking distance to the resource they stand by.
             const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
-            Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 2, 15); Spawn(s, 4, p, Role.Worker, 8, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
-            Spawn(s, 7, c, Role.Headquarters, 30, 13); Spawn(s, 8, c, Role.Worker, 31, 10); Spawn(s, 9, c, Role.Worker, 33, 15); Spawn(s, 10, c, Role.Worker, 27, 15); Spawn(s, 11, c, Role.Blade, 27, 12);
+            Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 1, 16); Spawn(s, 4, p, Role.Worker, 8, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
+            Spawn(s, 7, c, Role.Headquarters, 30, 13); Spawn(s, 8, c, Role.Worker, 31, 10); Spawn(s, 9, c, Role.Worker, 34, 16); Spawn(s, 10, c, Role.Worker, 27, 15); Spawn(s, 11, c, Role.Blade, 27, 12);
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
             FirstMatchStats.Ensure(s);
@@ -88,7 +88,8 @@ namespace AshAndIron.Game.Rules
         // Offsets are in the seat-0 frame; seat 1 is their point mirror, like the maps, so both seats walk the same distances.
         // Workers stand together beside the Hall (|dx| 3, then 4, 5) on the side of their nearest gold. A worker row (dx, dy) here is a
         // reference cell, not the start cell: the worker starts at the same walking distance to that gold as the reference (AI-143's start),
-        // so the first delivery keeps its timing. Soldiers stand on the other side, dx counted away from the gold, a free cell between them.
+        // so the first delivery keeps its timing. Soldiers stand on the other side, dx counted away from the gold, a free cell between them
+        // (Ranged behind at 4, Polearm and two Blades in front at 6; this spread also keeps the Normal computer's economy growing, AI-381).
         // The door cell and the default rally cell stay free. A taken or blocked cell resolves to the nearest free open cell (ties by y then x).
         // (role, dx, dy, player id, computer id); the list order is the id order, so the units list is sorted by id.
         // det-ok: Fixed Skirmish start offsets in roster order.
@@ -96,8 +97,8 @@ namespace AshAndIron.Game.Rules
         {
             (int)Role.Headquarters, 0, 0, 1, 7,
             (int)Role.Worker, -1, 1, 2, 8, (int)Role.Worker, 0, 2, 3, 9, (int)Role.Worker, 1, 2, 4, 10,
-            (int)Role.Blade, 5, -3, 5, 11, (int)Role.Blade, 3, -1, 6, 16, (int)Role.Blade, 5, 1, 12, 17,
-            (int)Role.Ranged, 3, -3, 13, 18, (int)Role.Ranged, 3, 1, 14, 19, (int)Role.Polearm, 5, -1, 15, 20
+            (int)Role.Blade, 6, 1, 5, 11, (int)Role.Blade, 4, -1, 6, 16, (int)Role.Blade, 6, -3, 12, 17,
+            (int)Role.Ranged, 4, 1, 13, 18, (int)Role.Ranged, 4, -3, 14, 19, (int)Role.Polearm, 6, -1, 15, 20
         };
         const int StartBeside = 3, StartColumns = 3, StartReach = 3;
         public const int SkirmishFirstFreeId = 21, SkirmishUsed = 9;

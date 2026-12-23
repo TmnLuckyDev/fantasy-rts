@@ -11,7 +11,7 @@ using UnityEngine;
 // stone, the first gold delivery as before, and the Quantum world (WorldSim) places the same units on the same cells.
 public static partial class FirstMatchFixtureVerifier
 {
-    // The workers' cells before AI-393 (id, offset from the own Hall), for the delivery timing comparison.
+    // The workers' cells before AI-393 (worker number, offset from the own Hall), for the delivery timing comparison.
     static readonly int[] OldSkirmishWorkers = { 2, -1, 1, 3, 0, 2, 4, 1, 2 }, OldFirstLandWorkers = { 2, -1, -3, 3, -1, 3, 4, 2, 2 };
 
     static void VerifyStartLayout(System.Text.StringBuilder keys)
@@ -43,13 +43,18 @@ public static partial class FirstMatchFixtureVerifier
                 Equal(string.Join(" ", s.units.OrderBy(u => u.id).Select(u => u.id + ":" + u.team + ":" + (int)FirstMatchRaces.RoleOf(u.kind) + "@" + u.x + "," + u.y)),
                     string.Join(" ", rows.Select(v => v[0] + ":" + v[1] + ":" + v[2] + "@" + v[3] + "," + v[4])), "start_layout: " + map + " offline equals WorldSim");
             }
-            // The first gold delivery, three workers sent to gold, from the old cells and from the new ones.
+            // The first gold delivery, three workers sent to gold, from the old cells and from the new ones. One order per worker keeps its ticks. A group
+            // gather picks its standing cells by a tie-break that is not mirrored (the seats already differed by up to 17 ticks), so there the two
+            // seats together stay within a step of before and no seat moves more than two cells' walk.
+            int oldSum = 0, nowSum = 0;
             for (int team = 0; team < 2; team++)
             {
-                int old = FirstGold(map, team, true), now = FirstGold(map, team, false);
-                timing.Append(" " + map + "/" + team + "=" + old + ">" + now);
-                True(Math.Abs(now - old) <= 10, "start_layout: " + map + " seat " + team + " first gold delivery " + old + " before, " + now + " now");
+                int old = FirstGold(map, team, true, false), now = FirstGold(map, team, false, false), oldGroup = FirstGold(map, team, true, true), nowGroup = FirstGold(map, team, false, true);
+                timing.Append(" " + map + "/" + team + " single=" + old + ">" + now + " group=" + oldGroup + ">" + nowGroup); oldSum += oldGroup; nowSum += nowGroup;
+                True(Math.Abs(now - old) <= 4, "start_layout: " + map + " seat " + team + " first gold delivery " + old + " before, " + now + " now");
+                True(Math.Abs(nowGroup - oldGroup) <= 17, "start_layout: " + map + " seat " + team + " first group delivery " + oldGroup + " before, " + nowGroup + " now");
             }
+            True(Math.Abs(nowSum - oldSum) <= 10, "start_layout: " + map + " both seats' group delivery " + oldSum + " before, " + nowSum + " now");
         }
         Debug.Log(timing.ToString());
         keys.Append(" start_layout=1");
@@ -104,7 +109,7 @@ public static partial class FirstMatchFixtureVerifier
         return Rect.MinMaxRect(b.min.x * scale, y + b.min.y * scale, b.max.x * scale, y + b.max.y * scale);
     }
 
-    static int FirstGold(string map, int team, bool old)
+    static int FirstGold(string map, int team, bool old, bool group)
     {
         bool firstLand = map == FirstMatchSettings.FirstLand;
         var s = FirstMatchSimulation.NewMatch(new MatchSetup { computerSeat1 = false }, firstLand ? null : FirstMatchSetup.SkirmishFor(map));
@@ -117,7 +122,9 @@ public static partial class FirstMatchFixtureVerifier
                 u.x = hall.x + cells[i * 3 + 1] * dir; u.y = hall.y + cells[i * 3 + 2] * (firstLand ? 1 : dir); u.targetX = u.x; u.targetY = u.y;
             }
         FirstMatchSimulation.DepositFor(s, team, 0, out int gx, out int gy);
-        Equal("", FirstMatchSimulation.IssueGroup(s, team, ids, "Gather", 0, 0, out _, FirstMatchDeposits.Key(gx, gy) + 1), "start_layout: the gather order is taken");
+        int tapped = FirstMatchDeposits.Key(gx, gy) + 1;
+        if (group) Equal("", FirstMatchSimulation.IssueGroup(s, team, ids, "Gather", 0, 0, out _, tapped), "start_layout: the group gather is taken");
+        else foreach (var id in ids) Equal("", FirstMatchSimulation.Issue(s, team, id, "Gather", 0, 0, tapped), "start_layout: the gather order is taken");
         int start = s.bank[team * 3];
         for (int t = 1; t <= 600; t++) { FirstMatchSimulation.Step(s, NoThink); if (s.bank[team * 3] > start) return t; }
         return -1000;

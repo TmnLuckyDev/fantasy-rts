@@ -64,15 +64,15 @@ namespace Quantum
 
         // First Land roster of NewMatchCore (AI-009 ids and cells, Hall + 3 workers + 2 blades for seat 0, Hall + 3 workers + 1 blade for seat 1).
         static readonly int[] FlRole = { 5, 0, 0, 0, 1, 1, 5, 0, 0, 0, 1 }, FlTeam = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 };
-        static readonly int[] FlX = { 5, 4, 2, 8, 8, 8, 30, 31, 33, 27, 27 }, FlY = { 13, 10, 15, 15, 12, 14, 13, 10, 15, 15, 12 };
+        static readonly int[] FlX = { 5, 4, 1, 8, 8, 8, 30, 31, 34, 27, 27 }, FlY = { 13, 10, 16, 15, 12, 14, 13, 10, 16, 15, 12 };
         // NewSkirmish: (role, dx, dy, id of seat 0, id of seat 1), in id order of seat 0 first; the rows are sorted by id before spawning.
         // AI-393: the start-cell table and rule of FirstMatchSimulation.SkirmishRoster / StartCell (offsets in the seat-0 frame, seat 1 the point mirror).
         static readonly int[] SkirmishRoster =
         {
             5, 0, 0, 1, 7,
             0, -1, 1, 2, 8, 0, 0, 2, 3, 9, 0, 1, 2, 4, 10,
-            1, 5, -3, 5, 11, 1, 3, -1, 6, 16, 1, 5, 1, 12, 17,
-            3, 3, -3, 13, 18, 3, 3, 1, 14, 19, 2, 5, -1, 15, 20
+            1, 6, 1, 5, 11, 1, 4, -1, 6, 16, 1, 6, -3, 12, 17,
+            3, 4, 1, 13, 18, 3, 4, -3, 14, 19, 2, 6, -1, 15, 20
         };
         public const int SkirmishFirstFreeId = 21, SkirmishUsed = 9, SkirmishSpawnSearch = 4;
         const int StartBeside = 3, StartColumns = 3, StartReach = 3;
