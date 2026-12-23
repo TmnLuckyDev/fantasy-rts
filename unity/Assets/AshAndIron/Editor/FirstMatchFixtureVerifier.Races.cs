@@ -35,6 +35,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyComputerScout(keys); // AI-353e
         VerifyComputerTuning(keys); VerifyComputerDeterminism(keys); // AI-353f
         VerifyEasyCurve(keys); // AI-390
+        VerifyEasyArmyCap(keys); // AI-404
         VerifyCommandQueue(keys); // AI-223
         VerifyDeterminismLint(keys); // AI-229
         VerifyHeroSpawn(keys); // AI-263

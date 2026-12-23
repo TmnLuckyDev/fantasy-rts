@@ -8,7 +8,7 @@ using AshAndIron.Game.Rules;
 // (difficulty, skill, offset) always plays the same match. Engine-free on purpose, so it also runs outside Unity.
 public static class FirstMatchEasyBot
 {
-    public enum Skill { New, Average, Good }
+    public enum Skill { New, Average, Good, Passive } // AI-404 Passive: the average script's economy and defence, but it never attacks
 
     // The five start offsets (ticks): added to the first decision and to every timed milestone.
     // det-ok: fixed table, only read
@@ -22,17 +22,19 @@ public static class FirstMatchEasyBot
         public string Outcome = "Hold";
         public int EndTick, Waves, Launched, HallHp, HallMin, ArmyPeak, FirstWave = -1, Trickle, TopUps, Gold5;
         public List<int> Sizes = new List<int>();
+        public List<int> Fighters = new List<int>(), Own = new List<int>(); // AI-404: living computer / own fighters at each full minute
         public List<string> Reinforcements = new List<string>();
         public bool Survived => Outcome != "Defeat" || EndTick >= SurviveTicks;
     }
 
     sealed class Profile
     {
-        public int React, Start, Workers, BarracksAt, SecondBarracksAt, RangeAt, FarmSlack, Queue, TrainEvery, AttackArmy, AttackAt, IdleDelay, DefendCells;
+        public int MaxArmy, React, Start, Workers, BarracksAt, SecondBarracksAt, RangeAt, FarmSlack, Queue, TrainEvery, AttackArmy, AttackAt, IdleDelay, DefendCells;
     }
 
     static Profile Of(Skill skill, int off)
     {
+        if (skill == Skill.Passive) { var q = Of(Skill.Average, off); q.AttackArmy = 0; return q; }
         switch (skill)
         {
             // Slow and wasteful: a decision every 6 s, everything on gold (one worker moves only after a building was unaffordable for 30 s), one
@@ -48,9 +50,10 @@ public static class FirstMatchEasyBot
     public static MatchState Start(string difficulty) =>
         FirstMatchSimulation.NewMatch(new MatchSetup { difficulty = difficulty }, FirstMatchSettings.SkirmishDefaults());
 
-    public static Result Play(string difficulty, Skill skill, int offset, int limit = LimitTicks)
+    // attackAt >= 0 (AI-404): a late attack. The script stays home until that tick, then attacks with the average script's 16+ fighters whatever it sees.
+    public static Result Play(string difficulty, Skill skill, int offset, int limit = LimitTicks, int attackAt = -1)
     {
-        var s = Start(difficulty); var bot = new Bot(s, skill, offset); var r = new Result(); const int c = FirstMatchRaces.ComputerTeam;
+        var s = Start(difficulty); var bot = new Bot(s, skill, offset, attackAt); var r = new Result(); const int c = FirstMatchRaces.ComputerTeam;
         var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u)); r.HallMin = home.hp;
         var raiding = new HashSet<int>(); var ever = new HashSet<int>(); int live = 0;
         while (s.tick < limit && s.outcome.Length == 0)
@@ -76,20 +79,32 @@ public static class FirstMatchEasyBot
             live = raiders;
             raiding.RemoveWhere(id => { var u = FirstMatchSimulation.Find(s, id); return u == null || u.order != "Raid"; });
             if (s.tick == 6000) r.Gold5 = s.bank[0];
+            if (s.tick % 1200 == 0) { r.Fighters.Add(Living(s, c)); r.Own.Add(Living(s, 0)); }
         }
         r.EndTick = s.tick; r.Launched = ever.Count; r.ArmyPeak = bot.ArmyPeak; r.HallHp = Math.Max(0, home.hp);
         if (s.outcome.Length > 0) r.Outcome = s.outcome;
         return r;
     }
 
+    static int Living(MatchState s, int team)
+    {
+        int n = 0;
+        foreach (var u in s.units) if (u.team == team && u.hp > 0 && (FirstMatchSimulation.IsCombat(u) || FirstMatchRaces.RoleOf(u.kind) == Role.Support)) n++;
+        return n;
+    }
+
     sealed class Bot
     {
         readonly MatchState s; readonly Profile p; readonly Skill skill;
         readonly Dictionary<int, int> idleSince = new Dictionary<int, int>();
-        int nextTrain, shortSince = -1, turn; bool attacking;
+        int nextTrain, shortSince = -1, turn; bool attacking; readonly bool late;
         public int ArmyPeak;
 
-        public Bot(MatchState state, Skill level, int offset) { s = state; skill = level; p = Of(level, offset); nextTrain = p.Start + p.TrainEvery; }
+        public Bot(MatchState state, Skill level, int offset, int attackAt)
+        {
+            s = state; skill = level; p = Of(level, offset); nextTrain = p.Start + p.TrainEvery;
+            late = attackAt >= 0; if (late) { p.AttackAt = attackAt; p.AttackArmy = 16; p.MaxArmy = 20; } // a modest army, about what a slow player owns
+        }
 
         static int D2(int ax, int ay, int bx, int by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
         string Order(MatchCommandKind kind, int[] ids, int x = 0, int y = 0, int target = 0, string extra = "") =>
@@ -187,6 +202,7 @@ public static class FirstMatchEasyBot
         void Train(MatchUnit hall, int workers, int army)
         {
             if (workers < p.Workers && hall.queued <= 0 && skill != Skill.New) Order(MatchCommandKind.Train, new[] { hall.id }, 0, 0, 0, FirstMatchRaces.Kind(MatchSetup.Human, Role.Worker));
+            if (p.MaxArmy > 0 && army >= p.MaxArmy) return;
             if (p.TrainEvery > 0 && s.tick < nextTrain) return;
             int count = s.buildings.Count;
             for (int i = 0; i < count; i++)
@@ -221,7 +237,7 @@ public static class FirstMatchEasyBot
             }
             if (p.AttackArmy > 0)
             {
-                if (!attacking && s.tick >= p.AttackAt && army.Count >= p.AttackArmy && army.Count >= seen * 2) attacking = true;
+                if (!attacking && s.tick >= p.AttackAt && army.Count >= p.AttackArmy && (late || army.Count >= seen * 2)) attacking = true;
                 else if (attacking && army.Count * 3 < p.AttackArmy) attacking = false;
             }
             var terrain = FirstMatchTerrain.Of(s); terrain.Base(FirstMatchRaces.ComputerTeam, out int ex, out int ey);
