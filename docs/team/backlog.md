@@ -6,12 +6,12 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 4 | 4 | 0 | 0 |
+| Now | 3 | 3 | 0 | 0 |
 | Next | 8 | 2 | 6 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 14 | 18 | 6 |
+| **Total open** | **37** | 13 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -34,12 +34,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Taps on the Town Hall select the Hall, the camera stays on the map and messages read clearly on the live game.
 - Left: Running as AI-395 on the live build of 4492ec16 (c/ai-395-retest). Merged (b1398ff7) but never played in a Web build. Replay ai-391 issues 1-4.
 - Depends on: Deploy
-
-### AI-010 Green CI again (S)
-
-- Player: Fewer broken releases, because every push is tested again.
-- Left: Running on c/ai-010-green-ci. Validate RTS has not succeeded since 2026-12-01; `npm test` ran to the 6 h limit on 2026-12-22. Find the hanging test (src/ is read-only) and get one green run.
-- Depends on: None
 
 ## Next
 

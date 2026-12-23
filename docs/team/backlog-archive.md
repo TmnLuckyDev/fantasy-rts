@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-010 Green CI: DONE** 2026-12-23, merge e8f31fba. The socket test server kept running after SIGTERM on Linux since 75725b8 (2026-12-01). Validate RTS run 51325294876 is green: npm test 15 s, both browser jobs under 5 minutes. Time limits, path filters and run cancelling added. Report: [ai-010-restart-recovery.md](ai-010-restart-recovery.md).
 - **AI-296 Online review follow-ups: DONE** 2026-12-23, merge 8731a3a7. Outcome decided before dead entities are destroyed, fog reset at match start, fog cost under 2 ms p95 with 1,000 units, parity gate hardened (34 scripts). Fixture green on the merged tree, 684 pins, 0 changed. Report: [ai-296-review-followups.md](ai-296-review-followups.md).
 
 ## Verdicts for cards open on paper (AI-394, 2026-12-23)
