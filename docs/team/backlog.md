@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-415**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-416**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 8 | 3 | 5 | 0 |
+| Next | 8 | 4 | 4 | 0 |
 | Later | 16 | 7 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 15 | 18 | 6 |
+| **Total open** | **39** | 16 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,17 +19,17 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-415 Units walk without popping (S)
+
+- Player: Soldiers glide smoothly when they walk; none jumps ahead or back.
+- Left: Running on c/ai-415-walk-pop. Found in AI-397: the drawn position moves up to 0.93 cell in one frame from the existing walk interpolation, with and without the fan-out.
+- Depends on: None
+
 ### AI-405 Clearer attack alerts and small HUD texts (S)
 
 - Player: One clear attack alert instead of three on top of each other, and messages that say one thing.
 - Left: Running on c/ai-405-attack-alerts. From ai-395-retest.md issues 2, 4 and 5: banner, TAP TO VIEW button and edge arrow repeat each other, and a tap just after the button expires hits the ground; a mixed success/refusal toast is all red; the zoom button names the next level; two wall instructions; 'Wall x0 placed.' after STOP; the selection ring is drawn in front of the Hall.
 - Depends on: AI-403 (the expert may have ideas about the same alerts)
-
-### AI-397 No melee pile-up at buildings (M)
-
-- Player: In a fight at a building you can still count your army and pick a target.
-- Left: Running on c/ai-397-melee-pileup (measure first, presentation before rules). ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
-- Depends on: RTS expert and art director check
 
 ### AI-270 Online match menu and identity (M)
 
