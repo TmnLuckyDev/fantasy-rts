@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-404**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-407**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 3 | 3 | 0 | 0 |
-| Next | 9 | 2 | 7 | 0 |
-| Later | 11 | 3 | 4 | 4 |
+| Next | 9 | 3 | 6 | 0 |
+| Later | 12 | 4 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 13 | 19 | 6 |
+| **Total open** | **39** | 15 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-404 Easy computer stockpiles an army (S)
+
+- Player: A late attack on Easy meets a beatable army, and the phone does not have to draw 100 idle enemies.
+- Left: Running on c/ai-404-easy-army-cap. AI-395 counted 42 enemy fighters at 10 minutes and 111 at 25 on Easy, a side effect of the AI-390 pause and flat waves.
+- Depends on: None
 
 ### AI-393 Start layout (S)
 
@@ -29,13 +35,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-402-art-default. The atlas art is only on with `?art=atlas` (FirstMatchAtlasArt.cs:95-108; the published index.html adds nothing). Turn it on by default, keep an opt-out, check load size and every kind without an atlas.
 - Depends on: None. The user said yes on 2026-12-23.
 
-### AI-392 Live retest of tap and HUD fixes (S)
-
-- Player: Taps on the Town Hall select the Hall, the camera stays on the map and messages read clearly on the live game.
-- Left: Running as AI-395 on the live build of 4492ec16 (c/ai-395-retest). Merged (b1398ff7) but never played in a Web build. Replay ai-391 issues 1-4.
-- Depends on: Deploy
-
 ## Next
+
+### AI-405 Clearer attack alerts and small HUD texts (S)
+
+- Player: One clear attack alert instead of three on top of each other, and messages that say one thing.
+- Left: From ai-395-retest.md issues 2, 4 and 5: banner, TAP TO VIEW button and edge arrow repeat each other, and a tap just after the button expires hits the ground; a mixed success/refusal toast is all red; the zoom button names the next level; two wall instructions; 'Wall x0 placed.' after STOP; the selection ring is drawn in front of the Hall.
+- Depends on: AI-403 (the expert may have ideas about the same alerts)
 
 ### AI-403 RTS gameplay expert review of the live game (M)
 
@@ -49,17 +55,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
 - Depends on: RTS expert and art director check
 
-### AI-251 Fog of war in online matches (M)
-
-- Player: Online you only see what your own units see.
-- Left: Running on c/ai-251-online-fog. QuantumMatchView.Visibility returns null and the Runtime marks every cell seen (FirstMatchRuntime.Quantum.cs:54-65), although the Quantum world has fog. Feed the view and minimap, then play-check scouting.
-- Depends on: None
-- Merges: AI-276
-
 ### AI-270 Online match menu and identity (M)
 
 - Player: Online you can surrender, never pause your opponent, see who you face and the match clock, and learn why the match ended.
-- Left: Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
+- Left: Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
 - Depends on: AI-251 first (same files)
 - Merges: AI-167c, AI-275
 
@@ -98,6 +97,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
+
+### AI-406 Recover from a lost WebGL context (S)
+
+- Player: If the phone drops the graphics, you get a reload message and your match back instead of a blank screen.
+- Left: Seen once in AI-395 after about 170 two-finger drags with little free memory. Listen for webglcontextlost in the Web template, save, and show a reload prompt.
+- Depends on: None
 
 ### AI-399 Dwarf mountain-gate Hall (M)
 

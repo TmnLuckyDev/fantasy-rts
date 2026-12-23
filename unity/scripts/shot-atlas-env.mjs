@@ -10,7 +10,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: { w
 const [base, out] = positionals;
 mkdirSync(out, { recursive: true });
 // label, query, wheel steps (positive deltaY = zoom out), pan drags
-const shots = [['base', '?art=atlas&bshow=1', 0], ['wide', '?art=atlas&bshow=1', 5], ['sort-after', '?art=atlas&bshow=1', 0], ['sort-before', '?art=atlas&bshow=1&ysort=0', 0], ['default', '?bshow=1', 0]];
+const shots = [['base', '?art=atlas&bshow=1', 0], ['wide', '?art=atlas&bshow=1', 5], ['sort-after', '?art=atlas&bshow=1', 0], ['sort-before', '?art=atlas&bshow=1&ysort=0', 0], ['classic', '?art=classic&bshow=1', 0]];
 for (const [label, query, wheel] of shots) {
   const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: Number(values.dpr ?? 2), hasTouch: true, isMobile: true });

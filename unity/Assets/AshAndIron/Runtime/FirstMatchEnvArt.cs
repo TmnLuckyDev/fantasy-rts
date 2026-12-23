@@ -155,7 +155,7 @@ namespace AshAndIron.Game
 
         // Sim-tick hook (reads the state only): exhausted mines, quarries and trees take their depleted sprite; decor steps out of building footprints. Every 10th tick.
         // Returns true when any prop changed (the caller refreshes the fog tint).
-        public bool Observe(MatchState s)
+        public bool Observe(MatchState s, bool seenOnly = false)
         {
             if (s == null || ++observeCount % 10 != 1) return false;
             var changed = false;
@@ -169,7 +169,7 @@ namespace AshAndIron.Game
                 else if (p.kind == Kind.Decor)
                 {
                     var near = false;
-                    foreach (var b in s.buildings) if (Mathf.Abs(b.x - p.cx) <= 3 && Mathf.Abs(b.y - p.cy) <= 3) { near = true; break; }
+                    foreach (var b in s.buildings) if (Mathf.Abs(b.x - p.cx) <= 3 && Mathf.Abs(b.y - p.cy) <= 3 && (!seenOnly || b.team == 0 || FirstMatchTerrain.Fog(s, b.x, b.y) == 2)) { near = true; break; } // AI-251
                     if (near != p.blocked) { p.blocked = near; changed = true; }
                 }
             }

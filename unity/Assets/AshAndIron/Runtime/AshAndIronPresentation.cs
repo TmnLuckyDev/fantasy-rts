@@ -33,7 +33,14 @@ namespace AshAndIron.Game
 
         public FirstMatchCombatFx CombatFx => fx;
         // AI-089: called once per sim tick; reads the state only.
-        public void ObserveCombat(MatchState state) { seats = state; FirstMatchSeatColour.Observe(state); fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); if (env != null && env.Observe(state) && envFogSeen) env.Refresh(fogLast, fogW, fogH); } // AI-161c: corpses from the state
+        public void ObserveCombat(MatchState state, bool seenOnly = false) { seats = state; FirstMatchSeatColour.Observe(state); fx.Observe(state, FirstMatchCombatFx.Clock(Time.unscaledTime)); corpseView.Sync(state); if (env != null && env.Observe(state, seenOnly) && envFogSeen) env.Refresh(fogLast, fogW, fogH); } // AI-161c: corpses from the state
+        // AI-402: before the views of a frame: the seats decide race and colour from the very first frame (no tick may have run yet, and a new or loaded
+        // match must not keep the old one's seats), and both races' painted atlases are ready before anything is drawn.
+        public void BeginViews(MatchState state)
+        {
+            seats = state; FirstMatchSeatColour.Observe(state);
+            FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1));
+        }
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
 

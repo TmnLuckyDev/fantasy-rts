@@ -194,13 +194,12 @@ public static partial class FirstMatchFixtureVerifier
 
     static void VerifyUnitOverBuilding()
     {
-        var type = typeof(FirstMatchAtlasArt); const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-        bool pref = UnityEditor.EditorPrefs.GetBool("AshIron.ArtAtlas", false);
+        var artWas = FirstMatchAtlasArt.Forced;
         try
         {
             foreach (bool atlas in new[] { false, true })
             {
-                UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", atlas); type.GetField("inited", F).SetValue(null, false); Equal(atlas, FirstMatchAtlasArt.Enabled, "touch_flow: art set");
+                FirstMatchAtlasArt.Force(atlas); Equal(atlas, FirstMatchAtlasArt.Enabled, "touch_flow: art set");
                 var s = FirstMatchSimulation.NewMatch(new MatchSetup(), ClassicSettings()); // AI-393: the start the player gets
                 var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
                 var own = s.units.FindAll(u => u.team == 0 && !FirstMatchSimulation.IsHeadquarters(u));
@@ -253,6 +252,6 @@ public static partial class FirstMatchFixtureVerifier
                 }
             }
         }
-        finally { UnityEditor.EditorPrefs.SetBool("AshIron.ArtAtlas", pref); type.GetField("inited", F).SetValue(null, false); }
+        finally { FirstMatchAtlasArt.Force(artWas); }
     }
 }

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Check the browser loader. The playtest covers gameplay in the canvas.
+//   node unity/scripts/check-web.mjs http://127.0.0.1:4174/ [--mobile] [--out dir]
+// Check the plain link, the one players get: it draws the painted art (AI-402). Add ?art=classic only to compare with the old art.
 import { chromium, devices } from 'playwright';
 import fs from 'node:fs/promises';
 import { parseArgs } from 'node:util';

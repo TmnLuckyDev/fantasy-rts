@@ -20,7 +20,8 @@ namespace AshAndIron.QuantumSim.View
         Frame lastFrame;
 
         // Quantum.Game with a running session: predicted and verified frames and the engine's interpolation factor.
-        public int TrainingSeat; // AI-303: the only seat whose queue contents are projected (the local player)
+        public int LocalSeat; // AI-303, AI-251: the local player: the only seat whose queue contents and fog grid are projected
+        int[] fog; // AI-251: the local seat's grid, reused while the map size holds; null before the first frame
         public void Update(QuantumGame game) { var f = game.Frames; Update(f.Predicted, f.Verified, game.InterpolationFactor); }
 
         public void Update(Frame predicted, Frame verified, float interpolation, bool forceRead = false)
@@ -49,7 +50,8 @@ namespace AshAndIron.QuantumSim.View
             lastFrame = f; lastNumber = f.Number;
             int tick = f.Global->Tick; bool next = lastTick != int.MinValue && tick == lastTick + 1, same = tick == lastTick;
             if (next) prev.CopyFrom(cur); // the last tick becomes the smoothing baseline; the same tick again (rollback) keeps it
-            lastTick = tick; Read(f, cur, TrainingSeat);
+            lastTick = tick; Read(f, cur, LocalSeat);
+            WorldFog.CopyTo(f, LocalSeat, ref fog);
             if (!next && !same) prev.CopyFrom(cur); // first read, a jump or a rollback to another tick: no smoothing
             MapPrevious();
         }
@@ -113,7 +115,8 @@ namespace AshAndIron.QuantumSim.View
                     {
                         Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Fx = u->X, Fy = u->Y,
                         Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Cargo = u->Cargo, CargoType = u->CargoType,
-                        Cooldown = u->Cooldown, Work = u->Work, Resource = u->Resource, Site = WorldSim.GatherSite(f, &a, u)
+                        Cooldown = u->Cooldown, Work = u->Work, Resource = u->Resource, Site = WorldSim.GatherSite(f, &a, u),
+                        AmbushRevealedUntil = u->AmbushRevealedUntil, AmbushWalking = u->AmbushWalking != 0, TargetX = u->TargetX, TargetY = u->TargetY
                     };
                     WorldSim.ReadAbilityTimes(f, u, out unit.AbilityReadyAt, out unit.AbilityActiveUntil, out unit.ClassicHeroAbility);
                     if (passengers != null && passengers.TryGetValue(u->Id, out var aboard)) unit.FerryPassengers = aboard;
@@ -172,7 +175,7 @@ namespace AshAndIron.QuantumSim.View
         public ViewBuilding Building(int index) => cur.Buildings[index];
         public IReadOnlyList<ViewEvent> Events => events;
         public bool Supports(int orderKind, string extra = "") => QuantumCapabilities.Supports(orderKind, extra);
-        public int[] Visibility => null; // AI-240 (fog) is not in the world yet: no grid, the presentation shows everything
+        public int[] Visibility => fog; // AI-251: the local seat's fog of the predicted frame (hiding is presentation only: every client holds the full frame)
         public bool SmoothedPositions => true;
 
         public ViewUnit Unit(int index)
