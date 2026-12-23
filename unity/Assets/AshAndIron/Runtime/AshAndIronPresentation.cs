@@ -18,6 +18,7 @@ namespace AshAndIron.Game
         readonly FirstMatchCombatFx fx;
         readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
         readonly FirstMatchBuilderView builders = new FirstMatchBuilderView(); // AI-410
+        readonly FirstMatchRoofFade roofs = new FirstMatchRoofFade(); // AI-397
         public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY); // AI-410: the tap tie-break follows what is drawn
         public bool DrawnOverSite(int entityId) => builders.Lifted(entityId); // AI-410
         Texture2D fogTexture;
@@ -273,6 +274,7 @@ namespace AshAndIron.Game
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
                     FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
+                    RingBehind(view.transform.Find("selection ring"), art, renderer);
                 }
                 if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
@@ -281,6 +283,7 @@ namespace AshAndIron.Game
                 if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, rendered) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
+            if (art != null && IsStructure(entity)) roofs.Paint(entity.id, camera, art, motion.Fighting); // AI-397
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");
@@ -538,6 +541,20 @@ namespace AshAndIron.Game
             if (!structure) MakeCue(root, sprite, scale);
         }
 
+        // AI-405: a painted building's ring goes round its base and under its picture: the walls hide the back arc, the front arc shows below them.
+        public const float BaseRingWidth = 1.16f, BaseRingSquash = .55f, BaseRingDrop = .09f; // drop: share of the width the front arc hangs below the picture
+        void RingBehind(Transform ring, Transform art, SpriteRenderer renderer)
+        {
+            if (ring == null || renderer.sprite == null) return;
+            var up = camera.transform.up; var drawn = renderer.sprite.bounds; var scale = art.localScale;
+            float bottom = art.localPosition.y * up.y + drawn.min.y * scale.y; // screen-up offset of the lowest painted row from the root
+            float d = drawn.size.x * scale.x * BaseRingWidth, half = d * BaseRingSquash * .5f * up.z;
+            ring.localPosition = new Vector3(0, .02f, (bottom - BaseRingDrop * d + half - .02f * up.y) / Mathf.Max(.1f, up.z));
+            ring.localScale = new Vector3(d, d * BaseRingSquash, 1);
+            var order = FirstMatchAtlasArt.YSort ? FirstMatchEnvArt.ShadowOrder : 4; // under the building, over its own baked shadow
+            for (int i = 0; i < ring.childCount; i++) if (ring.GetChild(i).GetComponent<SpriteRenderer>() is SpriteRenderer arc) arc.sortingOrder = order;
+        }
+
         // AI-129c: per-unit selection cue that survives rank overlap: two gold boot dashes (8x2 art px, 1 px dark edge) over the unit's own
         // feet, drawn above the unit sprites (order 11) but inside its own figure, so ranks (which tile head to feet) never cover it and it
         // never reaches the next rank's head. One shared sprite, one renderer, only on selected units; a far zoom can swap it for a pip.
@@ -569,10 +586,10 @@ namespace AshAndIron.Game
             cue.SetActive(false);
         }
 
-        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, Time.unscaledDeltaTime);
+        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds);
         public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
-        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); fx.Reset(); }
+        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 

@@ -56,7 +56,8 @@ public static partial class FirstMatchFixtureVerifier // AI-371: base_alert
             finally { DropFx(fx); }
         }
         var src = RuntimeSource(); var aw = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.Awareness.cs");
-        True(src.Contains("var bld=BuildingBodyAt(tapScreen);") && src.Contains("nearest==null&&FirstMatchTapPick.SnapsTo(armed)") && src.Contains("DrawBaseAlertButton(h);") && src.Contains("DrawHqHp(h);") && src.Contains("DrawMinimapAlertEdge(rect);"), "base_alert: the runtime wires the building snap, the button, the HQ bar and the minimap edge");
-        True(aw.Contains("JumpToAttack(a.X, a.Y)") && aw.Contains("AlertRect(h)).Contains(p)"), "base_alert: the button jumps like LAST ATTACK and blocks world taps");
+        True(src.Contains("var bld=BuildingBodyAt(tapScreen);") && src.Contains("nearest==null&&FirstMatchTapPick.SnapsTo(armed)") && src.Contains("DrawCombatHud(h);") && src.Contains("DrawHqHp(h);") && src.Contains("DrawMiniAlerts(map);"), "base_alert: the runtime wires the building snap, the edge alert, the HQ bar and the minimap mark");
+        var fx405 = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.CombatHud.cs");
+        True(fx405.Contains("JumpToAttack(alert.X, alert.Y)") && fx405.Contains("h.ToPixels(r).Contains(pixel)") && !aw.Contains("TAP TO VIEW"), "base_alert: the one alert jumps like LAST ATTACK and blocks world taps");
     }
 }

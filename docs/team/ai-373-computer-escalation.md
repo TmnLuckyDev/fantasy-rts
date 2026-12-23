@@ -17,7 +17,7 @@ Rules: `unity/Assets/AshAndIron/Simulation/FirstMatchComputer.cs` (offline Skirm
 - Wave number is stored on the computer Hall as `targetX - x` (a Hall never walks and is created with targetX = x, so old saves read wave 0). The Hall is already saved and hashed; no save format change.
 - Workers past the fourth gather gold 3 : wood 2 : stone 1. Farms follow the existing supply rule, so the target is capped by food.
 - Home guard: a seen non-worker enemy within 7 cells of the Hall or of any computer structure pulls every idle reserve unit that is more than 3 cells from it; a wave still within 14 cells of the Hall turns back (Advance); a wave farther out keeps going. No wave leaves while an intruder is there.
-- Announcement: `Runtime/FirstMatchWaveNotice.cs`, called from `FirstMatchRuntime.Tick` (offline only). When the computer's Raid units go from none to some, the notice reads "Enemy force approaching from the <direction>"; the direction is the wave's mean cell relative to the player's HQ (8 compass names, north = +y). A top-up of a live wave stays quiet. Not saved, not hashed.
+- Announcement: removed by AI-405 (2026-12-23). The "Enemy force approaching from the <direction>" notice was added by mistake: the user decided on 2026-12-15 against warning of an attack before it happens, so only the AI-209 alert for a real hit remains.
 
 ## Measurement (VerifyComputerEscalation: passive Human player whose Hall cannot fall, raiders removed within 8 cells of it, 12000 ticks; Before = `FirstMatchComputer.Before`)
 

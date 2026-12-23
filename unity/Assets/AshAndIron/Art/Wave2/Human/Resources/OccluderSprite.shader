@@ -2,14 +2,14 @@
 // so OcclusionSilhouette can redraw a unit's covered part on top.
 Shader "AshAndIron/OccluderSprite"
 {
-    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} }
+    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _StencilRef ("Stencil", Float) = 1 _StencilComp ("AI-397 compare", Float) = 8 _StencilPass ("AI-397 pass", Float) = 2 }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" "CanUseSpriteAtlas"="True" }
         Cull Off Lighting Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
         Pass
         {
-            Stencil { Ref 1 Comp Always Pass Replace }
+            Stencil { Ref [_StencilRef] Comp [_StencilComp] Pass [_StencilPass] }
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

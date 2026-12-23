@@ -45,7 +45,7 @@ namespace AshAndIron.Game
         {
             if (cover == null || FirstMatchRaces.Of(u.kind).IsStructure) return false;
             var unit = BodyRenderer(u.id); var building = BodyRenderer(cover.id);
-            return unit != null && building != null && DrawnOver(building, unit);
+            return unit != null && building != null && building.color.a > .5f && DrawnOver(building, unit); // AI-397: a faded roof hides nobody
         }
 
         // The sprite texel under a screen point on the billboard plane; false = outside the sprite's frame.
