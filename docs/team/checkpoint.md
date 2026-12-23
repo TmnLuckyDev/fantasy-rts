@@ -28,6 +28,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - Running: AI-397 (c/ai-397-melee-pileup, silhouette and flicker fix), AI-405 (c/ai-405-attack-alerts, approved; removing the "Enemy force approaching" text that AI-373 added against the user decision of 2026-12-15), AI-400c art (c/ai-400c-ships-units), AI-399 art (c/ai-399-dwarf-hall), AI-054 sound (c/ai-054-sound), AI-408 seat fairness (c/ai-408-mirror-gather), AI-270 online menu (c/ai-270-online-menu), AI-406 with AI-104 (c/ai-406-webgl-recovery).
 - Merged but not deployed: AI-411. Render serves a69edd38.
 - AI-397 merged (unity tree identical to the tested beb3a164, 689 pins, 0 changes). AI-415 walking pop started on c/ai-415-walk-pop.
+- AI-405 merged (0f9cd337, 689 pins, one changed on purpose: AI373_HOME_GUARD lost its direction). Deployed to Render: main 0f9cd337, web-build 944751eb, dep-dcm16o0u01pc73fe5va0 (AI-397, AI-405, AI-411). Running: AI-400c, AI-399, AI-054, AI-408, AI-270, AI-406, AI-415.
 - Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
 - Waiting for the user: AI-403 ideas, wall CONFIRM.
 
