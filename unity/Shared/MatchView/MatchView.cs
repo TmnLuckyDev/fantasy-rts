@@ -17,6 +17,8 @@ namespace AshAndIron.Game.View
         public int AbilityReadyAt, AbilityActiveUntil;
         public bool ClassicHeroAbility;
         public IReadOnlyList<ViewUnit> FerryPassengers;
+        public int AmbushRevealedUntil, TargetX, TargetY; // AI-251: what the concealment rule reads, so a view-fed state hides an ambusher exactly as the rules do
+        public bool AmbushWalking;
         public int BuildQueueActive;
         public IReadOnlyList<int> BuildQueueWaiting; // ordered foundation IDs after the active site
     }
@@ -71,7 +73,7 @@ namespace AshAndIron.Game.View
         // AI-250a: can this rule set apply the order? kind = MatchCommandKind / SimKind value, extra = the order or building text of the MatchOrder. The command card greys
         // what is false (the oracle answers true for everything); a true answer is not a promise, the rule can still reject on the verdict (ViewEventKind.OrderRejected).
         bool Supports(int orderKind, string extra = "");
-        // AI-250a: the human seat's fog as the oracle's humanVisibility grid (index y * width + x; 0 unexplored, 1 explored, 2 visible), or null when the rule set has no fog yet.
+        // AI-250a/AI-251: the local seat's fog as the oracle's humanVisibility grid (index y * width + x; 0 unexplored, 1 explored, 2 visible), or null before the first frame. The array may be reused between ticks.
         int[] Visibility { get; }
         // AI-250a: true when Fx and Fy are already smoothed between ticks by the adapter (Quantum); false when they equal the cell and the presentation smooths (oracle).
         bool SmoothedPositions { get; }

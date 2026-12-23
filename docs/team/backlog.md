@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-407**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-409**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 3 | 3 | 0 | 0 |
+| Now | 1 | 1 | 0 | 0 |
 | Next | 10 | 3 | 7 | 0 |
-| Later | 12 | 4 | 4 | 4 |
+| Later | 13 | 5 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 15 | 19 | 6 |
+| **Total open** | **39** | 14 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -23,19 +23,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-404-easy-army-cap. AI-395 counted 42 enemy fighters at 10 minutes and 111 at 25 on Easy, a side effect of the AI-390 pause and flat waves.
 - Depends on: None
 
-### AI-393 Start layout (S)
-
-- Player: You see your workers at the start instead of having them hidden behind your Hall.
-- Left: Running on c/ai-393-start-layout: merge, then check on the live build.
-- Depends on: None
-
-### AI-402 New painted art by default (S)
-
-- Player: The public link shows the new units, buildings and terrain without adding anything to the address.
-- Left: Running on c/ai-402-art-default. The atlas art is only on with `?art=atlas` (FirstMatchAtlasArt.cs:95-108; the published index.html adds nothing). Turn it on by default, keep an opt-out, check load size and every kind without an atlas.
-- Depends on: None. The user said yes on 2026-12-23.
-
 ## Next
+
+### AI-407 Release unused painted atlases (M)
+
+- Player: The game does not run out of memory on a phone after several matches with different races.
+- Left: Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
+- Depends on: AI-402 (done)
 
 ### AI-405 Clearer attack alerts and small HUD texts (S)
 
@@ -55,17 +49,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: ai-391 item 4: units pile up and vanish behind roofs. Separation steering (parked rules change) is the likely fix.
 - Depends on: RTS expert and art director check
 
-### AI-251 Fog of war in online matches (M)
-
-- Player: Online you only see what your own units see.
-- Left: Running on c/ai-251-online-fog. QuantumMatchView.Visibility returns null and the Runtime marks every cell seen (FirstMatchRuntime.Quantum.cs:54-65), although the Quantum world has fog. Feed the view and minimap, then play-check scouting.
-- Depends on: None
-- Merges: AI-276
-
 ### AI-270 Online match menu and identity (M)
 
 - Player: Online you can surrender, never pause your opponent, see who you face and the match clock, and learn why the match ended.
-- Left: Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
+- Left: Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
 - Depends on: AI-251 first (same files)
 - Merges: AI-167c, AI-275
 
@@ -105,6 +92,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Later
 
+### AI-408 Same first gold for both seats (S)
+
+- Player: Both players get their first group gold at the same time in PvP.
+- Left: On Pinewatch, Ironbreak and Twinmere a group gold order pays the first load at tick 124 for seat 0 and 108 for seat 1 (before AI-393 it was 108 and 125, so the other seat had the lead). Cause: the stand-cell tie-break in group gather is not mirrored. Mirror it offline and in WorldSim; parity and goldens move. See ai-393-start-layout.md.
+- Depends on: None
+
 ### AI-406 Recover from a lost WebGL context (S)
 
 - Player: If the phone drops the graphics, you get a reload message and your match back instead of a blank screen.
@@ -120,7 +113,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment).
+- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Part a (settlements, walls, Stables) is running on c/ai-400a-walls-settlements.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)

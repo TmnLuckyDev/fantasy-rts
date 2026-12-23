@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // AI-302b phase 2: frame time, draw calls and texture memory of the 40-Footman fight (D20 fixture with ?foot=1), atlas art OFF vs ON.
 //   node unity/scripts/measure-atlas-art.mjs http://127.0.0.1:4256/ out-dir [--seconds 30] [--warm 20] [--dpr 1] [--zoom 0]
-// Runs the same URL twice (without and with art=atlas) in headless Chromium 412x915 touch. Software GL: read the ratio, not the milliseconds.
+// Runs the same URL twice (with art=classic and as the plain painted default, AI-402) in headless Chromium 412x915 touch. Software GL: read the ratio, not the milliseconds.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -57,5 +57,5 @@ async function run(label, url) {
 
 const order = (values.order ?? 'off,on').split(',');
 const results = [];
-for (const o of order) results.push(await run(o, q(o === 'on' ? '&art=atlas' : '')));
+for (const o of order) results.push(await run(o, q(o === 'on' ? '' : '&art=classic')));
 writeFileSync(`${out}/measure-${Date.now()}.json`, JSON.stringify(results, null, 1));

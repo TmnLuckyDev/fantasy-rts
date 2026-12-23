@@ -179,16 +179,10 @@ namespace AshAndIron.Game
             Debug.Log("AI376_ZOOM size=" + gameCamera.orthographicSize.ToString("0.0") + " sprites=" + sprites + " frame_ms=" + (zoomStatSum / Mathf.Max(1, zoomStatN) * 1000f).ToString("0.0") + " frames=" + zoomStatN);
             zoomStatT = Time.unscaledTime; zoomStatSum = 0; zoomStatN = 0;
         }
-        bool AwarenessVisible(MatchUnit u)
-        {
-            if (session == null) return FirstMatchSimulation.TeamSees(state, 0, u);
-            int[] fog = MatchView.Visibility; int i = u.y * W + u.x;
-            return fog != null && fog.Length == W * H && u.x >= 0 && u.x < W && u.y >= 0 && u.y < H &&
-                fog[i] == 2 && FirstMatchSimulation.TeamSees(state, 0, u);
-        }
+        bool AwarenessVisible(MatchUnit u) => FirstMatchSimulation.TeamSees(state, 0, u); // AI-251: a session reads the same rule on its view-fed state
         void DrawMinimapFog(Rect map)
         {
-            int[] fog = session != null ? MatchView.Visibility : state.humanVisibility;
+            int[] fog = state.humanVisibility;
             if (miniFog == null || miniFogWidth != W || miniFogHeight != H)
             {
                 if (miniFog != null) Destroy(miniFog);

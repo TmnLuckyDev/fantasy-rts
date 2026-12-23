@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 13:20 / Coordinator (Claude): painted art is the default on main
+
+- Pushed: AI-296 8731a3a7, AI-394 backlog cleanup, AI-010 CI fix e8f31fba, AI-395 retest report, AI-251 online fog 1ca8b944, AI-402 painted art by default 7ce08d4e. Merged-tree fixture on 7ce08d4e green: 684 pins, 0 changes, online_fog=1, art_default=1. Not deployed yet; Render still serves 4492ec16.
+- Merged after that: AI-393 start layout 3c08588f (unity tree identical to the tested 118eddbe; pin baseline 688).
+- Running: AI-404 Easy army cap (c/ai-404-easy-army-cap; Easy only), AI-400a painted settlements, walls and Stables (c/ai-400a-walls-settlements; Blender only, needs a Unity import card after).
+- New cards: AI-407 release unused painted atlases (memory), AI-408 group gather not mirrored between seats.
+- User request: if the 5-hour usage runs out, start again after the reset at 15:21. A session wake-up is set for 15:23.
+- Exact next action: merge AI-404 with a merged-tree fixture, then build and deploy. Check the plain link, `?art=classic` and the start layout by screenshot.
+- After that deploy: start AI-403 (RTS expert review, user request). Show the user the idea list before making cards.
+
 ### 2026-12-23 12:35 / Coordinator (Claude): third deploy of the day
 
 - Render serves 4492ec16: web-build 44d7dc0a, deploy dep-dclr04vlk1mc73bqtsag, AppId 0, release 18.8 MB. New since e0ce0797: AI-303 training strip ea578aef, AI-390 easier Easy a44d3e57, AI-392 hidden-unit taps, camera and HUD b1398ff7. Fixture green, pin baseline .tmp/pins-current.txt = 684.

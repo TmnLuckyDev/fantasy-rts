@@ -51,7 +51,7 @@ namespace AshAndIron.Game
             if (!s.Start(req)) { notice = s.Status.Length > 0 ? s.Status : "The match could not start."; return false; }
             session = s; matchView = s.View; sink = s.Sink; shadowTick = int.MinValue;
             state.units.Clear(); state.buildings.Clear(); // the oracle's opening units are not this match's: the first frame of the session fills them
-            for (int i = 0; i < state.humanVisibility.Length; i++) state.humanVisibility[i] = 2; // no fog rule in the world yet: everything is seen (the view's grid replaces this when it has one)
+            Array.Clear(state.humanVisibility, 0, state.humanVisibility.Length); // AI-251: unexplored until the session's first frame brings this seat's grid
             Debug.Log("AI250B_SESSION_STARTED backend=" + name + " map=" + req.Map + " race=" + req.Race);
             return true;
         }
@@ -62,7 +62,7 @@ namespace AshAndIron.Game
         {
             session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true;
             state.units.Clear(); state.buildings.Clear();
-            for (int i = 0; i < state.humanVisibility.Length; i++) state.humanVisibility[i] = 2; // no fog in the world yet (D-256-01: friendly match, everything visible)
+            Array.Clear(state.humanVisibility, 0, state.humanVisibility.Length); // AI-251: unexplored until the first frame; nothing of the oracle start of the other corner stays lit
             Debug.Log("AI253A_SESSION_ADOPTED code=" + room.RoomCode + " slot=" + room.Slot + " host=" + (room.IsHost ? 1 : 0));
             return true;
         }
@@ -81,7 +81,7 @@ namespace AshAndIron.Game
             shadowTick = v.Tick;
             FillShadow(state, v);
             if (centerOnBase) { var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)); if (hall != null) { gameCamera.transform.position = new Vector3(hall.x, gameCamera.transform.position.y, hall.y - CameraGroundForward); centerOnBase = false; } }
-            presentation?.ObserveCombat(state);
+            presentation?.ObserveCombat(state, true); // AI-251: true: unseen enemy buildings do not move decor
             attackAlert.Observe(state);
             ShowViewRejections();
             if (v.Outcome != ViewOutcome.None && state.outcome.Length == 0)

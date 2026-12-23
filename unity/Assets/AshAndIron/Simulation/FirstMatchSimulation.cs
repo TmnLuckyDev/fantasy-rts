@@ -39,9 +39,10 @@ namespace AshAndIron.Game.Rules
             }
             s.bank = FirstMatchSettings.StartBank(s.settings); // AI-105 (D-105-01, D-133-04)
             // AI-009 seat start (D6): ids, cells and roles by seat; names and HP from the seat's race (FirstMatchRaces).
+            // AI-393: the workers that stood behind a Hall stand beside it, at the same walking distance to the resource they stand by.
             const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
-            Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 4, 16); Spawn(s, 4, p, Role.Worker, 7, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
-            Spawn(s, 7, c, Role.Headquarters, 30, 13); Spawn(s, 8, c, Role.Worker, 31, 10); Spawn(s, 9, c, Role.Worker, 31, 16); Spawn(s, 10, c, Role.Worker, 28, 15); Spawn(s, 11, c, Role.Blade, 27, 12);
+            Spawn(s, 1, p, Role.Headquarters, 5, 13); Spawn(s, 2, p, Role.Worker, 4, 10); Spawn(s, 3, p, Role.Worker, 1, 16); Spawn(s, 4, p, Role.Worker, 8, 15); Spawn(s, 5, p, Role.Blade, 8, 12); Spawn(s, 6, p, Role.Blade, 8, 14);
+            Spawn(s, 7, c, Role.Headquarters, 30, 13); Spawn(s, 8, c, Role.Worker, 31, 10); Spawn(s, 9, c, Role.Worker, 34, 16); Spawn(s, 10, c, Role.Worker, 27, 15); Spawn(s, 11, c, Role.Blade, 27, 12);
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
             FirstMatchStats.Ensure(s);
@@ -81,19 +82,25 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-143 (D-133-02): the Phaser skirmish start (match.ts:152-172) on a loaded map: the Hall, 3 workers, 3 Blades, 2 Ranged
-        // and 1 Polearm per seat, the same bank for both (StartBank), at the map's fixed bases (seat 0 west). Cell of a unit =
-        // floor((base point + pixel offset * direction) / 32), base point = cell * 32 + 16, direction +1 west, -1 east. A taken or
-        // blocked cell resolves to the nearest free open cell (ties by y then x), as the AI-009 spawn search does.
+        // and 1 Polearm per seat, the same bank for both (StartBank), at the map's fixed bases (seat 0 west).
         // Ids keep the AI-009 ones (Hall 1/7, workers 2..4/8..10, Blades 5,6/11); the new units follow from 12. Population 9 of 10.
-        // (role, pixel dx, dy, player id, computer id); the list order is the id order, so the units list is sorted by id.
-        // det-ok: Fixed Skirmish spawn offsets in roster order.
+        // AI-393 start cells: nobody stands behind the Hall's drawing (the camera looks from the south; the Hall covers |dx| <= 2 to the north).
+        // Offsets are in the seat-0 frame; seat 1 is their point mirror, like the maps, so both seats walk the same distances.
+        // Workers stand together beside the Hall (|dx| 3, then 4, 5) on the side of their nearest gold. A worker row (dx, dy) here is a
+        // reference cell, not the start cell: the worker starts at the same walking distance to that gold as the reference (AI-143's start),
+        // so the first delivery keeps its timing. Soldiers stand on the other side, dx counted away from the gold, a free cell between them
+        // (Ranged behind at 4, Polearm and two Blades in front at 6; this spread also keeps the Normal computer's economy growing, AI-381).
+        // The door cell and the default rally cell stay free. A taken or blocked cell resolves to the nearest free open cell (ties by y then x).
+        // (role, dx, dy, player id, computer id); the list order is the id order, so the units list is sorted by id.
+        // det-ok: Fixed Skirmish start offsets in roster order.
         static readonly int[] SkirmishRoster =
         {
             (int)Role.Headquarters, 0, 0, 1, 7,
-            (int)Role.Worker, -46, 38, 2, 8, (int)Role.Worker, -12, 53, 3, 9, (int)Role.Worker, 22, 50, 4, 10,
-            (int)Role.Blade, 74, -31, 5, 11, (int)Role.Blade, 74, 1, 6, 16, (int)Role.Blade, 74, 33, 12, 17,
-            (int)Role.Ranged, 40, -23, 13, 18, (int)Role.Ranged, 40, 24, 14, 19, (int)Role.Polearm, 109, 1, 15, 20
+            (int)Role.Worker, -1, 1, 2, 8, (int)Role.Worker, 0, 2, 3, 9, (int)Role.Worker, 1, 2, 4, 10,
+            (int)Role.Blade, 6, 1, 5, 11, (int)Role.Blade, 4, -1, 6, 16, (int)Role.Blade, 6, -3, 12, 17,
+            (int)Role.Ranged, 4, 1, 13, 18, (int)Role.Ranged, 4, -3, 14, 19, (int)Role.Polearm, 6, -1, 15, 20
         };
+        const int StartBeside = 3, StartColumns = 3, StartReach = 3;
         public const int SkirmishFirstFreeId = 21, SkirmishUsed = 9;
 
         static MatchState NewSkirmish(MatchState s, MapTerrain terrain)
@@ -101,16 +108,12 @@ namespace AshAndIron.Game.Rules
             s.settings.map = terrain.Map.Id; s.bank = FirstMatchSettings.StartBank(s.settings);
             var rows = new List<int[]>(); // id, team, role, cell x, cell y
             for (int team = 0; team < 2; team++)
-            {
-                terrain.Base(team, out int bx, out int by); int dir = team == 0 ? 1 : -1;
                 for (int i = 0; i < SkirmishRoster.Length; i += 5)
-                    rows.Add(new[] { SkirmishRoster[i + 3 + team], team, SkirmishRoster[i],
-                        FloorDiv(bx * 32 + 16 + SkirmishRoster[i + 1] * dir, 32), FloorDiv(by * 32 + 16 + SkirmishRoster[i + 2] * dir, 32) });
-            }
+                    rows.Add(new[] { SkirmishRoster[i + 3 + team], team, SkirmishRoster[i], SkirmishRoster[i + 1], SkirmishRoster[i + 2] });
             rows.Sort((a, b) => a[0].CompareTo(b[0]));
             foreach (var r in rows)
             {
-                SpawnCell(s, terrain, r[3], r[4], out int x, out int y);
+                StartCell(s, terrain, r[1], (Role)r[2], r[3], r[4], out int x, out int y);
                 Spawn(s, r[0], r[1], (Role)r[2], x, y);
             }
             s.nextId = SkirmishFirstFreeId; s.used = new[] { SkirmishUsed, SkirmishUsed };
@@ -123,17 +126,37 @@ namespace AshAndIron.Game.Rules
             return s;
         }
 
-        static int FloorDiv(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+        // AI-393: the start cell of one roster row. The same rule is WorldSim.StartCell in the Quantum world.
+        static void StartCell(MatchState s, MapTerrain t, int team, Role role, int rx, int ry, out int x, out int y)
+        {
+            t.Base(team, out int bx, out int by); int dir = team == 0 ? 1 : -1, facing = bx < t.Width / 2 ? 1 : -1;
+            if (role == Role.Headquarters) { SpawnCell(s, t, bx, by, bx, by, 0, out x, out y); return; }
+            DepositFor(s, team, 0, out int gx, out int gy);
+            int vx = (gx - bx) * dir, vy = (gy - by) * dir, side = vx > 0 ? 1 : -1;
+            if (role != Role.Worker) { SpawnCell(s, t, bx - side * rx * dir, by + ry * dir, bx, by, facing, out x, out y); return; }
+            int walk = Math.Max(Math.Abs(vx - rx), Math.Abs(vy - ry)), dy = Math.Clamp(vy >= 0 ? vy - walk : vy + walk, -StartReach, StartReach);
+            y = by + dy * dir;
+            for (int c = StartBeside; c < StartBeside + StartColumns; c++)
+            {
+                x = bx + side * c * dir;
+                if (t.IsPassable(x, y) && !Occupied(s, x, y) && !StartReserved(x, y, bx, by, facing)) return;
+            }
+            SpawnCell(s, t, bx + side * StartBeside * dir, y, bx, by, facing, out x, out y);
+        }
 
-        static void SpawnCell(MatchState s, MapTerrain t, int wx, int wy, out int x, out int y)
+        // The door cell (2 cells toward the map centre, TryHeroSlot) and the default rally cell (FirstMatchSpread.RallyAhead) of the Hall; facing 0 = none.
+        static bool StartReserved(int x, int y, int bx, int by, int facing) => facing != 0 && y == by && (x == bx + 2 * facing || x == bx + FirstMatchSpread.RallyAhead * facing);
+
+        // The wanted cell, else the nearest free open cell within SpawnSearchCells (ties by y then x).
+        static void SpawnCell(MatchState s, MapTerrain t, int wx, int wy, int bx, int by, int facing, out int x, out int y)
         {
             x = wx; y = wy; int best = int.MaxValue;
-            if (t.IsPassable(wx, wy) && !Occupied(s, wx, wy)) return;
+            if (t.IsPassable(wx, wy) && !Occupied(s, wx, wy) && !StartReserved(wx, wy, bx, by, facing)) return;
             for (int cy = wy - SpawnSearchCells; cy <= wy + SpawnSearchCells; cy++)
             for (int cx = wx - SpawnSearchCells; cx <= wx + SpawnSearchCells; cx++)
             {
                 int d = (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy);
-                if (d >= best || !t.IsPassable(cx, cy) || Occupied(s, cx, cy)) continue;
+                if (d >= best || !t.IsPassable(cx, cy) || Occupied(s, cx, cy) || StartReserved(cx, cy, bx, by, facing)) continue;
                 best = d; x = cx; y = cy;
             }
         }

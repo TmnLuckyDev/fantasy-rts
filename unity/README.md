@@ -2,6 +2,10 @@
 
 Open `unity/` with Unity `6000.6.5f1`. The first match is an offline Human-versus-Orc RTS slice in `Assets/Scenes/FirstMatch.unity`. The project remains independent of the Phaser/Capacitor application at the repository root.
 
+## Art
+
+Player builds (Web and native) draw the painted art. Add `?art=classic` to the URL (`-art classic` on a desktop command line) to draw the old art for comparison; older `?art=atlas` links still work. Play and check the plain link. Editor play mode follows the player rule (menu: Ash and Iron, Art, Classic art in play mode). Batch fixtures use classic art unless a fixture calls `FirstMatchAtlasArt.Force(true)`.
+
 ## Build for the browser
 
 Install the Unity Web Build Support module for editor `6000.6.5f1`. From the repository root in PowerShell, run:
