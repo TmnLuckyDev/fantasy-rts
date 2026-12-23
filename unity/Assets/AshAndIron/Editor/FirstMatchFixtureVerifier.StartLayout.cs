@@ -44,8 +44,8 @@ public static partial class FirstMatchFixtureVerifier
                     string.Join(" ", rows.Select(v => v[0] + ":" + v[1] + ":" + v[2] + "@" + v[3] + "," + v[4])), "start_layout: " + map + " offline equals WorldSim");
             }
             // The first gold delivery, three workers sent to gold, from the old cells and from the new ones. One order per worker keeps its ticks. A group
-            // gather picks its standing cells by a tie-break that is not mirrored (the seats already differed by up to 17 ticks), so there the two
-            // seats together stay within a step of before and no seat moves more than two cells' walk.
+            // gather's standing cells broke ties the same way for both seats until AI-408 (the seats differed by up to 17 ticks), so against the old cells the
+            // two seats together stay within a step of before and no seat moves more than two cells' walk. seat_fairness compares the seats with each other.
             int oldSum = 0, nowSum = 0;
             for (int team = 0; team < 2; team++)
             {
