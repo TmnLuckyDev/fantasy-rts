@@ -26,6 +26,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - Render serves main 72bc89ba: web-build 8476c3af, deploy dep-dcls2qjl550s73bqboq0, AppId 0, live files equal the local build, mobile check PASS on the plain link and on `?art=classic`. New: painted art by default (AI-402), online fog (AI-251), outcome order (AI-296), start layout (AI-393; seen on a screenshot, all nine units visible).
 - Running: AI-403 RTS expert review (c/ai-403-rts-review), AI-409 live check of the painted default (c/ai-409-painted-check), AI-404 Easy army cap (c/ai-404-easy-army-cap; told to merge main first), AI-400a settlements, walls and Stables (c/ai-400a-walls-settlements).
+- Added 14:10: AI-400a art reviewed (idle approved, wall d1/d2 sent back because the flames read as shields); AI-400b Unity import running on c/ai-400b-import-walls.
 - Session wake-up set for 15:23 (usage reset 15:21).
 - Exact next action: when AI-403 reports, check its ideas against the user decisions and show the user the list before making cards. Merge AI-404 with a merged-tree fixture (baseline 688 pins).
 
