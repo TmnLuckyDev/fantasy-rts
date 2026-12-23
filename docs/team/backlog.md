@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-410**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-411**.
 
 ## Summary (2026-12-23)
 
@@ -17,11 +17,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Now
 
-### AI-409 Live check of the painted default (S)
+### AI-410 Show the builder at the painted site (S)
 
-- Player: The new look works for all five races on the public link.
-- Left: Running on c/ai-409-painted-check: all races from the menu, start flash, wait after PLAY, memory over several matches (baseline for AI-407), which classic objects disturb most.
-- Depends on: Deploy 8476c3af (live)
+- Player: The worker is seen hammering on the building, as the user asked.
+- Left: Running on c/ai-410-visible-builder. With painted art the builder is hidden behind the construction site, 5 of 5 races (AI-409 B1). Also a slimmer progress bar.
+- Depends on: None
 
 ### AI-404 Easy computer stockpiles an army (S)
 
@@ -34,7 +34,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-407 Release unused painted atlases (M)
 
 - Player: The game does not run out of memory on a phone after several matches with different races.
-- Left: Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
+- Left: Painted atlases take 42 to 64 MiB per race uncompressed, 89 to 126 MiB per match, and are never released; up to about 263 MiB after matches with all races (AI-402). Measured live (AI-409): Unity texture memory 94 MiB after one match, 158, 219 and 267 MiB as the other races are added, then flat; classic art 22 MiB. The painted art adds about 0.3 to 0.4 s after PLAY (emulated). Release the atlases of races not in the new match, and measure compressed texture formats that phones support. Also time the wait after the PLAY tap, where the textures now load.
 - Depends on: AI-402 (done)
 
 ### AI-405 Clearer attack alerts and small HUD texts (S)

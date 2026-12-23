@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-409 Live check of the painted default: DONE** 2026-12-23. All five races start painted with every unit visible and no classic flash. One bug: the builder is hidden behind the painted site (AI-410). Atlas memory baseline recorded in AI-407. Report: [ai-409-painted-live-check.md](ai-409-painted-live-check.md).
 - **AI-403 RTS expert review of the live build: DONE** 2026-12-23. Five matches counted (Normal won twice, Easy lost twice, one cut off), 12 ranked ideas; cards are made only for those the user picks. Report: [ai-403-rts-expert-review.md](ai-403-rts-expert-review.md).
 - **AI-393 Starting units in front of the Hall: DONE** 2026-12-23, merge 3c08588f. Workers stand on the gold side and soldiers spaced on the other side, clear of the Hall's drawing, same rule offline and in WorldSim. start_layout=1, parity 34 scripts, goldens 4206 checks, new pin baseline 688. No screenshot yet: check on the live build. Left: group-gather seat difference, moved to AI-408. Report: [ai-393-start-layout.md](ai-393-start-layout.md).
 - **AI-402 New painted art by default: DONE** 2026-12-23, merge 7ce08d4e (user decision). Painted art in player builds without a parameter; `?art=classic` opts out, `?art=atlas` still works. Both races' atlases load before the first frame of a match. Fixture art_default=1, 684 pins unchanged, together with AI-251. Left: classic-art kinds moved to AI-400, atlas memory to AI-407.
