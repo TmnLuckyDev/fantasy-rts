@@ -99,14 +99,13 @@ namespace AshAndIron.Game
         {
             var live = attackAlert.Visible;
             if (live.Count == 0 || gameCamera == null) return;
-            var h = Hud(); var away = false; var newest = heardAlarm;
+            var away = false; var newest = heardAlarm;
             for (var i = 0; i < live.Count; i++)
             {
                 var a = live[i];
                 if (a.Id <= heardAlarm) continue;
                 if (a.Id > newest) newest = a.Id;
-                var at = gameCamera.WorldToScreenPoint(new Vector3(a.X, 0, a.Y));
-                away |= !FirstMatchAttackAlert.InLand(at.x, at.y, Screen.width, Screen.height, h.BottomPixels, h.TopPixels);
+                away |= !OnScreen(a.X, a.Y); // the same test as the alert banner (AI-405)
             }
             heardAlarm = newest;
             if (away) sound.Play(SoundCue.Alarm);
