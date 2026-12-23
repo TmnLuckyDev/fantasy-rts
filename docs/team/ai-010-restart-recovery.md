@@ -27,3 +27,11 @@ Windows behavior is verified locally. CI platform behavior remains to be recorde
 ## Exact next action
 
 Coordinator: link this report from the AI-010 backlog entry and checkpoint index, then record the scoped commit hash and CI evidence when available.
+
+## Checkpoint 2026-12-23: the hanging CI run
+
+- Status: fixed on branch `c/ai-010-green-ci`, not pushed; CI result on Linux pending.
+- Cause: the IPC bridge added in `75725b8` (`tests/socket.test.ts`, `startServer`). The child's `message` listener keeps the IPC channel, and so the child, alive. The cleanup `processServer.kill()` is a forced kill on Windows but a catchable SIGTERM on Linux: the server shut down its listeners and then waited forever, so `npm test` never ended.
+- Fix: unref the IPC channel; cleanup waits for the exit and fails the test (SIGKILL after 5 s) if the server does not stop. Added `--test-timeout=60000`, job and step `timeout-minutes`, a concurrency group and `paths-ignore` for `docs/**` and `unity/**`.
+- Validation (Windows): with SIGTERM delivery emulated, the old helper passed 6/6 tests and never exited; the fixed helper exits in 5.5 s. `npm test` 160/160 on Node 24.18.1 and on Node 22.24.0; `npm run check` and `npm run build` pass. Chromium browser tests: `battle-qol.spec.ts` and `battle.spec.ts:91` failed locally while Unity was running; they passed in CI on the same Phaser sources (run 51320757479).
+- Next action: review the workflow diff, push, and confirm that the `build` job finishes green.
