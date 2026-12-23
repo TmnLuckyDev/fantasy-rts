@@ -28,7 +28,7 @@ namespace AshAndIron.Game.Rules
             public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third, int topUp = 2, int rest = 0, int homeCap = int.MaxValue)
             { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; TopUp = topUp; Rest = rest; HomeCap = homeCap; }
             // AI-404: the standing army. No new soldier is ordered while the fighters at home (every one not on a Raid) plus those in production number at least
-            // HomeCap; losses and a departed wave are replaced. int.MaxValue = no cap (Normal, Hard). Not exported, like Rest.
+            // HomeCap; losses and a departed wave are replaced. A capped plan also trains no hero. int.MaxValue = no cap (Normal, Hard). Not exported, like Rest.
             public readonly int HomeCap;
             public int WaveSize(int index) => index <= 0 ? Wave : index == 1 ? Wave2 : index == 2 ? Wave3 : Wave4;
             public int WaveCap => Wave4;
@@ -126,6 +126,8 @@ namespace AshAndIron.Game.Rules
             if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
             // AI-264 (computer.ts:187-189): the counter strategy changes only the classic hero kind.
             // Train still checks population, resources, progression and live or queued heroes.
+            // AI-404: a capped (Easy) computer trains no hero. Before the cap its gold went to soldiers and it practically never afforded one; with the
+            // cap it saves up and buys one, and then the average script's late attacks lose (0 of 5 at 12 and 20 minutes). Elites stay, inside the cap.
             if (plan.HomeCap == int.MaxValue && army.Count >= HeroArmy && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
             {
                 Role hero = strategy == ComputerStrategy.Counter ? Role.Pathfinder : Role.Vanguard;
@@ -414,7 +416,7 @@ namespace AshAndIron.Game.Rules
         {
             const int team = FirstMatchRaces.ComputerTeam;
             var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth &&
-                (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || (FirstMatchRaces.RoleOf(b.kind) == Role.Elite && plan.HomeCap == int.MaxValue)));
+                (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite));
             if (open.Count == 0) return;
             int ranged = army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Ranged || FirstMatchRaces.RoleOf(u.kind) == Role.Marksman).Count; // computer.ts:206 (AI-192: the Marksman counts)
             bool heavySeen = s.seats != null && s.seats.difficulty == MatchSetup.Hard && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
@@ -429,7 +431,7 @@ namespace AshAndIron.Game.Rules
                 (role != mix[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, mix[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
         }
 
-        // AI-404: fighters at home plus soldiers already ordered (workers come from the Hall and do not count; a queued hero does).
+        // AI-404: fighters at home plus those already ordered in any building queue (the Hall is a unit: its workers do not count).
         static bool HomeCovered(MatchState s, List<MatchUnit> army, Plan plan)
         {
             if (plan.HomeCap == int.MaxValue) return false;
