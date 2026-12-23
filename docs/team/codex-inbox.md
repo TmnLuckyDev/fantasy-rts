@@ -1,3 +1,5 @@
+> **CLAUDE-OWNED (coordinator, 2026-12-23):** AI-296 (review follow-ups from AI-295) is now owned by a Claude agent (branch c/ai-296-review-followups). AI-303 is done (ea578aef) and AI-304 is done (e0ce0797). Codex must not touch them.
+
 > **CLAUDE-OWNED (coordinator, 2026-12-23):** AI-304 (worker management) is now owned by a Claude agent (branch c/ai-304-idle-workers) and runs before AI-303. It also removes the auto-gather rules from AI-369 and AI-380, which broke the user decision that workers stay idle. Codex must not touch it.
 
 > **CLAUDE-OWNED (coordinator, 2026-12-23):** AI-303 (training UX) is now owned by a Claude agent (branch c/ai-303-training-ux). Codex must not touch it. AI-305 is done and merged (400d2f56, visuals AI-384).
