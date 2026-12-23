@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-403**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-404**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 3 | 3 | 0 | 0 |
-| Next | 8 | 2 | 6 | 0 |
+| Next | 9 | 2 | 7 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **37** | 13 | 18 | 6 |
+| **Total open** | **38** | 13 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -36,6 +36,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: Deploy
 
 ## Next
+
+### AI-403 RTS gameplay expert review of the live game (M)
+
+- Player: The next improvements come from someone who judges how the game plays, not only whether it works.
+- Left: User request 2026-12-23. Start it as soon as the next batch (at least AI-393 and AI-402) is live on Render. game-rts-gameplay-expert plays full matches on the live build and returns ranked ideas for gameplay and UI. Check every idea against the user decisions, then show the user the list before making cards.
+- Depends on: Next deploy with AI-393 and AI-402
 
 ### AI-397 No melee pile-up at buildings (M)
 
