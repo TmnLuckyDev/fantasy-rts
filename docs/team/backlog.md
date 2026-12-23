@@ -8,10 +8,10 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
 | Next | 13 | 8 | 5 | 0 |
-| Later | 15 | 7 | 4 | 4 |
+| Later | 14 | 7 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **43** | 20 | 17 | 6 |
+| **Total open** | **42** | 20 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -132,12 +132,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: If the phone drops the graphics, you get a reload message and your match back instead of a blank screen.
 - Left: Running on c/ai-406-webgl-recovery. Seen once in AI-395 after about 170 two-finger drags with little free memory. Listen for webglcontextlost in the Web template, save, and show a reload prompt.
-- Depends on: None
-
-### AI-399 Dwarf mountain-gate Hall (M)
-
-- Player: The Dwarf base is recognisable at a glance.
-- Left: Running on c/ai-399-dwarf-hall. The HQ got a chimney roof in AI-377; the mountain-gate shape is not made.
 - Depends on: None
 
 ### AI-400 Missing art (L)
