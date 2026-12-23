@@ -10,7 +10,9 @@ Shader "AshAndIron/TeamSprite"
         _Base ("Seat base", Color) = (.184, .427, .878, 1)
         _Light ("Seat light", Color) = (.471, .659, 1, 1)
         _Dark ("Dark seat (1) or bright seat (0)", Float) = 1
-        _StencilRef ("AI-319 occlusion stencil: 1 for buildings, 0 for units", Float) = 0
+        _StencilRef ("AI-319 occlusion stencil: 1 for buildings, 2 for units", Float) = 2
+        _StencilComp ("AI-397: 8 always, 6 not equal (a faded roof skips unit pixels)", Float) = 8
+        _StencilPass ("AI-397: 2 replace, 0 keep", Float) = 2
     }
     SubShader
     {
@@ -18,7 +20,7 @@ Shader "AshAndIron/TeamSprite"
         Cull Off Lighting Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
         Pass
         {
-            Stencil { Ref [_StencilRef] Comp Always Pass Replace } // AI-319: buildings write 1, units write 0 where they stand in front; OcclusionSilhouette draws where 1 is left
+            Stencil { Ref [_StencilRef] Comp [_StencilComp] Pass [_StencilPass] } // AI-319: buildings write 1, units write 2 (not 1) where they stand in front; OcclusionSilhouette draws where 1 is left
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

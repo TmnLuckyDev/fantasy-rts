@@ -7,10 +7,11 @@ namespace AshAndIron.Game
     // HoldSeconds after the last covered fighter (no flicker as units walk under the eaves). Presentation only; taps still use the painted pixels.
     public sealed class FirstMatchRoofFade
     {
-        public const float Alpha = .4f, HoldSeconds = .6f, FadeSeconds = .15f;
+        public const float Alpha = .4f, HoldSeconds = 1.5f, FadeSeconds = .2f;
         public const float BodyHeight = .6f; // the middle of a unit's body above its feet, world units
         public static bool Off; // fixtures measure the roofs without it
-        readonly Dictionary<int, (float alpha, float until)> roofs = new Dictionary<int, (float, float)>();
+        readonly Dictionary<int, (float alpha, float hold)> roofs = new Dictionary<int, (float, float)>();
+        public bool SeeThrough(int id) => roofs.TryGetValue(id, out var r) && r.hold > 0f;
 
         public void Paint(int id, Camera camera, Transform art, List<Vector2> fighting)
         {
@@ -18,11 +19,12 @@ namespace AshAndIron.Game
             if (renderer == null || renderer.sprite == null) return;
             var covers = !Off && Covers(camera, art.position, renderer.sprite.bounds, art.localScale, fighting);
             if (!roofs.TryGetValue(id, out var roof)) roof = (1f, 0f);
-            var now = Time.unscaledTime;
-            if (covers) roof.until = now + HoldSeconds;
-            var goal = !Off && (covers || now < roof.until) ? Alpha : 1f;
-            roof.alpha = Application.isPlaying ? Mathf.MoveTowards(roof.alpha, goal, Time.unscaledDeltaTime * (1f - Alpha) / FadeSeconds) : goal;
+            var dt = FirstMatchMotion.FrameSeconds;
+            roof.hold = Off ? 0f : covers ? HoldSeconds : Mathf.Max(0f, roof.hold - dt);
+            var goal = roof.hold > 0f ? Alpha : 1f;
+            roof.alpha = FirstMatchMotion.Timed ? Mathf.MoveTowards(roof.alpha, goal, dt * (1f - Alpha) / FadeSeconds) : goal;
             roofs[id] = roof;
+            renderer.sharedMaterial = FirstMatchAtlasArt.Roof(renderer.sharedMaterial, roof.alpha < 1f);
             if (roof.alpha < 1f) { var c = renderer.color; c.a *= roof.alpha; renderer.color = c; }
         }
 

@@ -571,7 +571,7 @@ namespace AshAndIron.Game
             cue.SetActive(false);
         }
 
-        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, seats?.buildings, Time.unscaledDeltaTime);
+        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds);
         public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
         public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); }

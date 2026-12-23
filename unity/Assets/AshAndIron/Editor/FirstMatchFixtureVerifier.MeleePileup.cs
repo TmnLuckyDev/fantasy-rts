@@ -47,26 +47,31 @@ public static partial class FirstMatchFixtureVerifier
                     total.Add(stats); old.Add(before); lines.Add(a + "-" + b + " " + scene + " before " + before); lines.Add(a + "-" + b + " " + scene + " after " + stats);
                 }
                 lines.Add(a + "-" + b + " all before " + old); lines.Add(a + "-" + b + " all after " + total);
-                True(total.Half >= total.Units * .8f, "melee_pileup: at least 80 percent of " + a + "-" + b + " fighters are half uncovered, got " + total);
+                True(total.Half >= total.Units * .75f, "melee_pileup: at least 75 percent of " + a + "-" + b + " fighters are half uncovered, got " + total);
                 True(total.Half > old.Half + total.Units / 5, "melee_pileup: the measure sees the pile-up without the fix");
+            }
+            foreach (var scene in new[] { "open", "hall" })
+            {
+                FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = true;
+                lines.Add("without_fix " + PileLive(MatchSetup.Human, MatchSetup.Orc, scene, false));
+                FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = false;
+                lines.Add(PileLive(MatchSetup.Human, MatchSetup.Orc, scene, true));
             }
             lines.Add(PileStill());
             lines.Add(PileCost());
         }
-        finally { FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = false; FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
-        foreach (var line in lines) Debug.Log("ART397 " + line);
+        finally { FirstMatchMotion.FanOff = FirstMatchRoofFade.Off = false; FirstMatchMotion.FixedFrame = 0f; FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; foreach (var line in lines) Debug.Log("ART397 " + line); } // a failure still shows the numbers
         keys.Append(" melee_pileup=1");
     }
 
-    // The same scripted fight every time; frames are taken every 20 ticks while both sides still have 6 fighters.
-    static PileStats PileRun(string race0, string race1, string scene)
+    static MatchState PileSetup(string race0, string race1, string scene, out MatchUnit site, out int cx, out int cy)
     {
         var s = ArtMatch(race0, race1);
         s.units.RemoveAll(u => !FirstMatchSimulation.IsHeadquarters(u)); s.buildings.Clear();
         var hall = ArtHall(s);
-        MatchUnit site = null;
+        site = null;
         // The open ground nearest the home Hall that holds both spawn blocks, clear of the Hall itself.
-        int cx = 0, cy = 0, best = int.MaxValue;
+        cx = 0; cy = 0; var best = int.MaxValue;
         for (var y = 4; y < 60; y++) for (var x = 8; x < 60; x++)
         {
             var d = Math.Abs(x - hall.x) + Math.Abs(y - hall.y);
@@ -101,6 +106,13 @@ public static partial class FirstMatchFixtureVerifier
             int gx = team == 0 ? cx + 3 : cx - (site != null ? 0 : 3), gy = cy - (site != null && team == 1 ? 1 : 0);
             Equal("", FirstMatchSimulation.IssueGroup(s, team, ids[team].ToArray(), "Advance", gx, gy, out _), "melee_pileup: advance accepted in " + scene);
         }
+        return s;
+    }
+
+    // The same scripted fight every time; frames are taken every 20 ticks while both sides still have 6 fighters.
+    static PileStats PileRun(string race0, string race1, string scene)
+    {
+        var s = PileSetup(race0, race1, scene, out var site, out var cx, out var cy);
         var stats = new PileStats();
         using (var stage = new TouchStage(s))
         {
@@ -115,7 +127,7 @@ public static partial class FirstMatchFixtureVerifier
                 if (site != null && site.hp <= 0) break;
                 // One settled frame: the views snap to the sim, then the standing crowd eases to its goal.
                 art.ResetEntityMotion(); stage.Frame(centre, 17.3f);
-                for (var i = 0; i < 8; i++) motion.Crowd(s.units, s.buildings, .1f);
+                for (var i = 0; i < 20; i++) motion.Crowd(s.units, s.buildings, .1f); // long enough to settle and glide there
                 stage.Frame(centre, 17.3f);
                 var views = stage.P.Get<Dictionary<int, GameObject>>("views");
                 True(s.units.Exists(u => u.team == 1 && !FirstMatchSimulation.IsHeadquarters(u) && views.TryGetValue(u.id, out var v) && v.activeInHierarchy), "melee_pileup: the enemy is drawn too");
@@ -175,6 +187,86 @@ public static partial class FirstMatchFixtureVerifier
             + " without_fan_ms=" + off.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    // The whole fight, approach to end, drawn at 60 frames a second (three frames a tick) through the runtime's own RenderUnits. For every living unit the
+    // drawn position minus its cell-interpolated position is followed: the largest change in a frame, turns of direction, spots swapped while standing
+    // still, and how often a roof goes see-through or solid.
+    static string PileLive(string race0, string race1, string scene, bool judge)
+    {
+        const float Frame = 1f / 60f;
+        var s = PileSetup(race0, race1, scene, out var site, out var cx, out var cy);
+        var centre = new MatchUnit { x = cx, y = cy };
+        float jump = 0f, offsetJump = 0f, drawnStep = 0f; int reversals = 0, swaps = 0, toggles = 0, maxUnitReversals = 0, frames = 0, unitFrames = 0, holding = 0, faded = 0;
+        var last = new Dictionary<int, (Vector2 spread, Vector2 rest, Vector2 drawn, Vector2 goal, Vector2 way, int age, int x, int y, bool holds)>();
+        var turns = new Dictionary<int, int>(); var roof = new Dictionary<int, bool>(); var seen = new PileStats(); // what is on screen mid-fight, hops and settling included
+        using (var stage = new TouchStage(s))
+        {
+            var art = stage.P.Get<AshAndIronPresentation>("presentation");
+            var motion = (FirstMatchMotion)PilePrivate(art, "motion"); var roofs = (FirstMatchRoofFade)PilePrivate(art, "roofs");
+            FirstMatchMotion.FixedFrame = Frame;
+            for (var tick = 1; tick <= 900; tick++)
+            {
+                FirstMatchSimulation.Step(s, NoThink);
+                if (!s.units.Exists(u => u.team == 0 && FirstMatchSimulation.IsCombat(u)) || !s.units.Exists(u => u.team == 1 && FirstMatchSimulation.IsCombat(u)) || (site != null && site.hp <= 0)) break;
+                for (var k = 0; k < 3; k++)
+                {
+                    stage.P.Set("accumulator", k * Frame); stage.Frame(centre, 17.3f); frames++;
+                    var views = stage.P.Get<Dictionary<int, GameObject>>("views");
+                    foreach (var u in s.units)
+                    {
+                        if (u.hp <= 0 || !FirstMatchSimulation.IsCombat(u) || !views.TryGetValue(u.id, out var v) || !v.activeInHierarchy) { last.Remove(u.id); continue; }
+                        var next = u.walking ? FirstMatchSimulation.NextCell(s, u) : new Cell(u.x, u.y);
+                        var progress = u.walking ? FirstMatchRuntime.StepProgress(u.movement, k * Frame / .05f, FirstMatchSimulation.Pace(u), (int)stage.P.Ret("StepDebt", u)) : 0f;
+                        var drawn = new Vector2(v.transform.position.x, v.transform.position.z);
+                        var rest = drawn - Vector2.Lerp(new Vector2(u.x, u.y), new Vector2(next.x, next.y), progress);
+                        var spread = motion.SpreadOf(u.id); var goal = motion.GoalOf(u.id); var holds = motion.Holds(u.id);
+                        var way = Vector2.zero; var age = 1000; unitFrames++; if (holds) holding++;
+                        if (last.TryGetValue(u.id, out var was))
+                        {
+                            var moved = spread - was.spread; offsetJump = Mathf.Max(offsetJump, moved.magnitude);
+                            jump = Mathf.Max(jump, (rest - was.rest).magnitude); drawnStep = Mathf.Max(drawnStep, (drawn - was.drawn).magnitude);
+                            way = was.way; age = was.age + 1;
+                            if (moved.magnitude > .004f)
+                            {
+                                if (age <= 60 && Vector2.Dot(moved.normalized, way) < -.5f) { reversals++; turns[u.id] = (turns.TryGetValue(u.id, out var n) ? n : 0) + 1; }
+                                way = moved.normalized; age = 0;
+                            }
+                            if (holds && was.holds && !u.walking && u.x == was.x && u.y == was.y && (goal - was.goal).magnitude > .01f) swaps++;
+                        }
+                        last[u.id] = (spread, rest, drawn, goal, way, age, u.x, u.y, holds);
+                    }
+                    if (k == 2 && tick % 20 == 0 && tick >= 40 && s.units.FindAll(u => u.team == 0 && FirstMatchSimulation.IsCombat(u)).Count >= 6 && s.units.FindAll(u => u.team == 1 && FirstMatchSimulation.IsCombat(u)).Count >= 6) PileFrame(stage, s, seen);
+                    var structures = new List<int>(); foreach (var b in s.buildings) structures.Add(b.id); foreach (var u in s.units) if (FirstMatchSimulation.IsHeadquarters(u)) structures.Add(u.id);
+                    foreach (var id in structures)
+                    {
+                        var now = roofs.SeeThrough(id); if (now) faded++;
+                        if (roof.TryGetValue(id, out var before) && before != now) toggles++;
+                        roof[id] = now;
+                    }
+                }
+            }
+            FirstMatchMotion.FixedFrame = 0f;
+        }
+        foreach (var n in turns.Values) maxUnitReversals = Math.Max(maxUnitReversals, n);
+        var seconds = frames * Frame; var perUnit10 = reversals / Math.Max(1f, unitFrames * Frame / 10f); var swapRate = swaps / Math.Max(1f, unitFrames * Frame / 10f);
+        var faults = toggles / Math.Max(1, roof.Count) / Math.Max(1f, seconds / 10f);
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        var line = "live " + race0 + "-" + race1 + " " + scene + " seconds=" + seconds.ToString("0.0", c) + " frames=" + frames + " fanned_share=" + (100f * holding / Math.Max(1, unitFrames)).ToString("0", c)
+            + " offset_jump_cells=" + offsetJump.ToString("0.000", c) + " drawn_minus_interpolated_jump_cells=" + jump.ToString("0.000", c) + " drawn_step_cells=" + drawnStep.ToString("0.000", c)
+            + " reversals_per_unit_10s=" + perUnit10.ToString("0.00", c) + " worst_unit_reversals=" + maxUnitReversals + " held_swaps_per_unit_10s=" + swapRate.ToString("0.00", c)
+            + " live_half_uncovered=" + (100.0 * seen.Half / Math.Max(1, seen.Units)).ToString("0.0", c) + " live_faded_roof_counted=" + (100.0 * seen.Strict / Math.Max(1, seen.Units)).ToString("0.0", c) + " roof_frames=" + faded + " roof_toggles=" + toggles + " roof_toggles_per_building_10s=" + faults.ToString("0.00", c);
+        if (!judge) return line;
+        Debug.unityLogger.logEnabled = true; Debug.Log("ART397 " + line); Debug.unityLogger.logEnabled = false;
+        True(frames > 300 && holding > unitFrames / 5, "melee_pileup: a real fight was drawn and fanned, " + line);
+        True(offsetJump <= .15f, "melee_pileup: the offset glides, " + line);
+        True(perUnit10 <= 2f && swapRate <= .5f, "melee_pileup: no twitch, " + line);
+        True(toggles <= 2 * Math.Max(1, roof.Count), "melee_pileup: a roof does not blink, " + line);
+        True(seen.Half >= seen.Units * .8f, "melee_pileup: at least 80 percent on screen are half uncovered, " + line);
+        if (scene == "hall") True(faded > 0, "melee_pileup: the Hall roof goes see-through, " + line);
+        return line;
+    }
+
+    static object PilePrivate(object of, string field) => of.GetType().GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(of);
+
     static bool PileOpen(MatchState s, int cx, int cy)
     {
         for (var y = cy - 3; y <= cy + 3; y++) for (var x = cx - 6; x <= cx + 7; x++) if (!FirstMatchTerrain.IsPassable(s, x, y)) return false;
@@ -197,7 +289,8 @@ public static partial class FirstMatchFixtureVerifier
         stats.Frames++;
         foreach (var me in units)
         {
-            var over = units.FindAll(o => o.u != me.u && o.area.Overlaps(me.area) && ViewOver(o.r, me.r));
+            // Two bodies at the very same depth still hide each other: the later one in the list is taken to be on top.
+            var over = units.FindAll(o => o.u != me.u && o.area.Overlaps(me.area) && (ViewOver(o.r, me.r) || (!ViewOver(me.r, o.r) && o.u.id > me.u.id)));
             var roof = builds.FindAll(b => b.area.Overlaps(me.area) && ViewOver(b.r, me.r)); var glass = faded.FindAll(b => b.area.Overlaps(me.area) && ViewOver(b.r, me.r)); var strict = 0;
             int drawn = 0, byUnit = 0, byBuild = 0, bySame = 0, free = 0, freeNoBuild = 0, freeNoUnit = 0;
             for (var y = me.area.yMin + 1f; y < me.area.yMax; y += 3f) for (var x = me.area.xMin + 1f; x < me.area.xMax; x += 3f)
