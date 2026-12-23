@@ -50,7 +50,7 @@ public static partial class FirstMatchFixtureVerifier
     // Uncovered share of the worker against these buildings; `spot` is an uncovered opaque point nearest the middle of the body.
     static float ViewShare(TouchStage stage, MatchUnit worker, out Vector2 spot, params MatchUnit[] buildings)
     {
-        var body = ViewSprite(stage, worker.id); var area = FirstMatchBuilderView.ScreenRect(stage.Cam, body);
+        var body = ViewSprite(stage, worker.id); var area = FirstMatchTapPick.DrawnRect(stage.Cam, body);
         var covers = new List<SpriteRenderer>();
         foreach (var b in buildings) { var sr = ViewSprite(stage, b.id); if (ViewOver(sr, body)) covers.Add(sr); }
         int drawn = 0, free = 0; spot = area.center; float near = float.MaxValue;
@@ -187,7 +187,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var p = new Vector2(x, y); bool onSite = ViewOpaque(stage, siteSprite, p), onWorker = ViewOpaque(stage, body, p);
             True(!onSite && !onWorker, "builder_visible: the bar is clear of site and worker, " + label + " site=" + onSite + " worker=" + onWorker + " bar=" + a.y + ".." + b.y + " at=" + y
-                + " siteTop=" + FirstMatchBuilderView.ScreenRect(stage.Cam, siteSprite).yMax + " workerTop=" + FirstMatchBuilderView.ScreenRect(stage.Cam, body).yMax + " sprite=" + body.sprite.name);
+                + " siteTop=" + FirstMatchTapPick.DrawnRect(stage.Cam, siteSprite).yMax + " workerTop=" + FirstMatchTapPick.DrawnRect(stage.Cam, body).yMax + " sprite=" + body.sprite.name);
         }
     }
 

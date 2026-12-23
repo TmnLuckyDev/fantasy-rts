@@ -5,7 +5,7 @@ using AshAndIron.Game.Rules;
 namespace AshAndIron.Game
 {
     // AI-308: the pure tie-break of the tap pick, shared by the runtime and the fixture. Presentation/input only; no rules, no writes.
-    public struct TapBody { public int id, order; public Rect rect; public float feetY; public Vector2 feetScreen; public bool painted; }
+    public struct TapBody { public int id, order; public Rect rect; public float feetY; public Vector2 feetScreen; public bool painted, opaque; }
 
     public static class FirstMatchTapPick
     {
@@ -23,6 +23,40 @@ namespace AshAndIron.Game
                 if (best < 0 || b.order > bo || (b.order == bo && (b.feetY < by - .001f || (Mathf.Abs(b.feetY - by) <= .001f && n < bn)))) { best = b.id; bo = b.order; by = b.feetY; bn = n; }
             }
             return best;
+        }
+
+        // AI-411: a unit pick. A visible pixel under the finger counts first (front-most, as drawn); with none, the body whose centre is nearest.
+        public static int Unit(IList<TapBody> bodies, Vector2 screen)
+        {
+            var seen = new List<TapBody>(); foreach (var b in bodies) if (b.opaque) seen.Add(b);
+            if (seen.Count > 0) return Body(seen, screen);
+            int best = -1; float d = float.MaxValue;
+            foreach (var b in bodies)
+            {
+                if (!b.painted || !b.rect.Contains(screen)) continue;
+                float n = Vector2.Distance(b.rect.center, screen);
+                if (n < d) { best = b.id; d = n; }
+            }
+            return best;
+        }
+
+        // AI-411: the screen rect a billboard sprite's frame is drawn in, the one place for it. Renderer.bounds is a world box: on the tilted camera its
+        // screen height is about half of the drawing.
+        public static Rect DrawnRect(Camera camera, SpriteRenderer r)
+        {
+            var b = r.sprite.bounds; float x0 = b.min.x, x1 = b.max.x;
+            if (r.flipX) { x0 = -b.max.x; x1 = -b.min.x; }
+            var p = (Vector2)camera.WorldToScreenPoint(r.transform.TransformPoint(new Vector3(x0, b.min.y, 0)));
+            var q = (Vector2)camera.WorldToScreenPoint(r.transform.TransformPoint(new Vector3(x1, b.max.y, 0)));
+            return Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
+        }
+
+        // The old body rect (the world box seen from the camera): still the finger-sized target around a unit and part of a building's hit area.
+        public static Rect BoundsRect(Camera camera, SpriteRenderer sr)
+        {
+            var b = sr.bounds; var r = camera.transform.right * b.extents.x; var up = camera.transform.up * b.extents.y;
+            var p = (Vector2)camera.WorldToScreenPoint(b.center - r - up); var q = (Vector2)camera.WorldToScreenPoint(b.center + r + up);
+            return Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
         }
 
         // AI-371: a building is hit by its drawn sprite bounds joined with its footprint rectangle (screen rects), not a circle at the anchor.

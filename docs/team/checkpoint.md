@@ -28,7 +28,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 - The first merged-tree runs failed on art_release: the touch stage of the fixtures left views of gone units in the scene, because Destroy does nothing in edit mode. Fixed in the stage (a69edd38). The game was not affected.
 - Running: AI-411 tap area (c/ai-411-tap-area), AI-397 melee pile-up (c/ai-397-melee-pileup).
 - Waiting for the user: AI-403 ideas (recommended 1, 2, 3, 4, 6), and whether a wall line should be built on release without CONFIRM (recommended yes).
-- Exact next action: merge AI-411 and AI-397 with merged-tree fixtures (baseline 689), then deploy.
+- AI-411 merged d5179faf (unity tree identical to the tested 17a9c259, 689 pins, 0 changes). AI-405 alerts started on c/ai-405-attack-alerts.
+- Exact next action: merge AI-405 and AI-397 with merged-tree fixtures (baseline 689), then deploy together with AI-411.
 
 ### 2026-12-23 16:45 / Coordinator (Claude): fifth deploy of the day
 
