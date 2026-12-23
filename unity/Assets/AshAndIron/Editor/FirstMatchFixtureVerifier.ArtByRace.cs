@@ -77,6 +77,22 @@ public static partial class FirstMatchFixtureVerifier
                     True(art.Portrait(u) != null && art.Portrait(u).name == "ai302f-portrait " + ArtPiece(race, piece), "art_by_race: portrait of " + race + " " + u.kind);
                 }
             }
+            // The death ghost: the last damage state, then the rubble, both from the owner's atlas.
+            var ghost = new GameObject("art_by_race ghost"); var sr = ghost.AddComponent<SpriteRenderer>();
+            try
+            {
+                foreach (var (u, piece) in added)
+                {
+                    if (!FirstMatchAtlasArt.TryBuildingDeath(u.id, u.kind, out var index, out var scale)) { True(u.team != 0, "art_by_race: the own " + u.kind + " leaves a painted ghost"); continue; }
+                    var want = ArtPiece(FirstMatchRaces.RaceOf(s, u.team), piece) + "_atlas";
+                    foreach (var rubble in new[] { false, true })
+                    {
+                        FirstMatchAtlasArt.PaintBuildingGhost(sr, index, u.team, rubble);
+                        True(scale > 0f && sr.sprite.texture.name == want && sr.sprite.name.StartsWith(rubble ? "rubble" : "d"), "art_by_race: ghost of " + u.kind + ", got " + sr.sprite.texture.name + " " + sr.sprite.name);
+                    }
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(ghost); }
         }
     }
 
