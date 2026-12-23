@@ -75,6 +75,7 @@ namespace Quantum
             }
             if (slots < m) { f.Global->WNavAccepted = 0; f.Global->WNavDeclined = n; return "no_room"; }
             Array.Sort(keys, 0, slots);
+            if (order != "Retreat") keys = Spaced(keys, slots, m); // AI-382
 
             for (int i = 0; i < m; i++)
             {
