@@ -32,9 +32,14 @@ public static partial class FirstMatchFixtureVerifier
     private static void VerifyOnlineFog(System.Text.StringBuilder keys)
     {
         int ticks = 0, shown = 0, hidden = 0, concealed = 0, buildingsHidden = 0;
-        foreach (var name in new[] { "p1-fog-scouting", "p1-fog-elf-ambush" })
-            for (int seat = 0; seat < 2; seat++)
-                OnlineFogRun(name, seat, ref ticks, ref shown, ref hidden, ref concealed, ref buildingsHidden);
+        bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false; // the thousands of probe taps must not add pin lines; a failed check still throws
+        try
+        {
+            foreach (var name in new[] { "p1-fog-scouting", "p1-fog-elf-ambush" })
+                for (int seat = 0; seat < 2; seat++)
+                    OnlineFogRun(name, seat, ref ticks, ref shown, ref hidden, ref concealed, ref buildingsHidden);
+        }
+        finally { Debug.unityLogger.logEnabled = logged; }
         True(shown > 0 && hidden > 0 && concealed > 0 && buildingsHidden > 0, "online_fog: the scripts show and hide enemies, one of them concealed in sight, and hide buildings (" + shown + "/" + hidden + "/" + concealed + "/" + buildingsHidden + ")");
         Debug.Log("ONLINE_FOG ticks=" + ticks + " shown=" + shown + " hidden=" + hidden + " concealed=" + concealed + " hidden_buildings=" + buildingsHidden);
         keys.Append(" online_fog=1");
