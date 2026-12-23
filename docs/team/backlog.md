@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-414**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-415**.
 
 ## Summary (2026-12-23)
 
@@ -8,10 +8,10 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
 | Next | 8 | 3 | 5 | 0 |
-| Later | 15 | 6 | 5 | 4 |
+| Later | 16 | 7 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 14 | 18 | 6 |
+| **Total open** | **39** | 15 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -73,6 +73,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
+
+### AI-414 Retire the old slice parity check (S)
+
+- Player: None directly: a clean setup of a new worktree no longer reports a false parity failure.
+- Left: bootstrap.ps1 runs parity.ps1, which compares the AI-224 prototype (SliceSim) with today's rules. It fails from tick 20 because new units now walk to the default rally (likely AI-378; not bisected). The live online simulation is WorldSim, checked by world-parity.ps1 (34 scripts, green in AI-393). Remove the check from the bootstrap, or freeze it with its own rules, and see what still uses SliceSim.
+- Depends on: None
 
 ### AI-413 Ground taps beside a crowd (S)
 
