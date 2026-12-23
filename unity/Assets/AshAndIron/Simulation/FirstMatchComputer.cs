@@ -133,6 +133,27 @@ namespace AshAndIron.Game.Rules
             Maneuver(s, terrain, hall, army, plan);
         }
 
+        // AI-304: the computer's own worker rules (a player's workers stay idle). A builder returns to Gather with the resource it had.
+        public static void WorkerBuilt(MatchUnit u) => u.order = "Gather";
+
+        // A new computer worker starts on the resource with the fewest of its workers on Gather (ties: nearer deposit, then lower site id);
+        // Think gives it its assigned resource at the next think.
+        public static void WorkerSpawned(MatchState s, MatchUnit u)
+        {
+            int best = -1, bestCount = 0, bestDist = 0, bestSite = 0;
+            for (int r = 0; r < 3; r++)
+            {
+                int count = 0; foreach (var w in s.units) if (w != u && w.team == u.team && w.hp > 0 && w.order == "Gather" && w.resource == r && FirstMatchSimulation.IsWorker(w)) count++;
+                FirstMatchSimulation.DepositFor(s, u.team, r, out int gx, out int gy);
+                u.resource = r;
+                if (FirstMatchDeposits.Limited(s, r) && !FirstMatchDeposits.Choose(s, u, out gx, out gy)) continue;
+                int d = (u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy), site = FirstMatchDeposits.Key(gx, gy);
+                if (best < 0 || count < bestCount || (count == bestCount && (d < bestDist || (d == bestDist && site < bestSite)))) { best = r; bestCount = count; bestDist = d; bestSite = site; }
+            }
+            u.resource = 0; if (best < 0) return;
+            u.order = "Gather"; u.resource = best; u.work = 0; u.cooldown = 0;
+        }
+
         // computer.ts:174-180: an idle completed Blacksmith starts Weapons, else Armor, level 1 only, when affordable.
         static void Research(MatchState s, int team)
         {

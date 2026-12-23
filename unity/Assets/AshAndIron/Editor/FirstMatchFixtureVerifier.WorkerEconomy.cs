@@ -3,7 +3,7 @@ using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 using UnityEngine;
 
-// AI-369 worker_auto_gather: a worker trained with no rally gathers the least-worked resource, a rally on a deposit makes a trained worker gather it,
+// AI-369 worker_auto_gather (AI-304: a worker trained with no rally stays idle), a rally on a deposit makes a trained worker gather it,
 // and SPLIT deals the selected workers over gold, wood and stone by id. Offline sim; the Quantum mirror is held by world parity.
 public static partial class FirstMatchFixtureVerifier
 {
@@ -18,19 +18,10 @@ public static partial class FirstMatchFixtureVerifier
 
     static void VerifyWorkerAutoGather(System.Text.StringBuilder keys)
     {
-        // 1. Spawn auto-gather picks the resource with the fewest Gather workers (workers 2, 3, 4: gold, gold, wood -> stone).
-        var s = Skirmish(); string[] orders = { "Gather", "Gather", "Gather" }; int[] res = { 0, 0, 1 };
-        for (int i = 0; i < 3; i++) { var w = FirstMatchSimulation.Find(s, 2 + i); w.order = orders[i]; w.resource = res[i]; }
+        // 1. AI-304: a trained worker stays Idle whatever the others are doing (user decision 2026-12-20; this replaces the AI-369 spawn auto-gather checks).
+        var s = Skirmish(); for (int i = 0; i < 3; i++) { var w = FirstMatchSimulation.Find(s, 2 + i); w.order = "Gather"; w.resource = i < 2 ? 0 : 1; }
         var a = TrainWorkerOnce(s);
-        True(a.order == "Gather" && a.resource == 2 && a.cooldown == 0, "worker_auto_gather: the least-worked resource (stone) is chosen, got " + a.order + " " + a.resource);
-        // a pure tie (one worker on each) goes to the nearest deposit of the spawn cell, then the lower site id
-        var t2 = Skirmish(); for (int i = 0; i < 3; i++) { var w = FirstMatchSimulation.Find(t2, 2 + i); w.order = "Gather"; w.resource = i; }
-        var b = TrainWorkerOnce(t2); int want = -1, bd = int.MaxValue, bs = int.MaxValue;
-        for (int r = 0; r < 3; r++) { FirstMatchSimulation.DepositFor(t2, 0, r, out int gx, out int gy); int d = (b.x - gx) * (b.x - gx) + (b.y - gy) * (b.y - gy), site = FirstMatchDeposits.Key(gx, gy); if (d < bd || (d == bd && site < bs)) { want = r; bd = d; bs = site; } }
-        True(b.order == "Gather" && b.resource == want, "worker_auto_gather: a tie goes to the nearest deposit (resource " + want + "), got " + b.order + " " + b.resource);
-        // nothing is carried over from the old run: the same start gives the same worker
-        var again = Skirmish(); for (int i = 0; i < 3; i++) { var w = FirstMatchSimulation.Find(again, 2 + i); w.order = "Gather"; w.resource = i; }
-        var b2 = TrainWorkerOnce(again); True(b2.resource == b.resource && b2.x == b.x && b2.y == b.y, "worker_auto_gather: deterministic");
+        True(a.order == "Idle", "worker_auto_gather: a trained worker stays idle, got " + a.order); // AI-304
 
         // 2. A rally on a deposit makes a trained worker gather it; any other rally still walks.
         var r1 = Skirmish(); var terrain = FirstMatchTerrain.Of(r1); var hall = FirstMatchSimulation.Find(r1, 1); int fx = -1, fy = -1, bestD = int.MaxValue;

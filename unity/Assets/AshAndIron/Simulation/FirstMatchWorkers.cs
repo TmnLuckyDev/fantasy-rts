@@ -2,14 +2,13 @@ using System.Collections.Generic;
 
 namespace AshAndIron.Game.Rules
 {
-    // AI-369 worker economy QOL. Three rules, all integer-only and derived from saved fields (no new state, same save format):
-    //  1. Auto-gather: a worker trained with no rally takes the Gather order of the resource (gold, wood, stone) that has the fewest
-    //     workers on Gather. Ties: the lower squared distance from the spawn cell to that resource's deposit, then the lower deposit site id (y * 1024 + x).
-    //     A resource whose deposits are all exhausted is skipped.
+    // AI-369 worker economy QOL, all integer-only and derived from saved fields (no new state, same save format):
+    //  1. AI-304: a trained worker and a finished builder of a player seat stay Idle. PlanIdle is the ALL IDLE TO WORK split (rule there).
     //  2. Rally on a resource: a rally cell on a Mine, Forest or Quarry tile (or beside a Mine or Quarry; first-land: the seat deposit cell) means "gather" for a trained
     //     worker (it starts on that deposit). Every other unit just moves there; a cell that cannot be walked (the deposit itself) leaves a non-worker where it spawned.
-    //  3. Split: the selected workers, ordered by id, are dealt to gold, wood, stone in that order up to the useful worker count of each
-    //     (SplitUseful = 3 / 2 / 2, or the per-deposit worker limit when that is lower); workers beyond the sum go round-robin gold, wood, stone.
+    //  3. Split: the selected workers, ordered by id, are dealt to gold, wood, stone. Every resource gets one worker first, then each fills up to
+    //     its useful count (SplitUseful = 3 / 2 / 2, or the per-deposit worker limit when that is lower) in that order; workers beyond the sum go
+    //     round-robin gold, wood, stone. The lowest ids take gold, the next wood, the last stone.
     //     A resource with every deposit exhausted is skipped. Each share is then a normal group Gather (standing cells, nearest worker first).
     public static class FirstMatchWorkers
     {
@@ -48,32 +47,120 @@ namespace AshAndIron.Game.Rules
             trained.order = "Gather"; trained.resource = r; trained.work = 0; trained.cooldown = target; return true;
         }
 
-        // AI-380 builder resume: a worker that finishes a building goes back to the gather job it had; with none it takes AutoGather.
-        // `hero` is unused on units (it is a Hall queue field), so a player-side Build order stores NoJob in it when the worker was not gathering.
-        // Other Build assignments (the computer) leave it 0 and keep the old rule: the worker goes back to Gather with its resource.
-        public const int NoJob = 2;
-        public static void MarkBuilder(MatchUnit u) { if (u.order != "Build") u.hero = u.order == "Gather" ? 0 : NoJob; }
-        public static void FinishBuild(MatchState s, MatchUnit u)
+        // AI-304: workers never gather by themselves (user decision 2026-12-20). ALL IDLE TO WORK plans one ordinary Gather order per idle worker.
+        public const int IdleLoad = 40; // what one worker already on a resource counts for, in the same units as the bank
+        // det-ok: fixed table of the stock the next build or unit is likely to need (gold, wood, stone), only read
+        public static readonly int[] IdleReserve = { 160, 120, 80 };
+
+        public struct IdleOrder { public int Worker, Resource, Target; }
+
+        // The idle split. Own state only: the bank, the own queues and foundations, the own workers.
+        //   demand[r] = IdleReserve[r] + what is in production now (queued units' gold and wood, unfinished own foundations' wood and stone;
+        //               it was just paid out of the bank, so it has to be earned back)
+        //   each idle worker, by ascending id, takes the resource with the highest demand[r] - bank[r] - IdleLoad * (own workers on r),
+        //   ties gold, wood, stone, and then counts as a worker on r. A resource with every deposit exhausted is skipped.
+        // The worker gathers at the deposit nearest its nearest own Hall or finished settlement (Target = tapped deposit, 0 = the seat deposit).
+        // `queuedGold` / `queuedWood` carry queued training costs a view-fed state does not hold in its queues (Quantum).
+        public static List<IdleOrder> PlanIdle(MatchState s, int team, int queuedGold = 0, int queuedWood = 0)
         {
-            bool had = u.hero != NoJob; u.hero = 0;
-            if (had) { u.order = "Gather"; return; }
-            u.order = "Idle"; u.work = 0; AutoGather(s, u);
+            var plan = new List<IdleOrder>(); var idle = new List<MatchUnit>(); var count = new int[3];
+            foreach (var u in s.units)
+            {
+                if (u.hp <= 0 || u.team != team || !FirstMatchSimulation.IsWorker(u)) continue;
+                if (u.order == "Idle" || u.order == "Stop") idle.Add(u);
+                else if (u.order == "Gather" && u.resource >= 0 && u.resource < 3) count[u.resource]++;
+            }
+            if (idle.Count == 0) return plan;
+            idle.Sort((a, b) => a.id.CompareTo(b.id));
+            var demand = new[] { IdleReserve[0] + queuedGold, IdleReserve[1] + queuedWood, IdleReserve[2] };
+            var bases = new List<MatchUnit>();
+            foreach (var u in s.units) if (u.hp > 0 && u.team == team && FirstMatchSimulation.IsHeadquarters(u)) { bases.Add(u); AddQueued(s, u, demand); }
+            foreach (var b in s.buildings)
+            {
+                if (b.hp <= 0 || b.team != team) continue;
+                if (b.order == "Building") { demand[1] += FirstMatchTroops.BuildWood(b.kind); demand[2] += FirstMatchTroops.BuildStone(b.kind); continue; }
+                AddQueued(s, b, demand);
+                if (b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement) bases.Add(b);
+            }
+            bases.Sort((a, b) => a.id.CompareTo(b.id));
+            var skip = new bool[3];
+            for (int r = 0; r < 3; r++) skip[r] = FirstMatchDeposits.Limited(s, r) && !Reachable(s, team, r);
+            foreach (var u in idle)
+            {
+                int best = -1, bestScore = 0;
+                for (int r = 0; r < 3; r++)
+                {
+                    int score = demand[r] - s.bank[team * 3 + r] - IdleLoad * count[r];
+                    if (!skip[r] && (best < 0 || score > bestScore)) { best = r; bestScore = score; }
+                }
+                if (best < 0) break;
+                count[best]++;
+                plan.Add(new IdleOrder { Worker = u.id, Resource = best, Target = DepositNear(s, team, best, Nearest(bases, u)) });
+            }
+            return plan;
         }
 
-        public static void AutoGather(MatchState s, MatchUnit u)
+        // The toast of ALL IDLE TO WORK and SPLIT: "4 workers: 2 gold, 1 wood, 1 stone" (resources with no worker are left out).
+        public static string SplitText(int gold, int wood, int stone)
         {
-            int best = -1, bestCount = 0, bestDist = 0, bestSite = 0;
-            for (int r = 0; r < 3; r++)
+            int total = gold + wood + stone; var parts = new List<string>(3);
+            if (gold > 0) parts.Add(gold + " gold");
+            if (wood > 0) parts.Add(wood + " wood");
+            if (stone > 0) parts.Add(stone + " stone");
+            return total + (total == 1 ? " worker: " : " workers: ") + string.Join(", ", parts);
+        }
+
+        // The ordinary Gather orders of a plan, one per (resource, deposit): a group order for two or more workers, else a single order.
+        public static MatchCommand[] IdleOrders(List<IdleOrder> plan, out List<(int resource, int[] ids)> groups)
+        {
+            var cmds = new List<MatchCommand>(); groups = new List<(int, int[])>(); var done = new bool[plan.Count];
+            for (int i = 0; i < plan.Count; i++)
             {
-                int count = 0; foreach (var w in s.units) if (w != u && w.team == u.team && w.hp > 0 && w.order == "Gather" && w.resource == r && FirstMatchSimulation.IsWorker(w)) count++;
-                FirstMatchSimulation.DepositFor(s, u.team, r, out int gx, out int gy);
-                u.resource = r;
-                if (FirstMatchDeposits.Limited(s, r) && !FirstMatchDeposits.Choose(s, u, out gx, out gy)) continue;
-                int d = (u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy), site = FirstMatchDeposits.Key(gx, gy);
-                if (best < 0 || count < bestCount || (count == bestCount && (d < bestDist || (d == bestDist && site < bestSite)))) { best = r; bestCount = count; bestDist = d; bestSite = site; }
+                if (done[i]) continue;
+                var ids = new List<int>(); int r = plan[i].Resource, target = plan[i].Target;
+                for (int j = i; j < plan.Count; j++) if (!done[j] && plan[j].Resource == r && plan[j].Target == target) { done[j] = true; ids.Add(plan[j].Worker); }
+                groups.Add((r, ids.ToArray()));
+                cmds.Add(new MatchCommand(0, 0, ids.Count > 1 ? MatchCommandKind.IssueGroup : MatchCommandKind.Issue, ids.ToArray(), r, 0, target, "Gather", 0, 0));
             }
-            u.resource = 0; if (best < 0) return;
-            u.order = "Gather"; u.resource = best; u.work = 0; u.cooldown = 0;
+            return cmds.ToArray();
+        }
+
+        static void AddQueued(MatchState s, MatchUnit producer, int[] demand)
+        {
+            for (int i = 0; i < producer.queued; i++)
+            {
+                string kind = FirstMatchTroops.KindAt(s, producer, i);
+                demand[0] += FirstMatchTroops.GoldCost(kind); demand[1] += FirstMatchTroops.UnitWood(kind);
+            }
+        }
+
+        static MatchUnit Nearest(List<MatchUnit> bases, MatchUnit u)
+        {
+            MatchUnit best = null; int bd = int.MaxValue;
+            foreach (var b in bases) { int d = (u.x - b.x) * (u.x - b.x) + (u.y - b.y) * (u.y - b.y); if (d < bd) { bd = d; best = b; } }
+            return best;
+        }
+
+        // The order target (Key + 1) of the seen, unexhausted deposit with a walkable neighbour nearest `from` (ties: lower y, x); 0 without one.
+        static int DepositNear(MatchState s, int team, int resource, MatchUnit from)
+        {
+            var terrain = FirstMatchTerrain.Of(s); if (terrain == null || from == null) return 0;
+            int best = int.MaxValue, target = 0;
+            for (int y = 0; y < terrain.Height; y++)
+            for (int x = 0; x < terrain.Width; x++)
+            {
+                int d = (x - from.x) * (x - from.x) + (y - from.y) * (y - from.y);
+                if (d >= best || FirstMatchDeposits.TileResource(s, x, y) != resource || FirstMatchDeposits.Exhausted(s, resource, x, y) || FirstMatchTerrain.Fog(s, team, x, y) == 0 || !Open(s, x, y)) continue;
+                best = d; target = FirstMatchDeposits.Key(x, y) + 1;
+            }
+            return target;
+        }
+
+        static bool Open(MatchState s, int x, int y)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++) if (FirstMatchTerrain.IsPassable(s, x + dx, y + dy)) return true;
+            return false;
         }
 
         // Group "Split": see the header. Returns "" when at least one share was accepted.
@@ -82,7 +169,7 @@ namespace AshAndIron.Game.Rules
             reason = "";
             foreach (var u in group) if (!FirstMatchSimulation.IsWorker(u)) { reason = FirstMatchSimulation.GroupNotWorker; return "Only Peasants and Peons can gather."; }
             var sorted = new List<MatchUnit>(group); sorted.Sort((a, b) => a.id.CompareTo(b.id));
-            var shares = Share(sorted, r => FirstMatchDeposits.Limited(s, r) && !Reachable(s, sorted[0].team, r), r => Useful(s, r));
+            var shares = Shares(s, sorted);
             string failNotice = ""; string failReason = ""; bool any = false;
             for (int r = 0; r < 3; r++)
             {
@@ -91,6 +178,17 @@ namespace AshAndIron.Game.Rules
                 if (n == "") any = true; else if (failNotice == "") { failNotice = n; failReason = why; }
             }
             if (any) return ""; reason = failReason; return failNotice;
+        }
+
+        static List<MatchUnit>[] Shares(MatchState s, List<MatchUnit> sorted) => Share(sorted, r => FirstMatchDeposits.Limited(s, r) && !Reachable(s, sorted[0].team, r), r => Useful(s, r));
+
+        // AI-304: how many of the given workers SPLIT sends to gold, wood and stone (for the toast when the applied state is not at hand).
+        public static int[] SplitCounts(MatchState s, int[] ids)
+        {
+            var list = new List<MatchUnit>(); foreach (int id in ids) { var u = FirstMatchSimulation.Find(s, id); if (u != null) list.Add(u); }
+            if (list.Count == 0) return new int[3];
+            list.Sort((a, b) => a.id.CompareTo(b.id));
+            var shares = Shares(s, list); return new[] { shares[0].Count, shares[1].Count, shares[2].Count };
         }
 
         static int Useful(MatchState s, int r) { int cap = SplitUseful[r], limit = FirstMatchDeposits.Limit(s, r); return limit > 0 ? System.Math.Min(cap, limit) : cap; }
@@ -105,9 +203,12 @@ namespace AshAndIron.Game.Rules
         {
             var shares = new List<MatchUnit>[] { new List<MatchUnit>(), new List<MatchUnit>(), new List<MatchUnit>() };
             var sk = new[] { skip(0), skip(1), skip(2) }; if (sk[0] && sk[1] && sk[2]) return shares;
+            var want = new int[3]; int left = sorted.Count;
+            for (int r = 0; r < 3; r++) if (!sk[r] && left > 0 && useful(r) > 0) { want[r] = 1; left--; } // AI-304: one each before any resource gets a second
+            for (int r = 0; r < 3; r++) { if (sk[r]) continue; int more = System.Math.Min(left, System.Math.Max(0, useful(r) - want[r])); want[r] += more; left -= more; }
+            for (int r = 0; left > 0; r = (r + 1) % 3) if (!sk[r]) { want[r]++; left--; }
             int i = 0;
-            for (int r = 0; r < 3; r++) { if (sk[r]) continue; for (int k = 0; k < useful(r) && i < sorted.Count; k++) shares[r].Add(sorted[i++]); }
-            for (int r = 0; i < sorted.Count; r = (r + 1) % 3) if (!sk[r]) shares[r].Add(sorted[i++]);
+            for (int r = 0; r < 3; r++) for (int k = 0; k < want[r]; k++) shares[r].Add(sorted[i++]);
             return shares;
         }
     }

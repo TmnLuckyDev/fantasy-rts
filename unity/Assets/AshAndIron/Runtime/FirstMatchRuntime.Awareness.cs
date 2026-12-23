@@ -20,7 +20,7 @@ namespace AshAndIron.Game
         public static float ZoomFar(float close) => ZoomNormal(close) * FarOverNormal;
         public static float AreaRatio(float a, float b) => (a * a) / (b * b);
         float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), ZoomFar(AwarenessMinZoom()));
-        Rect AwarenessButtons(HudLayout h) => new Rect(h.InsetL + FirstMatchHud.Margin, h.Bottom.y - h.ControlH - FirstMatchHud.Gap, h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin, h.ControlH);
+        Rect AwarenessButtons(HudLayout h) => FirstMatchHud.AwarenessRow(h);
         Rect AwarenessOverviewRect(HudLayout h)
         {
             var row = AwarenessButtons(h); float side = Mathf.Max(0, Mathf.Min(row.width, row.y - h.Top.yMax - 2 * FirstMatchHud.Gap));
@@ -35,8 +35,9 @@ namespace AshAndIron.Game
         void DrawAwarenessControls(HudLayout h)
         {
             if (menuOpen || sheet != SheetKind.None) return;
-            var row = AwarenessButtons(h); float width = (row.width - 3 * FirstMatchHud.Gap) / 4;
-            Rect Button(int n) => new Rect(row.x + n * (width + FirstMatchHud.Gap), row.y, width, row.height);
+            var row = AwarenessButtons(h);
+            Rect Button(int n) => FirstMatchHud.AwarenessSlot(row, n + 1); // AI-304: slot 0, above IDLE, is ALL IDLE TO WORK; the four keep their places while it is hidden
+            if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && Btn(FirstMatchHud.AwarenessSlot(row, 0), FirstMatchHud.IdleWorkLabel, p2Style)) SendIdleToWork();
             if (Btn(Button(0), overviewOpen ? "MAP\nCLOSE" : "MAP", overviewOpen ? modeOnStyle : p2Style)) overviewOpen = !overviewOpen;
             float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
             float size = gameCamera.orthographicSize;

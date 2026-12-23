@@ -98,7 +98,7 @@ namespace AshAndIron.Game.Rules
             var entry = new BuildQueueEntry { worker = worker.id, active = siteIds[0] };
             for (int i = 1; i < siteIds.Count; i++) entry.sites.Add(siteIds[i]);
             q.entries.Add(entry); q.entries.Sort((a, b) => a.worker.CompareTo(b.worker));
-            FirstMatchWorkers.MarkBuilder(worker); worker.order = "Build"; worker.work = entry.active; // AI-380
+            worker.order = "Build"; worker.work = entry.active;
             FirstMatchSimulation.ClearHold(worker);
         }
 

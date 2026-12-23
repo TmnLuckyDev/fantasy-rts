@@ -24,6 +24,7 @@ namespace AshAndIron.Game.View
     public struct ViewBuilding
     {
         public int Id, Seat, X, Y, Hp, Work;
+        public int QueuedGold, QueuedWood; // AI-304: cost of the units in this producer's queue, for a view-fed state without queues (Quantum); 0 from the oracle
         public string Kind, Order; // Order "Building" is a foundation under construction
     }
 

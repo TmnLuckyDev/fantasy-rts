@@ -214,7 +214,7 @@ namespace AshAndIron.Game.Rules
                 {
                     s.bank[team * 3 + 1] -= wood; s.bank[team * 3 + 2] -= stone;
                     var b = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = x, y = y, hp = FirstMatchTroops.FoundationHp(kind), order = "Building" };
-                    s.buildings.Add(b); FirstMatchWorkers.MarkBuilder(w); w.order = "Build"; w.work = b.id; return ""; // AI-380
+                    s.buildings.Add(b); w.order = "Build"; w.work = b.id; return "";
                 }
             }
             return PlacementNotice(reason, race);
@@ -439,7 +439,7 @@ namespace AshAndIron.Game.Rules
                 if (d < bd || (d == bd && u.id < best.id)) { bd = d; best = u; }
             }
             if (best == null) { reason = GroupUnreachable; return "The builder cannot reach that site."; }
-            FirstMatchWorkers.MarkBuilder(best); best.order = "Build"; best.work = site.id; ClearHold(best); // AI-380
+            best.order = "Build"; best.work = site.id; ClearHold(best);
             return "";
         }
 
@@ -760,7 +760,7 @@ namespace AshAndIron.Game.Rules
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building" && v.hp > 0); // AI-127a: a site razed earlier this step is gone (Phaser destroy)
             if (b == null) { u.order = "Idle"; return; }
             int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchWalls.Fortified(s, b, FirstMatchTroops.BuildMaxHp(b.kind)), start = FirstMatchTroops.FoundationHp(b.kind);
-            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else FirstMatchWorkers.FinishBuild(s, u); /* AI-380: back to the gather job, else auto-gather; AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
+            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else if (FirstMatchTwoSeats.HumanSeat(s, u.team)) { u.order = "Idle"; u.work = 0; } else FirstMatchComputer.WorkerBuilt(u); /* AI-304: a player's builder stays idle; AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
             else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
         }
 
@@ -777,7 +777,7 @@ namespace AshAndIron.Game.Rules
             if (!TrySpawnCell(s, building, out var cell)) return;
             var trained = Add(s, s.nextId++, team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchProgression.VitalityBonus(s, team, kind)); // AI-130: Vitality (match.ts:284)
             FirstMatchStats.Trained(s, team, trained.kind); FirstMatchRally.Apply(s, building, trained); // AI-122
-            if (trained.order == "Idle" && IsWorker(trained)) FirstMatchWorkers.AutoGather(s, trained); // AI-369: no rally: gather the least-worked resource
+            if (trained.order == "Idle" && IsWorker(trained) && !FirstMatchTwoSeats.HumanSeat(s, trained.team)) FirstMatchComputer.WorkerSpawned(s, trained); // AI-304: a player's worker stays idle
             building.cooldown = 0; building.queued--; FirstMatchTroops.PopHead(building); s.used[team] += pop; s.reserved[team] = Math.Max(0, s.reserved[team] - pop);
         }
 

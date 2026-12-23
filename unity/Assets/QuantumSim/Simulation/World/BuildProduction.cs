@@ -210,8 +210,7 @@ namespace Quantum
                     trained->TargetY = state->RallyY;
                 }
             }
-            else if (trained->Role == Worker) WorldSim.AutoGather(f, a, trained); // AI-369: no rally: gather the least-worked resource
-            else if (p->Role != Port && trained->Role != Scout && trained->Role != WorldRules.Transport && trained->Role != WorldRules.Warship && WorldSim.DefaultRally(f, p, out int rx, out int ry)) { trained->Order = WorldSim.Move; trained->TargetX = rx; trained->TargetY = ry; } // AI-378: no rally: walk to the default rally in front of the door
+            else if (p->Role != Port && trained->Role != Worker && trained->Role != Scout && trained->Role != WorldRules.Transport && trained->Role != WorldRules.Warship && WorldSim.DefaultRally(f, p, out int rx, out int ry)) { trained->Order = WorldSim.Move; trained->TargetX = rx; trained->TargetY = ry; } // AI-378: no rally: walk to the default rally in front of the door
             p->Cooldown = 0;
             p->Queued--;
             int held = Math.Min(TrainLimit - 1, p->Queued);

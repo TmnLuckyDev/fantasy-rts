@@ -128,7 +128,7 @@ namespace Quantum
                 for (int j = read; j < state->WaitingSites; j++) state->Sites[j - read] = state->Sites[j];
                 state->WaitingSites -= read;
                 RemoveClosedSites(a, worker->Team, state);
-                int keepHero = worker->Hero; SetBuild(worker, next); worker->Hero = keepHero; // AI-380: the queue follow-up keeps the builder flag, like FirstMatchBuildQueue
+                SetBuild(worker, next);
                 WorldSim.BuildClearHold(f, worker);
             }
         }

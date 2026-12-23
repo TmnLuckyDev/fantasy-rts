@@ -146,6 +146,12 @@ namespace AshAndIron.Game
             return l;
         }
         public const float MiniBigPx = 96f, MiniBigBorder = 3f;
+        // AI-304: the awareness row has five equal slots; the first holds ALL IDLE TO WORK while a worker is idle.
+        public const string IdleWorkLabel = "ALL IDLE\nTO WORK";
+        public const int AwarenessSlots = 5;
+        public static Rect AwarenessRow(HudLayout h) => new Rect(h.InsetL + Margin, h.Bottom.y - h.ControlH - Gap, h.Width - h.InsetL - h.InsetR - 2 * Margin, h.ControlH);
+        public static Rect AwarenessSlot(Rect row, int n) { float w = (row.width - (AwarenessSlots - 1) * Gap) / AwarenessSlots; return new Rect(row.x + n * (w + Gap), row.y, w, row.height); }
+        public static bool ShowIdleWork(int idle, bool live) => live && idle > 0;
     }
 
     // Transient reject toast, unscaled seconds.
