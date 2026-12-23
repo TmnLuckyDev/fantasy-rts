@@ -1,13 +1,13 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-411**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-412**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 1 | 1 | 0 | 0 |
-| Next | 9 | 3 | 6 | 0 |
+| Now | 0 | 0 | 0 | 0 |
+| Next | 10 | 4 | 6 | 0 |
 | Later | 13 | 5 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
@@ -17,13 +17,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Now
 
-### AI-410 Show the builder at the painted site (S)
-
-- Player: The worker is seen hammering on the building, as the user asked.
-- Left: Running on c/ai-410-visible-builder. With painted art the builder is hidden behind the construction site, 5 of 5 races (AI-409 B1). Also a slimmer progress bar.
-- Depends on: None
-
 ## Next
+
+### AI-411 Tap area matches the drawn unit and building (S)
+
+- Player: A tap on any part of a soldier or building hits it.
+- Left: BodyAt and BuildingBodyAt take screen rects from Renderer.bounds, which on the tilted camera is reported to be about a third of the drawn height (found in AI-410, not verified by a second source). Measure it first, then use the full drawn rect as the lifted builders already do. Keep the AI-389 and AI-392 tap priorities.
+- Depends on: None
 
 ### AI-407 Release unused painted atlases (M)
 
