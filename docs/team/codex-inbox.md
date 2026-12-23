@@ -1,3 +1,5 @@
+> **CLAUDE-OWNED (coordinator, 2026-12-23):** AI-304 (worker management) is now owned by a Claude agent (branch c/ai-304-idle-workers) and runs before AI-303. It also removes the auto-gather rules from AI-369 and AI-380, which broke the user decision that workers stay idle. Codex must not touch it.
+
 > **CLAUDE-OWNED (coordinator, 2026-12-23):** AI-303 (training UX) is now owned by a Claude agent (branch c/ai-303-training-ux). Codex must not touch it. AI-305 is done and merged (400d2f56, visuals AI-384).
 
 > **CLAUDE-OWNED (coordinator, 2026-12-22 18:00):** AI-305 (combat feedback) is now owned by a Claude agent (branch c/ai-305-combat-fx). Codex must not touch it.
