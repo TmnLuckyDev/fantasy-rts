@@ -98,7 +98,13 @@ public static partial class FirstMatchFixtureVerifier
             target = new RenderTexture(824, 1678, 16); Cam.targetTexture = target; // the retest phone: 412x839 at DPR 2
             P = new InputProbe(s); P.Set("gameCamera", Cam); P.Set("presentation", art);
         }
-        public void Frame(MatchUnit at, float size) { Cam.orthographicSize = size; Cam.transform.position = new Vector3(at.x, 28, at.y - 11.3f); P.Call("RenderUnits"); }
+        public void Frame(MatchUnit at, float size)
+        {
+            Cam.orthographicSize = size; Cam.transform.position = new Vector3(at.x, 28, at.y - 11.3f);
+            var had = new Dictionary<int, GameObject>(Views); P.Call("RenderUnits");
+            // AI-407: the runtime removes the views of gone units with Destroy, which does nothing outside play mode; without this they stay in the scene.
+            foreach (var v in had) if (v.Value != null && !Views.ContainsKey(v.Key)) UnityEngine.Object.DestroyImmediate(v.Value);
+        }
         Dictionary<int, GameObject> Views => P.Get<Dictionary<int, GameObject>>("views");
         public Rect Body(MatchUnit u)
         {
