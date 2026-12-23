@@ -13,7 +13,6 @@ namespace AshAndIron.Game
         Texture2D miniTexture;string miniMap=""; // AI-144: presentation-only terrain colours of a map minimap
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
-        readonly FirstMatchWaveNotice waveNotice=new FirstMatchWaveNotice(); // AI-373: transient, read-only
         readonly FirstMatchAttackAlert attackAlert=new FirstMatchAttackAlert(); // AI-209: transient, read-only view of own hp losses
         static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
         MatchState state;
@@ -954,7 +953,8 @@ namespace AshAndIron.Game
         void EndPlacementShort(string kind)
         {
             var need=FirstMatchCommandCard.CostNotice(state,kind);int n=placedCount;
-            FinishPlacement(true);notice=(n>0?kind+" x"+n+" placed. ":"")+need;toast.Show(notice,Time.unscaledTime);
+            FinishPlacement(true);notice=(n>0?kind+" x"+n+" placed. ":"")+need;
+            if(n>0)toast.Mixed(notice,kind+" x"+n+" placed",need,Time.unscaledTime);else toast.Show(notice,Time.unscaledTime); // AI-405
             Debug.Log("AI370_PLACE_SHORT kind="+kind.Replace(' ','_')+" placed="+n+" tick="+state.tick);
         }
 
@@ -1076,7 +1076,6 @@ namespace AshAndIron.Game
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
-            var waveText=waveNotice.Observe(state);if(waveText!=null)notice=waveText; // AI-373: a computer wave left for the player's base
             ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
@@ -1237,7 +1236,6 @@ namespace AshAndIron.Game
             DrawMinimap(h);
             DrawBigMinimap(h);
             DrawAwarenessControls(h);
-            DrawBaseAlertButton(h);
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawRally(h);
@@ -1245,7 +1243,7 @@ namespace AshAndIron.Game
             if(menuOpen)DrawMenu(h);
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawSelectBox(h);
-            if(toast.Active(Time.unscaledTime)){if(!ToastCoversGhost(h))DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);} // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
+            if(toast.Active(Time.unscaledTime)){if(ToastShown(h))DrawToast(h);}
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
         }
@@ -1487,7 +1485,7 @@ namespace AshAndIron.Game
                 if(world){presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);AddOrderRipple(x,y,order=="Attack"||order=="Advance");} // AI-305
                 if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
                 notice=FirstMatchCommandCard.OrderNotice(order,accepted_);
-                if(order==FirstMatchFerry.BoardOrder&&accepted_<ids.Length){notice=accepted_+" boarding. "+(ids.Length-accepted_)+" stay: the Transport is full.";toast.Info(notice,Time.unscaledTime);} // AI-198
+                if(order==FirstMatchFerry.BoardOrder&&accepted_<ids.Length){notice=accepted_+" boarding. "+(ids.Length-accepted_)+" stay: the Transport is full.";toast.Mixed(notice,accepted_+" boarding",(ids.Length-accepted_)+" stay: the Transport is full.",Time.unscaledTime);} // AI-198
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" units="+accepted_);
                 Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+ids[0]+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
                 Save();accepted?.Invoke();
@@ -1767,13 +1765,19 @@ namespace AshAndIron.Game
             var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
             var zone=new Rect(h.Toast.x-24,h.Toast.yMax-96,h.Toast.width+48,96+24);return zone.Contains(g);
         }
-        void DrawToast(HudLayout h,string text,GUIStyle style)
+        void DrawToast(HudLayout h)
+        {
+            if(toast.Refused.Length==0){DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);return;}
+            var refused=DrawToast(h,Say(toast.Refused),toastStyle); // AI-405: two short lines, what worked above (neutral) what did not (red)
+            var above=h;above.Toast.y=refused.y-above.Toast.height;DrawToast(above,Say(toast.Done),infoToastStyle);
+        }
+        Rect DrawToast(HudLayout h,string text,GUIStyle style)
         {
             var rect=h.Toast;
             float available=Mathf.Max(rect.height,rect.yMax-h.Top.yMax-FirstMatchHud.Gap);
             float height=Mathf.Clamp(style.CalcHeight(new GUIContent(text),rect.width),rect.height,available);
             rect.yMin=rect.yMax-height;
-            GUI.Box(rect,text,style);
+            GUI.Box(rect,text,style);return rect;
         }
         string Say(string text)=>FirstMatchHud.Say(text,false)?.Replace("Drag empty ground to pan. Pinch to zoom.","Two fingers pan and pinch to zoom."); // AI-273: touch instructions at draw time; preserve the recorded start text
         void EnsureHudStyles()
@@ -2021,18 +2025,24 @@ namespace AshAndIron.Game
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
         void DrawAttackAlert(HudLayout h)
         {
-            var top=attackAlert.Top;var n=h.Notice;
-            if(top.HasValue&&MatchView.Outcome==ViewOutcome.None){if(Btn(n,FirstMatchAttackAlert.Text(top.Value.Kind),bannerStyle))JumpToAttack(top.Value.X,top.Value.Y);return;}
-            if(ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
+            var n=h.Notice;var off=OffScreenAlert();
+            // AI-405: one alert at a time. The arrow with its words is it; the top line stands in only where the arrow cannot be drawn (a sheet, a pause or the large map).
+            if(off.HasValue&&!menuOpen&&!EdgeAlert(h,out _,out _,out _,out _,out _)){if(Btn(n,FirstMatchAttackAlert.Text(off.Value.Kind),bannerStyle))JumpToAttack(off.Value.X,off.Value.Y);return;}
+            if(!off.HasValue&&ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
             {
                 n.width-=128;
-                GUI.Label(n,Say(notice),noticeStyle);
+                GUI.Label(n,HeaderText(h),noticeStyle);
                 GUI.Box(LastAttackChip(h),FirstMatchAttackAlert.JumpLabel,p2Style);
                 if(GUI.Button(LastAttackHit(h),GUIContent.none,GUIStyle.none))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
                 return;
             }
-            GUI.Label(h.Notice,Say(notice),noticeStyle);
+            GUI.Label(h.Notice,HeaderText(h),noticeStyle);
         }
+        // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
+        string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason)):"";
+        bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
+        string HeaderText(HudLayout h){var text=Say(notice);return Repeats(text,GhostLabelText(),ToastShown(h)?Say(toast.Text):"")?"":text;}
+        public static bool Repeats(string line,string label,string shownToast)=>!string.IsNullOrEmpty(line)&&(line==label||line==shownToast);
         void JumpToAttack(int x,int y)
         {
             followSelection=false;
@@ -2045,13 +2055,8 @@ namespace AshAndIron.Game
             var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);DrawMinimapFog(map);
             DrawMiniLandmarks(map);foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
-            foreach(var a in attackAlert.Visible) // AI-209: a pulsing red ping at each live attack
-            {
-                float pulse=6+3*Mathf.Abs(Mathf.Sin(Time.unscaledTime*6f));
-                GUI.DrawTexture(new Rect(map.x+a.X/(float)W*map.width-pulse*.5f,map.y+(1-a.Y/(float)H)*map.height-pulse*.5f,pulse,pulse),HpTex(0));
-            }
+            DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
             DrawMinimapCamera(map,h);
-            DrawMinimapAlertEdge(rect);
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)) miniMouseDrag=true;
             if(miniMouseDrag&&(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseDrag))
             {

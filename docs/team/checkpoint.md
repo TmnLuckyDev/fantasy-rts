@@ -22,6 +22,18 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-23 18:50 / Coordinator (Claude): more agents in parallel (user request)
+
+- The user asked for more agents, to use the 5-hour window better. Eight run now. Unity is still limited to 2 at once by memory, so all agents share a queue: .tmp/unity-run.sh, and common rules: .tmp/AGENT-RULES.md (both untracked, main checkout).
+- Running: AI-397 (c/ai-397-melee-pileup, silhouette and flicker fix), AI-405 (c/ai-405-attack-alerts, approved; removing the "Enemy force approaching" text that AI-373 added against the user decision of 2026-12-15), AI-400c art (c/ai-400c-ships-units), AI-399 art (c/ai-399-dwarf-hall), AI-054 sound (c/ai-054-sound), AI-408 seat fairness (c/ai-408-mirror-gather), AI-270 online menu (c/ai-270-online-menu), AI-406 with AI-104 (c/ai-406-webgl-recovery).
+- Merged but not deployed: AI-411. Render serves a69edd38.
+- AI-397 merged (unity tree identical to the tested beb3a164, 689 pins, 0 changes). AI-415 walking pop started on c/ai-415-walk-pop.
+- AI-405 merged (0f9cd337, 689 pins, one changed on purpose: AI373_HOME_GUARD lost its direction). Deployed to Render: main 0f9cd337, web-build 944751eb, dep-dcm16o0u01pc73fe5va0 (AI-397, AI-405, AI-411). Running: AI-400c, AI-399, AI-054, AI-408, AI-270, AI-406, AI-415.
+- User chose AI-403 ideas 1, 2, 3, 4 and 6, and walls without CONFIRM. Cards AI-416 to AI-420 and AI-125. Running: AI-416, AI-417 and AI-418 on c/ai-416-touch-orders. Start next as agents finish: AI-125 with AI-420, then AI-419. Ideas 5 and 7 to 12 were not chosen.
+- 19:51: a usage limit may stop work before 20:20. Wake-up set for 20:22. Agent ids to resume with SendMessage: AI-400c a926a3f6e12e39621, AI-399 a04585c1317c9e2b6, AI-054 a20492ff5302bfb21, AI-408 af8a1457e44115bbd, AI-270 a106b1f0b9e6de1ca, AI-406 ad71f1f2eb7cd5921, AI-415 ab8e877507c30ae89, AI-416 to AI-418 a40ed2099c70bea32. Next action: resume the stopped ones, then review whatever has reported.
+- Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
+- Waiting for the user: AI-403 ideas, wall CONFIRM.
+
 ### 2026-12-23 17:19 / Coordinator (Claude): sixth deploy of the day
 
 - Render serves main a69edd38: web-build db9c6aac, deploy dep-dclv7juq1p3s73chrh0g, AppId 0, live files equal the local build, mobile check PASS. New: AI-407 releases unused race atlases. Live series Human, Elf, Undead, Dwarf, Human: 74.0, 84.5, 82.9, 73.9, 74.1 MiB, resume 74.0.

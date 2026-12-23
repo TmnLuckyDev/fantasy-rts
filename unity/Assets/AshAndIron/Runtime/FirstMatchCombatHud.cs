@@ -103,6 +103,31 @@ namespace AshAndIron.Game
             return true;
         }
 
+        // AI-405: the one off-screen alert is the arrow with its words beside it, inside the same band. The words go toward the middle of the
+        // screen, or to the other side where there is no room; where neither side has room beside the big minimap the alert moves under it.
+        public const float AlertLabelWidth = 136f, AlertLabelMin = 100f, AlertLabelGap = 2f;
+        public static Rect AlertWithLabel(ref Rect arrow, HudLayout h, bool minimapShown, out Rect label)
+        {
+            float left = h.InsetL + 4, right = h.Width - h.InsetR - 4;
+            bool beside = minimapShown && arrow.center.y - h.ControlH / 2 < h.MiniBig.yMax;
+            float roomL = arrow.x - AlertLabelGap - left;
+            float roomR = (beside ? Mathf.Min(right, h.MiniBig.x - FirstMatchHud.Gap) : right) - arrow.xMax - AlertLabelGap;
+            if (beside && Mathf.Max(roomL, roomR) < AlertLabelMin)
+            {
+                arrow.y = h.MiniBig.yMax + FirstMatchHud.Gap; roomR = right - arrow.xMax - AlertLabelGap;
+            }
+            bool toRight = arrow.center.x < h.Width * .5f;
+            float room = toRight ? roomR : roomL, other = toRight ? roomL : roomR;
+            if (room < AlertLabelWidth && other > room) { toRight = !toRight; room = other; }
+            float w = Mathf.Min(AlertLabelWidth, room);
+            label = new Rect(toRight ? arrow.xMax + AlertLabelGap : arrow.x - AlertLabelGap - w, arrow.center.y - h.ControlH / 2, w, h.ControlH);
+            return Rect.MinMaxRect(Mathf.Min(arrow.x, label.x), Mathf.Min(arrow.y, label.y), Mathf.Max(arrow.xMax, label.xMax), Mathf.Max(arrow.yMax, label.yMax));
+        }
+
+        // AI-405: a tap aimed at the alert that arrives just after it went away is dropped, so it never becomes a move order.
+        public const float AlertGrace = .7f; // unscaled seconds
+        public static bool LateAlertTap(Rect shown, float shownAt, float now, Vector2 point) => shownAt >= 0f && now - shownAt < AlertGrace && shown.Contains(point);
+
         // ---- generated art (texture pixels, row 0 at the bottom); no font glyph and no GUI rotation is involved ----
         public static int ArrowStep(float angle) => ((Mathf.RoundToInt(angle * ArrowSteps / 360f) % ArrowSteps) + ArrowSteps) % ArrowSteps;
         public static readonly Color32 ArrowFill = new Color32(255, 224, 112, 255);
