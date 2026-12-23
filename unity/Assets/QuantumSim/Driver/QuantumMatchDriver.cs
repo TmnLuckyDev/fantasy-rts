@@ -119,7 +119,7 @@ namespace AshAndIron.QuantumSim.Driver
         bool StartRoom(MatchSessionRequest r)
         {
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
-            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; starting = false; localReady = false; announced = false;
+            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; starting = false; localReady = false; announced = false;
             isHost = string.IsNullOrEmpty(r.RoomCode);
             code = isHost ? RoomCodes.New() : RoomCodes.Normalize(r.RoomCode);
             if (!RoomCodes.Valid(code)) { Fail("That is not a room code. It has 5 letters or digits."); return false; }
@@ -229,6 +229,9 @@ namespace AshAndIron.QuantumSim.Driver
             int n = Players;
             if (phase == RoomPhase.Running)
             {
+                // AI-270: our own lost connection also empties the room as seen from here; it must not count as the opponent leaving (a win).
+                if (!client.IsConnected && !connLost) { connLost = true; Debug.Log("AI270_CONNECTION_LOST tick=" + view.Tick); }
+                if (connLost) return;
                 leftFor = n < 2 ? leftFor + dt : 0f;
                 if (!opponentLeft && leftFor >= 1f) { opponentLeft = true; Debug.Log("AI253A_OPPONENT_LEFT tick=" + view.Tick); }
                 return;
@@ -270,7 +273,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (slot >= 0) return true;
             var local = runner.Game.Session.LocalPlayers; if (local == null || local.Count == 0) return false;
             slot = (int)local[0];
-            roomView = new RoomMatchView(view, slot, () => opponentLeft);
+            roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost);
             if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
             return true;

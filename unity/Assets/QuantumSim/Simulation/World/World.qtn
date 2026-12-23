@@ -59,6 +59,7 @@ global
     array<Int32>[2] WReserved;      // population reserved by training queues per seat
     Int32 WOutcome;                 // 0 none, 1 Victory, 2 Defeat, 3 Draw (seat 0's view, as the oracle)
     Int32 WOutcomeTick;
+    Int32 WSurrender;               // AI-270: bit per seat that surrendered; kept after the end only when the surrender is the reason
     dictionary<Int32, Int32> WTaken; // stock already loaded from a deposit: key = y * 1024 + x
 }
 

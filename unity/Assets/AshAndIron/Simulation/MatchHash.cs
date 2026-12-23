@@ -25,6 +25,7 @@ namespace AshAndIron.Game.Rules
     //   abilities version, timers count (unit readyAt activeUntil), fortress
     //   corpses  version, list count (id x y expiresAt), summoned count (unit until)
     //   twoSeats (AI-222, only when seat 1 is a human: otherwise nothing is added, so every earlier hash is unchanged)  version, humanSeat1, fog1[] (length + cells)
+    //   surrendered (AI-270, only when != 0, directly after outcomeReason)
     //   computerMemory (AI-353b, only when version != 0, after twoSeats)  version, sectors[] (length + cells), scoutId, scoutAt (AI-353e)
     // Left out on purpose (presentation or transient, never serialized): MatchUnit.selected, walking, retaliationTarget, harvestSite.
     public static class MatchHash
@@ -38,6 +39,7 @@ namespace AshAndIron.Game.Rules
             h = Add(h, s.revision); h = Add(h, s.tick); h = Add(h, s.nextId);
             h = Ints(h, s.bank); h = Ints(h, s.used); h = Ints(h, s.reserved); h = Ints(h, s.humanVisibility);
             h = Add(h, Code(s.outcome)); h = Add(h, Code(s.outcomeReason));
+            if (s.surrendered != 0) h = Add(h, s.surrendered); // AI-270: every earlier hash is unchanged
             h = Units(h, s.units); h = Units(h, s.buildings);
             var st = s.stats;
             if (st == null) h = Add(h, -1);

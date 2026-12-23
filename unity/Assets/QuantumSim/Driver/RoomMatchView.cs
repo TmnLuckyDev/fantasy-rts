@@ -1,6 +1,7 @@
 // AI-253a: the view of a room match from the local seat. The presentation treats seat 0 as "mine" everywhere (HUD, selection, bank, outcome), so the player who sits in
 // slot 1 reads the Quantum view with the seats swapped: seat 1 becomes 0 and the other way round (units, buildings, bank, population, events, outcome). Ids and cells are
 // untouched, and nothing is written back: orders carry unit ids and the rules decide the owner from the sender's slot. Presentation only.
+// AI-270: a lost connection turns it into a draw with reason "connection_lost" (this client cannot know the result).
 // An opponent who left a running match turns a still open outcome into a victory for the local player (reason "opponent_left"); this is local, not part of the simulation.
 namespace AshAndIron.QuantumSim.Driver
 {
@@ -12,10 +13,12 @@ namespace AshAndIron.QuantumSim.Driver
     {
         readonly IMatchView inner;
         readonly bool flip;
-        readonly Func<bool> opponentLeft;
+        readonly Func<bool> opponentLeft, connectionLost;
         readonly List<ViewEvent> events = new List<ViewEvent>();
 
-        public RoomMatchView(IMatchView inner, int slot, Func<bool> opponentLeft) { this.inner = inner; flip = slot == 1; this.opponentLeft = opponentLeft; }
+        public RoomMatchView(IMatchView inner, int slot, Func<bool> opponentLeft, Func<bool> connectionLost = null) { this.inner = inner; flip = slot == 1; this.opponentLeft = opponentLeft; this.connectionLost = connectionLost; }
+
+        bool Lost => connectionLost != null && connectionLost();
 
         int S(int seat) => flip && (seat == 0 || seat == 1) ? 1 - seat : seat;
 
@@ -25,12 +28,12 @@ namespace AshAndIron.QuantumSim.Driver
             get
             {
                 var o = inner.Outcome;
-                if (o == ViewOutcome.None) return opponentLeft() ? ViewOutcome.Victory : ViewOutcome.None;
+                if (o == ViewOutcome.None) return Lost ? ViewOutcome.Draw : opponentLeft() ? ViewOutcome.Victory : ViewOutcome.None;
                 if (flip) return o == ViewOutcome.Victory ? ViewOutcome.Defeat : o == ViewOutcome.Defeat ? ViewOutcome.Victory : o;
                 return o;
             }
         }
-        public string OutcomeReason => inner.Outcome == ViewOutcome.None && opponentLeft() ? "opponent_left" : inner.OutcomeReason;
+        public string OutcomeReason => inner.Outcome != ViewOutcome.None ? inner.OutcomeReason : Lost ? "connection_lost" : opponentLeft() ? "opponent_left" : inner.OutcomeReason;
         public int Bank(int seat, int resource) => inner.Bank(S(seat), resource);
         public int Used(int seat) => inner.Used(S(seat));
         public int Reserved(int seat) => inner.Reserved(S(seat));

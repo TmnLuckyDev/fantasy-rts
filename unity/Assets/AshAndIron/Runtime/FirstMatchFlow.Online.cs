@@ -53,7 +53,7 @@ namespace AshAndIron.Game
         public bool CreateRoom(float now)
         {
             if (!Accept(now)) return false;
-            var st = StartSettings;
+            var st = FirstMatchSetup.OnlineSettings(MapId, StartSettings); // AI-270
             return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting });
         }
 
@@ -110,7 +110,7 @@ namespace AshAndIron.Game
             if (onlineStep == OnlineStep.Menu)
             {
                 GUI.Label(l.Title, FirstMatchOnlineScreen.MenuTitle, lobbyHeader);
-                GUI.Label(l.Info, FirstMatchOnlineScreen.MenuInfo, cardBlurb);
+                GUI.Label(l.Info, FirstMatchOnlineScreen.Info(MapId), cardBlurb);
                 if (Btn(l.Primary, "CREATE ROOM", lobbyPrimary, true)) CreateRoom(now);
                 else if (Btn(l.Secondary, "JOIN ROOM", lobbySecondary)) { onlineStep = OnlineStep.Join; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=join-open"); }
                 else if (Btn(l.Tertiary, "BACK", lobbySecondary)) OnlineBack();

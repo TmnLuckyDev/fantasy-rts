@@ -19,6 +19,8 @@ namespace AshAndIron.Game
     {
         public const string Alphabet = AshAndIron.Game.View.RoomCodes.Alphabet;
         public const string MenuTitle = "Play online", MenuInfo = "A friendly match against a friend, not ranked. Create a room and send its code, or join with a code you were sent.";
+        public const string FirstLandInfo = "Create a room and send its code, or join with a code. First Land is offline only, so your room uses Ashford Classic.";
+        public static string Info(string map) => map == AshAndIron.Game.Rules.FirstMatchSettings.FirstLand ? FirstLandInfo : MenuInfo;
 
         public static OnlineLayout Compute(HudLayout h, OnlineStep step)
         {

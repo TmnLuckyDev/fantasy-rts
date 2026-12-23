@@ -23,6 +23,7 @@ namespace AshAndIron.Game
         MatchSettings SkirmishWithTiers() { var m = FirstMatchSetup.SkirmishFor(MapId); m.progression = Settings.progression; return m; } // AI-130j: the tiers toggle applies on every map
         public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible, HowVisible;
         public string ToastText = "";
+        public bool OnlineMatch; // AI-270: the ended match was online (set by the Runtime)
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
         SaveInfo info; bool dirty = true;
         float toastUntil, lockUntil = float.MinValue;
@@ -470,11 +471,12 @@ namespace AshAndIron.Game
 
         void DrawResult(HudLayout h, MatchState state, float now)
         {
-            Backdrop(h); var l = FirstMatchResultScreen.Compute(h); string outcome = state.outcome;
+            Backdrop(h); var l = FirstMatchResultScreen.Compute(h, OnlineMatch); string outcome = state.outcome;
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
-            GUI.Label(l.Title, outcome.ToUpperInvariant(), title); title.normal.textColor = tint;
-            GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state), info2);
+            GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
+            GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state, OnlineMatch), info2);
+            if (OnlineMatch) { if (GUI.Button(l.Menu, "BACK TO MENU", buttonOn)) BackToMenu(now); return; } // AI-270: a rematch (AI-272) is not PLAY AGAIN against the computer
             Frame(new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y), brassTex, insetFill);
             float w = l.Header.width, c2 = w * .22f;
             GUI.Label(new Rect(l.Header.x + 10, l.Header.y, w * .4f, l.Header.height), "MATCH", head);
