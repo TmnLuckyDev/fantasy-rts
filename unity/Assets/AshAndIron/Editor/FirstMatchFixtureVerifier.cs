@@ -4229,7 +4229,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
             var fr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, fk); var pr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, pk); var sr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, sk); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
-            Equal("-,-,-,-,STOP BUILDING,-,-,-", pk.SlotList(), "no CONFIRM on the wall card"); foreach (var r in new[] { fr[4], fr[6], pr[4] })
+            Equal("-,-,-,-,STOP_BUILDING,-,-,-", pk.SlotList(), "no CONFIRM on the wall card"); foreach (var r in new[] { fr[4], fr[6], pr[4] })
             {
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "site and placement control is 48 dp");
                 True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMax <= h.Height - h.InsetB, tag + "site and placement control inside the safe area");
