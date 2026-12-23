@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-402**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-403**.
 
 ## Summary (2026-12-23)
 
@@ -23,7 +23,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-393-start-layout: merge, then check on the live build.
 - Depends on: None
 
-### AI-395 New painted art by default (S)
+### AI-402 New painted art by default (S)
 
 - Player: The public link shows the new units, buildings and terrain without adding anything to the address.
 - Left: The atlas art is only on with `?art=atlas` (FirstMatchAtlasArt.cs:95-108; the published index.html adds nothing). Turn it on by default, keep an opt-out, check load size and every kind without an atlas.
@@ -32,19 +32,19 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-392 Live retest of tap and HUD fixes (S)
 
 - Player: Taps on the Town Hall select the Hall, the camera stays on the map and messages read clearly on the live game.
-- Left: Merged (b1398ff7) but never played in a Web build. Replay ai-391 issues 1-4.
+- Left: Running as AI-395 on the live build of 4492ec16 (c/ai-395-retest). Merged (b1398ff7) but never played in a Web build. Replay ai-391 issues 1-4.
 - Depends on: Deploy
 
 ### AI-296 Online review follow-ups (M)
 
 - Player: Online matches end correctly and stay smooth with large armies.
-- Left: Running on c/ai-296-review-followups (ai-295 I-1, I-3, N-3, N-6): finish, gate, merge.
+- Left: Done and merged locally (8731a3a7); push after the merged-tree fixture. Running on c/ai-296-review-followups (ai-295 I-1, I-3, N-3, N-6): finish, gate, merge.
 - Depends on: None
 
 ### AI-010 Green CI again (S)
 
 - Player: Fewer broken releases, because every push is tested again.
-- Left: Validate RTS has not succeeded since 2026-12-01; `npm test` ran to the 6 h limit on 2026-12-22. Find the hanging test (src/ is read-only) and get one green run.
+- Left: Running on c/ai-010-green-ci. Validate RTS has not succeeded since 2026-12-01; `npm test` ran to the 6 h limit on 2026-12-22. Find the hanging test (src/ is read-only) and get one green run.
 - Depends on: None
 
 ## Next
@@ -58,7 +58,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-251 Fog of war in online matches (M)
 
 - Player: Online you only see what your own units see.
-- Left: QuantumMatchView.Visibility returns null and the Runtime marks every cell seen (FirstMatchRuntime.Quantum.cs:54-65), although the Quantum world has fog. Feed the view and minimap, then play-check scouting.
+- Left: Running on c/ai-251-online-fog. QuantumMatchView.Visibility returns null and the Runtime marks every cell seen (FirstMatchRuntime.Quantum.cs:54-65), although the Quantum world has fog. Feed the view and minimap, then play-check scouting.
 - Depends on: None
 - Merges: AI-276
 
@@ -73,7 +73,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: Units stand out from the ground and the fog fades softly instead of in square steps.
 - Left: ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
-- Depends on: AI-395 (same art path)
+- Depends on: AI-402 (same art path)
 - Merges: AI-041, AI-265
 
 ### AI-398 Computer attacks in waves, not singles (S)
@@ -100,7 +100,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: A match that both looks and feels right, confirmed before new content is added.
 - Left: Gameplay-expert and art-director verdicts on the same build, plus one full journey run (menu, save, reopen, resume, victory, play again).
-- Depends on: AI-393, AI-395, AI-397
+- Depends on: AI-393, AI-402, AI-397
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
@@ -115,7 +115,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
 - Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment).
-- Depends on: AI-395
+- Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
 
