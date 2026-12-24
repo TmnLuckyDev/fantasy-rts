@@ -640,8 +640,10 @@ namespace AshAndIron.Game.Rules
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
-            s.outcome = FirstMatchCombat.ResolveOutcome(HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), HeadquartersAlive(s, FirstMatchRaces.ComputerTeam)); // AI-222: the HQs come from the state, not ids 1 and 7
-            if (s.outcome.Length > 0) s.outcomeReason = "headquarters";
+            bool hq0 = HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), hq1 = HeadquartersAlive(s, FirstMatchRaces.ComputerTeam); // AI-222: the HQs come from the state, not ids 1 and 7
+            bool gave0 = (s.surrendered & 1) != 0, gave1 = (s.surrendered & 2) != 0; // AI-270: a seat is out without a headquarters or after it surrendered
+            s.outcome = FirstMatchCombat.ResolveOutcome(hq0 && !gave0, hq1 && !gave1);
+            if (s.outcome.Length > 0) s.outcomeReason = (hq0 && gave0) || (hq1 && gave1) ? "surrender" : "headquarters"; // "surrender" when a seat with a standing headquarters is out
         }
 
         // AI-222 (Q-P5): a seat is alive while one of its Headquarters units has hp. NewMatch gives them ids 1 and 7, but nothing reads the ids.
