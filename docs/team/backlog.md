@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 13 | 8 | 5 | 0 |
+| Next | 8 | 4 | 4 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 18 | 16 | 6 |
+| **Total open** | **35** | 14 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -25,34 +25,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
 - Depends on: None
 
-### AI-416 Walls build when you let go (S)
-
-- Player: Drag a wall and lift the finger: it is built.
-- Left: Running on c/ai-416-touch-orders. User decision 2026-12-23: no CONFIRM. A clear way to abandon a drag must remain, because a wrong drag costs stone.
-- Depends on: None
-
-### AI-417 Orders on the map (S)
-
-- Player: Tap the map to send the army there.
-- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 1). While Move or Attack Move is armed, a tap on either minimap or the large map orders the selection there with a ping; unarmed taps still move the camera.
-- Depends on: None
-
-### AI-418 Hold and drag selects a box (S)
-
-- Player: The help text says what your finger does, and hold-then-drag draws a selection box.
-- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 4). Correct the status line and HOW TO PLAY; plain drag still pans.
-- Depends on: None
-
 ### AI-125 One production sheet (M)
 
 - Player: Train and upgrade from anywhere without finding each building.
 - Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
-- Depends on: None
-
-### AI-419 Goal and direction (S)
-
-- Player: You always know what to destroy and where it is.
-- Left: Done on c/ai-419-goal (fd733ff8), waits for merge. User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
 - Depends on: None
 
 ### AI-420 One rally point for the army (S)
@@ -80,13 +56,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Normal and Hard send real attacks instead of a unit every few seconds.
 - Left: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
 - Depends on: AI-401 verdict preferred
-
-### AI-054 Sound and options (M)
-
-- Player: You hear orders, finished troops and attacks on your base, and can turn sound off.
-- Left: Running on c/ai-054-sound. There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
-- Depends on: None
-- Merges: AI-108
 
 ### AI-045 Visible hero and caster abilities (S)
 

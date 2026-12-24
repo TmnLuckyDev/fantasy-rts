@@ -11,9 +11,12 @@ namespace AshAndIron.Game
     {
         public const float TouchSlopPixels = 24f, MouseSlopPixels = 14f, MaxTapSeconds = .6f, MinTargetDp = 48f;
         const float TouchSlopDp = 10f, ReferenceDpi = 160f;
+        // AI-418: a touch that stays still this long may then draw a selection box. Needs a real thumb to tune: shorter fires
+        // while a pan is being lined up, longer feels slow. A lift before MaxTapSeconds is still a tap.
+        public const float HoldSeconds = .35f;
         readonly float slop;
         float startX, startY, lastX, lastY, curX, curY, startTime;
-        bool active, dragging, invalid, box;
+        bool active, dragging, invalid, box, held;
 
         public FirstMatchGesture(float slopPixels) { slop = slopPixels; }
         // Unity may report zero when the display density is unavailable.
@@ -34,7 +37,16 @@ namespace AshAndIron.Game
         public static Rect Normalize(float x0, float y0, float x1, float y1) => new Rect(System.Math.Min(x0, x1), System.Math.Min(y0, y1), System.Math.Abs(x1 - x0), System.Math.Abs(y1 - y0));
 
         public void Down(float x, float y, float time, bool onHud, bool boxMode = false)
-        { active = true; dragging = false; invalid = onHud; box = boxMode; startX = lastX = curX = x; startY = lastY = curY = y; startTime = time; }
+        { active = true; dragging = held = false; invalid = onHud; box = boxMode; startX = lastX = curX = x; startY = lastY = curY = y; startTime = time; }
+
+        // AI-418: the finger has rested long enough, so the next drag is a box. True once, at the moment it registers.
+        public bool Held => active && held && !invalid && !dragging;
+        public bool Hold(float time)
+        {
+            if (!active || invalid || dragging || held || time - startTime < HoldSeconds) return false;
+            held = box = true;
+            return true;
+        }
 
         // A second finger, a pinch or any cancel poisons the gesture until it ends.
         public void Invalidate() { if (active) { invalid = true; dragging = false; } }
@@ -68,7 +80,7 @@ namespace AshAndIron.Game
         }
 
         public void Cancel() => Reset();
-        void Reset() { active = dragging = invalid = false; }
+        void Reset() { active = dragging = invalid = held = false; }
         float Dist(float x, float y) { float dx = x - startX, dy = y - startY; return (float)System.Math.Sqrt(dx * dx + dy * dy); }
     }
 
@@ -83,7 +95,7 @@ namespace AshAndIron.Game
     // AI-110 mobile touch contract (docs/team/ai-110-mobile-touch-controls.md), after Phaser src/client/input.ts. Pure and
     // presentation-only. A contact sequence runs from the first finger down until every finger is up.
     //   One finger only: a clean tap is a world tap (select or order); a drag past the touch slop is a selection box when it began
-    //   on an own unit or building, in SELECT mode or with the placement ghost up (AI-212: boxStart); a drag that began on empty
+    //   after a short still hold (AI-418), on an own unit or building, in SELECT mode or with the placement ghost up (AI-212: boxStart); a drag that began on empty
     //   ground pans the camera one-to-one and never taps.
     //   A second finger at any time makes the sequence a camera gesture: two fingers pan by their midpoint and pinch-zoom by
     //   their span (zoom starts only once the span changed by 9 px or 7%, so a pan does not jitter the zoom). Nothing in that
@@ -106,7 +118,7 @@ namespace AshAndIron.Game
 
         public static float Zoom(float size, float ratio) => Mathf.Clamp(size * ratio, MinZoom, MaxZoom);
 
-        public void Frame(IList<TouchSample> touches, float time, Func<Vector2, bool> onHud, Func<Vector2, bool> boxStart = null)
+        public void Frame(IList<TouchSample> touches, float time, Func<Vector2, bool> onHud, Func<Vector2, bool> boxStart = null, Func<bool> canHold = null)
         {
             Tapped = Boxed = false; PanPixels = Vector2.zero; ZoomRatio = 1f;
             // 1. The lone primary finger moves or lifts first, so a fast second tap that begins in the frame the first one ends
@@ -148,6 +160,7 @@ namespace AshAndIron.Game
             foreach (var id in fingers.Keys) { bool seen = false; foreach (var t in touches) if (t.Id == id) { seen = true; break; } if (!seen) stale.Add(id); }
             foreach (var id in stale) fingers.Remove(id); // a finger Unity no longer reports is gone
             if (fingers.Count == 0) Reset();
+            if (!multi && one.Active && canHold != null && canHold()) one.Hold(time); // AI-418: after the moves, so a finger already dragging pans
         }
         readonly List<int> stale = new List<int>();
 
