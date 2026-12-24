@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 13:20 / Coordinator (Claude): online menu live, workers rule in the gates
+
+- **Live:** main 71fef9a3, web-build 60afecb8, deploy dep-dcmgo0nlk1mc738khv7g: AI-270 online menu, surrender and match identity. Fixture 758 pins with 0 changes, live files equal to the build, private ID 0 hits, mobile check PASS. Two-client surrender on the live site: same tick 630 on both sides, 10 common checksums, 0 differing. The scenarios both, leave, offline and fog are running (.tmp/ai-270-live).
+- **Next release:** AI-400f with AI-045 (dc383b88, .tmp/ai-400f, fixture and build running as m400f).
+- **Then:** AI-435 by Codex (222b37f2) with AI-425, stacked on dc383b88 as 198fe38c on codex/ai-435-workers-pass; .NET fixture green. Parity and goldens run in .tmp/ai-270 (detached at 198fe38c). The first try was ended from outside with exit 0xC000013A before any comparison; world-parity.ps1 now starts Unity hidden (uncommitted there). The Unity fixture is still to run. Side effect of the rule: soldiers no longer walk through their own buildings and walls.
+- **Running:** AI-431 and AI-427 on c/ai-427-small-screens (.tmp/ai-424); AI-432, AI-433 and the AI-434 buttons on c/ai-432-build-flow (.tmp/ai-400d); AI-429 with Codex on codex/ai-429-online-stats (.tmp/codex-ai-428).
+- **Next action:** read the four online scenarios, then merge and release dc383b88 when m400f is green.
+
 ### 2026-12-23 18:50 / Coordinator (Claude): more agents in parallel (user request)
 
 - The user asked for more agents, to use the 5-hour window better. Eight run now. Unity is still limited to 2 at once by memory, so all agents share a queue: .tmp/unity-run.sh, and common rules: .tmp/AGENT-RULES.md (both untracked, main checkout).
