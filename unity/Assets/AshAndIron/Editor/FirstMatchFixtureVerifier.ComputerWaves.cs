@@ -55,4 +55,3 @@ public static partial class FirstMatchFixtureVerifier
         keys.Append(" computer_waves=1");
     }
 }
-
