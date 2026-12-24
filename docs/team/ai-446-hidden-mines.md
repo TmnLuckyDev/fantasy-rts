@@ -1,47 +1,50 @@
-# AI-446: mines and quarries are hidden until explored (2026-12-24)
+# AI-446: mines and quarries are hidden until explored (2026-12-25)
 
-Branch `c/ai-446-hidden-mines` from main 835e8e0d, code commit 30b826c1. User decision: mines must be explored. No change in Quantum, saves or the rules that replays run. Not merged.
+Branch `c/ai-446-hidden-mines`: 30b826c1 (code), 03bcc769 (report), aaa997a0 (merge of c6d2b4e6 plus known start deposits), 75a695af (wider ground patch). User decision: mines must be explored. No map, sight, rule, save or Quantum change. Not merged.
 
-## Needs a decision: the start gold mine on both Ashford maps
+## Coordinator decision: the start deposits are known
 
-The start mine is NOT explored from the first frame on `ashford-original` (the default) and `ashford-expanded`, both seats: it is 7.07 cells from the Hall, which sees 6. All other start mines and all start quarries are explored (checked offline and in Quantum rooms for both seats). The map was not changed. As built, on Ashford the player starts with no gold mine on either map, SEND IDLE leaves gold out, and GOLD says "No known gold mine. Explore to find one." until a unit has stepped one cell north.
-Options: give the Hall sight 7 or move the mine one cell (rules or map card), or count the own start deposit as known (small change here).
+Each seat knows one gold mine and one quarry from the first frame: the one nearest its start Hall in the map data (`FirstMatchWorkers.StartDeposit`). Derived, so old saves and online seats have it, also after the Hall has fallen. Needed because the Ashford Classic and Expanded start mine is 7.07 cells from the Hall (sight 6). The cells stay unexplored in the data; only the fog picture gets a small patch of remembered ground under it.
 
 ## What the player sees
 
-- A gold mine or quarry is drawn on the land, the small map and the MAP view only once its cell is explored; after that it stays, dimmed on the land when out of sight.
+- The own start mine and quarry are on the land, small map and MAP from the start, can be tapped, and are used by SEND IDLE, GOLD, STONE, SPLIT and rally.
+- Every other mine and quarry appears only once explored, and stays (dimmed on land when out of sight).
 - A tap on a hidden one behaves like open ground: units walk there, same marker, same text.
-- SEND IDLE, GOLD and STONE use only explored deposits. A gatherer whose next deposit (worked-out mine, or SPLIT on Ashford) is unexplored is stopped, with the same "No known ..." toast.
-- The Hall's RALLY is refused with "Explore there first." unless the spot and the cells around it are explored, or it is an explored deposit. This is the same for every unexplored spot (workers rallied near a hidden mine would otherwise walk to it).
-- Other buildings' rally and the army rally on a hidden mine are accepted; the unit's cell is the nearest open one.
+- SEND IDLE, GOLD and STONE use only known deposits. A gatherer whose next deposit is unknown is stopped with "No known ... . Explore to find one."
+- The Hall's RALLY is refused with "Explore there first." on unexplored ground and its edge, except on a known deposit.
+- Other buildings' rally and the army rally on a hidden mine are accepted, at the nearest open cell.
 - A remembered mine emptied out of sight keeps its full look until seen again.
 
 ## Code
 
 - New: `Runtime/FirstMatchKnownDeposits.cs`, `Editor/FirstMatchFixtureVerifier.HiddenDeposits.cs`.
-- Changed: `FirstMatchPointer`, `FirstMatchRuntime` (.cs, .Awareness, .ArmyRally, .HudTidy, .IdleWork, .Quantum), `FirstMatchEnvArt`, `Simulation/FirstMatchWorkers.cs` (SEND IDLE plan only: a HUD helper the stepping rules do not call), `FixtureVerifier.cs` (one line), `.IdleWorkers.cs` (its arena explores the start deposits, since it runs on Ashford).
-- The stop is an ordinary Stop order sent by the HUD, so it is recorded like a player's order. The computer is untouched.
+- Changed: `FirstMatchPointer`, `FirstMatchRuntime` (.cs, .Awareness, .ArmyRally, .HudTidy, .IdleWork, .Quantum), `AshAndIronPresentation`, `FirstMatchEnvArt`, `Simulation/FirstMatchWorkers.cs` (SEND IDLE plan and start-deposit helpers, not called by the stepping rules), `FixtureVerifier.cs` (one call line).
+- `.IdleWorkers.cs` is back to its main version.
+- The stop is an ordinary Stop order sent by the HUD, recorded like a player's order. The computer is untouched.
 
-## Visible on unexplored land today (unchanged)
+## Visible or answering on unexplored land (unchanged)
 
-Nothing is drawn there but mist: forests, rocks, decor and enemy buildings are hidden. Taps still answer: a tap on or just above an unexplored forest sends workers to gather it; unexplored rock or water gives the ember cross for a walk and refuses an army rally.
+Forests, rocks, decor and enemy buildings are not drawn. Taps still answer: a tap on or just above an unexplored forest sends workers to gather it (left for the user to decide); unexplored rock or water gives the ember cross for a walk and refuses an army rally.
 
 ## Evidence
 
-- `RunOpeningEconomy`: AI004_OPENING_FIXTURES_SUCCEEDED with `hidden_deposits=1` and `idle_explored=1`. Pins: 790 lines, no difference from `.tmp/pins-current.txt`.
-- One Web build (`AI018_WEBGL_BUILD_SUCCEEDED`, 22420688 bytes), wasm sha256 starts ad0244d53d7a36a8.
-- Headless Chromium with touch, 360x640 and 412x915, Ashford Classic: start, a worker beside the start mine, worker gone again; small map and MAP. The staged worker was placed by editing the save.
-- Pictures: `c:\projects\Ash and Iron\.tmp\ai-446-shots\` (`pairs-360.png`, `pairs-412.png`: before left, after right). "Before" is the last build that lay in this worktree, older than AI-443, so its HUD differs.
+- `RunOpeningEconomy` (`unity/Logs/ai446-full5.log`): exit 0, AI004_OPENING_FIXTURES_SUCCEEDED with `hidden_deposits=1`, `idle_explored=1`, `hud_answers=1`, `economy_info=1`. The new keys check every map and both seats, offline and online rooms: SEND IDLE at the first frame puts a worker on gold, every other deposit stays hidden. Run before 75a695af, which only widens the drawn patch.
+- Pins: 795 = baseline 790 plus the 5 expected from hud_answers (one Stop order, two "Population full" rejects, two AI087_ARM lines).
+- `uncalled.py`: only `VerifyAi095UnknownKindFallback`, already so in c6d2b4e6.
+- Web build of 75a695af's content: `AI018_WEBGL_BUILD_SUCCEEDED`, 22429247 bytes, wasm sha256 starts 8f13ea1c9b1014c7.
+- Headless Chromium with touch, 360x640, Ashford Classic: first frame (land, small map, MAP), worker tapped onto the mine (`AI110_TAP kind=Gather`), SEND IDLE at first frame (`AI304_IDLE_TO_WORK gold=1 wood=1 stone=1`). No page errors.
+- Pictures in `c:\projects\Ash and Iron\.tmp\ai-446-shots\`: `known-strip.png` (start, MAP, tap, after SEND IDLE, later), `known-start-crop.png`; from the first round `pairs-360.png`, `pairs-412.png` (hidden mines before/after, made before the start deposits became known).
 
 ## Weak or not verified
 
-- Not seen in a browser: taps, refusals and toasts, First Land, an online seat, a real phone.
+- Not seen in a browser: refusals and toasts, First Land, an online seat, a real phone, 412x915 with the known start mine.
+- The patch shows painted terrain (no props) about 2 cells around the start mine and quarry, and next to a hidden mine it can spill about half a cell.
 - The emptied-mine memory is not saved: after a reload a mine seen empty looks full until seen again.
-- The dirt patch under a mine or quarry is baked into the ground and can show about half a cell into explored land next to a hidden one.
-- SPLIT on Ashford still reports "1 gold" before that worker is stopped.
-- Online, the stop arrives a few ticks late, so a worker may take a step first.
+- SPLIT on Ashford can report "1 gold" before that worker is stopped; online the stop arrives a few ticks late.
 - A single building's rally flag sits one cell off a hidden mine.
+- First Land, online seat 1: the gather tap is now mirrored; checked by fixture only.
 
 ## Exact next action
 
-The coordinator decides the Ashford start mine (options above) before merging.
+The coordinator merges `c/ai-446-hidden-mines` and asks the user whether a tap on an unexplored forest should still gather.
