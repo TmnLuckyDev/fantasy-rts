@@ -98,8 +98,8 @@ namespace AshAndIron.Game
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 6, rw - 2, 34);
             bool wideNotice = right - l.Base.xMax >= 438;
             float nx = wideNotice ? l.Base.xMax + Margin : left + Margin;
-            float ny = wideNotice ? ty + 42 : l.Base.yMax + Gap;
-            float topEnd = Mathf.Max(ty + (raised ? DenseTopBarH : TopBarH), ny + 2 * t3 + 2); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
+            float ny = wideNotice ? ty + 42 : l.Base.yMax + (raised ? 1f : Gap); // AI-438: the shorter bar starts its notice higher, so both lines stay whole
+            float topEnd = Mathf.Max(ty + (raised ? DenseTopBarH : TopBarH), ny + 2 * t3 + (raised ? 5f : 2f)); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
             l.Top = new Rect(0, 0, l.Width, topEnd);
             l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 2);
 

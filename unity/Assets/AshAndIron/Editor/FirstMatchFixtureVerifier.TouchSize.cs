@@ -28,6 +28,8 @@ public static partial class FirstMatchFixtureVerifier
                 foreach (var (name, c) in controls)
                     True(c.width * css >= target && c.height * css >= target, "touch_size: " + name + " is " + (c.width * css).ToString("0.0") + " x " + (c.height * css).ToString("0.0") + " CSS px, target " + target + at);
             True(l.ControlH >= old.ControlH - .001f, "touch_size: no control shrinks" + at);
+            float line = FirstMatchHud.FontUnits(l.Scale) * 1.2f + .5f;
+            True(l.Notice.height >= 2 * line - .01f && (l.ControlH == old.ControlH || l.Notice.height >= 2 * line + 2.9f), "touch_size: two notice lines are whole, " + l.Notice.height + at);
 
             // Covered height in device pixels: idle (top bar, bottom block, button row), a unit selected (DESELECT) and a producer selected (training strip).
             float Covered(HudLayout x, int rows) => (x.Top.height + x.Bottom.height + rows * (x.ControlH + FirstMatchHud.Gap)) * x.Scale;
