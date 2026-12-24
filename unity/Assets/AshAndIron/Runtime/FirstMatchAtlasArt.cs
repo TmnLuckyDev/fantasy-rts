@@ -283,7 +283,7 @@ namespace AshAndIron.Game
             dropped.Clear();
             foreach (var p in buildingIds) if (gone.Contains(BuildingPrefix(p.Value.kind, p.Value.race))) dropped.Add(p.Key);
             foreach (var id in dropped) buildingIds.Remove(id);
-            foreach (var name in gone) { var a = loaded[name]; loaded.Remove(name); if (a != null) Unload(a, keepPortraits); }
+            foreach (var name in gone) { if (!loaded.TryGetValue(name, out var a)) continue; loaded.Remove(name); if (a != null) Unload(a, keepPortraits); } // the harbour icon may be cached, its sheet never read
             FirstMatchSpriteAlpha.Forget(); // the tap test's alpha copies are keyed by the destroyed sprites
         }
 
