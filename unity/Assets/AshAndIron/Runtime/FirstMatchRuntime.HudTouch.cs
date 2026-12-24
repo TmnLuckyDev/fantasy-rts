@@ -42,7 +42,7 @@ namespace AshAndIron.Game
             var h = Hud();
             if (!h.ToPixels(h.UpperRow).Contains(point) && !h.ToPixels(h.LowerRow).Contains(point) && !(placing.Active && h.ToPixels(h.Stop).Contains(point))) return default;
             if (sheet != SheetKind.None && h.ToPixels(FirstMatchSheet.Compute(h, sheet).Panel).Contains(point)) return default;
-            if (menuOpen && h.ToPixels(h.SheetRect).Contains(point)) return default; // the MENU sheet sits over the card
+            if (menuOpen && h.ToPixels(MenuArea()).Contains(point)) return default; // the MENU sheet sits over the card
             var slots = FirstMatchCommandCard.Rects(h, card);
             for (int i = 0; i < slots.Length; i++)
                 if (IsCardButton(card.Slots[i]) && !CardSlotHidden(card.Slots[i]) && h.ToPixels(slots[i]).Contains(point))

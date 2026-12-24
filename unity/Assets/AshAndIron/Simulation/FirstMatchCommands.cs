@@ -28,7 +28,8 @@ namespace AshAndIron.Game.Rules
         RallyClear,     // ids[0] = producer                                       -> FirstMatchRally.Clear
         HeroCast,       // ids[0] = hero, x, y                                     -> FirstMatchHeroes.TryCast
         AbilityCast,    // ids[0] = caster                                         -> FirstMatchAbilities.TryCast
-        BuildQueued     // ids[0] = worker, extra = building kind, x, y             -> FirstMatchBuildQueue.TryPlace
+        BuildQueued,    // ids[0] = worker, extra = building kind, x, y             -> FirstMatchBuildQueue.TryPlace
+        Surrender       // AI-270: (the seat itself)                               -> the step ends the match
     }
 
     public struct MatchCommand
@@ -78,6 +79,9 @@ namespace AshAndIron.Game.Rules
                 case MatchCommandKind.RallyClear: return FirstMatchRally.Clear(s, team, id, out reason);
                 case MatchCommandKind.HeroCast: return FirstMatchHeroes.TryCast(s, team, id, x, y, out reason);
                 case MatchCommandKind.AbilityCast: return FirstMatchAbilities.TryCast(s, team, id, out reason);
+                case MatchCommandKind.Surrender:
+                    if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
+                    s.surrendered |= 1 << team; return "";
                 default: return NoId;
             }
         }

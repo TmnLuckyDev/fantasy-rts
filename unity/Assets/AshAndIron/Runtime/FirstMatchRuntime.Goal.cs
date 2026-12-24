@@ -32,12 +32,15 @@ namespace AshAndIron.Game
         {
             line = arrow = bar = default; angle = 0;
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None || state.outcome.Length > 0 || menuOpen || sheet != SheetKind.None || overviewOpen) return;
-            bool map = BigMinimapShown(h), online = session is IRoomSession;
+            bool map = BigMinimapShown(h), online = OnlineMatch;
             float text = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8;
             if (goal.Hitting(state)) { bar = FirstMatchGoal.Slot(h, map, online, text + 12); return; } // the bar names the target; it takes the line's place
             if (goal.Alpha <= 0f) return;
             line = FirstMatchGoal.Slot(h, map, online, text);
-            if (OffScreenAlert().HasValue || !FirstMatchGoal.EnemyStart(state, W, out int x, out int y) || OnScreen(x, y)) return;
+            bool found = FirstMatchGoal.EnemyFound(state);
+            string words = found ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state);
+            if (words.Length * FirstMatchHud.FontUnits(h.Scale) * .56f > line.width - 12) line.height += FirstMatchHud.FontUnits(h.Scale) * 1.25f; // two lines
+            if (!found || OffScreenAlert().HasValue || !FirstMatchGoal.EnemyStart(state, W, out int x, out int y) || OnScreen(x, y)) return;
             var p = CombatPoint(h, x, y, .4f);
             if (p.z <= 0 || !FirstMatchGoal.Arrow(new Vector2(p.x, p.y), h, map, line, out arrow, out angle)) arrow = default;
         }
@@ -47,7 +50,7 @@ namespace AshAndIron.Game
             if (Event.current.type != EventType.Repaint) return;
             GoalLayout(h, out var line, out var arrow, out float angle, out var bar);
             if (line.width <= 0 && bar.width <= 0) return;
-            goalStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow, normal = { textColor = new Color(.98f, .86f, .5f) } };
+            goalStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow, normal = { textColor = new Color(.98f, .86f, .5f) } };
             var before = GUI.color;
             if (bar.width > 0)
             {
@@ -62,7 +65,7 @@ namespace AshAndIron.Game
                 return;
             }
             GUI.color = new Color(1f, 1f, 1f, goal.Alpha);
-            DrawPiece(line); GUI.Label(line, FirstMatchGoal.Line(state), goalStyle);
+            DrawPiece(line); GUI.Label(line, FirstMatchGoal.EnemyFound(state) ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state), goalStyle);
             if (arrow.width > 0)
             {
                 int step = FirstMatchCombatHud.ArrowStep(angle);

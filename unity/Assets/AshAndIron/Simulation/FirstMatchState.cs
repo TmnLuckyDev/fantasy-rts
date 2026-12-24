@@ -32,6 +32,7 @@ namespace AshAndIron.Game
         public int[] reserved = {0,0};
         public int[] humanVisibility = new int[FirstMatchVisibility.CellCount]; // AI-093 (D2): the seat-0 (player) fog, whatever the player's race; the key name stays
         public string outcome = "", outcomeReason = "";
+        [System.NonSerialized] public int surrendered; // AI-270: bit per seat that gave up this tick; the step turns it into the outcome. Not saved: online only, and saves stay as before
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)

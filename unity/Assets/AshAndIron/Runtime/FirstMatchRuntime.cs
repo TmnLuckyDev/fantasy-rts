@@ -152,6 +152,7 @@ namespace AshAndIron.Game
             if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);
             if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-250b: ?backend=quantum hands the match to the session
             if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
+            if(state!=null&&session==null&&FirstMatchFxShowcase.On)FirstMatchFxShowcase.Add(state); // AI-400f: ?fxshow=1..4 developer captures
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
             if(state!=null&&session==null&&FirstMatchOrcShowcase.DwarfOn)FirstMatchOrcShowcase.AddDwarf(state); // AI-326: ?dshow=1 developer showcase (Dwarf atlas units)
@@ -162,6 +163,7 @@ namespace AshAndIron.Game
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
             wallDrag.Reset();placePress.Reset();
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
+            if(state!=null&&session==null&&FirstMatchFxShowcase.On&&gameCamera!=null){var v=FirstMatchFxShowcase.View(state);gameCamera.transform.position=new Vector3(v.x,gameCamera.transform.position.y,v.y-CameraGroundForward);} // AI-400f: captures look at the stage
         }
 
         void Update()
@@ -344,10 +346,10 @@ namespace AshAndIron.Game
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
         HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}var h=TrainStripVisible?FirstMatchHud.WithTrainStrip(hud):hud; // AI-303
             if(placing.Active&&StopInRow){h.Stop=h.StopRow;return h;} // AI-432
-            return placing.Active||DeselectShown&&!TrainStripVisible?FirstMatchHud.WithExitRow(h):h;} // AI-432/433
+            return OrderMap(placing.Active||DeselectShown&&!TrainStripVisible?FirstMatchHud.WithExitRow(h):h);} // AI-432/433
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(Hud().SheetRect).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         // AI-370: a tap on an own unit closes the sheet and goes on to select it (placement started from the build sheet ends); any other world tap only closes the sheet.
@@ -1018,6 +1020,7 @@ namespace AshAndIron.Game
             queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
+            if(FirstMatchFxShowcase.On){FirstMatchFxShowcase.Tick(state);FirstMatchFxShowcase.LateTick(state);} // AI-400f: developer ability captures
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
             ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
@@ -1157,11 +1160,12 @@ namespace AshAndIron.Game
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
             if(card==null)RefreshCard();
             DrawBuildBars(h);
+            DrawOpponentLine(h); // AI-270
             DrawCombatHud(h); // AI-305
             DrawHudFrame(h.Top, true);
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
-            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
+            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
             DrawResource(h.Resources[0],goldIconTexture,"GOLD",MatchView.Bank(0,0));
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
@@ -1187,7 +1191,7 @@ namespace AshAndIron.Game
             DrawRally(h);
             DrawGoal(h); // AI-419
             if(sheet!=SheetKind.None)DrawSheet(h);
-            if(menuOpen)DrawMenu(h);
+            if(menuOpen){if(OnlineMatch)DrawOnlineMenu(h);else DrawMenu(h);}
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
             DrawWallDrag(h); // AI-416
             DrawPlaceCancel(h); // AI-432
@@ -1510,6 +1514,7 @@ namespace AshAndIron.Game
 
         void TogglePause()
         {
+            if(OnlineMatch)return; // AI-270: nobody pauses the opponent
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){paused=true;notice=FirstMatchHud.EndedNotice;return;}
             paused=!paused;accumulator=0;Disarm();confirm="";notice=paused?FirstMatchCommandCard.PausedHint:"Resumed.";Save();
         }
@@ -1522,6 +1527,7 @@ namespace AshAndIron.Game
             if(sheet!=SheetKind.None){CloseSheet();return;}
             if(wallDrag.Live){mouseGesture.Cancel();touch?.Cancel();return;} // AI-416: Escape abandons the drag, the next one still builds
             if(armed.Length>0){Disarm();notice="Command canceled.";return;}
+            if(menuOpen&&surrenderAsk){surrenderAsk=false;return;}
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(overviewOpen){overviewOpen=false;return;} // AI-104
             if(buildOpen&&!placing.Active){buildOpen=false;return;}
@@ -2048,7 +2054,7 @@ namespace AshAndIron.Game
         }
         void DrawMinimap(HudLayout h)
         {
-            var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);DrawMinimapFog(map);
+            var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
             DrawMiniLandmarks(map);foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
@@ -2071,31 +2077,26 @@ namespace AshAndIron.Game
             float aspect=W/(float)H,w=r.width,hh=w/aspect;if(hh>r.height){hh=r.height;w=hh*aspect;}
             return new Rect(r.x+(r.width-w)*.5f,r.y+(r.height-hh)*.5f,w,hh);
         }
+        // AI-431: one picture of terrain and the seat's own fog, repainted only when the fog changes.
         Texture2D MiniTexture()
         {
-            var t=FirstMatchTerrain.Of(state);
-            if(t==null)
+            int w=W,height=H;var t=FirstMatchTerrain.Of(state);string id=t==null?"first-land":t.Map.Id;
+            bool fresh=miniTexture==null||miniMap!=id;
+            if(fresh)
             {
-                if(miniTexture!=null&&miniMap=="first-land")return miniTexture;
                 if(miniTexture!=null)Destroy(miniTexture);
-                var land=new Color32[W*H];
-                for(int y=0;y<H;y++)for(int x=0;x<W;x++)
-                    land[y*W+x]=FirstMatchTerrain.IsPassable(state,x,y)?new Color32(56,84,48,255):new Color32(96,94,88,255);
-                miniTexture=new Texture2D(W,H,TextureFormat.RGBA32,false){name="minimap first-land",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-                miniTexture.SetPixels32(land);miniTexture.Apply(false,true);miniMap="first-land";return miniTexture;
+                miniTexture=new Texture2D(w,height,TextureFormat.RGBA32,false){name="minimap "+id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+                miniLand=FirstMatchMiniMap.Terrain(state,w,height);miniPixels=new Color32[w*height];miniSeen=new int[w*height];miniMap=id;
             }
-            if(miniTexture!=null&&miniMap==t.Map.Id)return miniTexture;
-            if(miniTexture!=null)Destroy(miniTexture);
-            var m=t.Map;var px=new Color32[m.Width*m.Height];
-            for(int y=0;y<m.Height;y++)for(int x=0;x<m.Width;x++)
-            {
-                Color32 c=new Color32(56,84,48,255);
-                switch(m.TileAt(x,y)){case MapTile.Water:c=new Color32(52,104,140,255);break;case MapTile.Road:c=new Color32(140,116,78,255);break;case MapTile.Bridge:c=new Color32(112,78,44,255);break;case MapTile.Forest:c=new Color32(30,58,30,255);break;case MapTile.Rock:c=new Color32(96,94,88,255);break;case MapTile.Mine:case MapTile.Quarry:c=new Color32(190,160,60,255);break;}
-                px[y*m.Width+x]=c;
-            }
-            miniTexture=new Texture2D(m.Width,m.Height,TextureFormat.RGBA32,false){name="minimap "+m.Id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-            miniTexture.SetPixels32(px);miniTexture.Apply(false,false);miniMap=m.Id;return miniTexture;
+            var fog=state.humanVisibility;bool known=fog!=null&&fog.Length==miniSeen.Length;
+            if(!fresh&&ReferenceEquals(miniState,state)&&miniTick==state.tick)return miniTexture;
+            bool same=!fresh&&ReferenceEquals(miniState,state);
+            miniState=state;miniTick=state.tick;
+            for(int i=0;i<miniSeen.Length;i++){int v=known?fog[i]:0;if(miniSeen[i]!=v){miniSeen[i]=v;same=false;}}
+            if(same)return miniTexture;
+            FirstMatchMiniMap.Compose(miniLand,miniSeen,w,miniPixels);miniTexture.SetPixels32(miniPixels);miniTexture.Apply(false,false);return miniTexture;
         }
+        Color32[] miniLand,miniPixels;int[] miniSeen;MatchState miniState;int miniTick;
         Texture2D miniEdge;
         readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
         Texture2D PopSwatchTexture(){FirstMatchSeatColour.Observe(state);return SeatDot(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam));} // AI-377b

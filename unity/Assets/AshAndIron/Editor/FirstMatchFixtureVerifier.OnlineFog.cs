@@ -18,7 +18,8 @@ public static partial class FirstMatchFixtureVerifier
     sealed class FogRoom : IRoomSession
     {
         public IMatchView Seen; public int Seat;
-        public string Name => "fog stub"; public IMatchView View => Seen; public IMatchCommandSink Sink => null;
+        public IMatchCommandSink Orders; // AI-270
+        public string Name => "fog stub"; public IMatchView View => Seen; public IMatchCommandSink Sink => Orders;
         public bool Running => true; public bool Paused { get; set; } public string Status => "running";
         public bool Start(MatchSessionRequest request) => true; public void Update(float deltaSeconds) { } public void Stop() { }
         public RoomPhase Phase => RoomPhase.Running; public string RoomCode => "FOGGY"; public bool IsHost => Seat == 0; public int Players => 2;
