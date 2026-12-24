@@ -6,34 +6,36 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    // AI-305: pure, pooled combat feedback state. Damage numbers (fixed ring of Cap), order ripples (ring of RippleCap) and the
+    // AI-305: pure, pooled combat feedback state. Damage numbers (at most Cap), the order marker and the
     // edge-arrow geometry for the AI-371 alert. Presentation only: reads view events, never writes a rule or a saved field.
     // Hit sparks and death puffs already live in FirstMatchCombatFx (pooled); this adds the part that was missing.
     public sealed class FirstMatchCombatHud
     {
-        public const int Cap = 24, RippleCap = 4;
-        public const float NumberLife = .7f, RippleLife = .55f, NumberRise = 12f;
+        public const int Cap = 4, MarkCap = 1; // AI-439: few numbers, so a fight shows its soldiers; only the newest order marker is shown
+        public const float NumberLife = .6f, MergeWindow = .3f, NumberRise = 10f;
         // AI-384: numbers sit above the HP bar; simultaneous hits in one melee take different slots (three columns, then a row up).
         public const float NumberWidth = 40f, NumberColumnDx = 20f, NumberGap = 3f;
         public const int NumberSlots = 9;
         public const float NominalCell = 30f; // one cell in layout units at the default zoom (412 wide), for the slot overlap test
-        // AI-384: the order ripple is a ring on the ground, radius in cells with a floor in layout units so it stays readable zoomed out.
-        public const float RippleFrom = .5f, RippleTo = 1.5f, RippleMinFrom = 14f, RippleMinTo = 34f, GroundSquash = .927f; // sin(68 deg camera pitch)
+        // AI-439: the order marker: a ground ring 36 layout units across and three iron arrowheads closing inward, drawn above the world.
+        public const float MarkLife = .8f, MarkRadius = 18f, HeadFrom = 30f, HeadTo = 12f, HeadSize = 16f, GroundSquash = .927f; // sin(68 deg camera pitch)
+        public const int Heads = 3, HeadTextureSize = 48;
         public const float ArrowExtra = 10f; // the edge arrow's side is ControlH (48 dp at reference width) plus this
         public const int ArrowTextureSize = 96, ArrowSteps = 32, RingTextureSize = 128;
-        public struct Number { public string Text; public int X, Y, Id, Slot; public float Start, End; public bool Anchored; public Vector3 Anchor; public float BarW, BarH; }
-        public struct Ripple { public int X, Y; public bool Attack; public float Start, End; }
+        public struct Number { public string Text; public int X, Y, Id, Slot, Amount; public bool Own; public float Start, End; public bool Anchored; public Vector3 Anchor; public float BarW, BarH; }
+        public struct Mark { public float X, Y; public bool Attack; public float Start, End; }
 
         public readonly Number[] Numbers = new Number[Cap];
-        public readonly Ripple[] Ripples = new Ripple[RippleCap];
-        int nextNumber, nextRipple, lastTick = -1;
+        public readonly Mark[] Marks = new Mark[MarkCap];
+        int nextNumber, nextMark, lastTick = -1;
         static readonly string[] Cached = BuildCache();
         static string[] BuildCache() { var t = new string[100]; for (int i = 0; i < t.Length; i++) t[i] = i.ToString(CultureInfo.InvariantCulture); return t; }
         static string Label(int amount) => amount >= 0 && amount < Cached.Length ? Cached[amount] : amount.ToString(CultureInfo.InvariantCulture);
 
-        public void Reset() { Array.Clear(Numbers, 0, Cap); Array.Clear(Ripples, 0, RippleCap); nextNumber = nextRipple = 0; lastTick = -1; }
+        public void Reset() { Array.Clear(Numbers, 0, Cap); Array.Clear(Marks, 0, MarkCap); nextNumber = nextMark = 0; lastTick = -1; }
 
-        // Takes the Hit events of the newest tick; visible(e) decides fog. Returns the numbers spawned. The ring overwrites the oldest, so the pool never grows.
+        // Takes the Hit events of the newest tick; visible(e) decides fog. Returns the hits that got or grew a number.
+        // AI-439: one number per target (hits close together add up), at most Cap on screen; hits on the own side push out the others.
         public int Ingest(IReadOnlyList<ViewEvent> events, float now, Func<ViewEvent, bool> visible)
         {
             int spawned = 0, newest = lastTick;
@@ -43,11 +45,38 @@ namespace AshAndIron.Game
                 if (e.Kind != ViewEventKind.Hit || e.Amount <= 0 || e.Tick <= lastTick) continue;
                 if (e.Tick > newest) newest = e.Tick;
                 if (visible != null && !visible(e)) continue;
-                Numbers[nextNumber] = new Number { Text = Label(e.Amount), X = e.X, Y = e.Y, Id = e.Id, Slot = FreeSlot(e.X, e.Y, now), Start = now, End = now + NumberLife };
-                nextNumber = (nextNumber + 1) % Cap; spawned++;
+                bool own = e.Seat == Rules.FirstMatchRaces.PlayerTeam;
+                int at = Place(e.Id, own, now);
+                if (at < 0) continue;
+                var old = Numbers[at];
+                if (old.End > now && old.Id == e.Id && now - old.Start < MergeWindow)
+                {
+                    Numbers[at].Amount += e.Amount; Numbers[at].Text = Label(Numbers[at].Amount);
+                }
+                else
+                {
+                    Numbers[at].End = 0f;
+                    Numbers[at] = new Number { Text = Label(e.Amount), Amount = e.Amount, Own = own, X = e.X, Y = e.Y, Id = e.Id, Slot = FreeSlot(e.X, e.Y, now), Start = now, End = now + NumberLife };
+                    nextNumber++;
+                }
+                spawned++;
             }
             lastTick = newest;
             return spawned;
+        }
+
+        // The target's live number, else a free place, else (own side only) the oldest number of the other side, then the oldest.
+        int Place(int id, bool own, float now)
+        {
+            int free = -1, other = -1, oldest = 0;
+            for (int i = 0; i < Cap; i++)
+            {
+                if (Numbers[i].End <= now) { if (free < 0) free = i; continue; }
+                if (Numbers[i].Id == id) return i;
+                if (!Numbers[i].Own && (other < 0 || Numbers[i].Start < Numbers[other].Start)) other = i;
+                if (Numbers[i].Start < Numbers[oldest].Start) oldest = i;
+            }
+            return free >= 0 ? free : !own ? -1 : other >= 0 ? other : oldest;
         }
 
         // The first slot whose text would not cover a live number, counting the cells the two hits are apart.
@@ -79,13 +108,27 @@ namespace AshAndIron.Game
             return new Rect(bar.center.x + o.x - NumberWidth / 2, bottom - height, NumberWidth, height);
         }
 
-        public static Rect RippleRect(Vector2 centre, float age, float unitsPerCell)
+        public static Rect MarkRect(Vector2 centre) => new Rect(centre.x - MarkRadius, centre.y - MarkRadius * GroundSquash, 2 * MarkRadius, 2 * MarkRadius * GroundSquash);
+        // Arrowhead i of the three (GUI degrees: top, lower right, lower left), moving in toward the centre during the first half of its life.
+        public static float HeadAngle(int i) => -90f + 120f * i;
+        public static Rect HeadRect(Vector2 centre, int i, float age)
         {
-            float k = Mathf.Clamp01(age), e = 1 - (1 - k) * (1 - k);
-            float r = Mathf.Lerp(Mathf.Max(RippleFrom * unitsPerCell, RippleMinFrom), Mathf.Max(RippleTo * unitsPerCell, RippleMinTo), e);
-            return new Rect(centre.x - r, centre.y - r * GroundSquash, 2 * r, 2 * r * GroundSquash);
+            float k = Mathf.Clamp01(age * 2f), r = Mathf.Lerp(HeadFrom, HeadTo, 1 - (1 - k) * (1 - k)), a = HeadAngle(i) * Mathf.Deg2Rad;
+            return new Rect(centre.x + Mathf.Cos(a) * r - HeadSize / 2, centre.y + Mathf.Sin(a) * r * GroundSquash - HeadSize / 2, HeadSize, HeadSize);
         }
-        public static Color RippleColour(bool attack) => attack ? new Color(1f, .36f, .2f) : new Color(.62f, 1f, .66f);
+        public static float MarkAlpha(float age) => Mathf.Clamp01((1 - age) * 3f);
+        public static Color MarkColour(bool attack) => attack ? new Color(1f, .34f, .2f) : new Color(1f, .82f, .36f);
+        // A white arrowhead with a dark iron rim, its tip toward the marker's centre; tinted at draw time (the rim stays dark).
+        public static Color32[] HeadPixels(int i)
+        {
+            float a = (HeadAngle(i) + 180f) * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+            bool In(float dx, float dy, float grow)
+            {
+                float x = dx * c + dy * s, y = -dx * s + dy * c;
+                return x >= -.28f - grow && x <= .34f + grow * 1.7f && Mathf.Abs(y) <= .62f * (.34f - x) * .9f + grow * 1.2f;
+            }
+            return Raster(HeadTextureSize, (dx, dy) => In(dx, dy, 0f) ? new Color32(255, 255, 255, 255) : new Color32(30, 18, 10, (byte)(In(dx, dy, .1f) ? 255 : 0)));
+        }
 
         // The arrow on the edge of the free land: above the attack banner and button rows, and beside the big minimap.
         public static bool PlaceEdgeArrow(Vector2 point, HudLayout h, bool minimapShown, out Rect rect, out float angle)
@@ -187,11 +230,12 @@ namespace AshAndIron.Game
             return t;
         }
 
-        public void AddRipple(int x, int y, bool attack, float now)
+        public void AddMark(float x, float y, bool attack, float now)
         {
-            Ripples[nextRipple] = new Ripple { X = x, Y = y, Attack = attack, Start = now, End = now + RippleLife };
-            nextRipple = (nextRipple + 1) % RippleCap;
+            Marks[nextMark] = new Mark { X = x, Y = y, Attack = attack, Start = now, End = now + MarkLife };
+            nextMark = (nextMark + 1) % MarkCap;
         }
+        public void ClearMarks() => Array.Clear(Marks, 0, MarkCap);
 
         public int ActiveNumbers(float now) { int n = 0; foreach (var d in Numbers) if (d.End > now) n++; return n; }
 

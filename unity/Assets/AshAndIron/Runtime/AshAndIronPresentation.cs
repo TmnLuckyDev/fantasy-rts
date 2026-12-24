@@ -228,6 +228,11 @@ namespace AshAndIron.Game
                 var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = fx.PixelSprite; pr.sortingOrder = BarOrder + order++; // above every unit sprite, ring, swing and flame
                 pr.color = part == "back" ? new Color(.02f, .03f, .03f, .95f) : part == "track" ? new Color(.26f, .08f, .08f, 1f) : Color.green;
             }
+            foreach (var end in new[] { "enemy left", "enemy right" }) // AI-439: an enemy bar ends in two diamonds, readable without colour
+            {
+                var p = new GameObject(end); p.transform.SetParent(bar.transform, false);
+                var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = EnemyCapSprite(); pr.sortingOrder = BarOrder + order; pr.enabled = false;
+            }
             bar.SetActive(false);
             return root;
         }
@@ -438,6 +443,26 @@ namespace AshAndIron.Game
         // AI-129: unit bars sit 2 art px above the sprite top (never on the face): 1 px frame, at most 80% of the body width.
         // Heights are world units chosen so the whole bar is 3 px at the 412x915 CSS size (35.7 px per unit): frame .026, fill .032.
         public const float BarFrame = .026f, BarFill = .032f, BarWidth = .62f, BodyWidth = .78f, BarGapPx = 2f;
+        // AI-439: the painted units' bar (about 4 px high at 412x915) and the diamond at each end of an enemy bar (about 7 px).
+        public const float PaintedBarFill = .08f, PaintedBarFrame = .022f, EnemyCap = .2f, StructureEnemyCap = .24f;
+
+        // AI-439: own bars run green and yellow, never red; enemy bars are red at any health. team 0 is the local seat, also online.
+        public static Color BarColour(bool enemy, float f) => enemy ? new Color(.98f, .25f, .2f)
+            : f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .82f, .2f) : new Color(1f, .64f, .14f);
+
+        static Sprite enemyCap;
+        public static Sprite EnemyCapSprite()
+        {
+            if (enemyCap != null) return enemyCap;
+            const int n = 32;
+            var pixels = FirstMatchCombatHud.Raster(n, (dx, dy) =>
+            {
+                float d = Mathf.Abs(dx) + Mathf.Abs(dy);
+                return d > .5f ? new Color32(20, 4, 4, 0) : d > .3f ? new Color32(20, 4, 4, 255) : new Color32(250, 64, 51, 255);
+            });
+            var t = FirstMatchCombatHud.MakeTexture(pixels, n);
+            return enemyCap = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
 
         void UpdateHpBar(GameObject view, MatchUnit entity)
         {
@@ -459,20 +484,28 @@ namespace AshAndIron.Game
             var painted = construction && FirstMatchAtlasArt.Enabled; // AI-410: one bar above a painted site, thick enough to read on a phone
             if (painted) { fill = FirstMatchBuilderView.BarFill; frame = FirstMatchBuilderView.BarFrame; }
             if (structure && FirstMatchAtlasArt.Enabled) w = Mathf.Min(w, FirstMatchRaces.Of(entity.kind).BuildRadius / 16f - 2 * frame); // AI-410: no wider than the footprint (32 px a cell)
+            if (!structure && AtlasKind(entity)) { fill = PaintedBarFill; frame = PaintedBarFrame; } // AI-439
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             else if (painted) bar.position = view.transform.position + camera.transform.up * (PaintedSiteTop(view, entity, f) + .1f + (fill + 2 * frame) * .5f); // AI-410
             else if (AtlasBuilding(entity)) // AI-309b: above the baked sprite of the current state
                 bar.position = view.transform.position + camera.transform.up * (FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), construction ? f : -1f, entity.hp / (float)max) + .12f + (fill + 2 * frame) * .5f);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
-            var atlasBar = !structure && AtlasKind(entity); // atlas only: a thicker, opaque dark backing so the bar reads over busy sprites
-            back.localScale = atlasBar ? new Vector3(w + 4 * frame, fill + 4 * frame, 1) : new Vector3(w + 2 * frame, fill + 2 * frame, 1);
+            back.localScale = new Vector3(w + 2 * frame, fill + 2 * frame, 1);
             track.localScale = new Vector3(w, fill, 1);
             bright.localScale = new Vector3(w * f, fill, 1);
             bright.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
-            track.GetComponent<SpriteRenderer>().color = construction ? new Color(.20f, .15f, .10f) : new Color(.26f, .08f, .08f);
-            bright.GetComponent<SpriteRenderer>().color = construction ? new Color(.84f, .63f, .31f)
-                : f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .8f, .2f) : new Color(.95f, .2f, .15f);
+            var enemy = entity.team != FirstMatchRaces.PlayerTeam;
+            track.GetComponent<SpriteRenderer>().color = construction ? new Color(.20f, .15f, .10f) : enemy ? new Color(.16f, .05f, .05f) : new Color(.11f, .12f, .09f);
+            bright.GetComponent<SpriteRenderer>().color = construction ? new Color(.84f, .63f, .31f) : BarColour(enemy, f);
+            var cap = structure ? StructureEnemyCap : EnemyCap;
+            for (int i = 0; i < 2; i++)
+            {
+                var end = bar.GetChild(3 + i);
+                end.GetComponent<SpriteRenderer>().enabled = enemy;
+                end.localScale = new Vector3(cap, cap, 1);
+                end.localPosition = new Vector3((i == 0 ? -1 : 1) * (w * .5f + frame), 0, 0);
+            }
         }
 
         // AI-410: the screen-up height, above the view root, that the construction bar must clear: the drawn site, the finished building

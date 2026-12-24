@@ -20,7 +20,7 @@ namespace AshAndIron.Game
                 case MapTile.Bridge: return new Color32(156, 110, 64, 255);
                 case MapTile.Forest: return new Color32(52, 104, 46, 255);
                 case MapTile.Rock: return new Color32(142, 136, 122, 255);
-                case MapTile.Mine: case MapTile.Quarry: return new Color32(196, 166, 66, 255);
+                case MapTile.Mine: case MapTile.Quarry: return new Color32(140, 126, 76, 255); // AI-439: dull, under the armies
                 default: return new Color32(100, 148, 66, 255);
             }
         }

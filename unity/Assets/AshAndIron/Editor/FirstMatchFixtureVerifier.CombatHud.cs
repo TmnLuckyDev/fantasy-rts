@@ -18,17 +18,17 @@ public static partial class FirstMatchFixtureVerifier
         var hidden = new List<ViewEvent> { new ViewEvent { Kind = ViewEventKind.Hit, Tick = 6, Seat = 1, X = 3, Y = 3, Amount = 4 } };
         Equal(0, hud.Ingest(hidden, 1f, e => false), "combat_fx: a hit in the fog spawns nothing");
         var burst = new List<ViewEvent>();
-        for (int i = 0; i < 100; i++) burst.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 7, Seat = 0, X = i % 20, Y = 5, Amount = 3 + i % 200 });
+        for (int i = 0; i < 100; i++) burst.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 7, Id = 10 + i, Seat = 0, X = i % 20, Y = 5, Amount = 3 + i % 200 });
         hud.Ingest(burst, 1.1f, null);
         True(hud.ActiveNumbers(1.2f) == FirstMatchCombatHud.Cap && hud.Numbers.Length == FirstMatchCombatHud.Cap, "combat_fx: the number pool stays at its cap");
         Equal(0, hud.ActiveNumbers(3f), "combat_fx: numbers expire");
-        for (int i = 0; i < 9; i++) hud.AddRipple(i, i, i % 2 == 0, 0f);
-        Equal(FirstMatchCombatHud.RippleCap, hud.Ripples.Length, "combat_fx: the ripple pool stays at its cap");
+        for (int i = 0; i < 9; i++) hud.AddMark(i, i, i % 2 == 0, 0f);
+        True(hud.Marks.Length == FirstMatchCombatHud.MarkCap && hud.Marks[0].X == 8f, "combat_fx: only the newest order marker is kept");
         var land = new Rect(4, 60, 360, 400);
         True(FirstMatchCombatHud.EdgeArrow(new Vector2(900, 200), land, 48, out var r, out float ang) && r.xMin >= land.xMin && r.xMax <= land.xMax && r.yMin >= land.yMin && r.yMax <= land.yMax && Mathf.Abs(ang) < 45f, "combat_fx: an alert to the right lands on the right edge");
         True(!FirstMatchCombatHud.EdgeArrow(new Vector2(100, 200), land, 48, out _, out _), "combat_fx: an on-screen alert has no edge arrow");
         VerifyAlertArrow(land);
-        VerifyRippleAndNumbers();
+        VerifyMarkAndNumbers();
         keys.Append(" combat_fx=1");
     }
 
@@ -65,24 +65,27 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
-    // AI-384: the ripple is a wide ring at the default zoom, and damage numbers never touch the HP bar or each other.
-    static void VerifyRippleAndNumbers()
+    // AI-439: the order marker, and damage numbers never touch the HP bar or each other.
+    static void VerifyMarkAndNumbers()
     {
-        var h = FirstMatchHud.Compute(412, 839, new Rect(0, 0, 412, 839));
-        float close = Mathf.Max(12.8f, 7f / (412f / 839f));
-        foreach (var size in new[] { close, FirstMatchRuntime.ZoomNormal(close), FirstMatchRuntime.ZoomFar(close) })
+        var centre = new Vector2(200, 300);
+        var ring = FirstMatchCombatHud.MarkRect(centre);
+        True(ring.center == centre && ring.width == 36f, "order_marker: a 36 px ring centred on the spot");
+        for (int i = 0; i < FirstMatchCombatHud.Heads; i++)
         {
-            float cell = 839f / (2f * size) / h.Scale;
-            var from = FirstMatchCombatHud.RippleRect(Vector2.zero, 0f, cell); var to = FirstMatchCombatHud.RippleRect(Vector2.zero, 1f, cell);
-            True(to.width * h.Scale >= 64f && to.width >= from.width * 2f, "combat_fx: the ripple expands to at least 64 px at zoom " + size);
+            var from = FirstMatchCombatHud.HeadRect(centre, i, 0f).center - centre; var to = FirstMatchCombatHud.HeadRect(centre, i, 1f).center - centre;
+            True(to.magnitude < from.magnitude * .6f && Vector2.Dot(from.normalized, to.normalized) > .99f, "order_marker: arrowhead " + i + " closes inward");
+            True(FirstMatchCombatHud.HeadPixels(i)[FirstMatchCombatHud.HeadTextureSize * (FirstMatchCombatHud.HeadTextureSize / 2) + FirstMatchCombatHud.HeadTextureSize / 2].a == 255, "order_marker: arrowhead " + i + " is solid");
         }
-        True(FirstMatchCombatHud.RippleColour(true) != FirstMatchCombatHud.RippleColour(false), "combat_fx: move and attack ripples differ in colour");
-        True(FirstMatchCombatHud.RingPixels()[FirstMatchCombatHud.RingTextureSize * (FirstMatchCombatHud.RingTextureSize / 2) + FirstMatchCombatHud.RingTextureSize / 2].a < 64, "combat_fx: the ripple is a ring, not a disc");
+        True(FirstMatchCombatHud.MarkLife >= .7f && FirstMatchCombatHud.MarkLife <= .9f && FirstMatchCombatHud.MarkAlpha(0f) == 1f && FirstMatchCombatHud.MarkAlpha(1f) == 0f, "order_marker: full at once, gone after about 0.8 s");
+        var gold = FirstMatchCombatHud.MarkColour(false); var red = FirstMatchCombatHud.MarkColour(true);
+        True(gold.g > .7f && red.g < .5f, "order_marker: gold for move, red for attack");
+        True(FirstMatchCombatHud.RingPixels()[FirstMatchCombatHud.RingTextureSize * (FirstMatchCombatHud.RingTextureSize / 2) + FirstMatchCombatHud.RingTextureSize / 2].a < 64, "order_marker: the ring is a ring, not a disc");
 
         var bar = new Rect(100, 200, 18, 3);
         var hud = new FirstMatchCombatHud();
         var hits = new List<ViewEvent>();
-        for (int i = 0; i < FirstMatchCombatHud.NumberSlots; i++) hits.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Id = 2, X = 10 + i % 2, Y = 10, Amount = 10 });
+        for (int i = 0; i < FirstMatchCombatHud.Cap; i++) hits.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Id = 2 + i, X = 10 + i % 2, Y = 10, Amount = 10 });
         hud.Ingest(hits, 0f, null);
         var boxes = new List<Vector2>();
         for (int i = 0; i < hits.Count; i++)
@@ -93,7 +96,7 @@ public static partial class FirstMatchFixtureVerifier
             boxes.Add(at);
         }
         var apart = new FirstMatchCombatHud();
-        apart.Ingest(new List<ViewEvent> { new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, X = 9, Y = 10, Amount = 4 }, new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, X = 9, Y = 11, Amount = 4 } }, 0f, null);
+        apart.Ingest(new List<ViewEvent> { new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Id = 1, X = 9, Y = 10, Amount = 4 }, new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Id = 2, X = 9, Y = 11, Amount = 4 } }, 0f, null);
         Equal(0, apart.Numbers[0].Slot + apart.Numbers[1].Slot, "combat_fx: hits that cannot overlap keep their numbers on their own unit");
     }
 }

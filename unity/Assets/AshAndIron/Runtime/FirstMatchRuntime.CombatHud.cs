@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    // AI-305: draws the pooled damage numbers, the order ripple and the AI-371 alert as a directional edge arrow. Presentation only.
+    // AI-305: draws the pooled damage numbers, the order marker and the AI-371 alert as a directional edge arrow. Presentation only.
     // Ported from the Codex checkpoint 1ccf4e3e: the ring pools and edge geometry are reused; the second alert system is not.
     public sealed partial class FirstMatchRuntime
     {
@@ -13,6 +13,8 @@ namespace AshAndIron.Game
         GUIStyle damageHudStyle;
         readonly Texture2D[] arrowArt = new Texture2D[FirstMatchCombatHud.ArrowSteps];
         Texture2D ringArt;
+        readonly Texture2D[] headArt = new Texture2D[FirstMatchCombatHud.Heads];
+        Vector2 markScreen; float markScreenAt = -1f; // AI-439: where the finger (or the right click) last touched the world
 
         // AI-251: an enemy hit is numbered only on a cell this seat sees now; the same grid offline and in a session.
         bool NumberVisible(ViewEvent e) => e.Seat == FirstMatchRaces.PlayerTeam || FirstMatchTerrain.Fog(state, e.X, e.Y) == 2;
@@ -23,7 +25,17 @@ namespace AshAndIron.Game
             combatHud.Ingest(MatchView.Events, Time.unscaledTime, NumberVisible);
         }
 
-        void AddOrderRipple(int x, int y, bool attack) => combatHud.AddRipple(x, y, attack, Time.unscaledTime);
+        // AI-439: the marker of an accepted order: at the tapped spot when the order is for that spot, else on the ordered cell (a building, a deposit, a minimap tap).
+        void AddOrderMark(int x, int y, bool attack)
+        {
+            var at = new Vector2(x, y);
+            if (gameCamera != null && markScreenAt >= 0f && Time.unscaledTime - markScreenAt < .3f && GroundHit(gameCamera.ScreenPointToRay(markScreen), out var hit))
+            {
+                var spot = new Vector2(hit.point.x, hit.point.z);
+                if (Mathf.Abs(spot.x - x) <= .51f && Mathf.Abs(spot.y - y) <= .51f) at = spot;
+            }
+            combatHud.AddMark(at.x, at.y, attack, Time.unscaledTime);
+        }
 
         Vector3 CombatPoint(HudLayout h, float x, float y, float elevation)
         {
@@ -59,7 +71,7 @@ namespace AshAndIron.Game
         {
             if (gameCamera == null || menuOpen || sheet != SheetKind.None) return;
             var land = CombatLand(h);
-            if (Event.current.type == EventType.Repaint) { DrawRipples(h, land); DrawNumbers(h, land); }
+            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); }
             if (!EdgeAlert(h, out var r, out var arrow, out var label, out float angle, out var alert)) return;
             alertShown = h.ToPixels(r); alertShownAt = Time.unscaledTime;
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);
@@ -93,36 +105,44 @@ namespace AshAndIron.Game
         {
             float now = Time.unscaledTime;
             damageHudStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(), clipping = TextClipping.Overflow };
-            damageHudStyle.fontSize = Mathf.Max(13, FirstMatchHud.FontUnits(h.Scale));
-            float height = damageHudStyle.fontSize * 1.25f;
+            int font = FirstMatchHud.FontUnits(h.Scale);
             var before = GUI.color;
             for (int i = 0; i < combatHud.Numbers.Length; i++)
             {
                 if (combatHud.Numbers[i].End <= now) continue;
                 var bar = NumberBar(h, i); var n = combatHud.Numbers[i];
                 float age = Mathf.Clamp01((now - n.Start) / FirstMatchCombatHud.NumberLife);
-                var b = FirstMatchCombatHud.NumberRect(bar, n.Slot, age, height);
+                damageHudStyle.fontSize = NumberFont(font, n.Own);
+                var b = FirstMatchCombatHud.NumberRect(bar, n.Slot, age, damageHudStyle.fontSize * 1.25f);
                 if (!land.Contains(b.min) || !land.Contains(b.max)) continue;
                 float a = Mathf.Min(1, (1 - age) * 2.5f);
                 GUI.color = new Color(0f, 0f, 0f, a);
                 for (int k = 0; k < 4; k++) { var s = b; s.position += new Vector2(k < 2 ? k * 2 - 1 : 0, k < 2 ? 0 : k * 2 - 5); GUI.Label(s, n.Text, damageHudStyle); }
-                GUI.color = new Color(1f, .9f, .6f, a); GUI.Label(b, n.Text, damageHudStyle);
+                GUI.color = n.Own ? new Color(1f, .5f, .36f, a) : new Color(1f, .93f, .78f, a); GUI.Label(b, n.Text, damageHudStyle);
             }
             GUI.color = before;
         }
 
-        void DrawRipples(HudLayout h, Rect land)
+        // AI-439: smaller than the HUD text on purpose; hits on the own side a little stronger.
+        public static int NumberFont(int hudFont, bool own) => Mathf.RoundToInt(hudFont * (own ? .9f : .72f));
+
+        // AI-439: over the world (IMGUI), so no building or unit can hide it.
+        void DrawMarks(HudLayout h, Rect land)
         {
             float now = Time.unscaledTime; var before = GUI.color;
-            if (ringArt == null) ringArt = FirstMatchCombatHud.MakeTexture(FirstMatchCombatHud.RingPixels(), FirstMatchCombatHud.RingTextureSize);
-            foreach (var o in combatHud.Ripples)
+            foreach (var o in combatHud.Marks)
             {
                 if (o.End <= now) continue;
-                var p = CombatPoint(h, o.X, o.Y, .08f); if (p.z <= 0 || !land.Contains(new Vector2(p.x, p.y))) continue;
-                float age = Mathf.Clamp01((now - o.Start) / FirstMatchCombatHud.RippleLife);
-                var c = FirstMatchCombatHud.RippleColour(o.Attack); c.a = Mathf.Min(1f, (1 - age) * 2.5f);
-                GUI.color = c;
-                GUI.DrawTexture(FirstMatchCombatHud.RippleRect(new Vector2(p.x, p.y), age, UnitsPerWorld(h)), ringArt);
+                var p = CombatPoint(h, o.X, o.Y, 0f); var centre = new Vector2(p.x, p.y); if (p.z <= 0 || !land.Contains(centre)) continue;
+                float age = Mathf.Clamp01((now - o.Start) / FirstMatchCombatHud.MarkLife);
+                if (ringArt == null) ringArt = FirstMatchCombatHud.MakeTexture(FirstMatchCombatHud.RingPixels(), FirstMatchCombatHud.RingTextureSize);
+                var c = FirstMatchCombatHud.MarkColour(o.Attack); c.a = FirstMatchCombatHud.MarkAlpha(age); GUI.color = c;
+                GUI.DrawTexture(FirstMatchCombatHud.MarkRect(centre), ringArt);
+                for (int i = 0; i < FirstMatchCombatHud.Heads; i++)
+                {
+                    if (headArt[i] == null) headArt[i] = FirstMatchCombatHud.MakeTexture(FirstMatchCombatHud.HeadPixels(i), FirstMatchCombatHud.HeadTextureSize);
+                    GUI.DrawTexture(FirstMatchCombatHud.HeadRect(centre, i, age), headArt[i]);
+                }
             }
             GUI.color = before;
         }
