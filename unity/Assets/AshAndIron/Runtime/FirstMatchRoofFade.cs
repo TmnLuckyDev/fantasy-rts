@@ -20,37 +20,6 @@ namespace AshAndIron.Game
         readonly Dictionary<int, (float alpha, float hold)> roofs = new Dictionary<int, (float, float)>();
         public bool SeeThrough(int id) => roofs.TryGetValue(id, out var r) && r.hold > 0f;
 
-        // AI-427: a building that hides most of another building (a foundation or a finished one, or the placement ghost) behind it lets it through.
-        // Walls count on neither side. The rule reads last frame's drawings, so nothing flickers.
-        public const float HidingAlpha = .5f, HidingShare = .55f, BehindCells = .5f;
-        List<(int id, float z, Rect box)> drawnLast = new List<(int, float, Rect)>(), drawnNow = new List<(int, float, Rect)>();
-        (float z, Rect box)? ghost;
-
-        public void Frame() { (drawnLast, drawnNow) = (drawnNow, drawnLast); drawnNow.Clear(); }
-        public void Ghost(Camera camera, Transform art, Sprite sprite) => ghost = (art.position.z, Box(camera, art.position, sprite.bounds, art.localScale));
-        public void NoGhost() => ghost = null;
-
-        // The drawing of a billboard in (map x, camera up) units.
-        static Rect Box(Camera camera, Vector3 pivot, Bounds sprite, Vector3 scale)
-        {
-            float v = Vector3.Dot(pivot, camera.transform.up);
-            return Rect.MinMaxRect(pivot.x + sprite.min.x * scale.x, v + sprite.min.y * scale.y, pivot.x + sprite.max.x * scale.x, v + sprite.max.y * scale.y);
-        }
-
-        public static bool Hides(Rect front, float frontZ, Rect back, float backZ)
-        {
-            if (backZ <= frontZ + BehindCells) return false;
-            float w = Mathf.Min(front.xMax, back.xMax) - Mathf.Max(front.xMin, back.xMin), h = Mathf.Min(front.yMax, back.yMax) - Mathf.Max(front.yMin, back.yMin);
-            return w > 0f && h > 0f && w * h >= HidingShare * back.width * back.height;
-        }
-
-        bool HidesAny(int id, float z, Rect box)
-        {
-            if (ghost is (float gz, Rect gbox) && Hides(box, z, gbox, gz)) return true;
-            foreach (var b in drawnLast) if (b.id != id && Hides(box, z, b.box, b.z)) return true;
-            return false;
-        }
-
         // An enemy building that lost hit points within AttackedSeconds, or that one of the player's units was ordered to attack. Own buildings never count.
         public bool Attacked(MatchState state, MatchUnit building)
         {
@@ -67,21 +36,13 @@ namespace AshAndIron.Game
 
         public void Paint(MatchState state, MatchUnit building, Camera camera, Transform art, List<Vector2> fighting)
         {
-            var id = building.id; var attacked = Attacked(state, building); var weakest = attacked ? AttackedAlpha : Alpha;
+            var id = building.id; var weakest = Attacked(state, building) ? AttackedAlpha : Alpha;
             var renderer = art.GetComponent<SpriteRenderer>();
             if (renderer == null || renderer.sprite == null) return;
             var covers = !Off && Covers(camera, art.position, renderer.sprite.bounds, art.localScale, fighting);
-            var hides = false;
-            if (!FirstMatchRaces.IsWall(building.kind))
-            {
-                var box = Box(camera, art.position, renderer.sprite.bounds, art.localScale);
-                drawnNow.Add((id, art.position.z, box));
-                hides = !Off && HidesAny(id, art.position.z, box);
-            }
-            if (hides && !covers && !attacked) weakest = HidingAlpha;
             if (!roofs.TryGetValue(id, out var roof)) roof = (1f, 0f);
             var dt = FirstMatchMotion.FrameSeconds;
-            roof.hold = Off ? 0f : covers || hides ? HoldSeconds : Mathf.Max(0f, roof.hold - dt);
+            roof.hold = Off ? 0f : covers ? HoldSeconds : Mathf.Max(0f, roof.hold - dt);
             var goal = roof.hold > 0f ? weakest : 1f;
             roof.alpha = FirstMatchMotion.Timed ? Mathf.MoveTowards(roof.alpha, goal, dt * (1f - Alpha) / FadeSeconds) : goal;
             roofs[id] = roof;
@@ -105,6 +66,6 @@ namespace AshAndIron.Game
             return false;
         }
 
-        public void Clear() { roofs.Clear(); struck.Clear(); drawnLast.Clear(); drawnNow.Clear(); ghost = null; }
+        public void Clear() { roofs.Clear(); struck.Clear(); }
     }
 }

@@ -604,7 +604,7 @@ namespace AshAndIron.Game
             cue.SetActive(false);
         }
 
-        public void SpreadCrowd(IList<MatchUnit> units) { roofs.Frame(); motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds); }
+        public void SpreadCrowd(IList<MatchUnit> units) => motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds);
         public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
         public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); }
@@ -773,8 +773,6 @@ namespace AshAndIron.Game
             ghostSprite.transform.rotation = camera.transform.rotation;
             proxy.x = x; proxy.y = y; PaintGhostArt(ghostSprite, proxy);
             ghostSprite.color = valid ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
-            // AI-427: behind a building the ghost gets the units' outline, and the building that hides it turns see-through.
-            if (ghostSprite.sprite != null) { FirstMatchAtlasArt.Silhouette(ghostSprite.transform, ghostSprite, proxy.team, true); roofs.Ghost(camera, ghostSprite.transform, ghostSprite.sprite); }
             ghostDisc.sharedMaterial = Mat(valid ? "ghost valid" : "ghost invalid", valid ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
         }
 
@@ -787,7 +785,7 @@ namespace AshAndIron.Game
             sr.transform.localPosition = new Vector3(0, painted != null ? FirstMatchAtlasArt.FootHeight : 1.35f, 0);
         }
 
-        public void HideGhost() { if (ghost != null && ghost.activeSelf) ghost.SetActive(false); roofs.NoGhost(); HideWallLine(0); }
+        public void HideGhost() { if (ghost != null && ghost.activeSelf) ghost.SetActive(false); HideWallLine(0); }
 
         // Per-cell wall ghosts: every previewed cell of the line gets its own tinted sprite and footprint (presentation only).
         readonly List<GameObject> wallGhosts = new List<GameObject>();
