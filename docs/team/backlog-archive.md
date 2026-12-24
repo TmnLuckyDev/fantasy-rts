@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-436 Damage stays on a building under construction: DONE released 2026-12-24 (main f2af8078, web-build 2a75e267). Parity 38 scripts, goldens unchanged.
+- **AI-272 Online rematch: DONE released 2026-12-24 (main f2af8078, web-build 2a75e267). REMATCH on the online result page; both press, a fresh hidden room starts, seats swap, races stay. Five two-client scenarios passed.
 - **AI-427 Small screen and placement fixes: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone.
 - **AI-434 Army groups 1 to 4: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone. Tap to save or recall, tap again to move the camera, hold to replace; a unit is in one group.
 - **AI-433 Deselect button, fewer buttons: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone. DESELECT added, FOLLOW and CENTRE gone, STOP BUILDING higher.

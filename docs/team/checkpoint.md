@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 18:10 / Coordinator (Claude): online rematch and construction damage are live
+
+- **Live:** main f2af8078 (tested tree 19a79072), web-build 2a75e267, deploy dep-dcml1cflk1mc73910fn0. Fixture green (777 pins: 40 new AI436_CONSTRUCTION rows, none changed), world parity 38 scripts, goldens unchanged, private ID 0 hits. One trace re-pinned with proof: 30 damage on a War Barracks foundation at tick 2317 now stays. All five rematch scenarios passed on the candidate before release. AI-272 and AI-436 archived.
+- **In the gate:** .tmp/ai-270 at 6d82d013 = 19a79072 + AI-438 larger buttons + AI-413 ground taps beside a crowd; log ai438m, fixture and build.
+- **Waiting for the user:** AI-398 grouped computer waves (codex/ai-398-waves, 277047db): Normal gets easier, Hard often ends sooner.
+- **Negative result:** AI-437, see ai-437-stacking.md.
+- **Next action:** read ai438m; if green, merge 6d82d013, release from .tmp/ai-270, archive AI-438 and AI-413.
+
 ### 2026-12-24 17:15 / Coordinator (Claude): new build flow, DESELECT and groups are live
 
 - **Live:** main 99f14402, web-build 9ca591db, deploy dep-dcmk5pm1egvs73eo0f00. Fixture green (737 pins; 21 lines of the removed sheet-drag flow gone, none added), private ID 0 hits, live files equal, mobile check PASS, online match 18 common checksums and 0 differing. AI-432, AI-433, AI-434 and AI-427 archived. Pin baseline renewed.
