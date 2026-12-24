@@ -56,12 +56,11 @@ namespace AshAndIron.Game
             var st = StartSettings;
             onlineNote = FirstMatchSettings.Validate(st, out _);
             if (onlineNote.Length > 0) return false;
+            if (!OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting })) return false;
+            // The room plays the PvP ruleset (D-267): an offline choice of Hall tiers or deposit limits must not stop anyone from hosting.
             if (st.progression || System.Array.Exists(st.stock, n => n != 0) || System.Array.Exists(st.workers, n => n != 0))
-            {
-                onlineNote = "Online rooms require Hall tiers off and unlimited deposit stock and workers.";
-                return false;
-            }
-            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting });
+                onlineNote = "Online has its own rules for Hall tiers and resource sites.";
+            return true;
         }
 
         public bool JoinRoom(float now)
