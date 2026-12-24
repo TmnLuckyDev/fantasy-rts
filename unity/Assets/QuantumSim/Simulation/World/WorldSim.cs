@@ -458,8 +458,39 @@ namespace Quantum
             }
             // passage queue: a Move takes a free passage lane, else holds its stride for at most PassageWaitTicks
             if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny, out _); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
-            u->Movement = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0; // AI-361: diagonal costs sqrt(2) a straight step
-            int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy); // AI-241
+            int stride = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0; // AI-361
+            if (WorldRules.IsCombat(u->Role) || u->FightTarget != 0)
+            {
+                cs.Moves.Add(new CombatMove { Unit = u, X = nx, Y = ny, StrideDebt = stride });
+                return;
+            }
+            u->Movement = stride;
+            int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy);
+        }
+
+        struct CombatMove { public WorldUnit* Unit; public int X, Y, StrideDebt; }
+
+        // AI-425: opposing claims to the same cell both wait, based on the pre-move combat positions.
+        static void ResolveCombatMoves(Frame f, Actors* a)
+        {
+            var claims = cs.Claims;
+            foreach (var move in cs.Moves)
+            {
+                if (move.Unit->Hp <= 0) continue;
+                int cell = move.Y * Stride + move.X;
+                claims.TryGetValue(cell, out int seats);
+                claims[cell] = seats | (1 << move.Unit->Team);
+            }
+            foreach (var move in cs.Moves)
+            {
+                var u = move.Unit;
+                if (u->Hp <= 0) continue;
+                if (claims[move.Y * Stride + move.X] == 3) { u->Movement = Pace(f, u); continue; }
+                u->Movement = move.StrideDebt;
+                int ox = u->X, oy = u->Y; u->X = move.X; u->Y = move.Y; NoteMoved(a, u, ox, oy);
+            }
+            cs.Moves.Clear();
+            claims.Clear();
         }
 
         // The Hall is the first drop-off candidate. A finished Settlement can win on distance.
@@ -542,6 +573,8 @@ namespace Quantum
                 else if (u->Order == Idle || u->Order == Guard) { StrikeInReach(f, a, u); SeparateIdle(f, a, u); } // AI-241; AI-378: an Idle stack spreads
                 if (wasChase && u->Order == Idle && u->FightTarget == 0 && u->Hp > 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true); // AI-331 (AI-341)
             }
+            ResolveStrikes(f, a);
+            ResolveCombatMoves(f, a);
             // AI-238: reconcile abandoned work and drop reservations before production.
             BuildRules.AdvanceQueues(f, a);
             FireTowers(f, a); // AI-242: towers target after movement and construction, before production.

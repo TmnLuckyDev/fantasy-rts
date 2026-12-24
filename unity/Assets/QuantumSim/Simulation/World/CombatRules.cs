@@ -1,7 +1,7 @@
 // AI-241 (Q-11, Q-12): the combat core of the world, a port of the strike families of FirstMatchSimulation: automatic targets (StrikeInReach / AutoTarget) through the NavCore
 // TargetGrid, the Attack order, Advance and Raid acquisition, melee strikes, ranged shots and arrows in flight (FirstMatchMissiles), worker and scout retaliation, CallDefenders and the
-// Defend order, the damage formula and the pursuit step (ApproachCell). Order of a tick as the oracle: tick++, worker retaliation timers lapse, arrows due land, then every actor in id
-// order. Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
+// Defend order, the damage formula and ApproachCell. The tick advances, retaliation timers lapse, arrows land, actors commit melee hits and combat steps, then the batches resolve.
+// Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
 // Visibility is owned by AI-240. Towers and walls are in StructureRules (AI-242). Research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
 // (computer, AI-247), ships, stats and corpses arrive separately.
 namespace Quantum
@@ -105,8 +105,33 @@ namespace Quantum
             WorldFog.Reveal(f, u); // AI-240: a ranged ambusher is exposed when it fires.
             if (u->Role == WorldRules.Worker) u->Queued = f.Global->Tick + RowOf(f, u).CooldownTicks; else u->Cooldown = RowOf(f, u).CooldownTicks; // AI-331 (AI-320): a worker's Cooldown is Gather's
             if (IsRangedRole(u->Role)) { Launch(f, u, b); return; } // the arrow lands FlightTicks later; no damage now
-            Damage(f, a, u->Team, u->Role, u->Id, b, 0);
-            if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
+            cs.Strikes.Add(new MeleeHit { Attacker = u, Target = b, Damage = HitDamage(f, a, u->Team, u->Role, u->Id, b, 0, true) });
+        }
+
+        struct MeleeHit { public WorldUnit* Attacker, Target; public int Damage; }
+
+        // AI-425: commit melee hits during actor actions, then apply fixed damage before responses.
+        static void ResolveStrikes(Frame f, Actors* a)
+        {
+            foreach (var hit in cs.Strikes)
+            {
+                var u = hit.Attacker; var b = hit.Target;
+                if (b->Hp <= 0) continue;
+                b->Hp -= hit.Damage;
+                ApplyHitEffects(f, a, u->Team, u->Role, u->Id, b, true, true);
+            }
+            foreach (var hit in cs.Strikes)
+            {
+                var u = hit.Attacker; var b = hit.Target;
+                if (u->Hp <= 0) continue;
+                if (u->Order == Attack && u->Work == b->Id && b->Hp <= 0)
+                {
+                    u->Order = Idle;
+                    if (u->FightTarget == 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true);
+                }
+                if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
+            }
+            cs.Strikes.Clear();
         }
 
         // FirstMatchCombat.ApplyHit: Ghoul against workers, siege adjustment, and fortification armor.
@@ -268,7 +293,7 @@ namespace Quantum
             if (CanSee(f, u, t))
             {
                 u->TargetX = t->X; u->TargetY = t->Y;
-                if (Reaches(f, u, u->X, u->Y, t)) { if (StrikeReady(f, u)) { Strike(f, a, u, t); if (t->Hp <= 0) u->Order = Idle; } return; }
+                if (Reaches(f, u, u->X, u->Y, t)) { if (StrikeReady(f, u)) Strike(f, a, u, t); return; }
             }
             else if (t != null && t->Hp <= 0 && SeatSeesCell(f, u->Team, t->X, t->Y)) { u->Order = Idle; return; }
             else StrikeInReach(f, a, u);
@@ -306,14 +331,15 @@ namespace Quantum
             int start = u->Y * W + u->X; stamp[start] = gen; q[0] = start;
             while (head < end)
             {
-                bool found = false; int bx = 0, by = int.MaxValue;
+                int bx = 0, by = 0, order = int.MaxValue;
                 for (int i = head; i < end; i++)
                 {
                     int cx = q[i] % W, cy = q[i] / W, rx = cx - ox, ry = cy - oy;
                     if (rx < 0 || ry < 0 || rx >= side || ry >= side || cand[ry * side + rx] == 0) continue;
-                    if (!found || cy < by || (cy == by && cx < bx)) { found = true; bx = cx; by = cy; }
+                    int candidate = SeatOrder(nav, u->Team, cx, cy);
+                    if (candidate < order) { order = candidate; bx = cx; by = cy; }
                 }
-                if (found) { ax = bx; ay = by; return true; }
+                if (order != int.MaxValue) { ax = bx; ay = by; return true; }
                 for (int i = head; i < end; i++)
                 {
                     int cx = q[i] % W, cy = q[i] / W;

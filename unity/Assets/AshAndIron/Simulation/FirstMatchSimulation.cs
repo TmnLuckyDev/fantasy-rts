@@ -601,6 +601,10 @@ namespace AshAndIron.Game.Rules
                 if (u.queued > 0 && u.queued <= s.tick && (IsWorker(u) || FirstMatchScout.IsScout(u))) u.queued = 0;
             }
             FirstMatchMissiles.Land(s, Hit, strike); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
+            var strikes = s.strikeBatch ??= new List<(MatchUnit attacker, MatchUnit target, int damage)>();
+            strikes.Clear();
+            var moves = s.combatMoves ??= new List<(MatchUnit unit, Cell next, int stride)>();
+            moves.Clear();
             foreach (var u in s.units.ToArray())
             {
                 if (u.hp <= 0) continue;
@@ -626,6 +630,8 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchRaces.HasElfAmbush(u.kind))
                     u.ambushWalking = u.walking && (u.order == "Advance" || u.order == "Raid");
             }
+            ResolveStrikes(s, strikes, strike);
+            ResolveCombatMoves(s, moves);
             FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
@@ -902,8 +908,33 @@ namespace AshAndIron.Game.Rules
             // for at most PassageWaitTicks, then passes through as AI-009 allows for friendly units.
             if (Queues(u)) { next = Next(s, u, out _, true); if (next.x == u.x && next.y == u.y) return; }
             int dbx = next.x - u.x, dby = next.y - u.y;
-            u.movement = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: a diagonal step costs sqrt(2) a straight one: the extra 0.414 Pace is a debt the next stride pays
+            int stride = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: diagonals add a stride debt
+            if ((IsCombat(u) || u.fightTarget != 0) && s.combatMoves != null)
+            {
+                s.combatMoves.Add((u, next, stride));
+                return;
+            }
+            u.movement = stride;
             u.x = next.x; u.y = next.y;
+        }
+
+        // AI-425: opposing combat units plan from their pre-move cells. If both seats claim
+        // a cell, both wait with their stride ready. Friendly passage and stacking rules still apply.
+        static void ResolveCombatMoves(MatchState s, List<(MatchUnit unit, Cell next, int stride)> moves)
+        {
+            if (moves.Count == 0) return;
+            var claims = s.combatClaims ??= new Dictionary<Cell, int>();
+            claims.Clear();
+            foreach (var (u, next, _) in moves)
+                if (u.hp > 0) claims[next] = claims.GetValueOrDefault(next) | (1 << u.team);
+            foreach (var (u, next, stride) in moves)
+            {
+                if (u.hp <= 0) continue;
+                if (claims[next] == 3) { u.movement = Pace(u); continue; }
+                u.movement = stride; u.x = next.x; u.y = next.y;
+            }
+            moves.Clear();
+            claims.Clear();
         }
 
         // AI-361: integer 0.414 * Pace, rounded (Pace 9 -> 4, 5 -> 2, 8 -> 3, 7 -> 3).
@@ -952,12 +983,12 @@ namespace AshAndIron.Game.Rules
             return FirstMatchTerrain.NextStep(s, u.team, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
         }
 
-        // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never
+        // The free cell from which `u` is in reach of `target`: nearest by path, ties by SeatOrder, never
         // the target's own cell. Free means no other live unit or structure; a Human pursuer ignores hostiles it
         // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
-            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
+            ax = u.x; ay = u.y; int best = int.MaxValue, order = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
@@ -965,7 +996,8 @@ namespace AshAndIron.Game.Rules
                 if ((x == target.x && y == target.y) || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y))) continue;
                 if (!Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
                 int d = ship ? FirstMatchTerrain.ShipDistance(s, u.x, u.y, x, y) : FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
-                if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
+                int candidate = SeatOrder(s, u.team, x, y);
+                if (d >= 0 && (d < best || (d == best && candidate < order))) { best = d; order = candidate; ax = x; ay = y; }
             }
             return best != int.MaxValue;
         }
@@ -1003,7 +1035,7 @@ namespace AshAndIron.Game.Rules
             {
                 u.targetX = target.x; u.targetY = target.y;
                 if (Reaches(s, u, u.x, u.y, target))
-                { if (StrikeReady(s, u)) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
+                { if (StrikeReady(s, u)) Strike(s, u, target, strike); return; }
             }
             else if (target != null && target.hp <= 0 && TeamSeesCell(s, u.team, target.x, target.y)) { u.order = "Idle"; return; } // AI-093 (D4)
             else StrikeInReach(s, u, strike);
@@ -1289,12 +1321,30 @@ namespace AshAndIron.Game.Rules
             if (IsWorker(a)) { a.queued = s.tick + FirstMatchCombat.CooldownTicks(a.kind); a.retaliationTarget = b.id; } else a.cooldown = FirstMatchCombat.CooldownTicks(a.kind); // AI-320: a worker's cooldown field is Gather's
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
             if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
-            Damage(s, a.team, a.kind, b, 0, a.id); // AI-161b: the striker's id for its ability window
-            if (a.team != b.team)
+            s.strikeBatch.Add((a, b, HitDamage(s, a.team, a.kind, b, 0, a.id)));
+        }
+
+        // AI-425: all actors commit their melee hits before any of those hits can kill a striker.
+        // Apply fixed damage in actor order for deterministic kill credit, then handle responses.
+        static void ResolveStrikes(MatchState s, List<(MatchUnit attacker, MatchUnit target, int damage)> strikes, Action<int, int> strike)
+        {
+            foreach (var (a, b, damage) in strikes)
+                if (b.hp > 0) ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+            foreach (var (a, b, _) in strikes)
             {
-                Retaliate(s, b, a, strike);
-                CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
+                if (a.hp <= 0) continue;
+                if (a.order == "Attack" && a.work == b.id && b.hp <= 0)
+                {
+                    a.order = "Idle";
+                    if (a.fightTarget == 0 && IsCombat(a)) Acquire(s, a, true);
+                }
+                if (a.team != b.team)
+                {
+                    Retaliate(s, b, a, strike);
+                    CallDefenders(s, b, a);
+                }
             }
+            strikes.Clear();
         }
 
         // AI-178: workers and Scouts can strike back in place when hit. Their queued field saves the cooldown without
@@ -1318,10 +1368,19 @@ namespace AshAndIron.Game.Rules
             FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
             - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
 
-        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0)
+        static int HitDamage(MatchState s, int team, string kind, MatchUnit target, int extra, int attacker)
+        {
+            int hp = target.hp;
+            return FirstMatchCombat.ApplyHit(kind, target.kind, ref hp, HitBonusSum(s, team, kind, target, extra, attacker), FirstMatchAbilities.IncomingPercent(s, target));
+        }
+
+        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0) =>
+            ApplyDamage(s, team, kind, b, HitDamage(s, team, kind, b, extra, attacker), attacker);
+
+        static void ApplyDamage(MatchState s, int team, string kind, MatchUnit b, int damage, int attacker)
         {
             bool alive = b.hp > 0;
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, HitBonusSum(s, team, kind, b, extra, attacker), FirstMatchAbilities.IncomingPercent(s, b));
+            b.hp -= damage;
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); } // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); } // AI-080; AI-186; AI-161d: Grave Might
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
