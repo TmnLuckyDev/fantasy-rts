@@ -119,7 +119,8 @@ namespace AshAndIron.Game
                     {
                         CloseSheet();
                         menuOpen = overviewOpen = false;
-                        economyOpen = true;
+                        var hud = Hud();
+                        economyOpen = EconomyPanel(hud).height >= FirstMatchEconomyInfo.ContentHeight(hud) - .01f;
                         economyRefresh = 0;
                     }
                 }
@@ -183,7 +184,7 @@ namespace AshAndIron.Game
             if (!EconomyShown) { economyOpen = false; return; }
             if (Event.current.type != EventType.Repaint) return;
             var panel = EconomyPanel(hud);
-            if (panel.height < FirstMatchEconomyInfo.ContentHeight(hud)) return;
+            if (panel.height < FirstMatchEconomyInfo.ContentHeight(hud) - .01f) { economyOpen = false; return; }
             if (Time.unscaledTime >= economyRefresh)
             {
                 economyRefresh = Time.unscaledTime + EconomyRefreshSeconds;
@@ -235,7 +236,7 @@ namespace AshAndIron.Game
 
             var cost = hud.SelLine3;
             cost.xMin = hud.SelWide2.x;
-            FitFixed(hud.SelWide1, statusStyle, repairName, unit.kind);
+            GUI.Label(hud.SelWide1, repairName, statusStyle);
             GUI.Label(hud.SelWide2, repairHealth, statusStyle);
             GUI.Label(cost, repairCost, statusStyle);
             var bar = hud.SelBar;
