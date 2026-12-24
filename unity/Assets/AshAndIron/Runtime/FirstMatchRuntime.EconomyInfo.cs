@@ -10,6 +10,7 @@ namespace AshAndIron.Game
     {
         const string EconomyCacheKey = "AshAndIron.Hud.Income.v1";
         const float EconomyRefreshSeconds = .25f;
+        const string IncomeWait = "counting..."; // the first minute after a load without a cache; the HUD font has no em dash
         readonly FirstMatchEconomyInfo.IncomeWindow incomeWindow = new FirstMatchEconomyInfo.IncomeWindow();
         readonly string[] economyLines = new string[5];
         MatchState incomeState;
@@ -194,10 +195,10 @@ namespace AshAndIron.Game
                 economyLines[1] = "Wood  " + workers.Wood;
                 economyLines[2] = "Stone  " + workers.Stone;
                 economyLines[3] = "Build " + workers.Building + "    Repair " + workers.Repairing + "    Idle " + workers.Idle;
-                economyLines[4] = "Pop " + MatchView.Used(0) + " used  ·  " + MatchView.Reserved(0) + " queued  ·  " + PopulationLimit(0) + " cap";
-                incomeGold = known ? income.Gold.ToString() : "—";
-                incomeWood = known ? income.Wood.ToString() : "—";
-                incomeStone = known ? income.Stone.ToString() : "—";
+                economyLines[4] = "Pop " + MatchView.Used(0) + " of " + PopulationLimit(0) + "    Queued " + MatchView.Reserved(0);
+                incomeGold = known ? income.Gold.ToString() : IncomeWait;
+                incomeWood = known ? income.Wood.ToString() : IncomeWait;
+                incomeStone = known ? income.Stone.ToString() : IncomeWait;
             }
             DrawPiece(panel);
             float line = FirstMatchEconomyInfo.LineHeight(hud);
@@ -239,12 +240,6 @@ namespace AshAndIron.Game
             GUI.Label(hud.SelWide1, repairName, statusStyle);
             GUI.Label(hud.SelWide2, repairHealth, statusStyle);
             GUI.Label(cost, repairCost, statusStyle);
-            var bar = hud.SelBar;
-            bar.xMin = cost.xMin;
-            GUI.DrawTexture(bar, blackTexture);
-            float health = Mathf.Clamp01(unit.hp / (float)repairInfo.MaxHp);
-            bar.width *= health;
-            GUI.DrawTexture(bar, HpTex(health));
             return true;
         }
     }
