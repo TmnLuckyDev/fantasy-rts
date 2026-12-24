@@ -211,6 +211,7 @@ namespace AshAndIron.Game
             if(Input.touchCount==0)DesktopCamera();
             ArmyGroupKeyboard();
             SelectionUpkeep();
+            DepositUpkeep(); // AI-078
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
             RecruitInput(); // AI-125
@@ -507,6 +508,7 @@ namespace AshAndIron.Game
             if(armed.Length==0&&(contest!=null||nearest==null)&&(body==null||FirstMatchSimulation.IsHeadquarters(body)))body=BodyAt(tapScreen,FirstMatchTouchFlow.TouchMarginPixels(Screen.dpi),cover)??body;
             if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=FirstMatchSimulation.IsHeadquarters(body)?Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y))):-1f;} // AI-389: -1 = the finger is on the unit, no building takes the tap
             if(!mouse&&!append&&armed.Length==0&&FirstMatchTouchFlow.BesideIsGround(FirstMatchSelection.Has(state,selectedGroup,selected),body!=null,nearest,d)){nearest=null;d=1.6f;} // AI-413
+            if(body==null&&armed.Length==0&&!append&&HiddenWorker(nearest)&&!FirstMatchSelection.Has(state,selectedGroup,selected)&&siteSel<=0&&enemySel<=0&&FirstMatchDepositInfo.TryPick(state,depositSites??FirstMatchDepositInfo.Sites(state),x,y,out _)){nearest=null;d=1.6f;} // AI-078
             if(nearest!=null&&armed==FirstMatchCommandCard.ArmRepair&&nearest.team==0&&FirstMatchSimulation.IsHeadquarters(nearest)){x=nearest.x;y=nearest.y;} // the body pick found the Hall; Repair reads the cell
             else if(nearest==null&&FirstMatchTapPick.SnapsTo(armed)) // AI-371: no unit under the finger, so the drawn building (roof, walls or footprint corner) is the target
             {
@@ -556,6 +558,8 @@ namespace AshAndIron.Game
             {
                 if(nearest!=null){SelectEnemy(nearest);return;}
                 if(siteSel>0||enemySel>0){Deselect();return;}
+                if(TryShowDeposit(x,y))return; // AI-078
+                if(DepositShown){Deselect();return;}
                 Reject("Select a unit first, then tap the ground.",x,y,true);return;
             }
             var o=FirstMatchPointer.Resolve(state,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,false);
@@ -608,7 +612,8 @@ namespace AshAndIron.Game
             if(nearest!=null&&nearest.team==0){if(append&&!FirstMatchSimulation.IsHeadquarters(nearest))ToggleUnit(nearest);else PickOwn(nearest);return;}
             if(append)return;
             if(nearest!=null){SelectEnemy(nearest);return;}
-            if(FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0||enemySel>0)Deselect();
+            if(FirstMatchSelection.Has(state,selectedGroup,selected)||siteSel>0||enemySel>0){Deselect();return;}
+            if(!TryShowDeposit(x,y)&&DepositShown)Deselect(); // AI-078
         }
 
         void SelectUnit(MatchUnit unit)
@@ -767,6 +772,7 @@ namespace AshAndIron.Game
             if(placing.Active){CancelPlacement();return;}
             Debug.Log("AI070_SELECT mode=deselect tick="+state.tick);
             Disarm();buildOpen=false;
+            if(DepositShown){ForgetDeposit();notice="Selection cleared.";return;} // AI-078
             if(!FirstMatchSelection.Has(state,selectedGroup,selected)&&siteSel<=0&&enemySel<=0)return;
             selected=-1;selectedGroup.Clear();siteSel=-1;enemySel=-1;notice="Selection cleared.";selWhy="deselected";
         }
@@ -2026,6 +2032,7 @@ namespace AshAndIron.Game
         {
             var rect=h.Selection;DrawPiece(rect);var group=selectedGroup;
             var unit=enemySel>0?Find(enemySel):Find(selected)??(siteSel>0?state.buildings.Find(b=>b.id==siteSel):null);
+            if(unit==null&&DrawDepositInfo(h))return; // AI-078
             if(unit==null){GUI.Label(h.SelEmpty,FirstMatchHud.EmptySelection(false,selectMode),statusStyle);return;}
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
