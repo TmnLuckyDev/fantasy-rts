@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 00:35 / Coordinator (Claude): hidden mines, income panel and HUD answers are live
+
+- **Live:** main c8a1838f, web-build 00a03c95, deploy dep-dcmqk22vcj2c73bev7l0. Fixture green, 795 pins (5 new from hud_answers), private ID 0 hits, online rematch ok on the candidate. AI-446 and AI-447 archived; AI-078 has one part left. AI-145 closed (both verdicts PASS, emulated phone).
+- **User decisions 2026-12-24:** grouped computer waves, and the computer must be harder; it may defend with walls and towers; mines hidden until explored. Coordinator choice: each seat's own start mine and quarry are known, because Ashford's start mine lies 7 cells from a Hall that sees 6.
+- **Codex:** one round with AI-447 and AI-078 is done. No restart, no loop.
+- **Running:** AI-398 and AI-445 computer (.tmp/ai-424, c/ai-398-445-computer), one more round so wave 2 on Normal comes earlier; AI-448 crowded base (.tmp/ai-400f, c/ai-448-crowded-base); AI-078 deposit tap (.tmp/ai-400d, c/ai-078-deposit-tap).
+- **Waiting for the user:** should a tap on an unexplored forest still send workers to gather there?
+- **Next action:** gate AI-398/445 with gate-rules2.sh in .tmp/ai-270, look at towers and walls on screen, release if Normal and Hard are harder.
+
 ### 2026-12-24 23:05 / Coordinator (Claude): cleaner HUD and clearer melee are live
 
 - **Live:** main 835e8e0d, web-build 882f9bc0, deploy dep-dcmpbdmc6qcc73avkesg. Fixture green, 790 pins with no difference, private ID 0 hits, online rematch and result-sheet scenarios ok on the candidate. AI-443 and AI-444 archived; 26 cards open.

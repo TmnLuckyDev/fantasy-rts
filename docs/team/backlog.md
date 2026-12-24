@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 6 | 3 | 3 | 0 |
+| Next | 4 | 1 | 3 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **29** | 9 | 14 | 6 |
+| **Total open** | **27** | 7 | 14 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -23,18 +23,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: The hall stays clear when buildings stand close, and soldiers behind trees keep an outline
 - Left: Problem 2 of ai-145-gameplay-verdict-2.md. Art and presentation
-- Depends on: None
-
-### AI-447 Honest answers on the HUD (S)
-
-- Player: A tap on the first-time group hint closes it and orders nothing; old notices leave the top line; STOP says the soldiers will not fight back
-- Left: Problems 1, 3 and 4 of ai-145-gameplay-verdict-2.md. Codex
-- Depends on: None
-
-### AI-446 Mines and quarries are hidden until explored (S)
-
-- Player: Gold mines and quarries show on the land and both maps only after the player has explored their spot, offline and online
-- Left: User decision 2026-12-24
 - Depends on: None
 
 ### AI-445 Computer defends with towers and walls (M)
@@ -85,7 +73,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-078 Economy and resource info (S)
 
 - Player: See where your workers are, your income, repair cost and what is left in a deposit.
-- Left: Breakdown and repair estimate missing; tapping a deposit without a worker shows nothing.
+- Left: 2026-12-25: the income panel and the repair estimate are live (c8a1838f). Only this is left: a tap on an explored deposit without a worker shows what is left in it.
 - Depends on: None
 - Merges: AI-113
 
