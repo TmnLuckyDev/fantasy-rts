@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-423**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-428**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 9 | 5 | 4 | 0 |
-| Later | 12 | 5 | 3 | 4 |
+| Next | 13 | 8 | 5 | 0 |
+| Later | 11 | 4 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **36** | 15 | 15 | 6 |
+| **Total open** | **39** | 17 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,11 +19,35 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-422 Playtest of the 2026-12-24 release (S)
+### AI-426 No click in the order sound (S)
 
-- Player: What is new works in whole matches, with sound.
-- Left: Running on c/ai-422-playtest against the live release ddc48394.
+- Player: Orders sound clean in the browser.
+- Left: Running on c/ai-426-sound-click. Live now: the compressed order_ok_2 peaks at 8.1 times full scale (AI-422, point 6).
 - Depends on: None
+
+### AI-427 Small screen and placement fixes (S)
+
+- Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
+- Left: From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
+- Depends on: None
+
+### AI-423 The building you attack stays visible (S)
+
+- Player: The enemy headquarters does not fade away while you attack it.
+- Left: Running on c/ai-424-online-missiles. Found in the playtest AI-422.
+- Depends on: None
+
+### AI-424 Shots are visible online (S)
+
+- Player: Arrows, stones and tower shots are seen in online matches too.
+- Left: Running on c/ai-424-online-missiles. Found in AI-400f: online matches copy no missiles into the view.
+- Depends on: None
+
+### AI-425 Neither seat strikes first (M)
+
+- Player: Both players have the same chance in an even fight.
+- Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Depends on: AI-270
 
 ### AI-421 Gold worker keeps its painted look at the mine (S)
 
@@ -96,12 +120,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: The game needs even less memory on old phones.
 - Left: All 97 colour atlases have at most 48 visible colours, so an R8 index plus a palette is lossless and saves about 36 MiB for Human against Orc (AI-407, calculated). Needs shader, importer, tap test, portrait and placement ghost work. Do it only if a phone test shows memory trouble.
 - Depends on: A phone test
-
-### AI-408 Same first gold for both seats (S)
-
-- Player: Both players get their first group gold at the same time in PvP.
-- Left: Running on c/ai-408-mirror-gather. On Pinewatch, Ironbreak and Twinmere a group gold order pays the first load at tick 124 for seat 0 and 108 for seat 1 (before AI-393 it was 108 and 125, so the other seat had the lead). Cause: the stand-cell tie-break in group gather is not mirrored. Mirror it offline and in WorldSim; parity and goldens move. See ai-393-start-layout.md.
-- Depends on: None
 
 ### AI-400 Missing art (L)
 
