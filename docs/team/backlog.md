@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 7 | 4 | 0 |
+| Next | 10 | 6 | 4 | 0 |
 | Later | 11 | 4 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **37** | 16 | 15 | 6 |
+| **Total open** | **36** | 15 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -42,12 +42,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Both players have the same chance in an even fight.
 - Left: Running with Codex on codex/ai-425-seat-order. Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
 - Depends on: AI-270
-
-### AI-421 Gold worker keeps its painted look at the mine (S)
-
-- Player: A worker leaving the gold mine no longer flickers to an old picture.
-- Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
-- Depends on: None
 
 ### AI-125 One production sheet (M)
 

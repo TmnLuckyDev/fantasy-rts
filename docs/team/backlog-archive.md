@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-421 Gold worker keeps its painted look at the mine: DONE** 2026-12-24 with AI-400d. Report: [ai-400d-import.md](ai-400d-import.md).
 - **AI-396 Calmer ground and a soft fog edge: DONE** 2026-12-24, merged as 3388ce54, not yet deployed. The fog edge is soft at all zoom levels, unexplored land is dark painted mist, and the ground is calmer so units stand out. Classic art keeps the old look. Fixture on the merged tree: 732 pins, 0 changes. Not measured on a phone. Report: [ai-396-ground-fog.md](ai-396-ground-fog.md).
 - **AI-426 No click in the order sound: DONE** 2026-12-24. The browser build encoded sounds with a lossy codec that made one order sound peak at 8 times full scale. Sounds now ship as the approved samples; all 34 match their files on the live site. Fixture 732 pins, 0 changes. Report: [ai-426-sound-click.md](ai-426-sound-click.md).
 - **AI-408 Mirrored group gather: DONE** 2026-12-24. A group sent to gather loads at the same tick on both seats, in all 36 measured cases; fixture, parity and rewritten goldens pass. Hard's first Hall hit against a passive player moves from tick 1968 to 2079. Pin baseline is now 732 lines. Report: [ai-408-seat-fairness.md](ai-408-seat-fairness.md).
