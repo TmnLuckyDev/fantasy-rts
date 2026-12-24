@@ -84,7 +84,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-054 Sound and options (M)
 
 - Player: You hear orders, finished troops and attacks on your base, and can turn sound off.
-- Left: Running on c/ai-054-sound. There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
+- Left: The user approved the sounds on 2026-12-23; merged in the release candidate 102e99d2. Browser: every tried cue plays once and OFF is silent. Running on c/ai-054-sound. There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
 - Depends on: None
 - Merges: AI-108
 
