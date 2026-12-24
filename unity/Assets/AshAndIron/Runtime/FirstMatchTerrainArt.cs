@@ -238,7 +238,7 @@ namespace AshAndIron.Game
     // Shade only ever spreads from a less known cell into a better known one. Two fields are joined: the distance to each unknown square (every texel that
     // a bilinear sample inside such a square can read is fully covered) and a wide blur of the unknown cells, which runs a staircase of cells into one line.
     // The mist depends on the position alone. So nothing under the fog shows. ?art=classic keeps FirstMatchFogArt.
-    internal sealed class FirstMatchSoftFog
+    public sealed class FirstMatchSoftFog
     {
         public const int SamplesPerCell = 4;
         public const byte SeenShade = 128; // alpha of explored land out of sight
