@@ -9,10 +9,7 @@ namespace AshAndIron.Game
     public sealed partial class FirstMatchRuntime
     {
         bool overviewOpen, followSelection, miniMouseDrag, miniBigTouch;
-        int miniFinger = -1, miniFogTick = -1, miniFogWidth, miniFogHeight;
-        Texture2D miniFog;
-        int[] miniFogSource; MatchState miniFogState;
-        Color32[] miniFogPixels;
+        int miniFinger = -1;
         float AwarenessMinZoom() => Mathf.Max(12.8f, 7f / Mathf.Max(.1f, (float)Screen.width / Screen.height));
         // AI-376: CLOSE is the minimum, NORMAL the old mid size, FAR 1.45x NORMAL (about 2.1x the area); a pinch moves continuously between CLOSE and FAR.
         public const float FarOverNormal = 1.45f;
@@ -92,7 +89,7 @@ namespace AshAndIron.Game
         void DrawBigMinimap(HudLayout h)
         {
             if (!BigMinimapShown(h)) return;
-            var rect = h.MiniBig; DrawPiece(rect); var map = MiniRect(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6)); GUI.DrawTexture(map, MiniTexture() ?? greenTexture); DrawMinimapFog(map);
+            var rect = h.MiniBig; DrawPiece(rect); var map = MiniRect(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6)); GUI.DrawTexture(map, MiniTexture());
             DrawMiniLandmarks(map);
             foreach (var u in state.units) DrawMiniActor(map, u);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
@@ -112,8 +109,8 @@ namespace AshAndIron.Game
             float x = Mathf.Clamp((p.x - map.x) / map.width * W, 0, W - 1), z = Mathf.Clamp((1 - (p.y - map.y) / map.height) * H, 0, H - 1);
             gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
         }
-        // AI-376: landmarks that stay visible under the fog so the overview is never an empty black square: gold mines (gold), quarries (pale grey) and the enemy start (red).
-        // The enemy start is the map start farther from the own Headquarters (a map fact, not hidden state).
+        // AI-376: landmarks that stay visible under the fog: gold mines (gold) and quarries (pale grey), map facts for both seats.
+        // AI-431: the enemy headquarters (red) only once this seat has explored it; it then stays marked, also out of sight.
         public static bool MiniLandmarkIsMine(ResourceKind r) => r == ResourceKind.Gold;
         public static bool MiniLandmarkShown(ResourceKind r) => r == ResourceKind.Gold || r == ResourceKind.Stone;
         void DrawMiniLandmarks(Rect map)
@@ -124,7 +121,7 @@ namespace AshAndIron.Game
             {   // first-land: the fixed props of AshAndIronPresentation (mines at 2,9 and 33,9, quarries at 9,18 and 26,18); the enemy start mirrors the own Hall across the map
                 foreach (var (x, y) in new[] { (2, 9), (33, 9) }) MiniMark(map, x, y, 5, miniGold);
                 foreach (var (x, y) in new[] { (9, 18), (26, 18) }) MiniMark(map, x, y, 5, miniStone);
-                if (FirstMatchGoal.EnemyStart(state, W, out int fx, out int fy)) MiniMark(map, fx, fy, 9, miniEnemy, Texture2D.whiteTexture);
+                if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int fx, out int fy)) MiniMark(map, fx, fy, 9, miniEnemy, Texture2D.whiteTexture);
                 return;
             }
             var m = t.Map;
@@ -133,7 +130,7 @@ namespace AshAndIron.Game
                 var d = m.DepositAt(i); if (!MiniLandmarkShown(d.Resource)) continue;
                 MiniMark(map, d.X, d.Y, 5, MiniLandmarkIsMine(d.Resource) ? miniGold : miniStone);
             }
-            if (FirstMatchGoal.EnemyStart(state, W, out int ex, out int ey)) MiniMark(map, ex, ey, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
+            if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int ex, out int ey)) MiniMark(map, ex, ey, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
         }
         Texture2D miniGold, miniStone, miniEnemy;
         void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill, Texture2D edge = null)
@@ -178,24 +175,6 @@ namespace AshAndIron.Game
             zoomStatT = Time.unscaledTime; zoomStatSum = 0; zoomStatN = 0;
         }
         bool AwarenessVisible(MatchUnit u) => FirstMatchSimulation.TeamSees(state, 0, u); // AI-251: a session reads the same rule on its view-fed state
-        void DrawMinimapFog(Rect map)
-        {
-            int[] fog = state.humanVisibility;
-            if (miniFog == null || miniFogWidth != W || miniFogHeight != H)
-            {
-                if (miniFog != null) Destroy(miniFog);
-                miniFogWidth = W; miniFogHeight = H; miniFogTick = -1;
-                miniFog = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-                miniFogPixels = new Color32[W * H];
-            }
-            if ((fog != null && miniFogTick != state.tick) || miniFogSource != fog || miniFogState != state)
-            {
-                bool valid = fog != null && fog.Length == miniFogPixels.Length;
-                for (int i = 0; i < miniFogPixels.Length; i++) { int v = valid ? fog[i] : 0; miniFogPixels[i] = v == 2 ? new Color32(0, 0, 0, 0) : v == 1 ? new Color32(0, 0, 0, 145) : new Color32(0, 0, 0, 245); }
-                miniFog.SetPixels32(miniFogPixels); miniFog.Apply(false, false); miniFogTick = state.tick; miniFogSource = fog; miniFogState = state;
-            }
-            GUI.DrawTexture(map, miniFog);
-        }
         void DrawMinimapCamera(Rect map, HudLayout h)
         {
             var plane = new Plane(Vector3.up, Vector3.zero); float minX = W, maxX = 0, minZ = H, maxZ = 0; bool hit = false;
