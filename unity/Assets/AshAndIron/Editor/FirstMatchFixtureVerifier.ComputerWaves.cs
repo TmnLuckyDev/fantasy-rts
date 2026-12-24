@@ -19,7 +19,7 @@ public static partial class FirstMatchFixtureVerifier
 
             var active = s.units.FindAll(u => u.team == 1 && u.order == "Raid");
             var reserve = s.units.FindAll(u => u.team == 1 && u.order == "Idle" && FirstMatchSimulation.IsCombat(u));
-            for (int i = 0; reserve.Count < plan.Guard + 2; i++)
+            for (int i = 0; reserve.Count < plan.Guard + 5; i++)
                 reserve.Add(FirstMatchSimulation.Add(s, s.nextId++, 1, "Grunt", hall.x + i, hall.y + 4, FirstMatchRaces.SpawnHp("Grunt")));
             active[0].hp = 0;
 
@@ -37,14 +37,14 @@ public static partial class FirstMatchFixtureVerifier
 
             s.tick = hall.work + plan.HoldTicks - 1;
             FirstMatchComputer.Think(s);
-            Equal(0, RaidCount(s), "AI-398: a pair above the guard waits for its deadline");
+            Equal(0, RaidCount(s), "AI-398: four above the guard wait for the deadline");
             s.tick++;
             var reversed = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s));
             reversed.units.Reverse();
             FirstMatchComputer.Think(s);
             FirstMatchComputer.Think(reversed);
             var ids = s.units.Where(u => u.order == "Raid").Select(u => u.id).OrderBy(id => id).ToArray();
-            Equal(2, ids.Length, "AI-398: the overdue pair leaves together");
+            Equal(4, ids.Length, "AI-398: the overdue four leave together");
             Equal(string.Join(",", ids), string.Join(",", reversed.units.Where(u => u.order == "Raid").Select(u => u.id).OrderBy(id => id)),
                 "AI-398: the same reserves leave after save/load and reversed iteration");
             Equal(2, FirstMatchComputer.WaveIndex(hall), "AI-398: the next departure counts exactly once");
