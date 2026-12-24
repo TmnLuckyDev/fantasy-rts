@@ -52,7 +52,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-425 Neither seat strikes first (M)
 
 - Player: Both players have the same chance in an even fight.
-- Left: Running with Codex on codex/ai-425-seat-order. Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Left: Code done by Codex on codex/ai-425-seat-order (178cee9a), measured in the dotnet oracle: 15 of 15 fights end and seat order no longer matters. Left for Claude after AI-270: Unity fixture, world parity, goldens and new pins. First Land still gives seat 0 one more Blade; keep it off the online map list or make it even.
 - Depends on: AI-270
 
 ### AI-125 One production sheet (M)
