@@ -9,11 +9,12 @@ namespace AshAndIron.QuantumSim.View
     using AshAndIron.Game.View;
     using Quantum;
 
-    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView, IMatchBlocksView
+    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView, IMatchBlocksView, IMatchStatsView
     {
         readonly ViewSnapshot cur = new ViewSnapshot(), prev = new ViewSnapshot(), verifiedSnap = new ViewSnapshot();
         readonly MatchEventDeriver deriver = new MatchEventDeriver();
         readonly List<ViewEvent> events = new List<ViewEvent>();
+        readonly ViewMatchStats[] stats = new ViewMatchStats[2];
         int[] prevIndex = new int[256];
         float alpha;
         int lastTick = int.MinValue, lastVerifiedTick = int.MinValue;
@@ -32,6 +33,9 @@ namespace AshAndIron.QuantumSim.View
             // AI-270: the match result comes from the verified frame, so a predicted end (a surrender the server never got) is never shown.
             var end = verified ?? predicted;
             if (end != null) { outcome = (ViewOutcome)end.Global->WOutcome; outcomeReason = WorldSim.OutcomeReason(end); }
+            var totals = outcome != ViewOutcome.None ? end : predicted ?? verified;
+            if (totals != null)
+                for (int seat = 0; seat < stats.Length; seat++) stats[seat] = ReadStats(totals, seat);
             if (verified == null) return;
             if (ReferenceEquals(verified, predicted) && predicted != null) { Observe(cur); return; }
             if (verified.Number == lastVerifiedTick && !forceRead) return;
@@ -152,12 +156,26 @@ namespace AshAndIron.QuantumSim.View
                 for (int i = 0; i < missiles.Count; i++) { var m = missiles[i]; b.Shots.Add(new ViewShot { Attacker = m.Attacker, Seat = m.Team, Target = m.Target, Arrives = m.Arrives, Kind = WorldRules.Kind(g->WRace[m.Team], m.Role) }); }
             if (f.TryResolveList(g->WCorpses, out var corpses))
                 for (int i = 0; i < corpses.Count; i++) { var c = corpses[i]; b.Corpses.Add(new ViewCorpse { Id = c.Id, X = c.X, Y = c.Y, ExpiresAt = c.ExpiresAt }); }
+            if (f.TryResolveList(g->WSummons, out var summons))
+                for (int i = 0; i < summons.Count; i++) { var m = summons[i]; b.Summons.Add(new ViewSummon { Unit = m.Unit, Until = m.Until }); }
             if (f.TryResolveList(g->WResearchJobs, out var jobs))
                 for (int i = 0; i < jobs.Count; i++) { var j = jobs[i]; b.Jobs.Add(new ViewResearchJob { Building = j.Building, Line = j.Line, Left = j.Left, Total = j.Total }); }
             if (f.TryResolveDictionary(g->WTaken, out var taken))
                 foreach (var kv in taken) { b.TakenKeys.Add(kv.Key); b.Taken.Add(kv.Value); }
             for (int i = 0; i < b.Research.Length; i++) b.Research[i] = g->WResearchLevel[i];
             for (int i = 0; i < 4; i++) b.HeroXp[i] = g->WHeroXp[i];
+        }
+
+        static ViewMatchStats ReadStats(Frame f, int seat)
+        {
+            var g = f.Global;
+            return new ViewMatchStats
+            {
+                Gold = g->WGathered[seat * 3], Wood = g->WGathered[seat * 3 + 1], Stone = g->WGathered[seat * 3 + 2],
+                UnitsTrained = g->WUnitsTrained[seat], TroopsTrained = g->WTroopsTrained[seat],
+                BuildingsBuilt = g->WBuildingsBuilt[seat], BuildingsRazed = g->WBuildingsRazed[seat],
+                EnemiesKilled = g->WEnemiesKilled[seat], UnitsLost = g->WUnitsLost[seat], BuildingsLost = g->WBuildingsLost[seat]
+            };
         }
 
         static Dictionary<int, List<ViewUnit>> ReadPassengers(Frame f)
@@ -195,6 +213,7 @@ namespace AshAndIron.QuantumSim.View
         public int Reserved(int seat) => cur.Reserved[seat];
         public ViewHall Hall(int seat) => cur.Halls[seat];
         public ViewBlocks Blocks => cur.Blocks;
+        public ViewMatchStats Stats(int seat) => (uint)seat < stats.Length ? stats[seat] : default;
         public int UnitCount => cur.UnitCount;
         public int BuildingCount => cur.BuildingCount;
         public ViewBuilding Building(int index) => cur.Buildings[index];

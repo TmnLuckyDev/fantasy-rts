@@ -199,6 +199,8 @@ namespace Quantum
                 a->N == WorldSim.MaxActors || !SpawnCell(f, p, role, out int x, out int y)) return;
 
             var trained = AddActor(f, a, team, role, x, y);
+            f.Global->WUnitsTrained[team]++;
+            if (role != Worker) f.Global->WTroopsTrained[team]++;
             WorldSim.NoteProductionSpawn(trained);
             if (state->HasRally != 0)
             {

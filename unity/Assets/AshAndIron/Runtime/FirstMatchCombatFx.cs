@@ -406,10 +406,12 @@ namespace AshAndIron.Game
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
             if (best.landTick != lastTick) best.hitAt = now + delay; // AI-129d L-1: an arrow that just landed on this target keeps its body flash and push
             best.hdx = dx; best.hdz = dz;
-            if (!ViewFed || (Visible(st) && Visible(best))) SpawnArrow(st, best, now, delay); // AI-424: an arrow out of the fog would give the shooter away
+            if (ShowProjectile(Visible(st), Visible(best), ViewFed)) SpawnArrow(st, best, now, delay);
             Emit(FirstMatchRaces.RoleOf(st.kind) == Role.Siege ? SoundCue.Siege : SoundCue.ArrowShot, st); // AI-054
             if (FxTick > 0) SpawnHit(best, now + delay, FirstMatchFxArt.On ? FirstMatchFxArt.Impact(Shot(last, st.id, st.kind)) : FxId.hit_arrow); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
+
+        public static bool ShowProjectile(bool shooterVisible, bool targetVisible, bool viewFed) => shooterVisible && (!viewFed || targetVisible);
 
         // ---- AI-148 attack-target marker: red corner brackets flat on the ground at the target's footprint. Pulses for
         // PulseSeconds after the order is received, then stays as a faint ring while the selection keeps attacking it.

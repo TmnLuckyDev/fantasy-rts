@@ -6,13 +6,13 @@ namespace Quantum
 
     public static unsafe partial class WorldSim
     {
-        // AI-242: the oracle routes around live hostile walls, including their foundations.
-        // Cache one exact wall layout per seat and thread. The actor scan revalidates it each tick
-        // and after an in-step wall death, so the cache is safe across rollbacks and matches.
+        // AI-435: workers share an enemy-structure view per seat; other land roles share an all-structure view.
+        // Revalidate the exact layout after rollback or a structure death. The frame keeps only its existing terrain mask.
         sealed class WallTerrain
         {
             public WorldNav Nav;
             public BlockerLayer Layer;
+            public ulong BaseHash;
             public readonly List<int> Cells = new List<int>();
         }
 
@@ -28,29 +28,40 @@ namespace Quantum
 
         static void WallDied(WorldUnit* site)
         {
-            if (site->Role != WorldRules.Wall) return;
-            int bit = 1 << (1 - site->Team);
+            if (!WorldRules.IsStructure(site->Role)) return;
+            int bit = (1 << (1 - site->Team)) | (1 << 2);
             checkedWallSeats &= ~bit;
             closedWallSeats &= ~bit;
         }
 
-        static WallTerrain HostileWallTerrain(Frame f, Actors* a, int team, WorldNav nav)
+        internal static int WorkerDistance(Frame f, Actors* a, WorldUnit* worker, int x, int y, bool refresh = true)
         {
-            int bit = 1 << team;
-            if ((checkedWallSeats & bit) != 0) return (closedWallSeats & bit) != 0 ? wallTerrain[team] : null;
+            if (refresh) ResetWallTerrain();
+            var nav = Nav(f);
+            var view = StructureTerrain(f, a, worker->Team, true, nav);
+            if (view == null) return nav.Distance(worker->X, worker->Y, x, y);
+            var original = NavWorld.SwapLayer(view.Layer);
+            try { return view.Nav.Distance(worker->X, worker->Y, x, y); }
+            finally { NavWorld.SwapLayer(original); }
+        }
+
+        static WallTerrain StructureTerrain(Frame f, Actors* a, int team, bool worker, WorldNav nav)
+        {
+            int slot = worker ? team : 2, bit = 1 << slot;
+            if ((checkedWallSeats & bit) != 0) return (closedWallSeats & bit) != 0 ? wallTerrain[slot] : null;
             checkedWallSeats |= bit;
             var cells = wallCells ?? (wallCells = new List<int>());
             cells.Clear();
             for (int i = 0; i < a->N; i++)
             {
                 var site = a->A[i];
-                if (site->Role == WorldRules.Wall && site->Team != team && site->Hp > 0 && nav.InBounds(site->X, site->Y))
+                if (WorldRules.IsStructure(site->Role) && (!worker || site->Team != team) && site->Hp > 0 && nav.InBounds(site->X, site->Y))
                     cells.Add(site->Y * nav.W + site->X);
             }
             if (cells.Count == 0) return null;
             closedWallSeats |= bit;
-            wallTerrain ??= new WallTerrain[2];
-            var terrain = wallTerrain[team] ?? (wallTerrain[team] = new WallTerrain());
+            wallTerrain ??= new WallTerrain[3];
+            var terrain = wallTerrain[slot] ?? (wallTerrain[slot] = new WallTerrain());
             bool same = terrain.Nav != null && terrain.Nav.Index == nav.Index && terrain.Cells.Count == cells.Count;
             for (int i = 0; same && i < cells.Count; i++) same = terrain.Cells[i] == cells[i];
             if (!same)
@@ -58,13 +69,18 @@ namespace Quantum
                 terrain.Cells.Clear();
                 terrain.Cells.AddRange(cells);
                 terrain.Nav = nav.WithClosedCells(cells);
-                terrain.Layer = new BlockerLayer(nav.W, nav.H);
             }
 
-            // Preserve any blockers already in the frame and add only this seat's hostile walls.
-            var source = f.Global->NavMask;
-            for (int i = 0; i < nav.W * nav.H; i++) terrain.Layer.SetMask(i % nav.W, i / nav.W, source[i]);
-            foreach (int cell in cells) terrain.Layer.SetPassable(cell % nav.W, cell / nav.W, NavWorld.Land, false);
+            // Reuse the layer while both the frame mask and this structure layout match.
+            ulong baseHash = NavWorld.Layer.NavHash;
+            if (!same || terrain.BaseHash != baseHash)
+            {
+                terrain.BaseHash = baseHash;
+                terrain.Layer = new BlockerLayer(nav.W, nav.H);
+                var source = f.Global->NavMask;
+                for (int i = 0; i < nav.W * nav.H; i++) terrain.Layer.SetMask(i % nav.W, i / nav.W, source[i]);
+                foreach (int cell in cells) terrain.Layer.SetPassable(cell % nav.W, cell / nav.W, NavWorld.Land, false);
+            }
             return terrain;
         }
     }

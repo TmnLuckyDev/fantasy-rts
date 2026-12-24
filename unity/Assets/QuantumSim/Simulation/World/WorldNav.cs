@@ -47,8 +47,7 @@ namespace Quantum
         {
             Index = index; Map = MapTables.Get(MapIds[index]); W = Map.Width; H = Map.Height;
             this.travelClass = travelClass;
-            // First Land uses the same A* route step as file maps while its hostile-wall view is active.
-            Route = index != 0 || closedCells != null;
+            Route = index != 0;
             open = new bool[W * H];
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) open[y * W + x] = travelClass == NavWorld.Water ? Map.IsWater(x, y) : Map.IsLand(x, y);
             if (closedCells != null) foreach (int cell in closedCells) open[cell] = false;

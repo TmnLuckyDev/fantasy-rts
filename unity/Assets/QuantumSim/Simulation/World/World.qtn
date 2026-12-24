@@ -63,6 +63,19 @@ global
     dictionary<Int32, Int32> WTaken; // stock already loaded from a deposit: key = y * 1024 + x
 }
 
+// AI-429: delivered resources (seat * 3 + resource), and event totals by seat.
+global
+{
+    array<Int32>[6] WGathered;
+    array<Int32>[2] WUnitsTrained;
+    array<Int32>[2] WTroopsTrained;
+    array<Int32>[2] WBuildingsBuilt;
+    array<Int32>[2] WBuildingsRazed;
+    array<Int32>[2] WEnemiesKilled;
+    array<Int32>[2] WUnitsLost;
+    array<Int32>[2] WBuildingsLost;
+}
+
 // AI-241
 global
 {

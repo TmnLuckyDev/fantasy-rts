@@ -16,8 +16,14 @@ static class Program
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
         string viewOut = null; // AI-249: --view=<file> also writes the IMatchView text of every tick (tick 0 and after each step) for the A/B gate
+        bool stats = false;
         var rest = new List<string>();
-        foreach (var a in args) if (a.StartsWith("--view=", StringComparison.Ordinal)) viewOut = a.Substring(7); else rest.Add(a);
+        foreach (var a in args)
+        {
+            if (a.StartsWith("--view=", StringComparison.Ordinal)) viewOut = a.Substring(7);
+            else if (a == "--stats") stats = true;
+            else rest.Add(a);
+        }
         args = rest.ToArray();
         try
         {
@@ -25,11 +31,11 @@ static class Program
             if (args.Length == 3 && !args[2].StartsWith("--", StringComparison.Ordinal))
                 return LegacyOracle.Run(args);
             if (args.Length < 2)
-                throw new FormatException("Usage: OracleRunner <replay> <summary.jsonl> [--computer=script|on|off]");
+                throw new FormatException("Usage: OracleRunner <replay> <summary.jsonl> [--computer=script|on|off] [--stats]");
             string mode = args.Length == 2 ? "--computer=script" : args[2];
             if (args.Length > 3 || (mode != "--computer=script" && mode != "--computer=on" && mode != "--computer=off"))
                 throw new FormatException("Expected --computer=script|on|off.");
-            Play(File.ReadAllLines(args[0]), args[1], mode, viewOut);
+            Play(File.ReadAllLines(args[0]), args[1], mode, viewOut, stats);
             return 0;
         }
         catch (Exception ex) when (ex is IOException || ex is FormatException || ex is ArgumentException || ex is OverflowException)
@@ -39,7 +45,7 @@ static class Program
         }
     }
 
-    static void Play(string[] rows, string output, string mode, string viewOut = null)
+    static void Play(string[] rows, string output, string mode, string viewOut, bool stats)
     {
         if (rows.Length < 5 || rows[0] != "AIREPLAY 1") throw new FormatException("Expected AIREPLAY 1.");
         var setup = Fields(rows[1], "setup", 4, 5);
@@ -96,7 +102,7 @@ static class Program
             if (viewWriter != null) { view.Refresh(); viewWriter.WriteLine(MatchViewText.Line(view, viewText)); }
             writer.WriteLine(JsonSerializer.Serialize(new { format = "ash-and-iron-summary", version = 2,
                 map = state.settings.map, computer, computerSeat1 = config.computerSeat1, ticks, every }));
-            writer.WriteLine(Snapshot(state, 0, accepted, rejected));
+            writer.WriteLine(Snapshot(state, 0, accepted, rejected, stats));
             for (int tick = 0; tick < ticks; tick++)
             {
                 while (at < commands.Count && commands[at].tick == tick)
@@ -108,17 +114,17 @@ static class Program
                 if (viewWriter != null) { view.Refresh(); viewWriter.WriteLine(MatchViewText.Line(view, viewText)); }
                 int checkpoint = tick + 1;
                 if (checkpoint % every == 0 || checkpoint == ticks)
-                    writer.WriteLine(Snapshot(state, checkpoint, accepted, rejected));
+                    writer.WriteLine(Snapshot(state, checkpoint, accepted, rejected, stats));
             }
         }
         Console.WriteLine($"ORACLE_DONE ticks={ticks} commands={at} accepted={accepted} rejected={rejected} stateHash={MatchHash.Compute(state):x16}");
     }
 
-    static string Snapshot(MatchState state, int tick, int accepted, int rejected)
+    static string Snapshot(MatchState state, int tick, int accepted, int rejected, bool stats)
     {
         var units = state.units.Where(u => u.hp > 0 && !FirstMatchRaces.IsHeadquarters(u.kind)).OrderBy(u => u.id);
         var buildings = state.buildings.Concat(state.units.Where(u => FirstMatchRaces.IsHeadquarters(u.kind))).Where(b => b.hp > 0).OrderBy(b => b.id);
-        return JsonSerializer.Serialize(new
+        var row = JsonSerializer.Serialize(new
         {
             tick,
             match = new { stateTick = state.tick, accepted, rejected, state.outcome, state.outcomeReason,
@@ -150,6 +156,11 @@ static class Program
                 jobs = state.progression.jobs.Select(j => new { j.building, j.kind, j.left, j.total })
             }
         });
+        if (!stats) return row;
+        var m = FirstMatchStats.Ensure(state);
+        var totals = JsonSerializer.Serialize(new { m.gathered, m.unitsTrained, m.troopsTrained, m.buildingsBuilt,
+            m.buildingsRazed, m.enemiesKilled, m.unitsLost, m.buildingsLost });
+        return row.Substring(0, row.Length - 1) + ",\"stats\":" + totals + "}";
     }
 
     static int[] FogCounts(int[] cells)

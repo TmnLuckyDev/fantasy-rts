@@ -26,8 +26,8 @@ public static partial class FirstMatchFixtureVerifier
         {
             checks += SurrenderParity("p1-outcome-surrender", "Victory", "surrender", 21);
             checks += SurrenderParity("p1-outcome-surrender-both", "Draw", "surrender", 21);
-            checks += SurrenderParity("p1-outcome-surrender-hall-winner", "Draw", "surrender", 242);
-            checks += SurrenderParity("p1-outcome-surrender-hall-loser", "Victory", "headquarters", 242);
+            checks += SurrenderParity("p1-outcome-surrender-hall-winner", "Draw", "surrender", 243);
+            checks += SurrenderParity("p1-outcome-surrender-hall-loser", "Victory", "headquarters", 243);
             for (int seat = 0; seat < 2; seat++) OnlineMenuRun(seat);
             OnlineEnds();
             OnlineMenuGeometry();

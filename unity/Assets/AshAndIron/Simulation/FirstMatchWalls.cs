@@ -9,9 +9,7 @@ namespace AshAndIron.Game.Rules
     // server/match.ts:853-866, 1037-1075, 1086-1099, 1747-1778, 1931, 1969. Integers only; cells, not pixels.
     //  * A Wall is a one-cell building (kind "Wall", one id for both races, Role.Wall): 360 HP, armor 4, 28 stone, 55 build ticks,
     //    foundation 72 HP. A wall line is the Phaser wallLine cell chain; one worker builds the segments in line order.
-    //  * Walls and foundations block HOSTILE units only (match.ts:1478-1485 hostileBuildings): FirstMatchTerrain.NextStep(s, team, ...)
-    //    answers from a per-state, per-team view of the grid with the hostile wall cells closed (A* + breadth-first on that grid).
-    //    With no hostile wall the view is null and every answer is the one it always was (byte-identical pins).
+    //  * AI-435: land routing uses a shared view that closes structures, keeping own structures open for workers.
     //  * Tower and Wall levels 1..5: the level lives in the optional versioned block MatchState.fort (levels above 1 only, and the
     //    running upgrade jobs); a save without it loads as version 0 and Ensure makes it version 1 with every level 1 and no job.
     //    Max HP +100 per wall level and +85 per tower level, armor +2 per level, tower damage +5 per level (match.ts:1087, 1931, 1951, 1969).
@@ -310,7 +308,7 @@ namespace AshAndIron.Game.Rules
             {
                 string e = FirstMatchSimulation.PlacementError(s, team, wall, line[i].x, line[i].y);
                 if (e == "" && left < cost) e = FirstMatchSimulation.BuildStone;
-                if (e == "" && w != null && FirstMatchTerrain.Distance(s, w.x, w.y, line[i].x, line[i].y) < 0) e = FirstMatchSimulation.BuildUnreachable;
+                if (e == "" && w != null && FirstMatchTerrain.WorkerDistance(s, w, line[i].x, line[i].y) < 0) e = FirstMatchSimulation.BuildUnreachable;
                 if (e == "") { left -= cost; valid++; } else last = e;
                 cells[i] = new WallCell(line[i].x, line[i].y, e);
             }
@@ -340,7 +338,7 @@ namespace AshAndIron.Game.Rules
             {
                 string e = FirstMatchSimulation.PlacementError(s, team, wall, c.x, c.y);
                 if (e == "" && s.bank[team * 3 + 2] < stone) e = FirstMatchSimulation.BuildStone;
-                if (e == "" && FirstMatchTerrain.Distance(s, w.x, w.y, c.x, c.y) < 0) e = FirstMatchSimulation.BuildUnreachable;
+                if (e == "" && FirstMatchTerrain.WorkerDistance(s, w, c.x, c.y) < 0) e = FirstMatchSimulation.BuildUnreachable;
                 if (e != "") { last = e; continue; }
                 s.bank[team * 3 + 2] -= stone;
                 var b = new MatchUnit { id = s.nextId++, team = team, kind = wall, x = c.x, y = c.y, hp = FirstMatchRaces.FoundationHp(wall), order = "Building" };
@@ -372,32 +370,87 @@ namespace AshAndIron.Game.Rules
             return "";
         }
 
-        // ---- routing around hostile walls ----
+        // ---- routing around structures ----
 
-        sealed class WallView { public readonly MapTerrain[] Terrain = new MapTerrain[2]; public readonly int[][] Cells = new int[2][]; }
+        sealed class WallView { public readonly MapTerrain[] Terrain = new MapTerrain[3]; public readonly int[][] Cells = new int[3][]; }
         // det-ok: Weakly keyed cache keeps derived wall terrain separate per match and team.
         static readonly ConditionalWeakTable<MatchState, WallView> Views = new ConditionalWeakTable<MatchState, WallView>();
         // det-ok: The single simulation thread clears this buffer before use and copies its cells into the match view.
-        static readonly List<int> Scratch = new List<int>();
+        [ThreadStatic] static List<int> scratch;
         // det-ok: The simulation thread builds this base grid from fixed First Land geometry and wall views copy it.
         static NavGrid firstLandGrid;
 
-        // Walls and wall foundations of the other team close their cells for `team`'s walkers (match.ts hostileBuildings). Null when no
-        // hostile wall stands: the caller then uses the unchanged terrain. The view is cached per state and team and rebuilt only when
-        // the set of hostile wall cells changes; it is never saved (rebuilt from the buildings after a resume).
-        public static MapTerrain View(MatchState s, int team)
+        sealed class RoutingStep
         {
-            if (team < 0 || team > 1 || s.buildings.Count == 0) return null;
-            var baseTerrain = FirstMatchTerrain.Of(s); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
-            Scratch.Clear();
-            foreach (var b in s.buildings)
-                if (b.hp > 0 && b.team != team && IsWall(b.kind) && b.x >= 0 && b.y >= 0 && b.x < w && b.y < h) Scratch.Add(b.y * w + b.x);
-            if (Scratch.Count == 0) return null;
-            var view = Views.GetOrCreateValue(s); var known = view.Cells[team];
-            if (known != null && view.Terrain[team] != null && known.Length == Scratch.Count)
+            public MatchState State;
+            public int Checked;
+            public readonly MapTerrain[] Terrain = new MapTerrain[3];
+            public readonly Dictionary<Cell, int> Footprints = new Dictionary<Cell, int>();
+
+            public void Add(MatchUnit structure)
             {
-                bool same = true; for (int i = 0; i < known.Length && same; i++) same = known[i] == Scratch[i];
-                if (same) return view.Terrain[team];
+                if (structure.hp <= 0) return;
+                var cell = new Cell(structure.x, structure.y);
+                Footprints.TryGetValue(cell, out int seats);
+                Footprints[cell] = seats | (1 << structure.team);
+            }
+        }
+
+        // det-ok: Derived from live structures at each actor phase, never read by saves or hashes.
+        [ThreadStatic] static RoutingStep routingStep;
+
+        internal static void BeginRouting(MatchState s)
+        {
+            var step = routingStep ??= new RoutingStep();
+            step.State = s;
+            step.Checked = 0;
+            step.Footprints.Clear();
+            foreach (var b in s.buildings) step.Add(b);
+            foreach (var u in s.units)
+                if (FirstMatchSimulation.IsHeadquarters(u)) step.Add(u);
+        }
+
+        internal static void EndRouting() => routingStep.State = null;
+
+        internal static bool TryStructureAt(MatchState s, int x, int y, int team, out bool covered)
+        {
+            covered = false;
+            var step = routingStep;
+            if (step == null || step.State != s) return false;
+            if (step.Footprints.TryGetValue(new Cell(x, y), out int seats))
+                covered = team < 0 || (seats & (1 << team)) != 0;
+            return true;
+        }
+
+        // Worker views are seat-specific. Other walkers share one view. Layouts are derived from live actors.
+        public static MapTerrain View(MatchState s, int team, bool worker)
+        {
+            int slot = worker ? team : 2;
+            var step = routingStep;
+            if (step == null || step.State != s) return BuildView(s, team, worker, slot);
+            int bit = 1 << slot;
+            if ((step.Checked & bit) == 0)
+            {
+                step.Terrain[slot] = BuildView(s, team, worker, slot);
+                step.Checked |= bit;
+            }
+            return step.Terrain[slot];
+        }
+
+        static MapTerrain BuildView(MatchState s, int team, bool worker, int slot)
+        {
+            var baseTerrain = FirstMatchTerrain.Of(s); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
+            var cells = scratch ??= new List<int>();
+            cells.Clear();
+            foreach (var b in s.buildings) AddBlocker(b, w, h, team, worker, cells);
+            foreach (var u in s.units)
+                if (FirstMatchSimulation.IsHeadquarters(u)) AddBlocker(u, w, h, team, worker, cells);
+            if (cells.Count == 0) return null;
+            var view = Views.GetOrCreateValue(s); var known = view.Cells[slot];
+            if (known != null && view.Terrain[slot] != null && known.Length == cells.Count)
+            {
+                bool same = true; for (int i = 0; i < known.Length && same; i++) same = known[i] == cells[i];
+                if (same) return view.Terrain[slot];
             }
             NavGrid source;
             if (baseTerrain != null) source = baseTerrain.Grid;
@@ -410,10 +463,16 @@ namespace AshAndIron.Game.Rules
                 }
                 source = firstLandGrid;
             }
-            var terrain = view.Terrain[team] ?? (view.Terrain[team] = new MapTerrain(baseTerrain?.Map, new NavGrid(w, h)));
-            terrain.CloseCells(source, Scratch);
-            view.Cells[team] = Scratch.ToArray();
+            var terrain = view.Terrain[slot] ?? (view.Terrain[slot] = new MapTerrain(baseTerrain?.Map, new NavGrid(w, h)));
+            terrain.CloseCells(source, cells);
+            view.Cells[slot] = cells.ToArray();
             return terrain;
+        }
+
+        static void AddBlocker(MatchUnit b, int width, int height, int team, bool worker, List<int> cells)
+        {
+            if (b.hp > 0 && (!worker || b.team != team) && b.x >= 0 && b.y >= 0 && b.x < width && b.y < height)
+                cells.Add(b.y * width + b.x);
         }
     }
 }

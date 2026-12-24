@@ -32,7 +32,7 @@ function compare() {
   }
   assert(args.length === 0 || (args.length === 1 && args[0].startsWith('--areas=')), 'expected --areas=...');
   const selected = args.length === 0 ? areas : args[0].slice(8).split(',');
-  assert(selected.every(area => areas.includes(area) || ['progression', 'heroes', 'corpses'].includes(area)) && new Set(selected).size === selected.length, 'invalid areas');
+  assert(selected.every(area => areas.includes(area) || ['progression', 'heroes', 'corpses', 'stats'].includes(area)) && new Set(selected).size === selected.length, 'invalid areas');
 
   const oracle = parse(oracleText);
   const candidate = parse(candidateText);

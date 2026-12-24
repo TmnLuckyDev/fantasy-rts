@@ -9,7 +9,7 @@ namespace AshAndIron.QuantumSim.Driver
     using System.Collections.Generic;
     using AshAndIron.Game.View;
 
-    public sealed class RoomMatchView : IMatchView, IMatchHallView, IMatchBlocksView
+    public sealed class RoomMatchView : IMatchView, IMatchHallView, IMatchBlocksView, IMatchStatsView
     {
         readonly IMatchView inner;
         readonly bool flip;
@@ -38,6 +38,7 @@ namespace AshAndIron.QuantumSim.Driver
         public int Used(int seat) => inner.Used(S(seat));
         public int Reserved(int seat) => inner.Reserved(S(seat));
         public ViewHall Hall(int seat) => inner is IMatchHallView hall ? hall.Hall(S(seat)) : default;
+        public ViewMatchStats Stats(int seat) => inner is IMatchStatsView stats ? stats.Stats(S(seat)) : default;
         readonly ViewBlocks blocks = new ViewBlocks();
         public ViewBlocks Blocks
         {
@@ -47,7 +48,7 @@ namespace AshAndIron.QuantumSim.Driver
                 if (!flip || from == null) return from;
                 blocks.Clear();
                 foreach (var shot in from.Shots) { var f = shot; f.Seat = S(f.Seat); blocks.Shots.Add(f); }
-                blocks.Corpses.AddRange(from.Corpses); blocks.Jobs.AddRange(from.Jobs); blocks.TakenKeys.AddRange(from.TakenKeys); blocks.Taken.AddRange(from.Taken);
+                blocks.Corpses.AddRange(from.Corpses); blocks.Summons.AddRange(from.Summons); blocks.Jobs.AddRange(from.Jobs); blocks.TakenKeys.AddRange(from.TakenKeys); blocks.Taken.AddRange(from.Taken);
                 for (int seat = 0; seat < 2; seat++)
                 {
                     Array.Copy(from.Research, seat * ViewBlocks.Lines, blocks.Research, S(seat) * ViewBlocks.Lines, ViewBlocks.Lines);

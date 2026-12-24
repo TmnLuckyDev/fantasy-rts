@@ -17,17 +17,19 @@ $scripts = Get-ChildItem (Join-Path $proj 'Parity') -Filter 'p1-*.replay' | Sort
 # AI-366 guard: a Train/Build kind that no longer exists would be rejected on both sides and still compare equal.
 node (Join-Path $proj 'Tools\check-replay-kinds.mjs') (Join-Path $uproj 'Assets\AshAndIron\Data\rules-export.json') ($scripts | ForEach-Object { $_.FullName })
 if ($LASTEXITCODE -ne 0) { Write-Host 'WORLD_PARITY_FAILED unknown Train/Build kind in a replay'; exit 1 }
+$statsArgs = @(); $statsFlag = '0'
+if (($Areas -split ',') -contains 'stats') { $statsArgs = @('--stats'); $statsFlag = '1' }
 $in = @(); $quantum = @()
 foreach ($s in $scripts) {
     $name = $s.BaseName
-    dotnet $dll.FullName $s.FullName (Join-Path $Out "$name.oracle.jsonl") --computer=off | Out-Null
+    dotnet $dll.FullName $s.FullName (Join-Path $Out "$name.oracle.jsonl") --computer=off @statsArgs | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Host "WORLD_PARITY_FAILED oracle run $name"; exit 1 }
     $in += $s.FullName; $quantum += (Join-Path $Out "$name.quantum.jsonl")
 }
 # AI-296: a file left by an earlier run must never stand in for this run's Quantum output.
 $quantum | Where-Object { Test-Path $_ } | Remove-Item -Force
 $log = Join-Path $Out 'quantum-unity.log'
-$p = Start-Process -FilePath $unity -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$uproj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.WorldParity.Run', '-parityScript', "`"$($in -join ',')`"", '-parityOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
+$p = Start-Process -FilePath $unity -PassThru -WindowStyle Hidden -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$uproj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.WorldParity.Run', '-parityScript', "`"$($in -join ',')`"", '-parityOut', "`"$($quantum -join ',')`"", '-parityStats', $statsFlag, '-logFile', "`"$log`"")
 # -Wait also waits for processes Unity leaves behind (a compiler server held it for an hour on 2026-12-24). The handle is read first so that ExitCode works.
 $null = $p.Handle; $p.WaitForExit()
 if ($p.ExitCode -ne 0) { Write-Host "WORLD_PARITY_FAILED unity exit $($p.ExitCode)"; exit 1 }

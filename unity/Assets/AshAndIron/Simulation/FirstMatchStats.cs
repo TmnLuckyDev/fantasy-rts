@@ -45,10 +45,10 @@ namespace AshAndIron.Game.Rules
 
         static bool Valid(MatchStats m)
         {
-            if (m.sinceTick < 0 || !Ok(m.gathered, 6)) return false;
-            foreach (var a in new[] { m.unitsTrained, m.troopsTrained, m.buildingsBuilt, m.buildingsRazed, m.enemiesKilled, m.unitsLost, m.buildingsLost })
-                if (!Ok(a, 2)) return false;
-            return true;
+            return m.sinceTick >= 0 && Ok(m.gathered, 6) &&
+                Ok(m.unitsTrained, 2) && Ok(m.troopsTrained, 2) &&
+                Ok(m.buildingsBuilt, 2) && Ok(m.buildingsRazed, 2) &&
+                Ok(m.enemiesKilled, 2) && Ok(m.unitsLost, 2) && Ok(m.buildingsLost, 2);
         }
 
         static bool Ok(int[] a, int length)

@@ -1,7 +1,7 @@
 // AI-241 (Q-11, Q-12): the combat core of the world, a port of the strike families of FirstMatchSimulation: automatic targets (StrikeInReach / AutoTarget) through the NavCore
 // TargetGrid, the Attack order, Advance and Raid acquisition, melee strikes, ranged shots and arrows in flight (FirstMatchMissiles), worker and scout retaliation, CallDefenders and the
-// Defend order, the damage formula and the pursuit step (ApproachCell). Order of a tick as the oracle: tick++, worker retaliation timers lapse, arrows due land, then every actor in id
-// order. Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
+// Defend order, the damage formula and ApproachCell. The tick advances, retaliation timers lapse, arrows land, actors commit melee hits and combat steps, then the batches resolve.
+// Integer logic only; every state lives in the Frame (WorldUnit, WMissiles). Scratch (CombatGrid.cs) is rebuilt each step from the frame content.
 // Visibility is owned by AI-240. Towers and walls are in StructureRules (AI-242). Research, hero and ability bonuses (AI-243..245), the Hard raider's worker preference
 // (computer, AI-247), ships, stats and corpses arrive separately.
 namespace Quantum
@@ -80,6 +80,23 @@ namespace Quantum
             return best;
         }
 
+        static WorldUnit* AdvanceTarget(Frame f, Actors* a, WorldUnit* u)
+        {
+            var target = NearestFoe(f, a, u);
+            if (target != null || IsShip(u->Role) ||
+                D2(u->X, u->Y, u->TargetX, u->TargetY) > GroupSlotSteps * GroupSlotSteps) return target;
+
+            // A formation slot can be outside melee reach of the visible Hall it surrounds.
+            for (int i = 0; i < a->N; i++)
+            {
+                var e = a->A[i];
+                if (e->Team == u->Team || e->Hp <= 0 || e->Role != WorldRules.Headquarters ||
+                    D2(e->X, e->Y, u->TargetX, u->TargetY) > RaidAcquireCells * RaidAcquireCells || !CanSee(f, u, e)) continue;
+                if (Outranks(f, a, u, e, target)) target = e;
+            }
+            return target;
+        }
+
         static WorldUnit* RaidTarget(Frame f, Actors* a, WorldUnit* u)
         {
             var t = NearestFoe(f, a, u);
@@ -105,8 +122,33 @@ namespace Quantum
             WorldFog.Reveal(f, u); // AI-240: a ranged ambusher is exposed when it fires.
             if (u->Role == WorldRules.Worker) u->Queued = f.Global->Tick + RowOf(f, u).CooldownTicks; else u->Cooldown = RowOf(f, u).CooldownTicks; // AI-331 (AI-320): a worker's Cooldown is Gather's
             if (IsRangedRole(u->Role)) { Launch(f, u, b); return; } // the arrow lands FlightTicks later; no damage now
-            Damage(f, a, u->Team, u->Role, u->Id, b, 0);
-            if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
+            cs.Strikes.Add(new MeleeHit { Attacker = u, Target = b, Damage = HitDamage(f, a, u->Team, u->Role, u->Id, b, 0, true) });
+        }
+
+        struct MeleeHit { public WorldUnit* Attacker, Target; public int Damage; }
+
+        // AI-425: commit melee hits during actor actions, then apply fixed damage before responses.
+        static void ResolveStrikes(Frame f, Actors* a)
+        {
+            foreach (var hit in cs.Strikes)
+            {
+                var u = hit.Attacker; var b = hit.Target;
+                if (b->Hp <= 0) continue;
+                b->Hp -= hit.Damage;
+                ApplyHitEffects(f, a, u->Team, u->Role, u->Id, b, true, true);
+            }
+            foreach (var hit in cs.Strikes)
+            {
+                var u = hit.Attacker; var b = hit.Target;
+                if (u->Hp <= 0) continue;
+                if (u->Order == Attack && u->Work == b->Id && b->Hp <= 0)
+                {
+                    u->Order = Idle;
+                    if (u->FightTarget == 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true);
+                }
+                if (u->Team != b->Team) { Retaliate(f, a, b, u); CallDefenders(f, a, b, u); }
+            }
+            cs.Strikes.Clear();
         }
 
         // FirstMatchCombat.ApplyHit: Ghoul against workers, siege adjustment, and fortification armor.
@@ -150,6 +192,16 @@ namespace Quantum
                 if (b->Hp <= 0)
                 {
                     if (ordinary) NoteDead(b); // Commands run before the tick rebuilds combat occupancy.
+                    if (WorldRules.IsStructure(b->Role))
+                    {
+                        f.Global->WBuildingsRazed[team]++;
+                        f.Global->WBuildingsLost[b->Team]++;
+                    }
+                    else
+                    {
+                        f.Global->WEnemiesKilled[team]++;
+                        f.Global->WUnitsLost[b->Team]++;
+                    }
                     AwardHeroKill(f, a, team, b);
                     if (ordinary) AbilityOnKill(f, a, team, role, attackerId, b);
                 }
@@ -268,7 +320,7 @@ namespace Quantum
             if (CanSee(f, u, t))
             {
                 u->TargetX = t->X; u->TargetY = t->Y;
-                if (Reaches(f, u, u->X, u->Y, t)) { if (StrikeReady(f, u)) { Strike(f, a, u, t); if (t->Hp <= 0) u->Order = Idle; } return; }
+                if (Reaches(f, u, u->X, u->Y, t)) { if (StrikeReady(f, u)) Strike(f, a, u, t); return; }
             }
             else if (t != null && t->Hp <= 0 && SeatSeesCell(f, u->Team, t->X, t->Y)) { u->Order = Idle; return; }
             else StrikeInReach(f, a, u);
@@ -279,7 +331,7 @@ namespace Quantum
         // close in otherwise, resume the walk when none.
         static void AdvanceTick(Frame f, Actors* a, WorldUnit* u)
         {
-            var t = NearestFoe(f, a, u);
+            var t = AdvanceTarget(f, a, u);
             if (t == null) { StrikeInReach(f, a, u); Walk(f, a, u); return; }
             if (Reaches(f, u, u->X, u->Y, t)) { if (u->Cooldown == 0) Strike(f, a, u, t); return; }
             Walk(f, a, u);
@@ -292,28 +344,33 @@ namespace Quantum
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
         {
             ax = u->X; ay = u->Y; var nav = Nav(f); var c = cs;
+            bool ship = IsShip(u->Role);
+            var route = ship ? nav : StructureTerrain(f, a, u->Team, u->Role == WorldRules.Worker, nav)?.Nav ?? nav;
             int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + WorldProgression.RangeBonus(f, u->Team, u->Role) + AbilityRange(f, u) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
             byte* cand = stackalloc byte[side * side]; int count = 0;
             for (int y = oy; y <= t->Y + w; y++)
                 for (int x = ox; x <= t->X + w; x++)
                 {
                     int at = (y - oy) * side + (x - ox); cand[at] = 0;
-                    if ((x == t->X && y == t->Y) || !CombatTravelOpen(f, u, x, y) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
+                    if ((x == t->X && y == t->Y) || !CombatTravelOpen(f, u, route, x, y) || (!ship && StructureAt(x, y)) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
                     cand[at] = 1; count++;
                 }
             if (count == 0) return false;
             int W = nav.W, gen = ++c.Gen, head = 0, tail = 1, end = 1; var stamp = c.Stamp; var q = c.Queue;
+            // Use the same corner for diagonal contact, as in the oracle's ApproachCell.
+            bool diagonalContact = D2(u->X, u->Y, t->X, t->Y) == 2;
             int start = u->Y * W + u->X; stamp[start] = gen; q[0] = start;
             while (head < end)
             {
-                bool found = false; int bx = 0, by = int.MaxValue;
+                int bx = 0, by = 0, order = int.MaxValue;
                 for (int i = head; i < end; i++)
                 {
                     int cx = q[i] % W, cy = q[i] / W, rx = cx - ox, ry = cy - oy;
                     if (rx < 0 || ry < 0 || rx >= side || ry >= side || cand[ry * side + rx] == 0) continue;
-                    if (!found || cy < by || (cy == by && cx < bx)) { found = true; bx = cx; by = cy; }
+                    int candidate = diagonalContact ? cy * W + cx : SeatOrder(nav, u->Team, cx, cy);
+                    if (candidate < order) { order = candidate; bx = cx; by = cy; }
                 }
-                if (found) { ax = bx; ay = by; return true; }
+                if (order != int.MaxValue) { ax = bx; ay = by; return true; }
                 for (int i = head; i < end; i++)
                 {
                     int cx = q[i] % W, cy = q[i] / W;
@@ -322,8 +379,8 @@ namespace Quantum
                         {
                             if (dx == 0 && dy == 0) continue;
                             int nx = cx + dx, ny = cy + dy;
-                            if (!CombatTravelOpen(f, u, nx, ny) || stamp[ny * W + nx] == gen) continue;
-                            if (dx != 0 && dy != 0 && (!CombatTravelOpen(f, u, cx + dx, cy) || !CombatTravelOpen(f, u, cx, cy + dy))) continue;
+                            if (!CombatTravelOpen(f, u, route, nx, ny) || stamp[ny * W + nx] == gen) continue;
+                            if (dx != 0 && dy != 0 && (!CombatTravelOpen(f, u, route, cx + dx, cy) || !CombatTravelOpen(f, u, route, cx, cy + dy))) continue;
                             stamp[ny * W + nx] = gen; q[tail++] = ny * W + nx;
                         }
                 }
@@ -332,8 +389,8 @@ namespace Quantum
             return false;
         }
 
-        static bool CombatTravelOpen(Frame f, WorldUnit* unit, int x, int y) =>
-            IsShip(unit->Role) ? TravelOpen(f, unit, x, y) : Nav(f).Passable(x, y);
+        static bool CombatTravelOpen(Frame f, WorldUnit* unit, WorldNav route, int x, int y) =>
+            IsShip(unit->Role) ? TravelOpen(f, unit, x, y) : route.Passable(x, y);
 
         // ---- the start of a step ---------------------------------------------------------------------------------------------------------------
         // Scratch for this step, worker and scout retaliation timers lapse, then the arrows due this tick land before any unit acts.
