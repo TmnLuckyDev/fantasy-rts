@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     // AI-269: presentation-only phone awareness. A map gives an order only while Move or Attack Move is armed (AI-417, MapOrders).
     public sealed partial class FirstMatchRuntime
     {
-        bool overviewOpen, followSelection, miniMouseDrag, miniBigTouch;
+        bool overviewOpen, miniMouseDrag, miniBigTouch;
         int miniFinger = -1, miniFogTick = -1, miniFogWidth, miniFogHeight;
         Texture2D miniFog;
         int[] miniFogSource; MatchState miniFogState;
@@ -20,7 +20,7 @@ namespace AshAndIron.Game
         public static float ZoomFar(float close) => ZoomNormal(close) * FarOverNormal;
         public static float AreaRatio(float a, float b) => (a * a) / (b * b);
         float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), ZoomFar(AwarenessMinZoom()));
-        public static string ZoomLabel(int level) => level == 0 ? "ZOOM\nCLOSE" : level == 1 ? "ZOOM\nNORMAL" : "ZOOM\nFAR";
+        public static string ZoomLabel(int level) => level == 0 ? "ZOOM\nCLOSE" : level == 1 ? "ZOOM\nMID" : "ZOOM\nFAR"; // AI-433: "NORMAL" does not fit the 48 dp slot
         Rect AwarenessButtons(HudLayout h) => FirstMatchHud.AwarenessRow(h);
         Rect AwarenessOverviewRect(HudLayout h)
         {
@@ -31,11 +31,12 @@ namespace AshAndIron.Game
         {
             if (state == null) return false;
             var h = Hud();
-            return h.ToPixels(AwarenessButtons(h)).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
+            var row = AwarenessButtons(h); row.xMax = FirstMatchHud.AwarenessSlot(row, FirstMatchHud.AwarenessSlots - 1).xMax; // AI-433: the reserved group places are still land
+            return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
         }
         void DrawAwarenessControls(HudLayout h)
         {
-            if (menuOpen || sheet != SheetKind.None) return;
+            if (menuOpen || sheet != SheetKind.None || placing.Active && StopInRow) return;
             var row = AwarenessButtons(h);
             Rect Button(int n) => FirstMatchHud.AwarenessSlot(row, n + 1); // AI-304: slot 0, above IDLE, is ALL IDLE TO WORK; the four keep their places while it is hidden
             if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && Btn(FirstMatchHud.AwarenessSlot(row, 0), FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale)), p2Style)) SendIdleToWork();
@@ -45,8 +46,6 @@ namespace AshAndIron.Game
             int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // AI-405: the label names the CURRENT level; a tap goes on through CLOSE, NORMAL, FAR
             if (Btn(Button(1), ZoomLabel(zoom), p2Style))
                 gameCamera.orthographicSize = zoom == 0 ? normal : zoom == 1 ? far : close;
-            if (Btn(Button(2), followSelection ? "FOLLOW\nON" : "FOLLOW", followSelection ? modeOnStyle : p2Style)) { followSelection = !followSelection; if (followSelection) CentreSelection(); }
-            if (Btn(Button(3), "CENTRE", p2Style)) CentreSelection();
         }
         // AI-371: the live attack the player cannot see (hit cell outside the land view), or null. Presentation only.
         FirstMatchAttackAlert.Entry? OffScreenAlert()
@@ -102,7 +101,7 @@ namespace AshAndIron.Game
             if (e.type == EventType.MouseDown && e.button == FirstMatchPointer.Left && rect.Contains(e.mousePosition)) miniBigDrag = true;
             if (miniBigDrag && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag))
             {
-                followSelection = false; MiniPan(map, e.mousePosition); e.Use();
+                MiniPan(map, e.mousePosition); e.Use();
             }
             if (e.type == EventType.MouseUp) miniBigDrag = false;
         }
@@ -151,14 +150,6 @@ namespace AshAndIron.Game
                 GUI.DrawTexture(new Rect(map.x + (a.X + .5f) / W * map.width - size * .5f, map.y + (1 - (a.Y + .5f) / H) * map.height - size * .5f, size, size), AttackMarkArt());
             }
         }
-        void CentreSelection()
-        {
-            var u = Find(selected); if (u == null && selectedGroup.Count > 0) u = Find(selectedGroup[0]);
-            if (u == null && siteSel > 0) u = state.buildings.Find(b => b.id == siteSel);
-            if (u == null) { notice = "Select a unit or building first."; followSelection = false; return; }
-            gameCamera.transform.position = new Vector3(u.x, gameCamera.transform.position.y, u.y - CameraGroundForward);
-        }
-        void UpdateCameraFollow() { if (followSelection && state != null) CentreSelection(); ZoomDevHooks(); }
         // AI-376: developer-only (editor and development builds): ?zoom=close|normal|far sets the camera once per match, ?zoomstats=1 logs AI376_ZOOM every 3 s (visible sprites, mean frame ms).
         MatchState zoomHookState; float zoomStatT, zoomStatSum; int zoomStatN;
         void ZoomDevHooks()
@@ -230,7 +221,7 @@ namespace AshAndIron.Game
             if (MapTouch(t.phase, p, map) && t.phase != TouchPhase.Canceled)
             {
                 float x = Mathf.Clamp01((p.x - map.x) / map.width) * (W - 1), z = Mathf.Clamp01(1 - (p.y - map.y) / map.height) * (H - 1);
-                followSelection = false; gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
+                gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
             }
             if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) miniFinger = -1;
         }

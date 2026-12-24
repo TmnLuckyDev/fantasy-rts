@@ -19,6 +19,7 @@ namespace AshAndIron.Game
         readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
         readonly FirstMatchBuilderView builders = new FirstMatchBuilderView(); // AI-410
         readonly FirstMatchRoofFade roofs = new FirstMatchRoofFade(); // AI-397
+        public readonly List<Vector2> RoofSpots = new List<Vector2>(); // AI-432: ground points (silhouette, own foundations) a building in front must not hide
         public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY); // AI-410: the tap tie-break follows what is drawn
         public bool DrawnOverSite(int entityId) => builders.Lifted(entityId); // AI-410
         Texture2D fogTexture;
@@ -297,7 +298,7 @@ namespace AshAndIron.Game
                 if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
-            if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting); // AI-397, AI-423
+            if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting, RoofSpots); // AI-397, AI-423, AI-432
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");

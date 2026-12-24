@@ -10,7 +10,7 @@ namespace AshAndIron.Game
     {
         public List<int> Selection = new List<int>();
         public int Site = -1, Enemy = -1;
-        public bool Paused, Placing, BuildOpen, SelectMode, QueueOpen;
+        public bool Paused, Placing, BuildOpen, SelectMode, QueueOpen, Desktop;
         public int Placed, QueuePage;
         public string PlaceKind = "", PlaceFunds = "";
         public string Confirm = ""; // AI-171c: "dismiss" or "demolish" after the first tap; presentation only
@@ -184,7 +184,7 @@ namespace AshAndIron.Game
             {
                 k.State = "placing"; k.HintSlots = 4; k.Site = -1;
                 k.LowerCols = 1; k.Slots[4] = StopBuilding; // AI-370: every tap on the map places one building; STOP BUILDING (full width, the thumb row) ends it
-                k.Hint = FirstMatchWalls.IsWall(c.PlaceKind) ? c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "drag a line, lift to build") : FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds); // AI-416: no CONFIRM for walls
+                k.Hint = FirstMatchWalls.IsWall(c.PlaceKind) ? c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : FirstMatchPlacement.WallHow(c.Desktop)) : FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds, c.Desktop); // AI-416: no CONFIRM for walls; AI-432: and how to look around
                 return k;
             }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
@@ -568,7 +568,8 @@ namespace AshAndIron.Game
         {
             var r = new Rect[SlotCount];
             for (int i = 0; i < 4; i++) if (i >= k.HintSlots) r[i] = h.Card4[i];
-            if (k.LowerCols == 1) r[4] = h.LowerRow;
+            if (k.State == "placing") r[4] = h.Stop; // AI-432: STOP BUILDING stands on the map above the bar
+            else if (k.LowerCols == 1) r[4] = h.LowerRow;
             else if (k.LowerCols == 3) for (int i = 0; i < 3; i++) r[4 + i] = h.Card3[i];
             else for (int i = 0; i < 4; i++) r[4 + i] = h.Card4[4 + i];
             for (int i = 0; i < SlotCount; i++) if (k.Slots[i].Length == 0) r[i] = default;
@@ -576,7 +577,7 @@ namespace AshAndIron.Game
         }
 
         public static Rect HintRect(HudLayout h, CommandCard k) =>
-            k.HintSlots <= 0 ? default : new Rect(h.Card4[0].x, h.Card4[0].y, h.Card4[k.HintSlots - 1].xMax - h.Card4[0].x, h.ControlH);
+            k.HintSlots <= 0 ? default : new Rect(h.Card4[0].x, h.Card4[0].y, h.Card4[k.HintSlots - 1].xMax - h.Card4[0].x, k.State == "placing" ? h.LowerRow.yMax - h.Card4[0].y : h.ControlH); // AI-432: both rows are free while placing
 
         public static string LogLine(CommandCard k, string arm, float bottomPixels, int screenW, int screenH) =>
             "AI087_CARD state=" + k.State + " tab=" + k.Tab + " armed=" + (arm.Length > 0 ? arm : "none") + " slots=" + k.SlotList() + " bottom_px=" + Mathf.RoundToInt(bottomPixels) + " screen=" + screenW + "x" + screenH;

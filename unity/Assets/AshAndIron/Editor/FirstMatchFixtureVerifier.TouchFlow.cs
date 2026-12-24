@@ -37,7 +37,7 @@ public static partial class FirstMatchFixtureVerifier
             }
         }
         var rs = RuntimeSource(); var tile = Between(rs, "void BuildTileTap(", "void ConfirmHallTap()");
-        True(tile.Contains("BuildKind(kind);if(placing.Active)CloseSheet();}"), "touch_flow: the build sheet collapses when a card starts placement, so the next map tap places");
+        True(tile.Contains("BuildKind(buildInfoKind);if(placing.Active)CloseSheet();}"), "touch_flow: the build sheet collapses when BUILD starts placement, so the next press places");
         Equal(MenuTap.Swallow, FirstMatchTouchFlow.Menu(true, false), "touch_flow: Menu: ground swallowed"); Equal(MenuTap.CloseAndSelect, FirstMatchTouchFlow.Menu(true, true), "touch_flow: Menu: unit closes and selects"); Equal(MenuTap.Pass, FirstMatchTouchFlow.Menu(false, true), "touch_flow: Menu: closed passes");
 
         // 3. Double tap in real time at 20 and 60 fps: taps happen at real times, the game sees them on the next frame (slack = one frame).
@@ -139,7 +139,6 @@ public static partial class FirstMatchFixtureVerifier
     // One world tap in the order TryWorldTap runs it (HUD presses never get here).
     static void OutsideTap(InputProbe p, int x, int y)
     {
-        if ((bool)p.Ret("PickTap")) return;
         if ((bool)p.Ret("SheetTap")) return;
         p.Call("WorldTapAt", x, y, false, false);
     }
@@ -147,7 +146,7 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyBuildPickFlow()
     {
         var src = RuntimeSource(); var world = Between(src, "void TryWorldTap(", "bool MenuTapConsumed(");
-        True(world.IndexOf("if(PickTap())return;") > 0 && world.IndexOf("if(PickTap())return;") < world.IndexOf("if(SheetTap())return;"), "touch_flow: the outside tap goes to the pick first");
+        True(world.IndexOf("if(SheetTap())return;") > 0 && !src.Contains("PickTap") && !src.Contains("buildPick"), "touch_flow: nothing but BUILD takes a building off the sheet"); // AI-432
         var s = BuildArena(1000, 1000); var cells = new List<Vector2Int>();
         for (int x = 10; x < 40 && cells.Count < 3; x += 5) for (int y = 14; y < 30 && cells.Count < 3; y += 5) if (FirstMatchPlacement.Check(s, FirstMatchRaces.Farm, x, y).Length == 0) cells.Add(new Vector2Int(x, y));
         Equal(3, cells.Count, "touch_flow: three legal Farm cells");
@@ -158,42 +157,43 @@ public static partial class FirstMatchFixtureVerifier
             bool Moving() => s.units.Exists(u => u.team == 0 && u.order == "Move");
             void Open() => p.Call("OpenSheet", SheetKind.Build, -1);
             void Tile(string kind) => p.Call("BuildTileTap", kind);
+            string Info() => p.Get<string>("buildInfoKind");
             int farms = Count(); p.Select(2); Open();
             Tile(FirstMatchRaces.Farm);
-            Equal(FirstMatchRaces.Farm, p.Get<string>("buildPick"), "touch_flow: one tap picks"); Equal(SheetKind.Build, p.Get<SheetKind>("sheet"), "touch_flow: the sheet stays with the description"); False(placing.Active, "touch_flow: and nothing is being placed yet");
+            Equal(FirstMatchRaces.Farm, Info(), "touch_flow: a tile tap shows the information"); Equal(SheetKind.Build, p.Get<SheetKind>("sheet"), "touch_flow: the sheet stays"); False(placing.Active, "touch_flow: and nothing is being placed yet");
             var info = FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm);
-            True(info.Contains("+10 population") && info.Contains(FirstMatchTroops.BuildWood(FirstMatchRaces.Farm) + " wood") && info.EndsWith(FirstMatchSheet.PickHint), "touch_flow: description, cost and hint: " + info);
+            True(info.Contains("+10 population") && info.Contains(FirstMatchTroops.BuildWood(FirstMatchRaces.Farm) + " wood") && info.Contains("Needs a "), "touch_flow: description, cost and need: " + info);
             False((FirstMatchSheet.InfoHint + info).ToLowerInvariant().Contains("again"), "touch_flow: no text asks for a second tap");
-            Tile(FirstMatchRaces.Barracks); Equal(FirstMatchRaces.Barracks, p.Get<string>("buildPick"), "touch_flow: another tile switches the pick"); False(placing.Active, "touch_flow: switching places nothing");
+            Tile(FirstMatchRaces.Farm); False(placing.Active, "touch_flow: the same tile again is no shortcut");
+            Tile(FirstMatchRaces.Barracks); Equal(FirstMatchRaces.Barracks, Info(), "touch_flow: another tile switches the information"); False(placing.Active, "touch_flow: switching places nothing");
             p.Call("RefreshCard"); p.Call("CardTap", FirstMatchCommandCard.Build);
-            True(p.Get<SheetKind>("sheet") == SheetKind.None && p.Get<string>("buildPick") == "" && !placing.Active, "touch_flow: the BUILD button closes the sheet and cancels the pick");
-            Open(); Tile(FirstMatchRaces.Farm); p.Call("EscapeKey"); True(p.Get<string>("buildPick") == "" && !placing.Active, "touch_flow: so does Escape");
-
+            True(p.Get<SheetKind>("sheet") == SheetKind.None && Info() == "" && !placing.Active, "touch_flow: the card's BUILD button closes the sheet");
+            Open(); Tile(FirstMatchRaces.Farm); p.Call("EscapeKey"); True(Info() == "" && !placing.Active, "touch_flow: so does Escape");
             Open(); Tile(FirstMatchRaces.Farm); OutsideTap(p, cells[0].x, cells[0].y);
-            True(p.Get<SheetKind>("sheet") == SheetKind.None && placing.Active && placing.Kind == FirstMatchRaces.Farm, "touch_flow: the outside tap closes the sheet and starts placing");
-            Equal(farms, Count(), "touch_flow: the outside tap places nothing"); False(Moving(), "touch_flow: and orders no move");
-            p.Call("PlacementUpkeep"); Equal("", p.Get<string>("ghostReason"), "touch_flow: no error before the first map tap"); False(p.Get<string>("notice").Contains("Too close"), "touch_flow: nor in the notice");
-            False(placing.Set, "touch_flow: and no ghost yet");
+            True(p.Get<SheetKind>("sheet") == SheetKind.None && !placing.Active && Count() == farms && !Moving(), "touch_flow: a tap outside the sheet only closes it");
+
+            Open(); Tile(FirstMatchRaces.Farm); p.Call("BuildButtonTap");
+            True(p.Get<SheetKind>("sheet") == SheetKind.None && placing.Active && placing.Kind == FirstMatchRaces.Farm, "touch_flow: BUILD closes the sheet and starts placing");
+            p.Call("PlacementUpkeep"); Equal("", p.Get<string>("ghostReason"), "touch_flow: no error before the first map press"); False(p.Get<string>("notice").Contains("Too close"), "touch_flow: nor in the notice");
+            False(placing.Set, "touch_flow: and no silhouette yet");
             for (int i = 0; i < 3; i++)
             {
                 OutsideTap(p, cells[i].x, cells[i].y); p.Get<System.Action>("pendingPlacementUpdate")?.Invoke(); p.Call("PlacementUpkeep");
-                Equal(farms + i + 1, Count(), "touch_flow: map tap " + (i + 1) + " places one Farm"); Equal("", p.Get<string>("ghostReason"), "touch_flow: no verdict on the spot just built"); False(Moving(), "touch_flow: no move order");
+                Equal(farms + i + 1, Count(), "touch_flow: map click " + (i + 1) + " places one Farm"); Equal("", p.Get<string>("ghostReason"), "touch_flow: no verdict on the spot just built"); False(Moving(), "touch_flow: no move order");
             }
             var hall = FirstMatchSimulation.Find(s, 1); OutsideTap(p, hall.x, hall.y); p.Call("PlacementUpkeep");
-            True(p.Get<string>("ghostReason").Length > 0, "touch_flow: a tapped bad spot shows why"); Equal(farms + 3, Count(), "touch_flow: and builds nothing");
+            True(p.Get<string>("ghostReason").Length > 0, "touch_flow: a clicked bad spot shows why"); Equal(farms + 3, Count(), "touch_flow: and builds nothing");
             p.Call("CardTap", FirstMatchCommandCard.StopBuilding); False(placing.Active, "touch_flow: STOP BUILDING ends it"); False(Moving(), "touch_flow: still no move order");
-
-            p.Select(2); Open(); Tile(FirstMatchRaces.Farm); Tile(FirstMatchRaces.Farm);
-            True(placing.Active && p.Get<SheetKind>("sheet") == SheetKind.None, "touch_flow: the picked tile again is a shortcut"); p.Call("FinishPlacement", true);
 
             var elite = FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Elite);
             if (FirstMatchSheet.TileLock(s, elite).Length > 0)
             {
-                Open(); Tile(elite); Equal("", p.Get<string>("buildPick"), "touch_flow: a locked tile is not picked"); True(FirstMatchSheet.PickInfo(s, elite).Contains("Requires Town Hall Level"), "touch_flow: and says why");
-                p.Call("CloseSheet");
+                p.Select(2); Open(); Tile(elite); True(FirstMatchSheet.PickInfo(s, elite).Contains("Requires Town Hall Level"), "touch_flow: a locked building says why");
+                p.Call("BuildButtonTap"); True(!placing.Active && p.Get<SheetKind>("sheet") == SheetKind.Build, "touch_flow: and BUILD does nothing"); p.Call("CloseSheet");
             }
-            s.bank[1] = 0; Open(); Tile(FirstMatchRaces.Farm);
-            Equal("", p.Get<string>("buildPick"), "touch_flow: an unaffordable tile is not picked"); True(FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm).Contains("Need "), "touch_flow: and says what is missing");
+            s.bank[1] = 0; p.Select(2); Open(); Tile(FirstMatchRaces.Farm);
+            True(FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm).Contains("Need "), "touch_flow: an unaffordable building says what is missing");
+            p.Call("BuildButtonTap"); True(!placing.Active && p.Get<SheetKind>("sheet") == SheetKind.Build, "touch_flow: and BUILD does nothing");
             OutsideTap(p, cells[0].x + 1, cells[0].y); True(!placing.Active && !Moving() && p.Get<SheetKind>("sheet") == SheetKind.None, "touch_flow: the outside tap then only closes the sheet");
         }
     }

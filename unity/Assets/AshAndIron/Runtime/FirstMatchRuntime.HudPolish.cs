@@ -81,7 +81,7 @@ namespace AshAndIron.Game
         void CentreOnHome()
         {
             if (gameCamera == null || state == null) return;
-            followSelection = false; overviewOpen = false;
+            overviewOpen = false;
             gameCamera.orthographicSize = AwarenessMinZoom();
             var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
             var terrain = FirstMatchTerrain.Of(state);
