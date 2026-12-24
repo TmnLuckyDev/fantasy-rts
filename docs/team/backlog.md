@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-436**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-437**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 10 | 3 | 7 | 0 |
+| Next | 11 | 4 | 7 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **35** | 11 | 18 | 6 |
+| **Total open** | **36** | 12 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,10 +19,16 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-436 Damage stays on a building under construction (S)
+
+- Player: Attacking a building while it is being built really hurts it, and can stop it.
+- Left: Found while testing AI-425. BuildTick sets hp from the build progress every tick (FirstMatchSimulation.cs, and BuildRules.cs in Quantum), so all damage heals at once while a worker builds. Phaser only adds the health of the new step (src/server/match.ts:1329). Port that rule to both simulations; expects new pins, parity and goldens.
+- Depends on: AI-425
+
 ### AI-431 Hidden enemy base and a map in colour (M)
 
 - Player: The enemy base is not on the map before you have scouted it, and the maps show explored land in colour.
-- Left: User request 2026-12-24. Red square, goal arrow and enemy Hall HP bar must not reveal the base first. On c/ai-427-small-screens together with the bigger minimap.
+- Left: Done on c/ai-427-small-screens; merged tree 6577cd9a is green (758 pins, 0 changes) and building. Open question to the user: should mines and quarries show on unexplored land? Not seen online or on a phone.
 - Depends on: None
 
 ### AI-432 See the building before it stands (M)
