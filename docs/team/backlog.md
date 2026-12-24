@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-439**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-441**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 1 | 2 | 0 |
+| Next | 5 | 1 | 4 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 7 | 13 | 6 |
+| **Total open** | **28** | 7 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-439 See friend, foe and orders in a fight (M)
+
+- Player: In a fight you see at once who is yours, and after a tap where the army is going.
+- Left: From the AI-145 art verdict, findings 1, 2 and 7: health bars look the same for both sides, damage numbers swamp the soldiers, the move marker is off the finger and hidden behind buildings, deposit squares on the minimap are louder than armies.
+- Depends on: None
+
+### AI-440 Damaged halls and building sites keep their colours (M)
+
+- Player: You can see whose building it is, and which race, also while it burns or is being built.
+- Left: From the AI-145 art verdict, findings 3 and 4 (s-halls.png): the damaged Elf and Undead halls lose tree, bone arch and cloth and become near-identical grey houses, the Orc hall loses its standard; construction sites have no team colour and no hint of the final shape.
+- Depends on: None
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 
@@ -55,7 +67,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. Open: Undead Crypt and Graveyard roofs and the Elf portrait (ai-367-art 6c-6d), cliffs, First Land forest paint against concealment (ai-295 N-5), north-south walls that read as separate posts, and wall damage that is hard to see on a phone. The effects of Orc, Dwarf, Elf and Undead have not been looked at in screenshots.
+- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. Open: Undead Crypt and Graveyard roofs and the Elf portrait (ai-367-art 6c-6d), cliffs, First Land forest paint against concealment (ai-295 N-5), north-south walls that read as separate posts, and wall damage that is hard to see on a phone. From ai-145-art-verdict.md: Dwarf soldiers read as orange lumps and the Dwarf worker's hammer as a weapon; the Undead worker's pole reads as a bow; projectiles and impacts are too small and alike for every race.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
