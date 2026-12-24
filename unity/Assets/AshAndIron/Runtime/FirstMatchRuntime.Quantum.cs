@@ -69,6 +69,7 @@ namespace AshAndIron.Game
                 FirstMatchSeatColour.SetRoomSeats(state, room.Setup, room.Slot, rematch.RoundNumber);
                 if (rematch.RoundNumber > 0) presentation?.BuildWorld(room.Setup.Map);
             } // AI-270: the result screen of an online match
+            FirstMatchKnownDeposits.SetSeat(state, room.Slot); // AI-446
             Array.Clear(state.humanVisibility, 0, state.humanVisibility.Length); // AI-251: unexplored until the first frame; nothing of the oracle start of the other corner stays lit
             Debug.Log("AI253A_SESSION_ADOPTED code=" + room.RoomCode + " slot=" + room.Slot + " host=" + (room.IsHost ? 1 : 0));
             return true;

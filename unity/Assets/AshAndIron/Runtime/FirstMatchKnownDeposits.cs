@@ -1,18 +1,34 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using AshAndIron.Game.Rules;
-using AshAndIron.Game.View;
 using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    // AI-446 (user decision 2026-12-24): a gold mine or quarry is unknown until this seat has explored its cell. Pure and presentation-only:
-    // the maps, the taps and the orders the HUD sends ask here. The local seat is seat 0 of the state, offline and in a session's shadow.
+    // AI-446 (user decision 2026-12-24): a gold mine or quarry is unknown until this seat has explored its cell; its own start mine and
+    // quarry it knows from the first frame. Pure and presentation-only: the maps, the land, the taps and the orders the HUD sends ask here.
+    // The local seat is team 0 of the state, offline and in a session's shadow; its corner of the map is SeatOf.
     public static class FirstMatchKnownDeposits
     {
         public const string Unexplored = "Explore there first.", NoGold = "No known gold mine. Explore to find one.", NoStone = "No known quarry. Explore to find one.";
         public static string NoneKnown(int resource) => resource == 0 ? NoGold : NoStone;
 
         public static bool Explored(MatchState s, int x, int y) => FirstMatchTerrain.Fog(s, x, y) > 0;
+
+        // The map corner of the local seat: 0, except for the second player of a room (noted when the room is adopted; never saved).
+        static readonly ConditionalWeakTable<MatchState, object> seats = new ConditionalWeakTable<MatchState, object>();
+        public static void SetSeat(MatchState s, int seat) { seats.Remove(s); seats.Add(s, seat); }
+        public static int SeatOf(MatchState s) => seats.TryGetValue(s, out var seat) ? (int)seat : FirstMatchRaces.PlayerTeam;
+
+        public static bool Known(MatchState s, int x, int y) => FirstMatchWorkers.Knows(s, FirstMatchRaces.PlayerTeam, SeatOf(s), x, y);
+
+        // The cells of the own start mine and quarry: drawn on the land although they may be unexplored.
+        public static List<Vector2Int> StartSites(MatchState s)
+        {
+            var sites = new List<Vector2Int>(2);
+            foreach (int r in new[] { 0, 2 }) if (FirstMatchWorkers.StartDeposit(s, SeatOf(s), r, out int x, out int y)) sites.Add(new Vector2Int(x, y));
+            return sites;
+        }
 
         // 0 gold or 2 stone for a mine or quarry cell, else -1 (forests are not hidden knowledge). First Land has its four fixed cells.
         public static int SiteAt(MatchState s, int x, int y)
@@ -21,13 +37,13 @@ namespace AshAndIron.Game
             int r = FirstMatchDeposits.TileResource(s, x, y); return r == 0 || r == 2 ? r : -1;
         }
 
-        public static bool Hidden(MatchState s, int x, int y) => SiteAt(s, x, y) >= 0 && !Explored(s, x, y);
+        public static bool Hidden(MatchState s, int x, int y) => SiteAt(s, x, y) >= 0 && !Known(s, x, y);
 
         // What both minimaps draw.
         public static List<MapDeposit> MapMarks(MatchState s)
         {
             var marks = new List<MapDeposit>(); var t = FirstMatchTerrain.Of(s);
-            void Add(ResourceKind r, int x, int y) { if (Explored(s, x, y)) marks.Add(new MapDeposit(r, x, y)); }
+            void Add(ResourceKind r, int x, int y) { if (Known(s, x, y)) marks.Add(new MapDeposit(r, x, y)); }
             if (t == null)
             {   // the fixed props of AshAndIronPresentation
                 Add(ResourceKind.Gold, 2, 9); Add(ResourceKind.Gold, 33, 9); Add(ResourceKind.Stone, 9, 18); Add(ResourceKind.Stone, 26, 18);
@@ -58,11 +74,11 @@ namespace AshAndIron.Game
         // the seat knows, or where the cell and all around it are explored; the answer never depends on what lies in the unexplored.
         public static bool WorkerRallyRefused(MatchState s, int x, int y)
         {
-            int r = FirstMatchWorkers.ResourceAt(s, FirstMatchRaces.PlayerTeam, x, y, out int target);
+            int r = FirstMatchWorkers.ResourceAt(s, SeatOf(s), x, y, out int target);
             if (r >= 0)
             {
                 int gx = x, gy = y; if (target > 0) FirstMatchDeposits.Decode(target, out gx, out gy);
-                if (Explored(s, gx, gy)) return false;
+                if (Known(s, gx, gy)) return false;
             }
             int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
             for (int cy = Mathf.Max(0, y - 1); cy <= Mathf.Min(h - 1, y + 1); cy++)
@@ -72,14 +88,15 @@ namespace AshAndIron.Game
         }
 
         // Would the rules send an empty-handed worker of this resource, told only the resource, to a deposit the seat has not explored?
-        // `seat` picks the deposit list (an online second seat starts in the other corner of the same map); `u` ranks it against a worker limit.
-        public static bool Blind(MatchState s, int resource, int seat = FirstMatchRaces.PlayerTeam, MatchUnit u = null)
+        // `u` ranks it against a worker limit.
+        public static bool Blind(MatchState s, int resource, MatchUnit u = null)
         {
             if (resource != 0 && resource != 2) return false;
+            int seat = SeatOf(s);
             FirstMatchSimulation.DepositFor(s, seat, resource, out int x, out int y);
             var t = FirstMatchTerrain.Of(s); var cells = t?.DepositCells(seat, resource);
             if (!FirstMatchDeposits.Limited(s, resource) || cells == null || cells.Length == 0)
-                return !Explored(s, x, y) && !FirstMatchDeposits.Exhausted(s, resource, x, y);
+                return !Known(s, x, y) && !FirstMatchDeposits.Exhausted(s, resource, x, y);
             // FirstMatchDeposits.Choose: the first deposit with stock left, explored or not, then only explored ones with a free slot
             int limit = FirstMatchDeposits.Limit(s, resource), first = -1;
             foreach (int c in cells)
@@ -90,24 +107,24 @@ namespace AshAndIron.Game
                 if (first < 0)
                 {
                     first = c;
-                    if (Explored(s, cx, cy)) return false;
+                    if (Known(s, cx, cy)) return false;
                     if (limit == 0 || free) return true;
                 }
-                else if (Explored(s, cx, cy) && free) return false;
+                else if (Known(s, cx, cy) && free) return false;
             }
             return first >= 0;
         }
 
         // The own gatherers the rules are about to send into the unexplored (a worked-out mine, SPLIT on a map whose start mine is
         // still unexplored); the HUD stops them with an ordinary Stop order.
-        public static List<int> Strays(MatchState s, int seat = FirstMatchRaces.PlayerTeam)
+        public static List<int> Strays(MatchState s)
         {
             var strays = new List<int>();
             foreach (var u in s.units)
             {
                 if (u.hp <= 0 || u.team != FirstMatchRaces.PlayerTeam || u.order != "Gather" || u.cargo != 0) continue;
                 if (FirstMatchDeposits.Tapped(s, u, out _, out _)) continue;
-                if (Blind(s, u.resource, seat, u)) strays.Add(u.id);
+                if (Blind(s, u.resource, u)) strays.Add(u.id);
             }
             return strays;
         }
@@ -115,13 +132,12 @@ namespace AshAndIron.Game
 
     public sealed partial class FirstMatchRuntime
     {
-        int DepositSeat => session is IRoomSession room ? room.Slot : FirstMatchRaces.PlayerTeam;
         readonly HashSet<int> strayStopped = new HashSet<int>();
 
         void StopStrayGatherers()
         {
             if (state == null || state.outcome.Length > 0) return;
-            var strays = FirstMatchKnownDeposits.Strays(state, DepositSeat);
+            var strays = FirstMatchKnownDeposits.Strays(state);
             strayStopped.RemoveWhere(id => !strays.Contains(id)); // a session takes a few ticks to apply the Stop; send it once
             foreach (var id in strays)
             {

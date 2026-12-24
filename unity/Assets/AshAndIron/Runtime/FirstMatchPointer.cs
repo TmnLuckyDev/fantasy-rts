@@ -49,6 +49,7 @@ namespace AshAndIron.Game
         public static Cell GatherCell(MatchState s, PointerOrder o)
         {
             if (FirstMatchTerrain.Of(s) != null && FirstMatchDeposits.Valid(s, o.X, o.Target)) { FirstMatchDeposits.Decode(o.Target, out int x, out int y); return new Cell(x, y); }
+            if (FirstMatchKnownDeposits.SeatOf(s) == 1 && FirstMatchTerrain.Of(s) == null) return new Cell(FirstMatchVisibility.Width - 1 - OwnDeposit(o.X).x, OwnDeposit(o.X).y);
             return OwnDeposit(o.X);
         }
 
@@ -59,7 +60,12 @@ namespace AshAndIron.Game
         {
             cell = default;
             var t = AshAndIron.Game.Rules.FirstMatchTerrain.Of(s);
-            if (t == null) { int own = OwnDepositAt(x, y); return own >= 0 && FirstMatchKnownDeposits.Hidden(s, OwnDeposits[own].x, OwnDeposits[own].y) ? -1 : own; }
+            if (t == null)
+            {   // AI-446: the second player of a room starts in the mirrored corner
+                bool east = FirstMatchKnownDeposits.SeatOf(s) == 1; int own = OwnDepositAt(east ? FirstMatchVisibility.Width - 1 - x : x, y);
+                if (own < 0) return -1;
+                var at = OwnDeposits[own]; return FirstMatchKnownDeposits.Hidden(s, east ? FirstMatchVisibility.Width - 1 - at.x : at.x, at.y) ? -1 : own;
+            }
             int best = -1, bd = int.MaxValue;
             for (int dy = 0; dy <= 2; dy++)
             for (int dx = -1; dx <= 1; dx++)

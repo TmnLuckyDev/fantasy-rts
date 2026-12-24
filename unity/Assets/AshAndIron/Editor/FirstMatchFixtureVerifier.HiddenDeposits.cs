@@ -11,7 +11,8 @@ using AshAndIron.QuantumSpike.Editor;
 using Quantum;
 using UnityEngine;
 
-// AI-446 hidden_deposits / idle_explored: a gold mine or quarry is not drawn, answered or chosen before the seat has explored it.
+// AI-446 hidden_deposits / idle_explored: a gold mine or quarry is not drawn, answered or chosen before the seat has explored it,
+// except the seat's own start mine and quarry, which it knows from the first frame.
 public static partial class FirstMatchFixtureVerifier
 {
     public static void RunHiddenDeposits() { var k = new System.Text.StringBuilder(); VerifyHiddenDeposits(k); VerifyIdleExplored(k); Debug.Log("AI446_OK" + k); }
@@ -21,12 +22,6 @@ public static partial class FirstMatchFixtureVerifier
         var s = FirstMatchSimulation.NewMatch(new MatchSetup(), settings ?? (map == FirstMatchSettings.FirstLand ? null : FirstMatchSetup.SkirmishFor(map)));
         s.humanVisibility = FirstMatchTerrain.EnsureFog(s); FirstMatchTerrain.RecomputeFog(s);
         return s;
-    }
-
-    static void ExploreStartDeposits(MatchState s)
-    {
-        s.humanVisibility = FirstMatchTerrain.EnsureFog(s);
-        foreach (int r in new[] { 0, 2 }) { FirstMatchSimulation.DepositFor(s, 0, r, out int x, out int y); s.humanVisibility[y * FirstMatchTerrain.Width(s) + x] = Math.Max(1, s.humanVisibility[y * FirstMatchTerrain.Width(s) + x]); }
     }
 
     static List<(int x, int y, int r)> Sites(MatchState s)
@@ -59,24 +54,29 @@ public static partial class FirstMatchFixtureVerifier
         bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false;
         try
         {
-            var broken = new List<string>();
             foreach (var map in FirstMatchMaps.Selectable)
             {
-                // the start mine and quarry of both seats are explored from the first state
+                // one start mine and one start quarry a seat, the pair the rules work by default
                 var two = DepositMatch(map); FirstMatchTwoSeats.Enable(two);
                 for (int team = 0; team < 2; team++)
                     foreach (int r in new[] { 0, 2 })
                     {
-                        FirstMatchSimulation.DepositFor(two, team, r, out int x, out int y);
-                        if (FirstMatchTerrain.Fog(two, team, x, y) == 0) broken.Add(map + " seat " + team + " resource " + r);
+                        True(FirstMatchWorkers.StartDeposit(two, team, r, out int x, out int y), "hidden_deposits " + map + ": a start deposit");
+                        FirstMatchSimulation.DepositFor(two, team, r, out int dx, out int dy);
+                        Equal(dx + "," + dy, x + "," + y, "hidden_deposits " + map + " seat " + team + ": start deposit " + r);
+                        True(FirstMatchWorkers.Knows(two, team, team, x, y), "hidden_deposits " + map + " seat " + team + ": known from the first state");
                     }
+                foreach (var d in Sites(two)) for (int team = 0; team < 2; team++)
+                {
+                    bool own = FirstMatchWorkers.StartDeposit(two, team, d.r, out int x, out int y) && x == d.x && y == d.y;
+                    Equal(own || FirstMatchTerrain.Fog(two, team, d.x, d.y) > 0, FirstMatchWorkers.Knows(two, team, team, d.x, d.y), "hidden_deposits " + map + " seat " + team + ": nothing else is known " + d);
+                }
+                var fallen = DepositMatch(map); fallen.units.RemoveAll(u => u.team == 0);
+                True(FirstMatchKnownDeposits.StartSites(fallen).All(c => FirstMatchKnownDeposits.Known(fallen, c.x, c.y)) && FirstMatchKnownDeposits.StartSites(fallen).Count == 2, "hidden_deposits " + map + ": still known without a Hall");
                 HiddenOnMaps(map);
                 HiddenFromTaps(map);
                 HiddenOnLand(map);
             }
-            // Found by AI-446, reported and not changed: the start gold mine of both Ashford maps is one step beyond the Hall's sight.
-            Equal("ashford-original seat 0 resource 0; ashford-original seat 1 resource 0; ashford-expanded seat 0 resource 0; ashford-expanded seat 1 resource 0",
-                string.Join("; ", broken), "hidden_deposits: every other start mine and quarry is explored from the first state");
             HiddenOnline();
         }
         finally { Debug.unityLogger.logEnabled = logged; }
@@ -89,9 +89,9 @@ public static partial class FirstMatchFixtureVerifier
         string at = "hidden_deposits " + map + ": ";
         var s = DepositMatch(map); var sites = Sites(s);
         var marks = FirstMatchKnownDeposits.MapMarks(s);
-        foreach (var d in sites) Equal(FirstMatchTerrain.Fog(s, d.x, d.y) > 0, marks.Exists(m => m.X == d.x && m.Y == d.y), at + "a mark only for an explored deposit " + d);
+        foreach (var d in sites) Equal(FirstMatchTerrain.Fog(s, d.x, d.y) > 0 || FirstMatchKnownDeposits.StartSites(s).Contains(new Vector2Int(d.x, d.y)), marks.Exists(m => m.X == d.x && m.Y == d.y), at + "a mark only for a known deposit " + d);
         True(marks.Count < sites.Count, at + "some deposits are unmarked at the start");
-        var far = sites.First(d => !FirstMatchKnownDeposits.Explored(s, d.x, d.y));
+        var far = sites.First(d => !FirstMatchKnownDeposits.Known(s, d.x, d.y));
         int cell = far.y * FirstMatchTerrain.Width(s) + far.x;
         s.humanVisibility[cell] = 2; True(FirstMatchKnownDeposits.MapMarks(s).Exists(m => m.X == far.x && m.Y == far.y), at + "seen, it is marked");
         s.humanVisibility[cell] = 1; True(FirstMatchKnownDeposits.MapMarks(s).Exists(m => m.X == far.x && m.Y == far.y), at + "it stays marked out of sight");
@@ -108,7 +108,7 @@ public static partial class FirstMatchFixtureVerifier
         var blank = BlankCell(probeState);
         // a forest beside the tapped cell is gathered on any unexplored land (forests stay as they are), so those spots are not compared with blank ground
         bool Wooded(int x, int y) { for (int dy = 0; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) if (FirstMatchDeposits.TileResource(probeState, x + dx, y + dy) == 1) return true; return false; }
-        var hidden = Sites(probeState).Where(d => !FirstMatchKnownDeposits.Explored(probeState, d.x, d.y) && !Wooded(d.x, d.y))
+        var hidden = Sites(probeState).Where(d => !FirstMatchKnownDeposits.Known(probeState, d.x, d.y) && !Wooded(d.x, d.y))
             .GroupBy(d => d.r).Select(g => g.First()).Select(d => new Vector2Int(d.x, d.y)).ToList();
         Equal(2, hidden.Count, at + "a hidden mine and a hidden quarry");
         var workers = probeState.units.Where(u => u.team == 0 && FirstMatchSimulation.IsWorker(u)).Select(u => u.id).ToArray();
@@ -169,25 +169,27 @@ public static partial class FirstMatchFixtureVerifier
         {
             var s = DepositMatch(map);
             var stocked = JsonUtility.FromJson<MatchState>(JsonUtility.ToJson(s)); stocked.settings.stock = new[] { 100, 100, 100 };
+            var start = FirstMatchKnownDeposits.StartSites(stocked); string grid = string.Join("", stocked.humanVisibility);
             var presentation = new AshAndIronPresentation(camera, new Dictionary<string, Material>());
             if (map == FirstMatchSettings.FirstLand) presentation.BuildWorld(); else presentation.BuildWorld(map);
-            presentation.UpdateFog(stocked.humanVisibility);
+            presentation.UpdateFog(stocked.humanVisibility, start);
+            Equal(grid, string.Join("", stocked.humanVisibility), at + "the cells round a start deposit stay unexplored");
             var props = SiteProps(); var sites = Sites(stocked);
             Equal(sites.Count, props.Count, at + "a prop for every deposit");
             SpriteRenderer At(int x, int y) => props.Find(r => Mathf.RoundToInt(r.transform.position.x) == x && Mathf.RoundToInt(r.transform.position.z) == y);
-            foreach (var d in sites) Equal(FirstMatchTerrain.Fog(stocked, d.x, d.y) > 0, At(d.x, d.y).enabled, at + "drawn only when explored " + d);
+            foreach (var d in sites) Equal(FirstMatchTerrain.Fog(stocked, d.x, d.y) > 0 || start.Contains(new Vector2Int(d.x, d.y)), At(d.x, d.y).enabled, at + "drawn only when known " + d);
 
-            var far = sites.First(d => d.r == 0 && !FirstMatchKnownDeposits.Explored(stocked, d.x, d.y));
+            var far = sites.First(d => d.r == 0 && !FirstMatchKnownDeposits.Known(stocked, d.x, d.y));
             int cell = far.y * FirstMatchTerrain.Width(stocked) + far.x;
-            stocked.humanVisibility[cell] = 1; presentation.UpdateFog(stocked.humanVisibility);
+            stocked.humanVisibility[cell] = 1; presentation.UpdateFog(stocked.humanVisibility, start);
             True(At(far.x, far.y).enabled, at + "remembered land shows it");
             FirstMatchDeposits.Take(stocked, 0, far.x, far.y, 1000);
             for (int i = 0; i < 11; i++) presentation.ObserveCombat(stocked);
             True(!At(far.x, far.y).sprite.name.Contains("depleted"), at + "emptied out of sight it looks as before");
-            stocked.humanVisibility[cell] = 2; presentation.UpdateFog(stocked.humanVisibility);
+            stocked.humanVisibility[cell] = 2; presentation.UpdateFog(stocked.humanVisibility, start);
             for (int i = 0; i < 11; i++) presentation.ObserveCombat(stocked);
             True(At(far.x, far.y).sprite.name.Contains("depleted"), at + "seen again it is worked out");
-            stocked.humanVisibility[cell] = 1; presentation.UpdateFog(stocked.humanVisibility);
+            stocked.humanVisibility[cell] = 1; presentation.UpdateFog(stocked.humanVisibility, start);
             for (int i = 0; i < 11; i++) presentation.ObserveCombat(stocked);
             True(At(far.x, far.y).sprite.name.Contains("depleted"), at + "and is remembered so");
         }
@@ -216,16 +218,23 @@ public static partial class FirstMatchFixtureVerifier
                 var shadow = FirstMatchSimulation.NewMatch(new MatchSetup(), rules);
                 using var p = new InputProbe(shadow);
                 True((bool)p.Ret("AdoptRoom", room), at + "the room is adopted");
-                Equal(0, FirstMatchKnownDeposits.MapMarks(shadow).Count, at + "nothing is marked before the first frame");
+                Equal(2, FirstMatchKnownDeposits.MapMarks(shadow).Count, at + "only the own start mine and quarry are marked before the first frame");
                 var frame = emulator.Frame; view.Update(frame, frame, 0f, true); p.Ret("SessionFrame");
                 var marks = FirstMatchKnownDeposits.MapMarks(shadow); var sites = Sites(shadow);
-                foreach (var d in sites) Equal(FirstMatchTerrain.Fog(shadow, d.x, d.y) > 0, marks.Exists(m => m.X == d.x && m.Y == d.y), at + "marks follow this seat's exploration " + d);
+                foreach (var d in sites) Equal(FirstMatchTerrain.Fog(shadow, d.x, d.y) > 0 || FirstMatchKnownDeposits.StartSites(shadow).Contains(new Vector2Int(d.x, d.y)), marks.Exists(m => m.X == d.x && m.Y == d.y), at + "marks follow what this seat knows " + d);
+                Equal(seat, FirstMatchKnownDeposits.SeatOf(shadow), at + "the seat");
                 foreach (int r in new[] { 0, 2 })
                 {
                     FirstMatchSimulation.DepositFor(shadow, seat, r, out int sx, out int sy);
-                    Equal(!(r == 0 && map.StartsWith("ashford")), FirstMatchKnownDeposits.Explored(shadow, sx, sy), at + "the own start deposit " + r + " from the first frame");
+                    True(marks.Exists(m => m.X == sx && m.Y == sy), at + "the own start deposit " + r + " is marked from the first frame");
+                    int tapped = FirstMatchPointer.DepositAt(shadow, sx, sy); True(tapped == r, at + "and tappable, " + tapped);
                 }
-                var far = sites.First(d => !FirstMatchKnownDeposits.Explored(shadow, d.x, d.y));
+                var mine = FirstMatchKnownDeposits.StartSites(shadow)[0];
+                foreach (var u in shadow.units) if (u.team == 0 && FirstMatchSimulation.IsWorker(u)) u.order = "Idle";
+                var plan = FirstMatchWorkers.PlanIdle(shadow, 0, 0, 0, seat);
+                True(plan.Exists(o => o.Resource == 0), at + "SEND IDLE puts a worker on gold");
+                if (FirstMatchTerrain.Of(shadow) != null) True(plan.All(o => o.Resource != 0 || o.Target == FirstMatchDeposits.Key(mine.x, mine.y) + 1), at + "on the own start mine");
+                var far = sites.First(d => !FirstMatchKnownDeposits.Known(shadow, d.x, d.y));
                 int picked = FirstMatchPointer.DepositAt(shadow, far.x, far.y); True(picked == -1 || picked == 1, at + "a hidden deposit is not picked, " + picked);
             }
     }
@@ -249,27 +258,39 @@ public static partial class FirstMatchFixtureVerifier
                 bool Known(MatchState a, FirstMatchWorkers.IdleOrder o)
                 {
                     int x, y; if (o.Target > 0) FirstMatchDeposits.Decode(o.Target, out x, out y); else FirstMatchSimulation.DepositFor(a, 0, o.Resource, out x, out y);
-                    return FirstMatchKnownDeposits.Explored(a, x, y) && !FirstMatchDeposits.Exhausted(a, o.Resource, x, y);
+                    return FirstMatchKnownDeposits.Known(a, x, y) && !FirstMatchDeposits.Exhausted(a, o.Resource, x, y);
                 }
 
                 var s = Arena(); var plan = FirstMatchWorkers.PlanIdle(s, 0);
-                True(plan.Count > 0 && plan.All(o => o.Resource == 1 || Known(s, o)), at + "SEND IDLE takes known deposits");
+                True(plan.Exists(o => o.Resource == 0) && plan.All(o => o.Resource == 1 || Known(s, o)), at + "SEND IDLE puts a worker on gold, on known deposits only");
+                // the same on the first state of both seats, and the button itself
+                var both = DepositMatch(map); FirstMatchTwoSeats.Enable(both);
+                for (int team = 0; team < 2; team++)
+                {
+                    foreach (var u in both.units) if (u.team == team && FirstMatchSimulation.IsWorker(u)) u.order = "Idle";
+                    True(FirstMatchWorkers.PlanIdle(both, team).Exists(o => o.Resource == 0), at + "seat " + team + " sends a worker to gold");
+                }
+                var opening = DepositMatch(map);
+                foreach (var u in opening.units) if (u.team == 0 && FirstMatchSimulation.IsWorker(u)) u.order = "Idle";
+                using (var p = new InputProbe(opening))
+                {
+                    p.Ret("SendIdleToWork"); p.Ret("Tick");
+                    True(opening.units.Exists(u => u.team == 0 && u.order == "Gather" && u.resource == 0), at + "the button puts a worker on gold at the first frame");
+                    var hall = opening.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+                    FirstMatchSimulation.DepositFor(opening, 0, 0, out int mx, out int my);
+                    False(FirstMatchKnownDeposits.WorkerRallyRefused(opening, mx, my), at + "a rally on the own start mine is taken");
+                    p.Set("selected", hall.id); p.Call("RefreshCard"); p.Set("armed", FirstMatchCommandCard.ArmRally); p.Touch(mx, my);
+                    True(FirstMatchRally.TryGet(opening, hall.id, out int rx, out int ry) && rx == mx && ry == my, at + "and set on it");
+                }
                 FirstMatchSimulation.DepositFor(s, 0, 0, out int gx, out int gy);
-                if (!FirstMatchKnownDeposits.Explored(s, gx, gy))
-                {   // the start mine is unexplored on this map: nothing picks it, and GOLD says why
-                    True(plan.All(o => o.Resource != 0), at + "nobody is sent to an unexplored mine");
+                foreach (var d in Sites(s)) if (d.r == 0 && FirstMatchKnownDeposits.Known(s, d.x, d.y)) FirstMatchDeposits.Take(s, 0, d.x, d.y, 1000);
+                using (var p = new InputProbe(s))
+                {
                     var w0 = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsWorker(u));
-                    using (var p = new InputProbe(s))
-                    {
-                        p.Select(w0.id); p.Ret("Issue", "Gather", 0, 1, 0);
-                        True(w0.order == "Idle" && p.Get<string>("notice") == FirstMatchKnownDeposits.NoGold, at + "GOLD is refused, " + w0.order);
-                        s.humanVisibility[gy * FirstMatchTerrain.Width(s) + gx] = 1; p.Ret("Issue", "Gather", 0, 1, 0);
-                        True(w0.order == "Gather", at + "explored, GOLD takes it");
-                    }
+                    p.Select(w0.id); p.Ret("Issue", "Gather", 0, 1, 0);
+                    if (FirstMatchTerrain.Of(s) != null) True(w0.order == "Idle" && p.Get<string>("notice") == FirstMatchKnownDeposits.NoGold, at + "GOLD is refused with no known gold left, " + w0.order);
                     w0.order = "Idle";
                 }
-                else True(plan.Exists(o => o.Resource == 0), at + "the known start mine is used");
-                foreach (var d in Sites(s)) if (d.r == 0 && FirstMatchKnownDeposits.Explored(s, d.x, d.y)) FirstMatchDeposits.Take(s, 0, d.x, d.y, 1000);
                 plan = FirstMatchWorkers.PlanIdle(s, 0);
                 True(plan.Count > 0 && plan.All(o => o.Resource != 0), at + "with every known mine worked out nobody is sent to gold");
 
@@ -279,7 +300,7 @@ public static partial class FirstMatchFixtureVerifier
                 worker.order = "Gather"; worker.resource = 0; worker.cooldown = 0; worker.cargo = 0; worker.work = 0; worker.targetX = worker.x; worker.targetY = worker.y;
                 True(FirstMatchKnownDeposits.Strays(s).Contains(worker.id), at + "the gatherer is a stray");
                 var free = Arena(); var other = free.units.Find(u => u.id == worker.id); other.order = "Gather"; other.resource = 0;
-                Equal(FirstMatchKnownDeposits.Explored(free, gx, gy) ? 0 : 1, FirstMatchKnownDeposits.Strays(free).Count, at + "a known mine with stock makes no stray");
+                Equal(0, FirstMatchKnownDeposits.Strays(free).Count, at + "the start mine with stock makes no stray");
                 using (var p = new InputProbe(s))
                 {
                     int x = worker.x, y = worker.y;
@@ -293,15 +314,6 @@ public static partial class FirstMatchFixtureVerifier
                 foreach (int c in next) s.humanVisibility[c] = 1;
                 worker.order = "Gather"; worker.resource = 0; worker.cooldown = 0;
                 if (next.Any(c => !FirstMatchDeposits.Exhausted(s, 0, c % w, c / w))) Equal(0, FirstMatchKnownDeposits.Strays(s).Count, at + "an explored next mine is no stray");
-            }
-
-            // The Hall's rally on an explored mine still makes the trained worker gather it.
-            var r = DepositMatch(FirstMatchSettings.TwinmereBasin); var hall = FirstMatchSimulation.Find(r, 1); FirstMatchSimulation.DepositFor(r, 0, 0, out int mx, out int my);
-            False(FirstMatchKnownDeposits.WorkerRallyRefused(r, mx, my), "idle_explored: a rally on the start mine is taken");
-            using (var p = new InputProbe(r))
-            {
-                p.Set("selected", hall.id); p.Call("RefreshCard"); p.Set("armed", FirstMatchCommandCard.ArmRally); p.Touch(mx, my);
-                True(FirstMatchRally.TryGet(r, hall.id, out int rx, out int ry) && rx == mx && ry == my, "idle_explored: and set on it");
             }
         }
         finally { Debug.unityLogger.logEnabled = logged; }
