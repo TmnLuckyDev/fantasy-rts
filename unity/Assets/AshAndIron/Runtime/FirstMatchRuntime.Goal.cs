@@ -33,10 +33,10 @@ namespace AshAndIron.Game
             line = arrow = bar = default; angle = 0;
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None || state.outcome.Length > 0 || menuOpen || sheet != SheetKind.None || overviewOpen) return;
             bool map = BigMinimapShown(h), online = session is IRoomSession;
-            float text = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8;
-            if (goal.Hitting(state)) { bar = FirstMatchGoal.Slot(h, map, online, text + 12); return; } // the bar names the target; it takes the line's place
+            float text = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8, under = lowChip.width > 0 ? lowChip.yMax + 2 : 0; // AI-427
+            if (goal.Hitting(state)) { bar = FirstMatchGoal.Slot(h, map, online, text + 12, under); return; } // the bar names the target; it takes the line's place
             if (goal.Alpha <= 0f) return;
-            line = FirstMatchGoal.Slot(h, map, online, text);
+            line = FirstMatchGoal.Slot(h, map, online, text, under);
             if (OffScreenAlert().HasValue || !FirstMatchGoal.EnemyStart(state, W, out int x, out int y) || OnScreen(x, y)) return;
             var p = CombatPoint(h, x, y, .4f);
             if (p.z <= 0 || !FirstMatchGoal.Arrow(new Vector2(p.x, p.y), h, map, line, out arrow, out angle)) arrow = default;

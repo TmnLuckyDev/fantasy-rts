@@ -31,7 +31,7 @@ namespace AshAndIron.Game
         {
             if (state == null) return false;
             var h = Hud();
-            return h.ToPixels(AwarenessButtons(h)).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
+            return h.ToPixels(AwarenessButtons(h)).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p)) || lowChip.width > 0 && h.ToPixels(lowChip).Contains(p);
         }
         void DrawAwarenessControls(HudLayout h)
         {
