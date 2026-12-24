@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-445**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-447**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 1 | 2 | 0 |
+| Next | 5 | 2 | 3 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 7 | 13 | 6 |
+| **Total open** | **28** | 8 | 14 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-446 Mines and quarries are hidden until explored (S)
+
+- Player: Gold mines and quarries show on the land and both maps only after the player has explored their spot, offline and online
+- Left: User decision 2026-12-24
+- Depends on: None
+
+### AI-445 Computer defends with towers and walls (M)
+
+- Player: Normal and Hard protect their base: towers where the player attacks, wall pieces that never lock anyone in, and soldiers that come home in time
+- Left: User decision 2026-12-24: the computer is a bit too easy. Built together with AI-398
+- Depends on: AI-398
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 
