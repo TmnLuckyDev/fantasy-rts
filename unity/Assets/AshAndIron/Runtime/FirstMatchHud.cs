@@ -65,22 +65,33 @@ namespace AshAndIron.Game
         // Bottom block height in layout units without the inset: margin, strip, gap, two card rows with their gap, bottom margin.
         public static float BottomContent(float controlH) => Margin + Mathf.Max(StripMin, controlH) + Gap + CardRows * controlH + (CardRows - 1) * Gap + BottomMargin;
 
-        public static HudLayout Compute(float screenW, float screenH, Rect safePx)
+        // AI-438: on the Web the screen is measured in device pixels, so the 48 floor of ControlHeight is not 48 CSS px there (41 at 360 wide, DPR 2).
+        // pxPerCss is the browser's pixels per CSS px (1 elsewhere, which changes nothing). Where it raises the controls the bottom block and the top bar
+        // give the same height back, so the HUD covers no more land; MaxControlUnits is what that can pay for (a short or 320 wide page stays below target).
+        public const float MaxControlUnits = 51.4f, DenseMargin = 4f, DenseBottomMargin = 3f, DenseStripMin = 60f, DenseTopBarH = 97f;
+        public static float TargetCssPx(float cssWidth) => Mathf.Clamp(44f + (cssWidth - 360f) * (4f / 52f), 44f, 48f); // 44 at 360 wide, 48 from 412
+
+        public static HudLayout Compute(float screenW, float screenH, Rect safePx, float pxPerCss = 1f)
         {
             var l = new HudLayout();
             float scale = Mathf.Max(.1f, Mathf.Min(screenW / 420f, screenH / 740f));
             l.Scale = scale; l.Width = screenW / scale; l.Height = screenH / scale;
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
-            l.ControlH = FirstMatchGesture.ControlHeight(scale); float font = FontUnits(scale), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
+            l.ControlH = FirstMatchGesture.ControlHeight(scale);
+            pxPerCss = Mathf.Max(1f, pxPerCss);
+            float want = Mathf.Min(MaxControlUnits, TargetCssPx(screenW / pxPerCss) * pxPerCss / scale);
+            bool raised = want > l.ControlH + .01f; if (raised) l.ControlH = want;
+            float top = raised ? DenseMargin : Margin, under = raised ? DenseBottomMargin : BottomMargin, stripMin = raised ? DenseStripMin : StripMin;
+            float font = FontUnits(scale), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
             float namePad = 4f / scale;
             float statusRows = 2 * lineH + t3 + 1f;
-            float baseStrip = Mathf.Max(StripMin, Mathf.Max(l.ControlH, statusRows));
+            float baseStrip = Mathf.Max(stripMin, Mathf.Max(l.ControlH, statusRows));
             l.StripH = Mathf.Max(baseStrip, namePad + statusRows);
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             float ty = l.InsetT;
-            l.Menu = new Rect(left + Margin, ty + 6, l.ControlH + 12, l.ControlH);
-            l.Base = new Rect(l.Menu.xMax + 6, ty + 6, l.ControlH + 4, l.ControlH); // AI-212
+            l.Menu = new Rect(left + Margin, ty + 6, raised ? Mathf.Max(60f, l.ControlH) : l.ControlH + 12, l.ControlH);
+            l.Base = new Rect(l.Menu.xMax + 6, ty + 6, raised ? Mathf.Max(52f, l.ControlH) : l.ControlH + 4, l.ControlH); // AI-212
             l.Resources = new Rect[4];
             float rw = Mathf.Min(78 / Mathf.Min(1, scale), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
             float rx = right - Margin - 4 * rw + 2;
@@ -88,15 +99,16 @@ namespace AshAndIron.Game
             bool wideNotice = right - l.Base.xMax >= 438;
             float nx = wideNotice ? l.Base.xMax + Margin : left + Margin;
             float ny = wideNotice ? ty + 42 : l.Base.yMax + Gap;
-            float topEnd = Mathf.Max(ty + TopBarH, ny + 2 * t3 + 2); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
+            float topEnd = Mathf.Max(ty + (raised ? DenseTopBarH : TopBarH), ny + 2 * t3 + 2); // AI-259: two notice lines, no spare band (the Build info strip needs the room)
             l.Top = new Rect(0, 0, l.Width, topEnd);
             l.Notice = new Rect(nx, ny, right - Margin - nx, topEnd - ny - 2);
 
             // Borrow the portrait text inset from the internal margin, outside the device safe inset.
             float contentH = BottomContent(l.ControlH) + baseStrip - Mathf.Max(StripMin, l.ControlH)
-                + Mathf.Max(0, l.StripH - baseStrip - BottomMargin);
+                + Mathf.Max(0, l.StripH - baseStrip - BottomMargin)
+                - (Margin - top) - (BottomMargin - under);
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
-            float sy = l.Bottom.y + Margin;
+            float sy = l.Bottom.y + top;
             l.Idle = new Rect(left + Margin, sy, l.ControlH, l.StripH);
             l.Minimap = new Rect(right - Margin - l.ControlH, sy, l.ControlH, l.StripH);
             l.MinimapLabel = new Rect(l.Minimap.x, l.Minimap.y + 1, l.Minimap.width, 18);
