@@ -76,7 +76,7 @@ namespace AshAndIron.Game
         {
             public int id, team, hp, cooldown, x, y, seen, dhp, dmg, landTick;
             public string kind;
-            public bool building, gone, claimed;
+            public bool building, gone, claimed, raising;
             public MatchUnit entity;
             public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff, bigAt = -99;
             public Item[] flame = new Item[3], smoke = new Item[3]; // AI-129: pooled fire for a burning building
@@ -97,7 +97,7 @@ namespace AshAndIron.Game
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
         readonly List<Track> buildingTracks = new List<Track>(), victims = new List<Track>(), strikers = new List<Track>(), gone = new List<Track>();
         readonly Stack<Track> free = new Stack<Track>();
-        struct Flight { public int target, arrives; }
+        struct Flight { public int target, arrives; public bool siege; }
         readonly List<Flight> flights = new List<Flight>(64); // AI-091p: s.missiles as of the last Observe
         readonly Item[] items = new Item[128], corpses = new Item[48];
         int cursor, corpseCursor, gen, lastTick, seed;
@@ -112,6 +112,9 @@ namespace AshAndIron.Game
         public Sprite SwordSprite => sword;
         public Sprite AxeSprite => axe;
         public int StrikesObserved { get; private set; }
+        // AI-054: what a sound can hear: the cue and the map cell. Only for things the player can see (the same fog rule as the effects).
+        public System.Action<SoundCue, int, int> Sound;
+        void Emit(SoundCue cue, Track t) { if (Sound != null && Visible(t)) Sound(cue, t.x, t.y); }
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
         public int ActiveGhosts => Count(Ghost);
         public int ActiveCorpses => Count(CorpseBlob);
@@ -230,6 +233,7 @@ namespace AshAndIron.Game
             {
                 var g = gone[i];
                 if (!g.building && !g.claimed && Visible(g)) SpawnDeath(g, now, ContactSeconds, 0, 1);
+                if (g.building && !g.claimed && g.entity != null && g.entity.hp <= 0) Emit(SoundCue.Collapse, g); // AI-054
                 ReleaseFire(g); tracks.Remove(g.id); buildingTracks.Remove(g); g.entity = null; free.Push(g);
             }
         }
@@ -248,7 +252,7 @@ namespace AshAndIron.Game
         {
             flights.Clear();
             var list = s.missiles?.list; if (list == null) return;
-            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { target = m.target, arrives = m.arrives }); }
+            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { target = m.target, arrives = m.arrives, siege = m.kind != null && FirstMatchRaces.RoleOf(m.kind) == Role.Siege }); }
         }
 
         // AI-091p: an arrow due this tick whose target lost HP (or died) hits now: flash, spark and push, and the death if it killed.
@@ -265,6 +269,7 @@ namespace AshAndIron.Game
                 if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.landTick == lastTick || (t.gone ? t.hp : t.hp + t.dhp) <= 0) continue;
                 t.landTick = lastTick; t.hitAt = now;
                 if (Visible(t)) SpawnHit(t, now);
+                Emit(f.siege ? SoundCue.Siege : SoundCue.ArrowHit, t); // AI-054
                 if (t.gone && !t.claimed) { t.claimed = true; SpawnDeath(t, now, 0, t.hdx, 1); }
             }
         }
@@ -275,6 +280,7 @@ namespace AshAndIron.Game
             t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
             t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1;
+            t.raising = building && e.order == "Building";
             tracks[e.id] = t;
             if (building) { buildingTracks.Add(t); Damage(t, e); }
         }
@@ -284,9 +290,15 @@ namespace AshAndIron.Game
             for (var i = 0; i < list.Count; i++)
             {
                 var e = list[i]; building = IsStructure(e.kind); // HQs live in the unit list
-                if (!tracks.TryGetValue(e.id, out var t)) { Add(e, building); continue; }
+                if (!tracks.TryGetValue(e.id, out var t))
+                {
+                    Add(e, building); // AI-054: something of the player's appeared: a foundation was placed, or a unit walked out of its producer
+                    if (e.team == 0 && e.hp > 0 && (!building || e.order == "Building")) Emit(building ? SoundCue.Place : SoundCue.Trained, tracks[e.id]);
+                    continue;
+                }
                 t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
                 t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
+                if (t.raising && e.order != "Building" && e.hp > 0) { t.raising = false; if (e.team == 0) Emit(SoundCue.Built, t); }
                 bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
                 if ((!building || (FirstMatchRaces.RoleOf(e.kind) == Role.Tower && e.order == "Ready")) && e.hp > 0 && struck) strikers.Add(t); // AI-371: a tower's shot is its missile; it shows like a ranged unit's
                 t.cooldown = e.cooldown; t.hp = e.hp;
@@ -339,6 +351,7 @@ namespace AshAndIron.Game
             var delay = ranged ? ArrowTicks((best.x - st.x) * (best.x - st.x) + (best.y - st.y) * (best.y - st.y)) * TickSeconds : ContactSeconds;
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
             best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
+            if (!ranged) Emit(SoundCue.Sword, Visible(best) ? best : st); // AI-054
             if (ranged) SpawnArrow(st, best, now, delay);
             if (UsesMeleeSwing(st.kind) && !ReducedMotion && Visible(st) && !FirstMatchAtlasArt.Has(st.kind)) // AI-311: the atlas clip swings the sword itself
             {
@@ -365,6 +378,7 @@ namespace AshAndIron.Game
             if (best.landTick != lastTick) best.hitAt = now + delay; // AI-129d L-1: an arrow that just landed on this target keeps its body flash and push
             best.hdx = dx; best.hdz = dz;
             SpawnArrow(st, best, now, delay);
+            Emit(FirstMatchRaces.RoleOf(st.kind) == Role.Siege ? SoundCue.Siege : SoundCue.ArrowShot, st); // AI-054
             if (FxTick > 0) SpawnHit(best, now + delay); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
 
@@ -656,6 +670,8 @@ namespace AshAndIron.Game
 
         void SpawnDeath(Track v, float now, float delay, float dx, float side)
         {
+            // AI-054: a kill is heard; a dismissed or embarked unit (still with hit points) is not
+            if (v.claimed || v.entity == null || v.entity.hp <= 0) Emit(v.building ? SoundCue.Collapse : SoundCue.Death, v);
             if (!Visible(v)) return;
             if (FxTick > 0) { if (holdDeath) return; holdDeath = true; } // AI-129b: one ghost is held for the capture
             var bld = v.building;

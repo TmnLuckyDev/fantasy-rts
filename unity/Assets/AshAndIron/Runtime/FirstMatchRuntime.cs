@@ -36,11 +36,11 @@ namespace AshAndIron.Game
         const float TouchMouseQuiet=.5f;
         // AI-127 PC mouse (FirstMatchPointer): right button orders on a clean release, middle button pans. Never saved.
         readonly FirstMatchGesture mouseOrderGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels), mousePanGesture=new FirstMatchGesture(FirstMatchGesture.MouseSlopPixels);
-        readonly FirstMatchCommandQueue queue=new FirstMatchCommandQueue();IMatchCommandSink sink;IMatchCommandSink Sink=>sink??=new OracleCommandSink(queue);bool saveDue,placeBusy; // AI-223: every order is a MatchCommand applied at the start of the next tick; never saved
+        readonly FirstMatchCommandQueue queue=new FirstMatchCommandQueue();IMatchCommandSink sink;IMatchCommandSink Sink=>Watched(sink??=new OracleCommandSink(queue)); /* AI-419 */ bool saveDue,placeBusy; // AI-223: every order is a MatchCommand applied at the start of the next tick; never saved
         int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
-        WallCell[] wallCells; int siteSel=-1; bool wallAnchored; int wallAx, wallAy; string ghostReason="", ghostKey=""; Vector2 lastHover;
+        WallCell[] wallCells; int siteSel=-1; string ghostReason="", ghostKey=""; Vector2 lastHover;
         (int ax,int ay,int x,int y)? wallDragPreview;
         // AI-087 command card. `armed`: the one-shot command the next world tap targets ("move", "attack", "advance", "repair"
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
@@ -79,7 +79,7 @@ namespace AshAndIron.Game
             telemetry?.Marker("LAUNCH");
             telemetry?.Header(density?1:0);
             telemetry?.Marker("LOAD_START");
-            BuildWorld();
+            BuildWorld();StartSound(); // AI-054
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state); // AI-092 hook 2
             else if (MatchSaveStore.HasAny(SavePath))
@@ -160,6 +160,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
+            wallDrag.Reset();
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
         }
 
@@ -168,9 +169,10 @@ namespace AshAndIron.Game
             if(graphicsLost)return; // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
+            SoundFrame(); // AI-054
             DrainCardTouches();
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
-            if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
+            if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
@@ -183,6 +185,7 @@ namespace AshAndIron.Game
                 if(touch.Active)touch.Cancel();
                 if(state!=null&&Time.unscaledTime-lastTouch>TouchMouseQuiet)UpdateMouse((Vector2)Input.mousePosition); // the browser's mouse copy of a touch is not a click
             }
+            WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
             SyncWorld();
             if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();
@@ -205,6 +208,7 @@ namespace AshAndIron.Game
             RefreshCard();
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             UpdateCameraFollow();ClampCamera();RenderUnits();presentation?.UpdateTransient();
+            GoalFrame(); // AI-419
         }
 
         // AI-127 PC mouse (contract in FirstMatchPointer). One button gesture at a time: left selects (click) or box-selects
@@ -217,14 +221,17 @@ namespace AshAndIron.Game
                 if(button<0)return;
                 if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;
                 bool onHud=IsHud(point);desktopInput=true;
-                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active);}
+                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:PickDrags?FirstMatchWalls.IsWall(buildPick):!placing.Active||PlacingWall);} // AI-416: a left drag draws the wall line, also a wall picked on the open sheet
                 else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
                 else mousePanGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
             }
             if(mouseGesture.Active)
             {
+                if(PlacingWall&&Input.GetMouseButtonDown(FirstMatchPointer.Right)){mouseGesture.Cancel();return;} // AI-416: right click abandons the drag
                 if(Input.GetMouseButton(FirstMatchPointer.Left)&&mouseGesture.Move(point.x,point.y,out var mx,out var my))Pan(new Vector2(mx,my));
-                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox))CommitBox(mbox,mouseAppend);else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime))TryWorldTap(point,mouseAppend||selectMode,true);}
+                if(mouseGesture.Dragging&&PickDrags&&!TakePickByDrag()){mouseGesture.Cancel();return;}
+                if(PlacingWall&&mouseGesture.BoxDragging&&Input.GetMouseButton(FirstMatchPointer.Left))UpdateWallDrag(mouseGesture.BoxStart,point,false);
+                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime))TryWorldTap(point,mouseAppend||selectMode,true);}
                 else if(!Input.GetMouseButton(FirstMatchPointer.Left))mouseGesture.Cancel();
             }
             else if(mouseOrderGesture.Active)
@@ -247,11 +254,13 @@ namespace AshAndIron.Game
         // and never select or order. SELECT on makes a tap toggle and a box add.
         void TouchFrame()
         {
-            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart);
+            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
-            if(placing.Active&&FirstMatchWalls.IsWall(placing.Kind)&&(touch.Boxed||touch.BoxDragging))
+            // AI-416: a finger that began on the land and drags while a building is picked on the open sheet starts placing with that drag.
+            if(!touch.Multi&&(touch.Boxed||touch.Gesture.Dragging)&&PickDrags&&!TakePickByDrag()){touch.Cancel();return;}
+            if(PlacingWall&&(touch.Boxed||touch.BoxDragging))
             {
                 if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)
                     UpdateWallDrag(touch.Boxed?touch.ReleasedBoxStart:touch.Gesture.BoxStart,
@@ -261,35 +270,21 @@ namespace AshAndIron.Game
             else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);
         }
 
-        void UpdateWallDrag(Vector2 start,Vector2 end,bool released)
-        {
-            if(IsHud(end)||!GroundHit(gameCamera.ScreenPointToRay(start),out var first)
-                ||!GroundHit(gameCamera.ScreenPointToRay(end),out var last))return;
-            int ax=Mathf.RoundToInt(first.point.x),ay=Mathf.RoundToInt(first.point.z);
-            int width=FirstMatchTerrain.Width(state),height=FirstMatchTerrain.Height(state);
-            if(ax<0||ax>=width||ay<0||ay>=height)return;
-            int dx=Mathf.RoundToInt(last.point.x)-ax,dy=Mathf.RoundToInt(last.point.z)-ay;
-            float angle=Mathf.Round(Mathf.Atan2(dy,dx)/(Mathf.PI/4f))*(Mathf.PI/4f);
-            int sx=Mathf.RoundToInt(Mathf.Cos(angle)),sy=Mathf.RoundToInt(Mathf.Sin(angle));
-            int steps=Mathf.RoundToInt((dx*sx+dy*sy)/(float)(sx*sx+sy*sy));
-            if(sx!=0)steps=Mathf.Min(steps,sx>0?width-1-ax:ax);
-            if(sy!=0)steps=Mathf.Min(steps,sy>0?height-1-ay:ay);
-            int x=ax+sx*steps,y=ay+sy*steps;
-            if(!released){wallDragPreview=(ax,ay,x,y);return;}
-            wallAnchored=true;wallAx=ax;wallAy=ay;placing.MoveTo(x,y);ghostKey="";
-            Debug.Log("AI299_WALL_DRAG from="+ax+","+ay+" to="+x+","+y);
-        }
-
         // AI-212: a one-finger drag begins as a box only in SELECT mode, with the placement ghost up, or on an own unit or building;
         // on empty ground (or an enemy) it pans the camera, like the Phaser touch drag. Presentation only.
         bool TouchBoxStart(Vector2 p)
         {
+            if(state!=null&&PickDrags)return FirstMatchWalls.IsWall(buildPick); // AI-416: WALL draws its line, any other pick pans
             if(state==null||selectMode||placing.Active)return true;
             if(!GroundHit(gameCamera.ScreenPointToRay(p),out var hit))return false;
             int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
             var u=NearestAt(x,y,out _);
             return (u!=null&&u.team==0)||FirstMatchPlacement.OwnBuildingAt(state,x,y)!=null;
         }
+
+        // AI-418: hold-then-drag boxes only when a finger on the land could not mean something else (placing, an armed order,
+        // an open menu or sheet). HUD starts, pans and second fingers are already out in FirstMatchTouch.
+        bool HoldAllowed()=>state!=null&&!placing.Active&&armed.Length==0&&sheet==SheetKind.None&&!menuOpen&&!paused&&state.outcome.Length==0;
 
         // AI-212: BASE centres the camera on the player's Town Hall (the first live own headquarters).
         void DrawBase(Rect rect)
@@ -361,6 +356,9 @@ namespace AshAndIron.Game
             if(sheet!=SheetKind.Build||buildPick.Length==0||menuOpen)return false;
             var kind=buildPick;tapOnOwnUnit=false;CloseSheet();BuildKind(kind);return true;
         }
+        // AI-416: the same pick, taken by a drag that began on the land. The finger is already there, so the closed panel is land again at once.
+        bool PickDrags=>sheet==SheetKind.Build&&buildPick.Length>0&&!menuOpen;
+        bool TakePickByDrag(){PickTap();sheetShut=-1f;return placing.Active;}
         bool OwnUnitAtPoint(Vector2 point)
         {
             if(state==null||gameCamera==null||!GroundHit(gameCamera.ScreenPointToRay(point),out var hit))return false;
@@ -774,8 +772,7 @@ namespace AshAndIron.Game
             notice=FirstMatchSelection.BoxNotice(next.Count,FirstMatchSelection.Counts(state,next));
         }
 
-        // The first site uses the preview and CONFIRM. Subsequent clean ground taps queue one more of the same kind.
-        // DONE, CANCEL and Escape exit placement; accepted sites remain in the worker's queue.
+        // Every clean ground tap (or wall drag) places. STOP BUILDING and Escape exit placement; accepted sites remain in the worker's queue.
         int[] SelectedWorkers()=>FirstMatchPlacement.Workers(state,FirstMatchSelection.Current(selectedGroup,selected));
 
         void BeginPlacement(string kind)
@@ -788,13 +785,13 @@ namespace AshAndIron.Game
             var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
             if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
             placementSession++;placementWorker=0;placedCount=0;placing.Begin(kind,cx,cy);
-            wallAnchored=false;wallDragPreview=null;siteSel=-1;lastHover=Input.mousePosition;ghostKey="";ghostReason="";wallCells=null;
+            wallDragPreview=null;wallDrag.Reset();siteSel=-1;lastHover=Input.mousePosition;ghostKey="";ghostReason="";wallCells=null;
             notice=FirstMatchPlacement.StartNotice(kind);
             Debug.Log("AI075_PLACE_BEGIN kind="+kind+" x="+cx+" y="+cy+" tick="+state.tick);
         }
 
         // AI-389: no ghost and no verdict until the player has tapped or dragged to a spot (or hovered one with the mouse).
-        bool GhostShown=>placing.Set||wallAnchored||wallDragPreview.HasValue;
+        bool GhostShown=>placing.Set||wallDragPreview.HasValue;
 
         void PlacementUpkeep()
         {
@@ -805,35 +802,17 @@ namespace AshAndIron.Game
                 if(m!=lastHover&&desktopInput){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
             }
             if(!GhostShown){ghostReason="";ghostKey="";wallCells=null;return;} // AI-389
-            if(FirstMatchWalls.IsWall(placing.Kind)) // AI-123: the preview of the line (or of the one start cell) drives the ghost and the notice
-            {
-                var (ax,ay,x,y)=wallDragPreview??(wallAx,wallAy,placing.X,placing.Y);
-                bool anchored=wallAnchored||wallDragPreview.HasValue;
-                var pv=FirstMatchPlacement.WallPreviewOf(state,SelectedWorkers()[0],anchored,ax,ay,x,y);ghostReason=FirstMatchPlacement.WallReason(pv);wallCells=pv.Cells;
-                var wkey="W"+anchored+ax+","+ay+">"+x+","+y+pv.Valid+ghostReason;
-                if(wkey!=ghostKey)
-                {
-                    ghostKey=wkey;
-                    notice=!anchored&&pv.Valid>0&&!desktopInput
-                        ? "Drag to draw a wall, then CONFIRM. You can also tap and confirm each end."
-                        : FirstMatchPlacement.WallNotice(pv,anchored);
-                }
-                return;
-            }
+            if(PlacingWall){WallUpkeep();return;} // AI-123: the preview of the line (or of the one hovered cell) drives the ghost
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
             var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
             if(key!=ghostKey){ghostKey=key;notice=FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason);}
         }
 
+        // AI-370, AI-416: every tap places one building (a wall: one piece), with no ghost-move step and no confirm tap.
         void PlacementTap(int x,int y)
         {
-            if(!FirstMatchWalls.IsWall(placing.Kind)) // AI-370: every tap places one building, no ghost-move step and no confirm tap
-            {
-                if(placeBusy)return;
-                placing.MoveTo(x,y);ConfirmPlacement();return;
-            }
-            if(placing.Tap(x,y)==PlaceTap.Confirm)ConfirmPlacement();
-            else{presentation?.ShowMarker(x,y,MarkerKind.Select);Debug.Log("AI075_PLACE_MOVE x="+x+" y="+y);}
+            if(placeBusy)return;
+            placing.MoveTo(x,y);ConfirmPlacement();
         }
 
         void ConfirmPlacement()
@@ -841,40 +820,12 @@ namespace AshAndIron.Game
             if(!placing.Active)return;
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
             if(paused){Reject("Resume before building.",0,0,false);return;}
-            if(placeBusy)return; // AI-223: the last CONFIRM is still queued
-            if(!GhostShown){notice=FirstMatchPlacement.StartNotice(placing.Kind);return;} // AI-389: CONFIRM before any spot was tapped builds nothing
+            if(placeBusy)return; // AI-223: the last placement is still queued
+            if(!GhostShown)return; // AI-389: nothing is built before a spot was chosen
             var workers=SelectedWorkers();if(workers.Length==0){CancelPlacement();return;}
             int x=placing.X,y=placing.Y,wid=FirstMatchPlacement.PickWorker(state,workers,x,y);string kind=placing.Kind;
-            if(FirstMatchWalls.IsWall(kind)&&!wallAnchored) // AI-123: the first CONFIRM fixes the start cell, the second builds the line
-            {
-                var pv=FirstMatchPlacement.WallPreviewOf(state,wid,false,x,y,x,y);
-                if(pv.Valid==0){var m=FirstMatchPlacement.WallNotice(pv,false);Reject(m,x,y,true);toast.Show(m,Time.unscaledTime);return;}
-                wallAnchored=true;wallAx=x;wallAy=y;ghostKey="";notice="Wall start set. Tap the end of the line, then CONFIRM.";Debug.Log("AI123_WALL_START x="+x+" y="+y);return;
-            }
-            if(FirstMatchWalls.IsWall(kind)){ConfirmWallLine(wid,x,y);return;}
+            if(FirstMatchWalls.IsWall(kind)){BuildWall(wid,x,y,x,y);return;} // AI-416
             ConfirmQueued(workers,wid,x,y,kind);
-        }
-
-        // AI-123: the second CONFIRM builds the whole line from the start cell; every legal segment is paid and founded, one worker builds them in order.
-        void ConfirmWallLine(int wid,int x,int y)
-        {
-            placeBusy=true;int ax=wallAx,ay=wallAy,request=placementSession;
-            Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.BuildWallLine,new[]{wid},ax,ay,0,"",x,y)},rs=>
-            {
-                placeBusy=false;var text=rs[0].Text;var reason=rs[0].Reason;int placed=state.buildings.Count-rs[0].Buildings;
-                Debug.Log("AI123_WALL_LINE from="+ax+","+ay+" to="+x+","+y+" placed="+placed+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
-                if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
-                var builder=Find(wid);if(builder!=null)builder.walking=FirstMatchSimulation.WillWalk(state,builder);
-                if(request==placementSession&&placing.Active)
-                {
-                    placing.Begin(placing.Kind,x,y);
-                    placedCount+=placed;
-                    wallAnchored=false;ghostKey="";
-                }
-                presentation?.ShowMarker(x,y,MarkerKind.Move);
-                notice="Wall line placed ("+placed+" segments). The "+FirstMatchPlacement.WorkerName(state)+" is on the way.";
-                orderSeq++;telemetry?.Intent("world",true,"order=Build kind=Wall unit="+wid);Save();
-            });
         }
 
         void ConfirmQueued(int[] workers,int pick,int x,int y,string kind)
@@ -963,7 +914,7 @@ namespace AshAndIron.Game
             if(!placing.Active)return;
             string summary=placing.Kind+" x"+placedCount;
             notice=done?summary+" placed.":placedCount>0?summary+" placed. Placement closed.":"Placement canceled.";
-            placing.Cancel();wallAnchored=false;presentation?.HideGhost();placementSession++;
+            placing.Cancel();wallDrag.Reset();presentation?.HideGhost();placementSession++;
             if(!done && placedCount==0)Debug.Log("AI075_PLACE_CANCEL tick="+state.tick);
             if(!density)Debug.Log("AI287_PLACE_EXIT done="+done+" count="+placedCount+" tick="+state.tick);
         }
@@ -1091,7 +1042,7 @@ namespace AshAndIron.Game
             if(MatchView.Tick==lastRejectTick)return;lastRejectTick=MatchView.Tick;
             if(ShowTrainingRejections())return; // AI-303
             var text=FirstMatchViewBridge.RejectionNotice(MatchView.Events,queue.LocalSeat);
-            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);}
+            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);sound?.Play(SoundCue.OrderNo);}
         }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>FirstMatchSimulation.IsWorker(u);
@@ -1204,7 +1155,7 @@ namespace AshAndIron.Game
         void Tile(int x,int y,string key,Color color,float height){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=key+" terrain";o.transform.position=new Vector3(x,height*.5f,y);o.transform.localScale=new Vector3(1,height,1);o.GetComponent<Renderer>().sharedMaterial=Mat(key,color);}
         Material Mat(string key,Color color){if(!materials.TryGetValue(key,out var m)){m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);materials.Add(key,m);}return m;}
 
-        void OnGUI()
+        void DrawGui() // AI-054: OnGUI (Sound partial) calls this and hears which presses the buttons took
         {
             if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;} // AI-127: only the left button presses HUD and menu buttons
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
@@ -1239,10 +1190,13 @@ namespace AshAndIron.Game
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawRally(h);
+            DrawGoal(h); // AI-419
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen)DrawMenu(h);
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind))DrawGhostLabel(h);
+            DrawWallDrag(h); // AI-416
             DrawSelectBox(h);
+            DrawHold(h); // AI-418
             if(toast.Active(Time.unscaledTime)){if(ToastShown(h))DrawToast(h);}
             else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
@@ -1292,8 +1246,6 @@ namespace AshAndIron.Game
 
         bool SupportsCardOrder(string id)
         {
-            if(card?.State=="placing"&&id==FirstMatchCommandCard.Confirm)
-                return FirstMatchWalls.IsWall(placing.Kind)?MatchView.Supports((int)MatchCommandKind.BuildWallLine):FirstMatchPlacement.SupportsStickyBuild(MatchView,placing.Kind);
             if(card?.State=="foundation"&&id==FirstMatchCommandCard.Cancel)
                 return MatchView.Supports((int)MatchCommandKind.CancelFoundation);
             return FirstMatchViewBridge.CardAllowed(MatchView,id,card?.UnitAbility);
@@ -1314,7 +1266,6 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.BuildQueue:case FirstMatchCommandCard.QueueNext:return p2Style;
                 case FirstMatchCommandCard.Select:return selectMode?modeOnStyle:p2Style;
                 case FirstMatchCommandCard.Move:case FirstMatchCommandCard.AttackMove:case FirstMatchCommandCard.Rally:case FirstMatchCommandCard.Explore:case FirstMatchCommandCard.TabArmy:case FirstMatchCommandCard.TabWorkers:case FirstMatchCommandCard.TabScouts:return p2Style; // AI-190: secondary tier
-                case FirstMatchCommandCard.Confirm:return ghostReason.Length==0?modeOnStyle:systemButtonStyle;
                 case FirstMatchCommandCard.Barracks:case FirstMatchCommandCard.Farm:case FirstMatchCommandCard.Range:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.WarBarracks:case FirstMatchCommandCard.BoarFarm:case FirstMatchCommandCard.HuntingGrounds:return FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle;
                 case FirstMatchCommandCard.Blacksmith:case FirstMatchCommandCard.GuardTower:case FirstMatchCommandCard.WarForge:case FirstMatchCommandCard.WatchTower:return FirstMatchProgression.BuildError(state,0,FirstMatchCommandCard.KindOf(id)).Length==0&&FirstMatchCommandCard.CanAfford(state,FirstMatchCommandCard.KindOf(id))?null:systemButtonStyle; // AI-130j
@@ -1377,7 +1328,6 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.TrainAldren:case FirstMatchCommandCard.TrainNera:case FirstMatchCommandCard.TrainGorak:case FirstMatchCommandCard.TrainVesha:Train(FirstMatchCommandCard.TrainKind(id));break; // AI-186b
                 case FirstMatchCommandCard.Cancel:if(st=="placing")CancelPlacement();else if(st=="foundation")CancelSite(CardSite());else if(st=="confirm"){confirm="";notice="Canceled. Nothing changed.";}else CancelQueue();break;
                 case FirstMatchCommandCard.Resume:if(st=="paused")TogglePause();break;
-                case FirstMatchCommandCard.Confirm:ConfirmPlacement();break;
                 case FirstMatchCommandCard.Select:ToggleSelectMode();break;
                 case FirstMatchCommandCard.Army:SelectArmy();break;
                 case FirstMatchCommandCard.Workers:SelectWorkers();break;
@@ -1558,6 +1508,7 @@ namespace AshAndIron.Game
         void EscapeKey()
         {
             if(sheet!=SheetKind.None){CloseSheet();return;}
+            if(wallDrag.Live){mouseGesture.Cancel();touch?.Cancel();return;} // AI-416: Escape abandons the drag, the next one still builds
             if(armed.Length>0){Disarm();notice="Command canceled.";return;}
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(overviewOpen){overviewOpen=false;return;} // AI-104
@@ -1783,7 +1734,7 @@ namespace AshAndIron.Game
             rect.yMin=rect.yMax-height;
             GUI.Box(rect,text,style);return rect;
         }
-        string Say(string text)=>FirstMatchHud.Say(text,false)?.Replace("Drag empty ground to pan. Pinch to zoom.","Two fingers pan and pinch to zoom."); // AI-273: touch instructions at draw time; preserve the recorded start text
+        string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
         void EnsureHudStyles()
         {
             if(panelStyle!=null)return;
@@ -1817,11 +1768,23 @@ namespace AshAndIron.Game
         // AI-070: the live selection box, in HUD layout units (screen pixels are bottom-left, GUI is top-left).
         void DrawSelectBox(HudLayout h)
         {
-            var g=touch.BoxDragging&&!placing.Active?touch.Gesture:mouseGesture.BoxDragging?mouseGesture:null;if(g==null)return; // AI-110: a drag over the ghost cancels, so it draws no box
+            var g=touch.BoxDragging&&!placing.Active?touch.Gesture:mouseGesture.BoxDragging&&!placing.Active?mouseGesture:null;if(g==null)return; // AI-110: a drag over the ghost cancels, so it draws no box
             var px=h.ClipWorldBox(g.BoxRect,Screen.height);var r=new Rect(px.x/h.Scale,(Screen.height-px.yMax)/h.Scale,px.width/h.Scale,px.height/h.Scale);
             GUI.DrawTexture(r,boxFillTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,r.width,2),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-2,r.width,2),brassTexture);
             GUI.DrawTexture(new Rect(r.x,r.y,2,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-2,r.y,2,r.height),brassTexture);
+        }
+
+        // AI-418: the moment the hold registers, a frame appears around the finger until it moves or lifts.
+        void DrawHold(HudLayout h)
+        {
+            var g=touch?.Gesture;if(g==null||!g.Held)return;
+            float side=72,cx=g.BoxStart.x/h.Scale,cy=(Screen.height-g.BoxStart.y)/h.Scale;var r=new Rect(cx-side*.5f,cy-side*.5f,side,side);
+            GUI.DrawTexture(r,boxFillTexture);
+            GUI.DrawTexture(new Rect(r.x,r.y,r.width,3),brassTexture);GUI.DrawTexture(new Rect(r.x,r.yMax-3,r.width,3),brassTexture);
+            GUI.DrawTexture(new Rect(r.x,r.y,3,r.height),brassTexture);GUI.DrawTexture(new Rect(r.xMax-3,r.y,3,r.height),brassTexture);
+            const float w=160,th=30;float x=Mathf.Clamp(cx-w*.5f,h.InsetL+8,h.Width-h.InsetR-8-w),y=Mathf.Max(r.y-th-36,h.Top.yMax+4); // above the thumb
+            GUI.Box(new Rect(x,y,w,th),"DRAG TO SELECT",bannerStyle);
         }
 
         // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).
@@ -2061,6 +2024,8 @@ namespace AshAndIron.Game
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
             DrawMinimapCamera(map,h);
+            DrawMiniPing(map);
+            if(MapMouse(rect,map))return; // AI-417: an armed order takes the tap
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)) miniMouseDrag=true;
             if(miniMouseDrag&&(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseDrag))
             {

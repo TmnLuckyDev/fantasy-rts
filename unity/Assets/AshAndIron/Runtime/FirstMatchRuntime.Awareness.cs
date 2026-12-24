@@ -5,7 +5,7 @@ namespace AshAndIron.Game
     using AshAndIron.Game.Rules;
     using AshAndIron.Game.View;
 
-    // AI-269: presentation-only phone awareness. The map never supplies game orders.
+    // AI-269: presentation-only phone awareness. A map gives an order only while Move or Attack Move is armed (AI-417, MapOrders).
     public sealed partial class FirstMatchRuntime
     {
         bool overviewOpen, followSelection, miniMouseDrag, miniBigTouch;
@@ -96,7 +96,8 @@ namespace AshAndIron.Game
             DrawMiniLandmarks(map);
             foreach (var u in state.units) DrawMiniActor(map, u);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
-            DrawMiniAlerts(map); DrawMinimapCamera(map, h);
+            DrawMiniAlerts(map); DrawMinimapCamera(map, h); DrawMiniPing(map);
+            if (MapMouse(rect, map)) return; // AI-417
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == FirstMatchPointer.Left && rect.Contains(e.mousePosition)) miniBigDrag = true;
             if (miniBigDrag && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag))
@@ -119,12 +120,11 @@ namespace AshAndIron.Game
         {
             var t = FirstMatchTerrain.Of(state);
             miniEdge ??= Solid(new Color(.05f, .04f, .03f, 1f)); miniGold ??= Solid(new Color(1f, .82f, .2f, 1f)); miniStone ??= Solid(new Color(.85f, .88f, .92f, 1f)); miniEnemy ??= Solid(new Color(.95f, .2f, .15f, 1f));
-            var own = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
             if (t == null)
             {   // first-land: the fixed props of AshAndIronPresentation (mines at 2,9 and 33,9, quarries at 9,18 and 26,18); the enemy start mirrors the own Hall across the map
                 foreach (var (x, y) in new[] { (2, 9), (33, 9) }) MiniMark(map, x, y, 5, miniGold);
                 foreach (var (x, y) in new[] { (9, 18), (26, 18) }) MiniMark(map, x, y, 5, miniStone);
-                if (own != null) MiniMark(map, W - 1 - own.x, own.y, 9, miniEnemy, Texture2D.whiteTexture);
+                if (FirstMatchGoal.EnemyStart(state, W, out int fx, out int fy)) MiniMark(map, fx, fy, 9, miniEnemy, Texture2D.whiteTexture);
                 return;
             }
             var m = t.Map;
@@ -133,9 +133,7 @@ namespace AshAndIron.Game
                 var d = m.DepositAt(i); if (!MiniLandmarkShown(d.Resource)) continue;
                 MiniMark(map, d.X, d.Y, 5, MiniLandmarkIsMine(d.Resource) ? miniGold : miniStone);
             }
-            int ox = own != null ? own.x : m.HumanX, oy = own != null ? own.y : m.HumanY;
-            bool humanOwn = (m.HumanX - ox) * (m.HumanX - ox) + (m.HumanY - oy) * (m.HumanY - oy) <= (m.OrcX - ox) * (m.OrcX - ox) + (m.OrcY - oy) * (m.OrcY - oy);
-            MiniMark(map, humanOwn ? m.OrcX : m.HumanX, humanOwn ? m.OrcY : m.HumanY, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
+            if (FirstMatchGoal.EnemyStart(state, W, out int ex, out int ey)) MiniMark(map, ex, ey, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
         }
         Texture2D miniGold, miniStone, miniEnemy;
         void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill, Texture2D edge = null)
@@ -143,14 +141,14 @@ namespace AshAndIron.Game
             var dot = new Rect(map.x + (cx + .5f) / W * map.width - size * .5f, map.y + (1 - (cy + .5f) / H) * map.height - size * .5f, size, size);
             GUI.DrawTexture(new Rect(dot.x - 2, dot.y - 2, dot.width + 4, dot.height + 4), edge ?? miniEdge); GUI.DrawTexture(dot, fill);
         }
-        // AI-405: the minimap mark of the alert: a pulsing red square with a white edge at each live attack the player cannot see.
+        // AI-405/419: the minimap mark of the alert: a pulsing yellow ring round each live attack the player cannot see (the enemy headquarters is a square).
         void DrawMiniAlerts(Rect map)
         {
             foreach (var a in attackAlert.Visible)
             {
                 if (OnScreen(a.X, a.Y)) continue;
-                float pulse = 6 + 3 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
-                MiniMark(map, a.X, a.Y, pulse, HpTex(0), Texture2D.whiteTexture);
+                float size = 13 + 6 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
+                GUI.DrawTexture(new Rect(map.x + (a.X + .5f) / W * map.width - size * .5f, map.y + (1 - (a.Y + .5f) / H) * map.height - size * .5f, size, size), AttackMarkArt());
             }
         }
         void CentreSelection()
@@ -220,17 +218,17 @@ namespace AshAndIron.Game
         }
         void AwarenessTouch()
         {
-            if (state == null || Input.touchCount != 1 || menuOpen || sheet != SheetKind.None) { miniFinger = -1; return; }
+            if (state == null || Input.touchCount != 1 || menuOpen || sheet != SheetKind.None) { miniFinger = -1; CancelMapPress(); return; }
             var t = Input.GetTouch(0); var h = Hud(); var outer = overviewOpen ? AwarenessOverviewRect(h) : h.Minimap;
             if (t.phase == TouchPhase.Began && BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(t.position)) { miniFinger = t.fingerId; miniBigTouch = true; }
             else if (t.phase == TouchPhase.Began) miniBigTouch = false;
             if (miniBigTouch && BigMinimapShown(h)) outer = h.MiniBig;
             if (t.phase == TouchPhase.Began && !miniBigTouch && h.ToPixels(outer).Contains(t.position)) miniFinger = t.fingerId;
             if (miniFinger != t.fingerId) return;
-            if (t.phase != TouchPhase.Canceled)
+            var map = MiniRect(new Rect(outer.x + 3, outer.y + 3, outer.width - 6, outer.height - 6));
+            var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
+            if (MapTouch(t.phase, p, map) && t.phase != TouchPhase.Canceled)
             {
-                var map = MiniRect(new Rect(outer.x + 3, outer.y + 3, outer.width - 6, outer.height - 6));
-                var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
                 float x = Mathf.Clamp01((p.x - map.x) / map.width) * (W - 1), z = Mathf.Clamp01(1 - (p.y - map.y) / map.height) * (H - 1);
                 followSelection = false; gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
             }
