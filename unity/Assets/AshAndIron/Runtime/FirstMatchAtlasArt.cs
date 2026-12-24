@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     // for classic); the Editor outside play mode (batch fixtures, tools) is classic unless a caller says otherwise through Force. A missing shader or
     // atlas keeps the classic art. Presentation only: it reads MatchUnit and the rendered positions and never writes logical cell coordinates. One material per seat (TeamSprite shader, mask recolour), so each seat batches.
     // Facing S/E/N from the movement or target direction on screen, W = E with flipX around the foot pivot. Clips at the bake's ms timings.
-    public static class FirstMatchAtlasArt
+    public static partial class FirstMatchAtlasArt
     {
         public const string FootmanKind = "Footman";
         // AI-302c: the ten Human kinds and their atlas file prefixes (Resources/<prefix>_atlas[_mask|.json]). Infantry bakes use the 96 px cell (pivot 48,78),
@@ -66,7 +66,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public bool ship; public Sprite[] dry; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
+            public bool ship; public Sprite[] dry, walls; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
         static List<string> unitKeys; // the death ghost carries one number for the atlas it was drawn from
@@ -290,6 +290,7 @@ namespace AshAndIron.Game
         static void Unload(Atlas a, bool keepPortraits)
         {
             if (a.dry != null) foreach (var sprite in a.dry) Kill(sprite);
+            if (a.walls != null) foreach (var sprite in a.walls) Kill(sprite);
             foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
             Kill(a.shadowSprite);
             for (var s = 0; s < a.mats.Length; s++)
@@ -689,6 +690,7 @@ namespace AshAndIron.Game
             }
             if (sh != null) sh.GetComponent<SpriteRenderer>().sortingOrder = YSort ? FirstMatchEnvArt.ShadowOrder - 1 : renderer.sortingOrder - 1;
             var old = art.parent.Find("structure contact shadow"); if (old != null && old.gameObject.activeSelf) old.gameObject.SetActive(false); // the default ground blob would double the baked shadow
+            DressSite(art, renderer, e, at, FirstMatchSeatColour.Of(e.team), buildFrac, dry); // AI-440
         }
 
         static Sprite ShadowOf(Atlas a)
