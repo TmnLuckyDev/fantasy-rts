@@ -41,7 +41,7 @@ public static partial class FirstMatchFixtureVerifier
         var motion = new FirstMatchMotion(); var units = new List<MatchUnit>();
         MatchUnit Put(int id, Role role, int x, int y, string order)
         {
-            var u = new MatchUnit { id = id, team = 0, kind = FirstMatchRaces.Kind(MatchSetup.Undead, role), x = x, y = y, hp = 50, order = order };
+            var u = new MatchUnit { id = id, team = 0, kind = FirstMatchRaces.Kind("undead", role), x = x, y = y, hp = 50, order = order };
             units.Add(u); motion.Sample(id, new Vector2(x, y), new Vector2(x, y), 0f, true, true); return u;
         }
         for (var i = 0; i < 3; i++) Put(10 + i, Role.Worker, 5, 5 + i, "Idle");
