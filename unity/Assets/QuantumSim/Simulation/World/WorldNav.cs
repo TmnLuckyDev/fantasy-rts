@@ -273,12 +273,12 @@ namespace Quantum
                     for (int x = 0; x < W; x++)
                     {
                         if (Map.TileAt(x, y) != tile) continue;
-                        long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by); keys.Add((d << 20) | ((long)y << 10) | (long)x);
+                        long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by); keys.Add((d << 20) | (long)Turned(team, x, y));
                     }
                 keys.Sort(); var cells = new List<int>();
                 foreach (var key in keys)
                 {
-                    int x = (int)(key & 1023), y = (int)((key >> 10) & 1023);
+                    int packed = Turned(team, (int)(key & 1023), (int)((key >> 10) & 1023)), x = packed & 1023, y = packed >> 10;
                     if (Field(x, y)[by * W + bx] < 0) continue;
                     cells.Add(y * W + x); if (cells.Count == DepositCandidates) break;
                 }
@@ -295,6 +295,9 @@ namespace Quantum
             if (cells.Length > 0) { gx = cells[0] % W; gy = cells[0] / W; return; }
             FixedDeposit(team, resource, out gx, out gy); // the oracle's fallback when a map has none
         }
+
+        // AI-408 (MapTerrain.Turned): y * 1024 + x in the seat's frame, so both seats break equal deposit distances alike. Its own inverse.
+        int Turned(int team, int x, int y) => team == 0 ? (y << 10) | x : ((H - 1 - y) << 10) | (W - 1 - x);
 
         static void FixedDeposit(int team, int resource, out int gx, out int gy)
         {
