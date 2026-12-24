@@ -49,6 +49,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-304: workers never gather by themselves (user decision 2026-12-20). ALL IDLE TO WORK plans one ordinary Gather order per idle worker.
+        public const int GoldEnough = 400; // AI-441: below this somebody is always on gold when three or more idle workers are sent out
         public const int IdleLoad = 40; // what one worker already on a resource counts for, in the same units as the bank
         // det-ok: fixed table of the stock the next build or unit is likely to need (gold, wood, stone), only read
         public static readonly int[] IdleReserve = { 160, 120, 80 };
@@ -60,6 +61,7 @@ namespace AshAndIron.Game.Rules
         //               it was just paid out of the bank, so it has to be earned back)
         //   each idle worker, by ascending id, takes the resource with the highest demand[r] - bank[r] - IdleLoad * (own workers on r),
         //   ties gold, wood, stone, and then counts as a worker on r. A resource with every deposit exhausted is skipped.
+        //   AI-441: with nobody on gold, less than GoldEnough in the bank and three or more idle workers, the first one takes gold.
         // The worker gathers at the deposit nearest its nearest own Hall or finished settlement (Target = tapped deposit, 0 = the seat deposit).
         // `queuedGold` / `queuedWood` carry queued training costs a view-fed state does not hold in its queues (Quantum).
         public static List<IdleOrder> PlanIdle(MatchState s, int team, int queuedGold = 0, int queuedWood = 0)
@@ -86,10 +88,12 @@ namespace AshAndIron.Game.Rules
             bases.Sort((a, b) => a.id.CompareTo(b.id));
             var skip = new bool[3];
             for (int r = 0; r < 3; r++) skip[r] = FirstMatchDeposits.Limited(s, r) && !Reachable(s, team, r);
+            bool needGold = idle.Count >= 3 && count[0] == 0 && !skip[0] && s.bank[team * 3] < GoldEnough;
             foreach (var u in idle)
             {
                 int best = -1, bestScore = 0;
-                for (int r = 0; r < 3; r++)
+                if (needGold) { best = 0; needGold = false; }
+                else for (int r = 0; r < 3; r++)
                 {
                     int score = demand[r] - s.bank[team * 3 + r] - IdleLoad * count[r];
                     if (!skip[r] && (best < 0 || score > bestScore)) { best = r; bestScore = score; }

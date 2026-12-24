@@ -174,7 +174,7 @@ namespace AshAndIron.Game
             SoundFrame(); // AI-054
             DrainCardTouches();
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
-            if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
+            if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
@@ -375,6 +375,8 @@ namespace AshAndIron.Game
         // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
         void CloseUnitMenus(){confirm="";buildOpen=false;workerQueueOpen=false;CloseSheet();}
         void OpenSheet(SheetKind kind,int site){sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
+        // AI-441: the result page is up and this frame never reaches RefreshCard, so whatever still lies over the match is closed here.
+        void CloseEndedHud(){if(state==null||state.outcome.Length==0)return;CloseSheet();overviewOpen=menuOpen=false;recruitFinger=false;if(placing.Active)FinishPlacement(true);}
         void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;buildInfoKind="";}
         const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
@@ -918,7 +920,7 @@ namespace AshAndIron.Game
         {
             if(!placing.Active)return;
             string summary=placing.Kind+" x"+placedCount;
-            notice=done?summary+" placed.":placedCount>0?summary+" placed. Placement closed.":"Placement canceled.";
+            notice=placedCount==0?"Nothing was built.":done?summary+" placed.":summary+" placed. Placement closed.";
             placing.Cancel();wallDrag.Reset();LiftPlacement();placePress.Reset();presentation?.HideGhost();placementSession++;
             if(!done && placedCount==0)Debug.Log("AI075_PLACE_CANCEL tick="+state.tick);
             if(!density)Debug.Log("AI287_PLACE_EXIT done="+done+" count="+placedCount+" tick="+state.tick);
@@ -2062,6 +2064,7 @@ namespace AshAndIron.Game
         public static bool Repeats(string line,string label,string shownToast)=>!string.IsNullOrEmpty(line)&&(line==label||line==shownToast);
         void JumpToAttack(int x,int y)
         {
+            CloseSheet();overviewOpen=false; // AI-441: the spot must be in sight
             gameCamera.transform.position=new Vector3(x,gameCamera.transform.position.y,y-CameraGroundForward);
             presentation?.ShowMarker(x,y,MarkerKind.Select);
             Debug.Log("AI209_JUMP x="+x+" y="+y+" tick="+state.tick);

@@ -50,7 +50,8 @@ namespace AshAndIron.Game
         {
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None) return null;
             var h = Hud();
-            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, OnScreen);
+            bool covered = sheet != SheetKind.None || overviewOpen; // AI-441: a sheet or the large map hides the fight, so the words come up
+            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, (x, y) => !covered && OnScreen(x, y));
         }
         bool OnScreen(int x, int y)
         {
