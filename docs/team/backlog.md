@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-421**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-422**.
 
 ## Summary (2026-12-23)
 
@@ -8,16 +8,22 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
 | Next | 13 | 8 | 5 | 0 |
-| Later | 14 | 7 | 3 | 4 |
+| Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **42** | 20 | 16 | 6 |
+| **Total open** | **40** | 18 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-421 Gold worker keeps its painted look at the mine (S)
+
+- Player: A worker leaving the gold mine no longer flickers to an old picture.
+- Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
+- Depends on: None
 
 ### AI-416 Walls build when you let go (S)
 
@@ -46,7 +52,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-419 Goal and direction (S)
 
 - Player: You always know what to destroy and where it is.
-- Left: User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
+- Left: Done on c/ai-419-goal (fd733ff8), waits for merge. User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
 - Depends on: None
 
 ### AI-420 One rally point for the army (S)
@@ -54,12 +60,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Every new soldier gathers where the army is, with one tap.
 - Left: User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
 - Depends on: AI-125
-
-### AI-415 Units walk without popping (S)
-
-- Player: Soldiers glide smoothly when they walk; none jumps ahead or back.
-- Left: Running on c/ai-415-walk-pop. Found in AI-397: the drawn position moves up to 0.93 cell in one frame from the existing walk interpolation, with and without the fan-out.
-- Depends on: None
 
 ### AI-270 Online match menu and identity (M)
 
@@ -91,7 +91,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-045 Visible hero and caster abilities (S)
 
 - Player: You see when War Cry, Arrow Storm, Mend and the other abilities fire and who they hit.
-- Left: No ability effects in FirstMatchCombatFx.cs. Selection, order and hit effects are done.
+- Left: Running on c/ai-400f-effects-import. No ability effects in FirstMatchCombatFx.cs. Selection, order and hit effects are done.
 - Depends on: None
 - Merges: AI-057, AI-058
 
@@ -128,16 +128,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-408-mirror-gather. On Pinewatch, Ironbreak and Twinmere a group gold order pays the first load at tick 124 for seat 0 and 108 for seat 1 (before AI-393 it was 108 and 125, so the other seat had the lead). Cause: the stand-cell tie-break in group gather is not mirrored. Mirror it offline and in WorldSim; parity and goldens move. See ai-393-start-layout.md.
 - Depends on: None
 
-### AI-406 Recover from a lost WebGL context (S)
-
-- Player: If the phone drops the graphics, you get a reload message and your match back instead of a blank screen.
-- Left: Running on c/ai-406-webgl-recovery. Seen once in AI-395 after about 170 two-finger drags with little free memory. Listen for webglcontextlost in the Web template, save, and show a reload prompt.
-- Depends on: None
-
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Part c (Orc Scout, Orc Siege Engine, two Dwarf units, harbors, ships) is running on c/ai-400c-ships-units. Left after that: harbors and ships, the units, projectiles, effects and HUD icons.
+- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Part c art is finished on c/ai-400c-ships-units (Orc Scout, Orc Siege Engine, two Dwarf units, harbors, ships). Part d, the import and the building icons, is running on c/ai-400d-import. Part e, the painted projectiles and effects, is finished on c/ai-400e-effects; part f, their import together with AI-045, is running on c/ai-400f-effects-import.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
@@ -160,12 +154,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Breakdown and repair estimate missing; tapping a deposit without a worker shows nothing.
 - Depends on: None
 - Merges: AI-113
-
-### AI-104 Back closes the map view (S)
-
-- Player: Back on the phone closes the open map instead of doing something behind it.
-- Left: Running on c/ai-406-webgl-recovery. Add the MAP overview to EscapeKey.
-- Depends on: None
 
 ### AI-052 Openings and mixed armies worth choosing (M)
 

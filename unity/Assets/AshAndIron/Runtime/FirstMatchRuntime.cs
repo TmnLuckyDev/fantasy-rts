@@ -165,6 +165,7 @@ namespace AshAndIron.Game
 
         void Update()
         {
+            if(graphicsLost)return; // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
             DrainCardTouches();
@@ -1569,6 +1570,7 @@ namespace AshAndIron.Game
             if(sheet!=SheetKind.None){CloseSheet();return;}
             if(armed.Length>0){Disarm();notice="Command canceled.";return;}
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
+            if(overviewOpen){overviewOpen=false;return;} // AI-104
             if(buildOpen&&!placing.Active){buildOpen=false;return;}
             if(workerQueueOpen){workerQueueOpen=false;return;}
             Deselect();
