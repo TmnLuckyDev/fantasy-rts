@@ -549,42 +549,40 @@ namespace Quantum
 
         struct CombatMove { public WorldUnit* Unit; public int X, Y, StrideDebt; }
 
-        // AI-425: each seat first picks its own claimant of a cell, by origin (row, column, then ID for a stack) in an order that is
-        // mirrored between the seats, so both seats fan out alike. The two claimants then meet: odd and even ticks prefer opposite
-        // ends of the plain order, independent of traversal.
+        // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
+        // Odd and even ticks prefer opposite ends of that order, independent of traversal.
         static void ResolveCombatMoves(Frame f, Actors* a)
         {
-            var claims = cs.Claims; // key: cell * 2 + team
+            var claims = cs.Claims;
             bool lowFirst = (f.Global->Tick & 1) != 0;
             foreach (var move in cs.Moves)
             {
                 var u = move.Unit;
                 if (u->Hp <= 0) continue;
-                int key = (move.Y * Stride + move.X) * 2 + u->Team;
-                if (!claims.TryGetValue(key, out var claim) || ClaimBefore(u, claim.Unit) == (lowFirst == (u->Team == 0))) claims[key] = move;
+                int cell = move.Y * Stride + move.X;
+                if (!claims.TryGetValue(cell, out var claim))
+                {
+                    claims[cell] = move;
+                    continue;
+                }
+                var lead = claim.Unit;
+                bool lower = u->Y != lead->Y ? u->Y < lead->Y : u->X != lead->X ? u->X < lead->X : u->Id < lead->Id;
+                if (lower == lowFirst) claims[cell] = move;
             }
             foreach (var move in cs.Moves)
             {
                 var u = move.Unit;
                 if (u->Hp <= 0) continue;
-                int cell = (move.Y * Stride + move.X) * 2;
-                var lead = claims[cell + u->Team].Unit;
-                if (claims.TryGetValue(cell + 1 - u->Team, out var rival) && ClaimBefore(rival.Unit, lead) == lowFirst) { u->Movement = Pace(f, u); continue; }
-                if (lead != u)
-                {
-                    // Two friends chose the same cell from the snapshot. In a passage lane the other keeps holding its stride; a fighter
-                    // chooses again next tick, when the cell is taken, so a melee fans out instead of stacking. A plain Move may share.
-                    if (IsChoke(f, move.X, move.Y)) { if ((u->Order == Move || u->Order == Advance) && u->Movement < Pace(f, u) + PassageWaitTicks) continue; }
-                    else if (u->Order != Move) { u->Movement = Pace(f, u); continue; }
-                }
+                var lead = claims[move.Y * Stride + move.X].Unit;
+                if (lead->Team != u->Team) { u->Movement = Pace(f, u); continue; }
+                // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
+                if (lead != u && (u->Order == Move || u->Order == Advance) && u->Movement < Pace(f, u) + PassageWaitTicks && IsChoke(f, move.X, move.Y)) continue;
                 u->Movement = move.StrideDebt;
                 int ox = u->X, oy = u->Y; u->X = move.X; u->Y = move.Y; NoteMoved(a, u, ox, oy);
             }
             cs.Moves.Clear();
             claims.Clear();
         }
-
-        static bool ClaimBefore(WorldUnit* a, WorldUnit* b) => a->Y != b->Y ? a->Y < b->Y : a->X != b->X ? a->X < b->X : a->Id < b->Id;
 
         // The Hall is the first drop-off candidate. A finished Settlement can win on distance.
         static WorldUnit* DropOff(Actors* a, WorldUnit* u)
