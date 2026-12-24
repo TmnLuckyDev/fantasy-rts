@@ -95,7 +95,7 @@ namespace AshAndIron.Game
             if (minimapShown && rect.Overlaps(h.MiniBig))
             {
                 var d = point - area.center;
-                if (Mathf.Abs(d.y) > Mathf.Abs(d.x)) rect.x = h.MiniBig.x - FirstMatchHud.Gap - rect.width;
+                if (Mathf.Abs(d.y) > Mathf.Abs(d.x) && h.MiniBig.x - FirstMatchHud.Gap - rect.width >= area.xMin) rect.x = h.MiniBig.x - FirstMatchHud.Gap - rect.width;
                 else rect.y = h.MiniBig.yMax + FirstMatchHud.Gap;
                 var to = point - rect.center;
                 angle = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg;

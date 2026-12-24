@@ -24,6 +24,10 @@ namespace AshAndIron.Game
         Rect mapPressRect;
         float mapOrderQuiet, mapPingUntil; // the quiet time keeps the browser's mouse copy of the same tap off the camera
         Vector2Int mapPing;
+        float mapWideUntil; // AI-427: the widened minimap stays a moment after its order, so the ping is seen where the finger was
+
+        bool MapWide => state != null && (MapOrderArmed || Time.unscaledTime < mapWideUntil) && !overviewOpen && !menuOpen && sheet == SheetKind.None;
+        HudLayout OrderMap(HudLayout h) => MapWide ? FirstMatchHud.WithOrderMap(h, W, H, FirstMatchGoal.SlotTop(h, session is IRoomSession) + FirstMatchHud.Gap - 2) : h;
 
         bool MapOrderArmed => FirstMatchMapOrder.Armed(armed);
 
@@ -84,7 +88,7 @@ namespace AshAndIron.Game
             var miss = FirstMatchCommandCard.ArmedOrder(state, armed, FirstMatchSelection.Current(selectedGroup, selected), x, y, null, out var order, out var ids, out var tx, out var ty, out var target);
             Debug.Log("AI417_MAP_ORDER armed=" + armed + " x=" + x + " y=" + y + " units=" + ids.Length + " tick=" + state.tick);
             if (miss.Length > 0) { Reject(miss, x, y, true); toast.Show(miss, Time.unscaledTime); return; }
-            Order(order, ids, tx, ty, target, () => { Disarm(); mapPing = new Vector2Int(tx, ty); mapPingUntil = Time.unscaledTime + FirstMatchMapOrder.PingSeconds; });
+            Order(order, ids, tx, ty, target, () => { if (MapWide) mapWideUntil = Time.unscaledTime + .8f; Disarm(); mapPing = new Vector2Int(tx, ty); mapPingUntil = Time.unscaledTime + FirstMatchMapOrder.PingSeconds; });
         }
 
         void DrawMiniPing(Rect map)

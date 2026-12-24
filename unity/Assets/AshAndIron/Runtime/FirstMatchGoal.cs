@@ -65,10 +65,13 @@ namespace AshAndIron.Game
         }
 
         // The slot under the top bar for the goal line or the headquarters bar: beside the big minimap, and below the opponent line of an online match.
+        public static float SlotTop(HudLayout h, bool online) => h.Top.yMax + 2 + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0);
+        public const float BesideMin = 200f;
         public static Rect Slot(HudLayout h, bool minimapShown, bool online, float height)
         {
-            float y = h.Top.yMax + 2 + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0);
+            float y = SlotTop(h, online);
             float left = h.InsetL + FirstMatchHud.Margin, right = minimapShown && h.MiniBig.width > 0 ? h.MiniBig.x - FirstMatchHud.Gap : h.Width - h.InsetR - FirstMatchHud.Margin;
+            if (right - left < BesideMin) { right = h.Width - h.InsetR - FirstMatchHud.Margin; y = Mathf.Max(y, h.MiniBig.yMax + 2); } // AI-427: under the widened minimap
             float w = Mathf.Min(260f, right - left);
             return new Rect(left + (right - left - w) * .5f, y, w, height);
         }

@@ -153,7 +153,7 @@ namespace AshAndIron.Game
         public void Crowd(IList<MatchUnit> units, IList<MatchUnit> buildings, float dt)
         {
             foreach (var kv in grid) { kv.Value.Clear(); pool.Add(kv.Value); }
-            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear();
+            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); idle.Clear();
             foreach (var l in taken.Values) l.Clear();
             foreach (var u in units)
             {
@@ -162,6 +162,7 @@ namespace AshAndIron.Game
                 if (!t.visible) continue;
                 if (u.hp > 0) foes.Add(Block(u.team, u.x, u.y));
                 if (!Enabled) continue;
+                if (Idle(u)) idle.Add((u.team, u.kind, u.x, u.y));
                 var k = Key(t.rendered);
                 if (!grid.TryGetValue(k, out var l)) { l = pool.Count > 0 ? pool[pool.Count - 1] : new List<Track>(); if (pool.Count > 0) pool.RemoveAt(pool.Count - 1); grid[k] = l; }
                 l.Add(t);
@@ -198,6 +199,7 @@ namespace AshAndIron.Game
                     var radius = .25f + .15f * Mathf.Repeat(u.id * .618034f, 1f);
                     goal = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
                 }
+                else if (t.visible && t.still && (t.fight <= 0f || FanOff) && Enabled && Stacked(u)) goal = new Vector2(Stagger(u.x, u.y), 0f); // AI-427
                 else if (t.fight > 0f && t.still && !FanOff) goal = t.spreadGoal; // waits to settle where it is
                 t.spreadGoal = goal;
             }
@@ -253,6 +255,13 @@ namespace AshAndIron.Game
             if (!taken.TryGetValue(k, out var l)) taken[k] = l = new List<Vector2>();
             l.Add(p);
         }
+
+        // AI-427: idle units of one kind on cells above each other are drawn almost on top of one another: they step sideways in turn. Drawing only.
+        public const float StaggerCells = .3f;
+        readonly HashSet<(int team, string kind, int x, int y)> idle = new HashSet<(int, string, int, int)>();
+        static bool Idle(MatchUnit u) => u.hp > 0 && !u.walking && (u.order == "Idle" || u.order == "Ready") && !FirstMatchRaces.IsShip(u.kind) && !FirstMatchRaces.IsHeadquarters(u.kind);
+        public static float Stagger(int x, int y) => ((x + y) & 1) == 0 ? StaggerCells : -StaggerCells;
+        bool Stacked(MatchUnit u) => Idle(u) && (idle.Contains((u.team, u.kind, u.x, u.y - 1)) || idle.Contains((u.team, u.kind, u.x, u.y + 1)));
 
         static long Key(Vector2 p) => ((long)Mathf.FloorToInt(p.x / StackCells) << 32) ^ (uint)Mathf.FloorToInt(p.y / StackCells);
 
