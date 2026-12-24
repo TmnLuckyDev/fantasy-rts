@@ -7,23 +7,17 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 13 | 8 | 5 | 0 |
+| Next | 12 | 7 | 5 | 0 |
 | Later | 11 | 4 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 17 | 16 | 6 |
+| **Total open** | **38** | 16 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
-
-### AI-426 No click in the order sound (S)
-
-- Player: Orders sound clean in the browser.
-- Left: Running on c/ai-426-sound-click. Live now: the compressed order_ok_2 peaks at 8.1 times full scale (AI-422, point 6).
-- Depends on: None
 
 ### AI-427 Small screen and placement fixes (S)
 
