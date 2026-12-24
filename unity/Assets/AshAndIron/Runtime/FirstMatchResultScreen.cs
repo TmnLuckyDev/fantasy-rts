@@ -115,8 +115,8 @@ namespace AshAndIron.Game
                 }
                 if (offer) l.Rematch = new Rect(x, y, bw, control);
                 l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
-                if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control);
-                if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax, w, control);
+                if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control - 4);
+                if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax + 4, w, control);
             }
             l.Bottom = Mathf.Max(l.Menu.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
             return l;
