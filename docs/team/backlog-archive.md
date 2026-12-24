@@ -4,7 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
-- **AI-408 Mirrored group gather: DONE** 2026-12-24. A group sent to gather loads at the same tick on both seats, in all 36 measured cases; fixture, parity and rewritten goldens pass. Hard's first Hall hit against a passive player moves from tick 1968 to 2079. Pin baseline is now 732 lines. Report: [ai-408-mirror-gather.md](ai-408-mirror-gather.md).
+- **AI-408 Mirrored group gather: DONE** 2026-12-24. A group sent to gather loads at the same tick on both seats, in all 36 measured cases; fixture, parity and rewritten goldens pass. Hard's first Hall hit against a passive player moves from tick 1968 to 2079. Pin baseline is now 732 lines. Report: [ai-408-seat-fairness.md](ai-408-seat-fairness.md).
 - **AI-422 Playtest of the 2026-12-24 release: DONE** 2026-12-24. Easy won as a newcomer, Dwarf Normal won; goal, alert, walls, map orders, hold and drag, sound cues and memory pass. Two Undead defeats come from the test method. Defects became AI-423, AI-426 and AI-427. Report: [ai-422-playtest.md](ai-422-playtest.md).
 - **AI-418 Hold and drag selects a box: DONE** 2026-12-24. Hold 0.35 s, then drag; a plain drag pans; texts corrected. hold_box=1. The hold time needs a real thumb. Report: [ai-416-touch-orders.md](ai-416-touch-orders.md).
 - **AI-417 Orders on the map: DONE** 2026-12-24. With Move or Attack Move armed a tap on any of the three maps orders the selection there. map_orders=1. Report: [ai-416-touch-orders.md](ai-416-touch-orders.md).
