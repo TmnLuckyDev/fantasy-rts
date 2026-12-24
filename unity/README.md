@@ -39,6 +39,10 @@ node unity/scripts/check-web.mjs --mobile
 
 The harness checks Unity startup, WebAssembly loading and the first saved simulation tick in a fresh browser context. It saves console evidence and screenshots in `unity/Logs/ai018-web/`.
 
+## Online simulation (Quantum)
+
+A fresh checkout or worktree is set up with `powershell -File unity/QuantumSim/Tools/bootstrap.ps1` (details in `unity/QuantumSim/README.md`). Bootstrap runs no parity check. After a rules change, run `powershell -File unity/QuantumSim/Tools/world-parity.ps1`: it compares the game rules with the live online simulation (WorldSim) at tolerance 0 and must print `WORLD_PARITY_OK`. The old AI-224 slice parity check was retired in AI-414; `-SkipParity` is still accepted and does nothing.
+
 ## Browser saves and recovery
 
 On WebGL players, Unity `PlayerPrefs` stores the serialized match in the browser's same-origin IndexedDB store. Each save preserves the prior JSON generation before writing the new current generation. Startup validates both generations; a valid prior generation can be restored if the current one is corrupt. If neither validates, the game keeps both values and asks the player to choose **NEW**; recovery archives the bad values before clearing the active keys. If archiving fails, the game does not overwrite the saved values. Save exceptions are surfaced in the in-game notice. Browser private mode, storage limits and browser data clearing can prevent persistence; keep the page on the same origin for a reload to resume.

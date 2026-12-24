@@ -75,10 +75,10 @@ namespace AshAndIron.Game
             }
         }
 
-        // A cast is shown once, on the tick it happened (or the one after it: orders drain at the start of a tick).
+        // A cast is shown once, on the tick it happened (or the one after it: orders drain at the start of a tick; a view-fed state may skip ticks, AI-424).
         bool Fresh(MatchState s, int key, int cast)
         {
-            if (cast < s.tick - 1 || cast > s.tick) return false;
+            if (cast < s.tick - stepped || cast > s.tick) return false;
             if (castSeen.TryGetValue(key, out var last) && last == cast) return false;
             castSeen[key] = cast; return true;
         }

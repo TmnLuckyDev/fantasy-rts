@@ -19,24 +19,7 @@ namespace AshAndIron.Game
 
         public static Texture2D Paint(int cols, int rows, FirstMatchMapData map, bool atlas = false)
         {
-            var cells = new MapTile[cols * rows];
-            for (int y = 0; y < rows; y++)
-            for (int x = 0; x < cols; x++)
-                cells[y * cols + x] = map == null ? FirstLand(x, y) : map.TileAt(x, y);
-
-            int samples = Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
-            int width = cols * samples, height = rows * samples;
-            var pixels = new Color32[width * height];
-            for (int y = 0; y < height; y++)
-            {
-                float wy = (y + .5f) / samples;
-                for (int x = 0; x < width; x++)
-                {
-                    float wx = (x + .5f) / samples;
-                    pixels[y * width + x] = atlas ? PaintAtlas(cells, cols, rows, wx, wy, x, y, map == null) : PaintSample(cells, cols, rows, wx, wy, x, y, map == null);
-                }
-            }
-
+            var pixels = Pixels(cols, rows, map, atlas, out int width, out int height);
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, true)
             {
                 name = (map == null ? "First Land" : map.Name) + " painted ground",
@@ -48,15 +31,48 @@ namespace AshAndIron.Game
             return texture;
         }
 
-        // AI-315: warm painted ground for ?art=atlas. Cell classes are blurred bilinearly after a noise warp, so edges are soft and never follow the tile grid; grass is four tones
-        // chosen by low-frequency blotches. Target grass luminance (Rec.709 weights on sRGB bytes) about .27, with separation from units through hue and saturation.
-        static readonly Color32 AGrassDeep = new Color32(35, 67, 32, 255), AGrassMid = new Color32(48, 80, 24, 255), AGrassWarm = new Color32(63, 80, 24, 255), AGrassDry = new Color32(76, 82, 35, 255);
-        static readonly Color32 AForestFloor = new Color32(30, 50, 26, 255), ARoad = new Color32(158, 122, 78, 255), ADirt = new Color32(116, 92, 58, 255), ARock = new Color32(100, 92, 84, 255);
-        static readonly Color32 ABridge = new Color32(124, 88, 52, 255), AWaterDeep = new Color32(38, 84, 106, 255), AShallow = new Color32(98, 152, 142, 255), ASand = new Color32(150, 132, 86, 255);
+        public static Color32[] Pixels(int cols, int rows, FirstMatchMapData map, bool atlas, out int width, out int height)
+        {
+            var cells = new MapTile[cols * rows];
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < cols; x++)
+                cells[y * cols + x] = map == null ? FirstLand(x, y) : map.TileAt(x, y);
+
+            int samples = Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
+            width = cols * samples; height = rows * samples;
+            var pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float wy = (y + .5f) / samples;
+                for (int x = 0; x < width; x++)
+                {
+                    float wx = (x + .5f) / samples;
+                    pixels[y * width + x] = atlas ? PaintAtlas(cells, cols, rows, wx, wy, x, y, map == null) : PaintSample(cells, cols, rows, wx, wy, x, y, map == null);
+                }
+            }
+            return pixels;
+        }
+
+        // AI-315/AI-396: the painted ground of the default art. Cell classes are blended bilinearly after a noise warp, so edges are soft and never follow the tile grid.
+        // AI-396 keeps it calm so units and team colours stand out: two close grass tones in wide washes, sparse brush dabs, a muted road. What can be walked on
+        // (grass, road, bridge) stays light; forest floor, water and cliffs are darker or of another hue.
+        internal sealed class Palette
+        {
+            public Color32 GrassA, GrassB, GrassDry, ForestFloor, Road, Verge, Dirt, Rock, RockFoot, Bridge, WaterDeep, Shallow, Sand;
+            public float Dab; // strength of the brush dabs, in byte values
+        }
+
+        internal static Palette Look = new Palette
+        {
+            GrassA = new Color32(58, 74, 42, 255), GrassB = new Color32(68, 82, 46, 255), GrassDry = new Color32(80, 84, 52, 255), ForestFloor = new Color32(32, 48, 32, 255),
+            Road = new Color32(138, 114, 82, 255), Verge = new Color32(92, 82, 52, 255), Dirt = new Color32(104, 88, 62, 255), Rock = new Color32(86, 83, 82, 255),
+            RockFoot = new Color32(46, 44, 46, 255), Bridge = new Color32(124, 90, 56, 255), WaterDeep = new Color32(34, 74, 100, 255), Shallow = new Color32(76, 126, 128, 255),
+            Sand = new Color32(132, 118, 80, 255), Dab = 9,
+        };
 
         static Color32 PaintAtlas(MapTile[] cells, int cols, int rows, float wx, float wy, int px, int py, bool firstLand)
         {
-            float n1 = Noise(wx * .11f + 4.1f, wy * .12f + 7.7f), n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
+            float n1 = Noise(wx * .09f + 4.1f, wy * .1f + 7.7f), n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
             float gx = wx + (n2 - .5f) * .7f - .5f, gy = wy + (n3 - .5f) * .7f - .5f;
             int x0 = Mathf.FloorToInt(gx), y0 = Mathf.FloorToInt(gy);
             float fx = gx - x0, fy = gy - y0;
@@ -77,34 +93,55 @@ namespace AshAndIron.Game
                 }
             }
 
-            float t = Mathf.Clamp01(n1 * 1.5f - .25f) * .72f + n2 * .28f; // 0..1 across the four grass tones
-            Color c = t < .33f ? Color.Lerp(AGrassDeep, AGrassMid, t / .33f) : t < .66f ? Color.Lerp(AGrassMid, AGrassWarm, (t - .33f) / .33f) : Color.Lerp(AGrassWarm, AGrassDry, Mathf.Clamp01((t - .66f) / .34f));
-            c = Color.Lerp(c, ADirt, Mathf.Clamp01((n1 - .72f) * 2.2f) * .4f); // bare earth patches
-            c = Color.Lerp(c, AForestFloor, Ease(Mathf.Clamp01(forest * 1.1f)) * .88f); // forest floor under tree clusters
+            var look = Look;
+            Color c = Color.Lerp(look.GrassA, look.GrassB, Ease(Mathf.Clamp01((n2 - .35f) / .3f)));
+            c = Color.Lerp(c, look.GrassDry, Ease(Mathf.Clamp01((n1 - .55f) / .3f)));
+            float dab = Dab(wx, wy) * look.Dab * (1 - Mathf.Clamp01(water * 4));
+            c = Color.Lerp(c, look.ForestFloor, Ease(Mathf.Clamp01(forest * 1.15f)));
             if (firstLand)
             {
                 float track = Mathf.Abs(wy - (12.9f + Mathf.Sin(wx * .19f) * .85f));
                 road = Mathf.Max(road, Mathf.Clamp01(1 - track / (.5f + n3 * .3f)));
             }
-            float rd = Ease(Mathf.Clamp01((road + (n3 - .5f) * .35f - .3f) / .35f));
-            Color path = Color.Lerp(ARoad, ADirt, Mathf.Clamp01(n2 * 1.3f - .3f));
-            c = Color.Lerp(c, path, rd);
-            c = Color.Lerp(c, ADirt, Ease(Mathf.Clamp01((dirt - .25f) / .4f)));
-            c = Color.Lerp(c, ARock, Ease(Mathf.Clamp01((rock - .3f) / .35f)));
-            float rockTone = rock > .5f ? 12 * Mathf.Sin((wy + wx * .24f) * 6 + n3) : 0;
+            float edgeNoise = (n3 - .5f) * .3f;
+            float verge = Ease(Mathf.Clamp01((road + edgeNoise - .12f) / .3f)), rd = Ease(Mathf.Clamp01((road + edgeNoise - .36f) / .26f));
+            c = Color.Lerp(c, look.Verge, verge * .8f);
+            c = Color.Lerp(c, Color.Lerp(look.Road, look.Dirt, Mathf.Clamp01(n2 * 1.2f - .4f)), rd);
+            c = Color.Lerp(c, look.Dirt, Ease(Mathf.Clamp01((dirt - .25f) / .4f)));
+            // Cliffs: a dark foot around a lighter, banded top, so the edge of the unwalkable ground is a line and not a fade.
+            c = Color.Lerp(c, look.RockFoot, Ease(Mathf.Clamp01((rock - .2f) / .25f)));
+            float top = Ease(Mathf.Clamp01((rock - .55f) / .25f));
+            c = Color.Lerp(c, look.Rock, top);
             float br = Ease(Mathf.Clamp01((bridge - .35f) / .25f));
-            c = Color.Lerp(c, ABridge, br);
-            float wm = Ease(Mathf.Clamp01((water + (n3 - .5f) * .2f - .38f) / .24f)) * (1 - br);
+            c = Color.Lerp(c, look.Bridge, br);
+            float wm = Ease(Mathf.Clamp01((water + (n3 - .5f) * .2f - .4f) / .2f)) * (1 - br);
             float shore = Mathf.Clamp01(Ease(Mathf.Clamp01((water - .12f) / .3f)) - wm) * (1 - br);
-            c = Color.Lerp(c, ASand, shore * .75f);
-            Color wc = Color.Lerp(AShallow, AWaterDeep, Ease(Mathf.Clamp01((water - .55f) / .45f)));
-            c = Color.Lerp(c, wc, wm);
+            c = Color.Lerp(c, look.Sand, shore * .85f);
+            c = Color.Lerp(c, Color.Lerp(look.Shallow, look.WaterDeep, Ease(Mathf.Clamp01((water - .55f) / .45f))), wm);
 
-            float tone = (n3 - .5f) * 8 + Stipple(px, py) * .6f + rockTone * (1 - wm) + (br > .5f ? (py % 3 == 0 ? -16 : 5) : 0);
-            if (wm > .5f) tone += Mathf.Max(0, Mathf.Sin(wy * 14 + wx * 1.8f + n3 * 2)) * (3 + 6 * n3);
+            float tone = Stipple(px, py) * .3f + dab * (1 - wm) + top * (1 - wm) * 6 * Mathf.Sin((wy + wx * .24f) * 6 + n3) + (br > .5f ? (py % 3 == 0 ? -14 : 4) : 0);
+            if (wm > .5f) tone += Mathf.Max(0, Mathf.Sin(wy * 9 + wx * 1.4f + n3 * 3) - .55f) * 16 * n2;
             float edge = Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy));
-            Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255 * 1.05f, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255 * .92f, 0, 255), tone), 255); // warm light bias
+            Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255, 0, 255), tone), 255);
             return Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
+        }
+
+        // Short brush strokes: at most one per patch of .7 x .5 cells, a soft ellipse a little lighter or darker than the ground, leaning a little. -1..1.
+        static float Dab(float wx, float wy)
+        {
+            float gx = wx / .7f, gy = wy / .5f;
+            int cx = Mathf.FloorToInt(gx), cy = Mathf.FloorToInt(gy);
+            int h = Hash(cx, cy);
+            if ((h & 3) == 0) return 0;
+            float dx = gx - cx - .5f - ((h >> 4 & 15) - 7.5f) / 60f, dy = gy - cy - .5f - ((h >> 8 & 15) - 7.5f) / 60f;
+            dx -= dy * .5f;
+            float d = dx * dx / .14f + dy * dy / .09f;
+            return d >= 1 ? 0 : ((h & 4) == 0 ? -1f : .8f) * (1 - d);
+        }
+
+        static int Hash(int x, int y)
+        {
+            unchecked { var h = x * 73856093 ^ y * 19349663; h ^= h >> 13; h *= 1274126177; h ^= h >> 16; return h & 0x7fffffff; }
         }
 
         static MapTile FirstLand(int x, int y)
@@ -195,6 +232,162 @@ namespace AshAndIron.Game
         static float Stipple(int x, int y) => (((x * 109 + y * 79 + x * y * 13) & 7) - 3.5f) * .85f;
 
         static byte Channel(byte value, float tone) => (byte)Mathf.Clamp(Mathf.RoundToInt(value + tone), 0, 255);
+    }
+
+    // AI-396: the fog of the default art. A soft, rounded and slightly ragged edge instead of square steps, and unexplored land as dark painted mist.
+    // Shade only ever spreads from a less known cell into a better known one. Two fields are joined: the distance to each unknown square (every texel that
+    // a bilinear sample inside such a square can read is fully covered) and a wide blur of the unknown cells, which runs a staircase of cells into one line.
+    // The mist depends on the position alone. So nothing under the fog shows. ?art=classic keeps FirstMatchFogArt.
+    public sealed class FirstMatchSoftFog
+    {
+        public const int SamplesPerCell = 4;
+        public const byte SeenShade = 128; // alpha of explored land out of sight
+        const int Levels = 8, Tones = 32, Unpainted = 255, Around = 2, Span = 2 * Around + 1, Block = Span * Span;
+        const float MinReach = .45f, MaxReach = .9f, Guard = .5f / SamplesPerCell; // Guard: how far outside a cell a texel can still be read from inside it
+        const float Sigma = .8f, BlurFrom = .12f, BlurFull = .5f, Ragged = .16f;
+
+        public readonly int Width, Height;
+        public readonly Color32[] Pixels;
+        readonly int cols, rows;
+        readonly byte[] grain, cells; // grain per texel: the edge's waver (low 3 bits) and the mist tone (high 5 bits); cells: the painted state
+        readonly bool[] dirty;
+        static readonly float[] keep = Keep(), blur = Blur();
+        static readonly Color32[] mist = Mist();
+
+        public FirstMatchSoftFog(int cols, int rows)
+        {
+            this.cols = cols; this.rows = rows;
+            Width = cols * SamplesPerCell; Height = rows * SamplesPerCell;
+            Pixels = new Color32[Width * Height];
+            grain = new byte[Width * Height];
+            cells = new byte[cols * rows];
+            dirty = new bool[cols * rows];
+            for (int i = 0; i < cells.Length; i++) cells[i] = Unpainted;
+            for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                float wx = (x + .5f) / SamplesPerCell, wy = (y + .5f) / SamplesPerCell;
+                float waver = Mathf.Clamp01(Mathf.PerlinNoise(wx * 1.1f + 13.7f, wy * 1.1f + 5.1f) * 1.8f - .4f);
+                // broad clouds with a slanting stroke through them
+                float tone = Mathf.PerlinNoise(wx * .23f + 2.3f, wy * .27f + 8.9f) * 1.1f + Mathf.PerlinNoise((wx + wy) * .5f + 21f, (wx - wy) * .9f + 4f) * .3f - .2f;
+                grain[y * Width + x] = (byte)((int)(waver * (Levels - 1) + .5f) | (int)(Mathf.Clamp01(tone) * (Tones - 1) + .5f) << 3);
+            }
+        }
+
+        // Repaints the texels near the cells that changed. visibility null = all unexplored. Returns false when nothing changed.
+        public bool Paint(int[] visibility)
+        {
+            bool any = false;
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < cols; x++)
+            {
+                byte state = (byte)FirstMatchVisibility.At(visibility, cols, rows, x, y);
+                if (cells[y * cols + x] == state) continue;
+                cells[y * cols + x] = state;
+                any = true;
+                for (int ny = Mathf.Max(0, y - Around); ny <= Mathf.Min(rows - 1, y + Around); ny++)
+                for (int nx = Mathf.Max(0, x - Around); nx <= Mathf.Min(cols - 1, x + Around); nx++)
+                    dirty[ny * cols + nx] = true;
+            }
+            if (!any) return false;
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < cols; x++)
+                if (dirty[y * cols + x]) { dirty[y * cols + x] = false; PaintCell(x, y); }
+            return true;
+        }
+
+        void PaintCell(int x, int y)
+        {
+            int unexplored = 0, unseen = 0; // bit per cell of the 5 x 5 block; the map edge repeats
+            for (int n = 0; n < Block; n++)
+            {
+                int state = cells[Mathf.Clamp(y + n / Span - Around, 0, rows - 1) * cols + Mathf.Clamp(x + n % Span - Around, 0, cols - 1)];
+                if (state == 0) unexplored |= 1 << n;
+                if (state < 2) unseen |= 1 << n;
+            }
+            var horizon = FirstMatchTerrainArt.Horizon;
+            for (int sy = 0; sy < SamplesPerCell; sy++)
+            for (int sx = 0; sx < SamplesPerCell; sx++)
+            {
+                int tx = x * SamplesPerCell + sx, ty = y * SamplesPerCell + sy, i = ty * Width + tx;
+                if (unexplored == (1 << Block) - 1) { Pixels[i] = Hidden(tx, ty, i, 1); continue; }
+                if (unseen == 0) { Pixels[i] = new Color32(horizon.r, horizon.g, horizon.b, 0); continue; }
+                int level = grain[i] & 7, offset = (sy * SamplesPerCell + sx) * Block, near = level * SamplesPerCell * SamplesPerCell * Block + offset;
+                float push = ((level / (Levels - 1f)) - .5f) * Ragged;
+                float u = unexplored == 0 ? 0 : Cover(unexplored, near, offset, push);
+                float dim = unseen == unexplored ? u : Cover(unseen, near, offset, push);
+                var colour = u > 0 ? Hidden(tx, ty, i, u) : new Color32(horizon.r, horizon.g, horizon.b, 0);
+                float shade = dim * SeenShade;
+                colour.a = (byte)Mathf.RoundToInt(shade + (255 - shade) * u);
+                Pixels[i] = colour;
+            }
+        }
+
+        // The mist over a texel covered u: it depends on the position alone and thins into the backdrop at the map edge.
+        Color32 Hidden(int tx, int ty, int i, float u)
+        {
+            float wx = (tx + .5f) / SamplesPerCell, wy = (ty + .5f) / SamplesPerCell;
+            float edge = Mathf.Clamp01(Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy)) / 2f);
+            var colour = Color32.Lerp(FirstMatchTerrainArt.Horizon, mist[grain[i] >> 3], u * edge);
+            colour.a = 255;
+            return colour;
+        }
+
+        static float Cover(int mask, int near, int offset, float push)
+        {
+            float open = 1, spread = 0;
+            for (int n = 0; n < Block; n++)
+                if ((mask & 1 << n) != 0) { open *= keep[near + n]; spread += blur[offset + n]; }
+            if (open <= 0) return 1;
+            float t = Mathf.Clamp01((spread + push - BlurFrom) / (BlurFull - BlurFrom));
+            return 1 - open * (1 - t * t * (3 - 2 * t));
+        }
+
+        // What one unknown neighbour leaves uncovered of a texel: 0 inside it (and within Guard), rising to 1 at the reach.
+        static float[] Keep()
+        {
+            var table = new float[Levels * SamplesPerCell * SamplesPerCell * Block];
+            for (int level = 0; level < Levels; level++)
+            for (int sy = 0; sy < SamplesPerCell; sy++)
+            for (int sx = 0; sx < SamplesPerCell; sx++)
+            for (int n = 0; n < Block; n++)
+            {
+                float reach = MinReach + (MaxReach - MinReach) * level / (Levels - 1);
+                float fx = (sx + .5f) / SamplesPerCell, fy = (sy + .5f) / SamplesPerCell;
+                int dx = n % Span - Around, dy = n / Span - Around;
+                float gx = Mathf.Max(0, Mathf.Max(dx - Guard - fx, fx - dx - 1 - Guard)), gy = Mathf.Max(0, Mathf.Max(dy - Guard - fy, fy - dy - 1 - Guard));
+                float k = Mathf.Clamp01(1 - Mathf.Sqrt(gx * gx + gy * gy) / reach);
+                table[((level * SamplesPerCell + sy) * SamplesPerCell + sx) * Block + n] = 1 - k * k;
+            }
+            return table;
+        }
+
+        // Gaussian weights of the 5 x 5 block around a texel, summing to 1.
+        static float[] Blur()
+        {
+            var table = new float[SamplesPerCell * SamplesPerCell * Block];
+            for (int sy = 0; sy < SamplesPerCell; sy++)
+            for (int sx = 0; sx < SamplesPerCell; sx++)
+            {
+                int from = (sy * SamplesPerCell + sx) * Block;
+                float sum = 0;
+                for (int n = 0; n < Block; n++)
+                {
+                    float x = n % Span - Around + .5f - (sx + .5f) / SamplesPerCell, y = n / Span - Around + .5f - (sy + .5f) / SamplesPerCell;
+                    float w = (float)System.Math.Exp(-(x * x + y * y) / (2 * Sigma * Sigma));
+                    table[from + n] = w; sum += w;
+                }
+                for (int n = 0; n < Block; n++) table[from + n] /= sum;
+            }
+            return table;
+        }
+
+        static Color32[] Mist()
+        {
+            var tones = new Color32[Tones];
+            for (int i = 0; i < Tones; i++) tones[i] = Color32.Lerp(new Color32(17, 26, 34, 255), new Color32(31, 42, 53, 255), i / (Tones - 1f));
+            return tones;
+        }
     }
 
     internal static class FirstMatchFogArt
