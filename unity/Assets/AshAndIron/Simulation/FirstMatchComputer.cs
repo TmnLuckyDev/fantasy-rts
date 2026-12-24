@@ -15,7 +15,7 @@ namespace AshAndIron.Game.Rules
     // (0 = the plan's first wave, so tick 0 and older saves read right) and its `cargo` the recruit count; the attacking set
     // is the units on order "Raid" (a wave is never retasked). AI-264 saves the Human or Orc strategy in the skirmish Hall's
     // cargoType (a worker-only field elsewhere). Zero encodes Balanced and is also what older saves have.
-    public static class FirstMatchComputer
+    public static partial class FirstMatchComputer
     {
         public readonly struct Plan
         {
@@ -112,12 +112,13 @@ namespace AshAndIron.Game.Rules
             // level's buildings stand, and saves for it (no army, no research) until it is paid; then Weapons L1 and Armor L1.
             bool saving = FirstMatchProgression.Enabled(s) && FirstMatchProgression.HallUpgrade(s, team) is var up && up.Next > 0 && !up.Upgrading && Array.TrueForAll(up.Requirements, r => r.Ready);
             if (saving) FirstMatchProgression.UpgradeHall(s, team, out _);
-            if (workers.Count >= 4) Build(s, terrain, workers[workers.Count - 1], race, plan);
+            if (workers.Count >= 4) Build(s, terrain, workers, race, plan);
+            Mend(s, hall, workers); // AI-445
             if (later) Scout(s, terrain, hall, race, workers.Count);
             for (int i = 0; i < workers.Count; i++)
             {
                 var w = workers[i]; int r = i < Assignments.Length ? Assignments[i] : ExtraAssignments[(i - Assignments.Length) % ExtraAssignments.Length];
-                if (w.order == "Build" || (w.order == "Gather" && w.resource == r)) continue;
+                if (w.order == "Build" || w.order == FirstMatchSimulation.RepairOrder || (w.order == "Gather" && w.resource == r)) continue;
                 FirstMatchSimulation.Issue(s, team, w.id, "Gather", r, 0, 0);
             }
             var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((a, b) => a.id.CompareTo(b.id));
@@ -173,31 +174,37 @@ namespace AshAndIron.Game.Rules
         }
 
         // computer.ts:237-270: one structure at a time by the newest worker; a blocked site is skipped unpaid (retried next think).
-        static void Build(MatchState s, MapTerrain terrain, MatchUnit builder, string race, Plan plan)
+        static void Build(MatchState s, MapTerrain terrain, List<MatchUnit> workers, string race, Plan plan)
         {
             const int team = FirstMatchRaces.ComputerTeam;
+            var builder = workers[workers.Count - 1];
             if (builder.order == "Build") return;
             var unfinished = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Building");
+            if (unfinished != null && Fortifies(s) && workers.Exists(w => w.order == "Build" && w.work == unfinished.id)) return; // AI-445: the defence builder is at work
             if (unfinished != null) { builder.order = "Build"; builder.work = unfinished.id; return; }
             int limit = FirstMatchSimulation.PopulationLimit(s, team);
             bool needsFarm = limit - s.used[team] - s.reserved[team] <= plan.FarmSlack && limit < FirstMatchSettings.Cap(s);
             int fx = 0, fy = 0; bool settle = plan.AdvancedEconomy && !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement) && FarDeposit(s, out fx, out fy); // AI-192
-            bool later = Later(race);
+            bool later = Later(race), waiting = false;
+            var own = Hall(s); bool walled = Standing(s, Role.Wall) > 0;
             foreach (var (role, ox, oy, count, start) in later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder, plan) : Classic(BuildOrder, plan))
             {
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
                 if (s.tick < start || (!later && role == Role.Elite && s.tick < EliteTick)) continue; // AI-187; AI-161f: the race order carries its own start tick
                 bool needed = role == Role.Farm ? needsFarm : role == Role.Settlement ? settle : s.buildings.FindAll(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role).Count < count;
                 string kind = FirstMatchRaces.Kind(race, role); int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
-                if (!needed || s.bank[team * 3 + 1] < wood || s.bank[team * 3 + 2] < stone) continue;
+                if (!needed) continue;
+                if (s.bank[team * 3 + 1] < wood || s.bank[team * 3 + 2] < stone) { waiting = true; continue; }
                 foreach (var c in role == Role.Settlement ? SettlementSites(s, fx, fy) : terrain.BuildSites(team, ox, oy))
                 {
                     if (!SiteFree(s, kind, c.x, c.y) || FirstMatchTerrain.Distance(s, builder.x, builder.y, c.x, c.y) < 0) continue;
+                    if (walled && !KeepsOpen(s, terrain, c.x, c.y)) continue; // AI-445: with walls up, no later building may close the way
                     s.bank[team * 3 + 1] -= wood; s.bank[team * 3 + 2] -= stone;
                     var b = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = c.x, y = c.y, hp = FirstMatchTroops.FoundationHp(kind), order = "Building" };
                     s.buildings.Add(b); builder.order = "Build"; builder.work = b.id; return;
                 }
             }
+            if (!waiting && own != null) Fortify(s, terrain, own, workers, race); // AI-445
         }
 
         static IEnumerable<(Role, int, int, int, int)> Classic((Role role, int ox, int oy)[] order, Plan plan)
@@ -455,19 +462,13 @@ namespace AshAndIron.Game.Rules
             int due = NextAssault(s);
             bool overdue = s.tick >= due + plan.HoldTicks;
             Retreat(s, hall, army, grouped && overdue);
-            MatchUnit intruder = null;
-            foreach (var list in new[] { s.units, s.buildings })
-            foreach (var e in list)
-            {
-                if (e.team == team || e.hp <= 0 || FirstMatchSimulation.IsWorker(e) || !NearHome(s, team, hall, e)) continue;
-                if (!FirstMatchSimulation.TeamSees(s, team, e) || (intruder != null && e.id > intruder.id)) continue;
-                intruder = e;
-            }
+            MatchUnit intruder = Intruder(s, hall);
             if (intruder != null)
             {
                 foreach (var u in reserve) if ((u.order == "Idle" || (grouped && u.order == "Move" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells)) && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 // AI-373: a wave still within HomeRecallCells of the Hall turns back to the intruder (a wave far out keeps going).
                 foreach (var u in army) if (u.order == "Raid" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
+                CallBack(s, terrain, hall, army, reserve, intruder); // AI-445
                 return;
             }
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
@@ -557,7 +558,7 @@ namespace AshAndIron.Game.Rules
         static bool NearHome(MatchState s, int team, MatchUnit hall, MatchUnit e)
         {
             if (Dist2(e, hall) < HomeDefenseCells * HomeDefenseCells) return true;
-            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && Dist2(e, b) < HomeDefenseCells * HomeDefenseCells) return true;
+            foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) != Role.Wall && Dist2(e, b) < HomeDefenseCells * HomeDefenseCells) return true;
             return false;
         }
 
