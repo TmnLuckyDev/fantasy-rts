@@ -4,6 +4,11 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-045 Visible hero and caster abilities: DONE** 2026-12-24, live as 398d50d8 (web-build 4de4dce0) together with the AI-400f effects. Fixture 758 pins 0 changes.
+- **AI-270 Online menu, surrender and match identity: DONE** 2026-12-24, live as 71fef9a3 (web-build 60afecb8). Fixture 758 pins 0 changes, parity 38 of 38, six goldens verified. Report docs/team/ai-270-online-menu.md.
+- **AI-428 Match settings work on every map: DONE** 2026-12-24, written by Codex. Edited bank and cap apply on all maps and online; Hall tiers no longer change the starting bank. The Unity fixture found that older stored settings were lost; fixed. Pin baseline 758. Report: [ai-428-match-settings.md](ai-428-match-settings.md).
+- **AI-420 One rally point for the army: DONE** 2026-12-24 with AI-125. RALLY HERE sets every military building, also later ones. Heroes and scouts from the Hall do not follow it.
+- **AI-125 One production sheet: DONE** 2026-12-24. RECRUIT opens one sheet with every trainable unit, +1 and +5 with one tap, cost, queue and why a unit is locked. Upgrades stay on their buildings. Not tried on a phone or online. Report: [ai-125-recruit-sheet.md](ai-125-recruit-sheet.md).
 - **AI-414 Retire the old slice parity check: DONE** 2026-12-24. The bootstrap no longer runs the check that always failed; world-parity.ps1 is the real one. Report: [ai-414-slice-parity.md](ai-414-slice-parity.md).
 - **AI-423 The building you attack stays visible: DONE** 2026-12-24 with AI-424. An attacked enemy building fades to 0.85 instead of 0.4.
 - **AI-424 Shots are visible online: DONE** 2026-12-24. Online matches draw arrows, stones and tower shots, and copy hero XP, research, wall and tower upgrades, rally flags, corpses and gold sounds. Tried on one machine only; two real clients remain. Report: [ai-424-online-missiles.md](ai-424-online-missiles.md).

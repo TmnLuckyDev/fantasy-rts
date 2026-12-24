@@ -473,6 +473,8 @@ namespace AshAndIron.Game
                         var go = new GameObject("corpse"); go.transform.SetParent(root.transform, false);
                         go.transform.rotation = Quaternion.Euler(90, 0, 0); go.transform.localScale = Vector3.one * 1.3f;
                         var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = FirstMatchKindArt.CorpseSprite(); sr.sortingOrder = -1; pool.Add(sr);
+                        if (FirstMatchFxArt.On && FirstMatchFxArt.NeutralMaterial != null) // AI-400f: painted bones with a neutral rag
+                        { sr.sprite = FirstMatchFxArt.Still(FxId.corpse_bones); sr.sharedMaterial = FirstMatchFxArt.NeutralMaterial; go.transform.localScale = Vector3.one * FirstMatchFxArt.Scale; }
                     }
                     var r = pool[n++]; r.transform.position = new Vector3(c.x + ((c.id * 7) % 5 - 2) * .06f, .1f, c.y + ((c.id * 3) % 5 - 2) * .06f);
                     r.flipX = (c.id & 1) == 1; if (!r.enabled) r.enabled = true;

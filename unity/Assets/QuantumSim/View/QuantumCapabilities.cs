@@ -36,6 +36,7 @@ namespace AshAndIron.QuantumSim.View
                 case SimKind.Train:
                 case SimKind.HeroCast:
                 case SimKind.AbilityCast:
+                case SimKind.Surrender: // AI-270
                     return true;
                 default:
                     return false;

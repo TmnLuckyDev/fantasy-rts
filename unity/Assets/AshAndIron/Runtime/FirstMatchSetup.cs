@@ -153,6 +153,8 @@ namespace AshAndIron.Game
         public const string MapKey = "AshAndIron.Setup.Map", DefaultMap = FirstMatchSettings.AshfordOriginal;
         public static readonly string[] Maps = FirstMatchMaps.Selectable; // AI-162: the six selectable maps
         public static string ShortName(string map) => map == FirstMatchSettings.AshfordOriginal ? "Ashford Classic" : map == FirstMatchSettings.AshfordExpanded ? "Ashford Expanded" : FirstMatchSettings.MapName(map);
+        // AI-270: First Land starts 2 soldiers against 1, so an online room never uses it.
+        public static MatchSettings OnlineSettings(string mapId, MatchSettings chosen) => mapId == FirstMatchSettings.FirstLand ? SkirmishFor(DefaultMap) : chosen;
         public static MatchSettings SkirmishFor(string map) { var m = FirstMatchSettings.SkirmishDefaults(); m.map = map; return m; }
         public static string MapError(string map) => map == FirstMatchSettings.FirstLand ? "" : FirstMatchSettings.Validate(SkirmishFor(map), out _);
         public static string LoadMap(ISetupStore store)

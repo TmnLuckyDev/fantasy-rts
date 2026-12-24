@@ -506,6 +506,7 @@ namespace Quantum
         { for (int i = 0; i < a->N; i++) { var u = a->A[i]; if (u->Team == team && u->Hp > 0 && u->Role == WorldRules.Headquarters) return true; } return false; }
 
         public static readonly string[] OutcomeNames = { "", "Victory", "Defeat", "Draw" };
+        public static string OutcomeReason(Frame f) => f.Global->WOutcome == 0 ? "" : f.Global->WSurrender != 0 ? "surrender" : "headquarters"; // AI-270
 
         // One simulation step N -> N+1 for the economy families (orders already applied for this tick). A match with an outcome no longer advances.
         public static void Step(Frame f, Actors* a)
@@ -553,8 +554,9 @@ namespace Quantum
             StepAbilityTimers(f, a);
             SweepFerry(f, a);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
-            int outcome = !h0 && !h1 ? 3 : !h1 ? 1 : !h0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
-            if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; }
+            bool gave0 = (g->WSurrender & 1) != 0, gave1 = (g->WSurrender & 2) != 0, out0 = !h0 || gave0, out1 = !h1 || gave1; // AI-270
+            int outcome = out0 && out1 ? 3 : out1 ? 1 : out0 ? 2 : 0; // FirstMatchCombat.ResolveOutcome
+            if (outcome != 0) { g->WOutcome = outcome; g->WOutcomeTick = g->Tick; if (!(h0 && gave0) && !(h1 && gave1)) g->WSurrender = 0; }
             // AI-296: Destroy may invalidate the component pointers in a->A, so nothing reads them after the first removal.
             EntityRef* dead = stackalloc EntityRef[a->N];
             int deadCount = 0;

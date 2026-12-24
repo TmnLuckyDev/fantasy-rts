@@ -12,7 +12,9 @@ namespace AshAndIron.Game
             _ => null
         };
 
-        public static Sprite Load(int resource) => (ResourceKind)resource switch
+        public static Sprite Load(int resource) => FirstMatchFxArt.On && resource >= 0 && resource <= 2 // AI-400f: painted loads
+            ? FirstMatchFxArt.Still((ResourceKind)resource == ResourceKind.Gold ? FxId.carry_gold : (ResourceKind)resource == ResourceKind.Wood ? FxId.carry_wood : FxId.carry_stone)
+            : (ResourceKind)resource switch
         {
             ResourceKind.Gold => Sprites.Gold,
             ResourceKind.Wood => Sprites.Logs,

@@ -22,6 +22,22 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 13:30 / Coordinator (Claude): effects live, one gate run for three cards
+
+- **Live:** main 398d50d8, web-build 4de4dce0, deploy dep-dcmgsf3rjlhs73bs3aag: AI-400f and AI-045. Fixture 758 pins with 0 changes, live files equal to the build, private ID 0 hits, mobile check PASS.
+- **AI-270 on the live site:** surrender, both at once, opponent left and connection lost all end correctly, 0 differing checksums in five matches. Not shown: hidden enemy soldiers in the fog, because the scouts stopped before the enemy base.
+- **In the gates:** AI-425, AI-435 and AI-429 together at 6ca50b2f in .tmp/ai-270 (.tmp/coordinator/gate-rules.sh ai-270 m429: codegen, parity with stats, goldens, fixture, build). Parity for 198fe38c alone was 38 of 38 equal.
+- **Running:** AI-431 and AI-427 (.tmp/ai-424), AI-432 to AI-434 (.tmp/ai-400d), AI-272 with Codex (.tmp/codex-ai-425, codex/ai-272-rematch).
+- **Next action:** when m429 is green, commit the rewritten goldens, record the new pins, merge and release from .tmp/ai-270, then play a two-client match and read the result page.
+
+### 2026-12-24 13:20 / Coordinator (Claude): online menu live, workers rule in the gates
+
+- **Live:** main 71fef9a3, web-build 60afecb8, deploy dep-dcmgo0nlk1mc738khv7g: AI-270 online menu, surrender and match identity. Fixture 758 pins with 0 changes, live files equal to the build, private ID 0 hits, mobile check PASS. Two-client surrender on the live site: same tick 630 on both sides, 10 common checksums, 0 differing. The scenarios both, leave, offline and fog are running (.tmp/ai-270-live).
+- **Next release:** AI-400f with AI-045 (dc383b88, .tmp/ai-400f, fixture and build running as m400f).
+- **Then:** AI-435 by Codex (222b37f2) with AI-425, stacked on dc383b88 as 198fe38c on codex/ai-435-workers-pass; .NET fixture green. Parity and goldens run in .tmp/ai-270 (detached at 198fe38c). The first try was ended from outside with exit 0xC000013A before any comparison; world-parity.ps1 now starts Unity hidden (uncommitted there). The Unity fixture is still to run. Side effect of the rule: soldiers no longer walk through their own buildings and walls.
+- **Running:** AI-431 and AI-427 on c/ai-427-small-screens (.tmp/ai-424); AI-432, AI-433 and the AI-434 buttons on c/ai-432-build-flow (.tmp/ai-400d); AI-429 with Codex on codex/ai-429-online-stats (.tmp/codex-ai-428).
+- **Next action:** read the four online scenarios, then merge and release dc383b88 when m400f is green.
+
 ### 2026-12-23 18:50 / Coordinator (Claude): more agents in parallel (user request)
 
 - The user asked for more agents, to use the 5-hour window better. Eight run now. Unity is still limited to 2 at once by memory, so all agents share a queue: .tmp/unity-run.sh, and common rules: .tmp/AGENT-RULES.md (both untracked, main checkout).
@@ -50,6 +66,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - 2026-12-24 11:20: AI-408 merged (401c839c); pin baseline is now 732 lines. AI-426 merged and live with it: main 97dd26f6, web-build 676db097, dep-dcmet2cs728c738mgt3g (private ID 0 hits, live files equal, 34 of 34 sound levels OK, mobile start PASS). Running: AI-270 a106b1f0b9e6de1ca (merge, parity, goldens, build), AI-125/420 aaafba60f705282dd, AI-400d/421 ad48ce2fb5d0c9674, AI-400f/045 ad3de72d811a9a79e, AI-396 a03eb0d3d9841c8d4, AI-424/423 a0689636db28975aa. Next action: merge each as it reports, with a fixture on the merged tree; two-client online run after AI-270 is live; AI-427 after AI-125; AI-425 after AI-270.
 - 2026-12-24 11:55: AI-396, AI-400d and AI-421 merged and live: main 3cfd36ed, web-build a41ec961, dep-dcmfgr7lot8c739ksnd0 (fixture 732 pins and 0 changes, private ID 0 hits, live files equal, mobile start PASS). AI-414 is done on c/ai-414-slice-parity (8ea00c5b) and goes into the next merged-tree fixture. The user allowed Codex again: AI-425 (codex/ai-425-seat-order) and AI-168 (codex/ai-168-parity-review), started by .tmp/coordinator/codex/run.ps1, no Unity, one restart each after a usage reset. The user also allowed one Claude restart; wake-up at 15:22. Running Claude: AI-270, AI-125/420, AI-400f/045, AI-424/423. Next action: merge each with AI-414 as it reports; AI-425 gates after AI-270; AI-427 after AI-125.
 - 2026-12-24 12:28: AI-424, AI-423 and AI-414 live: main a4545cd7, web-build 570832e3, dep-dcmg2fbtqb8s7388j4gg (fixture 732 pins, 0 changes). Codex finished AI-168 (merged), AI-425 (178cee9a, needs fixture, parity and goldens after AI-270) and AI-428 (778daa1b, needs the fixture). AI-270 parity is 38 of 38 equal on 4bf77f51; goldens, fixture and Web build remain. Running Claude: AI-270, AI-125/420, AI-400f/045. Next action: fixture on main plus AI-428, then merge the running cards as they report; then the two-client online match.
+- 2026-12-24 13:05: AI-125, AI-420 and AI-428 live: main 46bd3b00, web-build c6518c65, dep-dcmgi7ks728c738rrlpg (tested tree 96d61019, new pin baseline 758). The user played the live build and asked for AI-431 to AI-435 (see the backlog). Running Claude: AI-431 and AI-427 on c/ai-427-small-screens (.tmp/ai-424, agent a26dcf0a5619d53df), AI-432, AI-433 and the AI-434 buttons on c/ai-432-build-flow (.tmp/ai-400d, agent ae3e707ee6b5402c3), AI-400f/045 (agent ad3de72d811a9a79e). Codex: AI-435 on codex/ai-435-workers-pass; AI-434 logic done (bd4152e7). AI-270 merged as 88a419b1 in .tmp/ai-339 (detached), in test and build. Next action: release it, run unity/scripts/two-clients-ai270.mjs, then the AI-425 gates (fixture, parity, goldens), then AI-435 on top.
 
 ### 2026-12-23 17:19 / Coordinator (Claude): sixth deploy of the day
 
