@@ -30,6 +30,7 @@ namespace AshAndIron.Game
 
         // The stage is the open road east of the Hall on the default map (south of the Hall is forest).
         const int East = 11, North = 1;
+        static int doomedId; // scene 3
         public static Vector2 View(MatchState s) { var hall = Hall(s); return hall == null ? Vector2.zero : new Vector2(hall.x + East, hall.y + North - 2); }
 
         public static void Add(MatchState s)
@@ -50,8 +51,9 @@ namespace AshAndIron.Game
                     break;
                 case 3:
                     Build(s, 0, "Barracks", x - 4, y + 1, .6f); Build(s, 0, "Barracks", x, y + 1, .3f); Build(s, 0, "Farm", x + 4, y + 1, .15f);
-                    var doomed = Build(s, 0, "Farm", x - 3, y - 5, .65f);
-                    for (var i = 0; i < 3; i++) Put(s, 1, "Grunt", doomed.x + 2, doomed.y - 1 + i, "Idle", 900);
+                    s.units.RemoveAll(u => u.team == 0 && !FirstMatchRaces.IsHeadquarters(u.kind) && !FirstMatchSimulation.IsWorker(u)); // no army to lure the grunts away
+                    var doomed = Build(s, 0, "Farm", x - 5, y - 3, .34f); doomedId = doomed.id;
+                    for (var i = 0; i < 3; i++) { Put(s, 1, "Grunt", doomed.x + 2, doomed.y - 1 + i, "Stop", 900); }
                     for (var i = 0; i < 6; i++) { var w = Put(s, 0, "Peasant", x + 1 + i % 3 * 2, y - 3 - i / 3 * 2, "Stop"); w.cargo = 10; w.cargoType = i % 3; }
                     break;
                 case 4:
@@ -66,6 +68,17 @@ namespace AshAndIron.Game
         // Scene 4: cast every ability each 3 s (timers and cooldowns cleared first), the wounded stay wounded.
         public static void Tick(MatchState s)
         {
+            if (Scene == 3) // the computer would march the staged grunts off: hold them by the doomed farm, then attack it inside the capture burst
+            {
+                var hall = Hall(s); if (hall == null) return;
+                var farm = s.buildings.Find(b => b.id == doomedId);
+                var i = 0;
+                if (farm != null) foreach (var g in s.units) if (g.team == 1 && g.kind == "Grunt" && g.hp > 500) // the staged three, not the computer's own
+                {
+                    if (s.tick < 600) { g.x = farm.x + 3; g.y = farm.y - 1 + i++; g.targetX = g.x; g.targetY = g.y; g.order = "Stop"; }
+                    else { g.order = "Attack"; g.work = farm.id; g.targetX = farm.x; g.targetY = farm.y; }
+                }
+            }
             if (Scene != 4 || s.tick % 60 != 20) return;
             s.abilities?.timers?.Clear(); if (s.heroes?.ready != null && s.heroes.ready.Length == 2) { s.heroes.ready[0] = 0; }
             var n = s.units.Count;

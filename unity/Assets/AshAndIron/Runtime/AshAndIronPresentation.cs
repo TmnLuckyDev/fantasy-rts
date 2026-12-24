@@ -360,7 +360,7 @@ namespace AshAndIron.Game
                     float bob = unit.walking ? Mathf.Sin(tick * .78f) * .035f : 0f;
                     position = new Vector3(-facing * .21f, .045f + bob, 0f);
                     angle = -facing * (8f + bob * 120f);
-                    if (atlas && FirstMatchFxArt.On) { position = new Vector3(-facing * .2f, .36f + bob, 0f); angle = -facing * (3f + bob * 60f); } // AI-400f: a painted worker has its pivot at the feet
+                    if (atlas && FirstMatchFxArt.On) { position = new Vector3(-facing * .2f, .36f + bob, -(.36f + bob) * 2.5f - .1f); angle = -facing * (3f + bob * 60f); } // AI-400f: a painted worker has its pivot at the feet; z moves the load along the view axis only, so it y-sorts in front of its owner
                 }
                 else if (working && unit.resource == 0 && unit.work > 0 && !atlas) // AI-325: an atlas worker stays out and swings the pickaxe at the mine
                 {
