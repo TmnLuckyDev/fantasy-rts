@@ -50,7 +50,8 @@ namespace AshAndIron.Game
         {
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None) return null;
             var h = Hud();
-            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, OnScreen);
+            bool covered = sheet != SheetKind.None || overviewOpen; // AI-441: a sheet or the large map hides the fight, so the words come up
+            return FirstMatchAttackAlert.OffScreen(attackAlert.Visible, (x, y) => !covered && OnScreen(x, y));
         }
         bool OnScreen(int x, int y)
         {
@@ -91,8 +92,8 @@ namespace AshAndIron.Game
             if (!BigMinimapShown(h)) return;
             var rect = h.MiniBig; DrawPiece(rect); var map = MiniRect(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6)); GUI.DrawTexture(map, MiniTexture());
             DrawMiniLandmarks(map);
-            foreach (var u in state.units) DrawMiniActor(map, u);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
+            foreach (var u in state.units) DrawMiniActor(map, u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); DrawMinimapCamera(map, h); DrawMiniPing(map);
             if (MapMouse(rect, map)) return; // AI-417
             var e = Event.current;
@@ -116,11 +117,11 @@ namespace AshAndIron.Game
         void DrawMiniLandmarks(Rect map)
         {
             var t = FirstMatchTerrain.Of(state);
-            miniEdge ??= Solid(new Color(.05f, .04f, .03f, 1f)); miniGold ??= Solid(new Color(1f, .82f, .2f, 1f)); miniStone ??= Solid(new Color(.85f, .88f, .92f, 1f)); miniEnemy ??= Solid(new Color(.95f, .2f, .15f, 1f));
+            miniEdge ??= Solid(new Color(.05f, .04f, .03f, 1f)); miniDiamondGold ??= DiamondTexture(MiniGold); miniDiamondStone ??= DiamondTexture(MiniStone); miniEnemy ??= Solid(new Color(.95f, .2f, .15f, 1f));
             if (t == null)
             {   // first-land: the fixed props of AshAndIronPresentation (mines at 2,9 and 33,9, quarries at 9,18 and 26,18); the enemy start mirrors the own Hall across the map
-                foreach (var (x, y) in new[] { (2, 9), (33, 9) }) MiniMark(map, x, y, 5, miniGold);
-                foreach (var (x, y) in new[] { (9, 18), (26, 18) }) MiniMark(map, x, y, 5, miniStone);
+                foreach (var (x, y) in new[] { (2, 9), (33, 9) }) MiniDeposit(map, x, y, miniDiamondGold);
+                foreach (var (x, y) in new[] { (9, 18), (26, 18) }) MiniDeposit(map, x, y, miniDiamondStone);
                 if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int fx, out int fy)) MiniMark(map, fx, fy, 9, miniEnemy, Texture2D.whiteTexture);
                 return;
             }
@@ -128,11 +129,15 @@ namespace AshAndIron.Game
             for (int i = 0; i < m.DepositCount; i++)
             {
                 var d = m.DepositAt(i); if (!MiniLandmarkShown(d.Resource)) continue;
-                MiniMark(map, d.X, d.Y, 5, MiniLandmarkIsMine(d.Resource) ? miniGold : miniStone);
+                MiniDeposit(map, d.X, d.Y, MiniLandmarkIsMine(d.Resource) ? miniDiamondGold : miniDiamondStone);
             }
             if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int ex, out int ey)) MiniMark(map, ex, ey, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
         }
-        Texture2D miniGold, miniStone, miniEnemy;
+        Texture2D miniEnemy;
+        // AI-439: deposits are small dim diamonds, so the armies are the loud thing on the map.
+        public const float MiniDepositSize = 6f; // a diamond: half the area of a square this wide
+        public static readonly Color32 MiniGold = new Color32(172, 142, 62, 255), MiniStone = new Color32(146, 152, 166, 255);
+        void MiniDeposit(Rect map, int cx, int cy, Texture2D art) => GUI.DrawTexture(new Rect(map.x + (cx + .5f) / W * map.width - MiniDepositSize * .5f, map.y + (1 - (cy + .5f) / H) * map.height - MiniDepositSize * .5f, MiniDepositSize, MiniDepositSize), art);
         void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill, Texture2D edge = null)
         {
             var dot = new Rect(map.x + (cx + .5f) / W * map.width - size * .5f, map.y + (1 - (cy + .5f) / H) * map.height - size * .5f, size, size);

@@ -84,7 +84,7 @@ namespace AshAndIron.Game
             var orders = FirstMatchArmyRally.Due(state);
             Disarm(); orderSeq++;
             notice = "Army rally set. New soldiers walk there.";
-            presentation?.ShowMarker(x, y, MarkerKind.Move);
+            AddOrderMark(x, y, false);
             Debug.Log("AI420_RALLY set x=" + x + " y=" + y + " buildings=" + orders.Count + " tick=" + state.tick);
             SendRally(orders);
         }

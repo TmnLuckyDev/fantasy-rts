@@ -1,5 +1,5 @@
 // AI-272 coordinator gate for a Web build with online play configured.
-// node unity/scripts/two-clients-rematch.mjs <url> [rematch|cancel|leave|both|twice]
+// node unity/scripts/two-clients-rematch.mjs <url> [rematch|cancel|leave|both|twice|sheet]
 // Two browser contexts at 360x640 and 412x915. Output: .tmp/ai-272-live/.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ const noise = /ReadPixels|persistentDataPath|GLES|EXT_|GL_|Physics::|OPENGL|Inpu
 async function match(browser, name, run) {
   const mk = async side => {
     const viewport = side === 'A' ? { width: 360, height: 640 } : { width: 412, height: 915 };
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true });
     const page = await ctx.newPage(), logs = [];
     page.on('console', m => logs.push({ type: m.type(), text: m.text() }));
     page.on('pageerror', e => logs.push({ type: 'pageerror', text: String(e) }));
@@ -159,6 +159,16 @@ async function noLaunch(ctx, count) {
 }
 
 const scenarios = {
+  // AI-441: B has RECRUIT open when A surrenders; the result buttons must still take B's touches.
+  async sheet(ctx) {
+    const { A, B } = ctx, since = pair(ctx).map(c => c.logs.length);
+    await B.page.touchscreen.tap(340, 883); await B.page.waitForTimeout(1200); await ctx.shot(B, 'recruit-open');
+    const menu = await ctx.openMenu(A); await ctx.click(A, menu.bottom); await ctx.click(A, menu.top);
+    const ready = await ui(ctx, B, 'Ready', since[1]);
+    await B.page.waitForTimeout(1500); await ctx.shot(B, 'result');
+    await B.page.touchscreen.tap(...ready.action);
+    await ui(ctx, B, 'Waiting', since[1]); await ctx.shot(B, 'answered');
+  },
   async rematch(ctx) {
     const { asked } = await request(ctx, await endRound(ctx));
     await ctx.click(ctx.B, asked.action);

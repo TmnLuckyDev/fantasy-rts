@@ -1,29 +1,23 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-441**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-442**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 5 | 1 | 4 | 0 |
+| Next | 4 | 1 | 3 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 7 | 15 | 6 |
+| **Total open** | **27** | 7 | 14 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
-
-### AI-439 See friend, foe and orders in a fight (M)
-
-- Player: In a fight you see at once who is yours, and after a tap where the army is going.
-- Left: From the AI-145 art verdict, findings 1, 2 and 7: health bars look the same for both sides, damage numbers swamp the soldiers, the move marker is off the finger and hidden behind buildings, deposit squares on the minimap are louder than armies.
-- Depends on: None
 
 ### AI-440 Damaged halls and building sites keep their colours (M)
 
