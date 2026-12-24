@@ -471,7 +471,7 @@ namespace AshAndIron.Game.Rules
                 return;
             }
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
-            int index = WaveIndex(hall), size = plan.WaveSize(index), guard = plan.Guard, regroup = 0;
+            int index = WaveIndex(hall), size = plan.WaveSize(index), guard = plan.Guard;
             if (grouped)
             {
                 // Deployment starts around the Hall. Returning raiders keep their Move order until they get home.
@@ -482,18 +482,12 @@ namespace AshAndIron.Game.Rules
                         FirstMatchSimulation.Issue(s, team, u.id, "Move", rally.x, rally.y, 0);
                 }
                 reserve.RemoveAll(u => Dist2(u, hall) > HomeRecallCells * HomeRecallCells || (index > 0 && u.order == "Move") || u.fightTarget != 0);
-                if (!Before)
-                {
-                    bool hard = s.seats?.difficulty == MatchSetup.Hard;
-                    regroup = hard ? 240 : 360;
-                    // A larger opening replaces the first trickling reinforcements. Later waves have a longer gap and lower caps.
-                    if (index == 0) { guard = 2; if (!hard) size++; }
-                    else size = Math.Min(size, (hard ? 8 : 6) + Math.Min(2, index - 1) * (hard ? 2 : 1));
-                }
             }
+            // AI-445: Hard's first wave takes all but two fighters. Later counted waves are at least as large as the one before and grow by up to three.
+            if (index == 0 && s.seats?.difficulty == MatchSetup.Hard) guard = HardOpeningGuard;
             if (army.Exists(u => grouped ? OnWave(u) : u.order == "Raid")) return;
             int need = index <= 1 || plan.Wave4 == plan.Wave || overdue ? 4 : (2 * size + 2) / 3;
-            if (grouped && overdue) need = 2;
+            if (grouped && index > 0 && !overdue) need = Math.Min(size, plan.WaveSize(index - 1) + Math.Min(index, 3));
             if (s.tick < due || reserve.Count < guard + need) return;
             // From the second wave on, use a soft remembered goal if available.
             int raidWork = 0;
@@ -517,7 +511,7 @@ namespace AshAndIron.Game.Rules
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
                 u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by;
             }
-            hall.work = s.tick + plan.IntervalTicks + plan.Rest + regroup;
+            hall.work = s.tick + plan.IntervalTicks + plan.Rest;
             hall.movement = (int)mine;
             hall.targetX = hall.x + index + 1; // Persist the departure count once for the whole wave.
         }
@@ -556,7 +550,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-373: waves launched so far, as targetX - x on the computer Hall (a Hall never walks and starts with targetX = x, so older saves read the first wave). Private const: not exported.
-        const int HomeRecallCells = 14;
+        const int HomeRecallCells = 14, HardOpeningGuard = 2;
         public static int WaveIndex(MatchUnit hall) => hall == null ? 0 : Math.Max(0, hall.targetX - hall.x);
 
         // AI-373: a seen enemy within HomeDefenseCells of the Hall or of any computer structure is an attack on the base (integer squared distances).
