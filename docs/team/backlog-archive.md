@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-045 Visible hero and caster abilities: DONE** 2026-12-24, live as 398d50d8 (web-build 4de4dce0) together with the AI-400f effects. Fixture 758 pins 0 changes.
 - **AI-270 Online menu, surrender and match identity: DONE** 2026-12-24, live as 71fef9a3 (web-build 60afecb8). Fixture 758 pins 0 changes, parity 38 of 38, six goldens verified. Report docs/team/ai-270-online-menu.md.
 - **AI-428 Match settings work on every map: DONE** 2026-12-24, written by Codex. Edited bank and cap apply on all maps and online; Hall tiers no longer change the starting bank. The Unity fixture found that older stored settings were lost; fixed. Pin baseline 758. Report: [ai-428-match-settings.md](ai-428-match-settings.md).
 - **AI-420 One rally point for the army: DONE** 2026-12-24 with AI-125. RALLY HERE sets every military building, also later ones. Heroes and scouts from the Hall do not follow it.

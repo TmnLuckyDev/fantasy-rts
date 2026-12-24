@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 13:30 / Coordinator (Claude): effects live, one gate run for three cards
+
+- **Live:** main 398d50d8, web-build 4de4dce0, deploy dep-dcmgsf3rjlhs73bs3aag: AI-400f and AI-045. Fixture 758 pins with 0 changes, live files equal to the build, private ID 0 hits, mobile check PASS.
+- **AI-270 on the live site:** surrender, both at once, opponent left and connection lost all end correctly, 0 differing checksums in five matches. Not shown: hidden enemy soldiers in the fog, because the scouts stopped before the enemy base.
+- **In the gates:** AI-425, AI-435 and AI-429 together at 6ca50b2f in .tmp/ai-270 (.tmp/coordinator/gate-rules.sh ai-270 m429: codegen, parity with stats, goldens, fixture, build). Parity for 198fe38c alone was 38 of 38 equal.
+- **Running:** AI-431 and AI-427 (.tmp/ai-424), AI-432 to AI-434 (.tmp/ai-400d), AI-272 with Codex (.tmp/codex-ai-425, codex/ai-272-rematch).
+- **Next action:** when m429 is green, commit the rewritten goldens, record the new pins, merge and release from .tmp/ai-270, then play a two-client match and read the result page.
+
 ### 2026-12-24 13:20 / Coordinator (Claude): online menu live, workers rule in the gates
 
 - **Live:** main 71fef9a3, web-build 60afecb8, deploy dep-dcmgo0nlk1mc738khv7g: AI-270 online menu, surrender and match identity. Fixture 758 pins with 0 changes, live files equal to the build, private ID 0 hits, mobile check PASS. Two-client surrender on the live site: same tick 630 on both sides, 10 common checksums, 0 differing. The scenarios both, leave, offline and fog are running (.tmp/ai-270-live).
