@@ -33,6 +33,7 @@ namespace AshAndIron.QuantumSim.View
             // AI-270: the match result comes from the verified frame, so a predicted end (a surrender the server never got) is never shown.
             var end = verified ?? predicted;
             if (end != null) { outcome = (ViewOutcome)end.Global->WOutcome; outcomeReason = WorldSim.OutcomeReason(end); }
+            ResultTick = verified == null ? 0 : verified.Global->WOutcomeTick;
             var totals = outcome != ViewOutcome.None ? end : predicted ?? verified;
             if (totals != null)
                 for (int seat = 0; seat < stats.Length; seat++) stats[seat] = ReadStats(totals, seat);
@@ -43,6 +44,7 @@ namespace AshAndIron.QuantumSim.View
         }
 
         int lastNumber = int.MinValue;
+        public int ResultTick { get; private set; }
 
         void Observe(ViewSnapshot snap)
         {
