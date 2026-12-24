@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-440 Damaged halls and building sites keep their colours: DONE released 2026-12-24 (main 7703b7fa, web-build 4a278255). 18 damaged building pictures, one scaffold kit with flag for all races, about 0.1 MB more download. No phone.
 - **AI-439 See friend, foe and orders in a fight: DONE released 2026-12-24 (main 700d9770, web-build cbd44f23). Enemy bars red with diamonds, at most 4 damage numbers, a marker on the tapped spot above everything, dim deposits on the minimap. No phone; no tower shot captured.
 - **AI-441 Result buttons, gold for idle workers and hidden attack alerts: DONE released 2026-12-24 (main 3731c146, web-build 07102a57). Dead buttons reproduced on the old live build and gone on the new one (two-clients-rematch.mjs sheet).
 - **AI-413 Ground taps beside a crowd: DONE released 2026-12-24 (main 0bb89a5e, web-build d9235c96). Browser only, no phone. Bare-ground taps that selected a soldier fell from 1321 to 301 of 3048.

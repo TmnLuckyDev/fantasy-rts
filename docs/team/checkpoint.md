@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 20:25 / Coordinator (Claude): damaged halls and building sites are live
+
+- **Live:** main 7703b7fa, web-build 4a278255, deploy dep-dcmmvi8ae00c73fcfq3g. Fixture green, 790 pins (2 atlas sizes changed as expected), private ID 0 hits, online rematch ok on the candidate. AI-440 archived.
+- **Running:** AI-442 Dwarf soldiers, worker tools, shots (.tmp/ai-400e c/ai-442-render, .tmp/ai-400f c/ai-442-import).
+- **Waiting for the user:** AI-398 grouped computer waves; gold mines and quarries on unexplored land.
+- **No more automatic wake-ups** without a new yes from the user.
+- **Next action:** merge c/ai-442-import when its agent reports, gate in .tmp/ai-270, release; then the second art look that closes AI-145.
+
 ### 2026-12-24 19:45 / Coordinator (Claude): fight feedback is live
 
 - **Live:** main 700d9770, web-build cbd44f23, deploy dep-dcmmc75ckfvc73fjufjg. Fixture green, 790 pins (10 added by the new fixtures, none changed), private ID 0 hits, online rematch ok. AI-439 archived.

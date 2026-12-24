@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-442**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-443**.
 
 ## Summary (2026-12-23)
 
@@ -19,10 +19,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-440 Damaged halls and building sites keep their colours (M)
+### AI-442 Dwarf soldiers, worker tools and shots you can read (M)
 
-- Player: You can see whose building it is, and which race, also while it burns or is being built.
-- Left: From the AI-145 art verdict, findings 3 and 4 (s-halls.png): the damaged Elf and Undead halls lose tree, bone arch and cloth and become near-identical grey houses, the Orc hall loses its standard; construction sites have no team colour and no hint of the final shape.
+- Player: You can tell a Dwarf soldier from a worker, and see who shoots what.
+- Left: From ai-145-art-verdict.md, findings 5 and 6: Dwarf soldiers read as orange lumps, the Dwarf worker's hammer and the Undead worker's pole read as weapons, projectiles and impacts are too small and alike for every race.
 - Depends on: None
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
@@ -61,7 +61,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. Open: Undead Crypt and Graveyard roofs and the Elf portrait (ai-367-art 6c-6d), cliffs, First Land forest paint against concealment (ai-295 N-5), north-south walls that read as separate posts, and wall damage that is hard to see on a phone. From ai-145-art-verdict.md: Dwarf soldiers read as orange lumps and the Dwarf worker's hammer as a weapon; the Undead worker's pole reads as a bow; projectiles and impacts are too small and alike for every race.
+- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. Open: Undead Crypt and Graveyard roofs and the Elf portrait (ai-367-art 6c-6d), cliffs, First Land forest paint against concealment (ai-295 N-5), north-south walls that read as separate posts, and wall damage that is hard to see on a phone.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
