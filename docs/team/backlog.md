@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 15 | 6 | 9 | 0 |
+| Next | 12 | 4 | 8 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **40** | 14 | 20 | 6 |
+| **Total open** | **37** | 12 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -55,12 +55,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
 - Depends on: AI-270, AI-424
 
-### AI-428 Match settings work on every map (S)
-
-- Player: Your own starting resources and population limit are used on the map you play.
-- Left: Done on codex/ai-428-match-settings (778daa1b), in the release test. Found in AI-168 and confirmed: FirstMatchFlow.StartSettings takes only the Hall tiers from the edited settings unless the map is First Land, so on Ashford the bank and cap are saved but ignored.
-- Depends on: None
-
 ### AI-427 Small screen and placement fixes (S)
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
@@ -72,18 +66,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Both players have the same chance in an even fight.
 - Left: Code done by Codex on codex/ai-425-seat-order (178cee9a), measured in the dotnet oracle: 15 of 15 fights end and seat order no longer matters. Left for Claude after AI-270: Unity fixture, world parity, goldens and new pins. First Land still gives seat 0 one more Blade; keep it off the online map list or make it even.
 - Depends on: AI-270
-
-### AI-125 One production sheet (M)
-
-- Player: Train and upgrade from anywhere without finding each building.
-- Left: Done on c/ai-125-recruit-sheet (eb864358), in the release test. User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
-- Depends on: None
-
-### AI-420 One rally point for the army (S)
-
-- Player: Every new soldier gathers where the army is, with one tap.
-- Left: Done with AI-125, in the release test. User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
-- Depends on: AI-125
 
 ### AI-270 Online match menu and identity (M)
 
