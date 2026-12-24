@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-422**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-423**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 8 | 4 | 4 | 0 |
+| Next | 9 | 5 | 4 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **35** | 14 | 15 | 6 |
+| **Total open** | **36** | 15 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-422 Playtest of the 2026-12-24 release (S)
+
+- Player: What is new works in whole matches, with sound.
+- Left: Running on c/ai-422-playtest against the live release ddc48394.
+- Depends on: None
 
 ### AI-421 Gold worker keeps its painted look at the mine (S)
 
@@ -47,7 +53,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-396 Calm ground and soft fog edge (M)
 
 - Player: Units stand out from the ground and the fog fades softly instead of in square steps.
-- Left: ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
+- Left: Running on c/ai-396-ground-fog. ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
 - Depends on: AI-402 (same art path)
 - Merges: AI-041, AI-265
 
