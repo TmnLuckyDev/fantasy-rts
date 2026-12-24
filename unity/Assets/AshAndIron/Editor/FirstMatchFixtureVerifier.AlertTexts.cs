@@ -79,7 +79,7 @@ public static partial class FirstMatchFixtureVerifier // AI-405: alerts_405
         False((bool)p.Ret("EdgeAlert", args), "alerts_405: a sheet hides the arrow (the top line stands in)");
         p.Set("sheet", SheetKind.None);
         var src = RuntimeSource();
-        True(!src.Contains("DrawBaseAlertButton") && src.Contains("off.HasValue&&!menuOpen&&!EdgeAlert(") && src.Contains("!off.HasValue&&ShowLastAttack(h)"), "alerts_405: no button, no second banner, no LAST ATTACK beside a live alert");
+        True(!src.Contains("DrawBaseAlertButton") && src.Contains("if(off.HasValue)") && src.Contains("var attackText=AttackHeaderText(h,off.Value);") && src.Contains("if(ShowLastAttack(h))"), "alerts_405: no button, no second banner, no LAST ATTACK beside a live alert");
 
         // A tap in the alert's area just after it went away is not a map tap.
         s.tick += FirstMatchAttackAlert.Lifetime; alert.Observe(s);
@@ -107,6 +107,6 @@ public static partial class FirstMatchFixtureVerifier // AI-405: alerts_405
         Equal("", (string)p.Ret("HeaderText", h), "alerts_405: no top line with the same words");
         placing.Cancel(); True((bool)p.Ret("ToastShown", h), "alerts_405: without a label the toast is the one copy");
         Equal("", (string)p.Ret("HeaderText", h), "alerts_405: the top line waits for the toast");
-        toast.Clear(); Equal(explore, (string)p.Ret("HeaderText", h), "alerts_405: then keeps the message");
+        toast.Clear(); Equal(explore, (string)p.Ret("HeaderText", h), "alerts_405: then shows the rest of the notice lifetime");
     }
 }

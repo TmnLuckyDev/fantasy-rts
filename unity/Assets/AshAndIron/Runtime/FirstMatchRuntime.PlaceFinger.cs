@@ -73,12 +73,12 @@ namespace AshAndIron.Game
                 return;
             }
             pressOverHud = over;
-            if (over) { placing.Set = false; ghostKey = ""; }
+            if (over) { placing.Set = false; }
             else if (GroundHit(gameCamera.ScreenPointToRay(at), out var spot)) placing.MoveTo(Mathf.RoundToInt(spot.point.x), Mathf.RoundToInt(spot.point.z));
             CreepCamera(finger);
         }
 
-        void LiftPlacement() { placing.Set = false; pressOverHud = false; ghostKey = ""; creepSince = -1f; }
+        void LiftPlacement() { placing.Set = false; pressOverHud = false; creepSince = -1f; }
 
         // A dragged silhouette that rests near an edge of the land moves the camera slowly that way. A tap never does.
         void CreepCamera(Vector2 finger)
