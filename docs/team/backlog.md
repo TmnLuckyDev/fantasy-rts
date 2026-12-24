@@ -28,13 +28,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-428 Match settings work on every map (S)
 
 - Player: Your own starting resources and population limit are used on the map you play.
-- Left: Running with Codex on codex/ai-428-match-settings. Found in AI-168 and confirmed: FirstMatchFlow.StartSettings takes only the Hall tiers from the edited settings unless the map is First Land, so on Ashford the bank and cap are saved but ignored.
+- Left: Done on codex/ai-428-match-settings (778daa1b), in the release test. Found in AI-168 and confirmed: FirstMatchFlow.StartSettings takes only the Hall tiers from the edited settings unless the map is First Land, so on Ashford the bank and cap are saved but ignored.
 - Depends on: None
 
 ### AI-427 Small screen and placement fixes (S)
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
-- Left: From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
+- Left: Running on c/ai-427-small-screens. From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
 - Depends on: None
 
 ### AI-425 Neither seat strikes first (M)
@@ -46,13 +46,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-125 One production sheet (M)
 
 - Player: Train and upgrade from anywhere without finding each building.
-- Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
+- Left: Done on c/ai-125-recruit-sheet (eb864358), in the release test. User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
 - Depends on: None
 
 ### AI-420 One rally point for the army (S)
 
 - Player: Every new soldier gathers where the army is, with one tap.
-- Left: User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
+- Left: Done with AI-125, in the release test. User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
 - Depends on: AI-125
 
 ### AI-270 Online match menu and identity (M)
