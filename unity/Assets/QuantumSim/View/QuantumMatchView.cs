@@ -29,6 +29,9 @@ namespace AshAndIron.QuantumSim.View
             alpha = interpolation < 0f ? 0f : interpolation > 1f ? 1f : interpolation;
             events.Clear();
             if (predicted != null && (forceRead || !ReferenceEquals(predicted, lastFrame) || predicted.Number != lastNumber || predicted.Global->Tick != lastTick)) ReadPredicted(predicted);
+            // AI-270: the match result comes from the verified frame, so a predicted end (a surrender the server never got) is never shown.
+            var end = verified ?? predicted;
+            if (end != null) { outcome = (ViewOutcome)end.Global->WOutcome; outcomeReason = WorldSim.OutcomeReason(end); }
             if (verified == null) return;
             if (ReferenceEquals(verified, predicted) && predicted != null) { Observe(cur); return; }
             if (verified.Number == lastVerifiedTick && !forceRead) return;
@@ -74,7 +77,7 @@ namespace AshAndIron.QuantumSim.View
         {
             WorldUnit** ptrs = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[WorldSim.MaxActors];
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
-            var g = f.Global; s.Clear(); s.Tick = g->Tick; s.Outcome = (ViewOutcome)g->WOutcome; s.OutcomeReason = g->WOutcome != 0 ? "headquarters" : "";
+            var g = f.Global; s.Clear(); s.Tick = g->Tick; s.Outcome = (ViewOutcome)g->WOutcome; s.OutcomeReason = WorldSim.OutcomeReason(f);
             for (int i = 0; i < 6; i++) s.Bank[i] = g->Bank[i];
             for (int i = 0; i < 2; i++)
             {
@@ -184,8 +187,9 @@ namespace AshAndIron.QuantumSim.View
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;
-        public ViewOutcome Outcome => cur.Outcome;
-        public string OutcomeReason => cur.OutcomeReason;
+        public ViewOutcome Outcome => outcome;
+        public string OutcomeReason => outcomeReason;
+        ViewOutcome outcome; string outcomeReason = "";
         public int Bank(int seat, int resource) => cur.Bank[seat * 3 + resource];
         public int Used(int seat) => cur.Used[seat];
         public int Reserved(int seat) => cur.Reserved[seat];

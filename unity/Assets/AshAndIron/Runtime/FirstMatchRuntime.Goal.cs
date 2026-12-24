@@ -32,7 +32,7 @@ namespace AshAndIron.Game
         {
             line = arrow = bar = default; angle = 0;
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None || state.outcome.Length > 0 || menuOpen || sheet != SheetKind.None || overviewOpen) return;
-            bool map = BigMinimapShown(h), online = session is IRoomSession;
+            bool map = BigMinimapShown(h), online = OnlineMatch;
             float text = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8;
             if (goal.Hitting(state)) { bar = FirstMatchGoal.Slot(h, map, online, text + 12); return; } // the bar names the target; it takes the line's place
             if (goal.Alpha <= 0f) return;

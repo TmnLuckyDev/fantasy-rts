@@ -43,17 +43,37 @@ namespace AshAndIron.Game
 
         // AI-093 step 4: two lines from the ended match itself. "Orc vs Human  ·  Hard" and the fallen headquarters by race
         // ("The Town Hall has fallen." / "Your Great Hall has fallen.").
-        public static string Detail(MatchState s)
+        // AI-270: an online match has no difficulty.
+        public static string Detail(MatchState s, bool online = false)
+        {
+            var setup = FirstMatchRaces.SetupOf(s);
+            return (online ? FirstMatchSetup.Name(setup.playerRace) + " vs " + FirstMatchSetup.Name(setup.opponentRace) : FirstMatchSetup.Matchup(setup)) + "\n" + Reason(s);
+        }
+
+        // AI-270: why the match ended, in plain words.
+        public static string Reason(MatchState s)
         {
             var setup = FirstMatchRaces.SetupOf(s); string o = s.outcome;
-            string line2 = o == "Victory" ? "The " + FirstMatchRaces.Kind(setup.opponentRace, Role.Headquarters) + " has fallen." : o == "Defeat" ? "Your " + FirstMatchRaces.Kind(setup.playerRace, Role.Headquarters) + " has fallen." : Detail(o);
-            return FirstMatchSetup.Matchup(setup) + "\n" + line2;
+            if (s.outcomeReason == "opponent_left") return "Your opponent left the match.";
+            if (s.outcomeReason == "connection_lost") return "Connection lost. The match has no result.";
+            if (s.outcomeReason == "surrender")
+            {
+                if (o == "Victory") return "Your opponent surrendered.";
+                if (o == "Defeat") return "You surrendered.";
+                bool both = s.units.Exists(u => u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)) && s.units.Exists(u => u.team == 1 && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
+                return both ? "Both players surrendered." : "One side surrendered as the other's headquarters fell.";
+            }
+            return o == "Victory" ? "The " + FirstMatchRaces.Kind(setup.opponentRace, Role.Headquarters) + " has fallen." : o == "Defeat" ? "Your " + FirstMatchRaces.Kind(setup.playerRace, Role.Headquarters) + " has fallen." : Detail(o);
         }
+
+        // The headline: a lost connection is no result, not a draw.
+        public static string Headline(MatchState s) => s.outcomeReason == "connection_lost" ? "NO RESULT" : s.outcome.ToUpperInvariant();
 
         // The column header of a seat: its race name ("HUMAN" / "ORC").
         public static string Column(MatchState s, int team) => FirstMatchSetup.Name(FirstMatchRaces.RaceOf(s, team)).ToUpperInvariant();
 
-        public static ResultLayout Compute(HudLayout h)
+        // AI-270: online shows no statistics table (the session does not count them) and one wide BACK TO MENU.
+        public static ResultLayout Compute(HudLayout h, bool online = false)
         {
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
@@ -66,7 +86,8 @@ namespace AshAndIron.Game
             l.Note = new Rect(x, y + 4, w, fu * 2.6f); y = l.Note.yMax + 8;
             float bw = (w - 8) / 2f;
             l.PlayAgain = new Rect(x, y, bw, h.ControlH); l.Menu = new Rect(x + bw + 8, y, bw, h.ControlH);
-            l.Bottom = l.PlayAgain.yMax + 12;
+            if (online) { y = l.Detail.yMax + 16; l.Header = l.Note = l.PlayAgain = Rect.zero; l.Rows = new Rect[0]; l.Menu = new Rect(x, y, w, h.ControlH); }
+            l.Bottom = l.Menu.yMax + 12;
             return l;
         }
     }
