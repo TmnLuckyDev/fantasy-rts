@@ -131,12 +131,10 @@ public static partial class FirstMatchFixtureVerifier
                 Run(TS((1, Began, (int)mid.x, (int)mid.y)));
                 True(placing.Set && placing.X == cells[0].x && placing.Y == cells[0].y, "place_finger: the press shows the silhouette there, at " + placing.X + "," + placing.Y);
                 Equal("", p.Get<string>("ghostReason"), "place_finger: and it is green"); Equal(before, Count(FirstMatchRaces.Farm), "place_finger: nothing is built on the press");
-                p.Call("SeeThroughSpots"); True(art.RoofSpots.Contains(new Vector2(cells[0].x, cells[0].y)), "place_finger: a building in front of the silhouette is told to fade");
                 for (int i = 0; i < 40; i++) Run(TS((1, Still, (int)mid.x, (int)mid.y))); // a long rest is still a placement
                 Run(TS((1, Ended, (int)mid.x, (int)mid.y)));
                 Equal(before + 1, Count(FirstMatchRaces.Farm), "place_finger: the lift builds it, with no second tap");
                 True(placing.Active && !placing.Set, "place_finger: placement stays, the silhouette is gone");
-                p.Call("SeeThroughSpots"); True(art.RoofSpots.Contains(new Vector2(cells[0].x, cells[0].y)), "place_finger: the foundation behind a tall building is told to fade it too");
 
                 Aim(mid, cells[1].x, cells[1].y);
                 float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi); var from = new Vector2(mid.x - Mathf.Ceil(slop) - 20, mid.y);

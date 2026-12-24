@@ -213,7 +213,7 @@ namespace AshAndIron.Game
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
-            ZoomDevHooks();ClampCamera();SeeThroughSpots();RenderUnits();presentation?.UpdateTransient();
+            ZoomDevHooks();ClampCamera();RenderUnits();presentation?.UpdateTransient();
             GoalFrame(); // AI-419
         }
 

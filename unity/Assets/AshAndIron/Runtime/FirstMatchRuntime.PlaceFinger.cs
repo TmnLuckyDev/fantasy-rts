@@ -120,18 +120,5 @@ namespace AshAndIron.Game
             if (DeselectShown && Btn(h.Deselect, FirstMatchSelection.DeselectLabel, stopButtonStyle)) Deselect();
         }
 
-        // AI-427 (moved here by AI-432): a taller building in front of the silhouette or of an own foundation is drawn see-through.
-        void SeeThroughSpots()
-        {
-            if (presentation == null) return;
-            var spots = presentation.RoofSpots; spots.Clear();
-            void Add(int x, int y) { spots.Add(new Vector2(x, y)); spots.Add(new Vector2(x - .8f, y)); spots.Add(new Vector2(x + .8f, y)); }
-            if (placing.Active && GhostShown)
-            {
-                if (PlacingWall && wallCells != null) foreach (var c in wallCells) Add(c.X, c.Y);
-                else Add(wallDragPreview?.x ?? placing.X, wallDragPreview?.y ?? placing.Y);
-            }
-            foreach (var b in state.buildings) if (FirstMatchPlacement.IsFoundation(b)) Add(b.x, b.y);
-        }
     }
 }

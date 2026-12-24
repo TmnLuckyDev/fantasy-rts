@@ -34,13 +34,12 @@ namespace AshAndIron.Game
             return false;
         }
 
-        public void Paint(MatchState state, MatchUnit building, Camera camera, Transform art, List<Vector2> fighting, List<Vector2> spots = null)
+        public void Paint(MatchState state, MatchUnit building, Camera camera, Transform art, List<Vector2> fighting)
         {
             var id = building.id; var weakest = Attacked(state, building) ? AttackedAlpha : Alpha;
             var renderer = art.GetComponent<SpriteRenderer>();
             if (renderer == null || renderer.sprite == null) return;
-            var covers = !Off && (Covers(camera, art.position, renderer.sprite.bounds, art.localScale, fighting)
-                || spots != null && Covers(camera, art.position, renderer.sprite.bounds, art.localScale, spots)); // AI-432: also a silhouette or a foundation behind it
+            var covers = !Off && Covers(camera, art.position, renderer.sprite.bounds, art.localScale, fighting);
             if (!roofs.TryGetValue(id, out var roof)) roof = (1f, 0f);
             var dt = FirstMatchMotion.FrameSeconds;
             roof.hold = Off ? 0f : covers ? HoldSeconds : Mathf.Max(0f, roof.hold - dt);
