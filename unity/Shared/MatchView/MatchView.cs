@@ -30,6 +30,36 @@ namespace AshAndIron.Game.View
         public string Kind, Order; // Order "Building" is a foundation under construction
         public System.Collections.Generic.IReadOnlyList<string> TrainingKinds; // AI-303: the local seat's queue in order, head first; null for others and from the oracle
         public int TrainingWork, TrainingTotal; // progress of the head
+        // AI-424, Quantum only: a tower's shot and a producer's training progress, a wall or tower upgrade, and the local seat's own rally cell.
+        public int Cooldown, Level, UpgradeLeft, UpgradeTotal, RallyX, RallyY;
+        public bool HasRally;
+    }
+
+    // AI-424: the match data the presentation draws that is neither a unit nor a building. Read from the same frame as the units; the oracle presentation
+    // reads its own MatchState, so only a view-fed backend implements IMatchBlocksView.
+    public struct ViewShot { public int Attacker, Seat, Target, Arrives; public string Kind; } // an arrow, stone or bolt in flight
+    public struct ViewCorpse { public int Id, X, Y, ExpiresAt; }
+    public struct ViewResearchJob { public int Building, Line, Left, Total; }
+
+    public sealed class ViewBlocks
+    {
+        public const int Lines = 7; // research lines per seat in Research: the six of FirstMatchProgression.LineIds, then Fortress Engineering
+        public readonly System.Collections.Generic.List<ViewShot> Shots = new System.Collections.Generic.List<ViewShot>();
+        public readonly System.Collections.Generic.List<ViewCorpse> Corpses = new System.Collections.Generic.List<ViewCorpse>();
+        public readonly System.Collections.Generic.List<ViewResearchJob> Jobs = new System.Collections.Generic.List<ViewResearchJob>();
+        public readonly System.Collections.Generic.List<int> TakenKeys = new System.Collections.Generic.List<int>(), Taken = new System.Collections.Generic.List<int>(); // stock taken per deposit
+        public readonly int[] Research = new int[2 * Lines], HeroXp = new int[4]; // [seat * Lines + line], [seat * 2 + hero]
+
+        public void Clear()
+        {
+            Shots.Clear(); Corpses.Clear(); Jobs.Clear(); TakenKeys.Clear(); Taken.Clear();
+            System.Array.Clear(Research, 0, Research.Length); System.Array.Clear(HeroXp, 0, HeroXp.Length);
+        }
+    }
+
+    public interface IMatchBlocksView
+    {
+        ViewBlocks Blocks { get; }
     }
 
     // FX events of one tick advance, derived from two consecutive snapshots by MatchEventDeriver (the same rule for both adapters).
