@@ -736,7 +736,7 @@ namespace AshAndIron.Game
 
         // AI-446: `sites` (the own start mine and quarry) are drawn although unexplored, each on a small patch of remembered-looking
         // ground. Only the picture: the grid is not touched and nothing but that prop shows on the patch.
-        public const int SitePatch = 4; // squared radius in cells
+        public const int SitePatch = 8; // squared radius in cells: the soft mist eats most of a cell from the edge
         readonly HashSet<Vector2Int> knownSites = new HashSet<Vector2Int>();
         int[] fogDrawn;
         public void UpdateFog(int[] visibility, IReadOnlyList<Vector2Int> sites = null)
