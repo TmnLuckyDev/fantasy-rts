@@ -40,7 +40,7 @@ namespace AshAndIron.Game
         int orderSeq, rejectSeq, lastIdle;
         bool selectMode, mouseAppend, desktopInput; // AI-070, AI-127: presentation-only, never saved
         readonly FirstMatchPlacement placing=new FirstMatchPlacement(); // AI-075: presentation-only, never saved
-        WallCell[] wallCells; int siteSel=-1; string ghostReason="", ghostKey=""; Vector2 lastHover;
+        WallCell[] wallCells; int siteSel=-1; string ghostReason=""; Vector2 lastHover;
         (int ax,int ay,int x,int y)? wallDragPreview;
         // AI-087 command card. `armed`: the one-shot command the next world tap targets ("move", "attack", "advance", "repair"
         // or ""). `buildOpen`: the worker BUILD sub-card. `cardTab`: the mixed-group tab. `enemySel`: an enemy shown for
@@ -52,7 +52,18 @@ namespace AshAndIron.Game
         string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
         // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. `sheetSite` is the Blacksmith the research sheet is for.
         SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;bool hallUpgradePending;
-        string notice = FirstMatchHud.StartNotice;
+        const float NoticeSeconds = 3f;
+        const string StopNotice = "Holding. Won't fight back until ordered.";
+        const string NewMatchPrompt = "Tap NEW? again within 3 s to abandon this match.";
+        string noticeText = FirstMatchHud.StartNotice;
+        float noticeUntil;
+        string notice
+        {
+            get => noticeText;
+            set => ShowNotice(value, Time.unscaledTime + NoticeSeconds);
+        }
+
+        void ShowNotice(string text, float until) { noticeText = text; noticeUntil = until; }
         readonly HudToast toast=new HudToast();
         // AI-113: a gather order on a finite, visible deposit shows the remaining stock.
         static string DepositName(int r)=>r==0?"Gold mine":r==1?"Forest":"Quarry";
@@ -162,6 +173,7 @@ namespace AshAndIron.Game
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
             armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
             wallDrag.Reset();placePress.Reset();
+            if(state!=null)ObserveIncome();
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
             if(state!=null&&session==null&&FirstMatchFxShowcase.On&&gameCamera!=null){var v=FirstMatchFxShowcase.View(state);gameCamera.transform.position=new Vector3(v.x,gameCamera.transform.position.y,v.y-CameraGroundForward);} // AI-400f: captures look at the stage
         }
@@ -179,12 +191,14 @@ namespace AshAndIron.Game
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
                 for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);touchFrame.Add(new TouchSample(t.fingerId,t.phase,t.position));if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;}
-                AwarenessTouch();
-                TouchFrame();
+                if(EconomyTouchInput())touch.Cancel();
+                else{AwarenessTouch();TouchFrame();}
             }
             else
             {
+                holdHintTouches.Clear();
                 if(touch.Active)touch.Cancel();
+                if(economyNativeTouch){economyNativeTouch=false;CancelEconomyPress();}
                 if(state!=null&&Time.unscaledTime-lastTouch>TouchMouseQuiet)UpdateMouse((Vector2)Input.mousePosition); // the browser's mouse copy of a touch is not a click
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
@@ -201,7 +215,7 @@ namespace AshAndIron.Game
             if(placing.Active)PlacementUpkeep();
             RecruitInput(); // AI-125
             GroupInput();GroupFrame(); // AI-434
-            if(session!=null){SessionFrame();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
+            if(session!=null){SessionFrame();ObserveIncome();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);ArmyRallyUpkeep();
@@ -221,12 +235,13 @@ namespace AshAndIron.Game
         // (drag; during placement a left drag pans), right orders on a clean release and a right drag does nothing, middle pans.
         void UpdateMouse(Vector2 point)
         {
+            if(EconomyMouseInput(point))return;
             if(!mouseGesture.Active&&!mouseOrderGesture.Active&&!mousePanGesture.Active)
             {
                 int button=Input.GetMouseButtonDown(FirstMatchPointer.Left)?FirstMatchPointer.Left:Input.GetMouseButtonDown(FirstMatchPointer.Right)?FirstMatchPointer.Right:Input.GetMouseButtonDown(FirstMatchPointer.Middle)?FirstMatchPointer.Middle:-1;
                 if(button<0)return;
                 if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;
-                bool onHud=IsHud(point);desktopInput=true;
+                bool onHud=ConsumeHoldHint(point, Hud())||IsHud(point);desktopInput=true;
                 if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active||PlacingWall);} // AI-416: a left drag draws the wall line
                 else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
                 else mousePanGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
@@ -253,12 +268,13 @@ namespace AshAndIron.Game
         }
 
         void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
-        void OnApplicationFocus(bool focus){if(focus)return;touch?.Cancel();ClearCardTouches();CancelMouseGestures();}
+        void OnApplicationFocus(bool focus){if(focus)return;holdHintTouches.Clear();touch?.Cancel();ClearCardTouches();CancelMouseGestures();}
 
         // AI-110 touch (contract in FirstMatchTouch): one finger taps, drags a box or pans; two fingers pan and pinch
         // and never select or order. SELECT on makes a tap toggle and a box add.
         void TouchFrame()
         {
+            FilterHoldHintTouches(Hud());
             touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
@@ -357,7 +373,7 @@ namespace AshAndIron.Game
             return OrderMap(placing.Active||DeselectShown&&!TrainStripVisible?FirstMatchHud.WithExitRow(h):h);} // AI-432/433
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         // AI-370: a tap on an own unit closes the sheet and goes on to select it (placement started from the build sheet ends); any other world tap only closes the sheet.
@@ -374,9 +390,9 @@ namespace AshAndIron.Game
         }
         // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
         void CloseUnitMenus(){confirm="";buildOpen=false;workerQueueOpen=false;CloseSheet();}
-        void OpenSheet(SheetKind kind,int site){sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
+        void OpenSheet(SheetKind kind,int site){economyOpen=false;sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
         // AI-441: the result page is up and this frame never reaches RefreshCard, so whatever still lies over the match is closed here.
-        void CloseEndedHud(){if(state==null||state.outcome.Length==0)return;CloseSheet();overviewOpen=menuOpen=false;recruitFinger=false;if(placing.Active)FinishPlacement(true);}
+        void CloseEndedHud(){if(state==null||state.outcome.Length==0)return;CloseSheet();economyOpen=overviewOpen=menuOpen=false;recruitFinger=false;if(placing.Active)FinishPlacement(true);}
         void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;buildInfoKind="";}
         const float MenuGrace=.3f;float menuShut=-1f;
         public static bool GroundHit(Ray ray,out RaycastHit hit)=>Physics.Raycast(ray,out hit,100);
@@ -634,6 +650,8 @@ namespace AshAndIron.Game
             Order(o.Order,o.Ids,o.X,o.Y,o.Target,o.Kind==PointerOrderKind.Gather?(Action)(()=>{var at=FirstMatchPointer.GatherCell(state,o);AddOrderMark(at.x,at.y,false);if(FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Info(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}):null);
         }
 
+        static bool Walks(string order)=>order=="Move"||order=="Advance"||order==FirstMatchFerry.UnloadOrder; // AI-446
+
         void Reject(string message,int x,int y,bool world)
         {
             notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
@@ -649,6 +667,11 @@ namespace AshAndIron.Game
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchSelection.OrderIds(state,order,selectedGroup,selected);
             if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroup(state):"Select a unit first.",x,y,world);return;}
+            if(order=="Gather"&&target==0&&FirstMatchKnownDeposits.Blind(state,x))
+            {   // AI-446: GOLD and STONE never pick a deposit the seat has not explored
+                target=FirstMatchWorkers.KnownDeposit(state,FirstMatchRaces.PlayerTeam,FirstMatchKnownDeposits.SeatOf(state),x,Find(ids[0]));
+                if(target==0){var none=FirstMatchKnownDeposits.NoneKnown(x);Reject(none,0,0,false);toast.Show(none,Time.unscaledTime);return;}
+            }
             if(order=="Gather"&&ids.Length>1)
             {
                 Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,0,target,"Gather"),(gtext,greason)=>
@@ -660,15 +683,16 @@ namespace AshAndIron.Game
                 });
                 return;
             }
-            var cmds=new MatchCommand[ids.Length];for(int i=0;i<ids.Length;i++)cmds[i]=FirstMatchOrders.Of(MatchCommandKind.Issue,new[]{ids[i]},x,y,target,order);
+            int sx=x,sy=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref sx,ref sy); // AI-446
+            var cmds=new MatchCommand[ids.Length];for(int i=0;i<ids.Length;i++)cmds[i]=FirstMatchOrders.Of(MatchCommandKind.Issue,new[]{ids[i]},sx,sy,target,order);
             Sink.SubmitBatch(cmds,rs=>
             {
                 string rejection="";int accepted=0,first=0;
                 for(int i=0;i<ids.Length;i++){var r=rs[i].Text;if(r.Length==0){accepted++;if(first==0)first=ids[i];var w=Find(ids[i]);w.walking=FirstMatchSimulation.WillWalk(state,w);}else if(rejection.Length==0)rejection=r;}
                 if(accepted==0){Reject(rejection,x,y,world);return;}
                 var u=Find(first);
-                notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
-                if(world)MarkOrder(order,ids,x,y); // AI-439, AI-443
+                notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?StopNotice:order+" order accepted.";
+                if(world)MarkOrder(order,ids,x,y,sx,sy); // AI-439, AI-443
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
                 Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
                 Save();
@@ -683,12 +707,13 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchGroup.OrderIds(selectedGroup,selected);
+            int tapX=x,tapY=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref x,ref y); // AI-446: x,y is where the order goes, tapX,tapY where it is shown
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,y,0,order),(rejection,reason)=>
             {
                 Debug.Log("AI029_GROUP_ORDER reason="+(reason.Length>0?reason:"ok")+" units="+ids.Length+" at="+x+","+y+" order="+order+" tick="+state.tick);
-                if(rejection.Length>0){Reject(rejection,x,y,world);return;}
+                if(rejection.Length>0){Reject(rejection,tapX,tapY,world);return;}
                 foreach(var id in ids){var u=Find(id);u.walking=FirstMatchSimulation.WillWalk(state,u);if(!world)presentation?.ShowMarker(u.targetX,u.targetY,MarkerKind.Move);}
-                if(world)MarkOrder(order,ids,x,y); // AI-439: one marker on the tapped spot, not on a formation place
+                if(world)MarkOrder(order,ids,tapX,tapY,x,y); // AI-439: one marker on the tapped spot, not on a formation place
                 notice=order=="Retreat"?"Retreating to the "+OwnKind(Role.Headquarters)+".":"Group move accepted ("+ids.Length+" units).";
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order=Group"+order+" units="+ids.Length);
                 Save();
@@ -750,7 +775,7 @@ namespace AshAndIron.Game
         {
             selectMode=!selectMode;
             Debug.Log("AI070_SELECT mode=toggle on="+(selectMode?1:0));
-            notice=selectMode?FirstMatchSelection.SelectOnNotice:FirstMatchSelection.SelectOffNotice;
+            notice=selectMode?"":FirstMatchSelection.SelectOffNotice;
         }
 
         void ToggleUnit(MatchUnit u)
@@ -794,8 +819,8 @@ namespace AshAndIron.Game
             var centre=new Vector2(Screen.width*.5f,(h.BottomPixels+Screen.height-h.TopPixels)*.5f);
             if(GroundHit(gameCamera.ScreenPointToRay(centre),out var hit)){cx=Mathf.RoundToInt(hit.point.x);cy=Mathf.RoundToInt(hit.point.z);}
             placementSession++;placementWorker=0;placedCount=0;placing.Begin(kind,cx,cy);
-            wallDragPreview=null;wallDrag.Reset();LiftPlacement();placePress.Reset();siteSel=-1;lastHover=Input.mousePosition;ghostKey="";ghostReason="";wallCells=null;
-            notice=FirstMatchPlacement.StartNotice(kind,desktopInput);
+            wallDragPreview=null;wallDrag.Reset();LiftPlacement();placePress.Reset();siteSel=-1;lastHover=Input.mousePosition;ghostReason="";wallCells=null;
+            notice="";
             Debug.Log("AI075_PLACE_BEGIN kind="+kind+" x="+cx+" y="+cy+" tick="+state.tick);
         }
 
@@ -810,11 +835,9 @@ namespace AshAndIron.Game
                 var m=(Vector2)Input.mousePosition;
                 if(m!=lastHover&&desktopInput){lastHover=m;if(!IsHud(m)&&!mouseGesture.Dragging&&!mousePanGesture.Dragging&&GroundHit(gameCamera.ScreenPointToRay(m),out var hit))placing.MoveTo(Mathf.RoundToInt(hit.point.x),Mathf.RoundToInt(hit.point.z));}
             }
-            if(!GhostShown){ghostReason="";ghostKey="";wallCells=null;return;} // AI-389
+            if(!GhostShown){ghostReason="";wallCells=null;return;} // AI-389
             if(PlacingWall){WallUpkeep();return;} // AI-123: the preview of the line (or of the one hovered cell) drives the ghost
             ghostReason=FirstMatchPlacement.Check(state,placing.Kind,placing.X,placing.Y);
-            var key=placing.Kind+placing.X+","+placing.Y+ghostReason;
-            if(key!=ghostKey){ghostKey=key;notice=FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason);}
         }
 
         // AI-370, AI-416: every tap places one building (a wall: one piece), with no ghost-move step and no confirm tap.
@@ -871,7 +894,7 @@ namespace AshAndIron.Game
                 {
                     placementWorker=wid;
                     placedCount++;
-                    ghostKey="";ghostReason="";placing.Set=false; // AI-389: the foundation now marks the spot; no "too close" verdict on it
+                    ghostReason="";placing.Set=false; // AI-389: the foundation now marks the spot; no "too close" verdict on it
                 }
                 Debug.Log("AI287_PLACE kind="+kind+" x="+x+" y="+y+" worker="+wid+" placed="+placedCount+" waiting="+waiting+" tick="+state.tick);
                 presentation?.ShowMarker(x,y,MarkerKind.Move);
@@ -1034,10 +1057,12 @@ namespace AshAndIron.Game
             queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
+            ObserveIncome();
             if(FirstMatchFxShowcase.On){FirstMatchFxShowcase.Tick(state);FirstMatchFxShowcase.LateTick(state);} // AI-400f: developer ability captures
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
             ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
+            StopStrayGatherers(); // AI-446
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
             if(state.tick%20==0||state.outcome.Length>0)Save();
@@ -1063,7 +1088,7 @@ namespace AshAndIron.Game
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
             if(saveRecoveryRequired||density)return;
-            try{MatchSaveStore.Save(SavePath,state);WriteSession();}
+            try{MatchSaveStore.Save(SavePath,state);WriteSession();CacheIncome();}
             catch(Exception e){notice="Save failed: "+e.Message;}
         }
         // AI-223 debug flag: PlayerPrefs "ai.recordSession"=1 records a new match through MatchRecorder and writes session-replay.txt next to the save on every save.
@@ -1073,6 +1098,7 @@ namespace AshAndIron.Game
         {
             StopSession();
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
+            ResumeIncome(result);
             queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches(); // AI-223: a loaded match is not recorded from tick 0
             ResetMatchFeedback();ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
             FirstMatchTerrain.EnsureFog(state);
@@ -1104,7 +1130,7 @@ namespace AshAndIron.Game
         public static float StepProgress(int movement, float frac, int pace, int debt) => Mathf.Clamp01((movement + debt + frac) / (pace + debt));
         void RenderUnits()
         {
-            presentation?.UpdateFog(state.humanVisibility); // AI-251: the local seat's grid; in a session FillShadow copies it from the view
+            presentation?.UpdateFog(state.humanVisibility,FirstMatchKnownDeposits.StartSites(state)); // AI-446: the own start mine and quarry show on the land; AI-251: the local seat's grid; in a session FillShadow copies it from the view
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
             presentation?.BeginViews(state); // AI-402
@@ -1172,6 +1198,9 @@ namespace AshAndIron.Game
             if(state==null)return;
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
+            // A hint press can arrive at IMGUI before or after Update has dismissed it.
+            if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
+            GuardEconomyGui(h);
             if(card==null)RefreshCard();
             DrawBuildBars(h);
             DrawOpponentLine(h); // AI-270
@@ -1184,7 +1213,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
             DrawResource(h.Resources[3],PopSwatchTexture(),"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
-            DrawAttackAlert(h);
+            bool headerAttack=DrawAttackAlert(h);
             DrawHqHp(h);
             DrawBase(h.Base);
             DrawHudFrame(h.Bottom, false);
@@ -1211,8 +1240,9 @@ namespace AshAndIron.Game
             DrawPlaceCancel(h); // AI-432
             DrawSelectBox(h);
             DrawHold(h); // AI-418
-            if(toast.Active(Time.unscaledTime)){if(ToastShown(h)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);}} // AI-125: above the recruit sheet
-            else if(armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
+            DrawEconomyInfo(h);
+            if(!headerAttack&&toast.Active(Time.unscaledTime)){if(ToastShown(h)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);}} // AI-125: above the recruit sheet
+            else if(!headerAttack&&armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -1325,12 +1355,12 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Gold:Issue("Gather",0,1,0);break;
                 case FirstMatchCommandCard.Wood:Issue("Gather",1,1,0);break;
                 case FirstMatchCommandCard.Stone:Issue("Gather",2,1,0);break;
-                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind="";OpenSheet(SheetKind.Build,-1);notice=FirstMatchSheet.InfoHint;break; // AI-181: the build sheet with pictures
+                case FirstMatchCommandCard.Build:if(wasBuildSheet)break;Disarm();buildInfoKind="";OpenSheet(SheetKind.Build,-1);notice="";break; // AI-181: the build sheet with pictures
                 case FirstMatchCommandCard.Recruit:if(!wasRecruit&&SelectGate()){recruitScroll=0f;recruitFinger=false;OpenSheet(SheetKind.Recruit,-1);}break; // AI-125
                 case FirstMatchCommandCard.RallyHere:RallyHereTap();break; // AI-420
                 case FirstMatchCommandCard.Back:if(st=="more")confirm="";else if(st=="build-queue")workerQueueOpen=false;else buildOpen=false;break;
                 case FirstMatchCommandCard.More:Disarm();confirm="more";break;
-                case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="Tap CONFIRM "+id+", or CANCEL. Nothing changes until you confirm.";}break; // AI-171c step 1
+                case FirstMatchCommandCard.Dismiss:case FirstMatchCommandCard.Demolish:if(SelectGate()){confirm=id==FirstMatchCommandCard.Dismiss?"dismiss":"demolish";notice="";}break; // AI-171c step 1
                 case FirstMatchCommandCard.ConfirmDismiss:DoDismiss();break;
                 case FirstMatchCommandCard.ConfirmDemolish:DoDemolish();break;
                 case FirstMatchCommandCard.BuildQueue:confirm="";workerQueueOpen=true;workerQueuePage=0;break;
@@ -1400,7 +1430,7 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             if(armed==arm){Disarm();notice="Command canceled.";return;}
-            armed=arm;notice=FirstMatchCommandCard.ArmNotice(arm);
+            armed=arm;notice="";
             Debug.Log("AI087_ARM armed="+arm+" tick="+state.tick);
         }
 
@@ -1422,10 +1452,16 @@ namespace AshAndIron.Game
         {
             var p=CardProducer();if(p==null){Disarm();return;}
             bool onProducer=Mathf.Abs(x-(int)Mathf.Round(p.x))<=1&&Mathf.Abs(y-(int)Mathf.Round(p.y))<=1;
+            int sx=x,sy=y;
+            if(!onProducer)
+            {   // AI-446: no rally may answer for what lies unexplored
+                if(FirstMatchSimulation.IsHeadquarters(p)){if(FirstMatchKnownDeposits.WorkerRallyRefused(state,x,y)){Reject(FirstMatchKnownDeposits.Unexplored,x,y,true);toast.Show(FirstMatchKnownDeposits.Unexplored,Time.unscaledTime);return;}}
+                else FirstMatchKnownDeposits.Walk(state,new[]{p.id},ref sx,ref sy);
+            }
             // AI-420: with an army rally on, clearing a building's own rally gives it the army rally again
             var army=state.armyRally;bool back=onProducer&&army.on&&FirstMatchArmyRally.Military(state,p);
-            if(back){x=army.x;y=army.y;}
-            Sink.Submit(onProducer&&!back?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},x,y),(text,why)=>
+            if(back){x=army.x;y=army.y;sx=x;sy=y;FirstMatchKnownDeposits.Walk(state,new[]{p.id},ref sx,ref sy);}
+            Sink.Submit(onProducer&&!back?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},sx,sy),(text,why)=>
             {
                 Debug.Log("AI122B_RALLY producer="+p.id+" "+(onProducer?"clear":"set")+" x="+x+" y="+y+" reason="+(why.Length>0?why:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
@@ -1456,6 +1492,7 @@ namespace AshAndIron.Game
             bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"&&!(order==FirstMatchFerry.UnloadOrder&&target==0); // AI-127: a right-click Gather marks the deposit itself
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
+            int tapX=x,tapY=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref x,ref y); // AI-446: x,y is where the order goes, tapX,tapY where it is shown
             var cmds=FirstMatchOrders.Plan(order,ids,x,y,target);
             if(cmds.Length==0){Reject("Select a unit first.",x,y,world);toast.Show("Select a unit first.",Time.unscaledTime);return;}
             Sink.SubmitBatch(cmds,rs=>
@@ -1463,9 +1500,9 @@ namespace AshAndIron.Game
                 var texts=new string[rs.Length];for(int i=0;i<rs.Length;i++)texts[i]=rs[i].Text;
                 var text=FirstMatchCommandCard.Summarize(state,order,ids,texts,out int accepted_);
                 Debug.Log("AI087_ORDER order="+order+" units="+ids.Length+" accepted="+accepted_+" x="+x+" y="+y+" target="+target+" reason="+(text.Length>0?text:"ok")+" tick="+state.tick);
-                if(text.Length>0){Reject(text,x,y,world);toast.Show(text,Time.unscaledTime);return;}
+                if(text.Length>0){Reject(text,tapX,tapY,world);toast.Show(text,Time.unscaledTime);return;}
                 foreach(var id in ids){var u=Find(id);if(u!=null)u.walking=FirstMatchSimulation.WillWalk(state,u);}
-                if(world)MarkOrder(order,ids,x,y); // AI-439, AI-443
+                if(world)MarkOrder(order,ids,tapX,tapY,x,y); // AI-439, AI-443
                 if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
                 notice=FirstMatchCommandCard.OrderNotice(order,accepted_);
                 if(order==FirstMatchFerry.BoardOrder&&accepted_<ids.Length){notice=accepted_+" boarding. "+(ids.Length-accepted_)+" stay: the Transport is full.";toast.Mixed(notice,accepted_+" boarding",(ids.Length-accepted_)+" stay: the Transport is full.",Time.unscaledTime);} // AI-198
@@ -1509,7 +1546,7 @@ namespace AshAndIron.Game
             var p=CardProducer();int id=p!=null?p.id:-1;
             if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
             int amount=FirstMatchTraining.Amount(kind,trainBatch);
-            if(!FirstMatchCommandCard.BuyTap(kind,amount,Time.unscaledTime,ref buyPending,ref buyUntil)){notice=FirstMatchCommandCard.ConfirmText(kind,amount);toast.Info(notice,Time.unscaledTime);Debug.Log("AI370_BUY_CONFIRM kind="+kind.Replace(' ','_')+" tick="+state.tick);return;} // AI-370: 300 g or more needs a second tap within 2 s
+            if(!FirstMatchCommandCard.BuyTap(kind,amount,Time.unscaledTime,ref buyPending,ref buyUntil)){ShowNotice(FirstMatchCommandCard.ConfirmText(kind,amount),buyUntil);toast.Info(notice,Time.unscaledTime);Debug.Log("AI370_BUY_CONFIRM kind="+kind.Replace(' ','_')+" tick="+state.tick);return;} // AI-370: 300 g or more needs a second tap within 2 s
             SubmitTraining(p,id,kind,amount);
         }
 
@@ -1530,7 +1567,7 @@ namespace AshAndIron.Game
         {
             if(OnlineMatch)return; // AI-270: nobody pauses the opponent
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){paused=true;notice=FirstMatchHud.EndedNotice;return;}
-            paused=!paused;accumulator=0;Disarm();confirm="";notice=paused?FirstMatchCommandCard.PausedHint:"Resumed.";Save();
+            paused=!paused;accumulator=0;Disarm();confirm="";notice=paused?"":"Resumed.";Save();
         }
 
         // AI-092 hook: NEW from the card or the MENU sheet. Starts a new match today; the setup screen replaces this call.
@@ -1538,6 +1575,7 @@ namespace AshAndIron.Game
 
         void EscapeKey()
         {
+            if(EconomyShown){economyOpen=false;return;}
             if(sheet!=SheetKind.None){CloseSheet();return;}
             if(wallDrag.Live){mouseGesture.Cancel();touch?.Cancel();return;} // AI-416: Escape abandons the drag, the next one still builds
             if(armed.Length>0){Disarm();notice="Command canceled.";return;}
@@ -1676,7 +1714,7 @@ namespace AshAndIron.Game
         void MenuItem(string it)
         {
             Debug.Log("AI087_MENU item="+it+" tick="+state.tick);menuShut=Time.unscaledTime;
-            if(it=="NEW"){if(FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil))RequestNewMatch();else notice="Tap NEW? again within 3 s to abandon this match.";return;}
+            if(it=="NEW"){if(FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil))RequestNewMatch();else notice="";return;}
             menuOpen=false;
             if(it=="SAVE"){notice="Match saved.";Save();}
             else TogglePause();
@@ -2016,6 +2054,7 @@ namespace AshAndIron.Game
                 statusStyle.wordWrap=false;
                 return;
             }
+            if (DrawRepairInfo(h, unit)) return;
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
@@ -2041,29 +2080,75 @@ namespace AshAndIron.Game
         Texture2D hpAmber,hpRed;
         Texture2D HpTex(float f){if(hpAmber==null){hpAmber=Solid(Hex(0xE0B040));hpRed=Solid(Hex(0xD9705F));}return f>.5f?greenTexture:f>.25f?hpAmber:hpRed;}
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
-        void DrawAttackAlert(HudLayout h)
+        bool DrawAttackAlert(HudLayout h)
         {
             var n=h.Notice;var off=OffScreenAlert();lowChip=default;
             // AI-405: one alert at a time. The arrow with its words is it; the top line stands in only where the arrow cannot be drawn (a sheet, a pause or the large map).
-            if(off.HasValue&&!menuOpen&&!EdgeAlert(h,out _,out _,out _,out _,out _)){if(Btn(n,FirstMatchAttackAlert.Text(off.Value.Kind),bannerStyle))JumpToAttack(off.Value.X,off.Value.Y);return;}
-            if(!off.HasValue&&ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
+            if(off.HasValue)
+            {
+                var attackText=AttackHeaderText(h,off.Value);
+                if(attackText.Length>0)
+                {
+                    if(Btn(n,attackText,bannerStyle))JumpToAttack(off.Value.X,off.Value.Y);
+                    return true;
+                }
+            }
+            else if(ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
             {
                 var text=HeaderText(h);var beside=n;beside.width-=128;
                 // AI-427: a text the chip would cut off keeps the whole line, and the chip stands just under the header.
-                bool low=!menuOpen&&sheet==SheetKind.None&&!overviewOpen&&noticeStyle.CalcHeight(new GUIContent(text),beside.width)>n.height+1f;
+                var content=new GUIContent(text);
+                bool stopNeedsFullLine=text==StopNotice&&noticeStyle.CalcSize(content).x>beside.width;
+                bool low=!menuOpen&&sheet==SheetKind.None&&!overviewOpen&&
+                    (stopNeedsFullLine||noticeStyle.CalcHeight(content,beside.width)>n.height+1f);
+                if(stopNeedsFullLine&&!low)
+                {
+                    GUI.Label(n,text,noticeStyle);
+                    return false;
+                }
                 var chip=low?LowAttackChip(h,false,OnlineMatch):LastAttackChip(h);
                 if(low)lowChip=chip;
                 GUI.Label(low?n:beside,text,noticeStyle);
                 GUI.Box(chip,FirstMatchAttackAlert.JumpLabel,p2Style);
                 if(GUI.Button(low?chip:LastAttackHit(h),GUIContent.none,GUIStyle.none))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
-                return;
+                return false;
             }
             GUI.Label(h.Notice,HeaderText(h),noticeStyle);
+            return false;
         }
+
+        string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) =>
+            EdgeAlert(h,out _,out _,out _,out _,out _)?"":FirstMatchAttackAlert.Text(attack.Kind);
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
         bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
-        string HeaderText(HudLayout h){var text=Say(notice);return Repeats(text,GhostLabelText(),ToastShown(h)?Say(toast.Text):"")?"":text;}
+        string HeaderText(HudLayout h)
+        {
+            var text=Say(NoticeAt(Time.unscaledTime));
+            return Repeats(text,GhostLabelText(),ToastShown(h)?Say(toast.Text):"")?"":text;
+        }
+
+        // Ordinary feedback has a deadline. Instructions follow the current mode.
+        string NoticeAt(float now)
+        {
+            if(menuOpen&&now<newUntil)return NewMatchPrompt;
+            if(now<noticeUntil)return notice;
+            if(saveRecoveryRequired)return "Saved match needs recovery. Tap NEW to preserve the saved data and restart.";
+            if(state!=null&&state.outcome.Length>0)return FirstMatchHud.LoadedNotice(state.outcome);
+            if(paused)return FirstMatchCommandCard.PausedHint;
+            if(placing.Active)
+            {
+                if(PlacingWall&&GhostShown&&desktopInput)
+                    return wallCount+(wallDragPreview.HasValue?". Release to build it.":". Click to build it.");
+                if(placing.Set&&!PlacingWall)return GhostLabelText();
+                return FirstMatchPlacement.StartNotice(placing.Kind,desktopInput);
+            }
+            if(armed.Length>0)return FirstMatchCommandCard.ArmNotice(armed);
+            if(sheet==SheetKind.Build&&buildInfoKind.Length==0)return FirstMatchSheet.InfoHint;
+            if(confirm=="dismiss"||confirm=="demolish")
+                return "Tap CONFIRM "+(confirm=="dismiss"?FirstMatchCommandCard.Dismiss:FirstMatchCommandCard.Demolish)+", or CANCEL. Nothing changes until you confirm.";
+            return selectMode?FirstMatchSelection.SelectOnNotice:"";
+        }
         public static bool Repeats(string line,string label,string shownToast)=>!string.IsNullOrEmpty(line)&&(line==label||line==shownToast);
         void JumpToAttack(int x,int y)
         {

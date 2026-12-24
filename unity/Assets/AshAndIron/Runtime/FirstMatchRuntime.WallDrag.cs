@@ -67,7 +67,7 @@ namespace AshAndIron.Game
         void AbandonWall()
         {
             notice = WallCanceled; toast.Info(WallCanceled, Time.unscaledTime);
-            placing.Set = false; ghostKey = "";
+            placing.Set = false;
             Debug.Log("AI416_WALL_CANCEL tick=" + state.tick);
         }
 
@@ -94,7 +94,7 @@ namespace AshAndIron.Game
                 if (text.Length > 0) { Reject(text, x, y, true); toast.Show(text, Time.unscaledTime); return; }
                 var builder = Find(wid); if (builder != null) builder.walking = FirstMatchSimulation.WillWalk(state, builder);
                 bool here = request == placementSession && placing.Active;
-                if (here) { placing.Begin(kind, x, y); placedCount += placed; ghostKey = ""; }
+                if (here) { placing.Begin(kind, x, y); placedCount += placed; }
                 presentation?.ShowMarker(x, y, MarkerKind.Move);
                 if (placed < cells)
                 {
@@ -113,11 +113,6 @@ namespace AshAndIron.Game
             var (ax, ay, x, y) = wallDragPreview ?? (placing.X, placing.Y, placing.X, placing.Y);
             var pv = FirstMatchPlacement.WallPreviewOf(state, SelectedWorkers()[0], ax, ay, x, y);
             ghostReason = FirstMatchPlacement.WallReason(pv); wallCells = pv.Cells; wallCount = FirstMatchPlacement.WallCount(pv);
-            var key = "W" + ax + "," + ay + ">" + x + "," + y + pv.Valid + ghostReason + wallDragPreview.HasValue;
-            if (key == ghostKey) return;
-            ghostKey = key;
-            if (!wallDragPreview.HasValue) notice = wallCount + ". Click to build it."; // the mouse hover
-            else if (desktopInput) notice = wallCount + ". Release to build it."; // AI-416: the top line follows the dragged line
         }
 
         // While the finger draws: pieces and price above its end, and how to abandon the drag. Over the HUD: lifting abandons.

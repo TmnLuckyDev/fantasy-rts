@@ -72,10 +72,11 @@ namespace AshAndIron.Game
 
         void SetArmyRally(int x, int y)
         {
-            if (!FirstMatchTerrain.IsPassable(state, x, y) || (state.armyRally.on && x == state.armyRally.x && y == state.armyRally.y))
+            // AI-446: a hidden deposit is taken like open ground; each building gets the nearest open cell (Due)
+            bool open = FirstMatchTerrain.IsPassable(state, x, y) || FirstMatchKnownDeposits.Hidden(state, x, y);
+            if (!open || (state.armyRally.on && x == state.armyRally.x && y == state.armyRally.y))
             {
-                bool same = FirstMatchTerrain.IsPassable(state, x, y);
-                if (same) { RallyHereTap(); return; } // a tap on the flag clears it, as a tap on a building clears its own rally
+                if (open) { RallyHereTap(); return; } // a tap on the flag clears it, as a tap on a building clears its own rally
                 const string blocked = "Choose a clear rally point on land.";
                 Reject(blocked, x, y, true); toast.Show(blocked, Time.unscaledTime); return;
             }

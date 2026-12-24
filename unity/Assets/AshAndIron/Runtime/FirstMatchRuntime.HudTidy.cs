@@ -12,6 +12,9 @@ namespace AshAndIron.Game
         GUIStyle tileCountStyle, totalStyle, tileHintStyle, slotNumberStyle, slotPlusStyle, holdHintStyle;
         readonly List<FirstMatchHudTidy.Kind> armyKinds = new List<FirstMatchHudTidy.Kind>();
         float holdHintUntil, blockedUntil, blockedStart; Vector2 blockedAt; bool holdHintSeen;
+        readonly HashSet<int> holdHintTouches = new HashSet<int>();
+        int holdHintDismissedFrame = -1;
+        Rect holdHintDismissedRect;
 
         static Rect MiniInner(Rect r) => new Rect(r.x + FirstMatchHud.MiniBigBorder, r.y + FirstMatchHud.MiniBigBorder, r.width - 2 * FirstMatchHud.MiniBigBorder, r.height - 2 * FirstMatchHud.MiniBigBorder);
 
@@ -103,10 +106,45 @@ namespace AshAndIron.Game
 
         bool AnyGroupSaved { get { for (int n = 1; n <= ArmyGroupCount; n++) if (Group(n).Count > 0) return true; return false; } }
 
+        bool HoldHintEligible => DeselectShown && GroupsShown && !paused && ArmySelected;
+        bool HoldHintVisible => Time.unscaledTime < holdHintUntil && HoldHintEligible;
+
+        bool ConsumeHoldHint(Vector2 pixel, HudLayout h)
+        {
+            if (!HoldHintVisible) return false;
+            var rect = FirstMatchHudTidy.HintRect(h);
+            if (!h.ToPixels(rect).Contains(pixel)) return false;
+            holdHintUntil = 0f;
+            holdHintDismissedFrame = Time.frameCount;
+            holdHintDismissedRect = rect;
+            return true;
+        }
+
+        bool HoldHintGuiHit(HudLayout h, Vector2 point) =>
+            (HoldHintVisible && FirstMatchHudTidy.HintRect(h).Contains(point)) ||
+            (holdHintDismissedFrame == Time.frameCount && holdHintDismissedRect.Contains(point));
+
+        // Keep only the claimed finger out of the arbiter until lift. An existing world gesture keeps its own start.
+        void FilterHoldHintTouches(HudLayout h)
+        {
+            for (int i = 0; i < touchFrame.Count; )
+            {
+                var t = touchFrame[i];
+                if (t.Phase == TouchPhase.Began)
+                {
+                    holdHintTouches.Remove(t.Id);
+                    if (ConsumeHoldHint(t.Pos, h)) holdHintTouches.Add(t.Id);
+                }
+                if (!holdHintTouches.Contains(t.Id)) { i++; continue; }
+                if (!t.Live) holdHintTouches.Remove(t.Id);
+                touchFrame.RemoveAt(i);
+            }
+        }
+
         // Once per install, the first time soldiers are selected while a place is free.
         bool HoldHintDue()
         {
-            if (!DeselectShown || !GroupsShown || paused || !ArmySelected) return false;
+            if (!HoldHintEligible) return false;
             float now = Time.unscaledTime;
             if (!holdHintSeen)
             {
@@ -120,7 +158,7 @@ namespace AshAndIron.Game
             return now < holdHintUntil;
         }
 
-        // Words over the land, not a button: it takes no tap.
+        // The painted rectangle is also the press target.
         void DrawHoldHint(HudLayout h)
         {
             if (Event.current.type != EventType.Repaint || !HoldHintDue()) return;
@@ -130,10 +168,10 @@ namespace AshAndIron.Game
         }
 
         // An accepted walk that nobody can finish gets the cross instead of the move marker.
-        void MarkOrder(string order, int[] ids, int x, int y)
+        void MarkOrder(string order, int[] ids, int x, int y, int toX, int toY) // AI-446: (toX, toY) is the cell the order went to
         {
             bool walk = order == "Move" || order == "Advance";
-            if (walk && FirstMatchHudTidy.NobodyReaches(state, ids, x, y)) AddBlockedMark(x, y);
+            if (walk && FirstMatchHudTidy.NobodyReaches(state, ids, toX, toY)) AddBlockedMark(x, y);
             else AddOrderMark(x, y, order == "Attack" || order == "Advance");
         }
 
