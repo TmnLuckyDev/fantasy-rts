@@ -232,7 +232,7 @@ namespace AshAndIron.Game.Rules
                 int wood = FirstMatchTroops.BuildWood(kind), stone = FirstMatchTroops.BuildStone(kind);
                 if (s.bank[team * 3 + 1] < wood) reason = BuildWood;
                 else if (s.bank[team * 3 + 2] < stone) reason = BuildStone;
-                else if (FirstMatchTerrain.Distance(s, w.x, w.y, x, y) < 0) reason = BuildUnreachable;
+                else if (FirstMatchTerrain.WorkerDistance(s, w, x, y) < 0) reason = BuildUnreachable;
                 else
                 {
                     s.bank[team * 3 + 1] -= wood; s.bank[team * 3 + 2] -= stone;
@@ -269,6 +269,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (e.hp <= 0) continue;
                 bool structure = IsHeadquarters(e) || list == s.buildings;
+                if (!structure && e.team == team && e.x == x && e.y == y && IsWorker(e)) continue;
                 int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
                 if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
                 int fog = FirstMatchTerrain.Fog(s, team, e.x, e.y);
@@ -415,7 +416,7 @@ namespace AshAndIron.Game.Rules
             var ring = new List<Cell>();
             for (int y = dy - 1; y <= dy + 1; y++)
             for (int x = dx - 1; x <= dx + 1; x++)
-                if ((x != dx || y != dy) && FirstMatchTerrain.IsPassable(s, x, y) && !s.buildings.Exists(b => b.hp > 0 && b.x == x && b.y == y)) ring.Add(new Cell(x, y));
+                if ((x != dx || y != dy) && FirstMatchTerrain.IsPassable(s, x, y) && !StructureAt(s, x, y)) ring.Add(new Cell(x, y));
             var left = new List<MatchUnit>(group); var plan = new List<(MatchUnit u, Cell c)>();
             while (left.Count > 0)
             {
@@ -425,7 +426,7 @@ namespace AshAndIron.Game.Rules
                     MatchUnit bu = null; Cell bc = default; int bd = int.MaxValue;
                     foreach (var u in left) foreach (var c in free)
                     {
-                        int d = FirstMatchTerrain.Distance(s, u.x, u.y, c.x, c.y);
+                        int d = FirstMatchTerrain.WorkerDistance(s, u, c.x, c.y);
                         if (d < 0) continue;
                         if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && StandsBefore(s, u.team, c, bc))))) { bd = d; bu = u; bc = c; }
                     }
@@ -479,7 +480,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit best = null; int bd = int.MaxValue;
             foreach (var u in group)
             {
-                int d = FirstMatchTerrain.Distance(s, u.x, u.y, site.x, site.y);
+                int d = FirstMatchTerrain.WorkerDistance(s, u, site.x, site.y);
                 if (d < 0) continue;
                 if (d < bd || (d == bd && u.id < best.id)) { bd = d; best = u; }
             }
@@ -601,6 +602,11 @@ namespace AshAndIron.Game.Rules
                 if (u.queued > 0 && u.queued <= s.tick && (IsWorker(u) || FirstMatchScout.IsScout(u))) u.queued = 0;
             }
             FirstMatchMissiles.Land(s, Hit, strike); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
+            var strikes = s.strikeBatch ??= new List<(MatchUnit attacker, MatchUnit target, int damage)>();
+            strikes.Clear();
+            var moves = s.combatMoves ??= new List<(MatchUnit unit, Cell next, int stride)>();
+            moves.Clear();
+            FirstMatchWalls.BeginRouting(s);
             foreach (var u in s.units.ToArray())
             {
                 if (u.hp <= 0) continue;
@@ -622,10 +628,14 @@ namespace AshAndIron.Game.Rules
                 else if (u.order == "Idle" || u.order == "Guard") { StrikeInReach(s, u, strike); FirstMatchSpread.SeparateIdle(s, u); } // AI-378: an Idle stack spreads
                 else if (u.order == FirstMatchFerry.BoardOrder) FirstMatchFerry.BoardTick(s, u); // AI-163c
                 else if (u.order == FirstMatchFerry.PickupOrder) FirstMatchFerry.PickupTick(s, u);
+                if (!u.walking && WorkerInside(s, u)) LeaveStructure(s, u, false);
                 if (wasChase && u.order == "Idle" && u.fightTarget == 0 && u.hp > 0 && IsCombat(u)) Acquire(s, u, true); // AI-341
                 if (FirstMatchRaces.HasElfAmbush(u.kind))
                     u.ambushWalking = u.walking && (u.order == "Advance" || u.order == "Raid");
             }
+            FirstMatchWalls.EndRouting();
+            ResolveStrikes(s, strikes, strike);
+            ResolveCombatMoves(s, moves);
             FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
@@ -637,7 +647,9 @@ namespace AshAndIron.Game.Rules
             FirstMatchScout.ProductionTick(s);
             FirstMatchHeroes.Tick(s); // AI-186: hero regeneration (nothing without a fought hero)
             FirstMatchAbilities.Tick(s); // AI-161p: drops the timers of fallen units (nothing while no unit ability was cast)
+            FirstMatchWalls.BeginRouting(s);
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
+            FirstMatchWalls.EndRouting();
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
             bool hq0 = HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), hq1 = HeadquartersAlive(s, FirstMatchRaces.ComputerTeam); // AI-222: the HQs come from the state, not ids 1 and 7
@@ -671,7 +683,7 @@ namespace AshAndIron.Game.Rules
             {
                 // AI-077: a group Gather keeps a standing cell beside the deposit in targetX/Y; work starts only on it.
                 if (HasStand(s, u, gx, gy)) { if (u.x != u.targetX || u.y != u.targetY) { Walk(s, u); return; } }
-                else if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1) { u.targetX = gx; u.targetY = gy; Walk(s, u); return; }
+                else if (Math.Abs(u.x - gx) > 1 || Math.Abs(u.y - gy) > 1 || WorkerInside(s, u)) { u.targetX = gx; u.targetY = gy; Walk(s, u, 2); return; }
                 if (limited)
                 {
                     int limit = FirstMatchDeposits.Limit(s, u.resource);
@@ -683,11 +695,11 @@ namespace AshAndIron.Game.Rules
                 int load = FirstMatchRaces.LoadAmount(s, u.team, u.resource, GatherAmount[u.resource]); u.cargo = limited ? FirstMatchDeposits.Take(s, u.resource, gx, gy, load) : load; u.cargoType = u.resource; u.work = 0;
             }
             var hq = DropOff(s, u);
-            if (hq != null && CellDistance2(u, hq) <= 4) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Resource delivered."); }
+            if (hq != null && CellDistance2(u, hq) <= 4 && !WorkerInside(s, u)) { s.bank[u.team * 3 + u.cargoType] += u.cargo; FirstMatchStats.Delivered(s, u.team, u.cargoType, u.cargo); u.cargo = 0; u.work = 0; if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Resource delivered."); }
             else if (hq != null)
             {
                 bool stand = HasStand(s, u, gx, gy); int sx = u.targetX, sy = u.targetY;
-                u.targetX = hq.x; u.targetY = hq.y; Walk(s, u);
+                u.targetX = hq.x; u.targetY = hq.y; Walk(s, u, 4);
                 if (stand) { u.targetX = sx; u.targetY = sy; }
             }
         }
@@ -708,7 +720,7 @@ namespace AshAndIron.Game.Rules
         // True when targetX/Y is a standing cell: a passable, unbuilt cell touching the deposit cell (not the deposit itself).
         static bool HasStand(MatchState s, MatchUnit u, int gx, int gy) =>
             Math.Max(Math.Abs(u.targetX - gx), Math.Abs(u.targetY - gy)) == 1 && FirstMatchTerrain.IsPassable(s, u.targetX, u.targetY) &&
-            !s.buildings.Exists(b => b.hp > 0 && b.x == u.targetX && b.y == u.targetY);
+            !StructureAt(s, u.targetX, u.targetY);
 
         // AI-079 repair (Phaser economy.ts REPAIR/repairCost, match.ts:832 and :1292). A worker with order "Repair" and
         // work = site id walks beside an owned, completed, damaged building or Hall, and every RepairTicks steps spends
@@ -762,7 +774,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit best = null; int bestD = int.MaxValue;
             foreach (var w in group)
             {
-                int d = FirstMatchTerrain.Distance(s, w.x, w.y, site.x, site.y);
+                int d = FirstMatchTerrain.WorkerDistance(s, w, site.x, site.y);
                 if (d < 0) continue;
                 if (d < bestD || (d == bestD && w.id < best.id)) { bestD = d; best = w; }
             }
@@ -793,7 +805,7 @@ namespace AshAndIron.Game.Rules
             var site = RepairSite(s, u.team, u.work);
             if (site == null || site.hp >= RepairMaxHp(s, site)) { StopRepair(u); return; }
             if (!HasRepairStock(s, u.team, site)) { StopRepair(u); if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(s.bank[u.team * 3 + 1] < RepairWood(site) ? RepairNotice(BuildWood) : RepairNotice(BuildStone)); return; }
-            if (CellDistance2(u, site) > RepairReach(site)) { u.targetX = site.x; u.targetY = site.y; Walk(s, u); return; }
+            if (CellDistance2(u, site) > RepairReach(site) || WorkerInside(s, u)) { u.targetX = site.x; u.targetY = site.y; Walk(s, u, RepairReach(site)); return; }
             if (++u.cooldown < RepairTicks) return;
             u.cooldown = 0; s.bank[u.team * 3 + 1] -= RepairWood(site); s.bank[u.team * 3 + 2] -= RepairStoneCost;
             site.hp = Math.Min(RepairMaxHp(s, site), site.hp + FirstMatchWalls.RepairPulse(s, site)); // AI-161d: 22 on a fortified wall or tower
@@ -807,8 +819,8 @@ namespace AshAndIron.Game.Rules
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building" && v.hp > 0); // AI-127a: a site razed earlier this step is gone (Phaser destroy)
             if (b == null) { u.order = "Idle"; return; }
             int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchWalls.Fortified(s, b, FirstMatchTroops.BuildMaxHp(b.kind)), start = FirstMatchTroops.FoundationHp(b.kind);
-            if (CellDistance2(u, b) <= 1) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else if (FirstMatchTwoSeats.HumanSeat(s, u.team)) { u.order = "Idle"; u.work = 0; } else FirstMatchComputer.WorkerBuilt(u); /* AI-304: a player's builder stays idle; AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
-            else { u.targetX = b.x; u.targetY = b.y; Walk(s, u); }
+            if (CellDistance2(u, b) <= 1 && !WorkerInside(s, u)) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else if (FirstMatchTwoSeats.HumanSeat(s, u.team)) { u.order = "Idle"; u.work = 0; } else FirstMatchComputer.WorkerBuilt(u); /* AI-304: a player's builder stays idle; AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
+            else { u.targetX = b.x; u.targetY = b.y; Walk(s, u, 1); }
         }
 
         static void ProductionTick(MatchState s, MatchUnit building)
@@ -884,15 +896,16 @@ namespace AshAndIron.Game.Rules
 
         public static int Pace(MatchUnit u) => FirstMatchRaces.PaceOf(u.kind); // AI-161p: the per-row table (FirstMatchRaces.Stats.Pace); every pre-AI-161p kind keeps its value (Worker 8, Scout 5, Knight 7, Transport 7, Warship 8, else 9)
 
-        internal static void Walk(MatchState s, MatchUnit u)
+        internal static void Walk(MatchState s, MatchUnit u, int workReach = -1)
         {
             u.walking = true;
             u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team) + FirstMatchAbilities.SpeedStep(s, u); if (u.movement < Pace(u)) return; // AI-130: Troop Speed; AI-161d: Windstride
             FirstMatchSpread.SettleMove(s, u); // AI-378: a Move arriving at a held cell takes the nearest free one
-            if (u.x == u.targetX && u.y == u.targetY && !(u.order == "Advance" && AdvanceTarget(s, u) != null)) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
-            var next = Next(s, u, out bool pursuing);
+            if (u.x == u.targetX && u.y == u.targetY && !WorkerInside(s, u) && !(u.order == "Advance" && AdvanceTarget(s, u) != null)) { u.movement = 0; u.order = "Idle"; u.walking = false; return; }
+            var next = Next(s, u, out bool pursuing, workReach: workReach);
             if (next.x == u.x && next.y == u.y)
             {
+                if (WorkerInside(s, u) && LeaveStructure(s, u, true)) return;
                 // A Move never enters a hostile structure, and an Attack walking to a last seen cell never enters a
                 // hostile: both stop at the last free cell and become Idle. A pursuer waits for a free in-reach cell.
                 u.movement = 0;
@@ -902,10 +915,49 @@ namespace AshAndIron.Game.Rules
             }
             // AI-029 passage queue: a Move takes a free passage lane, else holds its stride (movement keeps counting)
             // for at most PassageWaitTicks, then passes through as AI-009 allows for friendly units.
-            if (Queues(u)) { next = Next(s, u, out _, true); if (next.x == u.x && next.y == u.y) return; }
+            if (Queues(u)) { next = Next(s, u, out _, true, workReach); if (next.x == u.x && next.y == u.y) return; }
             int dbx = next.x - u.x, dby = next.y - u.y;
-            u.movement = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: a diagonal step costs sqrt(2) a straight one: the extra 0.414 Pace is a debt the next stride pays
+            int stride = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: diagonals add a stride debt
+            if ((IsCombat(u) || u.fightTarget != 0) && s.combatMoves != null)
+            {
+                s.combatMoves.Add((u, next, stride));
+                return;
+            }
+            u.movement = stride;
             u.x = next.x; u.y = next.y;
+        }
+
+        // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
+        // Odd and even ticks prefer opposite ends of that order. Resolve from the snapshot
+        // so the result never depends on which actor or seat is visited first.
+        static void ResolveCombatMoves(MatchState s, List<(MatchUnit unit, Cell next, int stride)> moves)
+        {
+            if (moves.Count == 0) return;
+            var claims = s.combatClaims ??= new Dictionary<Cell, MatchUnit>();
+            claims.Clear();
+            bool lowFirst = (s.tick & 1) != 0;
+            foreach (var (u, next, _) in moves)
+            {
+                if (u.hp <= 0) continue;
+                if (!claims.TryGetValue(next, out var lead))
+                {
+                    claims[next] = u;
+                    continue;
+                }
+                bool lower = u.y != lead.y ? u.y < lead.y : u.x != lead.x ? u.x < lead.x : u.id < lead.id;
+                if (lower == lowFirst) claims[next] = u;
+            }
+            foreach (var (u, next, stride) in moves)
+            {
+                if (u.hp <= 0) continue;
+                var lead = claims[next];
+                if (lead.team != u.team) { u.movement = Pace(u); continue; }
+                // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
+                if (lead != u && Queues(u) && InPassage(next.x, next.y) && FirstMatchTerrain.Of(s) == null) continue;
+                u.movement = stride; u.x = next.x; u.y = next.y;
+            }
+            moves.Clear();
+            claims.Clear();
         }
 
         // AI-361: integer 0.414 * Pace, rounded (Pace 9 -> 4, 5 -> 2, 8 -> 3, 7 -> 3).
@@ -914,6 +966,7 @@ namespace AshAndIron.Game.Rules
         // The step Walk would take next; presentation previews the same cell (a queued unit previews its own cell).
         public static Cell NextCell(MatchState s, MatchUnit u)
         {
+            if (WorkerInside(s, u) && (u.order == "Idle" || u.order == "Guard")) return ExitStep(s, u);
             // AI-205: a loaded gatherer walks to its drop-off while targetX/Y keeps its standing cell (GatherTick restores it), so the
             // preview aims where GatherTick's Walk does. Aiming at the stand made the render lerp back toward the deposit, then snap
             // about two cells forward on every step: the "zoom" out of the mine. Read-only; no state is changed.
@@ -922,7 +975,7 @@ namespace AshAndIron.Game.Rules
             {
                 var drop = DropOff(s, u); if (drop == null) return new Cell(u.x, u.y);
                 int sx = u.targetX, sy = u.targetY; u.targetX = drop.x; u.targetY = drop.y;
-                var step = Next(s, u, out _); u.targetX = sx; u.targetY = sy; return step;
+                var step = Next(s, u, out _, workReach: 4); u.targetX = sx; u.targetY = sy; return step;
             }
             var next = Next(s, u, out _);
             return (next.x != u.x || next.y != u.y) && Queues(u) ? Next(s, u, out _, true) : next;
@@ -943,7 +996,7 @@ namespace AshAndIron.Game.Rules
         // R17-A36-01: a pursuer (Attack on a visible target, Raid with a target) heads for its approach cell, and every
         // Attack or pursuit treats hostile units as blocked, so a chaser never stands on an enemy. Blocking is only
         // evaluated on the mover's neighbours, which a Human unit always sees.
-        static Cell Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false)
+        static Cell Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false, int workReach = -1)
         {
             var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Defend" ? DefenseTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
             pursuing = target != null;
@@ -951,23 +1004,40 @@ namespace AshAndIron.Game.Rules
             if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
             bool avoid = pursuing || u.order == "Attack" || u.order == "Defend";
             if (FirstMatchRaces.IsShip(u.kind)) return FirstMatchTerrain.ShipStep(s, u.x, u.y, gx, gy, (x, y) => avoid && HostileUnitAt(s, u.team, x, y)); // AI-163a: water cells only
-            return FirstMatchTerrain.NextStep(s, u.team, u.x, u.y, gx, gy, (x, y) => HostileStructureAt(s, u.team, x, y) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)));
+            var view = FirstMatchWalls.View(s, u.team, IsWorker(u));
+            bool Blocked(int x, int y) => (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y));
+            Cell Step(int x, int y) => view == null ? FirstMatchTerrain.NextStep(s, u.x, u.y, x, y, Blocked) : view.NextStep(u.x, u.y, x, y, Blocked);
+            if (IsWorker(u) && u.order == "Move" && StructureAt(s, gx, gy)) return new Cell(u.x, u.y);
+            var step = Step(gx, gy);
+            if (workReach >= 0 && Gap(step.x, step.y, gx, gy) <= workReach && StructureAt(s, step.x, step.y))
+            {
+                if (!FindWorkStand(s, u, view, gx, gy, workReach, out var stand)) return new Cell(u.x, u.y);
+                step = Step(stand.x, stand.y);
+            }
+            return step;
         }
 
-        // The free cell from which `u` is in reach of `target`: nearest by path, ties by lower y then lower x, never
+        // The free cell from which `u` is in reach of `target`: nearest by path, ties by SeatOrder, never
         // the target's own cell. Free means no other live unit or structure; a Human pursuer ignores hostiles it
         // cannot see. False when every in-reach cell is taken; the pursuer then closes on the target and waits.
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
-            ax = u.x; ay = u.y; int best = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
+            ax = u.x; ay = u.y; int best = int.MaxValue, order = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
+            // Adjacent diagonal melee pursuers can trade corners forever if each takes
+            // its mirrored approach. Give both the same preference at that distance.
+            bool diagonalContact = CellDist2(u, target) == 2;
+            int width = FirstMatchTerrain.Width(s);
+            bool ship = FirstMatchRaces.IsShip(u.kind);
+            var view = ship ? null : FirstMatchWalls.View(s, u.team, IsWorker(u));
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
-                bool ship = FirstMatchRaces.IsShip(u.kind);
                 if ((x == target.x && y == target.y) || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y))) continue;
-                if (!Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
-                int d = ship ? FirstMatchTerrain.ShipDistance(s, u.x, u.y, x, y) : FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
-                if (d >= 0 && d < best) { best = d; ax = x; ay = y; }
+                if ((!ship && StructureAt(s, x, y)) || !Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
+                int d = ship ? FirstMatchTerrain.ShipDistance(s, u.x, u.y, x, y) :
+                    view == null ? FirstMatchTerrain.Distance(s, u.x, u.y, x, y) : view.Distance(u.x, u.y, x, y);
+                int candidate = diagonalContact ? y * width + x : SeatOrder(s, u.team, x, y);
+                if (d >= 0 && (d < best || (d == best && candidate < order))) { best = d; order = candidate; ax = x; ay = y; }
             }
             return best != int.MaxValue;
         }
@@ -980,9 +1050,81 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
-        static bool HostileStructureAt(MatchState s, int team, int x, int y) =>
-            s.units.Exists(v => v.team != team && v.hp > 0 && IsHeadquarters(v) && v.x == x && v.y == y) ||
-            s.buildings.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y);
+        internal static bool StructureAt(MatchState s, int x, int y, int team = -1)
+        {
+            if (FirstMatchWalls.TryStructureAt(s, x, y, team, out bool covered)) return covered;
+            foreach (var b in s.buildings)
+                if (b.x == x && b.y == y && b.hp > 0 && (team < 0 || b.team == team)) return true;
+            foreach (var u in s.units)
+                if (u.x == x && u.y == y && u.hp > 0 && (team < 0 || u.team == team) && IsHeadquarters(u)) return true;
+            return false;
+        }
+
+        static bool WorkerInside(MatchState s, MatchUnit u) => IsWorker(u) && StructureAt(s, u.x, u.y, u.team);
+
+        static int Gap(int x, int y, int gx, int gy) => (x - gx) * (x - gx) + (y - gy) * (y - gy);
+
+        static bool FindWorkStand(MatchState s, MatchUnit u, MapTerrain view, int gx, int gy, int reach, out Cell stand)
+        {
+            stand = default;
+            int best = int.MaxValue, tie = int.MaxValue;
+            for (int y = gy - 2; y <= gy + 2; y++)
+            for (int x = gx - 2; x <= gx + 2; x++)
+            {
+                if (Gap(x, y, gx, gy) > reach || !FirstMatchTerrain.IsPassable(s, x, y) || StructureAt(s, x, y)) continue;
+                int distance = view == null ? FirstMatchTerrain.Distance(s, u.x, u.y, x, y) : view.Distance(u.x, u.y, x, y);
+                int order = SeatOrder(s, u.team, x, y);
+                if (distance < 0 || distance > best || (distance == best && order >= tie)) continue;
+                stand = new Cell(x, y); best = distance; tie = order;
+            }
+            return best != int.MaxValue;
+        }
+
+        // Find an exit through the connected friendly footprint. The first free land cell ends the
+        // search, so each forced step reduces the hop count to the outside, even in a dense block.
+        static Cell ExitStep(MatchState s, MatchUnit u)
+        {
+            bool Open(int x, int y) => FirstMatchTerrain.IsPassable(s, x, y) && !StructureAt(s, x, y, 1 - u.team);
+            int dir = u.team == 0 ? 1 : -1, vertical = FirstMatchTerrain.Of(s) == null ? 1 : dir;
+            var start = new Cell(u.x, u.y);
+            Cell fallback = start;
+            var queue = new Queue<(Cell cell, Cell first)>();
+            var seen = new HashSet<Cell> { start };
+            queue.Enqueue((start, start));
+            while (queue.Count > 0)
+            {
+                var (cell, first) = queue.Dequeue();
+                if (!StructureAt(s, cell.x, cell.y, u.team))
+                {
+                    if (!Occupied(s, cell.x, cell.y)) return first;
+                    if (fallback == start) fallback = first;
+                    continue;
+                }
+                for (int dy = -vertical; dy != 2 * vertical; dy += vertical)
+                for (int dx = -dir; dx != 2 * dir; dx += dir)
+                {
+                    var next = new Cell(cell.x + dx, cell.y + dy);
+                    if (!Open(next.x, next.y) || (dx != 0 && dy != 0 && (!Open(next.x, cell.y) || !Open(cell.x, next.y))) || !seen.Add(next)) continue;
+                    queue.Enqueue((next, cell.Equals(start) ? next : first));
+                }
+            }
+            return fallback;
+        }
+
+        static bool LeaveStructure(MatchState s, MatchUnit u, bool strideDue)
+        {
+            u.walking = true;
+            if (!strideDue)
+            {
+                u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team) + FirstMatchAbilities.SpeedStep(s, u);
+                if (u.movement < Pace(u)) return true;
+            }
+            var step = ExitStep(s, u);
+            if (step.x == u.x && step.y == u.y) return false;
+            u.movement = step.x != u.x && step.y != u.y ? -DiagonalDebt(Pace(u)) : 0;
+            u.x = step.x; u.y = step.y;
+            return true;
+        }
 
         static bool HostileUnitAt(MatchState s, int team, int x, int y) =>
             s.units.Exists(v => v.team != team && v.hp > 0 && v.x == x && v.y == y && TeamSeesCell(s, team, x, y) && FirstMatchVisibility.PassesAmbush(s, team, v)); // AI-093 (D4)
@@ -1005,7 +1147,7 @@ namespace AshAndIron.Game.Rules
             {
                 u.targetX = target.x; u.targetY = target.y;
                 if (Reaches(s, u, u.x, u.y, target))
-                { if (StrikeReady(s, u)) { Strike(s, u, target, strike); if (target.hp <= 0) u.order = "Idle"; } return; }
+                { if (StrikeReady(s, u)) Strike(s, u, target, strike); return; }
             }
             else if (target != null && target.hp <= 0 && TeamSeesCell(s, u.team, target.x, target.y)) { u.order = "Idle"; return; } // AI-093 (D4)
             else StrikeInReach(s, u, strike);
@@ -1024,7 +1166,25 @@ namespace AshAndIron.Game.Rules
                 if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
                 if (Outranks(s, u, e, target)) target = e;
             }
+            // A formation slot can be outside melee reach of the Hall it surrounds.
+            // Close on a visible Hall near the destination before treating Advance as complete.
+            if (target == null && !FirstMatchRaces.IsShip(u.kind) &&
+                AdvanceGoalDistance2(u, u) <= GroupSlotSteps * GroupSlotSteps)
+            {
+                foreach (var e in s.units)
+                {
+                    if (e.team == u.team || e.hp <= 0 || !IsHeadquarters(e) ||
+                        AdvanceGoalDistance2(u, e) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                    if (Outranks(s, u, e, target)) target = e;
+                }
+            }
             return target;
+        }
+
+        static int AdvanceGoalDistance2(MatchUnit u, MatchUnit from)
+        {
+            int dx = from.x - u.targetX, dy = from.y - u.targetY;
+            return dx * dx + dy * dy;
         }
 
         static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)
@@ -1291,12 +1451,30 @@ namespace AshAndIron.Game.Rules
             if (IsWorker(a)) { a.queued = s.tick + FirstMatchCombat.CooldownTicks(a.kind); a.retaliationTarget = b.id; } else a.cooldown = FirstMatchCombat.CooldownTicks(a.kind); // AI-320: a worker's cooldown field is Gather's
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
             if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
-            Damage(s, a.team, a.kind, b, 0, a.id); // AI-161b: the striker's id for its ability window
-            if (a.team != b.team)
+            s.strikeBatch.Add((a, b, HitDamage(s, a.team, a.kind, b, 0, a.id)));
+        }
+
+        // AI-425: all actors commit their melee hits before any of those hits can kill a striker.
+        // Apply fixed damage in actor order for deterministic kill credit, then handle responses.
+        static void ResolveStrikes(MatchState s, List<(MatchUnit attacker, MatchUnit target, int damage)> strikes, Action<int, int> strike)
+        {
+            foreach (var (a, b, damage) in strikes)
+                if (b.hp > 0) ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+            foreach (var (a, b, _) in strikes)
             {
-                Retaliate(s, b, a, strike);
-                CallDefenders(s, b, a); // AI-090: both teams answer a cross-team hit
+                if (a.hp <= 0) continue;
+                if (a.order == "Attack" && a.work == b.id && b.hp <= 0)
+                {
+                    a.order = "Idle";
+                    if (a.fightTarget == 0 && IsCombat(a)) Acquire(s, a, true);
+                }
+                if (a.team != b.team)
+                {
+                    Retaliate(s, b, a, strike);
+                    CallDefenders(s, b, a);
+                }
             }
+            strikes.Clear();
         }
 
         // AI-178: workers and Scouts can strike back in place when hit. Their queued field saves the cooldown without
@@ -1320,10 +1498,19 @@ namespace AshAndIron.Game.Rules
             FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
             - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
 
-        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0)
+        static int HitDamage(MatchState s, int team, string kind, MatchUnit target, int extra, int attacker)
+        {
+            int hp = target.hp;
+            return FirstMatchCombat.ApplyHit(kind, target.kind, ref hp, HitBonusSum(s, team, kind, target, extra, attacker), FirstMatchAbilities.IncomingPercent(s, target));
+        }
+
+        static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0) =>
+            ApplyDamage(s, team, kind, b, HitDamage(s, team, kind, b, extra, attacker), attacker);
+
+        static void ApplyDamage(MatchState s, int team, string kind, MatchUnit b, int damage, int attacker)
         {
             bool alive = b.hp > 0;
-            FirstMatchCombat.ApplyHit(kind, b.kind, ref b.hp, HitBonusSum(s, team, kind, b, extra, attacker), FirstMatchAbilities.IncomingPercent(s, b));
+            b.hp -= damage;
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); } // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); } // AI-080; AI-186; AI-161d: Grave Might
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
@@ -1526,6 +1713,7 @@ namespace AshAndIron.Game.Rules
 
         public static bool WillWalk(MatchState s, MatchUnit u)
         {
+            if (WorkerInside(s, u)) return true;
             if (u.fightTarget != 0 && u.order != "Attack") { var ft = FightTarget(s, u); if (ft != null) { string o = u.order; int w = u.work; u.order = "Attack"; u.work = ft.id; bool r = WillWalk(s, u); u.order = o; u.work = w; return r; } } // AI-320
             if (u.order == "Move" || u.order == FirstMatchScout.ExploreOrder) return u.x != u.targetX || u.y != u.targetY;
             if (u.order == "Advance")

@@ -11,7 +11,7 @@ namespace Quantum
                + ",\"computerSeat1\":" + (f.Global->WComputerSeat1 != 0 ? "true" : "false") + ",\"ticks\":" + ticks + ",\"every\":" + every + "}";
 
         // `tick` is the scheduled tick (it keeps rising after an outcome stops the simulation, as the oracle's).
-        public static string Row(Frame f, int tick)
+        public static string Row(Frame f, int tick, bool stats = false)
         {
             WorldUnit** ptrs = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[WorldSim.MaxActors];
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
@@ -46,7 +46,31 @@ namespace Quantum
             b.Append("],");
             AppendProgression(b, f);
             AppendHeroesAndCorpses(b, f);
+            if (stats) AppendStats(b, f);
             return b.Append('}').ToString();
+        }
+
+        static void AppendStats(StringBuilder text, Frame f)
+        {
+            var g = f.Global;
+            text.Append(",\"stats\":{\"gathered\":[");
+            for (int i = 0; i < 6; i++)
+            {
+                if (i != 0) text.Append(',');
+                text.Append(g->WGathered[i]);
+            }
+            text.Append(']');
+            AppendSeats("unitsTrained", g->WUnitsTrained[0], g->WUnitsTrained[1]);
+            AppendSeats("troopsTrained", g->WTroopsTrained[0], g->WTroopsTrained[1]);
+            AppendSeats("buildingsBuilt", g->WBuildingsBuilt[0], g->WBuildingsBuilt[1]);
+            AppendSeats("buildingsRazed", g->WBuildingsRazed[0], g->WBuildingsRazed[1]);
+            AppendSeats("enemiesKilled", g->WEnemiesKilled[0], g->WEnemiesKilled[1]);
+            AppendSeats("unitsLost", g->WUnitsLost[0], g->WUnitsLost[1]);
+            AppendSeats("buildingsLost", g->WBuildingsLost[0], g->WBuildingsLost[1]);
+            text.Append('}');
+
+            void AppendSeats(string name, int a, int b)
+                => text.Append(",\"").Append(name).Append("\":[").Append(a).Append(',').Append(b).Append(']');
         }
 
         static void AppendHeroesAndCorpses(StringBuilder text, Frame f)

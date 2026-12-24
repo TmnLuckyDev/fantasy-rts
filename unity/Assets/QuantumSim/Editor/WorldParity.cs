@@ -54,21 +54,22 @@ namespace AshAndIron.QuantumSpike.Editor
             // several scripts in one Unity start: -parityScript a,b,c -parityOut x,y,z
             var scripts = Arg("-parityScript").Split(','); var outs = Arg("-parityOut").Split(',');
             if (scripts.Length != outs.Length) throw new ArgumentException("-parityScript and -parityOut need the same number of files");
-            for (int i = 0; i < scripts.Length; i++) One(scripts[i], outs[i]);
+            bool stats = Arg("-parityStats") == "1";
+            for (int i = 0; i < scripts.Length; i++) One(scripts[i], outs[i], stats);
         }
 
-        static void One(string scriptPath, string outPath)
+        static void One(string scriptPath, string outPath, bool stats)
         {
             var script = SimScript.Parse(File.ReadAllText(scriptPath)); int ticks = script.Ticks, every = script.Every;
             using var emulator = Make(script);
             var frame = emulator.Frame; var o = new StringBuilder();
-            o.Append(WorldSummary.Header(frame, ticks, every, false)).Append('\n').Append(WorldSummary.Row(frame, 0)).Append('\n');
+            o.Append(WorldSummary.Header(frame, ticks, every, false)).Append('\n').Append(WorldSummary.Row(frame, 0, stats)).Append('\n');
             var sw = new Stopwatch(); double total = 0;
             for (int t = 0; t < ticks; t++)
             {
                 script.Feed(t, (seat, order) => emulator.AddCommand(seat, OrderCommand.Of(order)));
                 sw.Restart(); emulator.Step(); sw.Stop(); total += sw.Elapsed.TotalMilliseconds;
-                if ((t + 1) % every == 0 || t + 1 == ticks) o.Append(WorldSummary.Row(frame, t + 1)).Append('\n');
+                if ((t + 1) % every == 0 || t + 1 == ticks) o.Append(WorldSummary.Row(frame, t + 1, stats)).Append('\n');
             }
             File.WriteAllText(outPath, o.ToString(), new UTF8Encoding(false));
             Debug.Log($"AI237_WORLD_PARITY_DONE script={Path.GetFileName(scriptPath)} ticks={ticks} map={WorldNav.MapIds[frame.Global->WMap]} accepted={frame.Global->Accepted} rejected={frame.Global->Rejected} notYet={frame.Global->NotYetRejected} ms_per_tick_avg={total / ticks:F4}");

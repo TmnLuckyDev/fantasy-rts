@@ -38,6 +38,7 @@ namespace AshAndIron.Game.View
     // AI-424: the match data the presentation draws that is neither a unit nor a building. Read from the same frame as the units; the oracle presentation
     // reads its own MatchState, so only a view-fed backend implements IMatchBlocksView.
     public struct ViewShot { public int Attacker, Seat, Target, Arrives; public string Kind; } // an arrow, stone or bolt in flight
+    public struct ViewSummon { public int Unit, Until; }
     public struct ViewCorpse { public int Id, X, Y, ExpiresAt; }
     public struct ViewResearchJob { public int Building, Line, Left, Total; }
 
@@ -45,6 +46,7 @@ namespace AshAndIron.Game.View
     {
         public const int Lines = 7; // research lines per seat in Research: the six of FirstMatchProgression.LineIds, then Fortress Engineering
         public readonly System.Collections.Generic.List<ViewShot> Shots = new System.Collections.Generic.List<ViewShot>();
+        public readonly List<ViewSummon> Summons = new List<ViewSummon>();
         public readonly System.Collections.Generic.List<ViewCorpse> Corpses = new System.Collections.Generic.List<ViewCorpse>();
         public readonly System.Collections.Generic.List<ViewResearchJob> Jobs = new System.Collections.Generic.List<ViewResearchJob>();
         public readonly System.Collections.Generic.List<int> TakenKeys = new System.Collections.Generic.List<int>(), Taken = new System.Collections.Generic.List<int>(); // stock taken per deposit
@@ -52,7 +54,7 @@ namespace AshAndIron.Game.View
 
         public void Clear()
         {
-            Shots.Clear(); Corpses.Clear(); Jobs.Clear(); TakenKeys.Clear(); Taken.Clear();
+            Shots.Clear(); Corpses.Clear(); Summons.Clear(); Jobs.Clear(); TakenKeys.Clear(); Taken.Clear();
             System.Array.Clear(Research, 0, Research.Length); System.Array.Clear(HeroXp, 0, HeroXp.Length);
         }
     }
@@ -60,6 +62,17 @@ namespace AshAndIron.Game.View
     public interface IMatchBlocksView
     {
         ViewBlocks Blocks { get; }
+    }
+
+    // Cumulative counters for one seat. The final army still comes from the living roster.
+    public struct ViewMatchStats
+    {
+        public int Gold, Wood, Stone, UnitsTrained, TroopsTrained, BuildingsBuilt, BuildingsRazed, EnemiesKilled, UnitsLost, BuildingsLost;
+    }
+
+    public interface IMatchStatsView
+    {
+        ViewMatchStats Stats(int seat);
     }
 
     // FX events of one tick advance, derived from two consecutive snapshots by MatchEventDeriver (the same rule for both adapters).

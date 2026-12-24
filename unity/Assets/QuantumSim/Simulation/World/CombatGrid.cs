@@ -10,6 +10,7 @@
 namespace Quantum
 {
     using System;
+    using System.Collections.Generic;
     using AshAndIron.NavCore;
 
     public static unsafe partial class WorldSim
@@ -17,6 +18,10 @@ namespace Quantum
         sealed class CombatScratch
         {
             public int W, H;
+            public bool WalkCalled;
+            public readonly List<MeleeHit> Strikes = new List<MeleeHit>(); // AI-425: cleared every step
+            public readonly List<CombatMove> Moves = new List<CombatMove>();
+            public readonly Dictionary<int, CombatMove> Claims = new Dictionary<int, CombatMove>();
             public TargetGrid All, Fight;
             public NavTarget[] AllItems = new NavTarget[256], FightItems = new NavTarget[256];
             public int[] FightPos = new int[256], Results = new int[256], Rank = new int[256]; // AI-331: Rank = candidate scratch of the target queries
@@ -37,6 +42,7 @@ namespace Quantum
                 cs = new CombatScratch { W = w, H = h, All = new TargetGrid(w, h, 2), Fight = new TargetGrid(w, h, 2), Ent = new ushort[2 * w * h], Str = new ushort[2 * w * h], Stamp = new int[w * h], Queue = new int[w * h] };
             }
             var c = cs;
+            c.Strikes.Clear(); c.Moves.Clear(); c.Claims.Clear();
             if (c.AllItems.Length < n) { int len = Math.Max(n, c.AllItems.Length * 2); c.AllItems = new NavTarget[len]; c.FightItems = new NavTarget[len]; c.FightPos = new int[len]; c.Results = new int[len]; c.Rank = new int[len]; }
             Array.Clear(c.Ent, 0, c.Ent.Length); Array.Clear(c.Str, 0, c.Str.Length);
             int m = 0;
@@ -78,6 +84,13 @@ namespace Quantum
             var c = cs; if (x < 0 || y < 0 || x >= c.W || y >= c.H) return false;
             int cell = (y * c.W + x) * 2 + (1 - team);
             return (structuresOnly ? c.Str[cell] : c.Ent[cell]) > 0;
+        }
+
+        static bool StructureAt(int x, int y, int team = -1)
+        {
+            if (x < 0 || y < 0 || x >= cs.W || y >= cs.H) return false;
+            int cell = (y * cs.W + x) * 2;
+            return team < 0 ? cs.Str[cell] + cs.Str[cell + 1] > 0 : cs.Str[cell + team] > 0;
         }
 
         // Physical occupancy for spawn rules. Pursuit uses the seat's information below.
