@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-428**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-431**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 10 | 6 | 4 | 0 |
-| Later | 11 | 4 | 3 | 4 |
+| Next | 12 | 7 | 5 | 0 |
+| Later | 12 | 4 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
-| Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **36** | 15 | 15 | 6 |
+| Parked | 9 | 3 | 5 | 1 |
+| **Total open** | **38** | 16 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-429 Full match information online (M)
+
+- Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
+- Left: Found in AI-168: the simulation has the data, but FirstMatchRuntime.Quantum.cs does not copy it into the view.
+- Depends on: AI-270, AI-424
+
+### AI-428 Match settings work on every map (S)
+
+- Player: Your own starting resources and population limit are used on the map you play.
+- Left: Running with Codex on codex/ai-428-match-settings. Found in AI-168 and confirmed: FirstMatchFlow.StartSettings takes only the Hall tiers from the edited settings unless the map is First Land, so on Ashford the bank and cap are saved but ignored.
+- Depends on: None
 
 ### AI-427 Small screen and placement fixes (S)
 
@@ -83,6 +95,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
+
+### AI-430 One order across water (M)
+
+- Player: Send troops over water with one order; the game picks a ship, loads, sails and unloads, and mixed groups of ships and soldiers can move together.
+- Left: Found in AI-168: Board and Unload are separate orders and a mixed move is refused. Useful only with island maps (AI-163).
+- Depends on: AI-163
 
 ### AI-414 Retire the old slice parity check (S)
 
@@ -241,13 +259,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Move the camera by pushing the mouse to the edge.
 - Left: Only this part is missing.
 - Depends on: None
-
-### AI-168 Full parity review (M)
-
-- Player: Nothing you liked in the original game is missing.
-- Left: Running with Codex on codex/ai-168-parity-review. One review of content, rules and orders against the live reference game.
-- Depends on: AI-145
-- Merges: AI-165
 
 ### AI-167e Find an opponent online (M)
 

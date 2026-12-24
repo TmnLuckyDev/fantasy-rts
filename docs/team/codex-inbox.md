@@ -22,12 +22,12 @@ This file assigns work to the Codex session and its agents (`.codex/agents/*.tom
 
 ## Active now (2026-12-24)
 
-The user allowed Codex again on 2026-12-24. Only these two cards are open for Codex; every older wave below is closed or taken over by Claude.
+The user allowed Codex again on 2026-12-24. AI-168 is done. Only these two cards are open for Codex; every older wave below is closed or taken over by Claude.
 
 | Card | Branch | Scope |
 |---|---|---|
 | AI-425 Neither seat strikes first | `codex/ai-425-seat-order` | Both simulations and a fixture, tested with dotnet; Claude runs the Unity gates after AI-270 |
-| AI-168 Full parity review | `codex/ai-168-parity-review` | Report only |
+| AI-428 Match settings work on every map | `codex/ai-428-match-settings` | Menu flow, settings and a fixture; Claude runs the Unity gate |
 
 No Unity runs, no push, no merge. Each may start once more after a usage reset.
 
