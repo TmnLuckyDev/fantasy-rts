@@ -9,6 +9,8 @@ using UnityEngine;
 // AI-440: a painted building site shows its owner and what it will be, and a badly damaged painted building keeps team cloth.
 public static partial class FirstMatchFixtureVerifier
 {
+    static string SiteDressingKeys() { var keys = new StringBuilder(); VerifySiteDressing(keys); return keys.ToString(); }
+
     static void VerifySiteDressing(StringBuilder keys)
     {
         var was = FirstMatchAtlasArt.Forced; bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false; // load timings must not reach the pins
