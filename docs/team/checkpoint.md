@@ -40,6 +40,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - 2026-12-24 01:30: all five agents resumed. The user approved the sounds. Release candidate 102e99d2 (AI-419, AI-054) in test and build in .tmp/ai-339. AI-416 to 418 done, merged with it as e90afa6d in .tmp/ai-416; one fix (drag from the open build sheet) and the full fixture are running there.
 - 02:00: release ddc48394 live (web-build b4f0653c, dep-dcm6p8o8v5cc739qpp2g): AI-419 and AI-054. AI-400d delivered (f06f0980); follow-up running: lazy loading of ships and harbours, smaller ships, harbour water strip.
 - 02:10: AI-416 to 418 merged (a7f06ba4, tested as feab14dd; baseline now 731 pins), release build running in .tmp/ai-416 (rel416.log). Started AI-422 playtest and AI-396 ground and fog. Running: AI-125/420, AI-408, AI-400d follow-up, AI-400f, AI-422, AI-396; AI-270 waits for AI-408.
+- 02:15: release a7f06ba4 live (web-build 7eb875c5): AI-416 to 418. A wall drawn straight from the open build sheet was checked by touch in this build.
 - Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
 - Waiting for the user: AI-403 ideas, wall CONFIRM.
 
