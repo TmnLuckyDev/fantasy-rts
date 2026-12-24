@@ -28,7 +28,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 
 - Player: In a big fight every soldier has its own spot, so you can see how many there are.
-- Left: Found in AI-425. In 192 scripted fights per version, 44 percent of standing attackers shared a cell with a friend before AI-425 and about 54 percent after; the drawing fans them out (AI-397), but 21 percent stay more than half covered in the Hall scene. Letting friends re-choose a cell was tried (9ffac837, ecbeb2a9): not less stacking, less fair between the seats. A path rule that avoids cells where a friend stands and fights is needed, in both simulations, with a stable snapshot of who stands. Lab program: .tmp/coordinator/lab.
+- Left: Found in AI-425. In 192 scripted fights per version, 44 percent of standing attackers shared a cell with a friend before AI-425 and about 54 percent after; the drawing fans them out (AI-397), but 21 percent stay more than half covered in the Hall scene. Letting friends re-choose a cell was tried (9ffac837, ecbeb2a9): not less stacking, less fair between the seats. A path rule that avoids cells where a friend stands and fights is needed, in both simulations, with a stable snapshot of who stands. Lab program: .tmp/coordinator/lab. 2026-12-24: a side-step rule brought sharing from 54 to 21 percent, but the drawn fight twitched, fairness at 10 vs 10 got less even and only 0 to 3 percent more soldiers were visible; reverted, see ai-437-stacking.md. Only worth taking up again together with the drawing.
 - Depends on: AI-425
 
 ### AI-436 Damage stays on a building under construction (S)
@@ -40,7 +40,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-398 Computer attacks in waves, not singles (S)
 
 - Player: Normal and Hard send real attacks instead of a unit every few seconds.
-- Left: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
+- Left: 2026-12-24: Codex built grouped waves (codex/ai-398-waves, 277047db, not merged; report ai-398-waves.md there). Two retunes did not keep the difficulty: 6 of 60 bot matches end differently, Normal Passive never loses, Hard Average can lose at tick 5976 instead of 10744. Needs a user decision on how hard Normal and Hard should be. Cause: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
 - Depends on: AI-401 verdict preferred
 
 ### AI-145 Quality gate on one frozen build (M)
