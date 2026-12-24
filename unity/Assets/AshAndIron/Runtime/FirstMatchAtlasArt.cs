@@ -16,13 +16,15 @@ namespace AshAndIron.Game
         // heroes, cavalry and siege the 128 px cell (pivot 64,102); the cell and pivot are read from each JSON.
         static readonly Dictionary<string, string> Atlases = new Dictionary<string, string> {
             { "Footman", "human" }, { "Peasant", "peasant" }, { "Archer", "archer" }, { "Pikeman", "pikeman" }, { "Crossbowman", "crossbowman" }, { "Knight", "knight" },
-            { "Scout", "scout" }, { "Siege Engine", "siege" }, { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" },
+            { "Aldren the Warden", "aldren" }, { "Nera the Pathfinder", "nera" },
             // AI-313e: the six approved Orc units and the two Orc heroes (Art/Wave2/Orc/Resources/orc_<name>_atlas*). The ids are Orc-only, so no race check.
             { "Peon", "orc_peon" }, { "Grunt", "orc_grunt" }, { "Spearman", "orc_spearman" }, { "Cleaver", "orc_cleaver" }, { "Axe Thrower", "orc_axethrower" }, { "Ogre", "orc_ogre" },
             { "Gorak Ironhand", "orc_gorak" }, { "Vesha Emberbow", "orc_vesha" }, // AI-313e: the Orc heroes (150 px cell, like Aldren and Nera)
-            // AI-326: the six approved Dwarf units and the two Dwarf heroes (Art/Wave2/Dwarf/Resources/dw_<name>_atlas*). Dwarf ids are Dwarf-only. Siege Cannon and Tunnel Pathfinder have no atlas yet (default art).
+            // AI-326: the six approved Dwarf units and the two Dwarf heroes (Art/Wave2/Dwarf/Resources/dw_<name>_atlas*). Dwarf ids are Dwarf-only. AI-400d adds Siege Cannon, Tunnel Pathfinder and the ships.
             { "Delver", "dw_delver" }, { "Ironbreaker", "dw_ironbreaker" }, { "Hammerguard", "dw_hammerguard" }, { "Thunderer", "dw_thunderer" }, { "Runebolt Gunner", "dw_gunner" }, { "Stoneguard", "dw_stoneguard" },
             { "Durgan Stoneheart", "dw_thorin" }, { "Bromm Thunderforge", "dw_bromm" },
+            // AI-400d: the Dwarf siege and scout units and the warships whose kind id belongs to one race.
+            { "Siege Cannon", "dw_cannon" }, { "Tunnel Pathfinder", "dw_pathfinder" }, { "Iron Warship", "dw_warship" }, { "Grove Warship", "el_warship" }, { "Dread Warship", "un_warship" },
             // AI-336: the nine approved Elf units and two Elf heroes (Art/Wave2/Elf/Resources/el_<name>_atlas*). Elf ids are Elf-only.
             { "Grove Tender", "el_tender" }, { "Bladedancer", "el_bladedancer" }, { "Thorn Guard", "el_thornguard" }, { "Sylvan Archer", "el_archer" }, { "Forest Sentinel", "el_sentinel" },
             { "Grove Warden", "el_warden" }, { "Druid", "el_druid" }, { "Woodland Scout", "el_scout" }, { "Thorn Ballista", "el_ballista" },
@@ -30,10 +32,19 @@ namespace AshAndIron.Game
             // AI-364: the nine approved Undead units and two Undead heroes (Art/Wave2/Undead/Resources/un_<name>_atlas*). Undead ids are Undead-only; Bone Catapult is the siege unit.
             { "Thrall", "un_thrall" }, { "Skeleton Warrior", "un_skeleton" }, { "Ghoul", "un_ghoul" }, { "Bone Archer", "un_archer" }, { "Grave Marksman", "un_marksman" }, { "Grave Wisp", "un_scout" },
             { "Necromancer", "un_necromancer" }, { "Bone Catapult", "un_catapult" }, { "Abomination", "un_abomination" }, { "Malachar the Lich", "un_malachar" }, { "Vorrak the Deathlord", "un_vorrak" } };
+        // AI-400d: kind ids that more than one race uses; the owning seat's race picks the atlas.
+        static readonly Dictionary<(string kind, string race), string> UnitByRace = new Dictionary<(string, string), string> {
+            { ("Scout", "human"), "scout" }, { ("Scout", "orc"), "orc_scout" }, { ("Siege Engine", "human"), "siege" }, { ("Siege Engine", "orc"), "orc_siege" },
+            { ("Warship", "human"), "hu_warship" }, { ("Warship", "orc"), "orc_warship" }, { ("Transport Ship", "human"), "hu_transport" }, { ("Transport Ship", "orc"), "orc_transport" },
+            { ("Transport Ship", "dwarf"), "dw_transport" }, { ("Transport Ship", "elf"), "el_transport" }, { ("Transport Ship", "undead"), "un_transport" } };
+        public static string UnitPrefix(string kind, string race) => kind == null ? null : Atlases.TryGetValue(kind, out var own) ? own : race != null && UnitByRace.TryGetValue((kind, race), out var n) ? n : null;
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
-        public static float ScaleFor(string kind) { var a = Get(kind); return Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); } // draw_scale from the atlas JSON (1.0 when absent)
-        public static float RingScale(string kind) { var a = Get(kind); return a != null && a.data.draw_scale > 0f ? a.data.draw_scale / .943f : 1f; } // ring was sized for the common 0.943
+        public static float ScaleFor(string kind, string race = "human") => ScaleOf(Get(kind, race));
+        static float ScaleOf(Atlas a) => Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); // draw_scale from the atlas JSON (1.0 when absent)
+        public static float RingScale(string kind, string race = "human") { var a = Get(kind, race); return a != null && a.data.draw_scale > 0f ? a.data.draw_scale / .943f : 1f; } // ring was sized for the common 0.943
+        // AI-400d: a ship's ring goes round the hull (about 2.5 cells wide), flat on the water; world units.
+        public const float ShipRingWidth = 2.7f, ShipRingDepth = 1.45f;
         public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
         // AI-312d: development builds and the editor only (never a release or networked match): ?ysort=0 restores the old layered order (units over every building) for before/after captures.
         public static bool DevBuild => Application.isEditor || Debug.isDebugBuild;
@@ -48,22 +59,24 @@ namespace AshAndIron.Game
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; public ShadowData shadow; }
 
         const float GlideWalks = .5f, GlideTurns = 1f; // AI-415: cells a second
-        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
+            public bool ship; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
-        static readonly string[] KindList = { "Footman", "Peasant", "Archer", "Pikeman", "Crossbowman", "Knight", "Scout", "Siege Engine", "Aldren the Warden", "Nera the Pathfinder",
-            "Peon", "Grunt", "Spearman", "Cleaver", "Axe Thrower", "Ogre", "Gorak Ironhand", "Vesha Emberbow",
-            "Delver", "Ironbreaker", "Hammerguard", "Thunderer", "Runebolt Gunner", "Stoneguard", "Durgan Stoneheart", "Bromm Thunderforge",
-            "Grove Tender", "Bladedancer", "Thorn Guard", "Sylvan Archer", "Forest Sentinel", "Grove Warden", "Druid", "Woodland Scout", "Thorn Ballista", "Faelar Swiftwind", "Aelindra Dawnsong",
-            "Thrall", "Skeleton Warrior", "Ghoul", "Bone Archer", "Grave Marksman", "Grave Wisp", "Necromancer", "Bone Catapult", "Abomination", "Malachar the Lich", "Vorrak the Deathlord" };
-        public static int KindIndex(string kind) => Array.IndexOf(KindList, kind);
-        public static string KindAt(int i) => KindList[Mathf.Clamp(i, 0, KindList.Length - 1)];
+        static List<string> unitKeys; // the death ghost carries one number for the atlas it was drawn from
+        static List<string> UnitKeys
+        {
+            get
+            {
+                if (unitKeys != null) return unitKeys;
+                unitKeys = new List<string>(Atlases.Values); unitKeys.AddRange(UnitByRace.Values); return unitKeys;
+            }
+        }
 
         static bool FaceLog => (Application.absoluteURL ?? "").Contains("facelog=1"); // AI-311: ?facelog=1 logs every facing change to the console
         static bool inited, enabled, ready;
@@ -144,17 +157,20 @@ namespace AshAndIron.Game
         // AI-402: every atlas of the match's two races (units, buildings, building shadows), read before the first view is drawn, so no kind that
         // first appears in the middle of a match stalls for its textures. AI-407: the atlases of races that are not in this match are released first,
         // so a phone only holds the two races it draws; a released race loads again the next time it is in a match.
-        static string preloaded0, preloaded1;
-        public static void Preload(string race0, string race1)
+        static string preloaded0, preloaded1; static bool preloadedWater;
+        // AI-400d: a ship exists only on a map with water, so its atlas is read ahead only there (Get still loads it on demand).
+        public static void Preload(string race0, string race1, bool water = true)
         {
-            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1)) return;
-            preloaded0 = race0; preloaded1 = race1;
+            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1 && water == preloadedWater)) return;
+            preloaded0 = race0; preloaded1 = race1; preloadedWater = water;
             ReleaseAllBut(race0, race1);
             foreach (var race in new[] { race0, race1 })
                 foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
                 {
                     var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
-                    if (!Has(kind, race) && HasBuilding(kind, race)) BuildingShadow(GetBuilding(kind, race));
+                    if (!water && AshAndIron.Game.Rules.FirstMatchRaces.IsShip(kind)) continue;
+                    var unit = Has(kind, race) ? Get(kind, race) : null;
+                    if (unit != null) { if (unit.ship) ShadowOf(unit); } else if (HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
                 }
         }
 
@@ -193,9 +209,10 @@ namespace AshAndIron.Game
         static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
 
         // The atlas of a kind, loaded on first use; null when the kind has none or its files are missing (the default art stays).
-        static Atlas Get(string kind)
+        static Atlas Get(string kind, string race)
         {
-            return kind != null && Atlases.TryGetValue(kind, out var name) ? Load(name, kind, false) : null;
+            var name = UnitPrefix(kind, race); if (name == null) return null;
+            var a = Load(name, kind, false); if (a != null) a.ship = AshAndIron.Game.Rules.FirstMatchRaces.IsShip(kind); return a;
         }
 
         // AI-400b: a building's atlas is chosen by (kind, race of the owning seat): Settlement is one kind for all five races and Wall is shared by Human and Orc.
@@ -286,8 +303,8 @@ namespace AshAndIron.Game
             sr.sprite = src.sprite; sr.flipX = src.flipX; sr.color = src.color;
         }
 
-        // True when the atlas art is on and this unit's kind has a baked atlas (race decides the shared "Scout" id).
-        public static bool Has(string kind, string race = "human") => Enabled && Atlases.ContainsKey(kind ?? "") && (kind != "Scout" || race == "human") && Get(kind) != null;
+        // True when the atlas art is on and this unit's kind has a baked atlas (race decides the kinds that races share).
+        public static bool Has(string kind, string race = "human") => Enabled && Get(kind, race) != null;
 
         static FrameData[] Frames(ClipData c, int facing) => facing == 0 ? c.frames.S : facing == 2 ? c.frames.N : c.frames.E;
 
@@ -351,22 +368,32 @@ namespace AshAndIron.Game
             return prev;
         }
 
-        static Unit State(int id, string kind) { if (!units.TryGetValue(id, out var u) || u.kind != kind) units[id] = u = new Unit { kind = kind, atlas = Get(kind) }; return u; }
+        static Unit State(int id, string kind, string race)
+        {
+            if (!units.TryGetValue(id, out var u) || u.kind != kind || u.race != race) units[id] = u = new Unit { kind = kind, race = race, atlas = Get(kind, race) };
+            return u;
+        }
 
         // Called by AshAndIronPresentation.UpdateEntity for a Footman after the default art and pose were applied.
-        public static void Apply(Transform art, SpriteRenderer renderer, MatchUnit e, Vector2 logical, Vector2 next, Vector2 rendered, Camera cam, CombatPose pose, float now)
+        public static void Apply(Transform art, SpriteRenderer renderer, MatchUnit e, string race, Vector2 logical, Vector2 next, Vector2 rendered, Camera cam, CombatPose pose, float now)
         {
-            var st = State(e.id, e.kind); var at = st.atlas; var data = at.data;
+            var st = State(e.id, e.kind, race); var at = st.atlas; var data = at.data;
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); } // sort by foot Y: lower on screen = in front
-            var sc = ScaleFor(e.kind);
+            var sc = ScaleOf(at);
             if (YSort) renderer.spriteSortPoint = SpriteSortPoint.Pivot; // AI-312d: foot pivot, not the sprite centre, decides who is in front
+            // AI-400d: a ship wears its own baked ripple and hull shade instead of the land ellipse, billboarded and flipped with the hull.
+            if (st.shadow == null && at.ship && ShadowOf(at) != null)
+            {
+                var g = new GameObject("water shadow"); g.transform.SetParent(art, false);
+                var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = ShadowOf(at); sr.sortingOrder = ShadowOrder; st.shadow = g.transform;
+            }
             if (st.shadow == null)
             {
                 var g = new GameObject("contact shadow"); g.transform.SetParent(art.parent, false);
                 g.transform.localPosition = new Vector3(0, .03f - .18f + .18f, 0); g.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = ShadowSprite(); sr.sortingOrder = ShadowOrder; st.shadow = g.transform;
             }
-            st.shadow.localScale = new Vector3(.85f * sc, .85f * sc, 1f);
+            if (!at.ship) st.shadow.localScale = new Vector3(.85f * sc, .85f * sc, 1f);
             // AI-311: distance actually rendered this frame (presentation positions only), for the walk phase and for holding a blocked unit still.
             var dt = Mathf.Clamp(FirstMatchMotion.FrameSeconds, 0f, .2f);
             var step = st.haveRendered ? rendered - st.lastRendered : Vector2.zero; var moved = step.magnitude;
@@ -438,6 +465,7 @@ namespace AshAndIron.Game
             renderer.sprite = SpriteAt(at, clip, side, frame);
             renderer.sharedMaterial = at.mats[FirstMatchSeatColour.Of(e.team)];
             renderer.flipX = face == 3;
+            if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
         }
@@ -449,11 +477,13 @@ namespace AshAndIron.Game
             { "Town Hall", "hall" }, { "Guard Tower", "tower" }, { "Barracks", "barracks" }, { "Blacksmith", "smithy" }, { "Archery Range", "range" }, { "Farm", "farm" },
             // AI-328: the seven approved Orc buildings (Art/Wave2/Orc/Buildings/Resources/orc_<name>_atlas*, orc_<name>_shadow). The ids are Orc-only.
             { "Great Hall", "orc_hall" }, { "Watch Tower", "orc_tower" }, { "War Barracks", "orc_barracks" }, { "War Forge", "orc_smithy" }, { "Hunting Grounds", "orc_range" }, { "Boar Farm", "orc_farm" }, { "Ogre Den", "orc_den" },
-            // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only; Runestone Wall and Iron Dock have no atlas.
+            // AI-332: the seven approved Dwarf buildings (Art/Wave2/Dwarf/Buildings/Resources/dwarf_<name>_atlas*). The ids are Dwarf-only.
             { "Mountain Hall", "dwarf_hall" }, { "Stone Bastion", "dwarf_bastion" }, { "Iron Barracks", "dwarf_barracks" }, { "Rune Forge", "dwarf_forge" }, { "Powder Hall", "dwarf_powder" }, { "Deep Mine", "dwarf_mine" }, { "Foundry", "dwarf_foundry" },
-            // AI-339: the seven approved Elf buildings (Art/Wave2/Elf/Buildings/Resources/elf_<name>_atlas*). The ids are Elf-only; Briar Wall, Willow Harbor and Grove Warship have no atlas.
+            // AI-339: the seven approved Elf buildings (Art/Wave2/Elf/Buildings/Resources/elf_<name>_atlas*). The ids are Elf-only.
             { "Elder Hall", "elf_hall" }, { "Blade Circle", "elf_circle" }, { "Seed Grove", "elf_tree" }, { "Living Watchtower", "elf_watch" }, { "Ranger Lodge", "elf_lodge" }, { "Leafweave Atelier", "elf_atelier" }, { "Dawn Sanctuary", "elf_sanctuary" },
-            // AI-364: the seven approved Undead buildings (Art/Wave2/Undead/Buildings/Resources/undead_<name>_atlas*). The ids are Undead-only; Ossuary Wall and Drowned Pier have no atlas.
+            // AI-400d: the five harbours.
+            { "Harbor", "harbor" }, { "War Port", "orc_harbor" }, { "Iron Dock", "dwarf_harbor" }, { "Willow Harbor", "elf_harbor" }, { "Drowned Pier", "undead_harbor" },
+            // AI-364: the seven approved Undead buildings (Art/Wave2/Undead/Buildings/Resources/undead_<name>_atlas*). The ids are Undead-only.
             { "Necropolis", "undead_hall" }, { "Crypt", "undead_crypt" }, { "Graveyard", "undead_grave" }, { "Bone Spire", "undead_spire" }, { "Bone Arsenal", "undead_arsenal" }, { "Dark Sanctum", "undead_sanctum" }, { "Fleshworks", "undead_works" } };
         // AI-400b: the (race, kind) table. The entries above take their race from the prefix; the shared ids (Settlement, Wall) and Stables are listed per race.
         static readonly Dictionary<(string kind, string race), string> ByRace = BuildByRace();
@@ -507,7 +537,7 @@ namespace AshAndIron.Game
 
         // AI-314: the idle sprite of a building kind for the placement ghost (null without an atlas); scale and height match ApplyBuilding.
         public static Sprite BuildingIdle(string kind, string race) { var a = GetBuilding(kind, race); return a == null ? null : SpriteAt(a, Clip(a, "idle"), 0, 0); }
-        public static Sprite UnitIdle(string kind) { var a = Get(kind); return a == null ? null : SpriteAt(a, a.idle, 0, 0); }
+        public static Sprite UnitIdle(string kind, string race = "human") { var a = Get(kind, race); return a == null ? null : SpriteAt(a, a.idle, 0, 0); }
         public static float FootHeight => FootY;
 
         static FrameData SpriteFrame(Atlas a, int clip) => a.data.clips[clip].frames.S[0];
@@ -539,13 +569,13 @@ namespace AshAndIron.Game
             if (sh == null && at.data.shadow != null)
             {
                 var g = new GameObject("atlas building shadow"); sh = g.transform; sh.SetParent(art, false);
-                g.AddComponent<SpriteRenderer>().sprite = BuildingShadow(at);
+                g.AddComponent<SpriteRenderer>().sprite = ShadowOf(at);
             }
             if (sh != null) sh.GetComponent<SpriteRenderer>().sortingOrder = YSort ? FirstMatchEnvArt.ShadowOrder - 1 : renderer.sortingOrder - 1;
             var old = art.parent.Find("structure contact shadow"); if (old != null && old.gameObject.activeSelf) old.gameObject.SetActive(false); // the default ground blob would double the baked shadow
         }
 
-        static Sprite BuildingShadow(Atlas a)
+        static Sprite ShadowOf(Atlas a)
         {
             if (a.shadowSprite != null) return a.shadowSprite;
             var s = a.data.shadow; if (s == null) return null; var tex = Resources.Load<Texture2D>(a.name + "_shadow"); if (tex == null) return null;
@@ -569,7 +599,7 @@ namespace AshAndIron.Game
 
         // AI-302f: HUD portrait = the idle south frame 0 drawn through the seat's mask material into a small cached render texture (whole figure, aspect kept).
         static readonly Dictionary<(string, int), RenderTexture> portraits = new Dictionary<(string, int), RenderTexture>();
-        public static Texture Portrait(string kind, int team) => Portrait(Get(kind), team);
+        public static Texture Portrait(string kind, int team, string race = "human") => Portrait(Get(kind, race), team);
         public static Texture BuildingPortrait(string kind, string race, int team) => Portrait(GetBuilding(kind, race), team);
         static Texture Portrait(Atlas a, int team)
         {
@@ -590,21 +620,21 @@ namespace AshAndIron.Game
         }
 
         // Top of the tallest idle frame above the foot pivot, world units at Scale (for the hit point bar).
-        public static float BarTop(string kind) { var a = Get(kind); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleFor(kind); }
+        public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleOf(a); }
 
         // Death ghost: the death clip on the same seat material. Returns false when the atlas is off or the unit has no state.
-        public static bool TryDeath(int id, string kind, out int facing)
+        public static bool TryDeath(int id, string kind, out int facing, out int index, out float scale)
         {
-            facing = 0;
+            facing = 0; index = 0; scale = 1f;
             if (!Enabled || !units.TryGetValue(id, out var u) || u.kind != kind) return false; // only units drawn with the atlas get its death clip
-            facing = u.facing;
+            facing = u.facing; index = UnitKeys.IndexOf(u.atlas.name); scale = ScaleOf(u.atlas);
             units.Remove(id);
             return true;
         }
 
-        public static void PaintDeath(SpriteRenderer sr, string kind, int facing, int team, float seconds)
+        public static void PaintDeath(SpriteRenderer sr, int index, int facing, int team, float seconds)
         {
-            var a = Get(kind); var c = a.data.clips[a.death];
+            var name = UnitKeys[Mathf.Clamp(index, 0, UnitKeys.Count - 1)]; var a = Load(name, name, false); var c = a.data.clips[a.death];
             sr.sprite = SpriteAt(a, a.death, facing == 1 || facing == 3 ? 1 : facing == 2 ? 2 : 0, FrameAt(c, seconds));
             sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)];
             sr.flipX = facing == 3;

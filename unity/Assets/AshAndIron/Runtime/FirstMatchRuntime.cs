@@ -1277,9 +1277,12 @@ namespace AshAndIron.Game
             }
         }
 
-        void DrawKindIcon(Rect ir,string kind)
+        void DrawKindIcon(Rect ir,string kind)=>DrawBuildIcon(ir,FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),kind);
+        // AI-400d: the painted building, from the atlas art's portrait cache (made once per building and seat colour); null under ?art=classic or without an atlas.
+        public static Texture PaintedBuildIcon(string race,string kind)=>FirstMatchAtlasArt.Enabled?FirstMatchAtlasArt.BuildingPortrait(kind,race,FirstMatchRaces.PlayerTeam):null;
+        void DrawBuildIcon(Rect ir,string race,string kind)
         {
-            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);
+            var painted=PaintedBuildIcon(race,kind);if(painted!=null){GUI.DrawTexture(ir,painted,ScaleMode.ScaleToFit);return;}
             var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),FirstMatchRaces.RaceIndex(race),0);
             if(sp==null||sp.texture==null)return;
             var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(ir.width/tr.width,ir.height/tr.height);
@@ -1630,8 +1633,7 @@ namespace AshAndIron.Game
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
                 GUI.color=locked?new Color(1,1,1,.55f):Color.white;
                 var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
-                var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),FirstMatchRaces.RaceIndex(race),0); // AI-161b: any of the five races
-                if(sp!=null&&sp.texture!=null){var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(32/tr.width,32/tr.height);var dr=new Rect(ir.center.x-tr.width*sc*.5f,ir.center.y-tr.height*sc*.5f,tr.width*sc,tr.height*sc);GUI.DrawTextureWithTexCoords(dr,t,new Rect(tr.x/t.width,tr.y/t.height,tr.width/t.width,tr.height/t.height));}
+                DrawBuildIcon(ir,race,kind);
                 GUI.color=prev;
                 float tx=ir.xMax+6,tw=r.xMax-tx-4,lh=Mathf.Min(18,(r.height-4)/3f);int lines=locked?3:2;float y0=r.y+(r.height-lines*lh)*.5f;
                 var ns=TileNameStyle();ns.normal.textColor=locked?new Color(.663f,.635f,.561f):new Color(1f,.941f,.8f);

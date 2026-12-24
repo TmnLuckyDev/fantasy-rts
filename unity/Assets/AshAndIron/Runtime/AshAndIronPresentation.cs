@@ -43,7 +43,8 @@ namespace AshAndIron.Game
         public void BeginViews(MatchState state)
         {
             seats = state; FirstMatchSeatColour.Observe(state);
-            FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1));
+            var terrain = FirstMatchTerrain.Of(state); // AI-400d: ships are only read ahead on a map with water
+            FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1), terrain == null || terrain.Map.Count(MapTile.Water) > 0);
         }
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
@@ -224,7 +225,7 @@ namespace AshAndIron.Game
             return root;
         }
 
-        // AI-302c: true when this unit is drawn from a baked atlas (art=atlas, a Human kind; the Scout id is shared with the Orcs, so the seat race decides).
+        // AI-302c: true when this unit is drawn from a baked atlas (some kind ids are shared between races, so the seat race decides).
         bool AtlasKind(MatchUnit e) => FirstMatchAtlasArt.Has(e.kind, FirstMatchRaces.RaceOf(seats, e.team));
 
         // AI-309b: true when this structure is drawn from a baked building atlas (art=atlas, a Human Hall, Tower, Barracks, Smithy, Range or Farm).
@@ -269,8 +270,9 @@ namespace AshAndIron.Game
                 renderer.color = FirstMatchCombatFx.Tint(tint, pose);
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
-                if (!insideMine && AtlasKind(entity)) // AI-302b/c: ?art=atlas only, the ten Human kinds
-                    FirstMatchAtlasArt.Apply(art, renderer, entity, logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
+                if (AtlasKind(entity))
+                    FirstMatchAtlasArt.Apply(art, renderer, entity, SeatRace(entity), logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
                 if (atlasBuilding)
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
@@ -279,7 +281,11 @@ namespace AshAndIron.Game
                 }
                 if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
                 if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
-                    atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind); // AI-302j: the ring follows the per-kind draw_scale
+                {
+                    if (FirstMatchRaces.IsShip(entity.kind)) // AI-400d: round the hull, centred on the foot pivot
+                    { atlasRing.localScale = new Vector3(FirstMatchAtlasArt.ShipRingWidth, FirstMatchAtlasArt.ShipRingDepth, 1); atlasRing.localPosition = new Vector3(0, .02f, 0); }
+                    else atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind, SeatRace(entity)); // AI-302j: the ring follows the per-kind draw_scale
+                }
                 // AI-410: a working builder is drawn in front of its own painted site
                 if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
@@ -469,7 +475,7 @@ namespace AshAndIron.Game
             {
                 // Only a builder north of the site reaches above it; then the bar goes over the raised hammer too.
                 var north = seats?.units.Find(u => u.order == "Build" && u.work == entity.id && u.team == entity.team && u.hp > 0 && u.y > entity.y);
-                var builder = north == null ? 0f : (north.y - entity.y) * camera.transform.up.z + FirstMatchAtlasArt.BarTop(north.kind) + FirstMatchBuilderView.SwingClear;
+                var builder = north == null ? 0f : (north.y - entity.y) * camera.transform.up.z + FirstMatchAtlasArt.BarTop(north.kind, SeatRace(north)) + FirstMatchBuilderView.SwingClear;
                 return Mathf.Max(builder, FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), f, 1f), FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), -1f, 1f));
             }
             var art = view.transform.Find("painted sprite"); var sprite = art.GetComponent<SpriteRenderer>().sprite;
@@ -483,7 +489,7 @@ namespace AshAndIron.Game
         {
             const float scale = 1.25f;
             if (AtlasKind(entity)) // AI-302b: foot pivot, so the bar sits above the atlas sprite
-                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
+                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
             var sprite = SpriteFor(entity);
             var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
             var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);
@@ -814,7 +820,7 @@ namespace AshAndIron.Game
         public Texture Portrait(MatchUnit selected)
         {
             if (selected == null) return null;
-            if (AtlasKind(selected)) { var atlasPortrait = FirstMatchAtlasArt.Portrait(selected.kind, selected.team); if (atlasPortrait != null) return atlasPortrait; } // AI-302f
+            if (AtlasKind(selected)) { var atlasPortrait = FirstMatchAtlasArt.Portrait(selected.kind, selected.team, SeatRace(selected)); if (atlasPortrait != null) return atlasPortrait; } // AI-302f
             if (IsStructure(selected) && AtlasBuilding(selected)) { var painted = FirstMatchAtlasArt.BuildingPortrait(selected.kind, SeatRace(selected), selected.team); if (painted != null) return painted; } // AI-400b
             var sprite = SpriteFor(selected);
             return sprite == null ? null : sprite.texture;
