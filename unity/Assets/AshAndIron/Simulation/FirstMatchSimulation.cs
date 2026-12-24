@@ -377,13 +377,34 @@ namespace AshAndIron.Game.Rules
             return "";
         }
 
+        // AI-408: the last tie-break between equal cells, in the seat's own frame: lower y, then lower x for the west seat, and the mirrored order for the east seat
+        // (the point mirror on a map, the x mirror on First Land), so mirrored seats make mirrored choices. The same rule is WorldSim.SeatOrder.
+        public static int SeatOrder(MatchState s, int team, int x, int y)
+        {
+            if (team != FirstMatchRaces.PlayerTeam) { var t = FirstMatchTerrain.Of(s); if (t != null) { x = t.Width - 1 - x; y = t.Height - 1 - y; } else x = FirstMatchPath.Width - 1 - x; }
+            return (y << 10) | x;
+        }
+
         // AI-077 group economy orders. Reject codes added to the AI-029 set; a rejection leaves the state unchanged.
         public const string GroupNotWorker = "not_worker", GroupResource = "unknown_resource", GroupNoSite = "no_foundation",
             GroupHasBuilder = "has_builder", GroupUnreachable = "unreachable", GroupComplete = "complete";
 
         // Group "Gather": `resource` is 0 gold, 1 wood, 2 stone (the x argument of IssueGroup). Every worker gets a standing
-        // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then y, x;
+        // cell on the ring around the deposit (nearest worker takes the nearest free cell, ties by lower id, then StandsBefore (AI-408);
         // the ring is reused when the group is larger). The cell is kept in targetX/Y; GatherTick works from it.
+        // AI-408: of two equally near stand cells the one with the shorter haul (squared distance to the seat's nearest Hall or finished Settlement) wins, then SeatOrder.
+        static bool StandsBefore(MatchState s, int team, Cell a, Cell b)
+        {
+            int ha = Haul(s, team, a), hb = Haul(s, team, b);
+            return ha != hb ? ha < hb : SeatOrder(s, team, a.x, a.y) < SeatOrder(s, team, b.x, b.y);
+        }
+
+        static int Haul(MatchState s, int team, Cell c)
+        {
+            var drop = DropOff(s, new MatchUnit { team = team, x = c.x, y = c.y });
+            return drop == null ? 0 : (c.x - drop.x) * (c.x - drop.x) + (c.y - drop.y) * (c.y - drop.y);
+        }
+
         internal static string GroupGather(MatchState s, List<MatchUnit> group, int resource, int tapped, out string reason)
         {
             reason = "";
@@ -406,7 +427,7 @@ namespace AshAndIron.Game.Rules
                     {
                         int d = FirstMatchTerrain.Distance(s, u.x, u.y, c.x, c.y);
                         if (d < 0) continue;
-                        if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && (c.y < bc.y || (c.y == bc.y && c.x < bc.x)))))) { bd = d; bu = u; bc = c; }
+                        if (d < bd || (d == bd && (u.id < bu.id || (u.id == bu.id && StandsBefore(s, u.team, c, bc))))) { bd = d; bu = u; bc = c; }
                     }
                     if (bu == null) break;
                     plan.Add((bu, bc)); left.Remove(bu); free.Remove(bc); any = true;
@@ -525,7 +546,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // Free cells within GroupSlotSteps path steps of the destination: nearest by path, then squared distance, then
-        // lower y, then lower x. Free excludes structures, friendly units outside the group and the destinations of
+        // SeatOrder (AI-408). Free excludes structures, friendly units outside the group and the destinations of
         // other friendly Moves; a Human group ignores hostiles it cannot see, so the choice leaks nothing.
         static List<Cell> GroupSlots(MatchState s, int team, List<MatchUnit> group, int cx, int cy)
         {
@@ -536,7 +557,7 @@ namespace AshAndIron.Game.Rules
                 if (ships ? !FirstMatchTerrain.IsWater(s, x, y) : !FirstMatchTerrain.IsPassable(s, x, y)) continue;
                 int d = ships ? FirstMatchTerrain.ShipDistance(s, x, y, cx, cy) : FirstMatchTerrain.Distance(s, x, y, cx, cy);
                 if (d < 0 || d > GroupSlotSteps || !SlotFree(s, team, group, x, y)) continue;
-                long key = ((long)d << 40) | ((long)((x - cx) * (x - cx) + (y - cy) * (y - cy)) << 20) | ((long)y << 10) | (long)x;
+                long key = ((long)d << 40) | ((long)((x - cx) * (x - cx) + (y - cy) * (y - cy)) << 20) | (long)SeatOrder(s, team, x, y);
                 int at = 0; while (at < keys.Count && keys[at] < key) at++;
                 keys.Insert(at, key); cells.Insert(at, new Cell(x, y));
             }
@@ -812,12 +833,14 @@ namespace AshAndIron.Game.Rules
             bool ship = FirstMatchRaces.RoleOf(producer.kind) == Role.Port && FirstMatchRaces.IsShip(FirstMatchTroops.HeadKind(s, producer));
             if (!ship && TryHeroSlot(s, producer, out cell)) return true; // AI-263 (heroes) and AI-378 (every unit): the door cell, 2 cells out toward the map centre
             int reach = ship ? ShipSpawnCells : SpawnSearchCells; // AI-163a: a ship launches on the nearest free water (match.ts:1249-1257, within 6 cells)
+            int order = int.MaxValue;
             for (int y = producer.y - reach; y <= producer.y + reach; y++)
             for (int x = producer.x - reach; x <= producer.x + reach; x++)
             {
                 int d = (x - producer.x) * (x - producer.x) + (y - producer.y) * (y - producer.y);
-                if (d == 0 || d >= best || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y)) || Occupied(s, x, y)) continue;
-                best = d; cell = new Cell(x, y);
+                if (d == 0 || d > best || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y)) || Occupied(s, x, y)) continue;
+                int o = SeatOrder(s, producer.team, x, y); if (d == best && o > order) continue; // AI-408
+                best = d; order = o; cell = new Cell(x, y);
             }
             return best != int.MaxValue;
         }
@@ -830,9 +853,10 @@ namespace AshAndIron.Game.Rules
         public static bool TryHeroSlot(MatchState s, MatchUnit producer, out Cell cell)
         {
             int facing = producer.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1;
+            int turn = producer.team != FirstMatchRaces.PlayerTeam && FirstMatchTerrain.Of(s) != null ? -1 : 1; // AI-408: the fan is the point mirror for the east seat
             for (int i = 0; i < HeroSlotDx.Length; i++)
             {
-                int x = producer.x + HeroSlotDx[i] * facing, y = producer.y + HeroSlotDy[i];
+                int x = producer.x + HeroSlotDx[i] * facing, y = producer.y + HeroSlotDy[i] * turn;
                 if (FirstMatchTerrain.IsPassable(s, x, y) && !Occupied(s, x, y)) { cell = new Cell(x, y); return true; }
             }
             cell = default; return false;
