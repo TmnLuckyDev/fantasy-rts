@@ -22,14 +22,13 @@ This file assigns work to the Codex session and its agents (`.codex/agents/*.tom
 
 ## Active now (2026-12-24)
 
-The user allowed Codex again on 2026-12-24. AI-168, AI-425 and AI-428 are done. Only these two cards are open for Codex; every older wave below is closed or taken over by Claude.
+The user allowed Codex again on 2026-12-24. AI-168, AI-425, AI-428, AI-434 (logic) and AI-435 are done. Only this card is open for Codex; every older wave below is closed or taken over by Claude.
 
 | Card | Branch | Scope |
 |---|---|---|
-| AI-435 Workers walk through own buildings | `codex/ai-435-workers-pass` | Both simulations and a fixture; Claude runs the gates |
-| AI-434 Army groups, logic | `codex/ai-434-groups` | New files only; Claude adds the buttons |
+| AI-429 Match numbers online | `codex/ai-429-online-stats` | Both simulations, the online view and a fixture; Claude runs code generation and the gates |
 
-No Unity runs, no push, no merge. Each may start once more after a usage reset.
+No Unity runs, no push, no merge. It may start once more after a usage reset.
 
 ## How to read this
 

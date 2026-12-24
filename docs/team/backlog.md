@@ -46,13 +46,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-435 Workers walk through your own buildings (M)
 
 - Player: Workers never get trapped between buildings; soldiers still have to walk around.
-- Left: User request 2026-12-24. With Codex on codex/ai-435-workers-pass, on top of AI-425. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
+- Left: User request 2026-12-24. Done by Codex (222b37f2, .NET fixture green); stacked with AI-270, AI-400f and AI-425 at 198fe38c, waiting for the Unity gates. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
 - Depends on: AI-425
 
 ### AI-429 Full match information online (M)
 
 - Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
-- Left: AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
+- Left: With Codex on codex/ai-429-online-stats. AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
 - Depends on: AI-270, AI-424
 
 ### AI-427 Small screen and placement fixes (S)
