@@ -682,7 +682,7 @@ namespace AshAndIron.Game
             var it = Begin(items, ref cursor, Arrow, now, delay, FirstMatchFxArt.Still(id), 22);
             it.v = (int)id; it.flag = Painted;
             if (FirstMatchFxArt.HasSeat(id)) { var seat = FirstMatchFxArt.SeatMaterial(st.team); if (seat != null) it.sr.sharedMaterial = seat; }
-            it.p0 = World(st, st.building ? TowerTop : 1.0f); it.p1 = World(v, v.building ? 1.0f : .8f);
+            it.p0 = World(st, st.building ? PaintedTowerTop : 1.0f); it.p1 = World(v, v.building ? 1.0f : .8f);
             var d = it.p1 - it.p0; d.y = 0; var length = d.magnitude;
             var lob = id == FxId.rock || id == FxId.skull_shot;
             var flat = id == FxId.shot || id == FxId.cannonball || (id >= FxId.bolt_human && id <= FxId.bolt_undead);
@@ -718,7 +718,7 @@ namespace AshAndIron.Game
             it.tr.localScale = new Vector3(1.1f, 1.1f, 1);
         }
 
-        public const float TowerTop = 2.2f;
+        public const float TowerTop = 2.2f, PaintedTowerTop = 3.4f; // the painted shot starts at the embrasures (the 68 degree camera shows .37 of a height)
         public int MuzzleFlashes;
         // AI-371: a small flash at the tower top on each shot.
         void SpawnMuzzle(Vector3 at, float t0)

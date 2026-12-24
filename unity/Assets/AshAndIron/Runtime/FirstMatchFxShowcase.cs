@@ -50,7 +50,7 @@ namespace AshAndIron.Game
                     break;
                 case 3:
                     Build(s, 0, "Barracks", x - 4, y + 1, .6f); Build(s, 0, "Barracks", x, y + 1, .3f); Build(s, 0, "Farm", x + 4, y + 1, .15f);
-                    var doomed = Build(s, 0, "Farm", x - 3, y - 5, .2f);
+                    var doomed = Build(s, 0, "Farm", x - 3, y - 5, .65f);
                     for (var i = 0; i < 3; i++) Put(s, 1, "Grunt", doomed.x + 2, doomed.y - 1 + i, "Idle", 900);
                     for (var i = 0; i < 6; i++) { var w = Put(s, 0, "Peasant", x + 1 + i % 3 * 2, y - 3 - i / 3 * 2, "Stop"); w.cargo = 10; w.cargoType = i % 3; }
                     break;
