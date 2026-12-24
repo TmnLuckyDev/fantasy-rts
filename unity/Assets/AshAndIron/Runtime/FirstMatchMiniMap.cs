@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     public static class FirstMatchMiniMap
     {
         public const float OutOfSight = .62f;
-        public static readonly Color32 Mist = new Color32(36, 40, 58, 255), MistFleck = new Color32(48, 53, 74, 255);
+        public static readonly Color32 Mist = new Color32(36, 40, 58, 255), MistFleck = new Color32(40, 44, 63, 255);
 
         public static Color32 Land(MapTile tile)
         {
