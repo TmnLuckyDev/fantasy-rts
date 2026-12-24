@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 7 | 4 | 0 |
+| Next | 8 | 4 | 4 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 17 | 15 | 6 |
+| **Total open** | **35** | 14 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -23,24 +23,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: A worker leaving the gold mine no longer flickers to an old picture.
 - Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
-- Depends on: None
-
-### AI-416 Walls build when you let go (S)
-
-- Player: Drag a wall and lift the finger: it is built.
-- Left: Running on c/ai-416-touch-orders. User decision 2026-12-23: no CONFIRM. A clear way to abandon a drag must remain, because a wrong drag costs stone.
-- Depends on: None
-
-### AI-417 Orders on the map (S)
-
-- Player: Tap the map to send the army there.
-- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 1). While Move or Attack Move is armed, a tap on either minimap or the large map orders the selection there with a ping; unarmed taps still move the camera.
-- Depends on: None
-
-### AI-418 Hold and drag selects a box (S)
-
-- Player: The help text says what your finger does, and hold-then-drag draws a selection box.
-- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 4). Correct the status line and HOW TO PLAY; plain drag still pans.
 - Depends on: None
 
 ### AI-125 One production sheet (M)
