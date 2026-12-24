@@ -53,6 +53,7 @@ namespace AshAndIron.Game
         bool BeginCardTouch(Vector2 point)
         {
             if (flow != null && flow.Blocking) return false; // AI-441: the menu and the result page own every contact
+            if (BeginEconomyPress(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; }
             if (RecruitDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-125: the recruit sheet owns its contacts
             if (GroupDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-434: a group button, tap or hold
             cardPress = CardTouchAt(point);
@@ -66,6 +67,8 @@ namespace AshAndIron.Game
 
         void MoveCardTouch(Vector2 point)
         {
+            MoveEconomyPress(point);
+            if (economyOwned) return;
             if (recruitFinger) { RecruitMove(point); return; }
             if (groupPress > 0) { GroupMove(point); return; }
             float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi);
@@ -74,6 +77,7 @@ namespace AshAndIron.Game
 
         void EndCardTouch(Vector2 point)
         {
+            if (EndEconomyPress(point)) { lastTouch = Time.unscaledTime; return; }
             if (recruitFinger) { lastTouch = Time.unscaledTime; RecruitUp(point); return; }
             if (groupPress > 0) { lastTouch = Time.unscaledTime; GroupUp(point); return; }
             MoveCardTouch(point);
@@ -94,6 +98,8 @@ namespace AshAndIron.Game
 
         void ClearCardTouches()
         {
+            CancelEconomyPress();
+            economyNativeTouch = false;
             cardTouches.Clear();
             groupPress = groupTap = 0;
             cardPress = default;
@@ -125,7 +131,7 @@ namespace AshAndIron.Game
                 case 0: return runtime.BeginCardTouch(point) ? 1 : 0;
                 case 1: runtime.MoveCardTouch(point); break;
                 case 2: runtime.EndCardTouch(point); break;
-                case 3: runtime.cardPress = default; runtime.recruitFinger = false; runtime.groupPress = 0; break;
+                case 3: runtime.cardPress = default; runtime.recruitFinger = false; runtime.groupPress = 0; runtime.CancelEconomyPress(); break;
             }
             return 0;
         }
