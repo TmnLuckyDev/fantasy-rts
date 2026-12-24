@@ -107,7 +107,7 @@ public static partial class FirstMatchFixtureVerifier
                 var ripple = body.Find("water shadow");
                 if (FirstMatchRaces.IsShip(u.kind))
                 {
-                    var shown = body.GetComponent<SpriteRenderer>(); var across = shown.sprite.bounds.size.x * body.localScale.x;
+                    var across = FirstMatchAtlasArt.IdleWidth(u.kind, FirstMatchRaces.RaceOf(s, u.team));
                     True(across > 1.2f && across <= 2.2f, what + " is about two cells wide at most, got " + across.ToString("0.00"));
                     True(ripple != null && ripple.GetComponent<SpriteRenderer>().sprite.texture.name == prefix + "_shadow" && view.transform.Find("contact shadow") == null, what + " lies on its own ripple, no land ellipse");
                     Equal(FirstMatchAtlasArt.ShipRingWidth, view.transform.Find("selection ring").localScale.x, what + " ring round the hull");

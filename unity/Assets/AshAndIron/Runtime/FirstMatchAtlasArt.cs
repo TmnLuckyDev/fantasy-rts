@@ -740,6 +740,8 @@ namespace AshAndIron.Game
         }
 
         // Top of the tallest idle frame above the foot pivot, world units at Scale (for the hit point bar).
+        // The widest idle picture of a kind over its facings, in cells: a ship seen broadside.
+        public static float IdleWidth(string kind, string race) { var a = Get(kind, race); if (a == null) return 0f; var f = a.data.clips[a.idle].frames; return Mathf.Max(f.S[0].w, f.E[0].w, f.N[0].w) / Ppu * ScaleOf(a); }
         public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleOf(a); }
 
         // Death ghost: the death clip on the same seat material. Returns false when the atlas is off or the unit has no state.
