@@ -79,7 +79,7 @@ namespace AshAndIron.Game
             telemetry?.Marker("LAUNCH");
             telemetry?.Header(density?1:0);
             telemetry?.Marker("LOAD_START");
-            BuildWorld();
+            BuildWorld();StartSound(); // AI-054
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state); // AI-092 hook 2
             else if (MatchSaveStore.HasAny(SavePath))
@@ -168,6 +168,7 @@ namespace AshAndIron.Game
             if(graphicsLost)return; // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
+            SoundFrame(); // AI-054
             DrainCardTouches();
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(flow!=null&&flow.Blocking){accumulator=0;CancelMouseGestures();return;} // AI-092 hook 3
@@ -1092,7 +1093,7 @@ namespace AshAndIron.Game
             if(MatchView.Tick==lastRejectTick)return;lastRejectTick=MatchView.Tick;
             if(ShowTrainingRejections())return; // AI-303
             var text=FirstMatchViewBridge.RejectionNotice(MatchView.Events,queue.LocalSeat);
-            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);}
+            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);sound?.Play(SoundCue.OrderNo);}
         }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>FirstMatchSimulation.IsWorker(u);
@@ -1205,7 +1206,7 @@ namespace AshAndIron.Game
         void Tile(int x,int y,string key,Color color,float height){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=key+" terrain";o.transform.position=new Vector3(x,height*.5f,y);o.transform.localScale=new Vector3(1,height,1);o.GetComponent<Renderer>().sharedMaterial=Mat(key,color);}
         Material Mat(string key,Color color){if(!materials.TryGetValue(key,out var m)){m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);materials.Add(key,m);}return m;}
 
-        void OnGUI()
+        void DrawGui() // AI-054: OnGUI (Sound partial) calls this and hears which presses the buttons took
         {
             if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;} // AI-127: only the left button presses HUD and menu buttons
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
