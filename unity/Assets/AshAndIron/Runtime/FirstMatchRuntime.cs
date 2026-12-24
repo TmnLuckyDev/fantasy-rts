@@ -193,6 +193,7 @@ namespace AshAndIron.Game
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
             if(Input.touchCount==0)DesktopCamera();
+            ArmyGroupKeyboard();
             SelectionUpkeep();
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
@@ -203,6 +204,7 @@ namespace AshAndIron.Game
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);ArmyRallyUpkeep();
                 while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
             }
+            PruneArmyGroups();
             pendingPlacementUpdate?.Invoke();
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();

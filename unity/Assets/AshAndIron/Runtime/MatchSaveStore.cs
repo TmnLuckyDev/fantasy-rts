@@ -8,7 +8,7 @@ namespace AshAndIron.Game
 {
     public enum MatchSaveLoadResult { Current, PreviousRestored, PreviousReadOnly, Invalid }
 
-    public static class MatchSaveStore
+    public static partial class MatchSaveStore
     {
         const string WebCurrentKey = "AshAndIron.FirstMatch.Save.Current";
         const string WebPreviousKey = "AshAndIron.FirstMatch.Save.Previous";
@@ -160,13 +160,15 @@ namespace AshAndIron.Game
         public static string Text(MatchState state)
         {
             var json = JsonUtility.ToJson(state);
-            return state.armyRally.on ? json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new ArmyRallyNote { armyRally = state.armyRally }).Substring(1) : json;
+            if (state.armyRally.on) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new ArmyRallyNote { armyRally = state.armyRally }).Substring(1);
+            return WriteArmyGroups(json, state);
         }
 
         public static MatchState Parse(string json)
         {
             var state = JsonUtility.FromJson<MatchState>(MigrateNames(json));
             if (state != null) state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
+            if (state != null) state.armyGroups = ReadArmyGroups(json, state);
             return state;
         }
 
