@@ -18,7 +18,7 @@ namespace Quantum
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
 
         // Frame view of every unit and structure, sorted by id (the oracle's units list order, then its buildings: ids are unique across both).
-        public struct Actors { public SliceUnit** A; public EntityRef* E; public int N; public NavAgent* Agent; } // Agent: the routing state of the unit being stepped (set by Step)
+        public struct Actors { public SliceUnit** A; public EntityRef* E; public int N; public NavAgent* Agent; internal StructureHit* Hits; internal int HitCount; } // Agent: the routing state of the unit being stepped (set by Step)
 
         public static void Collect(Frame f, Actors* a)
         {
@@ -260,17 +260,22 @@ namespace Quantum
             return target;
         }
 
-        static void Strike(SliceUnit* at, SliceUnit* b)
+        internal struct StructureHit { public SliceUnit* Attacker, Target; public int Damage; }
+
+        static void Strike(Actors* a, SliceUnit* at, SliceUnit* b)
         {
             at->Cooldown = SliceTables.Row(at->Team, at->Role).CooldownTicks;
             int raw = SliceTables.Row(at->Team, at->Role).Damage - SliceTables.Row(b->Team, b->Role).Armor;
-            b->Hp -= Math.Max(1, raw); // FirstMatchCombat.ApplyHit with no research, hero or ability bonus
+            int damage = Math.Max(1, raw);
+            // Defer hits on the buildable structure even when it finishes this tick.
+            if (b->Role == Barracks) a->Hits[a->HitCount++] = new StructureHit { Attacker = at, Target = b, Damage = damage };
+            else b->Hp -= damage;
         }
 
         static void StrikeInReach(Actors* a, SliceUnit* u)
         {
             if (u->Role != Blade || u->Cooldown != 0) return;
-            var t = AutoTarget(a, u); if (t != null) Strike(u, t);
+            var t = AutoTarget(a, u); if (t != null) Strike(a, u, t);
         }
 
         // ---- per-order ticks ------------------------------------------------------------------------------------------------------------------
@@ -329,7 +334,7 @@ namespace Quantum
             if (CanSee(u, t))
             {
                 u->TargetX = t->X; u->TargetY = t->Y;
-                if (InReach(u, u->X, u->Y, t)) { if (u->Cooldown == 0) { Strike(u, t); if (t->Hp <= 0) u->Order = Idle; } return; }
+                if (InReach(u, u->X, u->Y, t)) { if (u->Cooldown == 0) { Strike(a, u, t); if (t->Hp <= 0) u->Order = Idle; } return; }
             }
             else if (t != null && t->Team != u->Team && t->Hp <= 0) { u->Order = Idle; return; }
             else StrikeInReach(a, u);
@@ -374,7 +379,10 @@ namespace Quantum
             var row = SliceTables.Row(b->Team, Barracks); int duration = row.Ticks, maxHp = row.Hp, start = row.FoundationHp;
             if (D2(u->X, u->Y, b->X, b->Y) <= 1)
             {
-                b->Work++; b->Hp = start + (maxHp - start) * b->Work / duration;
+                int previous = (maxHp - start) * b->Work / duration;
+                b->Work = Math.Min(duration, b->Work + 1);
+                int next = (maxHp - start) * b->Work / duration;
+                b->Hp = Math.Min(maxHp, b->Hp + next - previous);
                 if (b->Work >= duration) { b->Work = duration; b->State = Ready; u->Order = Gather; }
             }
             else { u->TargetX = b->X; u->TargetY = b->Y; Walk(a, u); }
@@ -385,6 +393,9 @@ namespace Quantum
         public static void Step(Frame f, Actors* a)
         {
             f.Global->Tick++;
+            // Each acting unit can queue at most one hit.
+            StructureHit* hits = stackalloc StructureHit[a->N];
+            a->Hits = hits; a->HitCount = 0;
             for (int i = 0; i < a->N; i++)
             {
                 var u = a->A[i]; if (u->Hp <= 0 || IsStructure(u->Role)) continue;
@@ -401,6 +412,14 @@ namespace Quantum
                 }
                 if (SliceMetrics.Profile) SliceMetrics.AddProf(order, System.Diagnostics.Stopwatch.GetTimestamp() - p0);
             }
+            for (int i = 0; i < a->HitCount; i++)
+            {
+                var hit = hits[i];
+                if (hit.Target->Hp > 0) hit.Target->Hp -= hit.Damage;
+                if (hit.Target->Hp <= 0 && hit.Attacker->Order == Attack && hit.Attacker->Work == hit.Target->Id)
+                    hit.Attacker->Order = Idle;
+            }
+            a->Hits = null; a->HitCount = 0;
             for (int i = 0; i < a->N; i++)
             {
                 var u = a->A[i];
