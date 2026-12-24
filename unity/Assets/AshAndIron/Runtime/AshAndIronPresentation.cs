@@ -234,6 +234,7 @@ namespace AshAndIron.Game
                 var pr = p.AddComponent<SpriteRenderer>(); pr.sprite = EnemyCapSprite(); pr.sortingOrder = BarOrder + order; pr.enabled = false;
             }
             bar.SetActive(false);
+            if (!IsStructure(entity) && entity.team != FirstMatchRaces.PlayerTeam) MakeCollar(root.transform);
             return root;
         }
 
@@ -303,6 +304,7 @@ namespace AshAndIron.Game
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
             if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting); // AI-397, AI-423
+            UpdateCollar(view, entity, insideMine);
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");
@@ -444,7 +446,7 @@ namespace AshAndIron.Game
         // Heights are world units chosen so the whole bar is 3 px at the 412x915 CSS size (35.7 px per unit): frame .026, fill .032.
         public const float BarFrame = .026f, BarFill = .032f, BarWidth = .62f, BodyWidth = .78f, BarGapPx = 2f;
         // AI-439: the painted units' bar (about 4 px high at 412x915) and the diamond at each end of an enemy bar (about 7 px).
-        public const float PaintedBarFill = .08f, PaintedBarFrame = .022f, EnemyCap = .2f, StructureEnemyCap = .24f;
+        public const float PaintedBarFill = .08f, OwnBarFill = .131f /* AI-444: an own bar is about 5 px high */, PaintedBarFrame = .022f, EnemyCap = .2f, StructureEnemyCap = .24f;
 
         // AI-439: own bars run green and yellow, never red; enemy bars are red at any health. team 0 is the local seat, also online.
         public static Color BarColour(bool enemy, float f) => enemy ? new Color(.98f, .25f, .2f)
@@ -484,10 +486,11 @@ namespace AshAndIron.Game
             var painted = construction && FirstMatchAtlasArt.Enabled; // AI-410: one bar above a painted site, thick enough to read on a phone
             if (painted) { fill = FirstMatchBuilderView.BarFill; frame = FirstMatchBuilderView.BarFrame; }
             if (structure && FirstMatchAtlasArt.Enabled) w = Mathf.Min(w, FirstMatchRaces.Of(entity.kind).BuildRadius / 16f - 2 * frame); // AI-410: no wider than the footprint (32 px a cell)
-            if (!structure && AtlasKind(entity)) { fill = PaintedBarFill; frame = PaintedBarFrame; } // AI-439
+            if (!structure && AtlasKind(entity)) { fill = entity.team == FirstMatchRaces.PlayerTeam ? OwnBarFill : PaintedBarFill; frame = PaintedBarFrame; } // AI-439, AI-444
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
-            else if (painted) bar.position = view.transform.position + camera.transform.up * (PaintedSiteTop(view, entity, f) + .1f + (fill + 2 * frame) * .5f); // AI-410
+            else if (painted && SiteRope(view) is Transform rope) bar.position = RopeBarPosition(view, entity, rope, fill + 2 * frame); // AI-444
+            else if (painted) bar.position = view.transform.position + camera.transform.up * (PaintedSiteTop(view, entity, f) + .1f + (fill + 2 * frame) * .5f); // AI-410: a wall segment has no rope
             else if (AtlasBuilding(entity)) // AI-309b: above the baked sprite of the current state
                 bar.position = view.transform.position + camera.transform.up * (FirstMatchAtlasArt.BuildingTop(entity, SeatRace(entity), construction ? f : -1f, entity.hp / (float)max) + .12f + (fill + 2 * frame) * .5f);
             var back = bar.GetChild(0); var track = bar.GetChild(1); var bright = bar.GetChild(2);
@@ -497,7 +500,7 @@ namespace AshAndIron.Game
             bright.localPosition = new Vector3(-w * (1 - f) * .5f, 0, 0);
             var enemy = entity.team != FirstMatchRaces.PlayerTeam;
             track.GetComponent<SpriteRenderer>().color = construction ? new Color(.20f, .15f, .10f) : enemy ? new Color(.16f, .05f, .05f) : new Color(.11f, .12f, .09f);
-            bright.GetComponent<SpriteRenderer>().color = construction ? new Color(.84f, .63f, .31f) : BarColour(enemy, f);
+            bright.GetComponent<SpriteRenderer>().color = painted ? SiteBarColour(entity.team) : construction ? new Color(.84f, .63f, .31f) : BarColour(enemy, f);
             var cap = structure ? StructureEnemyCap : EnemyCap;
             for (int i = 0; i < 2; i++)
             {
@@ -506,6 +509,92 @@ namespace AshAndIron.Game
                 end.localScale = new Vector3(cap, cap, 1);
                 end.localPosition = new Vector3((i == 0 ? -1 : 1) * (w * .5f + frame), 0, 0);
             }
+        }
+
+        // AI-444: the site's bar is the owner's seat colour; a seat too dark for the dark track takes its light step.
+        public static Color SiteBarColour(int team)
+        {
+            var seat = FirstMatchSeatColour.Of(team); var c = FirstMatchAtlasArt.SeatColour(seat);
+            if (.2126f * c.r + .7152f * c.g + .0722f * c.b < .3f) c = FirstMatchAtlasArt.SeatStep(seat, 2);
+            c.a = 1f; return c;
+        }
+
+        static Transform SiteRope(GameObject view)
+        {
+            var art = view.transform.Find("painted sprite");
+            var root = art != null ? art.Find(FirstMatchAtlasArt.SiteName) : null;
+            var rope = root != null && root.gameObject.activeSelf ? root.Find("rope") : null;
+            return rope != null && rope.gameObject.activeSelf ? rope : null;
+        }
+
+        // AI-444: the bar hangs on the underside of the site's rope. A builder standing beside or in front of the site pushes it below its feet,
+        // so the hammering stays visible.
+        Vector3 RopeBarPosition(GameObject view, MatchUnit entity, Transform rope, float height)
+        {
+            var up = camera.transform.up; var root = view.transform.position;
+            var sprite = rope.GetComponent<SpriteRenderer>().sprite;
+            var top = Vector3.Dot(rope.position - root, up) + sprite.bounds.min.y * rope.lossyScale.y; // screen-up offset of the lowest pennon
+            var units = seats?.units;
+            if (units != null) for (var i = 0; i < units.Count; i++)
+            {
+                var u = units[i];
+                if (u.order != "Build" || u.work != entity.id || u.team != entity.team || u.hp <= 0 || u.y > entity.y) continue; // beside or in front
+                top = Mathf.Min(top, (u.y - entity.y) * up.z - FirstMatchBuilderView.FeetClear);
+            }
+            var at = root + up * (top - height * .5f);
+            return at + camera.transform.right * Vector3.Dot(rope.position - at, camera.transform.right);
+        }
+
+        // AI-444: an enemy unit that is fighting stands on a broken ring of four ember-red arcs with a dark rim. Unlike the gold selection ring
+        // (whole, pale) and the attack marker (square corners), its gaps sit on the diagonals. Painted art only; it does not blink.
+        public const string CollarName = "foe collar";
+        public const float CollarWidth = 1.36f, CollarDepth = .92f; // about as wide as the selection ring: the side arcs show past a soldier
+        public static bool CollarOff; // fixtures measure the cost without it
+        static Sprite collarArt;
+        public static Sprite CollarSprite()
+        {
+            if (collarArt != null) return collarArt;
+            const float ppu = 80f;
+            int w = Mathf.RoundToInt(CollarWidth * ppu), h = Mathf.RoundToInt(CollarDepth * ppu);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "ai444-collar", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            float a = w * .5f, b = h * .5f;
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                float dx = x + .5f - a, dy = y + .5f - b;
+                float f = Mathf.Sqrt(dx * dx / (a * a) + dy * dy / (b * b));
+                if (f < .001f) continue;
+                var inside = (1f - f) * f / Mathf.Sqrt(dx * dx / (a * a * a * a) + dy * dy / (b * b * b * b)); // texels inward from the rim
+                if (inside < 0f || inside > 16f) continue;
+                var angle = Mathf.Repeat(Mathf.Atan2(dy / b, dx / a) * Mathf.Rad2Deg + 45f, 90f) - 45f; // 0 at east, north, west and south
+                var off = Mathf.Abs(angle);
+                if (off > 31f) continue;
+                var ember = inside >= 3f && inside <= 13f && off <= 27f;
+                px[y * w + x] = ember ? new Color32(255, 122, 50, 255) : new Color32(22, 6, 4, 235);
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return collarArt = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), ppu);
+        }
+
+        static void MakeCollar(Transform root)
+        {
+            var go = new GameObject(CollarName); go.transform.SetParent(root, false);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = CollarSprite(); sr.sortingOrder = FirstMatchAtlasArt.BehindOrder;
+            go.SetActive(false);
+        }
+
+        void UpdateCollar(GameObject view, MatchUnit entity, bool insideMine)
+        {
+            var collar = view.transform.Find(CollarName);
+            if (collar == null) return;
+            var show = !CollarOff && !insideMine && entity.hp > 0 && FirstMatchAtlasArt.Enabled && fx.InCombat(entity.id);
+            collar.gameObject.SetActive(show);
+            if (!show) return;
+            var ring = view.transform.Find("selection ring"); // under the feet, sized to the kind like the selection ring
+            if (ring == null) return;
+            collar.localPosition = ring.localPosition; collar.localRotation = ring.localRotation;
+            var s = ring.localScale;
+            collar.localScale = new Vector3(s.x / UnitRingWidth, s.y / UnitRingDiameter, 1f);
         }
 
         // AI-410: the screen-up height, above the view root, that the construction bar must clear: the drawn site, the finished building

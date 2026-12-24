@@ -35,7 +35,7 @@ public static partial class FirstMatchFixtureVerifier
                     True(bar.GetChild(3).localPosition.x < 0 && bar.GetChild(4).localPosition.x > 0 && bar.GetChild(3).localScale.y > bar.GetChild(0).localScale.y, "friend_foe_bars: the diamonds sit at both ends and stand out of the bar");
                     var fill = bar.GetChild(2).GetComponent<SpriteRenderer>().color;
                     Equal(AshAndIronPresentation.BarColour(enemy, .2f), fill, "friend_foe_bars: colour by side");
-                    if (painted) True(bar.GetChild(0).localScale.y * 35.7f >= 4f && bar.GetChild(0).localScale.y * 35.7f <= 5f, "friend_foe_bars: a painted unit bar is about 4 px high");
+                    if (painted) { var px = bar.GetChild(0).localScale.y * 29.5f; True(enemy ? px >= 3f && px <= 4f : px >= 4.5f && px <= 5.5f, "friend_foe_bars: at 412x915 an own painted bar is about 5 px high, an enemy bar stays thinner: " + px); } // AI-444
                     UnityEngine.Object.DestroyImmediate(view);
                 }
             }

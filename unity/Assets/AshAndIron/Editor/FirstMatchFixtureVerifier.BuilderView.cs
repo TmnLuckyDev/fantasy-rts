@@ -181,7 +181,7 @@ public static partial class FirstMatchFixtureVerifier
         var back = bar.GetChild(0);
         var a = (Vector2)stage.Cam.WorldToScreenPoint(back.position - back.right * back.localScale.x * .5f - back.up * back.localScale.y * .5f);
         var b = (Vector2)stage.Cam.WorldToScreenPoint(back.position + back.right * back.localScale.x * .5f + back.up * back.localScale.y * .5f);
-        True(b.y - a.y >= 8f && b.y - a.y <= 12f, "builder_visible: the bar is 4 to 6 CSS px thick at DPR 2, got " + (b.y - a.y).ToString("0.0") + " px");
+        True(b.y - a.y >= 10f && b.y - a.y <= 14f, "builder_visible: the bar is 5 to 7 CSS px thick at DPR 2 and this zoom, got " + (b.y - a.y).ToString("0.0") + " px");
         var siteSprite = ViewSprite(stage, site.id); var body = ViewSprite(stage, worker.id);
         for (var y = a.y; y <= b.y; y += 2f) for (var x = a.x; x <= b.x; x += 3f)
         {
