@@ -5,10 +5,11 @@ namespace AshAndIron.Game
     // AI-033: pure HUD geometry in layout units (screen pixels / scale). Presentation only, never serialized.
     // AI-087: the bottom block is a fixed strip (IDLE, selection panel with its X, minimap) over a constant 2 x 4 command card.
     // Its height never depends on the selection, so IsHud and the camera keep one boundary for the whole match.
+    // AI-443: the strip has no minimap tile any more; the floating one (MiniBig) is the small map, and the selection panel takes the room.
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig, Stop, StopRow;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig, Stop, StopRow;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -25,7 +26,7 @@ namespace AshAndIron.Game
     public static class FirstMatchHud
     {
         public const float TopBarH = 104f, Gap = 4f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 62f, BottomMargin = 8f,
-            IdleW = 76f, MinimapW = 96f, SheetW = 168f, PortraitSize = 40f;
+            IdleW = 76f, SheetW = 168f, PortraitSize = 40f;
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
         public static string EmptySelection(bool desktop, bool selectMode) =>
@@ -110,11 +111,8 @@ namespace AshAndIron.Game
             l.Bottom = new Rect(0, l.Height - contentH - l.InsetB, l.Width, contentH + l.InsetB);
             float sy = l.Bottom.y + top;
             l.Idle = new Rect(left + Margin, sy, l.ControlH, l.StripH);
-            l.Minimap = new Rect(right - Margin - l.ControlH, sy, l.ControlH, l.StripH);
-            l.MinimapLabel = new Rect(l.Minimap.x, l.Minimap.y + 1, l.Minimap.width, 18);
-            l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.StripH - 24);
             l.SelectMode = new Rect(l.Idle.xMax + Gap, sy, scale < NarrowScale ? l.ControlH : Mathf.Max(l.ControlH, 64f), l.ControlH); // AI-273: 64 layout units fit the label SELECT (live check: 64f / scale clipped it at Unity scale 1.86); at 320 px wide it would starve the counts lines, so it shrinks to the 48 dp target with a short label
-            l.Selection = Rect.MinMaxRect(l.SelectMode.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
+            l.Selection = Rect.MinMaxRect(l.SelectMode.xMax + Gap, sy, right - Margin, sy + l.StripH);
             l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
             // The portrait is drawn only where the text beside it still fits "PIKEMAN #99" (about 6.6 em) at the policy font.
             float textL = l.Selection.x + 6, textR = l.Selection.xMax - 6; // AI-433: the X left the panel; DESELECT is its own button // AI-191: 18.15 px lines (14 px text) so a third line (DMG / ARM / cargo) fits the strip
@@ -156,13 +154,26 @@ namespace AshAndIron.Game
             float hqW = 4 * rw - 2;
             l.HqBar = !wideNotice ? new Rect(l.Resources[0].x, ty + 40, hqW, 17)
                 : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 6 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + 38, hqW, 4));
-            // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map (the 48 dp strip tile stays). Zero when it does not fit above the alert button.
+            // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map. Zero when it does not fit above the alert button.
             float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, scale));
             var big = new Rect(right - Margin - mb, l.Top.yMax + Gap, mb, mb);
             l.MiniBig = big.yMax + Gap <= l.AlertBtn.y && big.x > l.SheetRect.xMax + Gap ? big : Rect.zero;
             return l;
         }
         public const float MiniBigPx = 96f, MiniBigBorder = 3f;
+        // AI-443: the floating minimap wears the map's own shape, with no empty bands: a little wider than the old square (so a wide map
+        // stays a touch target) and never higher than it. The top right corner stays where it was.
+        public const float MiniWide = 1.34f;
+        public static HudLayout WithMapShape(HudLayout h, int mapWidth, int mapHeight)
+        {
+            if (h.MiniBig.width <= 0 || mapWidth <= 0 || mapHeight <= 0) return h;
+            float b = 2 * MiniBigBorder, side = h.MiniBig.width, right = h.MiniBig.xMax;
+            float w = Mathf.Max(side, Mathf.Min(Mathf.Round(side * MiniWide), right - h.SheetRect.xMax - Gap));
+            float height = (w - b) * mapHeight / mapWidth + b;
+            if (height > side) { height = side; w = (height - b) * mapWidth / mapHeight + b; }
+            h.MiniBig = new Rect(right - w, h.MiniBig.y, w, height);
+            return h;
+        }
         // AI-427: while Move or Attack Move is armed the floating minimap widens to the land's width in the map's aspect, so a cell can be aimed at.
         // top: below the header (and an online match's opponent line). Never past the alert slot, and at most OrderMapMaxH high.
         public const float OrderMapMaxH = 180f;

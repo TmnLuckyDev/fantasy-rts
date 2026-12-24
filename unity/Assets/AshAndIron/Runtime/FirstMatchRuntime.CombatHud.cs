@@ -28,6 +28,13 @@ namespace AshAndIron.Game
         // AI-439: the marker of an accepted order: at the tapped spot when the order is for that spot, else on the ordered cell (a building, a deposit, a minimap tap).
         void AddOrderMark(int x, int y, bool attack)
         {
+            var at = MarkSpot(x, y);
+            blockedUntil = 0f; // AI-443: one answer at a time
+            combatHud.AddMark(at.x, at.y, attack, Time.unscaledTime);
+        }
+
+        Vector2 MarkSpot(int x, int y)
+        {
             var at = new Vector2(x, y);
             if (gameCamera != null && markScreenAt >= 0f && Time.unscaledTime - markScreenAt < 2f && // a slow frame must not lose the spot; the cell check below guards it
                 GroundHit(gameCamera.ScreenPointToRay(markScreen), out var hit))
@@ -35,7 +42,7 @@ namespace AshAndIron.Game
                 var spot = new Vector2(hit.point.x, hit.point.z);
                 if (Mathf.Abs(spot.x - x) <= .51f && Mathf.Abs(spot.y - y) <= .51f) at = spot;
             }
-            combatHud.AddMark(at.x, at.y, attack, Time.unscaledTime);
+            return at;
         }
 
         Vector3 CombatPoint(HudLayout h, float x, float y, float elevation)
@@ -72,7 +79,7 @@ namespace AshAndIron.Game
         {
             if (gameCamera == null || menuOpen || sheet != SheetKind.None) return;
             var land = CombatLand(h);
-            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); }
+            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); DrawBlockedMark(h, land); }
             if (!EdgeAlert(h, out var r, out var arrow, out var label, out float angle, out var alert)) return;
             alertShown = h.ToPixels(r); alertShownAt = Time.unscaledTime;
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);

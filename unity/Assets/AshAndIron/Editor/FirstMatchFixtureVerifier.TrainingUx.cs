@@ -103,7 +103,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var plain = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var h = FirstMatchHud.WithTrainStrip(plain);
             var strip = FirstMatchHud.TrainStrip(h); string at = " at " + v.x;
-            var others = new[] { h.Bottom, h.UpperRow, h.LowerRow, h.Idle, h.Minimap, h.MiniBig, h.Top, h.Toast, h.AlertBtn, FirstMatchHud.AwarenessRow(h) };
+            var others = new[] { h.Bottom, h.UpperRow, h.LowerRow, h.Idle, h.MiniBig, h.Top, h.Toast, h.AlertBtn, FirstMatchHud.AwarenessRow(h) };
             for (int i = 0; i < others.Length; i++) False(strip.Overlaps(others[i]), "training_ux: the strip is clear of rect " + i + at);
             False(h.Toast.Overlaps(FirstMatchHud.AwarenessRow(h)) || h.AlertBtn.Overlaps(h.Toast) || h.AlertBtn.Overlaps(h.MiniBig), "training_ux: toast and alert clear" + at);
             True(h.AlertBtn.width * h.Scale >= 47.99f && h.AlertBtn.height * h.Scale >= 47.99f, "training_ux: the alert stays 48 dp" + at);

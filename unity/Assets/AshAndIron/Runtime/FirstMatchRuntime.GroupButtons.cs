@@ -105,14 +105,14 @@ namespace AshAndIron.Game
         {
             bool replaced = Group(n).Count > 0;
             Assign(n);
+            holdHintUntil = 0f; // AI-443: the player has found it
             int count = Group(n).Count;
             groupFlash = n; groupFlashUntil = Time.unscaledTime + GroupFlashSeconds;
             GroupSay("Group " + n + (replaced ? " replaced: " : " saved: ") + count + (count == 1 ? " unit." : " units."));
             Debug.Log("AI434_GROUP_SAVE n=" + n + " count=" + count + " replaced=" + (replaced ? 1 : 0) + " tick=" + state.tick);
         }
 
-        GUIStyle groupNumberStyle, groupCountStyle, groupEmptyStyle;
-        Texture2D groupQuiet;
+        GUIStyle groupNumberStyle, groupCountStyle;
 
         void DrawGroups(HudLayout h)
         {
@@ -121,19 +121,16 @@ namespace AshAndIron.Game
             {
                 groupNumberStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.UpperLeft };
                 groupCountStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.LowerRight, normal = { textColor = Color.white } };
-                groupEmptyStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter };
-                groupQuiet = Solid(new Color(.07f, .12f, .13f, .45f));
             }
-            groupNumberStyle.fontSize = groupCountStyle.fontSize = groupEmptyStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
+            groupNumberStyle.fontSize = groupCountStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
+            bool groupable = GroupableSelection;
             for (int n = 1; n <= ArmyGroupCount; n++)
             {
                 var r = GroupRect(h, n);
                 var info = Group(n);
                 if (info.Count == 0)
                 {
-                    GUI.DrawTexture(r, groupQuiet);
-                    var keep = GUI.color; GUI.color = new Color(1f, 1f, 1f, .55f);
-                    GUI.Label(r, n.ToString(), groupEmptyStyle); GUI.color = keep;
+                    DrawEmptyGroup(r, n, h.Scale, groupable);
                 }
                 else
                 {
@@ -156,6 +153,7 @@ namespace AshAndIron.Game
                     GUI.DrawTexture(new Rect(r.x, r.y, 3, r.height), armTexture); GUI.DrawTexture(new Rect(r.xMax - 3, r.y, 3, r.height), armTexture);
                 }
             }
+            DrawHoldHint(h);
         }
     }
 }

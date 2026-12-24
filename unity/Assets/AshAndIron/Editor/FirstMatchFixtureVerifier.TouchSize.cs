@@ -18,7 +18,7 @@ public static partial class FirstMatchFixtureVerifier
             var l = FirstMatchHud.Compute(w * r, h * r, full, r); var old = FirstMatchHud.Compute(w * r, h * r, full);
             float css = l.Scale / r, target = FirstMatchHud.TargetCssPx(w) - .05f; string at = " at " + w + "x" + h + " ratio " + r;
             var row = FirstMatchHud.AwarenessRow(l);
-            var controls = new List<(string, Rect)> { ("MENU", l.Menu), ("BASE", l.Base), ("IDLE", l.Idle), ("SELECT", l.SelectMode), ("minimap", l.Minimap),
+            var controls = new List<(string, Rect)> { ("MENU", l.Menu), ("BASE", l.Base), ("IDLE", l.Idle), ("SELECT", l.SelectMode), 
                 ("DESELECT", l.Deselect), ("STOP BUILDING", l.Stop) };
             for (int i = 0; i < l.Card4.Length; i++) controls.Add(("card " + i, l.Card4[i]));
             for (int i = 0; i < l.Card3.Length; i++) controls.Add(("wide card " + i, l.Card3[i]));
@@ -47,7 +47,7 @@ public static partial class FirstMatchFixtureVerifier
                     True(!rects[i].Overlaps(rects[j]), "touch_size: " + rects[i] + " overlaps " + rects[j] + at);
             }
             Apart(l.Menu, l.Base, l.Notice, l.Resources[0], l.Resources[1], l.Resources[2], l.Resources[3]);
-            Apart(l.Idle, l.SelectMode, l.Selection, l.Minimap, l.Card4[0], l.Card4[1], l.Card4[2], l.Card4[3], l.Card4[4], l.Card4[5], l.Card4[6], l.Card4[7]);
+            Apart(l.Idle, l.SelectMode, l.Selection, l.Card4[0], l.Card4[1], l.Card4[2], l.Card4[3], l.Card4[4], l.Card4[5], l.Card4[6], l.Card4[7]);
             Apart(l.Deselect, row);
             var strip = FirstMatchHud.WithTrainStrip(l); Apart(strip.Deselect, FirstMatchHud.TrainStrip(l), row, strip.Toast, strip.AlertBtn);
             True(l.Selection.width > 0 && l.Card4[7].yMax <= l.Height - l.InsetB && FirstMatchHud.AwarenessSlot(row, 2).xMax <= FirstMatchHud.GroupSlot(row, 0).x, "touch_size: everything fits the page" + at);
