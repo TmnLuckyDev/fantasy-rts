@@ -72,7 +72,7 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
         True(p.Ret("RecruitDown", target) is bool down && down, "recruit_sheet: the panel owns the touch");
         p.Call("RecruitUp", target);
         Equal("3,2", a.queued + "," + b.queued, "recruit_sheet: +5 spreads over the two Barracks"); Equal(SheetKind.Recruit, p.Get<SheetKind>("sheet"), "recruit_sheet: and stays open");
-        Equal(5, Row(FirstMatchRaces.Footman).queued, "recruit_sheet: the row counts the queued units");
+        Equal(5, Row(FirstMatchRaces.Footman).waiting, "recruit_sheet: the row counts the queued units");
         p.Ret("RecruitDown", target); p.Call("RecruitMove", target + new Vector2(0, 200)); p.Call("RecruitUp", target + new Vector2(0, 200));
         True(p.Get<float>("recruitScroll") > 0 && a.queued + b.queued == 5, "recruit_sheet: a drag scrolls and buys nothing");
         s.bank[0] = FirstMatchTroops.GoldCost(FirstMatchRaces.Footman) * 3;

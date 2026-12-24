@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     public struct RecruitRow
     {
         public string kind, locked; // locked: "" or the reason in few words
-        public int queued;
+        public int waiting;
         public List<int> producers; // the finished own producers that can train the kind, ascending id
     }
 
@@ -36,7 +36,7 @@ namespace AshAndIron.Game
                 var row = new RecruitRow { kind = kind, locked = "", producers = new List<int>() };
                 foreach (var p in own)
                 {
-                    foreach (var k in queues[p.id]) if (k == kind) row.queued++;
+                    foreach (var k in queues[p.id]) if (k == kind) row.waiting++;
                     if (Ready(p) && FirstMatchTroops.Trains(s, p, kind)) row.producers.Add(p.id);
                 }
                 var building = FirstMatchRaces.Kind(race, stats.Producer.Value);
@@ -180,7 +180,7 @@ namespace AshAndIron.Game
             DrawFrame(l.Panel);
             var rows = RecruitRows();
             recruitScroll = Mathf.Clamp(recruitScroll, 0f, FirstMatchRecruit.MaxScroll(h, rows.Count));
-            int queued = 0; foreach (var r in rows) queued += r.queued;
+            int queued = 0; foreach (var r in rows) queued += r.waiting;
             GUI.Label(l.Title, "RECRUIT" + (queued > 0 ? "  -  " + queued + " queued" : ""), titleStyle);
             GUI.BeginGroup(l.Body);
             float line = FirstMatchHud.FontUnits(h.Scale) * 1.18f;
@@ -201,7 +201,7 @@ namespace AshAndIron.Game
                 var nameStyle = TileNameStyle(); var costStyle = TileCostStyle(); int size = nameStyle.fontSize, small = costStyle.fontSize;
                 nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f); costStyle.normal.textColor = new Color(.831f, .78f, .686f);
                 GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
-                GUI.Label(new Rect(x, y + line, width, line), cost + (item.queued > 0 ? "  -  " + item.queued + " queued" : ""), costStyle);
+                GUI.Label(new Rect(x, y + line, width, line), cost + (item.waiting > 0 ? "  -  " + item.waiting + " queued" : ""), costStyle);
                 if (locked) GUI.Label(new Rect(x, y + line * 2, width, line), item.locked, TileLockStyle());
                 nameStyle.fontSize = size; costStyle.fontSize = small;
                 if (locked) continue;
