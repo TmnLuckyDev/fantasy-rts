@@ -193,16 +193,19 @@ namespace AshAndIron.Game
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
             if(Input.touchCount==0)DesktopCamera();
+            ArmyGroupKeyboard();
             SelectionUpkeep();
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
             RecruitInput(); // AI-125
+            GroupInput();GroupFrame(); // AI-434
             if(session!=null){SessionFrame();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);ArmyRallyUpkeep();
                 while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
             }
+            PruneArmyGroups();
             pendingPlacementUpdate?.Invoke();
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
@@ -1180,6 +1183,7 @@ namespace AshAndIron.Game
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawDeselect(h); // AI-433
+            DrawGroups(h); // AI-434
             DrawRally(h);
             DrawGoal(h); // AI-419
             if(sheet!=SheetKind.None)DrawSheet(h);

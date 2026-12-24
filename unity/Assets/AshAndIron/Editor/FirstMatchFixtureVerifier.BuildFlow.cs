@@ -13,9 +13,9 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyBuildFlow(System.Text.StringBuilder keys)
     {
         bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false; // the staged runtime logs taps; keep them out of the pins
-        try { VerifyBuildInfo(); VerifyPlacePress(); VerifyPlaceFinger(); VerifyHudLayout432(); VerifyDeselectButton(); }
+        try { VerifyBuildInfo(); VerifyPlacePress(); VerifyPlaceFinger(); VerifyHudLayout432(); VerifyDeselectButton(); VerifyGroupButtons(); }
         finally { Debug.unityLogger.logEnabled = logged; }
-        keys.Append(" build_info=1 place_press=1 place_finger=1 deselect_button=1 group_places=1");
+        keys.Append(" build_info=1 place_press=1 place_finger=1 deselect_button=1 group_places=1 group_buttons=1");
     }
 
     // Lines a text takes in a box, wrapping at spaces; rich text tags are not drawn.
@@ -40,9 +40,10 @@ public static partial class FirstMatchFixtureVerifier
         var farm = FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm);
         True(farm.StartsWith(FirstMatchRaces.Farm + " \u00b7 ") && farm.Contains("+10 population") && farm.Contains("Needs a ") && !farm.Contains("Opens"), "build_info: a Farm opens nothing: " + farm);
         var barracks = FirstMatchSheet.PickInfo(s, FirstMatchRaces.Barracks);
-        True(barracks.Contains("\nOpens ") && barracks.Contains(FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Blade)), "build_info: the Barracks names what it trains: " + barracks);
+        True(barracks.Contains(" Opens ") && barracks.Contains(FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Blade)), "build_info: the Barracks names what it trains: " + barracks);
         var tower = FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Tower);
-        True(FirstMatchSheet.PickInfo(s, tower).Contains("Requires Town Hall Level 2."), "build_info: a locked building says why");
+        var tiers = ProgressionScene(true); tiers.bank[1] = tiers.bank[2] = 1000;
+        True(FirstMatchSheet.PickInfo(tiers, tower).Contains("Requires Town Hall Level 2."), "build_info: a locked building says why");
         s.bank[1] = 0; True(FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm).Contains("<color=" + FirstMatchSheet.Short + ">Need "), "build_info: so does an unaffordable one, tinted");
         foreach (var v in new[] { new Vector2Int(412, 915), new Vector2Int(360, 640), new Vector2Int(320, 568) })
         {
@@ -55,11 +56,11 @@ public static partial class FirstMatchFixtureVerifier
             if (v.x < 360) continue;
             foreach (var race in new[] { FirstMatchRaces.Human, FirstMatchRaces.Orc, FirstMatchRaces.Elf, FirstMatchRaces.Dwarf, FirstMatchRaces.Undead })
             {
-                var r = FirstMatchSimulation.NewMatch(new MatchSetup { humanRace = race }, null); r.bank[1] = r.bank[2] = 0;
+                var r = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = race }, null); r.bank[1] = r.bank[2] = 0;
                 foreach (var kind in FirstMatchSheet.BuildKinds(race))
                 {
                     int lines = WrappedLines(FirstMatchSheet.PickInfo(r, kind), l.InfoText.width - 4, font);
-                    True(lines * font * 1.15f <= l.InfoText.height + .01f, "build_info: " + kind + " takes " + lines + " lines in " + l.InfoText.height + at);
+                    True(lines * font * 1.15f <= l.InfoText.height + .01f, "build_info: " + kind + " takes " + lines + " lines in " + l.InfoText.height + " wide " + l.InfoText.width + at + ": " + FirstMatchSheet.PickInfo(r, kind).Replace("\n", " / "));
                 }
             }
         }
@@ -110,7 +111,7 @@ public static partial class FirstMatchFixtureVerifier
                 int Count(string kind) => s.buildings.FindAll(b => b.kind == kind).Count;
                 HudLayout Hud() => (HudLayout)p.Ret("Hud");
                 bool IsHud(Vector2 at) => (bool)p.Ret("IsHud", at);
-                void Start(string kind) { p.Select(2); p.Call("OpenSheet", SheetKind.Build, -1); p.Call("BuildTileTap", kind); p.Call("BuildButtonTap"); True(placing.Active, "place_finger: placing " + kind); p.Call("RefreshCard"); }
+                void Start(string kind) { p.Select(2); p.Call("OpenSheet", SheetKind.Build, -1); p.Call("BuildTileTap", kind); p.Call("BuildButtonTap"); True(placing.Active, "place_finger: placing " + kind); p.Set("sheetShut", -10f); p.Set("menuShut", -10f); p.Call("RefreshCard"); } // batch time stands still, so the closing grace never ends by itself
                 // The camera is moved so that the silhouette of a finger at `finger` stands on the given cell.
                 void Aim(Vector2 finger, int cx, int cy)
                 {
@@ -240,6 +241,36 @@ public static partial class FirstMatchFixtureVerifier
             var icon = FirstMatchRuntime.StopIconRect(plain.Stop, false);
             True(TextW("STOP BUILDING", font) + 2 * (icon.xMax - plain.Stop.x) <= plain.Stop.width, "deselect_button: STOP BUILDING is whole beside its picture" + at);
         }
+    }
+
+    // AI-434: tap, second tap, tap on an empty place and hold, through the runtime's own press handlers.
+    static void VerifyGroupButtons()
+    {
+        var s = CardArena(); var camObject = new GameObject("AI-434 buttons camera"); var cam = camObject.AddComponent<Camera>(); cam.transform.rotation = Quaternion.Euler(68, 0, 0);
+        try
+        {
+            using (var p = new InputProbe(s))
+            {
+                p.Set("gameCamera", cam);
+                HudLayout Hud() => (HudLayout)p.Ret("Hud");
+                Vector2 At(int n) => Hud().ToPixels(FirstMatchHud.GroupSlot(FirstMatchHud.AwarenessRow(Hud()), n - 1)).center;
+                int Count(int n) => ((ArmyGroupInfo)p.Ret("Group", n)).Count;
+                void Tap(int n) { True((bool)p.Ret("GroupDown", At(n)), "group_buttons: the press is taken"); p.Call("GroupUp", At(n)); p.Call("GroupFrame"); }
+                void Hold(int n) { p.Call("GroupDown", At(n)); p.Set("groupPressTime", -10f); p.Call("GroupFrame"); p.Call("GroupUp", At(n)); p.Call("GroupFrame"); }
+
+                True((bool)p.Ret("IsHud", At(1)), "group_buttons: a press on a place never reaches the land");
+                Tap(1); Equal(0, Count(1), "group_buttons: an empty place with nothing selected stays empty"); Equal(FirstMatchRuntime.GroupHow, p.Get<string>("notice"), "group_buttons: and says how");
+                p.Select(5, 6); Tap(1); Equal(2, Count(1), "group_buttons: a tap on an empty place saves the selection");
+                p.Select(2); Tap(2); Equal(1, Count(2), "group_buttons: group 2");
+                Tap(1); Equal("5,6", Sel(p), "group_buttons: a tap on a group selects it, also with other units selected"); Equal(1, Count(2), "group_buttons: and overwrites nothing");
+                var home = cam.transform.position; Tap(1); True(cam.transform.position != home, "group_buttons: the second tap moves the camera there");
+                p.Select(2); Hold(1); Equal("2", string.Join(",", s.armyGroups.one), "group_buttons: holding replaces the group"); Equal("2", Sel(p), "group_buttons: the release after a hold is no tap");
+                p.Call("Deselect"); Hold(1); Equal("2", Sel(p), "group_buttons: a long press with nothing selected is an ordinary tap"); Equal(1, Count(1), "group_buttons: and changes no group");
+                p.Call("GroupDown", At(1)); p.Call("GroupMove", At(3)); p.Call("GroupUp", At(3)); p.Call("GroupFrame"); Equal(0, Count(3), "group_buttons: sliding off gives the press up");
+                p.Get<FirstMatchPlacement>("placing").Begin(FirstMatchRaces.Farm, 12, 9); False((bool)p.Ret("GroupDown", At(1)), "group_buttons: no group buttons while placing"); False((bool)p.Ret("IsHud", At(1)), "group_buttons: their places are land then");
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(camObject); }
     }
 
     static void VerifyDeselectButton()

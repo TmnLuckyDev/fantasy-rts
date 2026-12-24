@@ -92,7 +92,7 @@ namespace AshAndIron.Game
             var why = TileReason(s, kind); int tier = FirstMatchProgression.BuildingTier(kind);
             var need = why.Length > 0 ? "<color=" + Short + ">" + why + "</color>" : "Needs " + (tier > 1 ? "Town Hall Level " + tier : "a " + FirstMatchPlacement.WorkerName(s)) + ".";
             var opens = Opens(s, kind);
-            return kind + " \u00b7 " + TileCostLine(s, kind, false) + "\n" + role + "\n" + need + (opens.Length > 0 ? "\nOpens " + opens + "." : "");
+            return kind + " \u00b7 " + TileCostLine(s, kind, false) + "\n" + role + "\n" + need + (opens.Length > 0 ? " Opens " + opens + "." : "");
         }
         // The units a building of this kind trains for the player's race, in table order; "" when it trains none.
         public static string Opens(MatchState s, string kind)
@@ -227,14 +227,14 @@ namespace AshAndIron.Game
                 // AI-182b: docked on the command bar, no title, no CLOSE. Portrait: full width, 2 columns, at most 45% of the screen; landscape: 3 columns bottom-right.
                 bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (BuildTiles + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
                 float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
-                float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, avail);
+                float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, portrait ? avail - (fu * 7f + 10) : avail); // AI-432: the tiles give up height for the six lines
                 float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
                 l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
-                float ih2 = Mathf.Min(fu * 6f + 6, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207, AI-432: five 14 px lines, drawn just above the panel (the panel keeps AI-182b's 45%)
+                float ih2 = Mathf.Min(fu * 7f + 6, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207, AI-432: six text lines, drawn just above the panel (the panel keeps AI-182b's 45%)
                 l.Info = new Rect(px, l.Panel.y - 4 - ih2, pw, ih2);
-                float bw = Mathf.Max(96f, c);
+                float bw = Mathf.Max(76f, c);
                 l.Build = new Rect(l.Info.xMax - bw - 4, l.Info.yMax - Mathf.Min(ih2 - 4, c * 1.25f) - 2, bw, Mathf.Min(ih2 - 4, c * 1.25f));
                 l.InfoText = new Rect(px + 6, l.Info.y, l.Build.x - px - 10, ih2);
                 l.Rows = new Rect[BuildTiles];
