@@ -55,6 +55,8 @@ namespace AshAndIron.Game
         public Vector2 Glide(int entityId, Vector2 cell, Vector2 want, float cellsPerSecond, bool advance)
         {
             if (!tracks.TryGetValue(entityId, out var t)) return want;
+            // AI-427: a unit that jumps leaves its side step behind, or it would glide out of an offset it no longer has a reason for.
+            if ((want - t.drawn).sqrMagnitude >= SnapCells * SnapCells) { want -= t.spread; t.spread = t.spreadGoal = Vector2.zero; }
             var spread = t.spread;
             if (!t.visible || t.fresh || !Timed || (want - t.drawn).sqrMagnitude >= SnapCells * SnapCells)
             {
