@@ -42,6 +42,7 @@ public static partial class FirstMatchFixtureVerifier
         var barracks = FirstMatchSheet.PickInfo(s, FirstMatchRaces.Barracks);
         True(barracks.Contains(" Opens ") && barracks.Contains(FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Blade)), "build_info: the Barracks names what it trains: " + barracks);
         var tower = FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Tower);
+        True(!FirstMatchSheet.PickInfo(s, tower).Contains("Town Hall Level"), "build_info: with tiers off no Town Hall level is asked for");
         var tiers = ProgressionScene(true); tiers.bank[1] = tiers.bank[2] = 1000;
         True(FirstMatchSheet.PickInfo(tiers, tower).Contains("Requires Town Hall Level 2."), "build_info: a locked building says why");
         s.bank[1] = 0; True(FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm).Contains("<color=" + FirstMatchSheet.Short + ">Need "), "build_info: so does an unaffordable one, tinted");

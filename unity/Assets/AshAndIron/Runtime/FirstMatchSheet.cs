@@ -90,7 +90,7 @@ namespace AshAndIron.Game
             var role = RoleText(FirstMatchRaces.RoleOf(kind)); int cut = role.IndexOf(": ", StringComparison.Ordinal);
             if (cut >= 0) role = char.ToUpperInvariant(role[cut + 2]) + role.Substring(cut + 3);
             var why = TileReason(s, kind); int tier = FirstMatchProgression.BuildingTier(kind);
-            var need = why.Length > 0 ? "<color=" + Short + ">" + why + "</color>" : "Needs " + (tier > 1 ? "Town Hall Level " + tier : "a " + FirstMatchPlacement.WorkerName(s)) + ".";
+            var need = why.Length > 0 ? "<color=" + Short + ">" + why + "</color>" : "Needs " + (tier > 1 && FirstMatchProgression.Enabled(s) ? "Town Hall Level " + tier : "a " + FirstMatchPlacement.WorkerName(s)) + ".";
             var opens = Opens(s, kind);
             return kind + " \u00b7 " + TileCostLine(s, kind, false) + "\n" + role + "\n" + need + (opens.Length > 0 ? " Opens " + opens + "." : "");
         }
