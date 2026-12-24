@@ -86,11 +86,11 @@ namespace AshAndIron.Game
         }
         GUIStyle hqHpStyle;
         bool BigMinimapShown(HudLayout h) => state != null && h.MiniBig.width > 0 && !overviewOpen && !menuOpen && sheet == SheetKind.None;
-        // AI-376: the floating 96 px minimap under the top bar (the strip tile stays); tap or drag pans the camera like the strip tile.
+        // AI-376, AI-443: the small minimap under the top bar, in the map's own shape with a thin gold rim; tap or drag pans the camera.
         void DrawBigMinimap(HudLayout h)
         {
             if (!BigMinimapShown(h)) return;
-            var rect = h.MiniBig; DrawPiece(rect); var map = MiniRect(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6)); GUI.DrawTexture(map, MiniTexture());
+            var rect = h.MiniBig; DrawMiniRim(rect); var map = MiniRect(MiniInner(rect)); GUI.DrawTexture(map, MiniTexture());
             DrawMiniLandmarks(map);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
             foreach (var u in state.units) DrawMiniActor(map, u); // AI-439: the army on top of the buildings
@@ -195,13 +195,14 @@ namespace AshAndIron.Game
         void AwarenessTouch()
         {
             if (state == null || Input.touchCount != 1 || menuOpen || sheet != SheetKind.None) { miniFinger = -1; CancelMapPress(); return; }
-            var t = Input.GetTouch(0); var h = Hud(); var outer = overviewOpen ? AwarenessOverviewRect(h) : h.Minimap;
+            var t = Input.GetTouch(0); var h = Hud(); var outer = overviewOpen ? AwarenessOverviewRect(h) : Rect.zero;
             if (t.phase == TouchPhase.Began && BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(t.position)) { miniFinger = t.fingerId; miniBigTouch = true; }
             else if (t.phase == TouchPhase.Began) miniBigTouch = false;
             if (miniBigTouch && BigMinimapShown(h)) outer = h.MiniBig;
             if (t.phase == TouchPhase.Began && !miniBigTouch && h.ToPixels(outer).Contains(t.position)) miniFinger = t.fingerId;
             if (miniFinger != t.fingerId) return;
-            var map = MiniRect(new Rect(outer.x + 3, outer.y + 3, outer.width - 6, outer.height - 6));
+            if (outer.width <= 0) { miniFinger = -1; return; }
+            var map = MiniRect(MiniInner(outer));
             var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
             if (MapTouch(t.phase, p, map) && t.phase != TouchPhase.Canceled)
             {

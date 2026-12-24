@@ -352,7 +352,7 @@ namespace AshAndIron.Game
 #else
         static float PagePixelRatio()=>1f;
 #endif
-        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var h=TrainStripVisible?FirstMatchHud.WithTrainStrip(hud):hud; // AI-303
+        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H);var h=TrainStripVisible?FirstMatchHud.WithTrainStrip(m):m; // AI-303, AI-443
             if(placing.Active&&StopInRow){h.Stop=h.StopRow;return h;} // AI-432
             return OrderMap(placing.Active||DeselectShown&&!TrainStripVisible?FirstMatchHud.WithExitRow(h):h);} // AI-432/433
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
@@ -639,7 +639,7 @@ namespace AshAndIron.Game
             notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
             rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
-            if(world)presentation?.ShowMarker(x,y,MarkerKind.Reject);
+            if(world&&!MarkBlocked(message,x,y))presentation?.ShowMarker(x,y,MarkerKind.Reject);
         }
 
         void Issue(string order,int x,int y,int target)
@@ -668,7 +668,7 @@ namespace AshAndIron.Game
                 if(accepted==0){Reject(rejection,x,y,world);return;}
                 var u=Find(first);
                 notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
-                if(world)AddOrderMark(x,y,order=="Attack"||order=="Advance"); // AI-439
+                if(world)MarkOrder(order,ids,x,y); // AI-439, AI-443
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
                 Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
                 Save();
@@ -688,7 +688,7 @@ namespace AshAndIron.Game
                 Debug.Log("AI029_GROUP_ORDER reason="+(reason.Length>0?reason:"ok")+" units="+ids.Length+" at="+x+","+y+" order="+order+" tick="+state.tick);
                 if(rejection.Length>0){Reject(rejection,x,y,world);return;}
                 foreach(var id in ids){var u=Find(id);u.walking=FirstMatchSimulation.WillWalk(state,u);if(!world)presentation?.ShowMarker(u.targetX,u.targetY,MarkerKind.Move);}
-                if(world)AddOrderMark(x,y,false); // AI-439: one marker on the tapped spot, not on a formation place
+                if(world)MarkOrder(order,ids,x,y); // AI-439: one marker on the tapped spot, not on a formation place
                 notice=order=="Retreat"?"Retreating to the "+OwnKind(Role.Headquarters)+".":"Group move accepted ("+ids.Length+" units).";
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order=Group"+order+" units="+ids.Length);
                 Save();
@@ -1465,7 +1465,7 @@ namespace AshAndIron.Game
                 Debug.Log("AI087_ORDER order="+order+" units="+ids.Length+" accepted="+accepted_+" x="+x+" y="+y+" target="+target+" reason="+(text.Length>0?text:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,world);toast.Show(text,Time.unscaledTime);return;}
                 foreach(var id in ids){var u=Find(id);if(u!=null)u.walking=FirstMatchSimulation.WillWalk(state,u);}
-                if(world)AddOrderMark(x,y,order=="Attack"||order=="Advance"); // AI-439
+                if(world)MarkOrder(order,ids,x,y); // AI-439, AI-443
                 if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
                 notice=FirstMatchCommandCard.OrderNotice(order,accepted_);
                 if(order==FirstMatchFerry.BoardOrder&&accepted_<ids.Length){notice=accepted_+" boarding. "+(ids.Length-accepted_)+" stay: the Transport is full.";toast.Mixed(notice,accepted_+" boarding",(ids.Length-accepted_)+" stay: the Transport is full.",Time.unscaledTime);} // AI-198
@@ -1997,7 +1997,7 @@ namespace AshAndIron.Game
                 string w2=mixed?rest:FirstMatchGroup.Panel2(false);
                 MatchUnit rep=null;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;tally[gu.kind]=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;}
                 foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchSimulation.IsCombat(gu)&&!FirstMatchSimulation.IsCombat(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
-                if(rep!=null&&h.Portrait.width>0&&statusStyle.CalcSize(new GUIContent(w1)).x<=h.SelLine1.width&&statusStyle.CalcSize(new GUIContent(w2)).x<=h.SelLine2.width)
+                if(rep!=null&&tally.Count==1&&h.Portrait.width>0&&statusStyle.CalcSize(new GUIContent(w1)).x<=h.SelLine1.width&&statusStyle.CalcSize(new GUIContent(w2)).x<=h.SelLine2.width)
                 {
                     DrawPortraitWell(h.Portrait, rep);
                     GUI.Label(h.SelLine1, w1, statusStyle);
@@ -2005,6 +2005,7 @@ namespace AshAndIron.Game
                     FitFixed(h.SelLine3, statusStyle, group.Count + " selected", "x" + group.Count);
                     return;
                 }
+                if(tally.Count>1){DrawArmyTiles(h,group);return;} // AI-443: two or more kinds are portraits, so none is cut off
                 var groupRect=Rect.MinMaxRect(h.SelWide1.x,h.SelWide1.y,h.SelWide1.xMax,h.SelLine3.yMax);
                 statusStyle.wordWrap=true;
                 var composition=new GUIContent(w1+"\n"+w2);
@@ -2073,7 +2074,8 @@ namespace AshAndIron.Game
         }
         void DrawMinimap(HudLayout h)
         {
-            var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
+            if(!overviewOpen)return; // AI-443: the bottom bar has no minimap; this is the large MAP view
+            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
             DrawMiniLandmarks(map);foreach(var b in state.buildings)DrawMiniActor(map,b);
             foreach(var u in state.units)DrawMiniActor(map,u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
