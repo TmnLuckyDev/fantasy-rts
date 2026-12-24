@@ -1,3 +1,5 @@
+AI023_ORDER seq=1 order=Advance unit=5 x=32 y=22 target=0 tick=0
+AI023_ORDER seq=1 order=Advance unit=5 x=32 y=22 target=0 tick=0
 AI023_ORDER seq=1 order=Attack unit=5 x=10 y=10 target=59 tick=0
 AI023_ORDER seq=1 order=Attack unit=5 x=10 y=10 target=59 tick=0
 AI023_ORDER seq=1 order=Gather unit=2 x=0 y=1 target=0 tick=0
@@ -7,6 +9,8 @@ AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
 AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
 AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
 AI023_ORDER seq=1 order=Move unit=5 x=14 y=11 target=0 tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=32 y=22 target=0 tick=0
+AI023_ORDER seq=1 order=Move unit=5 x=32 y=22 target=0 tick=0
 AI023_ORDER seq=1 order=Repair unit=3 x=12 y=16 target=41 tick=0
 AI023_ORDER seq=2 order=Gather unit=2 x=1 y=1 target=0 tick=0
 AI023_ORDER seq=2 order=Move unit=2 x=14 y=13 target=0 tick=0
@@ -94,6 +98,8 @@ AI070_SELECT mode=deselect tick=0
 AI070_SELECT mode=toggle-unit unit=6 units=1
 AI070_SELECT mode=toggle-unit unit=6 units=2
 AI074_EXPLORE reveal=171 crossed=131 ended=409
+AI075_PLACE_BEGIN kind=Farm x=20 y=9 tick=0
+AI075_PLACE_BEGIN kind=Wall x=22 y=9 tick=0
 AI075_PLACE_CANCEL tick=0
 AI075_SELECT site=40 kind=Barracks order=Ready
 AI075_SELECT site=40 kind=Barracks order=Ready
@@ -107,15 +113,21 @@ AI080_STATS line=opening tick=1000 outcome=none human_gathered=0/150/125 orc_gat
 AI080_STATS line=raid tick=3000 outcome=none human_gathered=0/0/0 orc_gathered=575/525/375 trained=0/2 built=0/1 razed=0/0 killed=0/0 units_lost=0/0 buildings_lost=0/0 army=2/3 military=150/225
 AI083_PASSIVE end_tick=6836 outcome=Defeat hall_hp_at_3000=1500
 AI087_ARM armed=none was=advance
+AI087_ARM armed=none was=advance
+AI087_ARM armed=none was=advance
 AI087_ARM armed=none was=attack
 AI087_ARM armed=none was=attack
 AI087_ARM armed=none was=move
+AI087_ARM armed=none was=move
+AI087_ARM armed=none was=move
+AI087_ARMED_TAP armed=advance x=32 y=22 order=Advance miss=0 tick=0
 AI087_ARMED_TAP armed=attack x=11 y=10 order=- miss=1 tick=0
 AI087_ARMED_TAP armed=attack x=12 y=11 order=Attack miss=0 tick=0
 AI087_ARMED_TAP armed=attack x=13 y=13 order=- miss=1 tick=0
 AI087_ARMED_TAP armed=attack x=8 y=14 order=- miss=1 tick=0
 AI087_ARMED_TAP armed=attack x=8 y=14 order=- miss=1 tick=0
 AI087_ARMED_TAP armed=move x=14 y=11 order=Move miss=0 tick=0
+AI087_ARMED_TAP armed=move x=32 y=22 order=Move miss=0 tick=0
 AI087_BOTTOM view=320x568 inset_b=0 bottom_px=169 layout_px=162 share=0.298
 AI087_BOTTOM view=320x568 inset_b=34 bottom_px=203 layout_px=162 share=0.358
 AI087_BOTTOM view=360x800 inset_b=0 bottom_px=172 layout_px=170 share=0.216
@@ -124,8 +136,14 @@ AI087_BOTTOM view=412x915 inset_b=34 bottom_px=214 layout_px=180 share=0.234
 AI087_BOTTOM view=420x740 inset_b=0 bottom_px=182 layout_px=182 share=0.246
 AI087_CARD state=hall tab=n armed=none slots=-,-,CANCEL,RALLY,TRAIN_PEASANT,TRAIN_SCOUT,TRAIN_ALDREN_THE_WARDEN,TRAIN_NERA_THE_PATHFINDER bottom_px=165 screen=640x480
 AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,STOP_BUILDING,-,-,- bottom_px=165 screen=640x480
+AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,STOP_BUILDING,-,-,- bottom_px=165 screen=640x480
+AI087_CARD state=placing tab=n armed=none slots=-,-,-,-,STOP_BUILDING,-,-,- bottom_px=165 screen=640x480
+AI087_CARD state=worker tab=n armed=none slots=GOLD,WOOD,STONE,MORE,ATTACK,BUILD,MOVE,STOP bottom_px=165 screen=640x480
+AI087_CARD state=worker tab=n armed=none slots=GOLD,WOOD,STONE,MORE,ATTACK,BUILD,MOVE,STOP bottom_px=165 screen=640x480
 AI087_CARD state=worker tab=n armed=none slots=GOLD,WOOD,STONE,MORE,ATTACK,BUILD,MOVE,STOP bottom_px=165 screen=640x480
 AI087_ORDER order=Advance units=2 accepted=2 x=14 y=16 target=0 reason=ok tick=0
+AI087_ORDER order=Advance units=2 accepted=2 x=32 y=22 target=0 reason=ok tick=0
+AI087_ORDER order=Advance units=2 accepted=2 x=32 y=22 target=0 reason=ok tick=0
 AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
 AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
 AI087_ORDER order=Attack units=2 accepted=2 x=10 y=10 target=59 reason=ok tick=0
@@ -142,11 +160,15 @@ AI087_ORDER order=Move units=1 accepted=1 x=14 y=11 target=0 reason=ok tick=0
 AI087_ORDER order=Move units=1 accepted=1 x=14 y=11 target=0 reason=ok tick=0
 AI087_ORDER order=Move units=1 accepted=1 x=14 y=11 target=0 reason=ok tick=0
 AI087_ORDER order=Move units=2 accepted=2 x=14 y=13 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=2 accepted=2 x=32 y=22 target=0 reason=ok tick=0
+AI087_ORDER order=Move units=2 accepted=2 x=32 y=22 target=0 reason=ok tick=0
 AI087_ORDER order=Move units=3 accepted=3 x=14 y=13 target=0 reason=ok tick=0
 AI087_ORDER order=Repair units=1 accepted=1 x=12 y=16 target=41 reason=ok tick=0
 AI087_SELECT enemy=59 kind=Grunt tick=0
 AI087_SELECT enemy=59 kind=Grunt tick=0
 AI087_SELECT enemy=59 kind=Grunt tick=0
+AI087_TAP id=STOP_BUILDING state=placing tick=0
+AI087_TAP id=STOP_BUILDING state=placing tick=0
 AI087_TAP id=STOP_BUILDING state=placing tick=0
 AI087_TRAIN kind=Aldren the Warden producer=1 reason=ok tick=0
 AI087_TRAIN kind=Peasant producer=1 reason=ok tick=0
@@ -475,6 +497,11 @@ AI117B_GATHER first_gold=191 first_stone=128
 AI117B_RAID map=ashford-original human/easy:site=75,26,raid=2121,hall_hit=4846 human/normal:site=75,26,raid=1501,hall_hit=2305 human/hard:site=75,26,raid=1161,hall_hit=1965 orc/easy:site=75,26,raid=2121,hall_hit=4848 orc/normal:site=75,26,raid=1501,hall_hit=2302 orc/hard:site=75,26,raid=1161,hall_hit=1962
 AI117B_START 1:Town Hall@6,11 2:Peasant@5,8 3:Peasant@5,14 4:Peasant@8,13 5:Footman@9,10 6:Footman@9,12 7:Great Hall@81,28 8:Peon@82,25 9:Peon@82,31 10:Peon@79,30 11:Grunt@78,27
 AI117B_WALK arrive_tick=378 steps=38 cost=41726 distance=38
+AI123_WALL_LINE from=12,16 to=12,16 placed=1 reason=ok tick=0
+AI123_WALL_LINE from=12,6 to=15,6 placed=2 reason=ok tick=0
+AI123_WALL_LINE from=12,6 to=15,6 placed=4 reason=ok tick=0
+AI123_WALL_LINE from=12,6 to=15,6 placed=4 reason=ok tick=0
+AI123_WALL_LINE from=14,6 to=17,6 placed=1 reason=ok tick=0
 AI127A_HARD_ORC_WORKER worker_hit=2670 hq_hit=2885 raiders_adjacent=1
 AI127_RIGHT kind=Advance x=14 y=16 units=2 target=0 reason=ok tick=0
 AI127_RIGHT kind=Attack x=10 y=10 units=2 target=59 reason=ok tick=0
@@ -496,10 +523,15 @@ AI127_RIGHT kind=None x=2 y=10 units=0 target=0 reason=no_selection tick=0
 AI127_RIGHT kind=Repair x=12 y=16 units=1 target=41 reason=ok tick=0
 AI127_RIGHT kind=Resume x=12 y=9 units=2 target=40 reason=ok tick=0
 AI127_RIGHT kind=Resume x=12 y=9 units=2 target=40 reason=ok tick=0
+AI130J_SHEET close=Build tick=0
+AI130J_SHEET close=Build tick=0
 AI130J_SHEET close=Hall tick=0
 AI130J_SHEET close=Hall tick=0
 AI130J_SHEET close=Hall tick=0
 AI130J_SHEET close=Research tick=0
+AI130J_SHEET open=Build site=-1 tick=0
+AI130J_SHEET open=Build site=-1 tick=0
+AI130J_SHEET open=Build site=-1 tick=0
 AI130_PROGRESSION_BASELINE diff=normal smithy=456 hall2=1660 hall3=4140 weapons=3800 armor=1420 first_raid=1501 outcome= tick=6000
 AI135_SKIRMISH_PASSIVE diff=normal computer=human waves=4 wave_ticks=1501,2121,2181,2201 wave_sizes=7,1,1,1 workers_max=4 barracks_ready=265 gold_above_600_run=0 army=11 end_tick=2793 outcome=Defeat bank=1625,180,120,70,385,340
 AI135_SKIRMISH_PASSIVE diff=normal computer=orc waves=5 wave_ticks=1501,2121,2181,2201,2241 wave_sizes=7,1,1,1,1 workers_max=4 barracks_ready=265 gold_above_600_run=0 army=12 end_tick=2912 outcome=Defeat bank=1675,180,120,20,410,340
@@ -594,11 +626,17 @@ AI162_MAP ironbreak-pass size=144x72 bases=6,6/137,65 computer_buildings=4
 AI162_MAP pinewatch-vale size=112x64 bases=6,6/105,57 computer_buildings=4
 AI162_MAP twinmere-basin size=160x88 bases=6,6/153,81 computer_buildings=4
 AI179_WORKER_ECONOMY_ART_SUCCEEDED wood=1 stone=1 gold=1 delivery=1
+AI181_BUILD_TILE kind=Farm tick=0
+AI181_BUILD_TILE kind=Wall tick=0
+AI181_BUILD_TILE kind=Wall tick=0
 AI187_COMPUTER_PASSIVE diff=hard elite=1801 heavy=-1 siege=-1 hero=-1 outcome=Defeat tick=2500
 AI187_COMPUTER_PASSIVE diff=normal elite=1801 heavy=2820 siege=-1 hero=-1 outcome=Defeat tick=2912
 AI192_SETTLEMENT deposit=62,34 site=62,32 tick=101 emptied=1
 AI205_MINE_EXIT max_sprite_step=0.177 max_root_step=0.177 walk_step=0.125 samples=17
 AI205_RETURN_CARGO load=25 delivered_after=128
+AI207_BUILD_INFO kind=Farm
+AI207_BUILD_INFO kind=Wall
+AI207_BUILD_INFO kind=Wall
 AI208_OPPONENT_PICKER opponent_picker=1 layouts=16
 AI208_SETUP action=opponent value=dwarf
 AI208_SETUP action=opponent value=elf
@@ -615,7 +653,7 @@ AI220_TABLES_LEGACY count=3313 sha=2b3961da078544e4
 AI221_REPLAY commands=435 accepted=46 rejected=389 hashes=31 bytes=16286 chain=42f63c4d88dd1e6b final=final:3000:9e65a0acefb3f336 tamper_tick=1820 first_diff=1900
 AI222_TWO_SEATS commands=327 accepted=61 rejected=266 hashes=31 bytes=12978 chain=0e9a28420912df48 final=final:3000:5ac86812c71d3f24 seat1_accepted=11111 fog=6169/3539 idle_thinks=0
 AI223_QUEUE commands=36 accepted=18 rejected=18 callbacks=30 flushed=2 hashes=22 chain=21c4a8096fd382de final=final:420:153582d6e8a9d89c
-AI227_START_NOTICE text=Tap a unit or drag a box to select. Drag empty ground to pan. Pinch to zoom.
+AI227_START_NOTICE text=Tap a unit to select, or hold then drag a box. Drag empty ground to pan. Pinch to zoom.
 AI228_COMPUTER_HERO_CASTS races=2 war_cry_bonus=8 war_cry_ticks=120 war_cry_cooldown=260 arrow_storm_targets=3 arrow_storm_power=24 arrow_storm_cooldown=220
 AI259_HUD rapid_trains=3 drag_trains=0 upgrade_confirms=1 sheet_closed=1
 AI261_ELF_AMBUSH kinds=3 seats=2 reveal_px=36 scout_reveal_px=112 reveal_ticks=60 elf_scout_sight=10
@@ -627,6 +665,7 @@ AI287_PLACE kind=Farm x=10 y=18 worker=2 placed=2 waiting=1 tick=0
 AI287_PLACE kind=Farm x=10 y=18 worker=2 placed=2 waiting=1 tick=0
 AI287_PLACE kind=Farm x=10 y=22 worker=2 placed=3 waiting=2 tick=0
 AI287_PLACE kind=Farm x=14 y=11 worker=2 placed=1 waiting=0 tick=0
+AI299_WALL_DRAG from=12,6 to=15,6
 AI301_HERO_TABLE values=657 sha=83da08dfbb2a61c7 live_hash=211324802 draft_hash=494255922
 AI301_LOADOUT_GOLDEN cases=53 standard_hash_human_vanguard=620349044
 AI301_PROFILE checks=64 golden_sha_len=683
@@ -671,6 +710,7 @@ AI370_BUY_CONFIRM kind=Aldren_the_Warden tick=0
 AI370_BUY_CONFIRM kind=Aldren_the_Warden tick=0
 AI370_PLACE_SHORT kind=Farm placed=0 tick=0
 AI370_PLACE_SHORT kind=Farm placed=2 tick=0
+AI370_PLACE_SHORT kind=Wall placed=2 tick=0
 AI373_BEFORE diff=easy workers_5min=4 workers_10min=4 production_5min=3 production_10min=3 second_at=760 third_at=2048 launches=2121,4121,6121,8121,10121 wave_sizes=5,5,5,5,5
 AI373_BEFORE diff=hard workers_5min=6 workers_10min=6 production_5min=3 production_10min=3 second_at=680 third_at=2030 launches=1161,2601,3681,4401,5201,6221,6781,8381,9081,10141,10881,11921 wave_sizes=10,9,4,5,7,6,6,4,6,4,6,4
 AI373_BEFORE diff=normal workers_5min=5 workers_10min=5 production_5min=3 production_10min=3 second_at=732 third_at=2042 launches=1501,2821,3381,4461,5361,6741,7941,8641,9541,10181,11261 wave_sizes=7,4,7,5,7,5,5,5,5,6,6
@@ -688,3 +728,5 @@ AI390_EASY_NEW diff=easy skill=new won=0 lost=0 held=5 survived_8min=5 end=9600,
 AI393_TIMING first gold delivery ticks old>new first-land/0 single=114>114 group=111>111 first-land/1 single=114>114 group=111>111 ashford-original/0 single=154>157 group=148>157 ashford-original/1 single=154>157 group=148>157 ashford-expanded/0 single=154>157 group=148>157 ashford-expanded/1 single=154>157 group=148>157 pinewatch-vale/0 single=122>122 group=108>108 pinewatch-vale/1 single=122>122 group=108>108 ironbreak-pass/0 single=122>122 group=108>108 ironbreak-pass/1 single=122>122 group=108>108 twinmere-basin/0 single=122>122 group=108>108 twinmere-basin/1 single=122>122 group=108>108
 AI404_EASY_ARMY diff=easy skill=passive off=0 outcome=Victory end=24959 waves=12 enemy=10,13,10,10,10,10,13,11,12,10,10,14,10,10,10,10,14,10,10,10 own=8,13,17,18,20,19,20,20,16,20,18,20,20,16,20,19,20,20,16,20
 AI408_SEATS first/third/tenth load ticks seat0:seat1 first-land/gold/single 114/158/498:114/158/498 first-land/gold/group 111/166/495:111/166/495 first-land/wood/single 126/169/581:126/169/581 first-land/wood/group 126/169/578:126/169/578 first-land/stone/single 169/221/727:169/221/727 first-land/stone/group 166/221/724:166/221/724 ashford-original/gold/single 157/165/619:157/165/619 ashford-original/gold/group 157/165/609:157/165/609 ashford-original/wood/single 145/156/481:145/156/481 ashford-original/wood/group 145/159/481:145/159/481 ashford-original/stone/single 150/158/639:150/158/639 ashford-original/stone/group 150/150/576:150/150/576 ashford-expanded/gold/single 157/165/619:157/165/619 ashford-expanded/gold/group 157/165/609:157/165/609 ashford-expanded/wood/single 145/156/481:145/156/481 ashford-expanded/wood/group 145/159/481:145/159/481 ashford-expanded/stone/single 150/158/639:150/158/639 ashford-expanded/stone/group 150/150/576:150/150/576 pinewatch-vale/gold/single 122/138/437:122/138/437 pinewatch-vale/gold/group 108/149/426:108/149/426 pinewatch-vale/wood/single 139/145/490:139/145/490 pinewatch-vale/wood/group 134/150/470:134/150/470 pinewatch-vale/stone/single 128/139/554:128/139/554 pinewatch-vale/stone/group 128/139/554:128/139/554 ironbreak-pass/gold/single 122/138/437:122/138/437 ironbreak-pass/gold/group 108/149/426:108/149/426 ironbreak-pass/wood/single 139/145/490:139/145/490 ironbreak-pass/wood/group 134/150/470:134/150/470 ironbreak-pass/stone/single 128/139/554:128/139/554 ironbreak-pass/stone/group 128/139/554:128/139/554 twinmere-basin/gold/single 122/138/437:122/138/437 twinmere-basin/gold/group 108/149/426:108/149/426 twinmere-basin/wood/single 139/145/490:139/145/490 twinmere-basin/wood/group 134/150/470:134/150/470 twinmere-basin/stone/single 128/139/554:128/139/554 twinmere-basin/stone/group 128/139/554:128/139/554
+AI417_MAP_ORDER armed=advance x=32 y=22 units=2 tick=0
+AI417_MAP_ORDER armed=move x=32 y=22 units=2 tick=0

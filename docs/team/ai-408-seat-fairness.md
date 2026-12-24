@@ -114,7 +114,7 @@ The before and after numbers come from a dotnet harness that links the rule sour
 Hard's Hall hit moves because this fixture's passive player sends its three workers to gold as a group, so the raiders meet workers on other cells.
 Checked in the harness: with seat 0's old stand cells the hit is at 1968 again and the other ticks stay the same. Easy < Normal < Hard holds and `easy_curve=1` needed no retuning.
 
-### Changed pins against `pins-current.txt` (689 lines before, 690 after; 41 removed, 42 added)
+### Changed pins against `pins-current.txt` of 2026-12-24 (731 lines before, 732 after; 41 removed, 42 added)
 
 | Group | Reason |
 |---|---|
@@ -132,12 +132,12 @@ Checked in the harness: with seat 0's old stand cells the hit is at 1968 again a
 | `AI353C_COMPUTER_MEMORY`, `AI353F_DETERMINISM`, `AI216_COMMAND_DATA`, `AI217_QHASH`, `AI221_REPLAY`, `AI222_TWO_SEATS` | State hashes only (and seat 1's explored fog, 3575 to 3539); accepted and rejected counts unchanged, resumed save still equals the straight run |
 
 Two fixture pins were changed by hand: the Easy Classic Hall hits, and the `start_layout` sum tolerance (10 to 18). The latter compares today's cells with the pre-AI-393 cells; on Ashford the new stands make the old cells pay at 148 per seat, while today's cells pay at 157 per seat as before this card.
-- Strict fixture, committed throwing verifier, at b9faf1ce (before the second merge): exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with `seat_fairness=1`, `start_layout=1`, `easy_curve=1`. Pins in `ai-408-pins-new.txt`.
-- Skirmish goldens: 6 rewritten, `AI248A_GOLDEN scripts=6 runs=2 flushed=1 checksumsEqual=1`; write run result: marker not yet printed when committed. The separate verify run (without `-writeGolden`) has not been run.
+- Final strict fixture, committed throwing verifier, on the merged tree at 35714877: exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with `seat_fairness=1`, `start_layout=1`, `easy_curve=1`. Final pin list in `ai-408-pins-new.txt` (732 lines).
+- Skirmish goldens: 6 rewritten (`AI248A_GOLDEN scripts=6 runs=2 flushed=1 checksumsEqual=1`, `AI248A_SKIRMISH_OK checks=702960`), then verified without `-writeGolden`: exit 0, `AI248A_SKIRMISH_OK checks=702966`.
+- The final merge of `ai-004-first-unity-match` changed no file under `unity/`, so the parity result stands.
 
-## State 2026-12-24, stopped for a computer shutdown
+## Checkpoint 2026-12-24
 
-Status: In Progress (implementation done, two checks left). Branch `c/ai-408-mirror-gather`, worktree `.tmp/ai-408`, not pushed, not merged.
-The newest integration branch (AI-416 to AI-419, AI-054) is merged in at cc252253, but no fixture has run on that merged tree; those cards added fixtures and lines to `pins-current.txt`, so compare pins again there.
+Status: ready for merge. Branch `c/ai-408-mirror-gather`, not pushed.
 
-**Exact next action:** run `bash .tmp/unity-run.sh .tmp/ai-408/unity Logs/merged.log -executeMethod FirstMatchFixtureVerifier.RunOpeningEconomy` (absolute paths), then the same with `Logs/golden-verify.log -executeMethod AshAndIron.QuantumSpike.Editor.WorldSkirmishTest.Run -skirmishPhase all`; if both pass, AI-408 is ready for merge.
+Next: merge the branch into `ai-004-first-unity-match` and make `ai-408-pins-new.txt` the new `pins-current.txt`.
