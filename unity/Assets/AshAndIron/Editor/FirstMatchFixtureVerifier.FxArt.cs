@@ -100,7 +100,9 @@ public static partial class FirstMatchFixtureVerifier
             {
                 hall.hp = hp; fx.Reset(); fx.Observe(s, 0); fx.Update(.01f); Equal(flames, fx.ActiveFlames, "painted_fx: flames on a painted Hall at hp " + hp);
             }
-            hall.hp = 1500; fx.Reset(); fx.Observe(s, 0); s.units.Remove(hall); s.tick++; fx.Observe(s, .05f); fx.Update(.06f);
+            // The Archer's arrow razes the enemy Hall.
+            var raze = Arena(); Troop(raze, 40, 0, FirstMatchTroops.Archer, 26, 13); var enemy = raze.units.Find(u => u.id == 7); enemy.hp = 5;
+            int strikes = 0; fx.Reset(); fx.Observe(raze, 0); for (int i = 0; i < 20 && raze.units.Contains(enemy); i++) FxStep(raze, fx, ref strikes);
             Equal(1, fx.ActivePainted(FxId.collapse_dust), "painted_fx: a destroyed building raises one dust cloud");
         }
         finally { DropFx(fx); }

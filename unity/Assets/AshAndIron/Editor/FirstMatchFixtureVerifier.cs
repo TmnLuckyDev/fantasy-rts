@@ -4718,13 +4718,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyAi089PoolNoAlloc()
     {
         // AI-400f: the classic effects and the painted ones. Atlas load logs stay out of the pins.
-        var was = FirstMatchAtlasArt.Forced; bool logged = Debug.unityLogger.logEnabled;
+        var was = AshAndIron.Game.FirstMatchAtlasArt.Forced; bool logged = Debug.unityLogger.logEnabled;
         try
         {
-            FirstMatchAtlasArt.Force(false); Ai089PoolNoAlloc();
-            Debug.unityLogger.logEnabled = false; FirstMatchAtlasArt.Force(true); Ai089PoolNoAlloc();
+            AshAndIron.Game.FirstMatchAtlasArt.Force(false); Ai089PoolNoAlloc();
+            Debug.unityLogger.logEnabled = false; AshAndIron.Game.FirstMatchAtlasArt.Force(true); Ai089PoolNoAlloc();
         }
-        finally { FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
+        finally { AshAndIron.Game.FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
     }
 
     private static void Ai089PoolNoAlloc()
