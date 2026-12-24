@@ -67,7 +67,9 @@ namespace AshAndIron.Game
         public static float FlameBob(float now, float phase) => ReducedMotion ? 0f : Mathf.Sin(now * FlameHz * 2f * Mathf.PI + phase) * FlameBobPx * .5f;
         public static int FlameCount(int dmg) => dmg >= 2 ? 3 : dmg == 1 ? 2 : 0;
 
-        const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9;
+        const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9,
+            Impact = 10, Anim = 11; // AI-400f: painted one-shot hit (counts as a flash) and any other painted animation
+        const int Painted = 2; // AI-400f: Item.flag of a painted projectile
         const string Footman = "Footman";
         const string Grunt = "Grunt";
         const float FollowThroughSeconds = .15f;
@@ -76,7 +78,7 @@ namespace AshAndIron.Game
         {
             public int id, team, hp, cooldown, x, y, seen, dhp, dmg, landTick;
             public string kind;
-            public bool building, gone, claimed;
+            public bool building, gone, claimed, painted; // AI-400f: painted = a building drawn from a painted atlas
             public MatchUnit entity;
             public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff, bigAt = -99;
             public Item[] flame = new Item[3], smoke = new Item[3]; // AI-129: pooled fire for a burning building
@@ -85,7 +87,7 @@ namespace AshAndIron.Game
         sealed class Item
         {
             public GameObject go; public Transform tr; public SpriteRenderer sr;
-            public bool active; public int kind, flag;
+            public bool active; public int kind, flag, v; // AI-400f: v = FxId of a painted item
             public float t0, dur, a, b, c, rot;
             public Vector3 p0, p1;
             public Color color; public Material mat0;
@@ -97,7 +99,7 @@ namespace AshAndIron.Game
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
         readonly List<Track> buildingTracks = new List<Track>(), victims = new List<Track>(), strikers = new List<Track>(), gone = new List<Track>();
         readonly Stack<Track> free = new Stack<Track>();
-        struct Flight { public int target, arrives; }
+        struct Flight { public int target, arrives; public FxId fx; }
         readonly List<Flight> flights = new List<Flight>(64); // AI-091p: s.missiles as of the last Observe
         readonly Item[] items = new Item[128], corpses = new Item[48];
         int cursor, corpseCursor, gen, lastTick, seed;
@@ -116,7 +118,10 @@ namespace AshAndIron.Game
         public int ActiveGhosts => Count(Ghost);
         public int ActiveCorpses => Count(CorpseBlob);
         public int ActiveArrows => Count(Arrow);
-        public int ActiveFlashes => Count(Flash);
+        public int ActiveFlashes => Count(Flash) + Count(Impact);
+        // AI-400f: fixture views of the painted items.
+        public int ActivePainted(FxId id) { var n = 0; foreach (var i in items) if (i != null && i.active && ((i.kind == Arrow && i.flag == Painted) || i.kind == Impact || i.kind == Anim) && i.v == (int)id) n++; return n; }
+        public int VisiblePainted(FxId id) { var n = 0; foreach (var i in items) if (i != null && i.active && i.sr.enabled && ((i.kind == Arrow && i.flag == Painted) || i.kind == Impact || i.kind == Anim) && i.v == (int)id) n++; return n; }
         public int ActiveMeleeSwings => Count(MeleeSwing);
 
         public FirstMatchCombatFx(Camera camera, System.Func<MatchUnit, Sprite> spriteFor, FxPositionLookup lookup)
@@ -248,8 +253,13 @@ namespace AshAndIron.Game
         {
             flights.Clear();
             var list = s.missiles?.list; if (list == null) return;
-            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { target = m.target, arrives = m.arrives }); }
+            var painted = FirstMatchFxArt.On;
+            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { target = m.target, arrives = m.arrives, fx = painted ? Shot(s, m.attacker, m.kind) : FxId.arrow }); }
         }
+
+        // AI-400f: the painted projectile of a shooter; Aelindra's arrows are bolts while Moonshot is open.
+        static FxId Shot(MatchState s, int attacker, string kind) =>
+            kind == FirstMatchRaces.AelindraMoonwhisper && FirstMatchAbilities.ActiveById(s, attacker, kind) != null ? FxId.bolt_elf : FirstMatchFxArt.Projectile(kind);
 
         // AI-091p: an arrow due this tick whose target lost HP (or died) hits now: flash, spark and push, and the death if it killed.
         // A wasted arrow (target already gone or untouched) shows nothing. Held captures (FxTick) pre-spawn the hit at launch instead.
@@ -264,7 +274,7 @@ namespace AshAndIron.Game
                 // last Observe was alive when the arrow was due and the arrow landed; a wasted arrow's target is no longer tracked.
                 if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.landTick == lastTick || (t.gone ? t.hp : t.hp + t.dhp) <= 0) continue;
                 t.landTick = lastTick; t.hitAt = now;
-                if (Visible(t)) SpawnHit(t, now);
+                if (Visible(t)) SpawnHit(t, now, FirstMatchFxArt.On ? FirstMatchFxArt.Impact(f.fx) : FxId.hit_arrow);
                 if (t.gone && !t.claimed) { t.claimed = true; SpawnDeath(t, now, 0, t.hdx, 1); }
             }
         }
@@ -275,6 +285,7 @@ namespace AshAndIron.Game
             t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
             t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1;
+            t.painted = building && FirstMatchFxArt.On && last != null && FirstMatchAtlasArt.HasBuilding(e.kind, FirstMatchRaces.RaceOf(last, e.team));
             tracks[e.id] = t;
             if (building) { buildingTracks.Add(t); Damage(t, e); }
         }
@@ -297,9 +308,14 @@ namespace AshAndIron.Game
 
         static bool IsStructure(string kind) => FirstMatchRaces.Of(kind).IsStructure; // AI-095b: Hunting Grounds, Smithy and Tower included
 
-        static void Damage(Track t, MatchUnit e)
+        // AI-400f: a painted building shows its damage in its shape (d1 below 70 percent, d2 below 35), so it burns only when badly damaged.
+        public const float PaintedBurn = .35f, PaintedBlaze = .2f;
+        public static int PaintedFlames(int dmg) => dmg; // 1 small flame when badly damaged, 2 when nearly lost
+
+        void Damage(Track t, MatchUnit e)
         {
             if (e.order == "Building") { t.dmg = 0; return; }
+            if (t.painted) { var p = e.hp / (float)Mathf.Max(1, FirstMatchProgression.MaxHp(last, e)); t.dmg = p <= PaintedBlaze ? 2 : p <= PaintedBurn ? 1 : 0; return; }
             var f = e.hp / (float)MaxHp(e);
             t.dmg = f <= .25f ? 2 : f <= .5f ? 1 : 0;
         }
@@ -346,7 +362,7 @@ namespace AshAndIron.Game
                 swing.flag = st.id;
                 swing.p1 = new Vector3(dx, 0, dz);
             }
-            SpawnHit(best, now + delay);
+            if (!FirstMatchFxArt.On || Visible(best)) SpawnHit(best, now + delay, FxId.hit_spark); // AI-400f: no painted burst on a hidden victim
             if (best.gone && !best.claimed) { best.claimed = true; SpawnDeath(best, now, delay, dx, 1); }
         }
 
@@ -365,7 +381,7 @@ namespace AshAndIron.Game
             if (best.landTick != lastTick) best.hitAt = now + delay; // AI-129d L-1: an arrow that just landed on this target keeps its body flash and push
             best.hdx = dx; best.hdz = dz;
             SpawnArrow(st, best, now, delay);
-            if (FxTick > 0) SpawnHit(best, now + delay); // AI-129b held capture: the first generation's hit is spawned up front, as before
+            if (FxTick > 0) SpawnHit(best, now + delay, FirstMatchFxArt.On ? FirstMatchFxArt.Impact(Shot(last, st.id, st.kind)) : FxId.hit_arrow); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
 
         // ---- AI-148 attack-target marker: red corner brackets flat on the ground at the target's footprint. Pulses for
@@ -420,7 +436,7 @@ namespace AshAndIron.Game
             for (var i = 0; i < buildingTracks.Count; i++)
             {
                 var t = buildingTracks[i];
-                if (t.dmg == 0 || now < t.nextPuff || !Visible(t)) continue;
+                if (t.dmg == 0 || (t.painted && FirstMatchFxArt.On) || now < t.nextPuff || !Visible(t)) continue;
                 t.nextPuff = now + (t.dmg == 2 ? .15f : .3f);
                 seed++;
                 SpawnPuff(new Vector3(t.x + ((seed * 7) % 5 - 2) * .12f, 1.3f, t.y + ((seed * 3) % 5 - 2) * .06f), now, t.dmg == 2 ? .6f : .45f);
@@ -448,7 +464,8 @@ namespace AshAndIron.Game
 
         void UpdateFire(Track t, float now, Quaternion camRot)
         {
-            var want = Visible(t) ? FlameCount(t.dmg) : 0;
+            var painted = t.painted && FirstMatchFxArt.On;
+            var want = !Visible(t) ? 0 : painted ? PaintedFlames(t.dmg) : FlameCount(t.dmg);
             for (var i = 0; i < t.flame.Length; i++)
             {
                 if (i >= want) { if (t.flame[i] != null) { t.flame[i].active = false; t.flame[i].sr.enabled = false; t.flame[i] = null; t.smoke[i].active = false; t.smoke[i].sr.enabled = false; t.smoke[i] = null; } continue; }
@@ -465,6 +482,19 @@ namespace AshAndIron.Game
                 var at = World(t, 0) + right * (FlameX[i] * hw) + up * (cy + FlameY[i] * hh + bob);
                 var f = t.flame[i]; f.sr.enabled = true; f.tr.position = at; f.tr.rotation = camRot;
                 var big = t.kind.Contains("Hall") ? 1.25f : 1f;
+                if (painted)
+                {
+                    var size = FirstMatchFxArt.Scale * big;
+                    f.sr.sprite = FirstMatchFxArt.Frame(FxId.fire_small, ReducedMotion ? 0f : now + i * .23f); f.tr.localScale = Vector3.one * size;
+                    var rise = ReducedMotion ? .4f : Mathf.Repeat(now * .8f + i * .37f, 1f);
+                    var puff = t.smoke[i]; puff.sr.enabled = true;
+                    puff.sr.sprite = FirstMatchFxArt.Frame(FxId.smoke, ReducedMotion ? 0f : now + i * .31f);
+                    puff.tr.position = at + up * (.45f * size + .6f * rise) + right * (.08f * Mathf.Sin(rise * 6f + phase)); puff.tr.rotation = camRot;
+                    puff.tr.localScale = Vector3.one * size * (.8f + .6f * rise);
+                    puff.sr.color = new Color(1f, 1f, 1f, .85f * (1f - rise));
+                    continue;
+                }
+                f.sr.sprite = flameArt; t.smoke[i].sr.sprite = blob;
                 f.tr.localScale = new Vector3(big, big * (ReducedMotion ? 1f : 1f + .06f * Mathf.Sin(now * 29f + phase)), 1);
                 var k = ReducedMotion ? .4f : Mathf.Repeat(now * 1.1f + i * .37f, 1f);
                 var m = t.smoke[i]; m.sr.enabled = true;
@@ -478,7 +508,7 @@ namespace AshAndIron.Game
         {
             if (it == null || !it.active) return;
             var age = now - it.t0;
-            if (FxTick > 0 && it.kind != Puff && it.kind != Ash && it.kind != CorpseBlob && it.kind != CorpseBar && age > 0) age = FrozenAge(age, it.t0, it.kind == Flash || it.kind == Spark ? 1 : 0);
+            if (FxTick > 0 && it.kind != Puff && it.kind != Ash && it.kind != CorpseBlob && it.kind != CorpseBar && age > 0) age = FrozenAge(age, it.t0, it.kind == Flash || it.kind == Spark || it.kind == Impact ? 1 : 0);
             if (age < 0) { it.sr.enabled = false; return; }
             if (age >= it.dur) { it.active = false; it.sr.enabled = false; return; }
             var k = age / it.dur; var tr = it.tr; var sr = it.sr; sr.enabled = true;
@@ -487,6 +517,15 @@ namespace AshAndIron.Game
                 case Arrow:
                     tr.position = Vector3.Lerp(it.p0, it.p1, k) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * it.a, 0);
                     tr.rotation = camRot * Quaternion.Euler(0, 0, it.flag == 1 ? it.rot + k * 540f : it.rot); // AI-185c: the boulder tumbles
+                    if (it.flag == Painted)
+                    {
+                        sr.sprite = FirstMatchFxArt.Frame((FxId)it.v, age);
+                        sr.enabled = Seen(tr.position); // AI-400f: a painted projectile is drawn only over cells the player sees now
+                    }
+                    break;
+                case Impact:
+                case Anim:
+                    sr.sprite = FirstMatchFxArt.Frame((FxId)it.v, age); tr.position = it.p0; tr.rotation = camRot * Quaternion.Euler(0, 0, it.rot); tr.localScale = Vector3.one * it.a;
                     break;
                 case MeleeSwing:
                     UpdateMeleeSwing(it, age, camRot);
@@ -595,8 +634,44 @@ namespace AshAndIron.Game
             return new Vector3(p.x, .18f + height, p.y);
         }
 
+        // AI-400f: fog of the local seat at a drawn position.
+        bool Seen(Vector3 at) => vis == null || vis.Length == 0 || FirstMatchTerrain.Fog(visState, Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z)) == 2;
+
+        // A one-shot painted animation at a fixed point.
+        Item Paint(int kind, FxId id, float t0, float dur, Vector3 at, float scale, int order)
+        {
+            var it = Begin(items, ref cursor, kind, t0, dur, FirstMatchFxArt.Still(id), order);
+            it.v = (int)id; it.p0 = at; it.a = scale;
+            return it;
+        }
+
+        void SpawnPaintedShot(Track st, Track v, float now, float delay)
+        {
+            var id = Shot(last, st.id, st.kind);
+            var it = Begin(items, ref cursor, Arrow, now, delay, FirstMatchFxArt.Still(id), 22);
+            it.v = (int)id; it.flag = Painted;
+            if (FirstMatchFxArt.HasSeat(id)) { var seat = FirstMatchFxArt.SeatMaterial(st.team); if (seat != null) it.sr.sharedMaterial = seat; }
+            it.p0 = World(st, st.building ? TowerTop : 1.0f); it.p1 = World(v, v.building ? 1.0f : .8f);
+            var d = it.p1 - it.p0; d.y = 0; var length = d.magnitude;
+            var lob = id == FxId.rock || id == FxId.skull_shot;
+            var flat = id == FxId.shot || id == FxId.cannonball || (id >= FxId.bolt_human && id <= FxId.bolt_undead);
+            it.a = lob ? Mathf.Min(3.2f, .8f + .22f * length) : Mathf.Min(1.4f, .25f + .1f * length) * (flat ? .4f : 1f);
+            if (cam != null && !(lob || id == FxId.cannonball || id == FxId.tower_stone || id == FxId.throwing_axe))
+                it.rot = Mathf.Atan2(Vector3.Dot(d, cam.transform.up), Vector3.Dot(d, cam.transform.right)) * Mathf.Rad2Deg;
+            it.tr.localScale = Vector3.one * FirstMatchFxArt.Scale * (id == FxId.tower_stone ? FirstMatchFxArt.TowerStoneScale : 1f);
+            var muzzle = st.building || st.kind == FirstMatchRaces.Thunderer || st.kind == FirstMatchRaces.SiegeCannon;
+            if (st.building) MuzzleFlashes++;
+            if (muzzle && !ReducedMotion && Visible(st))
+            {
+                var turn = cam != null ? Mathf.Atan2(Vector3.Dot(d, cam.transform.up), Vector3.Dot(d, cam.transform.right)) * Mathf.Rad2Deg : 0f;
+                var ahead = length > .001f ? d / length * (st.building ? 0f : .35f) : Vector3.zero;
+                Paint(Anim, FxId.muzzle, now, FirstMatchFxArt.Seconds(FxId.muzzle), it.p0 + ahead, FirstMatchFxArt.Scale, 23).rot = turn;
+            }
+        }
+
         void SpawnArrow(Track st, Track v, float now, float delay)
         {
+            if (FirstMatchFxArt.On) { SpawnPaintedShot(st, v, now, delay); return; }
             bool siege = FirstMatchRaces.RoleOf(st.kind) == Role.Siege; // AI-185c: the Siege Engine throws a boulder in a high arc
             var it = Begin(items, ref cursor, Arrow, now, delay, siege ? boulder : arrow, 22);
             it.p0 = World(st, st.building ? TowerTop : 1.0f); it.p1 = World(v, v.building ? 1.0f : .8f);
@@ -622,8 +697,9 @@ namespace AshAndIron.Game
             f.p0 = at; f.a = .8f;
         }
 
-        void SpawnHit(Track v, float t0)
+        void SpawnHit(Track v, float t0, FxId impact)
         {
+            if (FirstMatchFxArt.On) { SpawnPaintedHit(v, t0, impact); return; }
             // AI-129: on an actor the flash and sparks stay in the chest and legs (lower two thirds of the sprite), clear of the cap or brow
             var c = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * UnitHitUp;
             seed++;
@@ -642,6 +718,18 @@ namespace AshAndIron.Game
                 s.flag = i; s.tr.localScale = Vector3.one * (i == 0 ? SparkBigU : SparkSmallU);
             }
         }
+
+        // AI-400f: one painted impact replaces the flash and the sparks; still one burst per victim per tick.
+        void SpawnPaintedHit(Track v, float t0, FxId id)
+        {
+            if (v.bigAt == t0) return;
+            v.bigAt = t0;
+            var at = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * PaintedHitUp;
+            var size = FirstMatchFxArt.Scale * (id == FxId.hit_spark ? FirstMatchFxArt.SparkScale * (v.building ? 1.5f : 1f) : v.building ? 1.2f : 1f);
+            Paint(Impact, id, t0, FirstMatchFxArt.Seconds(id), at, size, 21);
+        }
+
+        public const float PaintedHitUp = .45f; // chest height of a painted unit above its foot point
 
         void SpawnPuff(Vector3 at, float t0, float size)
         {
@@ -665,6 +753,12 @@ namespace AshAndIron.Game
             {
                 var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction
                 var ap = World(v, 0); ap.y = .1f; ash.tr.position = ap; ash.tr.rotation = Quaternion.Euler(90, 0, 0); ash.tr.localScale = new Vector3(2.2f, 1.1f, 1);
+                if (FirstMatchFxArt.On)
+                {
+                    var dust = World(v, 0); dust.y = .2f;
+                    Paint(Anim, FxId.collapse_dust, now + delay, FirstMatchFxArt.Seconds(FxId.collapse_dust), dust, FirstMatchFxArt.Scale * (v.kind.Contains("Hall") ? 1.9f : 1.35f), 12);
+                    return;
+                }
                 for (var i = 0; i < 3 && !ReducedMotion; i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
                 return;
             }

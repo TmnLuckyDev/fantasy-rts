@@ -246,6 +246,7 @@ namespace AshAndIron.Game
         public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .13f;
         public static bool OcclusionOn => Enabled && !(DevBuild && (Application.absoluteURL ?? "").Contains("occl=0"));
         public static Color SeatColour(int colour) => Seats[colour][1];
+        public static Color SeatStep(int colour, int step) => Seats[colour][step]; // AI-400f: shadow, base, light for the painted effects
         public static Color PopSwatch(int team) => Color.Lerp(SeatColour(FirstMatchSeatColour.Of(team)), Color.white, .15f); // AI-377b: the POP swatch wears the seat colour
         static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Count];
         public static Material OccluderMaterial
