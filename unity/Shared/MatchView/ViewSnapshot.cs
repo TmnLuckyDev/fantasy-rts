@@ -16,13 +16,14 @@ namespace AshAndIron.Game.View
         public int UnitCount;
         public ViewBuilding[] Buildings = new ViewBuilding[64];
         public int BuildingCount;
+        public readonly ViewBlocks Blocks = new ViewBlocks(); // AI-424: the current tick's only; CopyFrom (the smoothing baseline) does not need it
         // The rejection record of the command layer (Quantum only; zero on the oracle): a change of Hash means one more rejected order.
         public int RejectHash, RejectSeat, RejectKind, RejectId, RejectCode;
 
         static readonly Comparer<ViewUnit> ByUnitId = Comparer<ViewUnit>.Create((a, b) => a.Id.CompareTo(b.Id));
         static readonly Comparer<ViewBuilding> ByBuildingId = Comparer<ViewBuilding>.Create((a, b) => a.Id.CompareTo(b.Id));
 
-        public void Clear() { UnitCount = 0; BuildingCount = 0; }
+        public void Clear() { UnitCount = 0; BuildingCount = 0; Blocks.Clear(); }
 
         public void Add(in ViewUnit u)
         {
