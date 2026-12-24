@@ -489,6 +489,9 @@ namespace AshAndIron.Game.Rules
             if (army.Exists(u => grouped ? OnWave(u) : u.order == "Raid")) return;
             int need = index <= 1 || plan.Wave4 == plan.Wave || overdue ? 4 : (2 * size + 2) / 3;
             if (grouped && index > 0 && !overdue) need = Math.Min(size, plan.WaveSize(index - 1) + Math.Min(index, 3));
+            // AI-445: Normal's second wave does not wait for the long hold: from SecondWaveHoldTicks after it was due, everyone at home leaves, seven or more.
+            bool second = grouped && index == 1 && s.seats?.difficulty != MatchSetup.Hard && s.tick >= due + SecondWaveHoldTicks;
+            if (second) { need = SecondWaveNeed; guard = 0; }
             if (s.tick < due || reserve.Count < guard + need) return;
             // From the second wave on, use a soft remembered goal if available.
             int raidWork = 0;
@@ -505,7 +508,7 @@ namespace AshAndIron.Game.Rules
             if (towers >= SiegeTowers) { var engines = reserve.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.RemoveAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.InsertRange(0, engines); } // stable, as the JS sort
             int n = Math.Min(size + (towers >= SiegeTowers ? towers : 0), reserve.Count - guard);
             long mine = 0; for (int i = 0; i < n; i++) mine += Strength(reserve[i]);
-            if (!overdue && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
+            if (!overdue && !second && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
             for (int i = 0; i < n; i++)
             {
                 var u = reserve[i];
@@ -551,7 +554,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-373: waves launched so far, as targetX - x on the computer Hall (a Hall never walks and starts with targetX = x, so older saves read the first wave). Private const: not exported.
-        const int HomeRecallCells = 14, HardOpeningGuard = 2;
+        const int HomeRecallCells = 14, HardOpeningGuard = 2, SecondWaveHoldTicks = 700, SecondWaveNeed = 7;
         public static int WaveIndex(MatchUnit hall) => hall == null ? 0 : Math.Max(0, hall.targetX - hall.x);
 
         // AI-373: a seen enemy within HomeDefenseCells of the Hall or of any computer structure is an attack on the base (integer squared distances).
