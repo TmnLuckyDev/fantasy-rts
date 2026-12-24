@@ -1,23 +1,41 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-423**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-426**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 9 | 5 | 4 | 0 |
+| Next | 12 | 7 | 5 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **36** | 15 | 15 | 6 |
+| **Total open** | **39** | 17 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-423 The building you attack stays visible (S)
+
+- Player: The enemy headquarters does not fade away while you attack it.
+- Left: Running on c/ai-424-online-missiles. Found in the playtest AI-422.
+- Depends on: None
+
+### AI-424 Shots are visible online (S)
+
+- Player: Arrows, stones and tower shots are seen in online matches too.
+- Left: Running on c/ai-424-online-missiles. Found in AI-400f: online matches copy no missiles into the view.
+- Depends on: None
+
+### AI-425 Neither seat strikes first (M)
+
+- Player: Both players have the same chance in an even fight.
+- Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Depends on: AI-270
 
 ### AI-422 Playtest of the 2026-12-24 release (S)
 
