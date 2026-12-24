@@ -15,7 +15,7 @@ namespace AshAndIron.Game
         // AI-093 step 4: the same text with the player's worker kind ("Select Peons to gather.").
         public static string NoWorkersInGroup(MatchState s) => "No workers in the selection. Select " + Plural(FirstMatchPlacement.WorkerName(s)) + " to gather.";
         public const string SelectOnNotice = "SELECT is on: tap units to add or remove them, or drag a box to add. Tap SELECT again to give orders.";
-        public const string SelectOffNotice = "SELECT off. Tap selects or orders; drag selects a box.";
+        public const string SelectOffNotice = "SELECT off. Tap selects or orders; hold then drag to box.";
         // AI-110 (AI-087c): with ATTACK armed a visible enemy this many cells from the tap is the target (about 70 CSS px at the
         // default zoom against a 20 px Grunt); friendly units keep the 1.6-cell pick.
         public const float AttackTapCells = 2.5f;

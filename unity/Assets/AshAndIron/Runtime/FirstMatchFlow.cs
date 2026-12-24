@@ -138,6 +138,7 @@ namespace AshAndIron.Game
         public bool StepperDown(int row, int dir, float now) { if (!SettingsVisible || now < lockUntil) return false; ToastText = ""; Form.Press(row, dir, now); return true; }
         public void StepperUp(float now) { if (SettingsVisible) Form.Release(now); }
         public bool SettingsCustom => MatchSettingsForm.IsCustom(Settings);
+        public void SelectSound(int level) { if (SettingsVisible) { FirstMatchSoundRules.Level = level; Debug.Log("AI054_SOUND level=" + FirstMatchSoundRules.Level); } }
         public static string Describe(MatchSettings m) => "cap=" + m.populationCap + " start=" + m.starting[0] + "," + m.starting[1] + "," + m.starting[2] + (m.progression ? " tiers=on" : "");
 
         // The Resume line's matchup: the save's own setup when the probe read it, else the current choice.
@@ -441,6 +442,7 @@ namespace AshAndIron.Game
             if (ToastActive) GUI.Box(l.Message, ToastText, toastStyle);
             else if (Form.Message.Length > 0) GUI.Label(l.Message, Form.Message, errorStyle);
             else GUI.Label(l.Message, MatchSettingsForm.Hint, info2);
+            if (GUI.Button(l.Sound, FirstMatchSoundRules.ButtonLabel, button)) SelectSound(FirstMatchSoundRules.Next(FirstMatchSoundRules.Level)); // AI-054
             if (GUI.Button(l.Reset, "RESET", button)) { ResetSettings(now); return; }
             if (GUI.Button(l.Save, "SAVE", buttonOn)) { SaveSettings(now); return; }
             if (GUI.Button(l.Close, "CLOSE", button)) CloseSettings(now);
