@@ -41,10 +41,11 @@ namespace AshAndIron.Game
         public const float Ppu = 40f, Scale = 1.1f, FootY = .06f; // 40 px per metre like the bake; the foot pivot sits FootY above the unit root
         // Per-kind art scale (playtester decision D-302-07: 1.1 for every atlas class; later classes can differ here, the shared default-art 1.25 stays untouched).
         public static float ScaleFor(string kind, string race = "human") => ScaleOf(Get(kind, race));
-        static float ScaleOf(Atlas a) => Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f); // draw_scale from the atlas JSON (1.0 when absent)
+        static float ScaleOf(Atlas a) => Scale * (a != null && a.data.draw_scale > 0f ? a.data.draw_scale : 1f) * (a != null && a.ship ? ShipScale : 1f); // draw_scale from the atlas JSON (1.0 when absent)
+        public const float ShipScale = .65f; // AI-400d: a ship is about two cells wide at most, so it lies in the two-cell Ashford river
         public static float RingScale(string kind, string race = "human") { var a = Get(kind, race); return a != null && a.data.draw_scale > 0f ? a.data.draw_scale / .943f : 1f; } // ring was sized for the common 0.943
-        // AI-400d: a ship's ring goes round the hull (about 2.5 cells wide), flat on the water; world units.
-        public const float ShipRingWidth = 2.7f, ShipRingDepth = 1.45f;
+        // AI-400d: a ship's ring goes round the hull, flat on the water; world units.
+        public const float ShipRingWidth = 2f, ShipRingDepth = 1.1f;
         public const float FxShrink = .6f; // atlas only: impact puffs and gold order chevrons are drawn 40 percent smaller
         // AI-312d: development builds and the editor only (never a release or networked match): ?ysort=0 restores the old layered order (units over every building) for before/after captures.
         public static bool DevBuild => Application.isEditor || Debug.isDebugBuild;
@@ -65,7 +66,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public bool ship; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
+            public bool ship; public Sprite[] dry; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
         static List<string> unitKeys; // the death ghost carries one number for the atlas it was drawn from
@@ -122,7 +123,7 @@ namespace AshAndIron.Game
         static bool? forced;
         public static bool? Forced => forced;
         // Fixtures and tools state the mode here instead of relying on a URL or an editor preference; null returns to the rule above.
-        public static void Force(bool? painted) { forced = painted; inited = false; preloaded0 = preloaded1 = null; units.Clear(); buildingIds.Clear(); }
+        public static void Force(bool? painted) { forced = painted; inited = false; preloaded0 = preloaded1 = null; demandState = null; demanded.Clear(); wanted.Clear(); reading = null; units.Clear(); buildingIds.Clear(); }
         // Where the team-colour shader comes from (the fixture replaces it to check the fallback).
         public static Func<Shader> ShaderSource = LoadShader;
         public static Shader LoadShader() => Resources.Load<Shader>("TeamSprite") ?? Shader.Find("AshAndIron/TeamSprite");
@@ -157,21 +158,103 @@ namespace AshAndIron.Game
         // AI-402: every atlas of the match's two races (units, buildings, building shadows), read before the first view is drawn, so no kind that
         // first appears in the middle of a match stalls for its textures. AI-407: the atlases of races that are not in this match are released first,
         // so a phone only holds the two races it draws; a released race loads again the next time it is in a match.
-        static string preloaded0, preloaded1; static bool preloadedWater;
-        // AI-400d: a ship exists only on a map with water, so its atlas is read ahead only there (Get still loads it on demand).
-        public static void Preload(string race0, string race1, bool water = true)
+        static string preloaded0, preloaded1;
+        // AI-400d: harbours, ships and the Orc siege engine are left out; Demand reads them when the match needs them.
+        public static void Preload(string race0, string race1)
         {
-            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1 && water == preloadedWater)) return;
-            preloaded0 = race0; preloaded1 = race1; preloadedWater = water;
+            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1)) return;
+            preloaded0 = race0; preloaded1 = race1;
             ReleaseAllBut(race0, race1);
             foreach (var race in new[] { race0, race1 })
                 foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
                 {
                     var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
-                    if (!water && AshAndIron.Game.Rules.FirstMatchRaces.IsShip(kind)) continue;
+                    if (Deferred(UnitPrefix(kind, race) ?? BuildingPrefix(kind, race))) continue;
                     var unit = Has(kind, race) ? Get(kind, race) : null;
-                    if (unit != null) { if (unit.ship) ShadowOf(unit); } else if (HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
+                    if (unit == null && HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
                 }
+            // The build list draws the player's harbour before there is one: make that picture now (the load frame) and let the atlas go again.
+            var port = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race0, AshAndIron.Game.Rules.Role.Port);
+            var sheet = BuildingPrefix(port, race0);
+            if (sheet == null || loaded.ContainsKey(sheet)) return;
+            BuildingPortrait(port, race0, AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam);
+            Drop(new List<string> { sheet }, true);
+        }
+
+        static bool IsPortAtlas(string name) => name != null && name.EndsWith("harbor");
+        static bool Deferred(string name) => name != null && (IsPortAtlas(name) || name.EndsWith("_transport") || name.EndsWith("_warship") || name == "orc_siege");
+
+        // What a race reads when its first harbour or ship (sea), or its elite building or siege engine, is in the match.
+        static readonly Dictionary<(string race, bool sea), (string name, bool building)[]> groups = new Dictionary<(string, bool), (string, bool)[]>();
+        static (string name, bool building)[] Group(string race, bool sea)
+        {
+            if (groups.TryGetValue((race, sea), out var g)) return g;
+            var list = new List<(string, bool)>();
+            void Add(AshAndIron.Game.Rules.Role role)
+            {
+                var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role); var unit = UnitPrefix(kind, race); var name = unit ?? BuildingPrefix(kind, race);
+                if (Deferred(name)) list.Add((name, unit == null));
+            }
+            if (sea) { Add(AshAndIron.Game.Rules.Role.Port); Add(AshAndIron.Game.Rules.Role.Transport); Add(AshAndIron.Game.Rules.Role.Warship); }
+            else Add(AshAndIron.Game.Rules.Role.Siege);
+            return groups[(race, sea)] = list.ToArray();
+        }
+
+        static object demandState;
+        static readonly HashSet<string> demanded = new HashSet<string>();
+        static readonly List<(string name, bool building)> wanted = new List<(string, bool)>();
+        static string reading; static ResourceRequest readColour, readMask;
+
+        // Queues a race's harbour and ships (or siege engine); Frame reads one atlas at a time in the background. Drawing never waits for the queue:
+        // an atlas that is drawn before its turn is read there and then, so the classic art never shows.
+        public static void Want(string race, bool sea = true)
+        {
+            if (!Enabled) return;
+            foreach (var w in Group(race, sea)) if (demanded.Add(w.name) && !loaded.ContainsKey(w.name)) wanted.Add(w);
+        }
+
+        // Called before the views of every frame. A new or loaded match reads what it already holds at once (in its load frame) and drops the deferred
+        // atlases it does not need; during a match the atlases are queued and stay.
+        public static void Demand(MatchState state)
+        {
+            if (!Enabled || state == null) return;
+            var fresh = !ReferenceEquals(state, demandState);
+            if (fresh) { demandState = state; demanded.Clear(); wanted.Clear(); }
+            foreach (var b in state.buildings)
+            {
+                if (b.hp <= 0) continue;
+                var role = AshAndIron.Game.Rules.FirstMatchRaces.RoleOf(b.kind);
+                if (role == AshAndIron.Game.Rules.Role.Port) Want(AshAndIron.Game.Rules.FirstMatchRaces.RaceOf(state, b.team));
+                else if (role == AshAndIron.Game.Rules.Role.Elite) Want(AshAndIron.Game.Rules.FirstMatchRaces.RaceOf(state, b.team), false);
+            }
+            foreach (var u in state.units)
+            {
+                if (u.hp <= 0) continue;
+                if (AshAndIron.Game.Rules.FirstMatchRaces.IsShip(u.kind)) Want(AshAndIron.Game.Rules.FirstMatchRaces.RaceOf(state, u.team));
+                else if (AshAndIron.Game.Rules.FirstMatchRaces.RoleOf(u.kind) == AshAndIron.Game.Rules.Role.Siege) Want(AshAndIron.Game.Rules.FirstMatchRaces.RaceOf(state, u.team), false);
+            }
+            if (!fresh) return;
+            var gone = new List<string>();
+            foreach (var name in loaded.Keys) if (Deferred(name) && !demanded.Contains(name)) gone.Add(name);
+            if (gone.Count > 0) Drop(gone, true);
+            while (wanted.Count > 0) Read(false);
+        }
+
+        static void Read(bool background)
+        {
+            if (wanted.Count == 0) return;
+            var w = wanted[0];
+            if (!loaded.ContainsKey(w.name))
+            {
+                if (background && Application.isPlaying)
+                {
+                    if (reading != w.name) { reading = w.name; readColour = Resources.LoadAsync<Texture2D>(w.name + "_atlas"); readMask = Resources.LoadAsync<Texture2D>(w.name + "_atlas_mask"); return; }
+                    if (!readColour.isDone || !readMask.isDone) return;
+                }
+                var a = Load(w.name, w.name, w.building);
+                if (a != null && (a.ship || w.building)) ShadowOf(a);
+            }
+            wanted.RemoveAt(0); reading = null;
         }
 
         // AI-407: frees everything made from the other races' atlases. BeginViews calls this when the race pair changes, which is a new or loaded match:
@@ -180,27 +263,40 @@ namespace AshAndIron.Game
         {
             var gone = new List<string>();
             foreach (var name in loaded.Keys) { var race = RaceOfPrefix(name); if (race != race0 && race != race1) gone.Add(name); }
-            if (gone.Count == 0) return;
+            demanded.RemoveWhere(n => Other(n)); wanted.RemoveAll(w => Other(w.name));
+            if (reading != null && Other(reading)) { Discard(readColour); Discard(readMask); reading = null; }
+            var stale = new List<(string, int)>();
+            foreach (var key in portraits.Keys) if (Other(key.Item1)) stale.Add(key); // pictures whose atlas was let go already
+            if (gone.Count > 0) Drop(gone, false);
+            foreach (var key in stale) if (portraits.TryGetValue(key, out var rt)) { portraits.Remove(key); if (rt != null) { rt.Release(); Kill(rt); } }
+            bool Other(string name) { var race = RaceOfPrefix(name); return race != race0 && race != race1; }
+            if (gone.Count > 0 && !Application.isEditor) Debug.Log("AI407_ATLAS_RELEASED count=" + gone.Count + " kept=" + loaded.Count);
+        }
+
+        static void Discard(ResourceRequest request) { request.completed += _ => { if (request.asset != null) Resources.UnloadAsset(request.asset); }; }
+
+        static void Drop(List<string> gone, bool keepPortraits)
+        {
             var dropped = new List<int>();
             foreach (var p in units) if (p.Value.atlas != null && gone.Contains(p.Value.atlas.name)) dropped.Add(p.Key);
             foreach (var id in dropped) units.Remove(id);
             dropped.Clear();
-            foreach (var p in buildingIds) if (p.Value.race != race0 && p.Value.race != race1) dropped.Add(p.Key);
+            foreach (var p in buildingIds) if (gone.Contains(BuildingPrefix(p.Value.kind, p.Value.race))) dropped.Add(p.Key);
             foreach (var id in dropped) buildingIds.Remove(id);
-            foreach (var name in gone) { var a = loaded[name]; loaded.Remove(name); if (a != null) Unload(a); }
+            foreach (var name in gone) { var a = loaded[name]; loaded.Remove(name); if (a != null) Unload(a, keepPortraits); }
             FirstMatchSpriteAlpha.Forget(); // the tap test's alpha copies are keyed by the destroyed sprites
-            if (!Application.isEditor) Debug.Log("AI407_ATLAS_RELEASED count=" + gone.Count + " kept=" + loaded.Count);
         }
 
-        static void Unload(Atlas a)
+        static void Unload(Atlas a, bool keepPortraits)
         {
+            if (a.dry != null) foreach (var sprite in a.dry) Kill(sprite);
             foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
             Kill(a.shadowSprite);
             for (var s = 0; s < a.mats.Length; s++)
             {
                 if (faded.TryGetValue(a.mats[s], out var glass)) { faded.Remove(a.mats[s]); solid.Remove(glass); Kill(glass); }
                 Kill(a.mats[s]);
-                if (portraits.TryGetValue((a.name, s), out var rt)) { portraits.Remove((a.name, s)); if (rt != null) { rt.Release(); Kill(rt); } }
+                if (!keepPortraits && portraits.TryGetValue((a.name, s), out var rt)) { portraits.Remove((a.name, s)); if (rt != null) { rt.Release(); Kill(rt); } }
             }
             Resources.UnloadAsset(a.colour); Resources.UnloadAsset(a.mask); if (a.shadow != null) Resources.UnloadAsset(a.shadow);
         }
@@ -212,7 +308,7 @@ namespace AshAndIron.Game
         static Atlas Get(string kind, string race)
         {
             var name = UnitPrefix(kind, race); if (name == null) return null;
-            var a = Load(name, kind, false); if (a != null) a.ship = AshAndIron.Game.Rules.FirstMatchRaces.IsShip(kind); return a;
+            return Load(name, kind, false);
         }
 
         // AI-400b: a building's atlas is chosen by (kind, race of the owning seat): Settlement is one kind for all five races and Wall is shared by Human and Orc.
@@ -224,7 +320,7 @@ namespace AshAndIron.Game
             var t0 = Time.realtimeSinceStartup;
             var colour = Resources.Load<Texture2D>(name + "_atlas"); var mask = Resources.Load<Texture2D>(name + "_atlas_mask"); var json = Resources.Load<TextAsset>(name + "_atlas");
             if (colour == null || mask == null || json == null) { Debug.LogWarning("AI302C atlas art unavailable for " + kind + "; keeping the default art."); return loaded[name] = null; }
-            a = new Atlas { name = name, colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
+            a = new Atlas { name = name, ship = name.EndsWith("_transport") || name.EndsWith("_warship"), colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
             Resources.UnloadAsset(json); // AI-407: parsed, the text is not needed again
             a.sprites = new Sprite[a.data.clips.Length][][];
             for (var i = 0; i < a.data.clips.Length; i++)
@@ -536,7 +632,25 @@ namespace AshAndIron.Game
         public static float BuildingTop(MatchUnit e, string race, float buildFrac, float hpFrac) { var a = GetBuilding(e.kind, race); var f = SpriteFrame(a, Stage(a, buildFrac, hpFrac)); return FootY + (a.data.pivot_px[1] - f.oy) / Ppu * BuildingSc(e.kind, race); }
 
         // AI-314: the idle sprite of a building kind for the placement ghost (null without an atlas); scale and height match ApplyBuilding.
-        public static Sprite BuildingIdle(string kind, string race) { var a = GetBuilding(kind, race); return a == null ? null : SpriteAt(a, Clip(a, "idle"), 0, 0); }
+        public static Sprite BuildingIdle(string kind, string race, bool dry = false) { var a = GetBuilding(kind, race); return a == null ? null : BuildingSprite(a, Clip(a, "idle"), dry); }
+
+        // AI-400d: the harbour atlases carry a water strip toward the camera (cell rows 236 and down; 228 and down in the rubble). A harbour without
+        // water on that side is cut above the strip, so no pool stands on grass. The camera looks north, so its side is y - 1.
+        public const int StripRow = 236, RubbleStripRow = 228, DryIndex = 1000;
+        public static bool DryPort(MatchState s, string kind, int x, int y) => AshAndIron.Game.Rules.FirstMatchRaces.RoleOf(kind) == AshAndIron.Game.Rules.Role.Port && !AshAndIron.Game.Rules.FirstMatchTerrain.IsWater(s, x, y - 1);
+        static readonly HashSet<int> dryIds = new HashSet<int>();
+
+        static Sprite BuildingSprite(Atlas a, int clip, bool dry)
+        {
+            if (!dry || !IsPortAtlas(a.name)) return SpriteAt(a, clip, 0, 0);
+            a.dry ??= new Sprite[a.data.clips.Length];
+            if (a.dry[clip] != null) return a.dry[clip];
+            var f = a.data.clips[clip].frames.S[0];
+            var h = Mathf.Min(f.h, (a.data.clips[clip].name == "rubble" ? RubbleStripRow : StripRow) - f.oy);
+            var sp = Sprite.Create(a.colour, new Rect(f.x, a.colour.height - f.y - h, f.w, h), new Vector2((a.data.pivot_px[0] - f.ox) / (float)f.w, (h - (a.data.pivot_px[1] - f.oy)) / (float)h), Ppu, 0, SpriteMeshType.FullRect);
+            sp.name = a.data.clips[clip].name + "-S-dry";
+            return a.dry[clip] = sp;
+        }
         public static Sprite UnitIdle(string kind, string race = "human") { var a = Get(kind, race); return a == null ? null : SpriteAt(a, a.idle, 0, 0); }
         public static float FootHeight => FootY;
 
@@ -553,11 +667,12 @@ namespace AshAndIron.Game
         }
 
         // Called by AshAndIronPresentation.UpdateEntity for a drawn Human building after the default art and pose were applied.
-        public static void ApplyBuilding(Transform art, SpriteRenderer renderer, MatchUnit e, string race, float buildFrac, float hpFrac, Camera cam, CombatPose pose)
+        public static void ApplyBuilding(Transform art, SpriteRenderer renderer, MatchUnit e, string race, float buildFrac, float hpFrac, Camera cam, CombatPose pose, bool dry = false)
         {
             var at = GetBuilding(e.kind, race); buildingIds[e.id] = (e.kind, race);
+            if (dry) dryIds.Add(e.id); else dryIds.Remove(e.id);
             if (cam.transparencySortMode != TransparencySortMode.CustomAxis) { cam.transparencySortMode = TransparencySortMode.CustomAxis; cam.transparencySortAxis = new Vector3(0, 0, 1); }
-            renderer.sprite = SpriteAt(at, Stage(at, buildFrac, hpFrac), 0, 0);
+            renderer.sprite = BuildingSprite(at, Stage(at, buildFrac, hpFrac), dry);
             renderer.sharedMaterial = at.mats[FirstMatchSeatColour.Of(e.team)]; renderer.flipX = false;
             if (YSort) { renderer.sortingOrder = FirstMatchEnvArt.YOrder; renderer.spriteSortPoint = SpriteSortPoint.Pivot; } // AI-312d: same order as units and trees, sorted by the foot
             var sc = BuildingSc(e.kind, race);
@@ -588,19 +703,24 @@ namespace AshAndIron.Game
         {
             index = 0; scale = 1f;
             if (!Enabled || !buildingIds.TryGetValue(id, out var k) || k.kind != kind) return false;
-            buildingIds.Remove(id); index = BuildingKeys.IndexOf(k); scale = BuildingSc(k.kind, k.race); return true;
+            buildingIds.Remove(id); index = BuildingKeys.IndexOf(k) + (dryIds.Contains(id) ? DryIndex : 0); scale = BuildingSc(k.kind, k.race); return true;
         }
 
         public static void PaintBuildingGhost(SpriteRenderer sr, int index, int team, bool rubble)
         {
+            var dry = index >= DryIndex; if (dry) index -= DryIndex;
             var key = BuildingKeys[Mathf.Clamp(index, 0, BuildingKeys.Count - 1)]; var a = GetBuilding(key.kind, key.race); var c = Clip(a, rubble ? "rubble" : "d2"); if (c < 0) c = Clip(a, "d1"); if (c < 0) c = Clip(a, "idle");
-            sr.sprite = SpriteAt(a, c, 0, 0); sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)]; sr.flipX = false;
+            sr.sprite = BuildingSprite(a, c, dry); sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)]; sr.flipX = false;
         }
 
         // AI-302f: HUD portrait = the idle south frame 0 drawn through the seat's mask material into a small cached render texture (whole figure, aspect kept).
         static readonly Dictionary<(string, int), RenderTexture> portraits = new Dictionary<(string, int), RenderTexture>();
         public static Texture Portrait(string kind, int team, string race = "human") => Portrait(Get(kind, race), team);
-        public static Texture BuildingPortrait(string kind, string race, int team) => Portrait(GetBuilding(kind, race), team);
+        public static Texture BuildingPortrait(string kind, string race, int team)
+        {
+            var name = BuildingPrefix(kind, race); // a picture made before is kept when the atlas is let go
+            return name != null && portraits.TryGetValue((name, FirstMatchSeatColour.Of(team)), out var rt) && rt != null && rt.IsCreated() ? rt : Portrait(GetBuilding(kind, race), team);
+        }
         static Texture Portrait(Atlas a, int team)
         {
             if (a == null) return null;
@@ -643,6 +763,7 @@ namespace AshAndIron.Game
         // ?artstats=1 logs texture memory and frame counters every 5 s so an OFF and an ON run can be compared (browser reads the console).
         public static void Frame()
         {
+            Read(true); // AI-400d: the queued harbour and ship atlases
             if (nextLog == 0) nextLog = (Application.absoluteURL ?? "").Contains("artstats=1") ? Time.realtimeSinceStartup + 5f : float.MaxValue;
             if (Time.realtimeSinceStartup < nextLog) return;
             nextLog = Time.realtimeSinceStartup + 5f;

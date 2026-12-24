@@ -40,14 +40,40 @@ public static partial class FirstMatchFixtureVerifier
 
     static IDictionary ArtLoaded => (IDictionary)typeof(FirstMatchAtlasArt).GetField("loaded", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
 
-    // On a map without water the ships are not read ahead; with water they are.
+    // Harbours, ships and the Orc siege engine are not read ahead: the first harbour queues its race's three atlases, a match that already holds one reads
+    // them at once, and the next match without one lets them go. The build list's harbour picture is there all along.
     static void ArtShipPreload()
     {
         var loaded = ArtLoaded; loaded.Clear();
-        FirstMatchAtlasArt.Force(true); FirstMatchAtlasArt.Preload("human", "orc", false);
-        True(loaded.Contains("orc_scout") && loaded.Contains("harbor") && !loaded.Contains("hu_transport") && !loaded.Contains("orc_warship"), "art_ships: no water, no ship atlases");
-        FirstMatchAtlasArt.Preload("human", "orc", true);
-        True(loaded.Contains("hu_transport") && loaded.Contains("orc_warship") && loaded.Contains("orc_harbor") && !loaded.Contains("dw_transport"), "art_ships: water, the ships of the two races");
+        FirstMatchAtlasArt.Force(true); FirstMatchSeatColour.Observe(ArtMatch(MatchSetup.Human, MatchSetup.Orc)); FirstMatchAtlasArt.Preload("human", "orc");
+        bool None() => !loaded.Contains("harbor") && !loaded.Contains("orc_harbor") && !loaded.Contains("hu_transport") && !loaded.Contains("orc_warship") && !loaded.Contains("orc_siege");
+        True(loaded.Contains("orc_scout") && None(), "art_ships: nothing for the sea or the siege engine is read ahead");
+        var icon = FirstMatchRuntime.PaintedBuildIcon("human", "Harbor");
+        True(icon != null && None(), "art_ships: the build list shows the harbour without its atlas");
+        var s = ArtMatch(MatchSetup.Human, MatchSetup.Orc); FirstMatchAtlasArt.Demand(s); True(None(), "art_ships: a match without a harbour");
+        var port = new MatchUnit { id = s.nextId++, kind = "Harbor", team = 0, x = 4, y = 4, hp = 100, order = "Building" };
+        s.buildings.Add(port); FirstMatchAtlasArt.Demand(s); True(None(), "art_ships: placing only queues");
+        for (var i = 0; i < 3; i++) FirstMatchAtlasArt.Frame();
+        True(loaded.Contains("harbor") && loaded.Contains("hu_transport") && loaded.Contains("hu_warship") && !loaded.Contains("orc_harbor") && !loaded.Contains("orc_siege"), "art_ships: the first harbour reads its race's sea atlases");
+        var next = ArtMatch(MatchSetup.Human, MatchSetup.Orc); FirstMatchAtlasArt.Demand(next);
+        True(None() && ReferenceEquals(icon, FirstMatchRuntime.PaintedBuildIcon("human", "Harbor")), "art_ships: the next match lets them go and keeps the picture");
+        var saved = ArtMatch(MatchSetup.Human, MatchSetup.Orc);
+        saved.units.Add(new MatchUnit { id = saved.nextId++, kind = "Warship", team = 1, x = 4, y = 4, hp = 100, order = "Idle" });
+        saved.units.Add(new MatchUnit { id = saved.nextId++, kind = "Siege Engine", team = 1, x = 5, y = 4, hp = 100, order = "Idle" });
+        FirstMatchAtlasArt.Demand(saved);
+        True(loaded.Contains("orc_harbor") && loaded.Contains("orc_transport") && loaded.Contains("orc_warship") && loaded.Contains("orc_siege") && !loaded.Contains("harbor"), "art_ships: a loaded match reads what it holds at once");
+
+        // The water strip is drawn only with water toward the camera.
+        int wx = -1, wy = -1;
+        for (var y = 1; y < FirstMatchTerrain.Height(saved) && wx < 0; y++) for (var x = 0; x < FirstMatchTerrain.Width(saved) && wx < 0; x++)
+            if (FirstMatchTerrain.IsWater(saved, x, y - 1) && !FirstMatchTerrain.IsWater(saved, x, y)) { wx = x; wy = y; }
+        True(wx >= 0 && !FirstMatchAtlasArt.DryPort(saved, "War Port", wx, wy) && FirstMatchAtlasArt.DryPort(saved, "War Port", 4, 4) && !FirstMatchAtlasArt.DryPort(saved, "War Barracks", 4, 4), "art_ships: which harbours are dry");
+        foreach (var race in FirstMatchRaces.AllRaceIds)
+        {
+            var kind = FirstMatchRaces.Kind(race, Role.Port);
+            var wet = FirstMatchAtlasArt.BuildingIdle(kind, race); var dry = FirstMatchAtlasArt.BuildingIdle(kind, race, true);
+            True(!wet.name.EndsWith("-dry") && dry.name.EndsWith("-dry") && dry.rect.height == wet.rect.height - (wet.bounds.min.y < 0 ? 15 : 0) && dry.bounds.min.y > wet.bounds.min.y, "art_ships: the dry " + kind + " is cut above the strip");
+        }
     }
 
     static void ArtShipViews(string player, string opponent)
@@ -81,6 +107,8 @@ public static partial class FirstMatchFixtureVerifier
                 var ripple = body.Find("water shadow");
                 if (FirstMatchRaces.IsShip(u.kind))
                 {
+                    var shown = body.GetComponent<SpriteRenderer>(); var across = shown.sprite.bounds.size.x * body.localScale.x;
+                    True(across > 1.2f && across <= 2.2f, what + " is about two cells wide at most, got " + across.ToString("0.00"));
                     True(ripple != null && ripple.GetComponent<SpriteRenderer>().sprite.texture.name == prefix + "_shadow" && view.transform.Find("contact shadow") == null, what + " lies on its own ripple, no land ellipse");
                     Equal(FirstMatchAtlasArt.ShipRingWidth, view.transform.Find("selection ring").localScale.x, what + " ring round the hull");
                 }

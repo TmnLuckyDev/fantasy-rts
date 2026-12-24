@@ -43,8 +43,8 @@ namespace AshAndIron.Game
         public void BeginViews(MatchState state)
         {
             seats = state; FirstMatchSeatColour.Observe(state);
-            var terrain = FirstMatchTerrain.Of(state); // AI-400d: ships are only read ahead on a map with water
-            FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1), terrain == null || terrain.Map.Count(MapTile.Water) > 0);
+            FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1));
+            FirstMatchAtlasArt.Demand(state); // AI-400d: harbours, ships and the Orc siege engine, once the match has them
         }
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
@@ -276,7 +276,7 @@ namespace AshAndIron.Game
                 if (atlasBuilding)
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
-                    FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose);
+                    FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose, FirstMatchAtlasArt.DryPort(seats, entity.kind, entity.x, entity.y));
                     RingBehind(view.transform.Find("selection ring"), art, renderer);
                 }
                 if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
@@ -759,7 +759,7 @@ namespace AshAndIron.Game
             ghost.SetActive(true);
             ghost.transform.position = new Vector3(x, .18f, y);
             ghostSprite.transform.rotation = camera.transform.rotation;
-            PaintGhostArt(ghostSprite, proxy);
+            proxy.x = x; proxy.y = y; PaintGhostArt(ghostSprite, proxy);
             ghostSprite.color = valid ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
             ghostDisc.sharedMaterial = Mat(valid ? "ghost valid" : "ghost invalid", valid ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
         }
@@ -767,7 +767,7 @@ namespace AshAndIron.Game
         // AI-314, AI-400b: the placement ghosts (building and wall line) draw the painted idle piece of the placing seat's race, else the classic art.
         void PaintGhostArt(SpriteRenderer sr, MatchUnit proxy)
         {
-            var painted = AtlasBuilding(proxy) ? FirstMatchAtlasArt.BuildingIdle(proxy.kind, SeatRace(proxy)) : null;
+            var painted = AtlasBuilding(proxy) ? FirstMatchAtlasArt.BuildingIdle(proxy.kind, SeatRace(proxy), FirstMatchAtlasArt.DryPort(seats, proxy.kind, proxy.x, proxy.y)) : null;
             sr.sprite = painted != null ? painted : SpriteFor(proxy);
             sr.transform.localScale = Vector3.one * (painted != null ? FirstMatchAtlasArt.BuildingSc(proxy.kind, SeatRace(proxy)) : 1.55f);
             sr.transform.localPosition = new Vector3(0, painted != null ? FirstMatchAtlasArt.FootHeight : 1.35f, 0);
