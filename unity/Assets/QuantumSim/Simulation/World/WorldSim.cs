@@ -575,8 +575,13 @@ namespace Quantum
                 if (u->Hp <= 0) continue;
                 var lead = claims[move.Y * Stride + move.X].Unit;
                 if (lead->Team != u->Team) { u->Movement = Pace(f, u); continue; }
-                // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
-                if (lead != u && (u->Order == Move || u->Order == Advance) && u->Movement < Pace(f, u) + PassageWaitTicks && IsChoke(f, move.X, move.Y)) continue;
+                if (lead != u)
+                {
+                    // Two friends chose the same cell from the snapshot. In a passage lane the other keeps holding its stride; a fighter
+                    // chooses again next tick, when the cell is taken, so a melee fans out instead of stacking. A plain Move may share.
+                    if (IsChoke(f, move.X, move.Y)) { if ((u->Order == Move || u->Order == Advance) && u->Movement < Pace(f, u) + PassageWaitTicks) continue; }
+                    else if (u->Order != Move) { u->Movement = Pace(f, u); continue; }
+                }
                 u->Movement = move.StrideDebt;
                 int ox = u->X, oy = u->Y; u->X = move.X; u->Y = move.Y; NoteMoved(a, u, ox, oy);
             }

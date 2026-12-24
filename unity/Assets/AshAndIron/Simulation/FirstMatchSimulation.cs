@@ -952,8 +952,13 @@ namespace AshAndIron.Game.Rules
                 if (u.hp <= 0) continue;
                 var lead = claims[next];
                 if (lead.team != u.team) { u.movement = Pace(u); continue; }
-                // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
-                if (lead != u && Queues(u) && InPassage(next.x, next.y) && FirstMatchTerrain.Of(s) == null) continue;
+                if (lead != u)
+                {
+                    // Two friends chose the same cell from the snapshot. In a passage lane the other keeps holding its stride; a fighter
+                    // chooses again next tick, when the cell is taken, so a melee fans out instead of stacking. A plain Move may share.
+                    if (InPassage(next.x, next.y) && FirstMatchTerrain.Of(s) == null) { if (Queues(u)) continue; }
+                    else if (u.order != "Move") { u.movement = Pace(u); continue; }
+                }
                 u.movement = stride; u.x = next.x; u.y = next.y;
             }
             moves.Clear();
