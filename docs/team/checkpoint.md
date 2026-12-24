@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 19:15 / Coordinator (Claude): the result page fix is live; AI-145 verdicts are in
+
+- **Live:** main 3731c146 (tested tree 0cc89521), web-build 07102a57, deploy dep-dcmlumrrjlhs73cbpgi0. Fixture green, 780 pins (3 new sheet lines from the new fixture), private ID 0 hits. AI-441 archived.
+- **AI-145:** both verdicts are NOT YET (ai-145-gameplay-verdict.md, ai-145-art-verdict.md). All four gameplay findings are fixed; art findings 1, 2, 7 are AI-439, findings 3, 4 are AI-440, the rest is in AI-400. AI-145 stays open for a second look after those two.
+- **Running:** AI-439 (.tmp/ai-424, c/ai-439-fight-feedback), AI-440 (.tmp/ai-400e c/ai-440-render, .tmp/ai-400f c/ai-440-import).
+- **Waiting for the user:** AI-398 grouped computer waves; gold mines and quarries on unexplored land.
+- **Next action:** merge AI-439 and AI-440 when their agents report, gate, release.
+
 ### 2026-12-24 18:20 / Coordinator (Claude): larger buttons and better ground taps are live
 
 - **Live:** main 0bb89a5e (tested tree 6d82d013), web-build d9235c96, deploy dep-dcml4uui0phs738sv6ag. Fixture green, 777 pins with 0 changes, private ID 0 hits. AI-438 and AI-413 archived.
