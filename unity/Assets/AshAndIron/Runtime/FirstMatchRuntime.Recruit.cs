@@ -158,14 +158,14 @@ namespace AshAndIron.Game
             }
         }
 
-        // The ordinary Train orders, spread over the producers; a hero keeps the training card's second-tap confirm.
+        // The ordinary Train orders, spread over the producers. One tap is enough, also at 300 g or more; only a hero keeps the second-tap confirm.
         void Recruit(string kind, int amount)
         {
             if (!SelectGate()) return;
             if (!MatchView.Supports((int)MatchCommandKind.Train)) { notice = FirstMatchViewBridge.NotAvailableNotice; toast.Show(notice, Time.unscaledTime); return; }
             var row = RecruitRows().Find(r => r.kind == kind);
             if (row.kind == null || row.locked.Length > 0) return;
-            if (!FirstMatchCommandCard.BuyTap(kind, amount, Time.unscaledTime, ref buyPending, ref buyUntil)) { notice = FirstMatchCommandCard.ConfirmText(kind, amount); toast.Info(notice, Time.unscaledTime); return; }
+            if (FirstMatchRaces.IsHero(kind) && !FirstMatchCommandCard.BuyTap(kind, amount, Time.unscaledTime, ref buyPending, ref buyUntil)) { notice = FirstMatchCommandCard.ConfirmText(kind, amount); toast.Info(notice, Time.unscaledTime); return; }
             var queued = new List<int>();
             foreach (var id in row.producers) queued.Add(QueueOf(RecruitProducer(id), out _).Length);
             var plan = FirstMatchRecruit.Spread(row.producers, queued, amount);
