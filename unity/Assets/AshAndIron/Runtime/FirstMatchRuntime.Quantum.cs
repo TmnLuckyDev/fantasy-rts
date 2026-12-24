@@ -95,6 +95,8 @@ namespace AshAndIron.Game
         public static void FillShadow(MatchState s, IMatchView v)
         {
             s.tick = v.Tick;
+            CountDeliveries(s, v);
+            RememberGone(s, v);
             for (int r = 0; r < 3; r++) { s.bank[r] = v.Bank(0, r); s.bank[3 + r] = v.Bank(1, r); }
             s.used[0] = v.Used(0); s.used[1] = v.Used(1); s.reserved[0] = v.Reserved(0); s.reserved[1] = v.Reserved(1);
             s.units.Clear(); s.buildings.Clear();
@@ -157,8 +159,72 @@ namespace AshAndIron.Game
                     }
                 }
             }
+            if (v is IMatchBlocksView extra && extra.Blocks != null) FillBlocks(s, v, extra.Blocks);
             var fog = v.Visibility;
             if (fog != null && fog.Length == s.humanVisibility.Length) Array.Copy(fog, s.humanVisibility, fog.Length);
+        }
+
+        // AI-424: the oracle counts what a worker delivers (the coin sound and the result screen read it) and the rules of a session do not. A delivery
+        // is seen as: the worker carried a load on the last read, carries none now, and its seat's bank rose. Called while s still holds the last read.
+        static void CountDeliveries(MatchState s, IMatchView v)
+        {
+            if (s.stats?.gathered == null || s.stats.gathered.Length < 6) return;
+            foreach (var was in s.units)
+            {
+                if (was.cargo <= 0 || was.team < 0 || was.team > 1 || was.cargoType < 0 || was.cargoType > 2) continue;
+                if (v.Bank(was.team, was.cargoType) <= s.bank[was.team * 3 + was.cargoType]) continue;
+                if (FirstMatchViewBridge.TryUnit(v, was.id, out var now) && now.Cargo == 0) s.stats.gathered[was.team * 3 + was.cargoType] += was.cargo;
+            }
+        }
+
+        // AI-424: a session drops a destroyed building from its lists, while the combat effects (which still hold the last shell) tell a collapse from
+        // a cancelled foundation by its hit points.
+        static void RememberGone(MatchState s, IMatchView v)
+        {
+            var alive = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < v.BuildingCount; i++) alive.Add(v.Building(i).Id);
+            foreach (var b in s.buildings) if (b.order != "Building" && !alive.Contains(b.id)) b.hp = 0;
+            foreach (var u in s.units) if (FirstMatchRaces.IsHeadquarters(u.kind) && !alive.Contains(u.id)) u.hp = 0;
+        }
+
+        // AI-424: the state blocks the presentation reads besides the two lists: arrows in flight, corpses, deposits, research, heroes, walls and rally
+        // flags. Pure copy; the fog is applied where each of them is drawn.
+        static void FillBlocks(MatchState s, IMatchView v, ViewBlocks b)
+        {
+            var missiles = FirstMatchMissiles.Ensure(s); missiles.list.Clear();
+            foreach (var m in b.Shots) missiles.list.Add(new MatchMissile { attacker = m.Attacker, team = m.Seat, target = m.Target, arrives = m.Arrives, kind = m.Kind });
+
+            var corpses = s.corpses ?? (s.corpses = new MatchCorpses());
+            corpses.version = FirstMatchCorpses.Version; corpses.list.Clear();
+            foreach (var c in b.Corpses) corpses.list.Add(new MatchCorpse { id = c.Id, x = c.X, y = c.Y, expiresAt = c.ExpiresAt });
+
+            var deposits = FirstMatchDeposits.Ensure(s);
+            if (deposits.keys.Length != b.TakenKeys.Count) { deposits.keys = new int[b.TakenKeys.Count]; deposits.taken = new int[b.TakenKeys.Count]; }
+            b.TakenKeys.CopyTo(deposits.keys); b.Taken.CopyTo(deposits.taken);
+
+            var progression = s.progression ?? FirstMatchProgression.Start(s);
+            for (int team = 0; team < 2; team++)
+                for (int line = 0; line < FirstMatchProgression.Lines; line++) progression.research[team * FirstMatchProgression.Lines + line] = b.Research[team * ViewBlocks.Lines + line];
+            int fortress = (b.Research[ViewBlocks.Lines - 1] > 0 ? 1 : 0) | (b.Research[2 * ViewBlocks.Lines - 1] > 0 ? 2 : 0);
+            if (fortress != 0 || s.abilities != null) (s.abilities ?? (s.abilities = new MatchAbilities { version = FirstMatchAbilities.Version })).fortress = fortress;
+            progression.jobs.Clear();
+            foreach (var j in b.Jobs) progression.jobs.Add(new ResearchJob { building = j.Building, kind = j.Line < FirstMatchProgression.Lines ? FirstMatchProgression.LineIds[j.Line] : FirstMatchProgression.Fortress, left = j.Left, total = j.Total });
+            progression.jobs.Sort((x, y) => x.building.CompareTo(y.building));
+
+            var heroes = s.heroes ?? (s.heroes = new MatchHeroes());
+            heroes.version = FirstMatchHeroes.Version; Array.Copy(b.HeroXp, heroes.xp, heroes.xp.Length);
+
+            var fort = s.fort ?? (s.fort = new MatchFortify());
+            fort.version = FirstMatchWalls.Version; fort.levels.Clear(); fort.jobs.Clear();
+            var rally = s.rally ?? (s.rally = new MatchRally());
+            rally.version = FirstMatchRally.Version; rally.entries.Clear();
+            for (int i = 0; i < v.BuildingCount; i++) // ascending id, as both lists are kept
+            {
+                var building = v.Building(i);
+                if (building.Level > 1) fort.levels.Add(new StructureLevel { building = building.Id, level = building.Level });
+                if (building.UpgradeLeft > 0) fort.jobs.Add(new StructureJob { building = building.Id, left = building.UpgradeLeft, total = building.UpgradeTotal });
+                if (building.HasRally && building.Seat == FirstMatchRaces.PlayerTeam) rally.entries.Add(new RallyEntry { building = building.Id, x = building.RallyX, y = building.RallyY });
+            }
         }
     }
 }

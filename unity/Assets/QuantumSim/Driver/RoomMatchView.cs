@@ -8,7 +8,7 @@ namespace AshAndIron.QuantumSim.Driver
     using System.Collections.Generic;
     using AshAndIron.Game.View;
 
-    public sealed class RoomMatchView : IMatchView, IMatchHallView
+    public sealed class RoomMatchView : IMatchView, IMatchHallView, IMatchBlocksView
     {
         readonly IMatchView inner;
         readonly bool flip;
@@ -35,6 +35,24 @@ namespace AshAndIron.QuantumSim.Driver
         public int Used(int seat) => inner.Used(S(seat));
         public int Reserved(int seat) => inner.Reserved(S(seat));
         public ViewHall Hall(int seat) => inner is IMatchHallView hall ? hall.Hall(S(seat)) : default;
+        readonly ViewBlocks blocks = new ViewBlocks();
+        public ViewBlocks Blocks
+        {
+            get
+            {
+                var from = inner is IMatchBlocksView b ? b.Blocks : null;
+                if (!flip || from == null) return from;
+                blocks.Clear();
+                foreach (var shot in from.Shots) { var f = shot; f.Seat = S(f.Seat); blocks.Shots.Add(f); }
+                blocks.Corpses.AddRange(from.Corpses); blocks.Jobs.AddRange(from.Jobs); blocks.TakenKeys.AddRange(from.TakenKeys); blocks.Taken.AddRange(from.Taken);
+                for (int seat = 0; seat < 2; seat++)
+                {
+                    Array.Copy(from.Research, seat * ViewBlocks.Lines, blocks.Research, S(seat) * ViewBlocks.Lines, ViewBlocks.Lines);
+                    Array.Copy(from.HeroXp, seat * 2, blocks.HeroXp, S(seat) * 2, 2);
+                }
+                return blocks;
+            }
+        }
         public int UnitCount => inner.UnitCount;
         public int BuildingCount => inner.BuildingCount;
         public ViewUnit Unit(int index) { var u = inner.Unit(index); u.Seat = S(u.Seat); return u; }
