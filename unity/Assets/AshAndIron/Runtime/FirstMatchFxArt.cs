@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     // keeps the old effects.
     public enum FxId
     {
-        arrow, arrow_bone, arrow_leaf, quarrel, spear, throwing_axe, shot, cannonball, rock, tower_stone, skull_shot, thorn_bolt,
+        arrow, arrow_bone, arrow_leaf, quarrel, spear, throwing_axe, shot, cannonball, rock, tower_stone, tower_iron, tower_thorn, tower_skull, skull_shot, thorn_bolt,
         bolt_human, bolt_orc, bolt_dwarf, bolt_elf, bolt_undead,
         hit_spark, hit_arrow, hit_stone, hit_shell, hit_magic_human, hit_magic_orc, hit_magic_dwarf, hit_magic_elf, hit_magic_undead,
         muzzle, fire_small, smoke, collapse_dust, corpse_bones, carry_gold, carry_wood, carry_stone,
@@ -32,7 +32,7 @@ namespace AshAndIron.Game
         static Material neutral;
 
         // Spark size against the painted 20x22 art. ?fxspark=<percent> overrides it for a side by side judgement.
-        public const float SparkDefault = .8f, TowerStoneScale = 1.9f;
+        public const float SparkDefault = .8f, TowerStoneScale = 1.9f, ShaftHitScale = 1.3f;
         static float spark = -1f;
         public static float SparkScale
         {
@@ -74,7 +74,9 @@ namespace AshAndIron.Game
                 built[id] = c;
             }
             for (var i = 0; i < built.Length; i++) if (built[i] == null) { Debug.LogWarning("Painted effects atlas lacks " + names[i] + "; keeping the classic effects."); return false; }
-            foreach (var id in new[] { FxId.arrow, FxId.arrow_bone, FxId.arrow_leaf, FxId.quarrel, FxId.spear, FxId.throwing_axe, FxId.thorn_bolt, FxId.corpse_bones, FxId.mark_shield }) built[(int)id].seat = true;
+            // AI-442: every projectile carries a trail in the shooter's seat colour.
+            for (var i = (int)FxId.arrow; i <= (int)FxId.bolt_undead; i++) built[i].seat = true;
+            built[(int)FxId.corpse_bones].seat = built[(int)FxId.mark_shield].seat = true;
             clips = built;
             return true;
         }
@@ -127,7 +129,8 @@ namespace AshAndIron.Game
             return m;
         }
 
-        // What each shooter throws. Towers of every race throw stones (no painted tower has archers standing on top).
+        // What each shooter throws. No painted tower has archers standing on top, so towers lob one heavy shot each: a stone (Human, Orc), hot iron
+        // (Dwarf), a thorn seed (Elf) or a ghost-lit skull (Undead).
         public static FxId Projectile(string kind)
         {
             switch (kind)
@@ -149,6 +152,9 @@ namespace AshAndIron.Game
                 case FirstMatchRaces.ThornBallista:
                 case FirstMatchRaces.GroveWarship: return FxId.thorn_bolt;
                 case FirstMatchRaces.BoneCatapult: return FxId.skull_shot;
+                case FirstMatchRaces.StoneBastion: return FxId.tower_iron;
+                case FirstMatchRaces.LivingWatchtower: return FxId.tower_thorn;
+                case FirstMatchRaces.BoneSpire: return FxId.tower_skull;
             }
             switch (FirstMatchRaces.RoleOf(kind))
             {
@@ -166,16 +172,21 @@ namespace AshAndIron.Game
                 case FxId.rock:
                 case FxId.tower_stone:
                 case FxId.skull_shot: return FxId.hit_stone;
+                case FxId.tower_iron:
                 case FxId.cannonball:
                 case FxId.shot: return FxId.hit_shell;
                 case FxId.bolt_human: return FxId.hit_magic_human;
                 case FxId.bolt_orc: return FxId.hit_magic_orc;
                 case FxId.bolt_dwarf: return FxId.hit_magic_dwarf;
+                case FxId.tower_thorn:
                 case FxId.bolt_elf: return FxId.hit_magic_elf;
+                case FxId.tower_skull:
                 case FxId.bolt_undead: return FxId.hit_magic_undead;
                 default: return FxId.hit_arrow;
             }
         }
+
+        public static bool IsTowerShot(FxId id) => id >= FxId.tower_stone && id <= FxId.tower_skull;
 
         public static FxId Magic(string race) => race == FirstMatchRaces.Orc ? FxId.hit_magic_orc : race == FirstMatchRaces.Dwarf ? FxId.hit_magic_dwarf
             : race == FirstMatchRaces.Elf ? FxId.hit_magic_elf : race == FirstMatchRaces.Undead ? FxId.hit_magic_undead : FxId.hit_magic_human;

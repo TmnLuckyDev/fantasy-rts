@@ -554,6 +554,7 @@ namespace AshAndIron.Game
                     tr.rotation = camRot * Quaternion.Euler(0, 0, it.flag == 1 ? it.rot + k * 540f : it.rot); // AI-185c: the boulder tumbles
                     if (it.flag == Painted)
                     {
+                        if (cam != null) tr.rotation = camRot * Quaternion.Euler(0, 0, Heading(it, k)); // AI-442: the head leads and the trail follows, arcs included
                         sr.sprite = FirstMatchFxArt.Frame((FxId)it.v, age);
                         sr.enabled = Seen(tr.position); // AI-400f: a painted projectile is drawn only over cells the player sees now
                     }
@@ -701,9 +702,8 @@ namespace AshAndIron.Game
             var lob = id == FxId.rock || id == FxId.skull_shot;
             var flat = id == FxId.shot || id == FxId.cannonball || (id >= FxId.bolt_human && id <= FxId.bolt_undead);
             it.a = lob ? Mathf.Min(3.2f, .8f + .22f * length) : Mathf.Min(1.4f, .25f + .1f * length) * (flat ? .4f : 1f);
-            if (cam != null && !(lob || id == FxId.cannonball || id == FxId.tower_stone || id == FxId.throwing_axe))
-                it.rot = Mathf.Atan2(Vector3.Dot(d, cam.transform.up), Vector3.Dot(d, cam.transform.right)) * Mathf.Rad2Deg;
-            it.tr.localScale = Vector3.one * FirstMatchFxArt.Scale * (id == FxId.tower_stone ? FirstMatchFxArt.TowerStoneScale : 1f);
+            if (cam != null) it.rot = Heading(it, 0f);
+            it.tr.localScale = Vector3.one * FirstMatchFxArt.Scale * (FirstMatchFxArt.IsTowerShot(id) ? FirstMatchFxArt.TowerStoneScale : 1f);
             var muzzle = st.building || st.kind == FirstMatchRaces.Thunderer || st.kind == FirstMatchRaces.SiegeCannon;
             if (st.building) MuzzleFlashes++;
             if (muzzle && !ReducedMotion && Visible(st))
@@ -712,6 +712,13 @@ namespace AshAndIron.Game
                 var ahead = length > .001f ? d / length * (st.building ? 0f : .35f) : Vector3.zero;
                 Paint(Anim, FxId.muzzle, now, FirstMatchFxArt.Seconds(FxId.muzzle), it.p0 + ahead, FirstMatchFxArt.Scale, 23).rot = turn;
             }
+        }
+
+        // AI-442: the screen direction of a painted projectile at k of its flight (the lift of the arc included).
+        float Heading(Item it, float k)
+        {
+            var v = it.p1 - it.p0; v.y += Mathf.PI * Mathf.Cos(k * Mathf.PI) * it.a;
+            return Mathf.Atan2(Vector3.Dot(v, cam.transform.up), Vector3.Dot(v, cam.transform.right)) * Mathf.Rad2Deg;
         }
 
         void SpawnArrow(Track st, Track v, float now, float delay)
@@ -770,7 +777,7 @@ namespace AshAndIron.Game
             if (v.bigAt == t0) return;
             v.bigAt = t0;
             var at = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * PaintedHitUp;
-            var size = FirstMatchFxArt.Scale * (id == FxId.hit_spark ? FirstMatchFxArt.SparkScale * (v.building ? 1.5f : 1f) : v.building ? 1.2f : 1f);
+            var size = FirstMatchFxArt.Scale * (id == FxId.hit_spark ? FirstMatchFxArt.SparkScale * (v.building ? 1.5f : 1f) : (v.building ? 1.2f : 1f) * (id == FxId.hit_arrow || id >= FxId.hit_magic_human && id <= FxId.hit_magic_undead ? FirstMatchFxArt.ShaftHitScale : 1f));
             Paint(Impact, id, t0, FirstMatchFxArt.Seconds(id), at, size, 21);
         }
 

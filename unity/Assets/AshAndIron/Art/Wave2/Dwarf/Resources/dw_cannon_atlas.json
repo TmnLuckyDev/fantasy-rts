@@ -656,7 +656,7 @@
        0,
        0
       ],
-      "body_area": 4895,
+      "body_area": 4892,
       "body_bbox": [
        45,
        44,
@@ -675,7 +675,7 @@
        0,
        0
       ],
-      "body_area": 4930,
+      "body_area": 4929,
       "body_bbox": [
        45,
        47,
@@ -753,7 +753,7 @@
        -5,
        0
       ],
-      "body_area": 6154,
+      "body_area": 6155,
       "body_bbox": [
        26,
        60,
@@ -812,7 +812,7 @@
        0,
        0
       ],
-      "body_area": 5196,
+      "body_area": 5192,
       "body_bbox": [
        45,
        54,
@@ -831,7 +831,7 @@
        0,
        0
       ],
-      "body_area": 5263,
+      "body_area": 5256,
       "body_bbox": [
        45,
        52,
@@ -1155,7 +1155,7 @@
        0,
        -8
       ],
-      "body_area": 4535,
+      "body_area": 4534,
       "body_bbox": [
        42,
        74,
@@ -1207,8 +1207,8 @@
  ],
  "tools": {
   "technique": "AI-302h variant D: organic blobs + painted Cycles, 4x Lanczos, 112/35",
-  "exposure_gamma": 0.6721,
-  "contrast": 1.28,
+  "exposure_gamma": 0.6852,
+  "contrast": 1.22,
   "head_scale": 1.0
  }
 }

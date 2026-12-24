@@ -29,7 +29,7 @@ public static partial class FirstMatchFixtureVerifier
         }
         finally { FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
         Debug.Log("FXCOST " + cost);
-        keys.Append(" painted_fx=1 painted_fx_abilities=1");
+        keys.Append(" painted_fx=1 painted_fx_abilities=1 shots_read=1");
     }
 
     static void FxProjectileTable()
@@ -41,13 +41,14 @@ public static partial class FirstMatchFixtureVerifier
             (FirstMatchRaces.AelindraMoonwhisper, FxId.arrow_leaf), (FirstMatchRaces.BoneArcher, FxId.arrow_bone), (FirstMatchRaces.GraveMarksman, FxId.arrow_bone),
             (FirstMatchRaces.SiegeEngine, FxId.rock), (FirstMatchRaces.SiegeCannon, FxId.cannonball), (FirstMatchRaces.ThornBallista, FxId.thorn_bolt), (FirstMatchRaces.BoneCatapult, FxId.skull_shot),
             (FirstMatchRaces.WarshipKind, FxId.cannonball), (FirstMatchRaces.IronWarship, FxId.cannonball), (FirstMatchRaces.DreadWarship, FxId.cannonball), (FirstMatchRaces.GroveWarship, FxId.thorn_bolt),
-            (FirstMatchRaces.GuardTower, FxId.tower_stone), (FirstMatchRaces.WatchTower, FxId.tower_stone), (FirstMatchRaces.StoneBastion, FxId.tower_stone), (FirstMatchRaces.LivingWatchtower, FxId.tower_stone),
-            (FirstMatchRaces.BoneSpire, FxId.tower_stone) })
+            (FirstMatchRaces.GuardTower, FxId.tower_stone), (FirstMatchRaces.WatchTower, FxId.tower_stone), (FirstMatchRaces.StoneBastion, FxId.tower_iron), (FirstMatchRaces.LivingWatchtower, FxId.tower_thorn),
+            (FirstMatchRaces.BoneSpire, FxId.tower_skull) })
             Equal(id, FirstMatchFxArt.Projectile(kind), "painted_fx: the projectile of " + kind);
         Equal(FxId.hit_stone, FirstMatchFxArt.Impact(FxId.tower_stone), "painted_fx: a stone bursts as stone");
         Equal(FxId.hit_shell, FirstMatchFxArt.Impact(FxId.cannonball), "painted_fx: a ball bursts as a shell");
         Equal(FxId.hit_magic_elf, FirstMatchFxArt.Impact(FxId.bolt_elf), "painted_fx: a bolt bursts in its colour");
         Equal(FxId.hit_arrow, FirstMatchFxArt.Impact(FxId.spear), "painted_fx: a shaft bursts as an arrow");
+        for (var id = FxId.arrow; id <= FxId.bolt_undead; id++) True(FirstMatchFxArt.HasSeat(id), "shots_read: " + id + " shows its shooter's seat colour"); // AI-442
     }
 
     static void FxShotsAndHits()
