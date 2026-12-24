@@ -59,6 +59,7 @@ namespace AshAndIron.Game
         int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
         int[] fogLast;
         Color32[] fogPixels;
+        FirstMatchSoftFog softFog; // AI-396: the soft fog of the painted art (null = classic)
         public string WorldMap => worldMap;
 
         // AI-144: rebuilds the ground, props and fog for a map ("" or first-land = the original 36x26 first land).
@@ -632,7 +633,8 @@ namespace AshAndIron.Game
                 landmark.renderer.color = state == 2 ? Color.white : new Color(.48f, .52f, .50f);
             }
             env?.Refresh(visibility, fogW, fogH);
-            FirstMatchFogArt.Paint(fogPixels, visibility, fogW, fogH);
+            if (softFog == null) FirstMatchFogArt.Paint(fogPixels, visibility, fogW, fogH);
+            else if (!softFog.Paint(visibility)) return;
             fogTexture.SetPixels32(fogPixels);
             fogTexture.Apply(false, false);
         }
@@ -857,10 +859,12 @@ namespace AshAndIron.Game
 
         void BuildFog()
         {
-            int width = fogW * FirstMatchFogArt.SamplesPerCell;
-            int height = fogH * FirstMatchFogArt.SamplesPerCell;
-            fogPixels = new Color32[width * height];
-            FirstMatchFogArt.Paint(fogPixels, null, fogW, fogH);
+            softFog = env != null ? new FirstMatchSoftFog(fogW, fogH) : null;
+            softFog?.Paint(null);
+            int samples = softFog != null ? FirstMatchSoftFog.SamplesPerCell : FirstMatchFogArt.SamplesPerCell;
+            int width = fogW * samples, height = fogH * samples;
+            fogPixels = softFog?.Pixels ?? new Color32[width * height];
+            if (softFog == null) FirstMatchFogArt.Paint(fogPixels, null, fogW, fogH);
             fogTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             fogTexture.name = "three-state fog";
             fogTexture.filterMode = FilterMode.Bilinear;
