@@ -8,10 +8,10 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
 | Next | 13 | 8 | 5 | 0 |
-| Later | 12 | 5 | 3 | 4 |
+| Later | 11 | 4 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 18 | 16 | 6 |
+| **Total open** | **39** | 17 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -120,12 +120,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: The game needs even less memory on old phones.
 - Left: All 97 colour atlases have at most 48 visible colours, so an R8 index plus a palette is lossless and saves about 36 MiB for Human against Orc (AI-407, calculated). Needs shader, importer, tap test, portrait and placement ghost work. Do it only if a phone test shows memory trouble.
 - Depends on: A phone test
-
-### AI-408 Same first gold for both seats (S)
-
-- Player: Both players get their first group gold at the same time in PvP.
-- Left: Running on c/ai-408-mirror-gather. On Pinewatch, Ironbreak and Twinmere a group gold order pays the first load at tick 124 for seat 0 and 108 for seat 1 (before AI-393 it was 108 and 125, so the other seat had the lead). Cause: the stand-cell tie-break in group gather is not mirrored. Mirror it offline and in WorldSim; parity and goldens move. See ai-393-start-layout.md.
-- Depends on: None
 
 ### AI-400 Missing art (L)
 
