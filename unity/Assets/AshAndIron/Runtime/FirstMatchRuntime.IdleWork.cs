@@ -12,7 +12,7 @@ namespace AshAndIron.Game
             if(!SelectGate())return;
             int queuedGold=0,queuedWood=0;
             for(int i=0;i<MatchView.BuildingCount;i++){var b=MatchView.Building(i);if(b.Seat!=FirstMatchRaces.PlayerTeam)continue;queuedGold+=b.QueuedGold;queuedWood+=b.QueuedWood;}
-            var plan=FirstMatchWorkers.PlanIdle(state,FirstMatchRaces.PlayerTeam,queuedGold,queuedWood);
+            var plan=FirstMatchWorkers.PlanIdle(state,FirstMatchRaces.PlayerTeam,queuedGold,queuedWood,FirstMatchKnownDeposits.SeatOf(state));
             if(plan.Count==0){Reject(FirstMatchSelection.NoIdleNotice,0,0,false);toast.Show(FirstMatchSelection.NoIdleNotice,Time.unscaledTime);return;}
             var cmds=FirstMatchWorkers.IdleOrders(plan,out var groups);
             Sink.SubmitBatch(cmds,rs=>
@@ -26,7 +26,9 @@ namespace AshAndIron.Game
                 }
                 Debug.Log("AI304_IDLE_TO_WORK gold="+sent[0]+" wood="+sent[1]+" stone="+sent[2]+" reason="+(rejection.Length>0?rejection:"ok")+" tick="+state.tick);
                 if(sent[0]+sent[1]+sent[2]==0){Reject(rejection,0,0,false);toast.Show(rejection,Time.unscaledTime);return;}
-                notice=FirstMatchWorkers.SplitText(sent[0],sent[1],sent[2]);toast.Info(notice,Time.unscaledTime);
+                notice=FirstMatchWorkers.SplitText(sent[0],sent[1],sent[2]);
+                if(sent[0]==0&&FirstMatchKnownDeposits.Blind(state,0))notice+=". "+FirstMatchKnownDeposits.NoGold; // AI-446
+                toast.Info(notice,Time.unscaledTime);
                 orderSeq++;telemetry?.Intent("hud",true,"order=IdleToWork units="+plan.Count);Save();
             });
         }

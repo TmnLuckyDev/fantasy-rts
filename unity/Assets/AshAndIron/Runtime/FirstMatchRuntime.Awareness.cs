@@ -110,27 +110,14 @@ namespace AshAndIron.Game
             float x = Mathf.Clamp((p.x - map.x) / map.width * W, 0, W - 1), z = Mathf.Clamp((1 - (p.y - map.y) / map.height) * H, 0, H - 1);
             gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
         }
-        // AI-376: landmarks that stay visible under the fog: gold mines (gold) and quarries (pale grey), map facts for both seats.
+        // AI-446: gold mines (gold) and quarries (pale grey) once this seat has explored them (FirstMatchKnownDeposits).
         // AI-431: the enemy headquarters (red) only once this seat has explored it; it then stays marked, also out of sight.
         public static bool MiniLandmarkIsMine(ResourceKind r) => r == ResourceKind.Gold;
         public static bool MiniLandmarkShown(ResourceKind r) => r == ResourceKind.Gold || r == ResourceKind.Stone;
         void DrawMiniLandmarks(Rect map)
         {
-            var t = FirstMatchTerrain.Of(state);
             miniEdge ??= Solid(new Color(.05f, .04f, .03f, 1f)); miniDiamondGold ??= DiamondTexture(MiniGold); miniDiamondStone ??= DiamondTexture(MiniStone); miniEnemy ??= Solid(new Color(.95f, .2f, .15f, 1f));
-            if (t == null)
-            {   // first-land: the fixed props of AshAndIronPresentation (mines at 2,9 and 33,9, quarries at 9,18 and 26,18); the enemy start mirrors the own Hall across the map
-                foreach (var (x, y) in new[] { (2, 9), (33, 9) }) MiniDeposit(map, x, y, miniDiamondGold);
-                foreach (var (x, y) in new[] { (9, 18), (26, 18) }) MiniDeposit(map, x, y, miniDiamondStone);
-                if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int fx, out int fy)) MiniMark(map, fx, fy, 9, miniEnemy, Texture2D.whiteTexture);
-                return;
-            }
-            var m = t.Map;
-            for (int i = 0; i < m.DepositCount; i++)
-            {
-                var d = m.DepositAt(i); if (!MiniLandmarkShown(d.Resource)) continue;
-                MiniDeposit(map, d.X, d.Y, MiniLandmarkIsMine(d.Resource) ? miniDiamondGold : miniDiamondStone);
-            }
+            foreach (var d in FirstMatchKnownDeposits.MapMarks(state)) MiniDeposit(map, d.X, d.Y, MiniLandmarkIsMine(d.Resource) ? miniDiamondGold : miniDiamondStone);
             if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int ex, out int ey)) MiniMark(map, ex, ey, 9, miniEnemy, Texture2D.whiteTexture); // a white ring keeps it apart from an Orc seat's red dots
         }
         Texture2D miniEnemy;

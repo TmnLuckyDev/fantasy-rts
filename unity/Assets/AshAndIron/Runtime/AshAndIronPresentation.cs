@@ -83,7 +83,7 @@ namespace AshAndIron.Game
             env = FirstMatchEnvArt.Available ? new FirstMatchEnvArt(camera, worldRoot.transform) : null; envFogSeen = false;
             if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
-            fogLast = null;
+            fogLast = null; knownSites.Clear();
             if (terrain != null) { BuildMapWorld(terrain); return; }
             fogW = FirstMatchVisibility.Width; fogH = FirstMatchVisibility.Height;
             BuildPaintedGround("First Land", null);
@@ -734,9 +734,22 @@ namespace AshAndIron.Game
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
-        public void UpdateFog(int[] visibility)
+        // AI-446: `sites` (the own start mine and quarry) are drawn although unexplored, each on a small patch of remembered-looking
+        // ground. Only the picture: the grid is not touched and nothing but that prop shows on the patch.
+        public const int SitePatch = 8; // squared radius in cells: the soft mist eats most of a cell from the edge
+        readonly HashSet<Vector2Int> knownSites = new HashSet<Vector2Int>();
+        int[] fogDrawn;
+        public void UpdateFog(int[] visibility, IReadOnlyList<Vector2Int> sites = null)
         {
             if (fogRenderer == null) return;
+            int count = sites == null ? 0 : sites.Count; bool same_ = count == knownSites.Count;
+            for (var i = 0; i < count && same_; i++) same_ = knownSites.Contains(sites[i]);
+            if (!same_)
+            {
+                knownSites.Clear(); if (sites != null) knownSites.UnionWith(sites);
+                if (env != null) { env.known.Clear(); env.known.UnionWith(knownSites); }
+                fogLast = null; envFogSeen = false;
+            }
             if (visibility == null)
             {
                 if (!fogRenderer.enabled) { if (env != null && !envFogSeen) { envFogSeen = true; env.Refresh(null, fogW, fogH); } return; }
@@ -764,13 +777,26 @@ namespace AshAndIron.Game
             foreach (var landmark in landmarks)
             {
                 var state = FirstMatchVisibility.At(visibility, fogW, fogH, landmark.x, landmark.y);
+                if (state == 0 && knownSites.Contains(new Vector2Int(landmark.x, landmark.y))) state = 1;
                 landmark.renderer.enabled = state != 0;
                 landmark.renderer.color = state == 2 ? Color.white : new Color(.48f, .52f, .50f);
             }
             env?.Refresh(visibility, fogW, fogH);
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (softFog == null) FirstMatchFogArt.Paint(fogPixels, visibility, fogW, fogH);
-            else if (!softFog.Paint(visibility)) return;
+            var picture = visibility;
+            if (knownSites.Count > 0)
+            {
+                if (fogDrawn == null || fogDrawn.Length != visibility.Length) fogDrawn = new int[visibility.Length];
+                Array.Copy(visibility, fogDrawn, visibility.Length); picture = fogDrawn;
+                foreach (var site in knownSites)
+                    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++)
+                    {
+                        int x = site.x + dx, y = site.y + dy;
+                        if (dx * dx + dy * dy <= SitePatch && x >= 0 && y >= 0 && x < fogW && y < fogH && fogDrawn[y * fogW + x] == 0) fogDrawn[y * fogW + x] = 1;
+                    }
+            }
+            if (softFog == null) FirstMatchFogArt.Paint(fogPixels, picture, fogW, fogH);
+            else if (!softFog.Paint(picture)) return;
             fogTexture.SetPixels32(fogPixels);
             fogTexture.Apply(false, false);
             var ms = Ms(since); fogStepMs += ms; fogWorstMs = Math.Max(fogWorstMs, ms);

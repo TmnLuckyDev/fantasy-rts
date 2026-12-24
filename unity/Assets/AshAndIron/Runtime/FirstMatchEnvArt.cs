@@ -41,6 +41,7 @@ namespace AshAndIron.Game
         int observeCount;
         public int Count => props.Count;
 
+        public readonly HashSet<Vector2Int> known = new HashSet<Vector2Int>();
         public FirstMatchEnvArt(Camera camera, Transform parent) { this.camera = camera; this.parent = parent; }
 
         // True when the atlas art is on and the four env sheets loaded; a missing file keeps the default props.
@@ -142,11 +143,13 @@ namespace AshAndIron.Game
         }
 
         // Fog and visibility: shown when the cell is explored (or the fog is off) and no building covers the decor; dimmed when only remembered.
+        // AI-446: `known` cells (the own start mine and quarry) show their mine or quarry as remembered while still unexplored.
         public void Refresh(int[] visibility, int w, int h)
         {
             foreach (var p in props)
             {
                 var s = visibility == null ? 2 : FirstMatchVisibility.At(visibility, w, h, p.cx, p.cy);
+                if (s == 0 && (p.kind == Kind.Mine || p.kind == Kind.Quarry) && known.Contains(new Vector2Int(p.cx, p.cy))) s = 1;
                 var on = s != 0 && !p.blocked;
                 var c = s == 2 ? Color.white : new Color(.48f, .52f, .50f);
                 p.body.enabled = on; p.shadow.enabled = on; p.body.color = c; p.shadow.color = c;
@@ -163,7 +166,8 @@ namespace AshAndIron.Game
             {
                 if (p.resource >= 0)
                 {
-                    var gone = FirstMatchDeposits.Exhausted(s, p.resource, p.cx, p.cy);
+                    // AI-446: a mine or quarry emptied out of sight keeps its full look until the seat sees it again
+                    var gone = FirstMatchDeposits.Exhausted(s, p.resource, p.cx, p.cy) && (p.depleted || p.kind == Kind.Tree || FirstMatchTerrain.Fog(s, p.cx, p.cy) == 2);
                     if (gone != p.depleted) { p.depleted = gone; Reskin(p); changed = true; }
                 }
                 else if (p.kind == Kind.Decor)
