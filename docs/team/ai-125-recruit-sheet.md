@@ -22,3 +22,15 @@ Branch `c/ai-125-recruit-sheet`, worktree `.tmp/ai-125`. Sources: AI-403 ideas 3
 - Not covered: the Hall (workers' rally, so heroes and scouts trained there do not follow), Ports (a water rally), and the Undead Dark Sanctum (the rules allow no rally on a Smithy building).
 
 ## Evidence
+
+### Checkpoint 2026-12-24 02:17 (computer shutting down)
+
+Status: In Progress. Both cards are implemented and compile; `ai-004-first-unity-match` (up to 67dbfd6b) is merged.
+
+Full fixture runs since the merge each stopped at the next stale or new check, all fixed and committed: the empty-card slot pin, the army-card label width, the "never writes queued" scan (field renamed to `waiting`), and the army-card slot pins. No full run has reached `AI004_OPENING_FIXTURES_SUCCEEDED` yet, so pins are not compared.
+
+Failing check: `recruit_sheet` in the new fixture. Five Footmen cost 300 g, so +5 asks for a second tap (the training card's rule). The fixture was updated to tap twice and to expect the pending key `Footman x5`; that last edit has not been run. `unit_names` and `army_rally` have never run.
+
+Not done: green full run, pin diff, Web build, emulated-touch drive (script ready in `.tmp/ai-125-shots/srv.mjs`; it must tap +5 twice), screenshot review.
+
+Exact next action: `bash .tmp/unity-run.sh <ai-125>/unity Logs/recruit.log -executeMethod FirstMatchFixtureVerifier.RunRecruit` (runs only the AI-125 and AI-420 checks), fix what it reports, then one `RunOpeningEconomy`.

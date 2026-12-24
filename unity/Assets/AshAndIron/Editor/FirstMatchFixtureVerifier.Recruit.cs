@@ -7,7 +7,7 @@ using UnityEngine;
 
 public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet and unit_names
 {
-    public static void RunRecruit() { var k = new StringBuilder(); VerifyRecruit(k); Debug.Log("AI125_RECRUIT_SUCCEEDED" + k); } // quick entry for this card alone
+    public static void RunRecruit() { var k = new StringBuilder(); VerifyRecruit(k); VerifyArmyRally(k); Debug.Log("AI125_RECRUIT_SUCCEEDED" + k); } // quick entry for AI-125 and AI-420 alone
 
     static void VerifyRecruit(StringBuilder keys)
     {
@@ -71,12 +71,14 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
         var target = hud.ToPixels(FirstMatchRecruit.Plus(hud, FirstMatchRecruit.Row(hud, at, 0), true)).center;
         True(p.Ret("RecruitDown", target) is bool down && down, "recruit_sheet: the panel owns the touch");
         p.Call("RecruitUp", target);
+        True(a.queued + b.queued == 0 && p.Get<string>("buyPending") == FirstMatchRaces.Footman + " x5", "recruit_sheet: five cost 300 g, so the first tap asks, as on the training card");
+        p.Ret("RecruitDown", target); p.Call("RecruitUp", target);
         Equal("3,2", a.queued + "," + b.queued, "recruit_sheet: +5 spreads over the two Barracks"); Equal(SheetKind.Recruit, p.Get<SheetKind>("sheet"), "recruit_sheet: and stays open");
         Equal(5, Row(FirstMatchRaces.Footman).waiting, "recruit_sheet: the row counts the queued units");
         p.Ret("RecruitDown", target); p.Call("RecruitMove", target + new Vector2(0, 200)); p.Call("RecruitUp", target + new Vector2(0, 200));
         True(p.Get<float>("recruitScroll") > 0 && a.queued + b.queued == 5, "recruit_sheet: a drag scrolls and buys nothing");
         s.bank[0] = FirstMatchTroops.GoldCost(FirstMatchRaces.Footman) * 3;
-        p.Call("Recruit", FirstMatchRaces.Footman, 5);
+        p.Call("Recruit", FirstMatchRaces.Footman, 5); p.Call("Recruit", FirstMatchRaces.Footman, 5);
         var toast = p.Get<HudToast>("toast");
         Equal("3 of 5 Footmen queued|Not enough gold", toast.Done + "|" + toast.Refused, "recruit_sheet: the two-line message when only some were queued");
         Equal(8, a.queued + b.queued, "recruit_sheet: the affordable part is queued");
