@@ -20,7 +20,7 @@ Three causes together:
 ## Evidence
 
 - Fixtures: `AI004_OPENING_FIXTURES_SUCCEEDED` on the final tree, new keys `friend_foe_bars=1 few_numbers=1 order_marker=1 minimap_quiet_deposits=1`. Log `unity/Logs/ai439-fix.log`.
-- Pins against `.tmp/pins-current.txt` (777 lines): 787 lines, 10 added, 0 removed. All 10 are log lines of the new fixtures (AI023_ORDER, AI023_REJECT, AI029_GROUP_ORDER, AI087_ORDER, AI110_TAP, AI302B_ATLAS_LOADED).
+- Pins: 787 lines. Against the baseline of this branch (777 lines, tree 6d82d013): 10 added, 0 removed. The current baseline (780 lines, tree 0cc89521) also has three AI130J_SHEET close lines from AI-441, which this branch does not contain yet. All 10 are log lines of the new fixtures (AI023_ORDER, AI023_REJECT, AI029_GROUP_ORDER, AI087_ORDER, AI110_TAP, AI302B_ATLAS_LOADED).
 - Old fixtures updated: CombatHud (ripple tests became marker tests; number tests use separate targets), minimap size pin 6/5/3 to 7/6/4.
 - Web build: `AI018_WEBGL_BUILD_SUCCEEDED bytes=22326320`; Web.wasm.unityweb SHA-256 2289a98883cc48a5c6cc69a56846a8a36563022d2c47f2957321035bc75c6ca0, Web.data.unityweb 0c82251e0a5352c0ca5a1aea80ace29c1dbb8085a245d6a6621990202333279d. Built from the working tree that was then committed.
 - Screenshots (not committed) in `.tmp/ai-439-shots/`: Chromium software GL, touch, DPR 2, 412x915 and 360x640, staged saves. `after-*` files, grayscale sheets `c_marks2.png`, `c_fight.png`, `c_fight360.png`, map `c_map.png`. Before pictures are the AI-145 ones in `.tmp/ai-145-shots/art/` (main 0bb89a5e; no separate before build was made, so there is no before picture of a tap at 360).
