@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-426**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-428**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 12 | 7 | 5 | 0 |
+| Next | 13 | 8 | 5 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 17 | 16 | 6 |
+| **Total open** | **40** | 18 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-426 No click in the order sound (S)
+
+- Player: Orders sound clean in the browser.
+- Left: Running on c/ai-426-sound-click. Live now: the compressed order_ok_2 peaks at 8.1 times full scale (AI-422, point 6).
+- Depends on: None
+
+### AI-427 Small screen and placement fixes (S)
+
+- Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
+- Left: From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
+- Depends on: None
 
 ### AI-423 The building you attack stays visible (S)
 
@@ -36,12 +48,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Both players have the same chance in an even fight.
 - Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
 - Depends on: AI-270
-
-### AI-422 Playtest of the 2026-12-24 release (S)
-
-- Player: What is new works in whole matches, with sound.
-- Left: Running on c/ai-422-playtest against the live release ddc48394.
-- Depends on: None
 
 ### AI-421 Gold worker keeps its painted look at the mine (S)
 
