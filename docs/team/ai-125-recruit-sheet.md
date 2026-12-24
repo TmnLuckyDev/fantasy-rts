@@ -8,7 +8,7 @@ Branch `c/ai-125-recruit-sheet`, worktree `.tmp/ai-125`. Sources: AI-403 ideas 3
 - A row has the portrait, the name, the cost (red when the bank is short), how many are queued, and +1 and +5 (48 dp). A hero has +1 only.
 - A locked row says why: "Needs Archery Range", "Finish the Archery Range", "Needs Hall level 3", "One hero at a time".
 - +1 and +5 give ordinary Train orders through the same submit path as the training card (so online uses the online order path), each to the finished producer with the shortest queue. When only some are accepted, the AI-405 two-line message appears above the sheet.
-- The 300 g second-tap confirm of the training card applies here too, also to a +5 that costs 300 g or more.
+- One tap is enough, also for a +5 at 300 g or more (user decision, 2026-12-24). A hero keeps the second-tap confirm, and the training card on a building is unchanged.
 - Closes on: a tap outside, RECRUIT again, Back / Escape, selecting a unit, pause and match end.
 - Unit names on training buttons are the full kind names (heroes by first name). A wide name takes two lines at the 14 px policy size; a single word that is still too wide is hyphenated. No unit was renamed.
 - Upgrades and research are not in the sheet: they would need a second section in a list that already scrolls. They stay on the Hall and Blacksmith cards.

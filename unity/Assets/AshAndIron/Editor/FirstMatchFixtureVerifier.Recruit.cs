@@ -37,6 +37,7 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
         Equal("Needs " + FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Range), Row(FirstMatchTroops.Archer).locked, "recruit_sheet: no range");
         True(Row(FirstMatchTroops.Peasant).locked.Length == 0 && rows[0].locked.Length == 0 && rows[rows.Count - 1].locked.Length > 0, "recruit_sheet: the Hall's units are open and the open rows come first");
         var a = Placed(s, FirstMatchRaces.Barracks, 14, 10); var b = Placed(s, FirstMatchRaces.Barracks, 14, 16); var site = Placed(s, FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Range), 18, 10, "Building");
+        for (int i = 0; i < 4; i++) Placed(s, FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Farm), 20 + 2 * i, 20); // population for every order below
         Equal("Finish the " + site.kind, Row(FirstMatchTroops.Archer).locked, "recruit_sheet: an unfinished producer");
         Equal(2, Row(FirstMatchRaces.Footman).producers.Count, "recruit_sheet: both Barracks train Footmen");
         var ids = new List<int> { a.id, b.id };
@@ -78,7 +79,7 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
         s.bank[0] = FirstMatchTroops.GoldCost(FirstMatchRaces.Footman) * 3;
         p.Call("Recruit", FirstMatchRaces.Footman, 5);
         var toast = p.Get<HudToast>("toast");
-        Equal("3 of 5 Footmen queued|Not enough gold", toast.Done + "|" + toast.Refused, "recruit_sheet: the two-line message when only some were queued");
+        Equal("3 of 5 Footmen queued|Not enough gold", toast.Done + "|" + toast.Refused + (toast.Done.Length > 0 ? "" : toast.Text), "recruit_sheet: the two-line message when only some were queued");
         Equal(8, a.queued + b.queued, "recruit_sheet: the affordable part is queued");
         s.bank[0] = 5000; var hero = FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Vanguard);
         p.Call("Recruit", hero, 1); Equal(0, Row(hero).waiting, "recruit_sheet: a hero still asks first");
