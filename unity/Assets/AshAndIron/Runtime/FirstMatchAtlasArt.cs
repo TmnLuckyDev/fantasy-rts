@@ -47,6 +47,7 @@ namespace AshAndIron.Game
         [Serializable] class ShadowData { public int w, h, ox, oy; }
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; public ShadowData shadow; }
 
+        const float GlideWalks = .5f, GlideTurns = 1f; // AI-415: cells a second
         sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
@@ -367,15 +368,18 @@ namespace AshAndIron.Game
             }
             st.shadow.localScale = new Vector3(.85f * sc, .85f * sc, 1f);
             // AI-311: distance actually rendered this frame (presentation positions only), for the walk phase and for holding a blocked unit still.
-            var dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, .1f);
-            var moved = st.haveRendered ? (rendered - st.lastRendered).magnitude : 0f;
+            var dt = Mathf.Clamp(FirstMatchMotion.FrameSeconds, 0f, .2f);
+            var step = st.haveRendered ? rendered - st.lastRendered : Vector2.zero; var moved = step.magnitude;
             if (moved > 2f) moved = 0f; // teleport or reappearing unit
             st.lastRendered = rendered; st.haveRendered = true;
             var moving = moved > .003f;
             if (moving) st.lastMove = now;
-            var walkShown = (e.walking && moving) || (!e.walking && st.wasWalking && now - st.lastMove < SettleSeconds);
+            // AI-415: a unit that glides while it stands in the rules (stopped mid-step, takes a fan-out spot, walks to its work spot) walks too
+            var glides = !e.walking && moved > GlideWalks * dt;
+            var walkShown = (e.walking && moving) || glides || (!e.walking && st.wasWalking && now - st.lastMove < SettleSeconds);
             Vector2 dir = default; var walkDir = false;
             if (e.walking && (next - logical).sqrMagnitude > 1e-4f) { dir = next - logical; walkDir = true; }
+            else if (!e.walking && moved > GlideTurns * dt) { dir = step; walkDir = true; } // AI-415: no sliding backwards
             else if (e.order == "Gather" && e.harvestSite > 0 && e.cargo == 0)
             {
                 // AI-325: a working gatherer faces the tree, mine or quarry it works (the deposit cell); the target is fixed, so Facing's axis hysteresis is all it needs
