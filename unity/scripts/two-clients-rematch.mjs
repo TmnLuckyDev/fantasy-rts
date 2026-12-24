@@ -96,7 +96,9 @@ async function verifyRound(ctx, round) {
   assert.notEqual(a.colour, b.colour);
   assert.ok(opening.every(m => m.tick >= 0 && m.tick < 60), 'open near the beginning of the match');
 
-  const prior = ctx.summary.rounds?.[round - 1]?.opening;
+  const earlier = ctx.summary.rounds ?? [];
+  assert.ok(earlier.every(r => r.opening[0].id !== a.id), 'each round has its own match identity');
+  const prior = earlier[round - 1]?.opening;
   if (prior) {
     for (let i = 0; i < 2; i++) {
       const current = opening[i], own = prior[i], other = prior[1 - i];
@@ -105,7 +107,6 @@ async function verifyRound(ctx, round) {
       assert.equal(current.map, own.map);
       assert.deepEqual(current.hall, other.hall);
       assert.equal(current.colour, other.colour);
-      assert.notEqual(current.id, own.id);
       assert.notEqual(current.seed, own.seed);
     }
   }

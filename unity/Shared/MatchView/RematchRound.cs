@@ -29,10 +29,10 @@ namespace AshAndIron.Game.View
 
         public RematchStatus Status(int seat, bool ended, bool connected, bool opponentPresent)
         {
+            if (Committed) return RematchStatus.Starting;
             if (!ended) return RematchStatus.Unavailable;
             if (!connected) return RematchStatus.ConnectionLost;
             if (!opponentPresent) return RematchStatus.OpponentLeft;
-            if (Committed) return RematchStatus.Starting;
             if (Voted(seat)) return RematchStatus.Waiting;
             return Voted(1 - seat) ? RematchStatus.Requested : RematchStatus.Ready;
         }

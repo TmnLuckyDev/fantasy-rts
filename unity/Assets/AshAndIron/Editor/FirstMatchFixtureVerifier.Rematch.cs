@@ -46,12 +46,19 @@ public static partial class FirstMatchFixtureVerifier
             var start = both.Commit(0, id, 42, true, true, true);
             Check(start.Committed && start.Revision == 3 && start.MatchId == id && start.Seed == 42);
             Check(start.Status(first, true, true, true) == RematchStatus.Starting);
+            Check(start.Status(first, true, true, false) == RematchStatus.Starting);
+            Check(start.Status(first, true, false, false) == RematchStatus.Starting);
             Check(start.Vote(first, false, true, true, true) == start);
             Check(start.Commit(0, Guid.NewGuid(), 43, true, true, true) == start);
             Check(RematchRound.TryParse(start.Encode(), out var received) && received.Encode() == start.Encode());
             Check(RematchRound.Empty.Status(first, true, true, true) == RematchStatus.Ready);
         }
         Check(!RematchRound.TryParse("3|1|682c3869fcdc4fa8b6da31dc00138262|42", out _));
+        Check(RoomCodes.RematchRoomName(id) == "ash-rematch-682c3869fcdc4fa8b6da31dc00138262");
+        var setup = new RoomSetup { Map = "ashford-classic", Race0 = "elf", Race1 = "orc", Cap = 99, Gold = 12, Wood = 34, Stone = 56 };
+        var swapped = setup.SwapSeats();
+        Check(swapped.RaceFor(1) == setup.RaceFor(0) && swapped.RaceFor(0) == setup.RaceFor(1));
+        Check(swapped.SwapSeats().Encode() == setup.Encode());
         // Explore every order of first requests, cancellation, repeat request, duplicate commits and departure.
         // Each event is applied to the latest shared snapshot. Stale CAS proposals must be recomputed by the transport.
         void Visit(int events, RematchRound current, bool connected, int commits)
@@ -66,6 +73,7 @@ public static partial class FirstMatchFixtureVerifier
                 bool started = !current.Committed && next.Committed;
                 Check(started == (i >= 4 && i < 6 && !current.Committed && present && current.Votes == 3));
                 Check(commits + (started ? 1 : 0) <= 1);
+                if (next.Committed) Check(next.Status(0, true, present, present) == RematchStatus.Starting);
                 Visit(events | (1 << i), next, present, commits + (started ? 1 : 0));
             }
         }

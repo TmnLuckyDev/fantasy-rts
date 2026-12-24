@@ -15,7 +15,7 @@ namespace AshAndIron.QuantumSim.Driver
     using UnityEngine;
     using UnityEngine.Networking;
 
-    public sealed class QuantumMatchDriver : IRoomSession
+    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession
     {
         public const string BackendName = "quantum";
 
@@ -154,7 +154,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             host = new GameObject("AshAndIron Quantum match"); host.hideFlags = HideFlags.HideAndDontSave;
             QuantumCallback.Subscribe(host, (CallbackPollInput c) => { }); // the game takes commands only (the listener must be a UnityEngine.Object)
-            QuantumCallback.Subscribe(host, (CallbackChecksumComputed c) => { if (c.Frame % 60 == 0) Debug.Log("AI253A_CHECKSUM slot=" + slot + " tick=" + c.Frame + " value=" + ((uint)c.Checksum).ToString("X8")); });
+            QuantumCallback.Subscribe(host, (CallbackChecksumComputed c) => { if (c.Frame % 60 == 0) Debug.Log("AI253A_CHECKSUM slot=" + slot + " tick=" + c.Frame + " value=" + ((uint)c.Checksum).ToString("X8") + " round=" + RoundNumber); });
             QuantumCallback.Subscribe(host, (CallbackChecksumError c) => { Debug.LogWarning("AI253A_CHECKSUM_ERROR slot=" + slot + " tick=" + c.Error.Tick); error = "The two games went out of sync."; });
             QuantumCallback.Subscribe(host, (CallbackPluginDisconnect c) => { Debug.LogWarning("AI253A_PLUGIN_DISCONNECT " + c.Reason); connLost = true; });
         }
@@ -199,21 +199,41 @@ namespace AshAndIron.QuantumSim.Driver
                     if (string.IsNullOrEmpty(id)) { Fail("Online play is not configured on this build."); return; }
                     photon.AppIdQuantum = id;
                 }
-                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = RoomCodes.RoomName(code), UserId = Guid.NewGuid().ToString(), CanOnlyJoin = !isHost };
-                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() } };
-                var c = await MatchmakingExtensions.ConnectToRoomAsync(a);
-                if (stopped) { try { c.Disconnect(); } catch { } return; }
-                client = c; scope = new ConnectionServiceScope(client);
-                if (!isHost)
+                await ConnectRoom(photon);
+            }
+            catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? Friendly(e) : e.GetType().Name); }
+        }
+
+        async System.Threading.Tasks.Task ConnectRoom(AppSettings photon)
+        {
+            try
+            {
+                var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
+                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = Guid.NewGuid().ToString(), CanOnlyJoin = !isHost };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() } };
+                if (RoundNumber > 0) ConfigureRematchConnection(ref a);
+                var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
+                    : await MatchmakingExtensions.ConnectToRoomAsync(a, client);
+                if (stopped) { c.Disconnect(); return; }
+                client = c;
+                scope = new ConnectionServiceScope(client);
+                var encodedSetup = RoomText("cfg");
+                if (RoundNumber > 0)
                 {
-                    var props = client.CurrentRoom.CustomProperties;
-                    var cfg = props != null && props.ContainsKey("cfg") ? props["cfg"] as string : null;
-                    if (!RoomSetup.TryParse(cfg, out setup, out var why)) { Fail(why); return; }
+                    if (encodedSetup != setup.Encode()) { FailRoomStart("setup mismatch"); return; }
                 }
+                else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why)) { Fail(why); return; }
+
+                client.EventReceived += ObserveRoomEvent;
+                ReadRematchRound();
                 Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1);
                 SetPhase(RoomPhase.Waiting);
             }
-            catch (Exception e) { if (!stopped) Fail(Friendly(e)); }
+            catch (OperationException e) when (RoundNumber > 0 && !isHost && e.ErrorCode == ErrorCode.GameDoesNotExist)
+            {
+                if (!stopped) await RetryRematchJoin(photon);
+            }
+            catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? Friendly(e) : e.GetType().Name); }
         }
 
         public void SetReady(bool ready)
@@ -230,7 +250,7 @@ namespace AshAndIron.QuantumSim.Driver
         void RoomUpdate(float dt)
         {
             if (client == null || phase == RoomPhase.Failed || phase == RoomPhase.Connecting) return;
-            if (!client.IsConnected && phase != RoomPhase.Running) { Fail("The connection to the game servers was lost."); return; }
+            if (!client.IsConnected && phase != RoomPhase.Running) { FailRoomStart("The connection to the game servers was lost."); return; }
             int n = Players;
             if (phase == RoomPhase.Running)
             {
@@ -243,6 +263,7 @@ namespace AshAndIron.QuantumSim.Driver
             }
             if (starting) return;
             if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "rdy", 0 } }); } return; }
+            if (RoundNumber > 0 && !localReady) SetReady(true);
             if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); if (isHost || GoSeen) StartSim(); }
             else SetPhase(RoomPhase.Lobby);
         }
@@ -252,8 +273,14 @@ namespace AshAndIron.QuantumSim.Driver
             starting = true; SetPhase(RoomPhase.Starting);
             try
             {
+                foreach (var player in client.CurrentRoom.Players.Values)
+                    if (!player.IsLocal) opponentActor = player.ActorNumber;
+                if (isHost) client.CurrentRoom.IsOpen = false;
                 var cfg = RoomConfig(setup);
+                if (RoundNumber == 0) Seed = cfg.Seed;
+                else cfg.Seed = Seed;
                 var args = new SessionRunner.Arguments(); args.InitForMultiplayer(cfg, client, client.UserId);
+                if (rematchLifetime != null) args.CancellationToken = rematchLifetime.Token;
                 var started = (QuantumRunner)await SessionRunner.StartAsync(args);
                 if (stopped) { started.Shutdown(); return; }
                 runner = started;
@@ -261,7 +288,7 @@ namespace AshAndIron.QuantumSim.Driver
                 scope?.Dispose(); scope = null; // from here the runner services the connection
                 Debug.Log("AI253A_SESSION_STARTED host=" + (isHost ? 1 : 0));
             }
-            catch (Exception e) { if (!stopped) Fail("Could not start the match: " + e.Message); }
+            catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? "Could not start the match: " + e.Message : e.GetType().Name); }
         }
 
         static RuntimeConfig RoomConfig(RoomSetup s)
@@ -275,11 +302,20 @@ namespace AshAndIron.QuantumSim.Driver
         // The slot appears once the server has seated the local player; the view is then made relative to it and the host tells the guest to follow.
         bool ResolveSlot()
         {
-            if (slot >= 0) return true;
-            var local = runner.Game.Session.LocalPlayers; if (local == null || local.Count == 0) return false;
-            slot = (int)local[0];
+            if (phase == RoomPhase.Running) return true;
+            if (slot < 0)
+            {
+                var local = runner.Game.Session.LocalPlayers;
+                if (local == null || local.Count == 0) return false;
+                int resolved = (int)local[0];
+                if (RoundNumber > 0 && resolved != (isHost ? 0 : 1)) { FailRoomStart("unexpected seat " + resolved); return false; }
+                slot = resolved;
+                if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
+                else if (RoundNumber > 0)
+                    client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
+            }
+            if (RoundNumber > 0 && isHost && !GuestSeated) return false;
             roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost);
-            if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
             return true;
         }
@@ -287,6 +323,7 @@ namespace AshAndIron.QuantumSim.Driver
         public void Update(float dt)
         {
             if (stopped) return;
+            if (room && UpdateRematchTransport(dt)) return;
             if (room) RoomUpdate(dt);
             if (runner == null || runner.Game == null || runner.Game.Frames.Predicted == null) return;
             if (room && !ResolveSlot()) return;
@@ -299,14 +336,26 @@ namespace AshAndIron.QuantumSim.Driver
         public void Stop()
         {
             if (stopped) return; stopped = true; status = "";
-            try { if (host != null) QuantumCallback.UnsubscribeListener(host); } catch { }
-            if (host != null) UnityEngine.Object.Destroy(host);
-            sink.Clear();
+            nextRound?.Stop(); nextRound = null;
+            rematchLifetime?.Cancel(); rematchLifetime?.Dispose(); rematchLifetime = null;
+            ReleaseSubscriptions();
             if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.Message); } runner = null; }
-            try { scope?.Dispose(); } catch { }
-            scope = null;
             if (client != null) { try { client.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.Message); } client = null; } // leaving the room is what tells the other player
             if (room) { phase = RoomPhase.None; roomView = null; }
+        }
+
+        void ReleaseSubscriptions()
+        {
+            if (client != null) client.EventReceived -= ObserveRoomEvent;
+            if (host != null)
+            {
+                QuantumCallback.UnsubscribeListener(host);
+                UnityEngine.Object.Destroy(host);
+                host = null;
+            }
+            sink.Clear();
+            scope?.Dispose();
+            scope = null;
         }
     }
 }

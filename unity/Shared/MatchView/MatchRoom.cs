@@ -27,6 +27,7 @@ namespace AshAndIron.Game.View
         }
         public static bool Valid(string s) => s != null && s.Length == Length && Normalize(s) == s;
         public static string RoomName(string code) => "ash-" + code; // the Photon room name; the prefix keeps a code apart from the spike rooms
+        public static string RematchRoomName(Guid matchId) => "ash-rematch-" + matchId.ToString("N");
     }
 
     // What the room creator decides once: the map, both races, the economy numbers and the nav ruleset. It travels as one text in the room's custom properties; the joiner reads it.
@@ -50,6 +51,7 @@ namespace AshAndIron.Game.View
         }
         public string RaceFor(int slot) => slot == 1 ? Race1 : Race0;
         public string OtherRaceFor(int slot) => slot == 1 ? Race0 : Race1;
+        public RoomSetup SwapSeats() => new RoomSetup { Map = Map, Race0 = Race1, Race1 = Race0, Cap = Cap, Gold = Gold, Wood = Wood, Stone = Stone };
     }
 
     // A session that lives in a room. The Quantum driver implements it next to IMatchSession; the lobby drives it before the match and the Runtime adopts it when Phase is Running.
