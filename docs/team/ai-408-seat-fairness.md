@@ -98,3 +98,37 @@ The before and after numbers come from a dotnet harness that links the rule sour
 
 ## Validation
 
+
+- Parity: `WORLD_PARITY_OK scripts=37` (the 34 committed scripts plus 3 temporary mirrored scripts, one each on Pinewatch, Ashford and First Land, removed after the run). Run on the final rules; the later merge changed no rule file.
+- Oracle expected files regenerated (11). `p1-zz408-*` scripts are not committed.
+- Dotnet harness, final rules: all 36 gather cases have 0 ticks between the seats at the first, third and tenth load.
+
+### Computer curve, passive player on Ashford (`AI353F_CURVE`)
+
+| Level | First wave | Hall hit before > after | Defeat before > after |
+|---|---|---|---|
+| Easy | 2121 (unchanged) | 4841 > 4846 | 5231 > 5281 |
+| Normal | 1501 (unchanged) | 2305 > 2305 | 2907 > 2912 |
+| Hard | 1161 (unchanged) | 1968 > 2079 | 2496 > 2500 |
+
+Hard's Hall hit moves because this fixture's passive player sends its three workers to gold as a group, so the raiders meet workers on other cells.
+Checked in the harness: with seat 0's old stand cells the hit is at 1968 again and the other ticks stay the same. Easy < Normal < Hard holds and `easy_curve=1` needed no retuning.
+
+### Changed pins against `pins-current.txt` (689 lines before, 690 after; 41 removed, 42 added)
+
+| Group | Reason |
+|---|---|
+| `AI408_SEATS` (new line) | The new fixture prints both seats' load ticks |
+| `AI393_TIMING` | New group-gather stands: the small maps pay at 108 on both seats (was 108 and 125 the other way round), First Land at 111 (was 114), Ashford's old-cell reference at 148 |
+| `AI097_RATES` | Seat 0's group gold pays one more load in the window (625 to 675), now equal to single orders |
+| `AI117B_RAID` | The two Easy Classic Hall hits (Human 4841 to 4846, Orc 4852 to 4848); Normal and Hard unchanged |
+| `AI127A_HARD_ORC_WORKER` | First worker hit one tick later (2669 to 2670); Hall hit unchanged |
+| `AI135_SKIRMISH_PASSIVE` (2), `AI187_COMPUTER_PASSIVE` (2) | Waves unchanged; defeat up to 5 ticks later and the passive player banks 75 more gold (group gather) |
+| `AI353F_CURVE` (3) | Table above |
+| `AI161F_MATRIX` (16) | Computer-against-computer and scripted outcomes: the seats now break ties differently |
+| `AI373_BEFORE` (2), `AI373_ESCALATION` (2), `AI381_LIVE_PATH` | Later wave ticks and sizes in long computer matches; first launches, worker and production counts unchanged |
+| `AI390_EASY_AVERAGE`, `AI390_EASY_NEW` | End ticks and raider counts move by a little; wins, holds and Hall HP unchanged |
+| `AI404_EASY_ARMY` | The long passive Easy run ends at 24959 with 12 waves (was 30026 with 14); army sizes stay in the same range. Long runs amplify any change |
+| `AI353C_COMPUTER_MEMORY`, `AI353F_DETERMINISM`, `AI216_COMMAND_DATA`, `AI217_QHASH`, `AI221_REPLAY`, `AI222_TWO_SEATS` | State hashes only (and seat 1's explored fog, 3575 to 3539); accepted and rejected counts unchanged, resumed save still equals the straight run |
+
+Two fixture pins were changed by hand: the Easy Classic Hall hits, and the `start_layout` sum tolerance (10 to 18). The latter compares today's cells with the pre-AI-393 cells; on Ashford the new stands make the old cells pay at 148 per seat, while today's cells pay at 157 per seat as before this card.
