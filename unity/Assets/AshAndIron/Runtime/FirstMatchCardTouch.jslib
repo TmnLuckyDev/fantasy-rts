@@ -1,4 +1,9 @@
 mergeInto(LibraryManager.library, {
+  // AI-438: canvas pixels per CSS px (Unity sizes the canvas by this), so the HUD can size its buttons in CSS px.
+  AshAndIronPixelRatio: function () {
+    return Module.devicePixelRatio || window.devicePixelRatio || 1;
+  },
+
   AshAndIronBindCardTouch: function (callback) {
     var canvas = Module.canvas;
     var owned = null;

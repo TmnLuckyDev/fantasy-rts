@@ -28,6 +28,12 @@ namespace AshAndIron.Game
         public const float TouchMarginDp = 8f;
         public static float TouchMarginPixels(float dpi) => TouchMarginDp * (dpi >= 72f && dpi <= 1000f ? dpi : 160f) / 160f;
 
+        // AI-413: with own units selected, bare ground beside a soldier is a move order. The wide foot radius (FirstMatchTapPick.FootRadiusCells) then
+        // gives way to the soldier's drawing, its finger box (onBody) or its own cell. With nothing selected the radius stays.
+        public const float OrderingFootRadiusCells = .75f;
+        public static bool BesideIsGround(bool ownSelection, bool onBody, MatchUnit nearest, float cells) =>
+            ownSelection && !onBody && nearest != null && nearest.team == 0 && !FirstMatchSimulation.IsHeadquarters(nearest) && cells >= OrderingFootRadiusCells;
+
         // The own building or Town Hall whose footprint covers the cell (nearest anchor); null = none. AI-389: the hit area when no camera
         // draws the building; the runtime otherwise asks BuildingBodyAt.
         public static MatchUnit BuildingAtCell(MatchState s, int x, int y)

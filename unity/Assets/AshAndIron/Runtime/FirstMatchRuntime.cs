@@ -344,7 +344,15 @@ namespace AshAndIron.Game
         }
 
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
-        HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}var h=TrainStripVisible?FirstMatchHud.WithTrainStrip(hud):hud; // AI-303
+        // AI-438: screen pixels per CSS px on the Web page; 1 elsewhere.
+        float hudRatio=1f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern float AshAndIronPixelRatio();
+        static float PagePixelRatio()=>AshAndIronPixelRatio();
+#else
+        static float PagePixelRatio()=>1f;
+#endif
+        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var h=TrainStripVisible?FirstMatchHud.WithTrainStrip(hud):hud; // AI-303
             if(placing.Active&&StopInRow){h.Stop=h.StopRow;return h;} // AI-432
             return OrderMap(placing.Active||DeselectShown&&!TrainStripVisible?FirstMatchHud.WithExitRow(h):h);} // AI-432/433
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
@@ -360,7 +368,8 @@ namespace AshAndIron.Game
             if(state==null||gameCamera==null||!GroundHit(gameCamera.ScreenPointToRay(point),out var hit))return false;
             int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
             var cover=CoverAt(point); // AI-392
-            var u=BodyAt(point,0f,cover)??NearestAt(x,y,out _,false,cover);
+            var u=BodyAt(point,0f,cover);
+            if(u==null){u=NearestAt(x,y,out var d,false,cover);if(FirstMatchTouchFlow.BesideIsGround(FirstMatchSelection.Has(state,selectedGroup,selected),false,u,d))u=null;} // AI-413
             return u!=null&&u.team==0&&u.hp>0;
         }
         // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
@@ -478,6 +487,7 @@ namespace AshAndIron.Game
             var contest=armed.Length==0&&!append?(cover!=null&&cover.team==0?cover:BuildingUnder(x,y)):null; // AI-389: the own building whose hit area holds the tap
             if(armed.Length==0&&(contest!=null||nearest==null)&&(body==null||FirstMatchSimulation.IsHeadquarters(body)))body=BodyAt(tapScreen,FirstMatchTouchFlow.TouchMarginPixels(Screen.dpi),cover)??body;
             if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=FirstMatchSimulation.IsHeadquarters(body)?Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y))):-1f;} // AI-389: -1 = the finger is on the unit, no building takes the tap
+            if(!mouse&&!append&&armed.Length==0&&FirstMatchTouchFlow.BesideIsGround(FirstMatchSelection.Has(state,selectedGroup,selected),body!=null,nearest,d)){nearest=null;d=1.6f;} // AI-413
             if(nearest!=null&&armed==FirstMatchCommandCard.ArmRepair&&nearest.team==0&&FirstMatchSimulation.IsHeadquarters(nearest)){x=nearest.x;y=nearest.y;} // the body pick found the Hall; Repair reads the cell
             else if(nearest==null&&FirstMatchTapPick.SnapsTo(armed)) // AI-371: no unit under the finger, so the drawn building (roof, walls or footprint corner) is the target
             {
