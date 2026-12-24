@@ -1,4 +1,5 @@
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -8,7 +9,7 @@ namespace AshAndIron.Game
 
     public struct ResultLayout
     {
-        public Rect Title, Detail, Header, Note, PlayAgain, Menu;
+        public Rect Title, Detail, Header, Note, PlayAgain, Menu, Rematch, RematchNote, CancelRematch;
         public Rect[] Rows;
         public float Bottom;
     }
@@ -72,8 +73,19 @@ namespace AshAndIron.Game
         // The column header of a seat: its race name ("HUMAN" / "ORC").
         public static string Column(MatchState s, int team) => FirstMatchSetup.Name(FirstMatchRaces.RaceOf(s, team)).ToUpperInvariant();
 
-        // AI-270: online shows no statistics table (the session does not count them) and one wide BACK TO MENU.
-        public static ResultLayout Compute(HudLayout h, bool online = false)
+        public static bool OffersRematch(RematchStatus status) => status == RematchStatus.Ready || status == RematchStatus.Requested;
+
+        public static string RematchText(RematchStatus status) => status switch
+        {
+            RematchStatus.Waiting => "Waiting for your opponent",
+            RematchStatus.Requested => "Your opponent wants a rematch",
+            RematchStatus.Starting => "Starting rematch…",
+            RematchStatus.Failed => "Could not start the rematch",
+            RematchStatus.OpponentLeft => "Your opponent left",
+            RematchStatus.ConnectionLost => "Connection lost",
+            _ => ""
+        };
+        public static ResultLayout Compute(HudLayout h, bool online = false, RematchStatus rematch = RematchStatus.Unavailable)
         {
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
@@ -86,8 +98,27 @@ namespace AshAndIron.Game
             l.Note = new Rect(x, y + 4, w, fu * 2.6f); y = l.Note.yMax + 8;
             float bw = (w - 8) / 2f;
             l.PlayAgain = new Rect(x, y, bw, h.ControlH); l.Menu = new Rect(x + bw + 8, y, bw, h.ControlH);
-            if (online) { y = l.Detail.yMax + 16; l.Header = l.Note = l.PlayAgain = Rect.zero; l.Rows = new Rect[0]; l.Menu = new Rect(x, y, w, h.ControlH); }
-            l.Bottom = l.Menu.yMax + 12;
+            if (online)
+            {
+                l.Note = l.PlayAgain = Rect.zero;
+                float control = Mathf.Max(h.ControlH, 48f / h.Scale);
+                bool waiting = rematch == RematchStatus.Waiting;
+                bool offer = OffersRematch(rematch);
+                bool showNote = RematchText(rematch).Length > 0;
+                y = l.Rows[7].yMax + 12;
+                float controlsHeight = control + (showNote ? 4 + control : 0) + (waiting ? control : 0);
+                if (y + controlsHeight + 12 > h.Height - h.InsetB)
+                {
+                    l.Header = Rect.zero;
+                    l.Rows = System.Array.Empty<Rect>();
+                    y = l.Detail.yMax + 16;
+                }
+                if (offer) l.Rematch = new Rect(x, y, bw, control);
+                l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
+                if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control);
+                if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax, w, control);
+            }
+            l.Bottom = Mathf.Max(l.Menu.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
             return l;
         }
     }

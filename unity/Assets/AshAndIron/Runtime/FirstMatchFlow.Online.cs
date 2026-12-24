@@ -79,12 +79,17 @@ namespace AshAndIron.Game
         {
             if (room == null || !OnlineVisible) return;
             room.Update(dt);
-            if (room.Phase == RoomPhase.Running && room.Slot >= 0) LaunchRoom();
+            if (room.Phase == RoomPhase.Running && room.Slot >= 0)
+            {
+                if (LaunchRoom(room)) { room = null; OnlineVisible = false; }
+                else { LeaveRoom(); Toast("Could not start the online match."); }
+                onlineStep = OnlineStep.Menu;
+            }
         }
 
-        void LaunchRoom()
+        public bool LaunchRoom(IRoomSession r)
         {
-            var r = room; var s = r.Setup; int slot = r.Slot;
+            var s = r.Setup; int slot = r.Slot;
             var m = FirstMatchSetup.DefaultsFor(s.Map);
             if (s.Cap > 0) m.populationCap = s.Cap;
             // The lobby always sends a positive cap and the full starting bank.
@@ -95,8 +100,7 @@ namespace AshAndIron.Game
             bool ok;
             try { ok = Launch(); } finally { Choice = oldChoice; FirstMatchSetup.MirrorPlayable = oldMirror; againSettings = null; PendingRoom = null; }
             Debug.Log("AI253A_LAUNCH slot=" + slot + " ok=" + (ok ? 1 : 0) + " player=" + s.RaceFor(slot) + " opponent=" + s.OtherRaceFor(slot) + " map=" + s.Map);
-            if (ok) { room = null; OnlineVisible = false; onlineStep = OnlineStep.Menu; return; } // the Runtime owns the session now
-            LeaveRoom(); onlineStep = OnlineStep.Menu; Toast("Could not start the online match.");
+            return ok;
         }
 
         // ---- drawing ----

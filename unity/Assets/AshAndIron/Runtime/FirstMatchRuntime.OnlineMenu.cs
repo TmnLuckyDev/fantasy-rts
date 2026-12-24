@@ -99,7 +99,8 @@ namespace AshAndIron.Game
             state.outcomeReason = v.OutcomeReason ?? "";
             paused = true; menuOpen = false; surrenderAsk = false;
             notice = state.outcome + ". " + FirstMatchResultScreen.Reason(state);
-            Debug.Log("AI270_OUTCOME result=" + state.outcome + " reason=" + state.outcomeReason + " tick=" + v.Tick);
+            int resultTick = (session as IRematchSession)?.ResultTick ?? 0;
+            Debug.Log("AI270_OUTCOME result=" + state.outcome + " reason=" + state.outcomeReason + " tick=" + (resultTick > 0 ? resultTick : v.Tick));
         }
     }
 }

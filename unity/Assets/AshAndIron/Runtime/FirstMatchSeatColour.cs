@@ -1,4 +1,6 @@
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
+using System.Runtime.CompilerServices;
 
 namespace AshAndIron.Game
 {
@@ -16,6 +18,17 @@ namespace AshAndIron.Game
         static readonly int[] cache = { 0, 1, 2, 3 };
         static string cacheR0 = "human", cacheR1 = "orc"; // the seat default until a match is observed
 
+        static readonly ConditionalWeakTable<MatchState, int[]> roomColours = new ConditionalWeakTable<MatchState, int[]>();
+        static bool roomCached;
+
+        // Keep the opening palette on its two map corners. The room view projects the local corner as team 0.
+        internal static void SetRoomSeats(MatchState state, RoomSetup setup, int localSeat, int round)
+        {
+            bool swapped = (round & 1) != 0;
+            var palette = Resolve(setup.RaceFor(swapped ? 1 : 0), setup.RaceFor(swapped ? 0 : 1));
+            roomColours.Add(state, localSeat == 0 ? palette : new[] { palette[1], palette[0] });
+        }
+
         public static int DefaultFor(string race) => RaceDefault[FirstMatchRaces.RaceIndex(race)];
 
         // Colours of the two seats for their races; pure, used by the fixtures.
@@ -30,7 +43,13 @@ namespace AshAndIron.Game
         public static void Observe(MatchState s)
         {
             var r0 = FirstMatchRaces.RaceOf(s, 0); var r1 = FirstMatchRaces.RaceOf(s, 1);
-            if (r0 == cacheR0 && r1 == cacheR1) return;
+            if (s != null && roomColours.TryGetValue(s, out var palette))
+            {
+                cache[0] = palette[0]; cache[1] = palette[1]; roomCached = true;
+                return;
+            }
+            if (!roomCached && r0 == cacheR0 && r1 == cacheR1) return;
+            roomCached = false;
             cacheR0 = r0; cacheR1 = r1; var c = Resolve(r0, r1); cache[0] = c[0]; cache[1] = c[1];
         }
 
