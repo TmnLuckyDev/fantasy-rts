@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 13 | 8 | 5 | 0 |
+| Next | 11 | 7 | 4 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 18 | 16 | 6 |
+| **Total open** | **38** | 17 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -49,12 +49,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
 - Depends on: None
 
-### AI-419 Goal and direction (S)
-
-- Player: You always know what to destroy and where it is.
-- Left: Done on c/ai-419-goal (fd733ff8), waits for merge. User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
-- Depends on: None
-
 ### AI-420 One rally point for the army (S)
 
 - Player: Every new soldier gathers where the army is, with one tap.
@@ -80,13 +74,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Normal and Hard send real attacks instead of a unit every few seconds.
 - Left: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
 - Depends on: AI-401 verdict preferred
-
-### AI-054 Sound and options (M)
-
-- Player: You hear orders, finished troops and attacks on your base, and can turn sound off.
-- Left: The user approved the sounds on 2026-12-23; merged in the release candidate 102e99d2. Browser: every tried cue plays once and OFF is silent. Running on c/ai-054-sound. There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
-- Depends on: None
-- Merges: AI-108
 
 ### AI-045 Visible hero and caster abilities (S)
 
