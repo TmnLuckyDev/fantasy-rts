@@ -2028,15 +2028,19 @@ namespace AshAndIron.Game
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
         void DrawAttackAlert(HudLayout h)
         {
-            var n=h.Notice;var off=OffScreenAlert();
+            var n=h.Notice;var off=OffScreenAlert();lowChip=default;
             // AI-405: one alert at a time. The arrow with its words is it; the top line stands in only where the arrow cannot be drawn (a sheet, a pause or the large map).
             if(off.HasValue&&!menuOpen&&!EdgeAlert(h,out _,out _,out _,out _,out _)){if(Btn(n,FirstMatchAttackAlert.Text(off.Value.Kind),bannerStyle))JumpToAttack(off.Value.X,off.Value.Y);return;}
             if(!off.HasValue&&ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
             {
-                n.width-=128;
-                GUI.Label(n,HeaderText(h),noticeStyle);
-                GUI.Box(LastAttackChip(h),FirstMatchAttackAlert.JumpLabel,p2Style);
-                if(GUI.Button(LastAttackHit(h),GUIContent.none,GUIStyle.none))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
+                var text=HeaderText(h);var beside=n;beside.width-=128;
+                // AI-427: a text the chip would cut off keeps the whole line, and the chip stands just under the header.
+                bool low=!menuOpen&&sheet==SheetKind.None&&!overviewOpen&&noticeStyle.CalcHeight(new GUIContent(text),beside.width)>n.height+1f;
+                var chip=low?LowAttackChip(h,false,OnlineMatch):LastAttackChip(h);
+                if(low)lowChip=chip;
+                GUI.Label(low?n:beside,text,noticeStyle);
+                GUI.Box(chip,FirstMatchAttackAlert.JumpLabel,p2Style);
+                if(GUI.Button(low?chip:LastAttackHit(h),GUIContent.none,GUIStyle.none))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
                 return;
             }
             GUI.Label(h.Notice,HeaderText(h),noticeStyle);

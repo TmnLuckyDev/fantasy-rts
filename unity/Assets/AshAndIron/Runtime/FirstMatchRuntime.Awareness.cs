@@ -30,7 +30,7 @@ namespace AshAndIron.Game
             if (state == null) return false;
             var h = Hud();
             var row = AwarenessButtons(h); if (!GroupsShown) row.xMax = FirstMatchHud.AwarenessSlot(row, FirstMatchHud.AwarenessSlots - 1).xMax; // AI-434: without the group buttons their places are land
-            return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p));
+            return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p)) || lowChip.width > 0 && h.ToPixels(lowChip).Contains(p);
         }
         void DrawAwarenessControls(HudLayout h)
         {
