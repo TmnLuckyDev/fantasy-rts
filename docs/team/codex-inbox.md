@@ -22,11 +22,11 @@ This file assigns work to the Codex session and its agents (`.codex/agents/*.tom
 
 ## Active now (2026-12-24)
 
-The user allowed Codex again on 2026-12-24. AI-168, AI-425, AI-428, AI-434 (logic) and AI-435 are done. Only this card is open for Codex; every older wave below is closed or taken over by Claude.
+The user allowed Codex again on 2026-12-24. AI-168, AI-425, AI-428, AI-429, AI-434 (logic) and AI-435 are done. Only this card is open for Codex; every older wave below is closed or taken over by Claude.
 
 | Card | Branch | Scope |
 |---|---|---|
-| AI-429 Match numbers online | `codex/ai-429-online-stats` | Both simulations, the online view and a fixture; Claude runs code generation and the gates |
+| AI-272 Online rematch | `codex/ai-272-rematch` | Result screen, room session and a fixture; Claude plays the two-client match |
 
 No Unity runs, no push, no merge. It may start once more after a usage reset.
 
