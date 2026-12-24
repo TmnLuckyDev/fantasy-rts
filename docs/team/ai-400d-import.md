@@ -49,3 +49,14 @@
 ## Next action
 
 Coordinator: merge `c/ai-400d-import` (check AI-125's `Portrait` calls pass the race); decide on a harbour water-strip art card.
+
+## 2026-12-24 checkpoint: follow-up (memory, ship size, dry harbour) - In Progress
+
+Done and committed on c/ai-400d-import:
+- 592a93a6: harbours, ships and the Orc siege engine are read on demand (first harbour of the race, one in the save or seen, or the build tile tap; one atlas per frame with LoadAsync, read at once if drawn earlier; AI-407 release kept). The player's harbour build-list picture is baked at match start and the sheet let go again. Ships drawn at .65 (ring 2 x 1.1). A harbour with no water on its camera side is cropped above the water strip, all states, all races.
+- f6891926: merge of ai-004-first-unity-match (acf676b9, AI-416 to AI-418 and what it holds); the autoKeys line keeps all calls.
+- e3a8b325: fix for the first fixture run of this round (KeyNotFoundException 'harbor' in FirstMatchAtlasArt.Drop, from VerifyHudPolish: the harbour picture was cached, so its sheet was never read).
+
+Not verified: no passing fixture run on this code, no Web build, no new memory numbers (round 1: 74.01 MiB before, 98.92 MiB with all art read ahead; goal at most 80.01), no new screenshots.
+
+Exact next action: run `bash "/c/projects/Ash and Iron/.tmp/unity-run.sh" "c:/projects/Ash and Iron/.tmp/ai-400d/unity" Logs/fix.log -executeMethod FirstMatchFixtureVerifier.RunOpeningEconomy`, check the marker and pins, then Web build, `unity/Logs/ai400d/mem.mjs` (ai-415 build on 4390, new build on 4391) and `shots.mjs` (Orc river harbour, Elf and Undead harbours).
