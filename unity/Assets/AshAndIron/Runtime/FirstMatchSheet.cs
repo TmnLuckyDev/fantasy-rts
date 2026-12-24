@@ -9,7 +9,7 @@ namespace AshAndIron.Game
 
     public struct SheetLayout
     {
-        public Rect Panel, Title, Body, Bar, Confirm, Close, Info; // AI-207: Info = the build panel's description strip (above the panel)
+        public Rect Panel, Title, Body, Bar, Confirm, Close, Info, InfoText, Build; // AI-207: Info = the build panel's description strip (above the panel); AI-432: its text and its BUILD button
         public Rect[] Rows, Starts;
     }
 
@@ -82,14 +82,24 @@ namespace AshAndIron.Game
                 default: return "";
             }
         }
-        public const string InfoHint = "Tap a building, then tap the map to start placing.";
-        public const string PickHint = "Tap the map to start placing.";
-        // AI-389: the strip of the tapped tile: the description, then the price and what to do next, or why it cannot be picked.
+        public const string InfoHint = "Tap a building to read about it.";
+        public const string BuildLabel = "BUILD";
+        // AI-432: what the tapped building is, costs, needs and opens, one line each. A building that cannot start says why in place of the need.
         public static string PickInfo(MatchState s, string kind)
         {
-            var why = TileReason(s, kind);
-            if (TileLock(s, kind).Length > 0) return TileInfo(s, kind); // the lock reason is part of it
-            return TileInfo(s, kind) + "\n" + (why.Length > 0 ? why : TileCostLine(s, kind, false) + ". " + PickHint);
+            var role = RoleText(FirstMatchRaces.RoleOf(kind)); int cut = role.IndexOf(": ", StringComparison.Ordinal);
+            if (cut >= 0) role = char.ToUpperInvariant(role[cut + 2]) + role.Substring(cut + 3);
+            var why = TileReason(s, kind); int tier = FirstMatchProgression.BuildingTier(kind);
+            var need = why.Length > 0 ? "<color=" + Short + ">" + why + "</color>" : "Needs " + (tier > 1 && FirstMatchProgression.Enabled(s) ? "Town Hall Level " + tier : "a " + FirstMatchPlacement.WorkerName(s)) + ".";
+            var opens = Opens(s, kind);
+            return kind + " \u00b7 " + TileCostLine(s, kind, false) + "\n" + role + "\n" + need + (opens.Length > 0 ? " Opens " + opens + "." : "");
+        }
+        // The units a building of this kind trains for the player's race, in table order; "" when it trains none.
+        public static string Opens(MatchState s, string kind)
+        {
+            var at = new MatchUnit { kind = kind, team = FirstMatchRaces.PlayerTeam }; var names = new List<string>();
+            foreach (var unit in FirstMatchRaces.Kinds) if (FirstMatchRaces.Of(unit).IsUnit && FirstMatchTroops.Trains(s, at, unit)) names.Add(unit);
+            return string.Join(", ", names);
         }
         // The strip text for the last tapped tile: its name, the role line, then the lock reason or the price when it is not buildable now.
         public static string TileInfo(MatchState s, string kind)
@@ -100,7 +110,14 @@ namespace AshAndIron.Game
             var lk = TileLock(s, kind); if (lk.Length > 0) return t + " " + lk + ".";
             return t;
         }
-        public static int BuildCols(HudLayout h) => h.Width < h.Height ? 2 : 3;
+        // AI-432: with nothing tapped only a two-line hint stands above the tiles.
+        public static float HintHeight(HudLayout h) => FirstMatchHud.FontUnits(h.Scale) * 2f + 8f;
+        public static Rect InfoShown(HudLayout h, SheetLayout l, bool described)
+        {
+            var r = l.Info; if (!described) { r.yMin = Mathf.Max(r.yMin, r.yMax - HintHeight(h)); }
+            return r;
+        }
+        public static int BuildCols(HudLayout h) => h.Width < h.Height && h.ControlH <= 60f ? 2 : 3; // AI-432: a very small screen takes three columns, so the information and its BUILD button keep their room
         public static string TileShort(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "NEEDS LV" + FirstMatchProgression.BuildingTier(kind) : "";
 
         // A world tap, a right click or a box drag while a sheet is open only closes it: no order reaches any unit.
@@ -210,13 +227,16 @@ namespace AshAndIron.Game
                 // AI-182b: docked on the command bar, no title, no CLOSE. Portrait: full width, 2 columns, at most 45% of the screen; landscape: 3 columns bottom-right.
                 bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (BuildTiles + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
                 float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
-                float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, avail);
+                float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, portrait ? avail - (fu * 7f + 10) : avail); // AI-432: the tiles give up height for the six lines
                 float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
                 l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
-                float ih2 = Mathf.Min(fu * 3.9f + 6, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207, AI-389: three 14 px lines, drawn just above the panel (the panel keeps AI-182b's 45%)
+                float ih2 = Mathf.Min(fu * 7f + 6, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207, AI-432: six text lines, drawn just above the panel (the panel keeps AI-182b's 45%)
                 l.Info = new Rect(px, l.Panel.y - 4 - ih2, pw, ih2);
+                float bw = Mathf.Max(76f, c);
+                l.Build = new Rect(l.Info.xMax - bw - 4, l.Info.yMax - Mathf.Min(ih2 - 4, c * 1.25f) - 2, bw, Mathf.Min(ih2 - 4, c * 1.25f));
+                l.InfoText = new Rect(px + 6, l.Info.y, l.Build.x - px - 10, ih2);
                 l.Rows = new Rect[BuildTiles];
                 for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(px + p6 + (i % cols) * (tw + g6), l.Panel.y + p6 + (i / cols) * (rowH + g6), tw, rowH);
             }

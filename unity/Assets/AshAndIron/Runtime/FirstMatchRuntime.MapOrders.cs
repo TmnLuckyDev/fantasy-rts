@@ -74,7 +74,7 @@ namespace AshAndIron.Game
             }
             if (!mapMousePress || rect != mapPressRect) return false;
             MapPress().Move(e.mousePosition.x, e.mousePosition.y, out _, out _);
-            if (e.type == EventType.MouseDrag) { if (MapPress().Dragging) { followSelection = false; MiniPan(map, e.mousePosition); } }
+            if (e.type == EventType.MouseDrag) { if (MapPress().Dragging) { MiniPan(map, e.mousePosition); } }
             else { mapMousePress = false; if (MapPress().Up(e.mousePosition.x, e.mousePosition.y, Time.unscaledTime) && MapOrderArmed) MapOrder(map, e.mousePosition); }
             e.Use(); return true;
         }

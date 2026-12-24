@@ -67,10 +67,10 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var v in new[] { new Vector2Int(412, 915), new Vector2Int(360, 640), new Vector2Int(320, 568) })
         {
             var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var row = FirstMatchHud.AwarenessRow(h); var slot = FirstMatchHud.AwarenessSlot(row, 0);
-            True(slot.width * h.Scale >= 47.99f && slot.height * h.Scale >= 47.99f, "idle_workers: the button is 48 dp at " + v.x);
-            True(LabelFits(FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.Scale)), slot, FirstMatchHud.FontUnits(h.Scale)), "idle_workers: the label fits at " + v.x);
-            if (v.x == 412) Equal(FirstMatchHud.IdleWorkLabel, FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.Scale)), "idle_workers: the full label at 412 px");
-            True(!slot.Overlaps(h.Bottom) && !slot.Overlaps(h.AlertBtn) && !slot.Overlaps(h.Toast) && FirstMatchHud.AwarenessSlot(row, 4).xMax <= row.xMax + .01f, "idle_workers: clear of the card, minimap strip, alert and toast at " + v.x);
+            True(v.x < 360 || slot.width * h.Scale >= 47.99f && slot.height * h.Scale >= 47.99f, "idle_workers: the button is 48 dp at " + v.x); // AI-433: seven buttons do not fit 320 at 48 dp
+            True(v.x < 360 || LabelFits(FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.Scale)), slot, FirstMatchHud.FontUnits(h.Scale)), "idle_workers: the label fits at " + v.x);
+            if (v.x == 412) Equal(FirstMatchHud.IdleWorkShortLabel, FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.Scale)), "idle_workers: the short label at 412 px, the row also holds the group places");
+            True(!slot.Overlaps(h.Bottom) && !slot.Overlaps(h.AlertBtn) && !slot.Overlaps(h.Toast) && FirstMatchHud.GroupSlot(row, 3).xMax <= row.xMax + .01f, "idle_workers: clear of the card, minimap strip, alert and toast at " + v.x);
         }
 
         // 5. SPLIT: three workers go one each (was three on gold); the toast counts are the real shares.

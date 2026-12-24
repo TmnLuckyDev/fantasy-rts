@@ -48,8 +48,9 @@ namespace AshAndIron.Game
         }
 
         // AI-370: the status line over the card, short enough for the four hint slots and never over the ghost.
-        public static string PlacementHint(string kind, int placed, string funds) =>
-            "Placing " + kind + " · " + placed + " placed · " + (funds.Length > 0 ? funds : "tap map to place");
+        public static string PlacementHint(string kind, int placed, string funds, bool desktop = false) =>
+            "Placing " + kind + " · " + placed + " placed · " + (funds.Length > 0 ? funds : desktop ? "click to build. Arrow keys move the map." : "press, drag, lift to build. Two fingers move the map.");
+        public static string WallHow(bool desktop) => desktop ? "drag a line, release to build. Arrow keys move the map." : "drag a line, lift to build. Two fingers move the map.";
 
         public static int WoodCost(string kind) => FirstMatchTroops.BuildWood(kind);
         public static int StoneCost(string kind) => FirstMatchTroops.BuildStone(kind);
@@ -58,7 +59,7 @@ namespace AshAndIron.Game
         public static string GhostNotice(string kind, string reason) => GhostNotice(null, kind, reason);
         // F-093-07: the rejection text names the player's race (a null state reads Human).
         public static string GhostNotice(MatchState s, string kind, string reason) =>
-            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Tap to place it.";
+            reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Lift to build it.";
 
         // AI-123 wall line: the preview from the drag's start cell to its end cell (the same cell for a tap or a hover).
         public static WallPreview WallPreviewOf(MatchState s, int workerId, int ax, int ay, int x, int y) => FirstMatchWalls.Preview(s, FirstMatchRaces.PlayerTeam, workerId, ax, ay, x, y);
@@ -69,8 +70,9 @@ namespace AshAndIron.Game
             p.Valid == 0 ? (p.Notice.Length > 0 ? p.Notice : "No wall fits here.")
             : (p.Valid < p.Cells.Length ? p.Valid + " of " + p.Cells.Length + " pieces" : p.Valid + (p.Valid == 1 ? " piece" : " pieces")) + " · " + p.Stone + " stone";
 
-        public static string StartNotice(string kind) => FirstMatchWalls.IsWall(kind) ? "Drag a line and lift to build the WALL (" + StoneCost(kind) + " stone a piece). A tap builds one. STOP BUILDING ends it." : // AI-416
-            "Tap the ground to place the " + Label(kind) + " (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone). Each tap builds one. STOP BUILDING ends it."; // AI-370: no confirm tap
+        // AI-432: short, so the line is whole at 412x915 also while LAST ATTACK takes the right end of the header.
+        public static string StartNotice(string kind, bool desktop = false) => FirstMatchWalls.IsWall(kind) ? "Drag a line and " + (desktop ? "release" : "lift") + " to build the WALL (" + StoneCost(kind) + " stone each)." : // AI-416
+            (desktop ? "Click the map to build the " : "Press the map, lift to build the ") + Label(kind) + ".";
 
         // Living own workers in the id list, sorted.
         public static int[] Workers(MatchState s, IEnumerable<int> ids)

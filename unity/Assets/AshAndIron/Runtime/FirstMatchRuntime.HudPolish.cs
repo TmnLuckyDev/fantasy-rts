@@ -81,7 +81,7 @@ namespace AshAndIron.Game
         void CentreOnHome()
         {
             if (gameCamera == null || state == null) return;
-            followSelection = false; overviewOpen = false;
+            overviewOpen = false;
             gameCamera.orthographicSize = AwarenessMinZoom();
             var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
             var terrain = FirstMatchTerrain.Of(state);
@@ -118,6 +118,10 @@ namespace AshAndIron.Game
         // The LAST ATTACK chip stays inside the header: drawn on the notice line, its 48 dp touch rect grows upwards.
         public static Rect LastAttackChip(HudLayout h) => new Rect(h.Notice.xMax - 124, h.Notice.y, 124, h.Notice.height);
         public static Rect LastAttackHit(HudLayout h) { var c = LastAttackChip(h); float height = Mathf.Max(c.height, h.ControlH); return new Rect(c.x, c.yMax - height, c.width, height); }
+
+        Rect lowChip; // AI-427: the chip under the header, while it is drawn there
+        public static Rect LowAttackChip(HudLayout h, bool wideMap, bool online) =>
+            new Rect(h.Notice.x, wideMap ? h.MiniBig.yMax + FirstMatchHud.Gap : h.Top.yMax + FirstMatchHud.Gap + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0), 124, h.ControlH);
 
         // Nothing to jump to: no attack yet, the match is over, or the attacked spot is already on screen.
         bool ShowLastAttack(HudLayout h)

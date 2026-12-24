@@ -57,13 +57,13 @@ public static partial class FirstMatchFixtureVerifier
             Equal(farms0 + 3, bs.buildings.FindAll(b => b.kind == FirstMatchRaces.Farm).Count, "hud_flow: three taps place three Farms with no confirm tap"); Equal(3, p.Get<int>("placedCount"), "hud_flow: the counter reads 3"); True(placing.Active, "hud_flow: placement is still active");
             True(bs.bank[1] == wood - 3 * FirstMatchTroops.BuildWood(FirstMatchRaces.Farm), "hud_flow: each Farm is paid once");
             p.Call("RefreshCard"); var card = p.Get<CommandCard>("card");
-            Equal("placing", card.State, "hud_flow: the card is the placing card"); Equal(FirstMatchCommandCard.StopBuilding, card.Slots[4], "hud_flow: STOP BUILDING"); Equal(1, card.LowerCols, "hud_flow: full width in the thumb row");
-            Equal("Placing Farm · 3 placed · tap map to place", card.Hint, "hud_flow: the status line");
+            Equal("placing", card.State, "hud_flow: the card is the placing card"); Equal(FirstMatchCommandCard.StopBuilding, card.Slots[4], "hud_flow: STOP BUILDING"); Equal(1, card.LowerCols, "hud_flow: one wide button");
+            Equal("Placing Farm · 3 placed · press, drag, lift to build. Two fingers move the map.", card.Hint, "hud_flow: the status line");
             var owners = new HashSet<int>(); foreach (var b in bs.buildings) if (b.kind == FirstMatchRaces.Farm && b.order == "Building") owners.Add(FirstMatchPlacement.WaitingBuilder(bs, b.id) > 0 ? FirstMatchPlacement.WaitingBuilder(bs, b.id) : bs.units.Find(u => u.order == "Build" && u.work == b.id)?.id ?? 0);
             True(owners.Contains(2) && !owners.Contains(0), "hud_flow: the selected worker builds the placed Farms (active or queued)");
             p.Call("CardTap", FirstMatchCommandCard.StopBuilding); False(placing.Active, "hud_flow: STOP BUILDING ends placement"); Equal(farms0 + 3, bs.buildings.FindAll(b => b.kind == FirstMatchRaces.Farm).Count, "hud_flow: and keeps the Farms");
         }
-        var src = RuntimeSource(); True(Between(src, "void BuildTileTap(", "void ConfirmHallTap()").Contains("placing.Active&&placing.Kind==kind"), "hud_flow: the same building in the menu again stops placement");
+        var src = RuntimeSource(); True(Between(src, "void BuildTileTap(", "void ConfirmHallTap()").Contains("buildInfoKind=kind;"), "hud_flow: a tile tap only opens the information"); // AI-432
 
         // 4. Out of a resource: the placement that spends the last Farm's wood ends at once, and a tap with too little ends it with the hint.
         int farmWood = FirstMatchTroops.BuildWood(FirstMatchRaces.Farm);

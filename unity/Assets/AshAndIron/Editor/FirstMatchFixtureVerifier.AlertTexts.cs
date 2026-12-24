@@ -37,8 +37,8 @@ public static partial class FirstMatchFixtureVerifier // AI-405: alerts_405
         True(FirstMatchCombatHud.LateAlertTap(was, 5f, 5.3f, new Vector2(50, 30)), "alerts_405: a tap just after the alert is dropped");
         True(!FirstMatchCombatHud.LateAlertTap(was, 5f, 5.01f + FirstMatchCombatHud.AlertGrace, new Vector2(50, 30)), "alerts_405: the grace time ends");
         True(!FirstMatchCombatHud.LateAlertTap(was, 5f, 5.3f, new Vector2(200, 30)) && !FirstMatchCombatHud.LateAlertTap(was, -1f, 0f, new Vector2(50, 30)), "alerts_405: only the alert's own area, and only after one was drawn");
-        Equal("ZOOM\nCLOSE", FirstMatchRuntime.ZoomLabel(0), "alerts_405: the button names the close level while close");
-        Equal("ZOOM\nNORMAL", FirstMatchRuntime.ZoomLabel(1), "alerts_405: normal");
+        Equal("ZOOM\nNEAR", FirstMatchRuntime.ZoomLabel(0), "alerts_405: the button names the close level while close");
+        Equal("ZOOM\nMID", FirstMatchRuntime.ZoomLabel(1), "alerts_405: normal");
         Equal("ZOOM\nFAR", FirstMatchRuntime.ZoomLabel(2), "alerts_405: far");
         True(FirstMatchRuntime.Repeats("a", "a", "") && FirstMatchRuntime.Repeats("a", "", "a") && !FirstMatchRuntime.Repeats("a", "b", "c") && !FirstMatchRuntime.Repeats("", "", ""), "alerts_405: the top line gives way to the same words elsewhere");
     }

@@ -8,7 +8,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig;
+        public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Minimap, MinimapLabel, MinimapMap, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig, Stop, StopRow;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
@@ -103,10 +103,9 @@ namespace AshAndIron.Game
             l.MinimapMap = new Rect(l.Minimap.x + 4, l.Minimap.y + 20, l.Minimap.width - 8, l.StripH - 24);
             l.SelectMode = new Rect(l.Idle.xMax + Gap, sy, scale < NarrowScale ? l.ControlH : Mathf.Max(l.ControlH, 64f), l.ControlH); // AI-273: 64 layout units fit the label SELECT (live check: 64f / scale clipped it at Unity scale 1.86); at 320 px wide it would starve the counts lines, so it shrinks to the 48 dp target with a short label
             l.Selection = Rect.MinMaxRect(l.SelectMode.xMax + Gap, sy, l.Minimap.x - Gap, sy + l.StripH);
-            l.Deselect = new Rect(l.Selection.xMax - l.ControlH, sy + (Mathf.Max(StripMin, l.ControlH) - l.ControlH) * .5f, l.ControlH, l.ControlH); // AI-191: the 48 dp rect keeps its place when the strip grows
             l.SelEmpty = new Rect(l.Selection.x + 8, sy + 4, l.Selection.width - 16, l.StripH - 8);
             // The portrait is drawn only where the text beside it still fits "PIKEMAN #99" (about 6.6 em) at the policy font.
-            float textL = l.Selection.x + 6, textR = l.Deselect.x - 4; // AI-191: 18.15 px lines (14 px text) so a third line (DMG / ARM / cargo) fits the strip
+            float textL = l.Selection.x + 6, textR = l.Selection.xMax - 6; // AI-433: the X left the panel; DESELECT is its own button // AI-191: 18.15 px lines (14 px text) so a third line (DMG / ARM / cargo) fits the strip
             bool portrait = textR - textL - PortraitSize - 6 >= 6.6f * font;
             l.Portrait = portrait ? new Rect(textL, sy + (l.StripH - PortraitSize) * .5f, PortraitSize, PortraitSize) : new Rect(textL, sy, 0, 0);
             float tx = portrait ? l.Portrait.xMax + 6 : textL;
@@ -131,6 +130,11 @@ namespace AshAndIron.Game
             for (int i = 0; i < SheetItems; i++) l.Sheet[i] = new Rect(left + Margin + 6, shy + 6 + i * (l.ControlH + Gap), SheetW - 12, l.ControlH);
             l.SheetRect = new Rect(left + Margin, shy, SheetW, 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
 
+            // AI-433: DESELECT sits above the awareness row under the right thumb. AI-432: STOP BUILDING takes the same place; StopRow is the other tried position (in the awareness row).
+            float exitY = l.Bottom.y - 2 * (l.ControlH + Gap), dw = Mathf.Min(150f, inner - 2 * Margin), stopW = Mathf.Min(Mathf.Max(220f, 16f * FontUnits(l.Scale)), inner - 2 * Margin), rowW = Mathf.Min(280f, inner - 2 * Margin);
+            l.Deselect = new Rect(right - Margin - dw, exitY, dw, l.ControlH);
+            l.Stop = new Rect(right - Margin - stopW, exitY, stopW, l.ControlH);
+            l.StopRow = new Rect(left + (inner - rowW) * .5f, l.Bottom.y - l.ControlH - Gap, rowW, l.ControlH);
             float tw2 = Mathf.Min(inner - 2 * Margin, 440);
             l.Toast = new Rect(left + (inner - tw2) * .5f, l.Bottom.y - l.ControlH - 2 * Gap - 34, tw2, 34); // AI-366: above the awareness button row
             // AI-371/405: a 48 dp slot above the toast, kept free: the edge alert and the big minimap end above it (the button that stood here is gone).
@@ -161,7 +165,9 @@ namespace AshAndIron.Game
         }
         // AI-303: the training strip sits above the awareness row while a producer is selected; the toast and the attack button move up by its height.
         public static Rect TrainStrip(HudLayout h) { var row = AwarenessRow(h); row.y -= h.ControlH + Gap; return row; }
-        public static HudLayout WithTrainStrip(HudLayout h)
+        public static HudLayout WithTrainStrip(HudLayout h) { float up = h.ControlH + Gap; h.Deselect.y -= up; h.Toast.y -= up; h.AlertBtn.y -= up; return WithExitRow(h); } // AI-433: two rows, the strip and DESELECT above it
+        // AI-432/433: DESELECT or STOP BUILDING takes one more row over the land, so the toast and the free alert slot move up.
+        public static HudLayout WithExitRow(HudLayout h)
         {
             h.Toast.y -= h.ControlH + Gap; h.AlertBtn.y -= h.ControlH + Gap;
             if (h.MiniBig.width > 0 && h.AlertBtn.Overlaps(h.MiniBig)) // narrow screens: the attack button makes room for the big minimap
@@ -172,11 +178,14 @@ namespace AshAndIron.Game
             return h;
         }
         // AI-304: the awareness row has five equal slots; the first holds ALL IDLE TO WORK while a worker is idle.
-        public const string IdleWorkLabel = "ALL IDLE\nTO WORK", IdleWorkShortLabel = "ALL\nWORK";
-        public static string IdleWorkText(float slotWidth, float font) => slotWidth >= 4.85f * font + 4f ? IdleWorkLabel : IdleWorkShortLabel; // "TO WORK" is 4.83 em; it does not fit a 360 px wide screen
-        public const int AwarenessSlots = 5;
+        public const string IdleWorkLabel = "ALL IDLE\nTO WORK", IdleWorkShortLabel = "SEND\nIDLE", IdleWorkTinyLabel = "IDLE"; // AI-433: "WORK" does not fit the slot beside the group buttons
+        public static string IdleWorkText(float slotWidth, float font) => slotWidth >= 4.85f * font + 4f ? IdleWorkLabel : slotWidth >= 2.8f * font + 4f ? IdleWorkShortLabel : IdleWorkTinyLabel; // "TO WORK" is 4.83 em; it does not fit a 360 px wide screen
+        public const int AwarenessSlots = 3, GroupSlots = 4; // AI-433: FOLLOW and CENTRE are gone; the right end of the row is reserved for the four army groups (AI-434)
+        public const float GroupGap = 2f;
         public static Rect AwarenessRow(HudLayout h) => new Rect(h.InsetL + Margin, h.Bottom.y - h.ControlH - Gap, h.Width - h.InsetL - h.InsetR - 2 * Margin, h.ControlH);
-        public static Rect AwarenessSlot(Rect row, int n) { float w = (row.width - (AwarenessSlots - 1) * Gap) / AwarenessSlots; return new Rect(row.x + n * (w + Gap), row.y, w, row.height); }
+        public static Rect AwarenessSlot(Rect row, int n) { float w = (GroupSlot(row, 0).x - GroupGap - row.x - (AwarenessSlots - 1) * GroupGap) / AwarenessSlots; return new Rect(row.x + n * (w + GroupGap), row.y, w, row.height); }
+        // A square of the row height (at least 48 dp) per group, flush with the right end. Nothing is drawn or caught here until AI-434.
+        public static Rect GroupSlot(Rect row, int i) => new Rect(row.xMax - (GroupSlots - i) * row.height - (GroupSlots - 1 - i) * GroupGap, row.y, row.height, row.height);
         public static bool ShowIdleWork(int idle, bool live) => live && idle > 0;
     }
 

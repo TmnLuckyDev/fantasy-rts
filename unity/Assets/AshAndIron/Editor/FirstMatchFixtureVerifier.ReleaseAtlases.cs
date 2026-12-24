@@ -36,7 +36,7 @@ public static partial class FirstMatchFixtureVerifier
 
         // Start clean: loaded.Clear() orphans what earlier fixtures loaded, and the tap test's alpha cache would keep their sprites (and textures) alive.
         // The game never clears it like this; ReleaseAllBut unloads each atlas and calls Forget itself.
-        FirstMatchAtlasArt.Force(true); loaded.Clear(); FirstMatchSpriteAlpha.Forget(); EditorUtility.UnloadUnusedAssetsImmediate();
+        FirstMatchAtlasArt.Force(true); loaded.Clear(); ((IDictionary)type.GetField("faded", hidden).GetValue(null)).Clear(); ((IDictionary)type.GetField("solid", hidden).GetValue(null)).Clear(); FirstMatchSpriteAlpha.Forget(); EditorUtility.UnloadUnusedAssetsImmediate();
         var before = new HashSet<UnityEngine.Object>();
         foreach (var o in Resources.FindObjectsOfTypeAll<Material>()) before.Add(o);
         foreach (var o in Resources.FindObjectsOfTypeAll<Sprite>()) before.Add(o);

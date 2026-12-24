@@ -118,7 +118,7 @@ public static partial class FirstMatchFixtureVerifier
             float zoom = Mathf.Max(12.8f, 7f / Mathf.Max(.1f, (float)Screen.width / Screen.height));
             c.orthographicSize = zoom; c.transform.position = new Vector3(-400, 28, -400); p.Call("ClampCamera");
             Near(FirstMatchRuntime.ClampToMap(new Vector3(-400, 28, -400), 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, 88, 40), c.transform.position, "hud_polish: the runtime clamps a pan into the black");
-            c.orthographicSize = 30f; c.transform.position = new Vector3(60, 28, 20); p.Set("followSelection", true);
+            c.orthographicSize = 30f; c.transform.position = new Vector3(60, 28, 20);
             p.Call("NewStateWithoutSaving");
             var s = p.Get<MatchState>("state"); var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
             int w = FirstMatchTerrain.Width(s), height = FirstMatchTerrain.Height(s);
@@ -213,7 +213,8 @@ public static partial class FirstMatchFixtureVerifier
             foreach (var r in sheet.Rows) True(r.height * h.Scale >= 47.99f && r.width * h.Scale >= 47.99f && r.yMax <= sheet.Panel.yMax, "hud_polish: build tiles stay 48 dp" + at);
             Equal(FirstMatchSheet.BuildTiles, sheet.Rows.Length, "hud_polish: every building" + at);
             float free = (sheet.Info.y - h.Top.yMax) / (h.Bottom.y - h.Top.yMax);
-            if (v.x == 412) True(free >= .34f, "hud_polish: at least a third of the map stays visible with the build sheet, got " + free);
+            float hint = (sheet.Info.yMax - FirstMatchSheet.HintHeight(h) - h.Top.yMax) / (h.Bottom.y - h.Top.yMax);
+            if (v.x == 412) True(hint >= .34f && free >= .25f, "hud_polish: a third of the map stays visible with the build sheet, a quarter while a building is described (AI-432), got " + hint + " / " + free);
         }
     }
 }
