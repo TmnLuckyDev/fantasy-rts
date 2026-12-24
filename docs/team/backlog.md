@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 4 | 7 | 0 |
+| Next | 10 | 4 | 6 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **36** | 12 | 18 | 6 |
+| **Total open** | **35** | 12 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,12 +24,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Attacking a building while it is being built really hurts it, and can stop it.
 - Left: Found while testing AI-425. BuildTick sets hp from the build progress every tick (FirstMatchSimulation.cs, and BuildRules.cs in Quantum), so all damage heals at once while a worker builds. Phaser only adds the health of the new step (src/server/match.ts:1329). Port that rule to both simulations; expects new pins, parity and goldens.
 - Depends on: AI-425
-
-### AI-431 Hidden enemy base and a map in colour (M)
-
-- Player: The enemy base is not on the map before you have scouted it, and the maps show explored land in colour.
-- Left: Done on c/ai-427-small-screens; merged tree 6577cd9a is green (758 pins, 0 changes) and building. Open question to the user: should mines and quarries show on unexplored land? Not seen online or on a phone.
-- Depends on: None
 
 ### AI-432 See the building before it stands (M)
 
@@ -64,7 +58,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-427 Small screen and placement fixes (S)
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
-- Left: Running on c/ai-427-small-screens. From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
+- Left: Points 1 and 4 are live (449d30ec): the minimap widens while an order is armed, crowded units step aside. Points 2 and 3 (wall instruction cut off at 412x915, a building placed behind a taller one) go with AI-432 on c/ai-432-build-flow. The wider map covers land while an order is armed; ask the user after a playtest.
 - Depends on: None
 
 ### AI-425 Neither seat strikes first (M)

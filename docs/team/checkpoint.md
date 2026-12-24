@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 15:35 / Coordinator (Claude): map live, restarted after the usage reset
+
+- **User, 15:25:** start again, and once more after the next reset (scheduled 20:07); Codex also restarts when its usage resets.
+- **Live:** main 449d30ec, web-build 797346f9, deploy dep-dcmilbcs728c73921tng: AI-431 and AI-427 points 1 and 4. Fixture 758 pins with 0 changes, live files equal, private ID 0 hits, mobile check PASS.
+- **In the gates:** AI-425, AI-435 and AI-429 in .tmp/ai-270 (detached at 879b41be). Parity with stats 38 of 38 and goldens passed at 6ca50b2f; 0251051a then made friends queue for a passage lane, so both must run again. Open: melee_pileup human-orc hall is 78.9 percent half uncovered against a limit of 80. A collecting run lists every other deviation (Logs/soft.txt; the test file is restored afterwards).
+- **Agent:** AI-432 to AI-434 resumed in .tmp/ai-400d; it merges 449d30ec first.
+- **Codex:** AI-272 stopped on the usage limit with uncommitted work in .tmp/codex-ai-425 and restarts itself at 16:41; AI-436 (damage on construction sites, .tmp/codex-ai-428) follows it.
+- **Next action:** settle the pileup check, then .tmp/coordinator/gate-rules2.sh ai-270, merge main 449d30ec into it and release.
+
 ### 2026-12-24 13:30 / Coordinator (Claude): effects live, one gate run for three cards
 
 - **Live:** main 398d50d8, web-build 4de4dce0, deploy dep-dcmgsf3rjlhs73bs3aag: AI-400f and AI-045. Fixture 758 pins with 0 changes, live files equal to the build, private ID 0 hits, mobile check PASS.
