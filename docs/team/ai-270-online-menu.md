@@ -2,11 +2,22 @@
 
 Branch `c/ai-270-online-menu` (worktree `.tmp/ai-270`), not pushed. Includes the local `ai-004-first-unity-match` up to AI-399.
 
-## Checkpoint 2026-12-23
+## Checkpoint 2026-12-24
 
-**Status: In Progress.** Code complete, fixtures green, Web build made and screenshots checked at 412x915 and 360x640. World parity, skirmish goldens and the two-client run have not been run; parity and goldens wait until AI-408 is in main (coordinator), so the goldens are rewritten once.
+**Status: code and local gates done; ready for merge.** Open: the two-client run (coordinator, after release) and the private ID check on the build.
 
-The screenshots found one bug, fixed in `f72f4e5d`: the local Quantum session (`?backend=quantum`, developer path only) is also an `IRoomSession`, so it was treated as an online match, and the `olshow=won|left|lost|hall` showcase never ran. Only a session adopted from the lobby is online now. The normal offline game (oracle) was never affected.
+Tested commit `e71e0f3f` (includes `ai-004-first-unity-match` up to `68b13601`, with AI-408, AI-419, AI-396, AI-426 and AI-400d). The branch has since gained AI-424, AI-423 and AI-414; a trial merge (aborted) conflicts only on the `autoKeys` line of `FirstMatchFixtureVerifier.cs`. That merge has not been built or tested.
+
+- World parity: 38 of 38 `PARITY_EQUAL` on `4bf77f51` (run by the coordinator on this worktree's outputs). Later merges changed no rule file under `Assets/QuantumSim/Simulation`.
+- Skirmish goldens: all six rewritten (`unity/Logs/ai270-golden-write.log`, `AI248A_SKIRMISH_OK checks=4200`) and verified without `-writeGolden` (`ai270-golden.log`, `AI248A_GOLDEN scripts=6 runs=2 flushed=1 checksumsEqual=1`, `checks=4206`).
+- Strict fixture (`unity/Logs/ai270-fix3.log`): exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with `online_menu=1 online_lobby=1 online_fog=1 goal_419=1 seat_fairness=1 soft_fog=1`, no compile errors.
+- Pins: 732 lines, **no differences** from `.tmp/pins-current.txt` (`ms=` masked).
+- Web build (`unity/Logs/ai270-web3.log`): `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=22180978`, in `.tmp/ai-270/unity/Builds/Web`; gzip intact. SHA-256 `Web.wasm.unityweb` `5bf07fa2d35b6d28c1d981e53dd430fd0a07909a7a876119046712fdcae11aee`, `Web.data.unityweb` `bec401b9a2c936dfb108ac59f46761bf881b18e04f9c3a2fd0061bdf0d7c145b`.
+- Screenshots (`shot-ai270.mjs`, `AI270_SHOTS failed=0`, 412x915 and 360x640): the opponent line and the AI-419 goal line stack without overlap; menu, confirmation and result texts are readable.
+- **Private ID check: not run.** `.tmp/coordinator/buildcheck.sh` reads the ID from a file under `C:\projects\_sdk\`, which this agent must not open. Run `bash "/c/projects/Ash and Iron/.tmp/coordinator/buildcheck.sh" ai-270` (expected 0 hits).
+- Seen, not from this card: at 360x640 the two-line start hint under the top bar is slightly cut at the bottom. `FirstMatchRuntime.Recovery.cs` still treats any `IRoomSession` as a room match, which includes the `?backend=quantum` developer session.
+
+The sections below describe the card; where they say something has not been run, this checkpoint replaces it.
 
 ## What the player gets online
 
@@ -34,15 +45,6 @@ Offline is unchanged.
 
 Not merged. Its HUD rework moved the top bar and used fixed blue/red seat colours that no longer match the race colours (AI-319). Only the idea (opponent race plus clock) was reused, as a line that does not change any HUD geometry.
 
-## Evidence
-
-- Fixtures: `FirstMatchFixtureVerifier.RunOpeningEconomy` on the `f72f4e5d` tree (`unity/Logs/ai270-fix2.log`, 21:23): `AI004_OPENING_FIXTURES_SUCCEEDED` with `online_menu=1`, `online_lobby=1`, `online_fog=1`, no compile errors.
-- Pins: 689 lines, no differences from `.tmp/pins-current.txt` (`ms=` values masked).
-- Web build on `f72f4e5d` (`unity/Logs/ai270-web2.log`): `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=18796301`. SHA-256: `Web.wasm.unityweb` `557c2bc04d9cc2a35207ca9ab7e8d25c644c91d174bf02ef4df7637f64445da6`, `Web.data.unityweb` `b5351cab4d0ea46064dce1a170c38a8b97e7bad45ceebdf7d2134bb8aebcf1f9`.
-- Screenshots (`node unity/scripts/shot-ai270.mjs http://127.0.0.1:4260/`, `AI270_SHOTS failed=0`, headless Chromium, mouse clicks): `.tmp/ai-270-shots/412x915/` and `360x640/`. All looked at: opponent line, menu, menu 5 s later (clock 00:07 to 00:12), confirmation, and the results "You surrendered.", "Your opponent surrendered.", "Your opponent left the match.", "Connection lost. The match has no result." and "The Great Hall has fallen.". Nothing clipped or overlapping. The loser's "Your <Hall> has fallen." is checked in the fixture only.
-- `online_menu` covers: the four surrender scripts give the same outcome, reason and tick offline and in the Quantum world, seen from both seats; a real Runtime on an emulated room (both seats) where the opponent plays on under the open menu, PAUSE does nothing, the double tap keeps playing and YES ends the match through the real command sink; opponent left and connection lost; First Land not offered; menu geometry at four screen sizes.
-- Oracle runner (dotnet) on the new scripts: `-surrender` Victory/surrender tick 21; `-surrender-both` Draw/surrender tick 21; `-surrender-hall-winner` Draw/surrender tick 242; `-surrender-hall-loser` Victory/headquarters tick 242.
-
 ## Developer showcase
 
 `?backend=quantum&olshow=menu` shows the online menu over a local Quantum session (PLAY from the start menu); `olshow=won|left|lost|hall` ends it after 2 s with that reason (the result is forced in the showcase, not produced by the rules). It does nothing in a real room. Used by `unity/scripts/shot-ai270.mjs`.
@@ -66,19 +68,8 @@ Output in `.tmp/ai-270-live/`: `<scenario>-summary.json` (`ok`, ticks, checksums
 
 ## Not verified
 
-- **World parity** (`world-parity.ps1`, expected `WORLD_PARITY_OK scripts=38` (34 old plus 4 surrender scripts), more if AI-408 adds scripts). Not run.
-- **Skirmish goldens.** `WSurrender` adds 4 bytes to the Quantum frame, so the six `QuantumSim/Parity/skirmish-*.golden` checksum files are expected to fail until rewritten. Write and verify them with `WorldSkirmishTest.Run -skirmishPhase golden -writeGolden 1`, then once without `-writeGolden`. This needs doing before merge.
 - Two real clients (including AI-251 fog), a physical device, touch.
-
-Exact commands for both, from `.tmp/ai-270` in Git Bash:
-
-```
-powershell -File unity/QuantumSim/Tools/world-parity.ps1
-bash "/c/projects/Ash and Iron/.tmp/unity-run.sh" "$PWD/unity" Logs/ai270-golden-write.log -executeMethod AshAndIron.QuantumSpike.Editor.WorldSkirmishTest.Run -skirmishPhase golden -writeGolden 1
-bash "/c/projects/Ash and Iron/.tmp/unity-run.sh" "$PWD/unity" Logs/ai270-golden.log -executeMethod AshAndIron.QuantumSpike.Editor.WorldSkirmishTest.Run -skirmishPhase golden
-```
-
-`world-parity.ps1` starts Unity itself: wait until fewer than two main Unity processes run.
+- The merge with AI-424, AI-423 and AI-414.
 
 ## Weak points
 
@@ -90,4 +81,4 @@ bash "/c/projects/Ash and Iron/.tmp/unity-run.sh" "$PWD/unity" Logs/ai270-golden
 
 ## Exact next action
 
-When AI-408 is in main: merge it, run world parity and rewrite and verify the six goldens on this branch (commands above), then merge; after that the two-client run.
+Coordinator: merge `c/ai-270-online-menu` (keep both sides of the `autoKeys` line), run the fixture on the merged tree, build and release with the private ID check, then run the two-client script.
