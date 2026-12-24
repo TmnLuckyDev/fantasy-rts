@@ -20,6 +20,17 @@
 
 This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-19.
 
+## Active now (2026-12-24)
+
+The user allowed Codex again on 2026-12-24. Only these two cards are open for Codex; every older wave below is closed or taken over by Claude.
+
+| Card | Branch | Scope |
+|---|---|---|
+| AI-425 Neither seat strikes first | `codex/ai-425-seat-order` | Both simulations and a fixture, tested with dotnet; Claude runs the Unity gates after AI-270 |
+| AI-168 Full parity review | `codex/ai-168-parity-review` | Report only |
+
+No Unity runs, no push, no merge. Each may start once more after a usage reset.
+
 ## How to read this
 
 1. Run `git fetch origin`, then read this file on `origin/ai-004-first-unity-match`. It is the newest version.

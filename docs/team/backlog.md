@@ -40,7 +40,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-425 Neither seat strikes first (M)
 
 - Player: Both players have the same chance in an even fight.
-- Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Left: Running with Codex on codex/ai-425-seat-order. Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
 - Depends on: AI-270
 
 ### AI-421 Gold worker keeps its painted look at the mine (S)
@@ -251,7 +251,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-168 Full parity review (M)
 
 - Player: Nothing you liked in the original game is missing.
-- Left: One review of content, rules and orders against the live reference game.
+- Left: Running with Codex on codex/ai-168-parity-review. One review of content, rules and orders against the live reference game.
 - Depends on: AI-145
 - Merges: AI-165
 
