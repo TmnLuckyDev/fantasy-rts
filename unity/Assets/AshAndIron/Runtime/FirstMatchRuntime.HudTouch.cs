@@ -53,6 +53,7 @@ namespace AshAndIron.Game
         bool BeginCardTouch(Vector2 point)
         {
             cardPress = CardTouchAt(point);
+            if (cardPress.Id != null) sound?.Play(SoundCue.UiTap); // AI-054: a card touch never reaches OnGUI
             if (cardPress.Id == null) return false;
             cardPressPoint = point;
             desktopInput = false;

@@ -314,17 +314,20 @@ namespace AshAndIron.Game.Rules
             for (int x = 0; x < Width; x++)
             {
                 if (Map.TileAt(x, y) != tile) continue;
-                long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by); keys.Add((d << 20) | ((long)y << 10) | (long)x);
+                long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by); keys.Add((d << 20) | (long)Turned(team, x, y));
             }
             keys.Sort(); var cells = new List<int>();
             foreach (var key in keys)
             {
-                int x = (int)(key & 1023), y = (int)((key >> 10) & 1023);
+                int packed = Turned(team, (int)(key & 1023), (int)((key >> 10) & 1023)), x = packed & 1023, y = packed >> 10;
                 if (Distance(bx, by, x, y) < 0) continue;
                 cells.Add(y * Width + x); if (cells.Count == DepositCandidates) break;
             }
             return depositLists[slot] = cells.ToArray();
         }
+
+        // AI-408: y * 1024 + x in the seat's frame (the point mirror for the east seat), so both seats break equal distances alike. Its own inverse.
+        int Turned(int team, int x, int y) => team == FirstMatchRaces.PlayerTeam ? (y << 10) | x : ((Height - 1 - y) << 10) | (Width - 1 - x);
 
         int FindDeposit(int team, int resource)
         {
@@ -335,7 +338,7 @@ namespace AshAndIron.Game.Rules
             for (int x = 0; x < Width; x++)
             {
                 if (Map.TileAt(x, y) != tile) continue;
-                long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by), key = (d << 20) | ((long)y << 10) | (long)x;
+                long d = (long)(x - bx) * (x - bx) + (long)(y - by) * (y - by), key = (d << 20) | (long)Turned(team, x, y);
                 if (key >= bestKey || Distance(bx, by, x, y) < 0) continue;
                 bestKey = key; best = y * Width + x;
             }

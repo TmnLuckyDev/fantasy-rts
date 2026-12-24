@@ -55,13 +55,14 @@ namespace Quantum
 
         static bool FindFreeCell(Frame f, Actors* a, WorldUnit* self, int cx, int cy, int rings, out int nx, out int ny)
         {
-            var nav = Nav(f); nx = ny = 0; int best = int.MaxValue; bool firstLand = !nav.Route;
+            var nav = Nav(f); nx = ny = 0; int best = int.MaxValue, order = int.MaxValue; bool firstLand = !nav.Route;
             for (int y = cy - rings; y <= cy + rings; y++)
                 for (int x = cx - rings; x <= cx + rings; x++)
                 {
                     int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-                    if (d == 0 || d >= best || !nav.Passable(x, y) || (firstLand && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(a, self, x, y)) continue;
-                    best = d; nx = x; ny = y;
+                    if (d == 0 || d > best || !nav.Passable(x, y) || (firstLand && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(a, self, x, y)) continue;
+                    int o = SeatOrder(nav, self->Team, x, y); if (d == best && o > order) continue;
+                    best = d; order = o; nx = x; ny = y;
                 }
             return best != int.MaxValue;
         }
@@ -93,13 +94,14 @@ namespace Quantum
         {
             var nav = Nav(f); int facing = p->X < nav.W / 2 ? 1 : -1, tx = p->X + RallyAhead * facing, ty = p->Y;
             x = tx; y = ty; if (nav.Passable(tx, ty)) return true;
-            int best = int.MaxValue;
+            int best = int.MaxValue, order = int.MaxValue;
             for (int cy = ty - 2; cy <= ty + 2; cy++)
                 for (int cx = tx - 2; cx <= tx + 2; cx++)
                 {
                     int d = (cx - tx) * (cx - tx) + (cy - ty) * (cy - ty);
-                    if (d >= best || !nav.Passable(cx, cy)) continue;
-                    best = d; x = cx; y = cy;
+                    if (d > best || !nav.Passable(cx, cy)) continue;
+                    int o = SeatOrder(nav, p->Team, cx, cy); if (d == best && o > order) continue;
+                    best = d; order = o; x = cx; y = cy;
                 }
             return best != int.MaxValue;
         }

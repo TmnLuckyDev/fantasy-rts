@@ -20,13 +20,14 @@ namespace Quantum
             }
             int res = nav.TileResource(x, y);
             if (res >= 0) { target = Key(x, y) + 1; return res; }
-            int best = int.MaxValue, bx = 0, by = 0; res = -1;
+            int best = int.MaxValue, order = int.MaxValue, bx = 0, by = 0; res = -1;
             for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     int r = nav.TileResource(x + dx, y + dy), d = dx * dx + dy * dy;
-                    if ((r != 0 && r != 2) || d >= best) continue;
-                    best = d; res = r; bx = x + dx; by = y + dy;
+                    if ((r != 0 && r != 2) || d > best) continue;
+                    int o = SeatOrder(nav, team, x + dx, y + dy); if (d == best && o > order) continue; // AI-408
+                    best = d; order = o; res = r; bx = x + dx; by = y + dy;
                 }
             if (res >= 0) target = Key(bx, by) + 1;
             return res;
