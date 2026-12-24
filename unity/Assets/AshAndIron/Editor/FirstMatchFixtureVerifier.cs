@@ -5300,7 +5300,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = CardArena(); var c = Ctx(); var k = CardOf(s, c);
         Equal("empty", k.State, "nothing selected: the empty card");
-        Equal("-,-,-,-,SELECT_ARMY,WORKERS,-,-", k.SlotList(), "SELECT, SELECT ARMY and WORKERS only");
+        Equal("-,-,-,-,SELECT_ARMY,WORKERS,RECRUIT,-", k.SlotList(), "SELECT ARMY, WORKERS and (AI-125) RECRUIT only");
         foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Attack, AshAndIron.Game.FirstMatchCommandCard.Move, AshAndIron.Game.FirstMatchCommandCard.Stop, AshAndIron.Game.FirstMatchCommandCard.Gold, AshAndIron.Game.FirstMatchCommandCard.Wood, AshAndIron.Game.FirstMatchCommandCard.Stone })
             False(k.Has(id), "the empty card has no " + id);
         True(k.HintSlots == 4 && k.Hint == AshAndIron.Game.FirstMatchCommandCard.EmptyHint /* AI-273: SELECT moved to the strip, the hint spans slots 0-3 */ && k.LowerCols == 3, "a hint over slots 0-3, two wide group buttons below");
@@ -5329,7 +5329,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var k = CardOf(s, Ctx(sel)); var tag = string.Join("+", sel) + " ";
             Equal("combat", k.State, tag + "state");
-            Equal("RETREAT,-,-,-,ATTACK,ATTACK_MOVE,MOVE,STOP", k.SlotList(), tag + "slots of section 8");
+            Equal("RETREAT,-,RALLY_HERE,-,ATTACK,ATTACK_MOVE,MOVE,STOP", k.SlotList(), tag + "slots of section 8"); // AI-420: RALLY HERE in slot 2
             foreach (var id in new[] { AshAndIron.Game.FirstMatchCommandCard.Gold, AshAndIron.Game.FirstMatchCommandCard.Wood, AshAndIron.Game.FirstMatchCommandCard.Stone, AshAndIron.Game.FirstMatchCommandCard.Build, AshAndIron.Game.FirstMatchCommandCard.Repair })
                 False(k.Has(id), tag + "no " + id);
         }
@@ -5359,7 +5359,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(MoreCard(s, 2).Has(AshAndIron.Game.FirstMatchCommandCard.Repair), "the same damaged Hall shows REPAIR for workers alone");
         c.Tab = AshAndIron.Game.FirstMatchCommandCard.TabType(k.Slots[3]); var a = CardOf(s, c); // AI-370: tab slot 3
         True(a.State == "mixed" && a.Tab == "army", "flipping gives the combat tab");
-        Equal("RETREAT,-,-,WORKERS>,ATTACK,ATTACK_MOVE,MOVE,STOP", a.SlotList(), "the combat card with the tab back to workers"); // AI-370: tab slot 3
+        Equal("RETREAT,-,RALLY_HERE,WORKERS>,ATTACK,ATTACK_MOVE,MOVE,STOP", a.SlotList(), "the combat card with the tab back to workers"); // AI-370: tab slot 3
         Equal("2,3,4,5,6", string.Join(",", c.Selection), "flipping never changes the selection");
         Equal("army", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(2, 2, 2), "ties: Army first");
         Equal("workers", AshAndIron.Game.FirstMatchCommandCard.DefaultTab(2, 0, 2), "ties: Workers before Scouts");
