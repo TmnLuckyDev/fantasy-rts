@@ -21,16 +21,22 @@ Branch `c/ai-125-recruit-sheet`, worktree `.tmp/ai-125`. Sources: AI-403 ideas 3
 - No rule changed. `MatchState.armyRally` (cell, buildings served, buildings with their own rally) is saved with the match; `Step` and `MatchHash` never read it, so no parity or golden change. Old saves load with it off.
 - Not covered: the Hall (workers' rally, so heroes and scouts trained there do not follow), Ports (a water rally), and the Undead Dark Sanctum (the rules allow no rally on a Smithy building).
 
-## Evidence
+## Evidence (2026-12-24)
 
-### Checkpoint 2026-12-24 02:17 (computer shutting down)
+- Full `RunOpeningEconomy`: exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with `recruit_sheet=1 unit_names=1 army_rally=1`, on the tree with AI-408 and AI-426 merged (a941220f). Pins: 732 lines, no difference from `.tmp/pins-current.txt`.
+- After that run: AI-396 was merged (581573ae) and the button-height fix added (e8b12a6a). Both are in the Web build; `RunRecruit` passed again on e8b12a6a. The full fixture was not repeated.
+- Web build of e8b12a6a's content: `AI018_WEBGL_BUILD_SUCCEEDED` bytes=19430578; SHA-256 Web.wasm.unityweb 3171004c03e4a0e645a5530e6e8958058fbf2ad544132310b0bc98ed4639a9c5, Web.data.unityweb 5b5655a3aa40476555195f528a8e6e90189822f6c587f2ef1a7dcd7e4795a145.
+- Emulated touch, Chromium 412x915, Easy, Human (screenshots in `.tmp/ai-125-shots`, main checkout). The drive was on the build before the button fix:
+  - 03: locked rows with "Needs Barracks" / "Needs Archery Range".
+  - 04: one tap on +5 Peasant at population 9/10 queued 1, two-line message "1 of 5 Peasants queued" / "Population full".
+  - 13: one tap on +5 Footman queued 5 (3 and 2 over two Barracks); 14: drag scrolls and buys nothing.
+  - 16, 17: army rally armed and set; an Archery Range finished later got it (`AI420_RALLY new buildings=1`); its first Archer walked from (8,13) to the moved rally (3,10) (26, 28).
+  - 36 to 39: the rally survived a page reload and Resume; CLEAR RALLY removed it.
+- Unit names at 360 wide, on the rebuilt player: Dwarf Hall card, "Tunnel Pathfinder" on two lines with its price fully visible (34). Before the fix (33) the price was cut off.
 
-Status: In Progress. Both cards are implemented and compile; `ai-004-first-unity-match` (up to 67dbfd6b) is merged.
+## Not verified / weak
 
-Full fixture runs since the merge each stopped at the next stale or new check, all fixed and committed: the empty-card slot pin, the army-card label width, the "never writes queued" scan (field renamed to `waiting`), and the army-card slot pins. No full run has reached `AI004_OPENING_FIXTURES_SUCCEEDED` yet, so pins are not compared.
-
-Failing check: `recruit_sheet` in the new fixture. Five Footmen cost 300 g, so +5 asks for a second tap (the training card's rule). The fixture was updated to tap twice and to expect the pending key `Footman x5`; that last edit has not been run. `unit_names` and `army_rally` have never run.
-
-Not done: green full run, pin diff, Web build, emulated-touch drive (script ready in `.tmp/ai-125-shots/srv.mjs`; it must tap +5 twice), screenshot review.
-
-Exact next action: `bash .tmp/unity-run.sh <ai-125>/unity Logs/recruit.log -executeMethod FirstMatchFixtureVerifier.RunRecruit` (runs only the AI-125 and AI-420 checks), fix what it reports, then one `RunOpeningEconomy`.
+- No physical phone, no online match (orders use the existing online submit path; the army rally's online behaviour was not driven).
+- Only the Human sheet and the Dwarf Hall card were looked at; the other races' names are covered by the measuring check only.
+- The army rally is client state. Online it is saved and applied by the local client only.
+- The local `ai-004-first-unity-match` moved on during the work (AI-414, AI-423, AI-424). A trial merge has one conflict, the `var autoKeys` line in `FirstMatchFixtureVerifier.cs`: take theirs and add `VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys);` before the trailing comment (after it they are silently skipped).
