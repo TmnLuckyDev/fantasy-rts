@@ -2,7 +2,9 @@
 #   powershell -File unity/QuantumSim/Tools/bootstrap.ps1 [-SkipParity] [-ForceCodegen] [-SdkPackage <path to the unitypackage>]
 # Order (architecture doc section 1): (a) import the SDK, (b) install the Quantum user files, (c) codegen of the .qtn with every sim .cs stashed
 # (they do not compile before the generated types exist; the codegen method never exits, so a watchdog stops Unity), (d) restore the sources and
-# the tracked registration files, (e) ConfigureSim (20 Hz, rollback 20, checksum 20, input delay 20) which also compiles the whole project, (f) slice parity.
+# the tracked registration files, (e) ConfigureSim (20 Hz, rollback 20, checksum 20, input delay 20) which also compiles the whole project.
+# Bootstrap runs no parity check. The check of the live simulation (WorldSim) is Tools/world-parity.ps1; run it after a rules change (AI-414).
+# -SkipParity is accepted and does nothing: older instructions still pass it.
 # The SDK package comes from -SdkPackage, else $env:ASHIRON_SDK_DIR, else C:\projects\_sdk\, else <repo>\.tmp\quantum sdk\ (only *.unitypackage is listed there).
 param([string]$SdkPackage = '', [switch]$SkipParity, [switch]$ForceCodegen, [int]$CodegenTimeoutSec = 900)
 $ErrorActionPreference = 'Stop'
@@ -109,6 +111,5 @@ try {
     Invoke-Unity 'configure' @('-executeMethod', 'AshAndIron.QuantumSpike.Editor.SpikeSetup.ConfigureSim', '-configureSimOnly') 1800 'SPIKE_SIM_CONFIG'
 } finally { Restore-Stash; Restore-GameEditor }
 
-# (f) smoke: slice parity
-if (-not $SkipParity) { & (Join-Path $PSScriptRoot 'parity.ps1'); if ($LASTEXITCODE -ne 0) { throw 'slice parity failed' } }
+Say 'no parity check here; after a rules change run unity/QuantumSim/Tools/world-parity.ps1'
 Say 'BOOTSTRAP_OK'
