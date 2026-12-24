@@ -163,7 +163,8 @@ namespace AshAndIron.Game
             {
                 if (p.resource >= 0)
                 {
-                    var gone = FirstMatchDeposits.Exhausted(s, p.resource, p.cx, p.cy);
+                    // AI-446: a mine or quarry emptied out of sight keeps its full look until the seat sees it again
+                    var gone = FirstMatchDeposits.Exhausted(s, p.resource, p.cx, p.cy) && (p.depleted || p.kind == Kind.Tree || FirstMatchTerrain.Fog(s, p.cx, p.cy) == 2);
                     if (gone != p.depleted) { p.depleted = gone; Reskin(p); changed = true; }
                 }
                 else if (p.kind == Kind.Decor)

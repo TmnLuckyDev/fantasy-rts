@@ -130,10 +130,10 @@ namespace AshAndIron.Game
         }
 
         // An accepted walk that nobody can finish gets the cross instead of the move marker.
-        void MarkOrder(string order, int[] ids, int x, int y)
+        void MarkOrder(string order, int[] ids, int x, int y, int toX, int toY) // AI-446: (toX, toY) is the cell the order went to
         {
             bool walk = order == "Move" || order == "Advance";
-            if (walk && FirstMatchHudTidy.NobodyReaches(state, ids, x, y)) AddBlockedMark(x, y);
+            if (walk && FirstMatchHudTidy.NobodyReaches(state, ids, toX, toY)) AddBlockedMark(x, y);
             else AddOrderMark(x, y, order == "Attack" || order == "Advance");
         }
 

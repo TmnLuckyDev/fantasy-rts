@@ -10,6 +10,7 @@ public static partial class FirstMatchFixtureVerifier
     static MatchState IdleArena(int gold, int wood, int stone, int idle)
     {
         var s = Skirmish(); s.bank[0] = gold; s.bank[1] = wood; s.bank[2] = stone;
+        ExploreStartDeposits(s); // AI-446: on this map the start gold mine is unexplored at the start, and SEND IDLE then leaves gold out
         var hall = FirstMatchSimulation.Find(s, 1); string kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 0), Role.Worker);
         foreach (int id in new[] { 2, 3, 4 }) FirstMatchSimulation.Find(s, id).order = id - 2 < idle ? "Idle" : "Move";
         for (int i = 3; i < idle; i++) FirstMatchSimulation.Add(s, 90 + i, 0, kind, hall.x + i - 3, hall.y + 3, FirstMatchRaces.SpawnHp(kind));

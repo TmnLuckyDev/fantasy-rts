@@ -59,13 +59,13 @@ namespace AshAndIron.Game
         {
             cell = default;
             var t = AshAndIron.Game.Rules.FirstMatchTerrain.Of(s);
-            if (t == null) return OwnDepositAt(x, y);
+            if (t == null) { int own = OwnDepositAt(x, y); return own >= 0 && FirstMatchKnownDeposits.Hidden(s, OwnDeposits[own].x, OwnDeposits[own].y) ? -1 : own; }
             int best = -1, bd = int.MaxValue;
             for (int dy = 0; dy <= 2; dy++)
             for (int dx = -1; dx <= 1; dx++)
             {
                 int cx = x + dx, cy = y + dy, r = FirstMatchDeposits.TileResource(s, cx, cy);
-                if (r < 0) continue;
+                if (r < 0 || FirstMatchKnownDeposits.Hidden(s, cx, cy)) continue; // AI-446
                 int d = dx * dx + dy * dy;
                 if (d < bd) { bd = d; best = r; cell = new Cell(cx, cy); }
             }

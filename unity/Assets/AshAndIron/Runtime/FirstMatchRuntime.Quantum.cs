@@ -98,6 +98,7 @@ namespace AshAndIron.Game
             if (v.Tick == shadowTick) { LatchOutcome(v); return; } // AI-270: a lost connection stops the ticks; the verified result can follow the predicted last tick
             shadowTick = v.Tick;
             FillShadow(state, v);
+            StopStrayGatherers(); // AI-446
             if (centerOnBase)
             {
                 var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));

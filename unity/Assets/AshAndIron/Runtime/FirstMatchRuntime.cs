@@ -634,6 +634,8 @@ namespace AshAndIron.Game
             Order(o.Order,o.Ids,o.X,o.Y,o.Target,o.Kind==PointerOrderKind.Gather?(Action)(()=>{var at=FirstMatchPointer.GatherCell(state,o);AddOrderMark(at.x,at.y,false);if(FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Info(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}):null);
         }
 
+        static bool Walks(string order)=>order=="Move"||order=="Advance"||order==FirstMatchFerry.UnloadOrder; // AI-446
+
         void Reject(string message,int x,int y,bool world)
         {
             notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
@@ -649,6 +651,11 @@ namespace AshAndIron.Game
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchSelection.OrderIds(state,order,selectedGroup,selected);
             if(ids.Length==0){Reject(selected>0||FirstMatchGroup.IsGroup(selectedGroup)?FirstMatchSelection.NoWorkersInGroup(state):"Select a unit first.",x,y,world);return;}
+            if(order=="Gather"&&target==0&&FirstMatchKnownDeposits.Blind(state,x,DepositSeat))
+            {   // AI-446: GOLD and STONE never pick a deposit the seat has not explored
+                target=FirstMatchWorkers.KnownDeposit(state,FirstMatchRaces.PlayerTeam,x,Find(ids[0]));
+                if(target==0){var none=FirstMatchKnownDeposits.NoneKnown(x);Reject(none,0,0,false);toast.Show(none,Time.unscaledTime);return;}
+            }
             if(order=="Gather"&&ids.Length>1)
             {
                 Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,0,target,"Gather"),(gtext,greason)=>
@@ -660,7 +667,8 @@ namespace AshAndIron.Game
                 });
                 return;
             }
-            var cmds=new MatchCommand[ids.Length];for(int i=0;i<ids.Length;i++)cmds[i]=FirstMatchOrders.Of(MatchCommandKind.Issue,new[]{ids[i]},x,y,target,order);
+            int sx=x,sy=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref sx,ref sy); // AI-446
+            var cmds=new MatchCommand[ids.Length];for(int i=0;i<ids.Length;i++)cmds[i]=FirstMatchOrders.Of(MatchCommandKind.Issue,new[]{ids[i]},sx,sy,target,order);
             Sink.SubmitBatch(cmds,rs=>
             {
                 string rejection="";int accepted=0,first=0;
@@ -668,7 +676,7 @@ namespace AshAndIron.Game
                 if(accepted==0){Reject(rejection,x,y,world);return;}
                 var u=Find(first);
                 notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
-                if(world)MarkOrder(order,ids,x,y); // AI-439, AI-443
+                if(world)MarkOrder(order,ids,x,y,sx,sy); // AI-439, AI-443
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
                 Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
                 Save();
@@ -683,12 +691,13 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject("Match ended. Tap NEW to start another match.",x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             var ids=FirstMatchGroup.OrderIds(selectedGroup,selected);
+            int tapX=x,tapY=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref x,ref y); // AI-446: x,y is where the order goes, tapX,tapY where it is shown
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,y,0,order),(rejection,reason)=>
             {
                 Debug.Log("AI029_GROUP_ORDER reason="+(reason.Length>0?reason:"ok")+" units="+ids.Length+" at="+x+","+y+" order="+order+" tick="+state.tick);
-                if(rejection.Length>0){Reject(rejection,x,y,world);return;}
+                if(rejection.Length>0){Reject(rejection,tapX,tapY,world);return;}
                 foreach(var id in ids){var u=Find(id);u.walking=FirstMatchSimulation.WillWalk(state,u);if(!world)presentation?.ShowMarker(u.targetX,u.targetY,MarkerKind.Move);}
-                if(world)MarkOrder(order,ids,x,y); // AI-439: one marker on the tapped spot, not on a formation place
+                if(world)MarkOrder(order,ids,tapX,tapY,x,y); // AI-439: one marker on the tapped spot, not on a formation place
                 notice=order=="Retreat"?"Retreating to the "+OwnKind(Role.Headquarters)+".":"Group move accepted ("+ids.Length+" units).";
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order=Group"+order+" units="+ids.Length);
                 Save();
@@ -1038,6 +1047,7 @@ namespace AshAndIron.Game
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
             attackAlert.Observe(state); // AI-209
             ShowViewRejections(); // AI-250a: OrderRejected events of the active rule set become HUD text
+            StopStrayGatherers(); // AI-446
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
             if(state.tick%20==0||state.outcome.Length>0)Save();
@@ -1422,10 +1432,16 @@ namespace AshAndIron.Game
         {
             var p=CardProducer();if(p==null){Disarm();return;}
             bool onProducer=Mathf.Abs(x-(int)Mathf.Round(p.x))<=1&&Mathf.Abs(y-(int)Mathf.Round(p.y))<=1;
+            int sx=x,sy=y;
+            if(!onProducer)
+            {   // AI-446: no rally may answer for what lies unexplored
+                if(FirstMatchSimulation.IsHeadquarters(p)){if(FirstMatchKnownDeposits.WorkerRallyRefused(state,x,y)){Reject(FirstMatchKnownDeposits.Unexplored,x,y,true);toast.Show(FirstMatchKnownDeposits.Unexplored,Time.unscaledTime);return;}}
+                else FirstMatchKnownDeposits.Walk(state,new[]{p.id},ref sx,ref sy);
+            }
             // AI-420: with an army rally on, clearing a building's own rally gives it the army rally again
             var army=state.armyRally;bool back=onProducer&&army.on&&FirstMatchArmyRally.Military(state,p);
-            if(back){x=army.x;y=army.y;}
-            Sink.Submit(onProducer&&!back?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},x,y),(text,why)=>
+            if(back){x=army.x;y=army.y;sx=x;sy=y;FirstMatchKnownDeposits.Walk(state,new[]{p.id},ref sx,ref sy);}
+            Sink.Submit(onProducer&&!back?FirstMatchOrders.Of(MatchCommandKind.RallyClear,new[]{p.id}):FirstMatchOrders.Of(MatchCommandKind.RallySet,new[]{p.id},sx,sy),(text,why)=>
             {
                 Debug.Log("AI122B_RALLY producer="+p.id+" "+(onProducer?"clear":"set")+" x="+x+" y="+y+" reason="+(why.Length>0?why:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,true);toast.Show(text,Time.unscaledTime);return;}
@@ -1456,6 +1472,7 @@ namespace AshAndIron.Game
             bool world=order!=FirstMatchScout.ExploreOrder&&order!="Gather"&&!(order==FirstMatchFerry.UnloadOrder&&target==0); // AI-127: a right-click Gather marks the deposit itself
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
+            int tapX=x,tapY=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref x,ref y); // AI-446: x,y is where the order goes, tapX,tapY where it is shown
             var cmds=FirstMatchOrders.Plan(order,ids,x,y,target);
             if(cmds.Length==0){Reject("Select a unit first.",x,y,world);toast.Show("Select a unit first.",Time.unscaledTime);return;}
             Sink.SubmitBatch(cmds,rs=>
@@ -1463,9 +1480,9 @@ namespace AshAndIron.Game
                 var texts=new string[rs.Length];for(int i=0;i<rs.Length;i++)texts[i]=rs[i].Text;
                 var text=FirstMatchCommandCard.Summarize(state,order,ids,texts,out int accepted_);
                 Debug.Log("AI087_ORDER order="+order+" units="+ids.Length+" accepted="+accepted_+" x="+x+" y="+y+" target="+target+" reason="+(text.Length>0?text:"ok")+" tick="+state.tick);
-                if(text.Length>0){Reject(text,x,y,world);toast.Show(text,Time.unscaledTime);return;}
+                if(text.Length>0){Reject(text,tapX,tapY,world);toast.Show(text,Time.unscaledTime);return;}
                 foreach(var id in ids){var u=Find(id);if(u!=null)u.walking=FirstMatchSimulation.WillWalk(state,u);}
-                if(world)MarkOrder(order,ids,x,y); // AI-439, AI-443
+                if(world)MarkOrder(order,ids,tapX,tapY,x,y); // AI-439, AI-443
                 if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
                 notice=FirstMatchCommandCard.OrderNotice(order,accepted_);
                 if(order==FirstMatchFerry.BoardOrder&&accepted_<ids.Length){notice=accepted_+" boarding. "+(ids.Length-accepted_)+" stay: the Transport is full.";toast.Mixed(notice,accepted_+" boarding",(ids.Length-accepted_)+" stay: the Transport is full.",Time.unscaledTime);} // AI-198

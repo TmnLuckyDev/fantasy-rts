@@ -64,7 +64,7 @@ namespace AshAndIron.Game.Rules
         //   AI-441: with nobody on gold, less than GoldEnough in the bank and three or more idle workers, the first one takes gold.
         // The worker gathers at the deposit nearest its nearest own Hall or finished settlement (Target = tapped deposit, 0 = the seat deposit).
         // `queuedGold` / `queuedWood` carry queued training costs a view-fed state does not hold in its queues (Quantum).
-        public static List<IdleOrder> PlanIdle(MatchState s, int team, int queuedGold = 0, int queuedWood = 0)
+        public static List<IdleOrder> PlanIdle(MatchState s, int team, int queuedGold = 0, int queuedWood = 0, int seat = -1)
         {
             var plan = new List<IdleOrder>(); var idle = new List<MatchUnit>(); var count = new int[3];
             foreach (var u in s.units)
@@ -88,6 +88,8 @@ namespace AshAndIron.Game.Rules
             bases.Sort((a, b) => a.id.CompareTo(b.id));
             var skip = new bool[3];
             for (int r = 0; r < 3; r++) skip[r] = FirstMatchDeposits.Limited(s, r) && !Reachable(s, team, r);
+            // AI-446: a mine or quarry the seat has not explored is not a choice (`seat`: the corner, for an online second seat)
+            foreach (int r in new[] { 0, 2 }) if (!skip[r] && bases.Count > 0) skip[r] = !KnownLeft(s, team, seat < 0 ? team : seat, r, bases);
             bool needGold = idle.Count >= 3 && count[0] == 0 && !skip[0] && s.bank[team * 3] < GoldEnough;
             foreach (var u in idle)
             {
@@ -161,6 +163,18 @@ namespace AshAndIron.Game.Rules
             }
             return target;
         }
+
+        // A deposit of the resource with stock left that the seat has explored: its own start one, or one KnownDeposit can name.
+        static bool KnownLeft(MatchState s, int team, int seat, int resource, List<MatchUnit> bases)
+        {
+            FirstMatchSimulation.DepositFor(s, seat, resource, out int x, out int y);
+            if (FirstMatchTerrain.Fog(s, team, x, y) > 0 && !FirstMatchDeposits.Exhausted(s, resource, x, y)) return true;
+            foreach (var b in bases) if (DepositNear(s, team, resource, b) != 0) return true;
+            return false;
+        }
+
+        // The order target of the explored deposit nearest `from`, or 0.
+        public static int KnownDeposit(MatchState s, int team, int resource, MatchUnit from) => DepositNear(s, team, resource, from);
 
         static bool Open(MatchState s, int x, int y)
         {
