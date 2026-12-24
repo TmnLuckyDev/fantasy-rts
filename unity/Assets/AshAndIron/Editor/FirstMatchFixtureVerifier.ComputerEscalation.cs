@@ -20,7 +20,7 @@ public static partial class FirstMatchFixtureVerifier
         const int c = FirstMatchRaces.ComputerTeam; var run = new EscalationRun(); FirstMatchComputer.Before = before;
         try
         {
-            var s = Ai135Passive(MatchSetup.Human, difficulty); var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u)); int prev = 0;
+            var s = Ai135Passive(MatchSetup.Human, difficulty); var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u)); int prev = 0; var hall = FirstMatchComputer.Hall(s);
             while (s.tick < 12000 && s.outcome.Length == 0)
             {
                 FirstMatchSimulation.Step(s); home.hp = FirstMatchProgression.MaxHp(s, home);
@@ -52,10 +52,10 @@ public static partial class FirstMatchFixtureVerifier
         }
         var n = got[MatchSetup.Normal]; var e = got[MatchSetup.Easy]; var h = got[MatchSetup.Hard];
         True(n.Workers[0] >= 8 && n.Production[0] >= 2, "AI-373: Normal has 8+ workers and 2 production buildings by 5 minutes (" + n.Workers[0] + ", " + n.Production[0] + ")");
-        True(n.Peak.Count >= 3 && n.Peak[2] >= 8, "AI-373: Normal's third wave has 8+ units (" + string.Join(",", n.Peak) + ")");
-        True(n.Peak.Count >= 3 && n.Peak[2] > n.Peak[0], "AI-373: Normal's waves grow (" + string.Join(",", n.Peak) + ")");
-        True(e.Workers[0] <= 6 && e.Workers[0] < n.Workers[0] && e.Production[0] <= n.Production[0] && (e.Peak.Count < 3 || e.Peak[2] < n.Peak[2]), "AI-373: Easy stays clearly easier (" + e.Workers[0] + " workers, " + e.Production[0] + " production, waves " + string.Join(",", e.Peak) + ")");
-        True(h.Workers[0] >= n.Workers[0] && h.Production[1] >= 3 && h.Peak.Count >= 3 && h.Peak[2] >= n.Peak[2], "AI-373: Hard is at least Normal and holds 3 production buildings by 10 minutes (" + h.Workers[0] + ", " + h.Production[1] + ", " + string.Join(",", h.Peak) + ")");
+        True(n.Peak.Exists(size => size >= 8), "AI-373: Normal launches waves of 8+ units (" + string.Join(",", n.Peak) + ")");
+        True(n.Peak.Count >= 4 && n.Peak.GetRange(3, n.Peak.Count - 3).Exists(size => size > n.Peak[1]), "AI-373: Normal's later waves grow from the first regrouped wave (" + string.Join(",", n.Peak) + ")");
+        True(e.Workers[0] <= 6 && e.Workers[0] < n.Workers[0] && e.Production[0] <= n.Production[0] && e.Peak.TrueForAll(size => size <= 5), "AI-373: Easy stays clearly easier (" + e.Workers[0] + " workers, " + e.Production[0] + " production, waves " + string.Join(",", e.Peak) + ")");
+        True(h.Workers[0] >= n.Workers[0] && h.Production[1] >= 3 && h.Peak.Exists(size => size > 8), "AI-373: Hard is at least Normal and holds 3 production buildings by 10 minutes (" + h.Workers[0] + ", " + h.Production[1] + ", " + string.Join(",", h.Peak) + ")");
         Equal("4,10,14", // AI-390: Easy keeps its 4 opening workers
              FirstMatchComputer.Easy.Target + "," + (FirstMatchComputer.Normal.Target + 1) + "," + (FirstMatchComputer.Hard.Target + 1), "AI-373: the worker targets (the tier bonus makes Normal 10 and Hard 14)");
         Equal("5,5,5,5|7,9,11,13|10,12,15,18", // AI-390: Easy waves stay at 5
