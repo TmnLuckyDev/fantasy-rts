@@ -15,6 +15,16 @@ namespace AshAndIron.Game.Rules
         public List<RallyEntry> entries = new List<RallyEntry>();  // ascending building id
     }
 
+    // AI-420: one rally cell for every military building. The HUD turns it into ordinary RallySet orders (also for a building finished later);
+    // no rule reads this block. `seen`: buildings already given their rally; `own`: those the player then set on their own.
+    [Serializable]
+    public sealed class MatchArmyRally
+    {
+        public bool on;
+        public int x, y;
+        public List<int> seen = new List<int>(), own = new List<int>();
+    }
+
     public static class FirstMatchRally
     {
         public const int Version = 1;

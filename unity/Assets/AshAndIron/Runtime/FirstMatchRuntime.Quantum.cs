@@ -34,6 +34,7 @@ namespace AshAndIron.Game
             if (session == null) return;
             try { session.Stop(); } catch (Exception e) { Debug.LogWarning("AI250B_STOP " + e.Message); }
             session = null; matchView = null; sink = null; shadowTick = int.MinValue; InvalidateView();
+            surrenderAsk = surrenderSent = roomMatch = false; if (flow != null) flow.OnlineMatch = false;
         }
 
         // Called right after a normal start built `state`: when a registered backend was asked for, hand the match to it. False = stay on the oracle.
@@ -62,6 +63,7 @@ namespace AshAndIron.Game
         {
             session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true;
             state.units.Clear(); state.buildings.Clear();
+            roomMatch = true; if (flow != null) flow.OnlineMatch = true; // AI-270: the result screen of an online match
             Array.Clear(state.humanVisibility, 0, state.humanVisibility.Length); // AI-251: unexplored until the first frame; nothing of the oracle start of the other corner stays lit
             Debug.Log("AI253A_SESSION_ADOPTED code=" + room.RoomCode + " slot=" + room.Slot + " host=" + (room.IsHost ? 1 : 0));
             return true;
@@ -73,22 +75,19 @@ namespace AshAndIron.Game
         // One rendered frame of a session match: the session clock, then the shadow, then the per-tick presentation hooks the oracle runs inside Tick().
         void SessionFrame()
         {
-            session.Paused = paused;
+            session.Paused = paused && !OnlineMatch; // AI-270: an online match is never paused
             session.Update(Time.deltaTime);
             var v = MatchView;
-            if (!session.Running) { if (session.Status.Length > 0 && session.Status != "running" && session.Status != "starting" && session.Status != "ended") notice = session.Status; return; }
-            if (v.Tick == shadowTick) return;
+            if (!session.Running) { LatchOutcome(v); if (state.outcome.Length == 0 && session.Status.Length > 0 && session.Status != "running" && session.Status != "starting" && session.Status != "ended") notice = session.Status; return; }
+            if (v.Tick == shadowTick) { LatchOutcome(v); return; } // AI-270: a lost connection stops the ticks; the verified result can follow the predicted last tick
             shadowTick = v.Tick;
             FillShadow(state, v);
             if (centerOnBase) { var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)); if (hall != null) { gameCamera.transform.position = new Vector3(hall.x, gameCamera.transform.position.y, hall.y - CameraGroundForward); centerOnBase = false; } }
+            OnlineShowcaseTick();
             presentation?.ObserveCombat(state, true); // AI-251: true: unseen enemy buildings do not move decor
             attackAlert.Observe(state);
             ShowViewRejections();
-            if (v.Outcome != ViewOutcome.None && state.outcome.Length == 0)
-            {
-                state.outcome = v.Outcome == ViewOutcome.Victory ? "Victory" : v.Outcome == ViewOutcome.Defeat ? "Defeat" : "Draw";
-                paused = true; notice = state.outcome + (v.OutcomeReason == "opponent_left" ? ". Your opponent left the match." : ". Headquarters destroyed."); // AI-253a: the reason of a room match's end
-            }
+            LatchOutcome(v);
         }
 
         // The shadow's lists and counters from the view. Pure copy; nothing is written back to the session.

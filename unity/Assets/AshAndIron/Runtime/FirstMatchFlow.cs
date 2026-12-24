@@ -12,17 +12,17 @@ namespace AshAndIron.Game
         public const float ToastSeconds = 2.5f, LockSeconds = .35f;
         public static bool Enabled = true;
         public MatchSetup Choice;
-        // AI-106: Settings is the stored preference (AshAndIron.Setup.MatchSettings); Form is the open settings screen's draft.
-        // PLAY starts with Settings; PLAY AGAIN starts with SettingsOf(ended match) through StartSettings and never writes Settings.
+        // PLAY uses the selected map and saved overrides. PLAY AGAIN uses the ended match's settings.
         public MatchSettings Settings;
         public readonly MatchSettingsForm Form = new MatchSettingsForm();
         MatchSettings againSettings;
-        // AI-144: the menu's map. First Land starts with Settings; a skirmish map starts with SkirmishDefaults() on it (race and difficulty stay in Choice).
+        int bankOverrides;
         public string MapId = FirstMatchSetup.DefaultMap; // AI-381
-        public MatchSettings StartSettings => againSettings ?? (MapId == FirstMatchSettings.FirstLand ? Settings : SkirmishWithTiers());
-        MatchSettings SkirmishWithTiers() { var m = FirstMatchSetup.SkirmishFor(MapId); m.progression = Settings.progression; return m; } // AI-130j: the tiers toggle applies on every map
+        MatchSettings MenuSettings => FirstMatchSetup.SettingsForMap(MapId, Settings, bankOverrides);
+        public MatchSettings StartSettings => againSettings ?? MenuSettings;
         public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible, HowVisible;
         public string ToastText = "";
+        public bool OnlineMatch; // AI-270: the ended match was online (set by the Runtime)
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
         SaveInfo info; bool dirty = true;
         float toastUntil, lockUntil = float.MinValue;
@@ -32,7 +32,7 @@ namespace AshAndIron.Game
             this.store = store; this.probe = probe; this.startNew = startNew; this.resume = resume; this.getState = getState;
             Choice = FirstMatchSetup.Load(store);
             MapId = FirstMatchSetup.LoadMap(store);
-            Settings = FirstMatchSetup.LoadSettings(store, out var reset);
+            Settings = FirstMatchSetup.LoadSettings(store, out var reset, out bankOverrides);
             if (reset) { Toast(FirstMatchSetup.SettingsResetToast); Debug.Log("AI106_SETTINGS action=pref-reset"); }
         }
 
@@ -74,7 +74,9 @@ namespace AshAndIron.Game
             if (System.Array.IndexOf(FirstMatchSetup.Maps, id) < 0) return false;
             var why = FirstMatchSetup.MapError(id);
             if (why.Length > 0) { Toast(why); return false; }
-            MapId = id; FirstMatchSetup.StoreMap(store, id); Debug.Log("AI144_SETUP action=map value=" + id); return true;
+            MapId = id;
+            if (SettingsVisible) Form.Open(FirstMatchSetup.SettingsForMap(id, Form.Draft, Form.BankOverrides), Form.BankOverrides);
+            FirstMatchSetup.StoreMap(store, id); Debug.Log("AI144_SETUP action=map value=" + id); return true;
         }
         public bool ToggleMap() => SelectMap(FirstMatchSetup.Maps[(Array.IndexOf(FirstMatchSetup.Maps, MapId) + 1) % FirstMatchSetup.Maps.Length]);
 
@@ -93,8 +95,8 @@ namespace AshAndIron.Game
         public bool OpenSettings(float now)
         {
             if (!SetupVisible || ConfirmVisible || SettingsVisible || !Accept(now)) return false;
-            Form.Open(Settings); SettingsVisible = true; ToastText = "";
-            Debug.Log("AI106_SETTINGS action=open " + Describe(Settings)); return true;
+            Form.Open(MenuSettings, bankOverrides); SettingsVisible = true; ToastText = "";
+            Debug.Log("AI106_SETTINGS action=open " + Describe(Form.Draft)); return true;
         }
 
         public bool SaveSettings(float now)
@@ -102,16 +104,18 @@ namespace AshAndIron.Game
             if (!SettingsVisible || !Accept(now)) return false;
             var why = FirstMatchSettings.Validate(Form.Draft, out var field);
             if (why.Length > 0) { Form.Message = why; Form.Field = field; Form.Row = field == "populationCap" ? 0 : -1; return false; }
-            Settings = FirstMatchSettings.Resolve(Form.Draft); FirstMatchSetup.StoreSettings(store, Settings);
+            bankOverrides = Form.BankOverrides;
+            Settings = FirstMatchSetup.SettingsForMap(FirstMatchSettings.FirstLand, Form.Draft, bankOverrides);
+            FirstMatchSetup.StoreSettings(store, Settings, bankOverrides);
             Form.Cancel(); SettingsVisible = false; ToastText = "";
-            Debug.Log("AI106_SETTINGS action=save " + Describe(Settings)); return true;
+            Debug.Log("AI106_SETTINGS action=save " + Describe(MenuSettings)); return true;
         }
 
         public bool CloseSettings(float now)
         {
             if (!SettingsVisible || !Accept(now)) return false;
             Form.Cancel(); SettingsVisible = false; ToastText = "";
-            Debug.Log("AI106_SETTINGS action=close " + Describe(Settings)); return true;
+            Debug.Log("AI106_SETTINGS action=close " + Describe(MenuSettings)); return true;
         }
 
         public bool ResetSettings(float now)
@@ -137,7 +141,7 @@ namespace AshAndIron.Game
 
         public bool StepperDown(int row, int dir, float now) { if (!SettingsVisible || now < lockUntil) return false; ToastText = ""; Form.Press(row, dir, now); return true; }
         public void StepperUp(float now) { if (SettingsVisible) Form.Release(now); }
-        public bool SettingsCustom => MatchSettingsForm.IsCustom(Settings);
+        public bool SettingsCustom => bankOverrides != 0 || MatchSettingsForm.IsCustom(MenuSettings);
         public void SelectSound(int level) { if (SettingsVisible) { FirstMatchSoundRules.Level = level; Debug.Log("AI054_SOUND level=" + FirstMatchSoundRules.Level); } }
         public static string Describe(MatchSettings m) => "cap=" + m.populationCap + " start=" + m.starting[0] + "," + m.starting[1] + "," + m.starting[2] + (m.progression ? " tiers=on" : "");
 
@@ -472,11 +476,12 @@ namespace AshAndIron.Game
 
         void DrawResult(HudLayout h, MatchState state, float now)
         {
-            Backdrop(h); var l = FirstMatchResultScreen.Compute(h); string outcome = state.outcome;
+            Backdrop(h); var l = FirstMatchResultScreen.Compute(h, OnlineMatch); string outcome = state.outcome;
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
-            GUI.Label(l.Title, outcome.ToUpperInvariant(), title); title.normal.textColor = tint;
-            GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state), info2);
+            GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
+            GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state, OnlineMatch), info2);
+            if (OnlineMatch) { if (GUI.Button(l.Menu, "BACK TO MENU", buttonOn)) BackToMenu(now); return; } // AI-270: a rematch (AI-272) is not PLAY AGAIN against the computer
             Frame(new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y), brassTex, insetFill);
             float w = l.Header.width, c2 = w * .22f;
             GUI.Label(new Rect(l.Header.x + 10, l.Header.y, w * .4f, l.Header.height), "MATCH", head);

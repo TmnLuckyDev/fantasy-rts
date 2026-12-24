@@ -73,14 +73,26 @@ namespace AshAndIron.Game
         // x5 is five ordinary Train orders in one batch: the rule charges and checks each, so an affordable prefix is accepted.
         void SubmitTraining(MatchUnit producer, int id, string kind, int amount)
         {
+            var ids = new int[amount];
+            for (int i = 0; i < amount; i++) ids[i] = id;
+            SubmitTraining(ids, kind);
+        }
+
+        // AI-125: one Train order per id; a spread batch names each order's producer.
+        void SubmitTraining(int[] ids, string kind)
+        {
+            int amount = ids.Length;
+            if (amount == 0) return;
+            var producer = RecruitProducer(ids[0]);
             var commands = new MatchCommand[amount];
-            for (int i = 0; i < amount; i++) commands[i] = FirstMatchOrders.Of(MatchCommandKind.Train, new[] { id }, 0, 0, 0, kind);
+            for (int i = 0; i < amount; i++) commands[i] = FirstMatchOrders.Of(MatchCommandKind.Train, new[] { ids[i] }, 0, 0, 0, kind);
             Sink.SubmitBatch(commands, results =>
             {
                 int accepted = 0; bool sent = false; OrderResult failure = default;
-                foreach (var r in results)
+                for (int n = 0; n < results.Length; n++)
                 {
-                    Debug.Log("AI087_TRAIN kind=" + kind + " producer=" + id + " reason=" + (r.Reason.Length > 0 ? r.Reason : "ok") + " tick=" + state.tick);
+                    var r = results[n];
+                    Debug.Log("AI087_TRAIN kind=" + kind + " producer=" + ids[n] + " reason=" + (r.Reason.Length > 0 ? r.Reason : "ok") + " tick=" + state.tick);
                     if (r.Text.Length == 0) { accepted++; sent |= r.Reason == "sent"; }
                     else if (failure.Text == null) failure = r;
                 }
@@ -88,7 +100,7 @@ namespace AshAndIron.Game
                 if (accepted > 0)
                 {
                     notice = sent ? (amount == 1 ? kind + " ordered." : accepted + " " + FirstMatchTraining.Plural(kind) + " ordered.")
-                        : amount == 1 ? kind + " queued at " + producer.kind + " #" + producer.id + ". Queue " + producer.queued + "."
+                        : amount == 1 && producer != null ? kind + " queued at " + producer.kind + " #" + producer.id + ". Queue " + producer.queued + "."
                         : accepted + " " + FirstMatchTraining.Plural(kind) + " queued.";
                     orderSeq++; telemetry?.Intent("hud", true, "order=Train kind=" + kind); Save();
                 }

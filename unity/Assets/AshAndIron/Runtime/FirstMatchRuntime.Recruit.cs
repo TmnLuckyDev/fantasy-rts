@@ -1,0 +1,218 @@
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    public struct RecruitRow
+    {
+        public string kind, locked; // locked: "" or the reason in few words
+        public int waiting;
+        public List<int> producers; // the finished own producers that can train the kind, ascending id
+    }
+
+    // AI-125: the one production sheet (Phaser client/global-production.ts). Pure parts: the rows, the lock reasons, the spread and the layout.
+    public static class FirstMatchRecruit
+    {
+        public const int Batch = 5;
+        static readonly Role[] Order = { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman, Role.Siege, Role.Heavy, Role.Support, Role.Vanguard, Role.Pathfinder, Role.Worker, Role.Scout, Role.Transport, Role.Warship };
+
+        // Every unit the player's race can train; unlocked rows first, the locked ones below. `queue`: a producer's queued kinds.
+        public static List<RecruitRow> Rows(MatchState s, System.Func<MatchUnit, string[]> queue)
+        {
+            var race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
+            var own = Own(s);
+            var queues = new Dictionary<int, string[]>();
+            foreach (var p in own) queues[p.id] = queue(p);
+            bool hero = s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+            foreach (var q in queues.Values) foreach (var k in q) hero |= FirstMatchRaces.IsHero(k);
+            var open = new List<RecruitRow>(); var shut = new List<RecruitRow>();
+            foreach (var role in Order)
+            {
+                var kind = FirstMatchRaces.Kind(race, role);
+                if (string.IsNullOrEmpty(kind)) continue;
+                var stats = FirstMatchRaces.Of(kind);
+                if (!stats.IsTrainable || stats.Producer == null) continue;
+                var row = new RecruitRow { kind = kind, locked = "", producers = new List<int>() };
+                foreach (var p in own)
+                {
+                    foreach (var k in queues[p.id]) if (k == kind) row.waiting++;
+                    if (Ready(p) && FirstMatchTroops.Trains(s, p, kind)) row.producers.Add(p.id);
+                }
+                var building = FirstMatchRaces.Kind(race, stats.Producer.Value);
+                if (row.producers.Count == 0) row.locked = own.Exists(p => p.kind == building) ? "Finish the " + building : "Needs " + building;
+                else if (FirstMatchRaces.IsHero(kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel) row.locked = "Needs Hall level " + FirstMatchProgression.MaxHallLevel;
+                else if (FirstMatchRaces.IsHero(kind) && hero) row.locked = "One hero at a time";
+                (row.locked.Length == 0 ? open : shut).Add(row);
+            }
+            open.AddRange(shut);
+            return open;
+        }
+
+        static bool Ready(MatchUnit p) => FirstMatchSimulation.IsHeadquarters(p) || p.order == "Ready";
+        static List<MatchUnit> Own(MatchState s)
+        {
+            var list = s.units.FindAll(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
+            list.AddRange(s.buildings.FindAll(b => b.team == FirstMatchRaces.PlayerTeam && b.hp > 0));
+            list.Sort((a, b) => a.id.CompareTo(b.id));
+            return list;
+        }
+
+        // One producer id per ordered unit: always the shortest queue (ties: lower id), counting the orders already planned. A full set still
+        // gets the order, so the rules refuse it with their own reason.
+        public static int[] Spread(IList<int> producers, IList<int> queued, int amount)
+        {
+            var count = new List<int>(queued); var plan = new int[producers.Count == 0 ? 0 : amount];
+            for (int n = 0; n < plan.Length; n++)
+            {
+                int best = 0;
+                for (int i = 1; i < producers.Count; i++) if (count[i] < count[best]) best = i;
+                plan[n] = producers[best]; count[best]++;
+            }
+            return plan;
+        }
+
+        // Docked on the command bar, at most half the screen high. Title = the heading, Body = the scrolling list.
+        public static SheetLayout Layout(HudLayout h)
+        {
+            var l = new SheetLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 12, 420);
+            float high = Mathf.Min(h.Height * .5f, h.Bottom.y - h.Top.yMax - 4), title = fu * 1.6f;
+            l.Panel = new Rect(h.InsetL + (inner - w) * .5f, h.Bottom.y - high, w, high);
+            l.Title = new Rect(l.Panel.x + 8, l.Panel.y + 3, w - 16, title);
+            l.Body = new Rect(l.Panel.x + 4, l.Title.yMax + 2, w - 8, l.Panel.yMax - l.Title.yMax - 5);
+            return l;
+        }
+        public const float RowGap = 4f;
+        public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.Scale) * 3.6f);
+        public static float MaxScroll(HudLayout h, int rows) => Mathf.Max(0f, rows * (RowHeight(h) + RowGap) - RowGap - Layout(h).Body.height);
+        public static Rect Row(HudLayout h, int n, float scroll) { var b = Layout(h).Body; return new Rect(b.x, b.y + n * (RowHeight(h) + RowGap) - scroll, b.width - 6, RowHeight(h)); }
+        public static Rect Plus(HudLayout h, Rect row, bool five) => new Rect(row.xMax - (five ? h.ControlH : h.ControlH * 2 + RowGap), row.y + (row.height - h.ControlH) * .5f, h.ControlH, h.ControlH);
+    }
+
+    public sealed partial class FirstMatchRuntime
+    {
+        float recruitScroll; bool recruitFinger, recruitDragged; Vector2 recruitStart, recruitLast; // presentation only
+        int trainFit = 14; // the font of the unit button being drawn
+
+        List<RecruitRow> RecruitRows() => FirstMatchRecruit.Rows(state, p => QueueOf(p, out _));
+
+        // Editor, Android and desktop input; a Web touch arrives through the card's browser bridge (BeginCardTouch).
+        void RecruitInput()
+        {
+            if (sheet != SheetKind.Recruit) { recruitFinger = false; return; }
+            if (Input.touchCount > 0)
+            {
+                var t = Input.GetTouch(0);
+                if (t.phase == TouchPhase.Began) RecruitDown(t.position);
+                else if (t.phase == TouchPhase.Canceled || Input.touchCount > 1) recruitFinger = false;
+                else if (t.phase == TouchPhase.Ended) RecruitUp(t.position);
+                else RecruitMove(t.position);
+                return;
+            }
+            if (Time.unscaledTime - lastTouch <= TouchMouseQuiet) return;
+            var point = (Vector2)Input.mousePosition;
+            if (Input.GetMouseButtonDown(0)) RecruitDown(point);
+            else if (Input.GetMouseButtonUp(0)) RecruitUp(point);
+            else if (Input.GetMouseButton(0)) RecruitMove(point);
+            var h = Hud();
+            if (Input.mouseScrollDelta.y != 0 && h.ToPixels(FirstMatchRecruit.Layout(h).Panel).Contains(point))
+                recruitScroll = Mathf.Clamp(recruitScroll - Input.mouseScrollDelta.y * FirstMatchRecruit.RowHeight(h), 0f, FirstMatchRecruit.MaxScroll(h, RecruitRows().Count));
+        }
+
+        bool RecruitDown(Vector2 pixel)
+        {
+            if (sheet != SheetKind.Recruit || state == null) return false;
+            var h = Hud();
+            if (!h.ToPixels(FirstMatchRecruit.Layout(h).Panel).Contains(pixel)) return false;
+            recruitFinger = true; recruitDragged = false; recruitStart = recruitLast = pixel;
+            return true;
+        }
+
+        void RecruitMove(Vector2 pixel)
+        {
+            if (!recruitFinger) return;
+            var h = Hud();
+            float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi);
+            if (!recruitDragged && (pixel - recruitStart).sqrMagnitude <= slop * slop) return;
+            recruitDragged = true;
+            recruitScroll = Mathf.Clamp(recruitScroll + (pixel.y - recruitLast.y) / h.Scale, 0f, FirstMatchRecruit.MaxScroll(h, RecruitRows().Count));
+            recruitLast = pixel;
+        }
+
+        void RecruitUp(Vector2 pixel)
+        {
+            if (!recruitFinger) return;
+            RecruitMove(pixel); recruitFinger = false;
+            if (recruitDragged || sheet != SheetKind.Recruit) return;
+            var h = Hud();
+            var at = new Vector2(pixel.x / h.Scale, h.Height - pixel.y / h.Scale);
+            if (!FirstMatchRecruit.Layout(h).Body.Contains(at)) return;
+            var rows = RecruitRows();
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (rows[i].locked.Length > 0) continue;
+                var row = FirstMatchRecruit.Row(h, i, recruitScroll);
+                if (FirstMatchRecruit.Plus(h, row, false).Contains(at)) { Recruit(rows[i].kind, 1); return; }
+                if (!FirstMatchRaces.IsHero(rows[i].kind) && FirstMatchRecruit.Plus(h, row, true).Contains(at)) { Recruit(rows[i].kind, FirstMatchRecruit.Batch); return; }
+            }
+        }
+
+        // The ordinary Train orders, spread over the producers. One tap is enough, also at 300 g or more; only a hero keeps the second-tap confirm.
+        void Recruit(string kind, int amount)
+        {
+            if (!SelectGate()) return;
+            if (!MatchView.Supports((int)MatchCommandKind.Train)) { notice = FirstMatchViewBridge.NotAvailableNotice; toast.Show(notice, Time.unscaledTime); return; }
+            var row = RecruitRows().Find(r => r.kind == kind);
+            if (row.kind == null || row.locked.Length > 0) return;
+            if (FirstMatchRaces.IsHero(kind) && !FirstMatchCommandCard.BuyTap(kind, amount, Time.unscaledTime, ref buyPending, ref buyUntil)) { notice = FirstMatchCommandCard.ConfirmText(kind, amount); toast.Info(notice, Time.unscaledTime); return; }
+            var queued = new List<int>();
+            foreach (var id in row.producers) queued.Add(QueueOf(RecruitProducer(id), out _).Length);
+            var plan = FirstMatchRecruit.Spread(row.producers, queued, amount);
+            Debug.Log("AI125_RECRUIT kind=" + kind.Replace(' ', '_') + " amount=" + amount + " producers=" + string.Join(",", plan) + " tick=" + state.tick);
+            SubmitTraining(plan, kind);
+        }
+
+        MatchUnit RecruitProducer(int id) => state.buildings.Find(b => b.id == id) ?? Find(id);
+
+        void DrawRecruitSheet(HudLayout h, SheetLayout l)
+        {
+            DrawFrame(l.Panel);
+            var rows = RecruitRows();
+            recruitScroll = Mathf.Clamp(recruitScroll, 0f, FirstMatchRecruit.MaxScroll(h, rows.Count));
+            int queued = 0; foreach (var r in rows) queued += r.waiting;
+            GUI.Label(l.Title, "RECRUIT" + (queued > 0 ? "  -  " + queued + " queued" : ""), titleStyle);
+            GUI.BeginGroup(l.Body);
+            float line = FirstMatchHud.FontUnits(h.Scale) * 1.18f;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var item = rows[i];
+                var row = FirstMatchRecruit.Row(h, i, recruitScroll); row.x -= l.Body.x; row.y -= l.Body.y;
+                if (row.yMax < 0 || row.y > l.Body.height) continue;
+                bool locked = item.locked.Length > 0, hero = FirstMatchRaces.IsHero(item.kind);
+                DrawPiece(row);
+                float icon = Mathf.Min(40f, row.height - 8);
+                DrawQueuePortrait(new Rect(row.x + 3, row.y + (row.height - icon - 12) * .5f, icon + 4, icon + 12), item.kind);
+                int gold = FirstMatchTroops.GoldCost(item.kind), wood = FirstMatchTroops.UnitWood(item.kind);
+                string cost = gold + "g" + (wood > 0 ? " " + wood + "w" : "");
+                if (MatchView.Bank(0, 0) < gold || MatchView.Bank(0, 1) < wood) cost = "<color=#FFA78C>" + cost + "</color>";
+                float x = row.x + icon + 12, width = (locked ? row.xMax - 4 : FirstMatchRecruit.Plus(h, row, false).x - 4) - x;
+                int lines = locked ? 3 : 2; float y = row.y + (row.height - lines * line) * .5f;
+                var nameStyle = TileNameStyle(); var costStyle = TileCostStyle(); int size = nameStyle.fontSize, small = costStyle.fontSize;
+                nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f); costStyle.normal.textColor = new Color(.831f, .78f, .686f);
+                GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
+                GUI.Label(new Rect(x, y + line, width, line), cost + (item.waiting > 0 ? "  -  " + item.waiting + " queued" : ""), costStyle);
+                if (locked) GUI.Label(new Rect(x, y + line * 2, width, line), item.locked, TileLockStyle());
+                nameStyle.fontSize = size; costStyle.fontSize = small;
+                if (locked) continue;
+                GUI.Box(FirstMatchRecruit.Plus(h, row, false), "+1", buttonStyle);
+                if (!hero) GUI.Box(FirstMatchRecruit.Plus(h, row, true), "+" + FirstMatchRecruit.Batch, buttonStyle);
+            }
+            GUI.EndGroup();
+            float max = FirstMatchRecruit.MaxScroll(h, rows.Count);
+            if (max <= 0) return; // the thumb of the list: there is more below or above
+            float thumb = l.Body.height * l.Body.height / (l.Body.height + max);
+            GUI.DrawTexture(new Rect(l.Body.xMax - 4, l.Body.y + (l.Body.height - thumb) * recruitScroll / max, 3, thumb), brassTexture);
+        }
+    }
+}
