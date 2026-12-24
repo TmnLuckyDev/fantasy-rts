@@ -25,10 +25,11 @@ public static partial class FirstMatchFixtureVerifier
             FxShotsAndHits();
             FxBurnAndCollapse();
             cost = "classic " + classic + " painted " + FxCost();
+            FxAbilities();
         }
         finally { FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
         Debug.Log("FXCOST " + cost);
-        keys.Append(" painted_fx=1");
+        keys.Append(" painted_fx=1 painted_fx_abilities=1");
     }
 
     static void FxProjectileTable()
@@ -103,6 +104,72 @@ public static partial class FirstMatchFixtureVerifier
             Equal(1, fx.ActivePainted(FxId.collapse_dust), "painted_fx: a destroyed building raises one dust cloud");
         }
         finally { DropFx(fx); }
+    }
+
+    // AI-045: every visible ability draws its ring, its marks or its effect on the units it reaches, and nothing for a caster in the fog.
+    static void FxAbilities()
+    {
+        MatchUnit Put(MatchState s, int id, int team, string kind, int x, int y) { var u = Unit(s, id, team, kind, x, y, "Stop"); u.hp = FirstMatchRaces.SpawnHp(kind); return u; }
+        void Play(Func<MatchState, FirstMatchCombatFx, Func<string>> set, Action<MatchState, FirstMatchCombatFx> check)
+        {
+            var fx = NewFx();
+            try
+            {
+                var s = Arena(); s.nextId = 200; var cast = set(s, fx); Refog(s); fx.Observe(s, 0);
+                Equal("", cast(), "painted_fx_abilities: the cast is accepted"); FirstMatchSimulation.Step(s, NoThink); fx.Observe(s, FxNow(s)); fx.Update(FxNow(s));
+                check(s, fx);
+            }
+            finally { DropFx(fx); }
+        }
+        Func<string> Skill(MatchState s, int id) => () => { FirstMatchAbilities.TryCast(s, 0, id, out var reason); return reason; };
+        Func<string> Hero(MatchState s, MatchUnit u) => () => { FirstMatchHeroes.TryCast(s, 0, u.id, u.x, u.y, out var reason); return reason; };
+
+        Play((s, fx) => { Put(s, 40, 0, FirstMatchRaces.Druid, 10, 13); Put(s, 41, 0, "Footman", 11, 13).hp = 40; Put(s, 42, 0, "Footman", 9, 13); return Skill(s, 40); },
+            (s, fx) => { True(fx.ActiveRings == 1 && fx.ActivePainted(FxId.heal) == 1, "painted_fx_abilities: Mend rings and marks the healed unit only"); });
+        Play((s, fx) => { Put(s, 40, 0, FirstMatchRaces.Stoneguard, 10, 13); return Skill(s, 40); },
+            (s, fx) =>
+            {
+                Equal(1, fx.ActiveMarks(FxId.mark_shield), "painted_fx_abilities: Shield Wall wears a shield");
+                for (int i = 0; i < 110; i++) { FirstMatchSimulation.Step(s, NoThink); fx.Observe(s, FxNow(s)); }
+                Equal(0, fx.ActiveMarks(FxId.mark_shield), "painted_fx_abilities: the mark leaves with the window");
+            });
+        Play((s, fx) => { Put(s, 40, 0, FirstMatchRaces.ForestSentinel, 10, 13); return Skill(s, 40); },
+            (s, fx) => Equal(1, fx.ActiveMarks(FxId.mark_aim), "painted_fx_abilities: Steady Aim"));
+        Play((s, fx) => Hero(s, Put(s, 40, 0, FirstMatchRaces.AldrenTheWarden, 10, 13)),
+            (s, fx) => True(fx.ActiveRings == 1 && fx.ActiveMarks(FxId.mark_rage) == 1, "painted_fx_abilities: War Cry rings and rages"));
+        Play((s, fx) => { var nera = Put(s, 40, 0, FirstMatchRaces.NeraThePathfinder, 10, 13); Put(s, 41, 1, "Grunt", 12, 13); Put(s, 42, 1, "Grunt", 12, 12); return Hero(s, nera); },
+            (s, fx) => { True(fx.ActiveRings == 1 && fx.ActivePainted(FxId.hit_magic_human) == 2, "painted_fx_abilities: Arrow Storm bursts on both targets (" + fx.ActivePainted(FxId.hit_magic_human) + ")"); });
+        Play((s, fx) => { Put(s, 40, 0, FirstMatchRaces.Malachar, 10, 13); Put(s, 41, 1, "Grunt", 12, 13); return Skill(s, 40); },
+            (s, fx) => True(fx.ActivePainted(FxId.chill) == 1 && fx.ActiveRings == 1, "painted_fx_abilities: Grave Chill frosts its target"));
+        Play((s, fx) =>
+            {
+                Put(s, 40, 0, FirstMatchRaces.Necromancer, 10, 13);
+                s.corpses = new MatchCorpses { version = FirstMatchCorpses.Version }; s.corpses.list.Add(new MatchCorpse { id = 77, x = 12, y = 13, expiresAt = 500 });
+                return Skill(s, 40);
+            },
+            (s, fx) => True(fx.ActivePainted(FxId.raise) == 1, "painted_fx_abilities: Raise shows on the raised skeleton"));
+        Play((s, fx) => { Put(s, 40, 0, FirstMatchRaces.FaelarSwiftwind, 10, 13); Put(s, 41, 0, "Footman", 11, 13); Put(s, 42, 0, "Peasant", 9, 13); return Skill(s, 40); },
+            (s, fx) =>
+            {
+                True(fx.ActiveMarks(FxId.mark_speed) == 2 && fx.ActiveMarks(FxId.ability_ring) == 1, "painted_fx_abilities: Windstride marks the hero and the troop, not the worker, with its ring");
+                long bytes = 0;
+                for (int i = 0; i < 40; i++)
+                {
+                    FirstMatchSimulation.Step(s, NoThink); var before = GC.GetAllocatedBytesForCurrentThread();
+                    fx.Observe(s, FxNow(s)); fx.Update(FxNow(s)); if (i > 5) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+                }
+                Equal(0L, bytes, "painted_fx_abilities: an open aura allocates nothing per tick");
+            });
+        // An enemy caster in the fog shows nothing.
+        var hidden = NewFx();
+        try
+        {
+            var s = Arena(); s.nextId = 200; Put(s, 40, 1, FirstMatchRaces.Stoneguard, 25, 3); Refog(s); hidden.Observe(s, 0);
+            FirstMatchAbilities.TryCast(s, 1, 40, out var why); Equal("", why, "painted_fx_abilities: the hidden cast is accepted");
+            FirstMatchSimulation.Step(s, NoThink); hidden.Observe(s, FxNow(s)); hidden.Update(FxNow(s));
+            True(hidden.ActiveRings == 0 && hidden.ActiveMarks(FxId.mark_shield) == 0, "painted_fx_abilities: a hidden caster shows no ring or mark");
+        }
+        finally { DropFx(hidden); }
     }
 
     // Cost of Observe plus Update in a crowded ranged fight (40 archers against 40 grunts), for the report; not an assertion.

@@ -20,7 +20,7 @@ namespace AshAndIron.Game
     /// reads its arrow from s.missiles (target and arrival tick) and flies it for arrives - tick ticks; the flash, spark and
     /// push play when the entry leaves the list and its target lost HP. Effects are pooled; nothing allocates per frame.
     /// </summary>
-    public sealed class FirstMatchCombatFx
+    public sealed partial class FirstMatchCombatFx
     {
         public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .24f, HitFlashSeconds = .1f, JiggleSeconds = .22f,
             FallSeconds = .18f /* Phaser: rotation 1.4 rad at age/130 ms */, GhostSeconds = .95f /* Phaser 'fallen' 950 ms */, CorpseSeconds = 34f /* Phaser corpseLifetime 34 s */;
@@ -68,7 +68,8 @@ namespace AshAndIron.Game
         public static int FlameCount(int dmg) => dmg >= 2 ? 3 : dmg == 1 ? 2 : 0;
 
         const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9,
-            Impact = 10, Anim = 11; // AI-400f: painted one-shot hit (counts as a flash) and any other painted animation
+            Impact = 10, Anim = 11, // AI-400f: painted one-shot hit (counts as a flash) and any other painted animation
+            Ring = 12; // AI-045: an ability's radius ring at the cast
         const int Painted = 2; // AI-400f: Item.flag of a painted projectile
         const string Footman = "Footman";
         const string Grunt = "Grunt";
@@ -76,7 +77,7 @@ namespace AshAndIron.Game
 
         sealed class Track
         {
-            public int id, team, hp, cooldown, x, y, seen, dhp, dmg, landTick;
+            public int id, team, hp, cooldown, x, y, seen, dhp, gain, dmg, landTick;
             public string kind;
             public bool building, gone, claimed, painted; // AI-400f: painted = a building drawn from a painted atlas
             public MatchUnit entity;
@@ -114,6 +115,7 @@ namespace AshAndIron.Game
         public Sprite SwordSprite => sword;
         public Sprite AxeSprite => axe;
         public int StrikesObserved { get; private set; }
+        float LastClock; // the clock of the last Update, for effects started by a rebaseline
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
         public int ActiveGhosts => Count(Ghost);
         public int ActiveCorpses => Count(CorpseBlob);
@@ -230,6 +232,7 @@ namespace AshAndIron.Game
             for (var i = 0; i < gone.Count; i++) { var g = gone[i]; g.gone = true; g.claimed = false; g.dhp = g.hp; victims.Add(g); }
             Land(now);
             for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
+            ObserveAbilities(s, now); // AI-045
             Snapshot(s);
             for (var i = 0; i < gone.Count; i++)
             {
@@ -245,6 +248,7 @@ namespace AshAndIron.Game
             gen++; last = s; lastTick = s.tick;
             foreach (var u in s.units) Add(u, IsStructure(u.kind)); // AI-129: HQs live in the unit list; they were baselined as units, so they never burned
             foreach (var b in s.buildings) Add(b, true);
+            ObserveAbilities(s, LastClock); // AI-045: a loaded match shows its open windows at once
             Snapshot(s);
         }
 
@@ -282,7 +286,7 @@ namespace AshAndIron.Game
         void Add(MatchUnit e, bool building)
         {
             var t = free.Count > 0 ? free.Pop() : new Track();
-            t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.dmg = 0;
+            t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.gain = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
             t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1;
             t.painted = building && FirstMatchFxArt.On && last != null && FirstMatchAtlasArt.HasBuilding(e.kind, FirstMatchRaces.RaceOf(last, e.team));
@@ -297,6 +301,7 @@ namespace AshAndIron.Game
                 var e = list[i]; building = IsStructure(e.kind); // HQs live in the unit list
                 if (!tracks.TryGetValue(e.id, out var t)) { Add(e, building); continue; }
                 t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
+                t.gain = e.hp > t.hp ? e.hp - t.hp : 0; // AI-045: what Mend healed
                 t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
                 bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
                 if ((!building || (FirstMatchRaces.RoleOf(e.kind) == Role.Tower && e.order == "Ready")) && e.hp > 0 && struck) strikers.Add(t); // AI-371: a tower's shot is its missile; it shows like a ranged unit's
@@ -427,8 +432,10 @@ namespace AshAndIron.Game
         // ---- per-frame ----
         public void Update(float now)
         {
+            LastClock = now;
             UpdateMarker(now);
             var rot = cam != null ? cam.transform.rotation : Quaternion.identity;
+            UpdateMarks(now, rot); // AI-045
             for (var i = 0; i < items.Length; i++) UpdateItem(items[i], now, rot);
             for (var i = 0; i < corpses.Length; i++) UpdateItem(corpses[i], now, rot);
             for (var i = 0; i < buildingTracks.Count; i++) UpdateFire(buildingTracks[i], now, rot);
@@ -526,6 +533,16 @@ namespace AshAndIron.Game
                 case Impact:
                 case Anim:
                     sr.sprite = FirstMatchFxArt.Frame((FxId)it.v, age); tr.position = it.p0; tr.rotation = camRot * Quaternion.Euler(0, 0, it.rot); tr.localScale = Vector3.one * it.a;
+                    if (it.kind == Anim && it.flag > 0) // AI-045: a heal, raise or chill follows its unit and fades out
+                    {
+                        if (tracks.TryGetValue(it.flag, out var on)) tr.position = it.p0 = World(on, 0) + camRot * Vector3.up * PaintedHitUp;
+                        sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - k) * 3f));
+                    }
+                    break;
+                case Ring:
+                    if (tracks.TryGetValue(it.flag, out var centre)) it.p0 = World(centre, 0);
+                    tr.position = new Vector3(it.p0.x, .08f, it.p0.z); tr.rotation = Quaternion.Euler(90f, 0f, 0f); tr.localScale = Vector3.one * it.a * Mathf.Lerp(.55f, 1f, Mathf.Clamp01(k * 4f));
+                    sr.color = new Color(it.color.r, it.color.g, it.color.b, Mathf.Clamp01((1f - k) * 2f));
                     break;
                 case MeleeSwing:
                     UpdateMeleeSwing(it, age, camRot);
@@ -793,10 +810,11 @@ namespace AshAndIron.Game
             foreach (var i in flames) if (i != null) { i.active = false; i.sr.enabled = false; }
             foreach (var i in smokes) if (i != null) { i.active = false; i.sr.enabled = false; }
             tracks.Clear(); buildingTracks.Clear(); flights.Clear();
+            ClearAbilities();
         }
 
         // New match or loaded save: forget the old state; the next Observe only baselines.
-        public void Reset() { Clear(); last = null; StrikesObserved = 0; holdStrikeAt = float.NaN; holdDeath = false; }
+        public void Reset() { Clear(); castSeen.Clear(); last = null; StrikesObserved = 0; holdStrikeAt = float.NaN; holdDeath = false; }
 
         public void Dispose()
         {
