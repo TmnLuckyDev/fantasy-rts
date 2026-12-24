@@ -28,10 +28,14 @@ namespace AshAndIron.Game
             s.buildings.Add(b); return b;
         }
 
+        // The stage is the open road east of the Hall on the default map (south of the Hall is forest).
+        const int East = 11, North = 1;
+        public static Vector2 View(MatchState s) { var hall = Hall(s); return hall == null ? Vector2.zero : new Vector2(hall.x + East, hall.y + North - 2); }
+
         public static void Add(MatchState s)
         {
             var hall = Hall(s); if (hall == null) return;
-            int x = hall.x, y = hall.y - 6;
+            int x = hall.x + East, y = hall.y + North;
             switch (Scene)
             {
                 case 1:
@@ -45,10 +49,10 @@ namespace AshAndIron.Game
                     for (var i = 0; i < 3; i++) { Put(s, 1, "Grunt", x + 2, y - 1 + i, "Stop", 3000); Put(s, 1, "Grunt", x + 2, y - 6 + i, "Stop", 3000); }
                     break;
                 case 3:
-                    Build(s, 0, "Barracks", x - 4, y, .6f); Build(s, 0, "Barracks", x + 1, y, .3f); Build(s, 0, "Farm", x + 5, y, .15f);
-                    var doomed = Build(s, 0, "Farm", x - 4, y - 6, .2f);
+                    Build(s, 0, "Barracks", x - 4, y + 1, .6f); Build(s, 0, "Barracks", x, y + 1, .3f); Build(s, 0, "Farm", x + 4, y + 1, .15f);
+                    var doomed = Build(s, 0, "Farm", x - 3, y - 5, .2f);
                     for (var i = 0; i < 3; i++) Put(s, 1, "Grunt", doomed.x + 2, doomed.y - 1 + i, "Idle", 900);
-                    for (var i = 0; i < 6; i++) { var w = Put(s, 0, "Peasant", x - 1 + i % 3 * 2, y - 4 - i / 3 * 2, "Stop"); w.cargo = 10; w.cargoType = i % 3; }
+                    for (var i = 0; i < 6; i++) { var w = Put(s, 0, "Peasant", x + 1 + i % 3 * 2, y - 3 - i / 3 * 2, "Stop"); w.cargo = 10; w.cargoType = i % 3; }
                     break;
                 case 4:
                     Put(s, 0, "Aldren the Warden", x - 4, y, "Stop", 3000); Put(s, 0, "Stoneguard", x - 2, y, "Stop", 3000); Put(s, 0, "Forest Sentinel", x, y, "Stop", 3000);

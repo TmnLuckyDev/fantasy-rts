@@ -32,7 +32,7 @@ namespace AshAndIron.Game
         static Material neutral;
 
         // Spark size against the painted 20x22 art. ?fxspark=<percent> overrides it for a side by side judgement.
-        public const float SparkDefault = .8f, TowerStoneScale = 1.5f;
+        public const float SparkDefault = .8f, TowerStoneScale = 1.9f;
         static float spark = -1f;
         public static float SparkScale
         {

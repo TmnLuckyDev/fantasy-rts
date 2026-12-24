@@ -511,8 +511,8 @@ namespace AshAndIron.Game
                     var puff = t.smoke[i]; puff.sr.enabled = true;
                     puff.sr.sprite = FirstMatchFxArt.Frame(FxId.smoke, ReducedMotion ? 0f : now + i * .31f);
                     puff.tr.position = at + up * (.45f * size + .6f * rise) + right * (.08f * Mathf.Sin(rise * 6f + phase)); puff.tr.rotation = camRot;
-                    puff.tr.localScale = Vector3.one * size * (.8f + .6f * rise);
-                    puff.sr.color = new Color(1f, 1f, 1f, .85f * (1f - rise));
+                    puff.tr.localScale = Vector3.one * size * (1.1f + .8f * rise);
+                    puff.sr.color = new Color(1f, 1f, 1f, 1f - rise * rise);
                     continue;
                 }
                 f.sr.sprite = flameArt; t.smoke[i].sr.sprite = blob;
