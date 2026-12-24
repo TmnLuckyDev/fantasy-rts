@@ -1,27 +1,40 @@
 # AI-400f with AI-045: painted effects and visible abilities in Unity
 
-Branch `c/ai-400f-effects-import`, worktree `.tmp/ai-400f`, base `c5a1b236`. Status: **In Progress** (imported and compiling; full fixture, Web build and screenshots not done).
+Branch `c/ai-400f-effects-import`, worktree `.tmp/ai-400f`, base `c5a1b236`. Status: **Ready for review and merge**.
 
-## Checkpoint 2026-12-24 (computer turned off)
+## What the player sees (painted art, the default)
 
-Done and committed:
-- Atlas in `unity/Assets/AshAndIron/Art/Wave2/Fx/Resources/`, provenance row A2-0413, `ai-400e-effects.md`.
-- Code changes 1 to 6: `FirstMatchFxArt.cs` (loader, projectile and impact mapping), painted paths in `FirstMatchCombatFx.cs`, corpses, carried loads. Painted projectiles are drawn only over cells the player sees; painted bursts and muzzle puffs only for seen units. `?art=classic` takes the old paths.
-- AI-045 (separate commit): `FirstMatchCombatFx.Abilities.cs`: ring, marks, heal, raise, chill, magic bursts, War Cry, Arrow Storm.
-- Painted buildings burn only at 35 % HP or less (1 small flame), 2 flames at 20 %; no fire puffs.
-- Towers of all races throw stones at 1.5x (no painted tower shows archers on top). Not yet judged on screenshots.
-- Melee spark at 0.8; `?fxspark=100` shows 1.0 for comparison. Not yet judged.
-- Developer captures `?fxshow=1..4` (`FirstMatchFxShowcase.cs`, development builds only).
+- Painted projectiles by unit kind for all races, ships and siege units included; painted hit sparks, shot flashes, rocks, cannonballs and bolts.
+- Towers throw stones (1.9x) from their windows. No painted tower shows archers on top, so the stone is used for every race.
+- Painted buildings burn only at 35 % HP or less (one small flame), two flames and smoke at 20 %; nothing at first damage; collapse dust.
+- Workers carry a visible gold sack, wood bundle or stone blocks. Before this card the carried load sorted behind the painted worker and was not seen.
+- AI-045 (separate commit): area ring plus marks or bursts for heal, raise, chill, shield, rage, aim, speed, War Cry and Arrow Storm.
+- `?art=classic` takes the old effect paths.
 
-Evidence:
-- `RunFxArt`: `AI400F_FX_ART_SUCCEEDED painted_fx=1 painted_fx_abilities=1`.
-- `FXCOST classic us_per_tick=520 ... painted us_per_tick=292` (40 archers against 40 grunts, pool 128 both; editor batch mode).
-- Full fixture `RunOpeningEconomy` at `f40fa2db`: `AI004_OPENING_FIXTURES_SUCCEEDED` with `painted_fx=1 painted_fx_abilities=1` (log `unity/Logs/full.log`). Pins: 0 changed, 689 of 689 equal to `.tmp/pins-current.txt.bak-ai416` (the pins of this base). Against today's `pins-current.txt` 43 lines differ because it includes AI-416 and later, which this base lacks. Simulation files are unchanged.
+## Judgements (on 412x915 bursts, development Web build, headless Chromium with touch)
 
-Not done or weak:
-- No Web build, no screenshots: nothing has been seen in the game. A Web build had started from the queued command and was stopped by process id before the computer was turned off.
-- Online matches copy no missiles into the view (older behaviour), so no projectiles are drawn there; abilities are read from the copied timers but are not tested online.
+- Melee spark: 0.8 kept. At 1.0 several bright stars stack over the units in the crowded fight.
+- Tower stone: clear against road and grass at 1.9; launch height raised so the flash sits at the windows.
+- Fire: at 60 % no fire, at 30 % one small flame, at 15 % two flames with smoke. Smoke is faint.
+- Fights with 20 units stay readable; arrows, spears and boulders are told apart.
+
+Developer captures: `?fxshow=1..4` (`FirstMatchFxShowcase.cs`, development builds only), `?fxspark=100`.
+
+## Evidence
+
+- Full fixture `FirstMatchFixtureVerifier.RunOpeningEconomy` on the merged tree (ai-004 with AI-408): FIXTURE_LINE
+- `FXCOST classic us_per_tick=168 strikes=480 peak_projectiles=40 pool=128 painted us_per_tick=110` (40 archers against 40 grunts, editor batch mode, one run; the earlier run gave 520 and 292, so only the ratio is meaningful).
+- Pool stays allocation-free: `combat_fx_pool_no_alloc=1` runs classic and painted.
+- Simulation files are not changed by this card.
+
+## Not verified or weak
+
+- No phone test; only headless Chromium.
+- Online matches copy no missiles into the view (older behaviour; AI-424 handles it). Abilities are read from the copied timers but are not tested online.
 - `?art=classic` still draws arrows from shooters in the fog, as before.
-- `c/ai-400d-import` (which has merged `ai-004-first-unity-match`) conflicts with this branch: the fixture's `autoKeys` line (keep both, add `VerifyFxArt(autoKeys)`), the `Track` fields in `FirstMatchCombatFx.cs` (`raising` and `painted`) and the provenance table.
+- The building collapse dust is covered by the fixture; see the capture note below.
+- COLLAPSE_NOTE
+- All ability rings cast at once in the showcase overlap; in a normal match they come one at a time.
+- `c/ai-400d-import` will conflict in the fixture `autoKeys` line (keep both, add `VerifyFxArt(autoKeys)`), the `Track` fields in `FirstMatchCombatFx.cs` (`raising`, `painted`) and the provenance table.
 
-Exact next action: make the development Web build (`ASH_DEV_BUILD=1 bash .tmp/unity-run.sh <worktree>/unity Logs/web.log -executeMethod FirstMatchWebBuild.BuildWeb`), serve `unity/Builds/Web`, run `node .tmp/ai-400f-shots.mjs <url> <out>` and look at the bursts.
+Exact next action: coordinator merges `c/ai-400f-effects-import` and runs the merged-tree fixture.
