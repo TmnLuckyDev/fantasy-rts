@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 12 | 7 | 5 | 0 |
+| Next | 11 | 7 | 4 | 0 |
 | Later | 11 | 4 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **38** | 16 | 16 | 6 |
+| **Total open** | **37** | 16 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -67,13 +67,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-270-online-menu. Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
 - Depends on: AI-251 first (same files)
 - Merges: AI-167c, AI-275
-
-### AI-396 Calm ground and soft fog edge (M)
-
-- Player: Units stand out from the ground and the fog fades softly instead of in square steps.
-- Left: Running on c/ai-396-ground-fog. ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
-- Depends on: AI-402 (same art path)
-- Merges: AI-041, AI-265
 
 ### AI-398 Computer attacks in waves, not singles (S)
 
