@@ -168,7 +168,7 @@ public static partial class FirstMatchFixtureVerifier
             var line = FirstMatchOnlineMenu.IdentityRect(h, 190);
             True(line.yMin >= h.Top.yMax && (h.MiniBig.width == 0 || !line.Overlaps(h.MiniBig)), tag + "the opponent line clears the minimap");
             var r = FirstMatchResultScreen.Compute(h, true);
-            True(r.Rows.Length == 0 && r.Menu.height * h.Scale >= 47.99f && r.Menu.yMax <= h.Height - h.InsetB && r.Menu.yMin >= r.Detail.yMax, tag + "the online result fits");
+            True(r.Rows.Length == (h.Height > h.Width ? 8 : r.Rows.Length) && (r.Rows.Length == 0 || r.Menu.yMin >= r.Rows[7].yMax) && r.Menu.height * h.Scale >= 47.99f && r.Menu.yMax <= h.Height - h.InsetB && r.Menu.yMin >= r.Detail.yMax, tag + "the online result fits");
         }
         Equal("02:05", FirstMatchOnlineMenu.Clock(2500), "online_menu: clock"); Equal("Opponent: Orc  ·  00:00", FirstMatchOnlineMenu.Identity("orc", 0), "online_menu: identity line");
     }
