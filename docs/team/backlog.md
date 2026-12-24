@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-428**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-431**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 13 | 8 | 5 | 0 |
-| Later | 11 | 4 | 3 | 4 |
+| Next | 12 | 7 | 5 | 0 |
+| Later | 12 | 4 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
-| Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **39** | 17 | 16 | 6 |
+| Parked | 9 | 3 | 5 | 1 |
+| **Total open** | **38** | 16 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,10 +19,16 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-426 No click in the order sound (S)
+### AI-429 Full match information online (M)
 
-- Player: Orders sound clean in the browser.
-- Left: Running on c/ai-426-sound-click. Live now: the compressed order_ok_2 peaks at 8.1 times full scale (AI-422, point 6).
+- Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
+- Left: AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
+- Depends on: AI-270, AI-424
+
+### AI-428 Match settings work on every map (S)
+
+- Player: Your own starting resources and population limit are used on the map you play.
+- Left: Running with Codex on codex/ai-428-match-settings. Found in AI-168 and confirmed: FirstMatchFlow.StartSettings takes only the Hall tiers from the edited settings unless the map is First Land, so on Ashford the bank and cap are saved but ignored.
 - Depends on: None
 
 ### AI-427 Small screen and placement fixes (S)
@@ -46,14 +52,8 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-425 Neither seat strikes first (M)
 
 - Player: Both players have the same chance in an even fight.
-- Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Left: Code done by Codex on codex/ai-425-seat-order (178cee9a), measured in the dotnet oracle: 15 of 15 fights end and seat order no longer matters. Left for Claude after AI-270: Unity fixture, world parity, goldens and new pins. First Land still gives seat 0 one more Blade; keep it off the online map list or make it even.
 - Depends on: AI-270
-
-### AI-421 Gold worker keeps its painted look at the mine (S)
-
-- Player: A worker leaving the gold mine no longer flickers to an old picture.
-- Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
-- Depends on: None
 
 ### AI-125 One production sheet (M)
 
@@ -73,13 +73,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Running on c/ai-270-online-menu. Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
 - Depends on: AI-251 first (same files)
 - Merges: AI-167c, AI-275
-
-### AI-396 Calm ground and soft fog edge (M)
-
-- Player: Units stand out from the ground and the fog fades softly instead of in square steps.
-- Left: Running on c/ai-396-ground-fog. ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
-- Depends on: AI-402 (same art path)
-- Merges: AI-041, AI-265
 
 ### AI-398 Computer attacks in waves, not singles (S)
 
@@ -102,6 +95,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
+
+### AI-430 One order across water (M)
+
+- Player: Send troops over water with one order; the game picks a ship, loads, sails and unloads, and mixed groups of ships and soldiers can move together.
+- Left: Found in AI-168: Board and Unload are separate orders and a mixed move is refused. Useful only with island maps (AI-163).
+- Depends on: AI-163
 
 ### AI-414 Retire the old slice parity check (S)
 
@@ -260,13 +259,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Move the camera by pushing the mouse to the edge.
 - Left: Only this part is missing.
 - Depends on: None
-
-### AI-168 Full parity review (M)
-
-- Player: Nothing you liked in the original game is missing.
-- Left: One review of content, rules and orders against the live reference game.
-- Depends on: AI-145
-- Merges: AI-165
 
 ### AI-167e Find an opponent online (M)
 

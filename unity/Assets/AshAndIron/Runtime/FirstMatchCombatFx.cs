@@ -434,7 +434,7 @@ namespace AshAndIron.Game
             for (var i = 0; i < buildingTracks.Count; i++)
             {
                 var t = buildingTracks[i];
-                if (t.dmg == 0 || now < t.nextPuff || !Visible(t)) continue;
+                if (t.dmg == 0 || now < t.nextPuff || !Visible(t) || ShapeDamage(t)) continue;
                 t.nextPuff = now + (t.dmg == 2 ? .15f : .3f);
                 seed++;
                 SpawnPuff(new Vector3(t.x + ((seed * 7) % 5 - 2) * .12f, 1.3f, t.y + ((seed * 3) % 5 - 2) * .06f), now, t.dmg == 2 ? .6f : .45f);
@@ -457,12 +457,16 @@ namespace AshAndIron.Game
             return null;
         }
 
+        // AI-400d: a painted harbour carries its damage in the drawing (holes, snapped crane), with no flames or fire puffs on top.
+        static bool IsPort(Track t) => FirstMatchRaces.RoleOf(t.kind) == Role.Port;
+        static bool ShapeDamage(Track t) => IsPort(t) && FirstMatchAtlasArt.BuildingExtent(t.id, t.kind, out _, out _, out _);
+
         // (dx in half-widths, dy in half-heights above the sprite centre): roof, door side, roof peak.
         static readonly float[] FlameX = { -.30f, .38f, .05f }, FlameY = { .50f, -.10f, .72f };
 
         void UpdateFire(Track t, float now, Quaternion camRot)
         {
-            var want = Visible(t) ? FlameCount(t.dmg) : 0;
+            var want = Visible(t) && !ShapeDamage(t) ? FlameCount(t.dmg) : 0;
             for (var i = 0; i < t.flame.Length; i++)
             {
                 if (i >= want) { if (t.flame[i] != null) { t.flame[i].active = false; t.flame[i].sr.enabled = false; t.flame[i] = null; t.smoke[i].active = false; t.smoke[i].sr.enabled = false; t.smoke[i] = null; } continue; }
@@ -521,7 +525,7 @@ namespace AshAndIron.Game
                     var f = age - it.a; var c = it.c; var bld = it.flag == 1;
                     if (it.flag == 2) // AI-302b: the baked death clip plays, holds its last frame and fades like the default ghost
                     {
-                        FirstMatchAtlasArt.PaintDeath(sr, FirstMatchAtlasArt.KindAt((int)it.p1.y), (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
+                        FirstMatchAtlasArt.PaintDeath(sr, (int)it.p1.y, (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
                         tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
                         sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
                     }
@@ -674,17 +678,17 @@ namespace AshAndIron.Game
             var g = Begin(items, ref cursor, Ghost, now, delay + GhostSeconds, spriteFor?.Invoke(v.entity), 9);
             g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
             g.p0 = World(v, bld ? 1.35f : .8f);
-            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, FirstMatchAtlasArt.KindIndex(v.kind), 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = FirstMatchAtlasArt.ScaleFor(v.kind); } // AI-302b: death clip, no tip-over
+            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face, out var drawnFrom, out var drawnScale)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, drawnFrom, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = drawnScale; } // AI-302b: death clip, no tip-over
             if (bld && FirstMatchAtlasArt.TryBuildingDeath(v.id, v.kind, out var built, out var builtScale)) { g.flag = 3; g.p1 = new Vector3(v.team, built, 0); g.p0 = World(v, 0); g.p0.y += FirstMatchAtlasArt.FootY; g.c = builtScale; }
             g.tr.localScale = new Vector3(g.c, g.c, 1);
             if (bld)
             {
                 var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction
                 var ap = World(v, 0); ap.y = .1f; ash.tr.position = ap; ash.tr.rotation = Quaternion.Euler(90, 0, 0); ash.tr.localScale = new Vector3(2.2f, 1.1f, 1);
-                for (var i = 0; i < 3 && !ReducedMotion; i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
+                for (var i = 0; i < 3 && !ReducedMotion && !(g.flag == 3 && IsPort(v)); i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
                 return;
             }
-            if (!UndeadCorpses) return;
+            if (!UndeadCorpses || FirstMatchRaces.IsShip(v.kind)) return; // AI-400d: a sunk ship leaves no mark on the water
             var pos = World(v, 0); pos.y = .1f;
             var tint = FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(v.team)); // AI-319: the corpse bar wears the seat colour
             var b = Begin(corpses, ref corpseCursor, CorpseBlob, now + delay, CorpseSeconds, blob, -1);
