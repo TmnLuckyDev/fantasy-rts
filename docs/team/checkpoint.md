@@ -22,6 +22,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 18:20 / Coordinator (Claude): larger buttons and better ground taps are live
+
+- **Live:** main 0bb89a5e (tested tree 6d82d013), web-build d9235c96, deploy dep-dcml4uui0phs738sv6ag. Fixture green, 777 pins with 0 changes, private ID 0 hits. AI-438 and AI-413 archived.
+- **Waiting for the user:** AI-398 grouped computer waves (codex/ai-398-waves); gold mines and quarries on unexplored land.
+- **Next action:** AI-145, the quality gate, on the live build web-build d9235c96; its findings become the next cards.
+
 ### 2026-12-24 18:10 / Coordinator (Claude): online rematch and construction damage are live
 
 - **Live:** main f2af8078 (tested tree 19a79072), web-build 2a75e267, deploy dep-dcml1cflk1mc73910fn0. Fixture green (777 pins: 40 new AI436_CONSTRUCTION rows, none changed), world parity 38 scripts, goldens unchanged, private ID 0 hits. One trace re-pinned with proof: 30 damage on a War Barracks foundation at tick 2317 now stays. All five rematch scenarios passed on the candidate before release. AI-272 and AI-436 archived.

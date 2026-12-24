@@ -7,23 +7,17 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 2 | 2 | 0 |
-| Later | 10 | 2 | 4 | 4 |
+| Next | 3 | 1 | 2 | 0 |
+| Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 9 | 13 | 6 |
+| **Total open** | **26** | 7 | 13 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
-
-### AI-438 Buttons as large as they should be (S)
-
-- Player: Every button is easy to hit with a thumb, also on a narrow phone.
-- Left: Found by the AI-432 agent in a browser at DPR 2: a 48 unit control is about 41 CSS px at 360 wide and 47 at 412, because FirstMatchHud.Compute scales from device pixels. Fixtures do not catch it. Goal: at least 44 CSS px at 360 and 48 at 412, without covering more land.
-- Depends on: AI-432
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 
@@ -51,12 +45,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Send troops over water with one order; the game picks a ship, loads, sails and unloads, and mixed groups of ships and soldiers can move together.
 - Left: Found in AI-168: Board and Unload are separate orders and a mixed move is refused. Useful only with island maps (AI-163).
 - Depends on: AI-163
-
-### AI-413 Ground taps beside a crowd (S)
-
-- Player: A move order next to your own soldiers is a move order, not a new selection.
-- Left: In a dense group 1321 of 3048 bare-ground taps select a soldier through the 1.6-cell foot radius (AI-411, measured in the editor, not new). Now that every drawn pixel is tappable the radius may shrink. Try it on a real phone before and after.
-- Depends on: A phone test
 
 ### AI-412 Palette textures for the painted art (M)
 

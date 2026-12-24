@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-413 Ground taps beside a crowd: DONE released 2026-12-24 (main 0bb89a5e, web-build d9235c96). Browser only, no phone. Bare-ground taps that selected a soldier fell from 1321 to 301 of 3048.
+- **AI-438 Buttons as large as they should be: DONE released 2026-12-24 (main 0bb89a5e, web-build d9235c96). Browser only, no phone. 44 CSS px at 360 wide, 48 at 412, HUD covers no more land; 320 wide stays at 39.
 - **AI-436 Damage stays on a building under construction: DONE released 2026-12-24 (main f2af8078, web-build 2a75e267). Parity 38 scripts, goldens unchanged.
 - **AI-272 Online rematch: DONE released 2026-12-24 (main f2af8078, web-build 2a75e267). REMATCH on the online result page; both press, a fresh hidden room starts, seats swap, races stay. Five two-client scenarios passed.
 - **AI-427 Small screen and placement fixes: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone.
