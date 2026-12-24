@@ -950,7 +950,10 @@ namespace AshAndIron.Game.Rules
             foreach (var (u, next, stride) in moves)
             {
                 if (u.hp <= 0) continue;
-                if (claims[next].team != u.team) { u.movement = Pace(u); continue; }
+                var lead = claims[next];
+                if (lead.team != u.team) { u.movement = Pace(u); continue; }
+                // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
+                if (lead != u && Queues(u) && InPassage(next.x, next.y) && FirstMatchTerrain.Of(s) == null) continue;
                 u.movement = stride; u.x = next.x; u.y = next.y;
             }
             moves.Clear();

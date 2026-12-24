@@ -573,7 +573,10 @@ namespace Quantum
             {
                 var u = move.Unit;
                 if (u->Hp <= 0) continue;
-                if (claims[move.Y * Stride + move.X].Unit->Team != u->Team) { u->Movement = Pace(f, u); continue; }
+                var lead = claims[move.Y * Stride + move.X].Unit;
+                if (lead->Team != u->Team) { u->Movement = Pace(f, u); continue; }
+                // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
+                if (lead != u && (u->Order == Move || u->Order == Advance) && u->Movement < Pace(f, u) + PassageWaitTicks && IsChoke(f, move.X, move.Y)) continue;
                 u->Movement = move.StrideDebt;
                 int ox = u->X, oy = u->Y; u->X = move.X; u->Y = move.Y; NoteMoved(a, u, ox, oy);
             }
