@@ -16,12 +16,12 @@ Done and committed:
 Evidence:
 - `RunFxArt`: `AI400F_FX_ART_SUCCEEDED painted_fx=1 painted_fx_abilities=1`.
 - `FXCOST classic us_per_tick=520 ... painted us_per_tick=292` (40 archers against 40 grunts, pool 128 both; editor batch mode).
-- Full fixture `RunOpeningEconomy` was running when this was written and had no result: **run it again**. Pins not compared. Simulation files are unchanged.
+- Full fixture `RunOpeningEconomy` at `f40fa2db`: `AI004_OPENING_FIXTURES_SUCCEEDED` with `painted_fx=1 painted_fx_abilities=1` (log `unity/Logs/full.log`). Pins: 0 changed, 689 of 689 equal to `.tmp/pins-current.txt.bak-ai416` (the pins of this base). Against today's `pins-current.txt` 43 lines differ because it includes AI-416 and later, which this base lacks. Simulation files are unchanged.
 
 Not done or weak:
-- No Web build, no screenshots: nothing has been seen in the game.
+- No Web build, no screenshots: nothing has been seen in the game. A Web build had started from the queued command and was stopped by process id before the computer was turned off.
 - Online matches copy no missiles into the view (older behaviour), so no projectiles are drawn there; abilities are read from the copied timers but are not tested online.
 - `?art=classic` still draws arrows from shooters in the fog, as before.
 - `c/ai-400d-import` (which has merged `ai-004-first-unity-match`) conflicts with this branch: the fixture's `autoKeys` line (keep both, add `VerifyFxArt(autoKeys)`), the `Track` fields in `FirstMatchCombatFx.cs` (`raising` and `painted`) and the provenance table.
 
-Exact next action: run `bash .tmp/unity-run.sh <worktree>/unity Logs/full.log -executeMethod FirstMatchFixtureVerifier.RunOpeningEconomy` and compare pins, then a development Web build (`ASH_DEV_BUILD=1`, `FirstMatchWebBuild.BuildWeb`), serve it and run `node .tmp/ai-400f-shots.mjs <url> <out>` and look at the bursts.
+Exact next action: make the development Web build (`ASH_DEV_BUILD=1 bash .tmp/unity-run.sh <worktree>/unity Logs/web.log -executeMethod FirstMatchWebBuild.BuildWeb`), serve `unity/Builds/Web`, run `node .tmp/ai-400f-shots.mjs <url> <out>` and look at the bursts.
