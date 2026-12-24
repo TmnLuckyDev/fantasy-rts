@@ -58,3 +58,11 @@ Date: 2026-12-23. Role: Game Coder. Branch `c/ai-416-touch-orders`. Presentation
 ## Next action
 
 Coordinator: merge `c/ai-416-touch-orders` (resolve HOW TO PLAY with AI-419), then have the hold time and a wall drag tried on a real phone.
+
+## 2026-12-24 follow-up: a drag from the open Build sheet
+
+- With a building picked on the open Build sheet, a one-finger (or left button) drag that starts on the land closes the sheet and keeps the pick. WALL draws its line with that same drag and builds on release; any other building pans. A tap outside behaves as before, and a touch begun on the sheet stays a sheet touch. The closed panel counts as land at once in this case (no 0.3 s guard).
+- Desktop: the top line shows the dragged line's pieces and cost, then "Release to build it." (it kept the hover text before).
+- Input and presentation only; no simulation or order change. New fixture key `wall_sheet_drag=1` drives the runtime's own `TouchFrame`; the mouse route is checked by source text only.
+- Full fixture on this tree: exit 0, all keys. Pins against `.tmp/pins-current.txt`: only `AI227_START_NOTICE` differs; the rest are added lines (689 to 731).
+- Not checked in a browser. Next: the coordinator's Web build from the final tree; try WALL pick then drag, by touch and by mouse.

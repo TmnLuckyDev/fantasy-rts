@@ -113,10 +113,11 @@ namespace AshAndIron.Game
             var (ax, ay, x, y) = wallDragPreview ?? (placing.X, placing.Y, placing.X, placing.Y);
             var pv = FirstMatchPlacement.WallPreviewOf(state, SelectedWorkers()[0], ax, ay, x, y);
             ghostReason = FirstMatchPlacement.WallReason(pv); wallCells = pv.Cells; wallCount = FirstMatchPlacement.WallCount(pv);
-            var key = "W" + ax + "," + ay + ">" + x + "," + y + pv.Valid + ghostReason;
+            var key = "W" + ax + "," + ay + ">" + x + "," + y + pv.Valid + ghostReason + wallDragPreview.HasValue;
             if (key == ghostKey) return;
             ghostKey = key;
             if (!wallDragPreview.HasValue) notice = wallCount + ". Click to build it."; // the mouse hover
+            else if (desktopInput) notice = wallCount + ". Release to build it."; // AI-416: the top line follows the dragged line
         }
 
         // While the finger draws: pieces and price above its end, and how to abandon the drag. Over the HUD: lifting abandons.

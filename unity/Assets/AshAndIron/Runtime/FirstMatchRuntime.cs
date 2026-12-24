@@ -221,7 +221,7 @@ namespace AshAndIron.Game
                 if(button<0)return;
                 if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;
                 bool onHud=IsHud(point);desktopInput=true;
-                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active||PlacingWall);} // AI-416: a left drag draws the wall line
+                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:PickDrags?FirstMatchWalls.IsWall(buildPick):!placing.Active||PlacingWall);} // AI-416: a left drag draws the wall line, also a wall picked on the open sheet
                 else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
                 else mousePanGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
             }
@@ -229,6 +229,7 @@ namespace AshAndIron.Game
             {
                 if(PlacingWall&&Input.GetMouseButtonDown(FirstMatchPointer.Right)){mouseGesture.Cancel();return;} // AI-416: right click abandons the drag
                 if(Input.GetMouseButton(FirstMatchPointer.Left)&&mouseGesture.Move(point.x,point.y,out var mx,out var my))Pan(new Vector2(mx,my));
+                if(mouseGesture.Dragging&&PickDrags&&!TakePickByDrag()){mouseGesture.Cancel();return;}
                 if(PlacingWall&&mouseGesture.BoxDragging&&Input.GetMouseButton(FirstMatchPointer.Left))UpdateWallDrag(mouseGesture.BoxStart,point,false);
                 if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime))TryWorldTap(point,mouseAppend||selectMode,true);}
                 else if(!Input.GetMouseButton(FirstMatchPointer.Left))mouseGesture.Cancel();
@@ -257,6 +258,8 @@ namespace AshAndIron.Game
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
+            // AI-416: a finger that began on the land and drags while a building is picked on the open sheet starts placing with that drag.
+            if(!touch.Multi&&(touch.Boxed||touch.Gesture.Dragging)&&PickDrags&&!TakePickByDrag()){touch.Cancel();return;}
             if(PlacingWall&&(touch.Boxed||touch.BoxDragging))
             {
                 if(!touch.Multi&&!menuOpen&&!paused&&!placeBusy)
@@ -271,6 +274,7 @@ namespace AshAndIron.Game
         // on empty ground (or an enemy) it pans the camera, like the Phaser touch drag. Presentation only.
         bool TouchBoxStart(Vector2 p)
         {
+            if(state!=null&&PickDrags)return FirstMatchWalls.IsWall(buildPick); // AI-416: WALL draws its line, any other pick pans
             if(state==null||selectMode||placing.Active)return true;
             if(!GroundHit(gameCamera.ScreenPointToRay(p),out var hit))return false;
             int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
@@ -352,6 +356,9 @@ namespace AshAndIron.Game
             if(sheet!=SheetKind.Build||buildPick.Length==0||menuOpen)return false;
             var kind=buildPick;tapOnOwnUnit=false;CloseSheet();BuildKind(kind);return true;
         }
+        // AI-416: the same pick, taken by a drag that began on the land. The finger is already there, so the closed panel is land again at once.
+        bool PickDrags=>sheet==SheetKind.Build&&buildPick.Length>0&&!menuOpen;
+        bool TakePickByDrag(){PickTap();sheetShut=-1f;return placing.Active;}
         bool OwnUnitAtPoint(Vector2 point)
         {
             if(state==null||gameCamera==null||!GroundHit(gameCamera.ScreenPointToRay(point),out var hit))return false;
