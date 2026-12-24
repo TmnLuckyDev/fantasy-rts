@@ -53,7 +53,7 @@ Easy: all 20 end hashes equal to main.
 | Elf | DDDDD 4507 to 8597 | VVDVV 7391 to VVDDD 10457 | HHHHH to HHHHH |
 | Undead | DDDDD 3796 to 3630 | VDHDD 11412 to DDDDD 8232 | DHHDH 19196 to DHDDD 12267 |
 
-Hard is harder or equal in the same runs, except New against Elf (6179 to 5979, harder) and Undead (3732 to 3740, equal). No Good or Average match ran to 24,000 ticks.
+Hard is harder or equal in the same runs (New against Undead, 3732 to 3740, is equal). No Good or Average match ran to 24,000 ticks.
 
 ## Checks
 
