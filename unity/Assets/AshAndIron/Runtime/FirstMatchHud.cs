@@ -131,7 +131,7 @@ namespace AshAndIron.Game
             l.SheetRect = new Rect(left + Margin, shy, SheetW, 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
 
             // AI-433: DESELECT sits above the awareness row under the right thumb. AI-432: STOP BUILDING takes the same place; StopRow is the other tried position (in the awareness row).
-            float exitY = l.Bottom.y - 2 * (l.ControlH + Gap), dw = Mathf.Min(150f, inner - 2 * Margin), stopW = Mathf.Min(220f, inner - 2 * Margin), rowW = Mathf.Min(280f, inner - 2 * Margin);
+            float exitY = l.Bottom.y - 2 * (l.ControlH + Gap), dw = Mathf.Min(150f, inner - 2 * Margin), stopW = Mathf.Min(Mathf.Max(220f, 16f * FontUnits(l.Scale)), inner - 2 * Margin), rowW = Mathf.Min(280f, inner - 2 * Margin);
             l.Deselect = new Rect(right - Margin - dw, exitY, dw, l.ControlH);
             l.Stop = new Rect(right - Margin - stopW, exitY, stopW, l.ControlH);
             l.StopRow = new Rect(left + (inner - rowW) * .5f, l.Bottom.y - l.ControlH - Gap, rowW, l.ControlH);
@@ -165,7 +165,7 @@ namespace AshAndIron.Game
         }
         // AI-303: the training strip sits above the awareness row while a producer is selected; the toast and the attack button move up by its height.
         public static Rect TrainStrip(HudLayout h) { var row = AwarenessRow(h); row.y -= h.ControlH + Gap; return row; }
-        public static HudLayout WithTrainStrip(HudLayout h) { h.Deselect.y -= h.ControlH + Gap; return WithExitRow(h); }
+        public static HudLayout WithTrainStrip(HudLayout h) { float up = h.ControlH + Gap; h.Deselect.y -= up; h.Toast.y -= up; h.AlertBtn.y -= up; return WithExitRow(h); } // AI-433: two rows, the strip and DESELECT above it
         // AI-432/433: DESELECT or STOP BUILDING takes one more row over the land, so the toast and the free alert slot move up.
         public static HudLayout WithExitRow(HudLayout h)
         {
@@ -178,8 +178,8 @@ namespace AshAndIron.Game
             return h;
         }
         // AI-304: the awareness row has five equal slots; the first holds ALL IDLE TO WORK while a worker is idle.
-        public const string IdleWorkLabel = "ALL IDLE\nTO WORK", IdleWorkShortLabel = "ALL\nWORK";
-        public static string IdleWorkText(float slotWidth, float font) => slotWidth >= 4.85f * font + 4f ? IdleWorkLabel : IdleWorkShortLabel; // "TO WORK" is 4.83 em; it does not fit a 360 px wide screen
+        public const string IdleWorkLabel = "ALL IDLE\nTO WORK", IdleWorkShortLabel = "SEND\nIDLE", IdleWorkTinyLabel = "IDLE"; // AI-433: "WORK" does not fit the slot beside the group buttons
+        public static string IdleWorkText(float slotWidth, float font) => slotWidth >= 4.85f * font + 4f ? IdleWorkLabel : slotWidth >= 2.8f * font + 4f ? IdleWorkShortLabel : IdleWorkTinyLabel; // "TO WORK" is 4.83 em; it does not fit a 360 px wide screen
         public const int AwarenessSlots = 3, GroupSlots = 4; // AI-433: FOLLOW and CENTRE are gone; the right end of the row is reserved for the four army groups (AI-434)
         public const float GroupGap = 2f;
         public static Rect AwarenessRow(HudLayout h) => new Rect(h.InsetL + Margin, h.Bottom.y - h.ControlH - Gap, h.Width - h.InsetL - h.InsetR - 2 * Margin, h.ControlH);

@@ -18,7 +18,7 @@ namespace AshAndIron.Game
         public static float ZoomFar(float close) => ZoomNormal(close) * FarOverNormal;
         public static float AreaRatio(float a, float b) => (a * a) / (b * b);
         float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), ZoomFar(AwarenessMinZoom()));
-        public static string ZoomLabel(int level) => level == 0 ? "ZOOM\nCLOSE" : level == 1 ? "ZOOM\nMID" : "ZOOM\nFAR"; // AI-433: "NORMAL" does not fit the 48 dp slot
+        public static string ZoomLabel(int level) => level == 0 ? "ZOOM\nNEAR" : level == 1 ? "ZOOM\nMID" : "ZOOM\nFAR"; // AI-433: neither "NORMAL" nor "CLOSE" fits the 48 dp slot
         Rect AwarenessButtons(HudLayout h) => FirstMatchHud.AwarenessRow(h);
         Rect AwarenessOverviewRect(HudLayout h)
         {
@@ -38,7 +38,7 @@ namespace AshAndIron.Game
             var row = AwarenessButtons(h);
             Rect Button(int n) => FirstMatchHud.AwarenessSlot(row, n + 1); // AI-304: slot 0, above IDLE, is ALL IDLE TO WORK; the four keep their places while it is hidden
             if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && Btn(FirstMatchHud.AwarenessSlot(row, 0), FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale)), p2Style)) SendIdleToWork();
-            if (Btn(Button(0), overviewOpen ? "MAP\nCLOSE" : "MAP", overviewOpen ? modeOnStyle : p2Style)) overviewOpen = !overviewOpen;
+            if (Btn(Button(0), overviewOpen ? "HIDE\nMAP" : "MAP", overviewOpen ? modeOnStyle : p2Style)) overviewOpen = !overviewOpen;
             float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
             float size = gameCamera.orthographicSize;
             int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // AI-405: the label names the CURRENT level; a tap goes on through CLOSE, NORMAL, FAR

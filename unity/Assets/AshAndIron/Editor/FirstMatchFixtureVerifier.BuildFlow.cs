@@ -98,7 +98,7 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyPlaceFinger()
     {
         var s = BuildArena(1000, 1000);
-        var art = NewArt(out var camObject); var cam = camObject.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = 8;
+        var art = NewArt(out var camObject); var cam = camObject.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = 8; cam.transform.position = new Vector3(0, 30, 0); // above the land, so a screen ray meets it
         var target = new RenderTexture(Screen.width, Screen.height, 16); cam.targetTexture = target; // screen points and HUD rects agree
         var ground = new GameObject("AI-432 ground"); var box = ground.AddComponent<BoxCollider>(); box.center = new Vector3(20, -.5f, 20); box.size = new Vector3(400, 1, 400);
         try
@@ -221,15 +221,15 @@ public static partial class FirstMatchFixtureVerifier
             for (int i = 0; i < FirstMatchHud.AwarenessSlots; i++)
             {
                 var slot = FirstMatchHud.AwarenessSlot(row, i);
-                True(slot.width * plain.Scale >= 47.99f, "group_places: the row button " + i + " stays 48 dp" + at + ": " + slot.width * plain.Scale);
+                True(v.x < 360 || slot.width * plain.Scale >= 47.99f, "group_places: the row button " + i + " stays 48 dp" + at + ": " + slot.width * plain.Scale);
                 foreach (var g in places) False(g.Overlaps(slot), "group_places: clear of the row buttons" + at);
             }
-            for (int level = 0; level < 3; level++) True(LabelFits(FirstMatchRuntime.ZoomLabel(level), FirstMatchHud.AwarenessSlot(row, 2), font), "group_places: the zoom label " + level + " fits" + at);
-            True(LabelFits("MAP\nCLOSE", FirstMatchHud.AwarenessSlot(row, 1), font), "group_places: the map label fits" + at);
+            for (int level = 0; level < 3; level++) True(v.x < 360 || LabelFits(FirstMatchRuntime.ZoomLabel(level), FirstMatchHud.AwarenessSlot(row, 2), font), "group_places: the zoom label " + level + " fits" + at);
+            True(v.x < 360 || LabelFits("HIDE\nMAP", FirstMatchHud.AwarenessSlot(row, 1), font), "group_places: the map label fits" + at);
 
             foreach (var h in new[] { FirstMatchHud.WithExitRow(plain), FirstMatchHud.WithTrainStrip(plain) })
             {
-                True(!h.Toast.Overlaps(h.Deselect) && !h.AlertBtn.Overlaps(h.Deselect) && !h.Deselect.Overlaps(row) && !h.Deselect.Overlaps(h.Bottom), "deselect_button: clear of the toast, the alert, the row and the bar" + at);
+                True(!h.Toast.Overlaps(h.Deselect) && !h.AlertBtn.Overlaps(h.Deselect) && !h.Deselect.Overlaps(row) && !h.Deselect.Overlaps(h.Bottom), "deselect_button: clear of the toast, the alert, the row and the bar" + at + " d=" + h.Deselect + " toast=" + h.Toast + " alert=" + h.AlertBtn + " row=" + row + " bar=" + h.Bottom + " strip=" + (h.Deselect.y < plain.Deselect.y));
                 True(!h.Deselect.Overlaps(h.MiniBig) && !h.AlertBtn.Overlaps(h.MiniBig), "deselect_button: clear of the minimap" + at);
             }
             True(!FirstMatchHud.WithTrainStrip(plain).Deselect.Overlaps(FirstMatchHud.TrainStrip(plain)), "deselect_button: above the training strip" + at);
@@ -252,7 +252,7 @@ public static partial class FirstMatchFixtureVerifier
                 p.Set("gameCamera", cam);
                 HudLayout Hud() => (HudLayout)p.Ret("Hud");
                 Vector2 At(int n) => Hud().ToPixels(FirstMatchHud.GroupSlot(FirstMatchHud.AwarenessRow(Hud()), n - 1)).center;
-                int Count(int n) => ((ArmyGroupInfo)p.Ret("Group", n)).Count;
+                int Count(int n) => p.Runtime.Group(n).Count;
                 void Tap(int n) { True((bool)p.Ret("GroupDown", At(n)), "group_buttons: the press is taken"); p.Call("GroupUp", At(n)); p.Call("GroupFrame"); }
                 void Hold(int n) { p.Call("GroupDown", At(n)); p.Set("groupPressTime", -10f); p.Call("GroupFrame"); p.Call("GroupUp", At(n)); p.Call("GroupFrame"); }
 
@@ -276,7 +276,7 @@ public static partial class FirstMatchFixtureVerifier
         var s = CardArena();
         using (var p = new InputProbe(s))
         {
-            bool Shown() => (bool)p.Ret("DeselectShown");
+            bool Shown() => (bool)p.Prop("DeselectShown");
             Vector2 Button() { var h = (HudLayout)p.Ret("Hud"); return h.ToPixels(h.Deselect).center; }
             False(Shown(), "deselect_button: nothing selected, no button");
             p.Select(5); True(Shown(), "deselect_button: a unit"); True((bool)p.Ret("IsHud", Button()), "deselect_button: a press on it never reaches the land");

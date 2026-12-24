@@ -6375,6 +6375,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         public TV Get<TV>(string field) => (TV)T.GetField(field, F).GetValue(rt);
         public void Call(string method, params object[] args) { CallBeforeTick(method, args); Flush(); }
         public void CallBeforeTick(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
+        public AshAndIron.Game.FirstMatchRuntime Runtime => rt;
+        public object Prop(string name) => T.GetProperty(name, F).GetValue(rt);
         public object Ret(string method, params object[] args) { var r = T.GetMethod(method, F).Invoke(rt, args); Flush(); return r; } // AI-106
         public void Flush() { var q = Get<AshAndIron.Game.FirstMatchCommandQueue>("queue"); q.Drain(Get<AshAndIron.Game.MatchState>("state")); } // AI-223: the queued order applies at the start of the next tick
         public float Clock;
@@ -7993,7 +7995,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("Tap a unit to select, or hold then drag a box. Drag empty ground to pan. Pinch to zoom.", AshAndIron.Game.FirstMatchHud.StartNotice, "the touch start notice");
         Equal("Click a unit or drag a box to select. Arrows pan, the wheel zooms.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchHud.StartNotice, true), "the PC start notice");
         Equal("3 Footmen selected. Right-click the ground to move.", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchSelection.BoxNotice(3, "3 Footmen"), true), "an unarmed order reads right-click on PC");
-        True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm"), true).StartsWith("Click the ground to place the FARM"), "the PC building is placed by a left click, not a right click"); // AI-370
+        True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm", true), true).StartsWith("Click the map to build the FARM"), "the PC building is placed by a left click, not a right click"); // AI-370
         Equal("MOVE ARMED: click the ground or map", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
         var src = RuntimeSource();
         True(src.Contains("GUI.Label(h.Notice,HeaderText(h),noticeStyle);") && src.Contains("var text=Say(notice);") && src.Contains("DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(CardHint()),hintStyle);") && src.Contains("Say(FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device"); // AI-392: information toasts are neutral
