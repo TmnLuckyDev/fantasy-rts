@@ -130,7 +130,8 @@ namespace AshAndIron.Game
             SettingsPreference preference = null;
             try
             {
-                preference = JsonUtility.FromJson<SettingsPreference>(raw);
+                // JsonUtility fills a missing nested object with an empty one, so an older flat preference is recognised by its text.
+                if (raw.Contains("\"settings\"")) preference = JsonUtility.FromJson<SettingsPreference>(raw);
                 m = preference?.settings;
                 if (m == null)
                 {
