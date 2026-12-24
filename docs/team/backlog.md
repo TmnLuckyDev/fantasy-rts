@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-422**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-426**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 13 | 8 | 5 | 0 |
+| Next | 12 | 7 | 5 | 0 |
 | Later | 12 | 5 | 3 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **40** | 18 | 16 | 6 |
+| **Total open** | **39** | 17 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,40 +19,40 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-423 The building you attack stays visible (S)
+
+- Player: The enemy headquarters does not fade away while you attack it.
+- Left: Running on c/ai-424-online-missiles. Found in the playtest AI-422.
+- Depends on: None
+
+### AI-424 Shots are visible online (S)
+
+- Player: Arrows, stones and tower shots are seen in online matches too.
+- Left: Running on c/ai-424-online-missiles. Found in AI-400f: online matches copy no missiles into the view.
+- Depends on: None
+
+### AI-425 Neither seat strikes first (M)
+
+- Player: Both players have the same chance in an even fight.
+- Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Depends on: AI-270
+
+### AI-422 Playtest of the 2026-12-24 release (S)
+
+- Player: What is new works in whole matches, with sound.
+- Left: Running on c/ai-422-playtest against the live release ddc48394.
+- Depends on: None
+
 ### AI-421 Gold worker keeps its painted look at the mine (S)
 
 - Player: A worker leaving the gold mine no longer flickers to an old picture.
 - Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
 - Depends on: None
 
-### AI-416 Walls build when you let go (S)
-
-- Player: Drag a wall and lift the finger: it is built.
-- Left: Running on c/ai-416-touch-orders. User decision 2026-12-23: no CONFIRM. A clear way to abandon a drag must remain, because a wrong drag costs stone.
-- Depends on: None
-
-### AI-417 Orders on the map (S)
-
-- Player: Tap the map to send the army there.
-- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 1). While Move or Attack Move is armed, a tap on either minimap or the large map orders the selection there with a ping; unarmed taps still move the camera.
-- Depends on: None
-
-### AI-418 Hold and drag selects a box (S)
-
-- Player: The help text says what your finger does, and hold-then-drag draws a selection box.
-- Left: Running on c/ai-416-touch-orders. User choice 2026-12-23 (AI-403 idea 4). Correct the status line and HOW TO PLAY; plain drag still pans.
-- Depends on: None
-
 ### AI-125 One production sheet (M)
 
 - Player: Train and upgrade from anywhere without finding each building.
 - Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
-- Depends on: None
-
-### AI-419 Goal and direction (S)
-
-- Player: You always know what to destroy and where it is.
-- Left: Done on c/ai-419-goal (fd733ff8), waits for merge. User choice 2026-12-23 (AI-403 idea 2). A goal line at match start that fades, a short arrow toward the enemy Hall, the same line in HOW TO PLAY, and the enemy Hall's HP while your units hit it. Also make the attack mark on the minimaps differ from the enemy Hall's red square (seen in AI-405).
 - Depends on: None
 
 ### AI-420 One rally point for the army (S)
@@ -71,7 +71,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-396 Calm ground and soft fog edge (M)
 
 - Player: Units stand out from the ground and the fog fades softly instead of in square steps.
-- Left: ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
+- Left: Running on c/ai-396-ground-fog. ai-367 item 10 (art response 10a-c): fog blur, ground values, opening view.
 - Depends on: AI-402 (same art path)
 - Merges: AI-041, AI-265
 
@@ -80,13 +80,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Normal and Hard send real attacks instead of a unit every few seconds.
 - Left: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
 - Depends on: AI-401 verdict preferred
-
-### AI-054 Sound and options (M)
-
-- Player: You hear orders, finished troops and attacks on your base, and can turn sound off.
-- Left: Running on c/ai-054-sound. There is no audio at all. Add original sounds and a small options panel (sound, camera) with match statistics.
-- Depends on: None
-- Merges: AI-108
 
 ### AI-045 Visible hero and caster abilities (S)
 

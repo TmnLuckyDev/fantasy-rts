@@ -54,6 +54,7 @@ namespace AshAndIron.Game
         {
             if (RecruitDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-125: the recruit sheet owns its contacts
             cardPress = CardTouchAt(point);
+            if (cardPress.Id != null) sound?.Play(SoundCue.UiTap); // AI-054: a card touch never reaches OnGUI
             if (cardPress.Id == null) return false;
             cardPressPoint = point;
             desktopInput = false;
