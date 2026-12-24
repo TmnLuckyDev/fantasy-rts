@@ -18,7 +18,7 @@ namespace AshAndIron.Game
         public const int NumberSlots = 9;
         public const float NominalCell = 30f; // one cell in layout units at the default zoom (412 wide), for the slot overlap test
         // AI-439: the order marker: a ground ring 36 layout units across and three iron arrowheads closing inward, drawn above the world.
-        public const float MarkLife = .8f, MarkRadius = 18f, HeadFrom = 30f, HeadTo = 12f, HeadSize = 16f, GroundSquash = .927f; // sin(68 deg camera pitch)
+        public const float MarkLife = .8f, MarkRadius = 18f, HeadFrom = 30f, HeadTo = 14f, HeadSize = 13f, GroundSquash = .927f; // sin(68 deg camera pitch)
         public const int Heads = 3, HeadTextureSize = 48;
         public const float ArrowExtra = 10f; // the edge arrow's side is ControlH (48 dp at reference width) plus this
         public const int ArrowTextureSize = 96, ArrowSteps = 32, RingTextureSize = 128;
@@ -125,7 +125,7 @@ namespace AshAndIron.Game
             bool In(float dx, float dy, float grow)
             {
                 float x = dx * c + dy * s, y = -dx * s + dy * c;
-                return x >= -.28f - grow && x <= .34f + grow * 1.7f && Mathf.Abs(y) <= .62f * (.34f - x) * .9f + grow * 1.2f;
+                return x >= -.28f - grow && x <= .34f + grow * 1.7f && Mathf.Abs(y) <= .42f * (.34f - x) + grow * 1.2f;
             }
             return Raster(HeadTextureSize, (dx, dy) => In(dx, dy, 0f) ? new Color32(255, 255, 255, 255) : new Color32(30, 18, 10, (byte)(In(dx, dy, .1f) ? 255 : 0)));
         }

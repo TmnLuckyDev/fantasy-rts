@@ -2071,8 +2071,8 @@ namespace AshAndIron.Game
         void DrawMinimap(HudLayout h)
         {
             var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
-            DrawMiniLandmarks(map);foreach(var u in state.units)DrawMiniActor(map,u);
-            foreach(var b in state.buildings)DrawMiniActor(map,b);
+            DrawMiniLandmarks(map);foreach(var b in state.buildings)DrawMiniActor(map,b);
+            foreach(var u in state.units)DrawMiniActor(map,u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
             DrawMinimapCamera(map,h);
             DrawMiniPing(map);

@@ -29,7 +29,8 @@ namespace AshAndIron.Game
         void AddOrderMark(int x, int y, bool attack)
         {
             var at = new Vector2(x, y);
-            if (gameCamera != null && markScreenAt >= 0f && Time.unscaledTime - markScreenAt < .3f && GroundHit(gameCamera.ScreenPointToRay(markScreen), out var hit))
+            if (gameCamera != null && markScreenAt >= 0f && Time.unscaledTime - markScreenAt < 2f && // a slow frame must not lose the spot; the cell check below guards it
+                GroundHit(gameCamera.ScreenPointToRay(markScreen), out var hit))
             {
                 var spot = new Vector2(hit.point.x, hit.point.z);
                 if (Mathf.Abs(spot.x - x) <= .51f && Mathf.Abs(spot.y - y) <= .51f) at = spot;

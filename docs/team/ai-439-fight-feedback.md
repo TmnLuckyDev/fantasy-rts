@@ -19,4 +19,28 @@ Three causes together:
 
 ## Evidence
 
-(filled in after the run)
+- Fixtures: `AI004_OPENING_FIXTURES_SUCCEEDED` on the final tree, new keys `friend_foe_bars=1 few_numbers=1 order_marker=1 minimap_quiet_deposits=1`. Log `unity/Logs/ai439-fix.log`.
+- Pins against `.tmp/pins-current.txt` (777 lines): 787 lines, 10 added, 0 removed. All 10 are log lines of the new fixtures (AI023_ORDER, AI023_REJECT, AI029_GROUP_ORDER, AI087_ORDER, AI110_TAP, AI302B_ATLAS_LOADED).
+- Old fixtures updated: CombatHud (ripple tests became marker tests; number tests use separate targets), minimap size pin 6/5/3 to 7/6/4.
+- Web build: `AI018_WEBGL_BUILD_SUCCEEDED bytes=22326320`; Web.wasm.unityweb SHA-256 2289a98883cc48a5c6cc69a56846a8a36563022d2c47f2957321035bc75c6ca0, Web.data.unityweb 0c82251e0a5352c0ca5a1aea80ace29c1dbb8085a245d6a6621990202333279d. Built from the working tree that was then committed.
+- Screenshots (not committed) in `.tmp/ai-439-shots/`: Chromium software GL, touch, DPR 2, 412x915 and 360x640, staged saves. `after-*` files, grayscale sheets `c_marks2.png`, `c_fight.png`, `c_fight360.png`, map `c_map.png`. Before pictures are the AI-145 ones in `.tmp/ai-145-shots/art/` (main 0bb89a5e; no separate before build was made, so there is no before picture of a tap at 360).
+- Seen: gold marker on the tapped spot at both sizes, over buildings and soldiers; red marker on an attacked enemy (360 Undead); diamonds readable in grayscale; far fewer numbers; round unit dots and dim deposit diamonds on the large map.
+
+## Not verified
+
+- A real phone (marker timing and bar size in sunlight).
+- An online match (both seats and mirror): relies on the view already putting the local seat at team 0; no two-client run.
+- A tower actually firing in a screenshot.
+- A red marker screenshot at 412x915.
+
+## Weak
+
+- The enemy diamonds are small (about 7 px); in grayscale the shape is there but not loud. `EnemyCap` in AshAndIronPresentation is the knob.
+- The small minimap has about 1 px a cell, so units in a base still pile up over each other.
+- The small duplicate minimap in the bottom bar stays (verdict finding 7 mentions it; not in this card).
+- Online, a refused order shows the marker until the rejection arrives.
+- The old purple refusal glyph is still shown on a refused world tap.
+
+## Next action
+
+game-art-director: retake `human-412-fight`, `undead-412-fight`, the order tap and the map on this branch and judge findings 1, 2 and 7.

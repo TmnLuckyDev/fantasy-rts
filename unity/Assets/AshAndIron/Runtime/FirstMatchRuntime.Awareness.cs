@@ -91,8 +91,8 @@ namespace AshAndIron.Game
             if (!BigMinimapShown(h)) return;
             var rect = h.MiniBig; DrawPiece(rect); var map = MiniRect(new Rect(rect.x + 3, rect.y + 3, rect.width - 6, rect.height - 6)); GUI.DrawTexture(map, MiniTexture());
             DrawMiniLandmarks(map);
-            foreach (var u in state.units) DrawMiniActor(map, u);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
+            foreach (var u in state.units) DrawMiniActor(map, u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); DrawMinimapCamera(map, h); DrawMiniPing(map);
             if (MapMouse(rect, map)) return; // AI-417
             var e = Event.current;
