@@ -99,6 +99,7 @@ namespace AshAndIron.Game
             "BUILD: pick, then tap the ground. Walls: drag a line, lift to build.", "Tap a mine, forest or quarry to gather with workers.",
             "RALLY: tap the ground to set where new units walk.", "Queue mode: workers build waiting sites one after another.",
             "DISMISS frees a worker. TEAR DOWN removes a building. Both ask twice.", "Train heroes at the Hall.",
+            FirstMatchGoal.HowLine,
         };
         public struct HowLayout { public Rect Panel, Title, Back; public Rect[] Lines; public float Bottom; }
         public static HowLayout ComputeHow(HudLayout h)

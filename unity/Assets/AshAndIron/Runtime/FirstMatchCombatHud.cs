@@ -162,7 +162,7 @@ namespace AshAndIron.Game
         });
 
         // 3x3 supersampling; sample(dx, dy) takes offsets from the centre as fractions of the side, y down (GUI).
-        static Color32[] Raster(int n, Func<float, float, Color32> sample)
+        public static Color32[] Raster(int n, Func<float, float, Color32> sample)
         {
             var px = new Color32[n * n];
             for (int j = 0; j < n; j++)
