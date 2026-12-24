@@ -11,7 +11,7 @@ namespace AshAndIron.Game
     public sealed class FirstMatchBuilderView
     {
         public const float InFront = .02f, ArriveSlack = .75f;
-        public const float BarFill = .085f, BarFrame = .028f, SwingClear = .65f; // construction bar of a painted building; SwingClear = the raised hammer over the idle head
+        public const float BarFill = .12f, BarFrame = .028f, SwingClear = .65f, FeetClear = .45f /* AI-444: boots and foot shadow of a hammering worker */; // construction bar of a painted building; SwingClear = the raised hammer over the idle head
         public static bool Off; // fixtures measure the covered state with it
 
         struct Saved { public Transform t; public Vector3 local; public SpriteRenderer r; public int order; public SpriteSortPoint point; }

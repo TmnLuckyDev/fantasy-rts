@@ -70,6 +70,7 @@ namespace AshAndIron.Game
         const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9,
             Impact = 10, Anim = 11, // AI-400f: painted one-shot hit (counts as a flash) and any other painted animation
             Ring = 12; // AI-045: an ability's radius ring at the cast
+        const int DustRing = 13, LobShadow = 14; // AI-444: under a thrown stone, and where a siege shot lands
         const int Painted = 2; // AI-400f: Item.flag of a painted projectile
         const string Footman = "Footman";
         const string Grunt = "Grunt";
@@ -77,7 +78,7 @@ namespace AshAndIron.Game
 
         sealed class Track
         {
-            public int id, team, hp, cooldown, x, y, seen, dhp, gain, dmg, landTick;
+            public int id, team, hp, cooldown, x, y, seen, dhp, gain, dmg, landTick, combatTick;
             public string kind;
             public bool building, gone, claimed, raising, painted; // AI-400f: painted = a building drawn from a painted atlas
             public MatchUnit entity;
@@ -228,6 +229,10 @@ namespace AshAndIron.Game
             return p;
         }
 
+        // AI-444: struck or was struck within the last two seconds. A cooldown is under a second, so a fight never flickers.
+        public const int CombatHoldTicks = 40;
+        public bool InCombat(int id) => tracks.TryGetValue(id, out var t) && lastTick - t.combatTick <= CombatHoldTicks;
+
         // ---- observation (once per sim tick) ----
         public void Observe(MatchState s, float now)
         {
@@ -243,6 +248,8 @@ namespace AshAndIron.Game
             for (var i = 0; i < gone.Count; i++) { var g = gone[i]; g.gone = true; g.claimed = false; g.dhp = g.hp; victims.Add(g); }
             Land(now);
             for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
+            for (var i = 0; i < strikers.Count; i++) strikers[i].combatTick = lastTick; // AI-444
+            for (var i = 0; i < victims.Count; i++) victims[i].combatTick = lastTick;
             ObserveAbilities(s, now); // AI-045
             Snapshot(s);
             for (var i = 0; i < gone.Count; i++)
@@ -291,6 +298,7 @@ namespace AshAndIron.Game
                 if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.landTick == lastTick || (t.gone ? t.hp : t.hp + t.dhp) <= 0 || (ViewFed && Again(landed, f.attacker, f.arrives))) continue;
                 t.landTick = lastTick; t.hitAt = now;
                 if (Visible(t)) SpawnHit(t, now, FirstMatchFxArt.On ? FirstMatchFxArt.Impact(f.fx) : FxId.hit_arrow);
+                if (f.siege && FirstMatchFxArt.On && Visible(t)) SpawnDustRing(t, now);
                 Emit(f.siege ? SoundCue.Siege : SoundCue.ArrowHit, t); // AI-054
                 if (t.gone && !t.claimed) { t.claimed = true; SpawnDeath(t, now, 0, t.hdx, 1); }
             }
@@ -301,7 +309,7 @@ namespace AshAndIron.Game
             var t = free.Count > 0 ? free.Pop() : new Track();
             t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.gain = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
-            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1;
+            t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1; t.combatTick = -1000;
             t.painted = building && FirstMatchFxArt.On && last != null && FirstMatchAtlasArt.HasBuilding(e.kind, FirstMatchRaces.RaceOf(last, e.team));
             t.raising = building && e.order == "Building";
             tracks[e.id] = t;
@@ -584,6 +592,17 @@ namespace AshAndIron.Game
                     tr.position = it.p0 + it.p1 * (.9f + .6f * k) + new Vector3(0, .3f * k - .7f * k * k, 0); tr.rotation = camRot; tr.localScale = Vector3.one * SparkSizeU(age, it.flag == 0);
                     sr.color = new Color(it.color.r, it.color.g, it.color.b, 1 - k);
                     break;
+                case LobShadow: // AI-444: the ground under the arc
+                    tr.position = Vector3.Lerp(it.p0, it.p1, k); tr.position = new Vector3(tr.position.x, .2f, tr.position.z); tr.rotation = Quaternion.Euler(90f, 0f, 0f);
+                    var wide = ShadowWidth * (1f - .3f * Mathf.Sin(k * Mathf.PI));
+                    tr.localScale = new Vector3(wide, wide * .6f, 1f); sr.color = new Color(.04f, .03f, .02f, .75f); sr.enabled = Seen(tr.position);
+                    break;
+                case DustRing:
+                    var late = !ReducedMotion && age >= DustStep;
+                    var span = ReducedMotion ? DustBig : late ? DustBig : DustSmall;
+                    tr.position = it.p0; tr.rotation = Quaternion.Euler(90f, 0f, 0f); tr.localScale = new Vector3(span, span * .7f, 1f);
+                    sr.color = new Color(.93f, .84f, .64f, late ? .7f * (1f - k) + .2f : .95f); sr.enabled = Seen(tr.position);
+                    break;
                 case Puff:
                     tr.position = it.p0 + new Vector3(0, .5f * k, 0); tr.rotation = camRot; tr.localScale = Vector3.one * it.a * (1f - .5f * k);
                     sr.color = new Color(1f, .8f - .45f * k, .2f, .85f * (1 - k)); // fire, as Phaser paintFire under 50% HP
@@ -701,9 +720,10 @@ namespace AshAndIron.Game
             var d = it.p1 - it.p0; d.y = 0; var length = d.magnitude;
             var lob = id == FxId.rock || id == FxId.skull_shot;
             var flat = id == FxId.shot || id == FxId.cannonball || (id >= FxId.bolt_human && id <= FxId.bolt_undead);
+            if (lob) { var shade = Begin(items, ref cursor, LobShadow, now, delay, blob, FirstMatchAtlasArt.ShadowOrder); shade.p0 = it.p0; shade.p1 = it.p1; }
             it.a = lob ? Mathf.Min(3.2f, .8f + .22f * length) : Mathf.Min(1.4f, .25f + .1f * length) * (flat ? .4f : 1f);
             if (cam != null) it.rot = Heading(it, 0f);
-            it.tr.localScale = Vector3.one * FirstMatchFxArt.Scale * (FirstMatchFxArt.IsTowerShot(id) ? FirstMatchFxArt.TowerStoneScale : 1f);
+            it.tr.localScale = Vector3.one * FirstMatchFxArt.Scale * FirstMatchFxArt.ShotScale(id);
             var muzzle = st.building || st.kind == FirstMatchRaces.Thunderer || st.kind == FirstMatchRaces.SiegeCannon;
             if (st.building) MuzzleFlashes++;
             if (muzzle && !ReducedMotion && Visible(st))
@@ -712,6 +732,34 @@ namespace AshAndIron.Game
                 var ahead = length > .001f ? d / length * (st.building ? 0f : .35f) : Vector3.zero;
                 Paint(Anim, FxId.muzzle, now, FirstMatchFxArt.Seconds(FxId.muzzle), it.p0 + ahead, FirstMatchFxArt.Scale, 23).rot = turn;
             }
+        }
+
+        // AI-444: a short ring of dust flat on the ground, in two steps. Reduced motion keeps one still ring.
+        public const float DustSeconds = .34f, DustStep = .12f, DustSmall = .8f, DustBig = 1.35f, ShadowWidth = .7f;
+        public int ActiveDustRings => Count(DustRing);
+        public int ActiveLobShadows => Count(LobShadow);
+        static Sprite dustArt;
+        static Sprite DustArt()
+        {
+            if (dustArt != null) return dustArt;
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "ai444-dust", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+            {
+                float dx = x - 31.5f, dy = y - 31.5f, r = Mathf.Sqrt(dx * dx + dy * dy) / 31.5f;
+                var lumps = .07f * Mathf.Sin(Mathf.Atan2(dy, dx) * 9f);
+                var a = Mathf.Clamp01(1f - Mathf.Abs(r - (.76f + lumps)) / .2f);
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a * 1.6f) * 255));
+            }
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return dustArt = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
+        void SpawnDustRing(Track v, float now)
+        {
+            var d = Begin(items, ref cursor, DustRing, now, DustSeconds, DustArt(), FirstMatchAtlasArt.BehindOrder);
+            d.p0 = World(v, 0); d.p0.y = .12f;
         }
 
         // AI-442: the screen direction of a painted projectile at k of its flight (the lift of the arc included).

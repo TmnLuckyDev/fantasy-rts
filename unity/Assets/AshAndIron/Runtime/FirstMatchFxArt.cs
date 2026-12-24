@@ -32,7 +32,9 @@ namespace AshAndIron.Game
         static Material neutral;
 
         // Spark size against the painted 20x22 art. ?fxspark=<percent> overrides it for a side by side judgement.
-        public const float SparkDefault = .8f, TowerStoneScale = 1.9f, ShaftHitScale = 1.3f;
+        public const float SparkDefault = .8f, TowerStoneScale = 1.9f, ShaftHitScale = 1.3f, SiegeStoneScale = 1.2f;
+        // AI-444: a siege stone is about 14 CSS px across at the closest zoom.
+        public static float ShotScale(FxId id) => IsTowerShot(id) ? TowerStoneScale : id == FxId.rock || id == FxId.skull_shot ? SiegeStoneScale : 1f;
         static float spark = -1f;
         public static float SparkScale
         {
