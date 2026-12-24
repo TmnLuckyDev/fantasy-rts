@@ -62,3 +62,30 @@ AudioClip again.
 | ui_tap_1 | 0.200 | 0.096 | -6.3 | 0 | level |
 | ui_tap_2 | 0.200 | 0.100 | -6.0 | 0 | level |
 | victory_1 | 0.398 | 0.399 | +0.0 | 0 | ok |
+
+## After: build of 629ecf85 plus the report draft (88036eda), 0 of 34 failing
+
+Every cue is a PCM buffer at 24000 Hz, pairs with its file at correlation 1.000, is 0.0 dB from the file's peak, has no sample
+over 1.0, the file's exact length, and 0.000 at both ends (full table: `.tmp/ai-054-sound/levels-after.json`).
+`SOUND_LEVELS_OK`.
+
+## Evidence
+
+- Full fixture on the merged tree with AI-408: `AI004_OPENING_FIXTURES_SUCCEEDED` with `sound=1`
+  (`unity/Logs/ai426-fix.log`). Pins 732 of 732 identical to `.tmp/pins-current.txt`.
+- Web build: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=19413828` (`unity/Logs/ai426-web.log`).
+- `Web.data.unityweb` 10783647 bytes, SHA-256 `ba3bdd95577052aa110ae08311a6162e9bd58712cf5ca3a750c8f1ae38915506`.
+  `Web.wasm.unityweb` 8491898 bytes, SHA-256 `f1d6eeac61f55af52e12894f867b06f091b5bc5f799f930615af6ea96a816e03`.
+- Size against `.tmp/ai-422/web2` (a7f06ba4): data +348207 bytes (10435440 before), wasm +4668 (includes AI-408's code).
+- `check-sound.mjs` on the build: context running, the PLAY NOW tap starts the tap sound.
+
+## Not verified
+
+- Not heard by anyone. The samples are the approved ones, but ten cues were quieter and duller in the live build than in the
+  WAV file the user listened to, so in the game they are now up to 7 dB louder than what was live.
+- A full match was not replayed; only the tap was counted on this build. Real phones and iOS Safari (24 kHz buffers) untested.
+- Ten voices playing at once can still add up past full scale at the browser's output; no limiter.
+
+## Exact next action
+
+Release `unity/Builds/Web` from `.tmp/ai-054`, then listen for an accepted order and a sword fight on a phone.
