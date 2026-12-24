@@ -40,7 +40,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-434 Army groups 1 to 4 (M)
 
 - Player: Mark troops, make them group 1, 2, 3 or 4, and get them back with one tap.
-- Left: User request 2026-12-24; the first part of AI-306. Codex does the group logic and fixture on codex/ai-434-groups, Claude the buttons in the row where FOLLOW and CENTRE were.
+- Left: User request 2026-12-24; the first part of AI-306. The logic is done by Codex (bd4152e7, type-checked only); the buttons are being built on c/ai-432-build-flow.
 - Depends on: AI-432
 
 ### AI-435 Workers walk through your own buildings (M)
