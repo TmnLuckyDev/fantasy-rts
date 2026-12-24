@@ -6,9 +6,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum PlaceTap { Move, Confirm }
-
-    // AI-075: presentation-only placement mode (ghost, confirm, cancel) and the building controls of the HUD. Nothing
+    // AI-075: presentation-only placement mode (ghost, place, stop) and the building controls of the HUD. Nothing
     // here is serialized. Every rule decision is delegated to FirstMatchSimulation (PlacementError, TryBuild,
     // IssueGroup, CancelFoundation); a ghost never spends or changes anything.
     public sealed class FirstMatchPlacement
@@ -24,7 +22,7 @@ namespace AshAndIron.Game
         // The player's worker kind ("Peasant" / "Peon") for the notices.
         public static string WorkerName(MatchState s) => FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam), Role.Worker);
 
-        public const string ConfirmLabel = "CONFIRM", CancelLabel = "CANCEL", ResumeLabel = "RESUME", SiteCancelLabel = "CANCEL";
+        public const string CancelLabel = "CANCEL", ResumeLabel = "RESUME", SiteCancelLabel = "CANCEL";
         public string Kind = "";
         public int X, Y;
         public bool Set;
@@ -33,15 +31,6 @@ namespace AshAndIron.Game
         public void Begin(string kind, int x, int y) { Kind = kind; X = x; Y = y; Set = false; }
         public void Cancel() { Kind = ""; Set = false; }
         public void MoveTo(int x, int y) { X = x; Y = y; Set = true; }
-
-        // A tap on a new cell moves the ghost there. A tap on the cell the ghost already stands on (put there by a
-        // tap or by the mouse pointer) confirms. Pans, pinches and HUD touches never reach here (FirstMatchGesture).
-        public PlaceTap Tap(int x, int y)
-        {
-            if (Set && x == X && y == Y) return PlaceTap.Confirm;
-            MoveTo(x, y);
-            return PlaceTap.Move;
-        }
 
         // Ghost validity: the placement rules (terrain, explored ground, clearance, no leak of fogged entities) and then
         // the cost. "" means the site is legal now. Unexplored ground is one uniform code whatever lies on it.
@@ -71,15 +60,16 @@ namespace AshAndIron.Game
         public static string GhostNotice(MatchState s, string kind, string reason) =>
             reason.Length > 0 ? FirstMatchSimulation.PlacementNotice(reason, FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam)) : Label(kind) + " site is clear. Tap to place it.";
 
-        // AI-123 wall line: before the first CONFIRM the preview is the one cell under the ghost; after it, the line from the start cell.
-        public static WallPreview WallPreviewOf(MatchState s, int workerId, bool anchored, int ax, int ay, int x, int y) => FirstMatchWalls.Preview(s, FirstMatchRaces.PlayerTeam, workerId, anchored ? ax : x, anchored ? ay : y, x, y);
+        // AI-123 wall line: the preview from the drag's start cell to its end cell (the same cell for a tap or a hover).
+        public static WallPreview WallPreviewOf(MatchState s, int workerId, int ax, int ay, int x, int y) => FirstMatchWalls.Preview(s, FirstMatchRaces.PlayerTeam, workerId, ax, ay, x, y);
         // "" when at least one segment can be placed, else the last cell's reason code.
         public static string WallReason(WallPreview p) { if (p.Valid > 0) return ""; var r = ""; foreach (var c in p.Cells) if (c.Reason.Length > 0) r = c.Reason; return r.Length > 0 ? r : FirstMatchSimulation.BuildOutside; }
-        public static string WallNotice(WallPreview p, bool anchored) =>
-            p.Valid == 0 ? (p.Notice.Length > 0 ? p.Notice : "No wall segment fits here.")
-            : (anchored ? "Wall line: " + p.Valid + " of " + p.Cells.Length + " segments, " + p.Stone + " stone. Tap the end again or CONFIRM to build." : "Wall start is clear. Tap again or CONFIRM, then pick the end.") + (p.Notice.Length > 0 && p.Valid < p.Cells.Length ? " " + p.Notice : "");
+        // AI-416: what the line under the finger will do: pieces and stone, and how many cells the rules leave out.
+        public static string WallCount(WallPreview p) =>
+            p.Valid == 0 ? (p.Notice.Length > 0 ? p.Notice : "No wall fits here.")
+            : (p.Valid < p.Cells.Length ? p.Valid + " of " + p.Cells.Length + " pieces" : p.Valid + (p.Valid == 1 ? " piece" : " pieces")) + " · " + p.Stone + " stone";
 
-        public static string StartNotice(string kind) => FirstMatchWalls.IsWall(kind) ? "Tap the ground to place the WALL start, then CONFIRM. Then pick the end of the line and CONFIRM (" + StoneCost(kind) + " stone each)." :
+        public static string StartNotice(string kind) => FirstMatchWalls.IsWall(kind) ? "Drag a line and lift to build the WALL (" + StoneCost(kind) + " stone a piece). A tap builds one. STOP BUILDING ends it." : // AI-416
             "Tap the ground to place the " + Label(kind) + " (" + WoodCost(kind) + " wood, " + StoneCost(kind) + " stone). Each tap builds one. STOP BUILDING ends it."; // AI-370: no confirm tap
 
         // Living own workers in the id list, sorted.

@@ -5,7 +5,7 @@ namespace AshAndIron.Game
     using AshAndIron.Game.Rules;
     using AshAndIron.Game.View;
 
-    // AI-269: presentation-only phone awareness. The map never supplies game orders.
+    // AI-269: presentation-only phone awareness. A map gives an order only while Move or Attack Move is armed (AI-417, MapOrders).
     public sealed partial class FirstMatchRuntime
     {
         bool overviewOpen, followSelection, miniMouseDrag, miniBigTouch;
@@ -96,7 +96,8 @@ namespace AshAndIron.Game
             DrawMiniLandmarks(map);
             foreach (var u in state.units) DrawMiniActor(map, u);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
-            DrawMiniAlerts(map); DrawMinimapCamera(map, h);
+            DrawMiniAlerts(map); DrawMinimapCamera(map, h); DrawMiniPing(map);
+            if (MapMouse(rect, map)) return; // AI-417
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == FirstMatchPointer.Left && rect.Contains(e.mousePosition)) miniBigDrag = true;
             if (miniBigDrag && (e.type == EventType.MouseDown || e.type == EventType.MouseDrag))
@@ -217,17 +218,17 @@ namespace AshAndIron.Game
         }
         void AwarenessTouch()
         {
-            if (state == null || Input.touchCount != 1 || menuOpen || sheet != SheetKind.None) { miniFinger = -1; return; }
+            if (state == null || Input.touchCount != 1 || menuOpen || sheet != SheetKind.None) { miniFinger = -1; CancelMapPress(); return; }
             var t = Input.GetTouch(0); var h = Hud(); var outer = overviewOpen ? AwarenessOverviewRect(h) : h.Minimap;
             if (t.phase == TouchPhase.Began && BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(t.position)) { miniFinger = t.fingerId; miniBigTouch = true; }
             else if (t.phase == TouchPhase.Began) miniBigTouch = false;
             if (miniBigTouch && BigMinimapShown(h)) outer = h.MiniBig;
             if (t.phase == TouchPhase.Began && !miniBigTouch && h.ToPixels(outer).Contains(t.position)) miniFinger = t.fingerId;
             if (miniFinger != t.fingerId) return;
-            if (t.phase != TouchPhase.Canceled)
+            var map = MiniRect(new Rect(outer.x + 3, outer.y + 3, outer.width - 6, outer.height - 6));
+            var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
+            if (MapTouch(t.phase, p, map) && t.phase != TouchPhase.Canceled)
             {
-                var map = MiniRect(new Rect(outer.x + 3, outer.y + 3, outer.width - 6, outer.height - 6));
-                var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
                 float x = Mathf.Clamp01((p.x - map.x) / map.width) * (W - 1), z = Mathf.Clamp01(1 - (p.y - map.y) / map.height) * (H - 1);
                 followSelection = false; gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
             }

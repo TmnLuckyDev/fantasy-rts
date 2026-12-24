@@ -52,7 +52,7 @@ namespace AshAndIron.Game
             TrainPeasant = "TRAIN PEASANT", TrainScout = "TRAIN SCOUT", TrainFootman = "TRAIN FOOTMAN", TrainPikeman = "TRAIN PIKEMAN",
             TrainArcher = "TRAIN ARCHER", Cancel = "CANCEL", Resume = "RESUME", Building = "BUILDING", Barracks = "BARRACKS", Farm = "FARM",
             Range = "RANGE", Back = "BACK", Army = "SELECT ARMY", Workers = "WORKERS", TabArmy = "ARMY>", TabWorkers = "WORKERS>",
-            TabScouts = "SCOUTS>", Confirm = "CONFIRM", New = "NEW";
+            TabScouts = "SCOUTS>", New = "NEW";
         // AI-130j: the progression buildings (Human and Orc kinds) and the two sheet buttons.
         // AI-123: WALL in the build menu; UPGRADE WALL (one) and ALL (bulk) on a selected finished Wall or Tower.
         // AI-171c: DISMISS (worker, scout) and DEMOLISH (finished building) arm a two-step confirm.
@@ -182,8 +182,8 @@ namespace AshAndIron.Game
             if (c.Placing)
             {
                 k.State = "placing"; k.HintSlots = 4; k.Site = -1;
-                if (FirstMatchWalls.IsWall(c.PlaceKind)) { k.LowerCols = 3; k.Slots[4] = Confirm; k.Slots[5] = StopBuilding; k.Slots[6] = Cancel; k.Hint = c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "Drag a line and CONFIRM."); }
-                else { k.LowerCols = 1; k.Slots[4] = StopBuilding; k.Hint = FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds); } // AI-370: every tap on the map places one building; STOP BUILDING (full width, the thumb row) ends it
+                k.LowerCols = 1; k.Slots[4] = StopBuilding; // AI-370: every tap on the map places one building; STOP BUILDING (full width, the thumb row) ends it
+                k.Hint = FirstMatchWalls.IsWall(c.PlaceKind) ? c.PlaceKind + " x" + c.Placed + " - " + (c.PlaceFunds.Length > 0 ? c.PlaceFunds : "drag a line, lift to build") : FirstMatchPlacement.PlacementHint(c.PlaceKind, c.Placed, c.PlaceFunds); // AI-416: no CONFIRM for walls
                 return k;
             }
             var site = c.Site > 0 ? s.buildings.Find(b => b.id == c.Site && b.team == 0 && b.hp > 0) : null;
@@ -417,9 +417,9 @@ namespace AshAndIron.Game
 
         public static string ArmNotice(string arm) => arm switch
         {
-            ArmMove => "MOVE armed: tap the ground. Tap MOVE again to cancel.",
+            ArmMove => "MOVE armed: tap the ground or a map. Tap MOVE again to cancel.",
             ArmAttack => "ATTACK armed: tap an enemy. Tap ATTACK again to cancel.",
-            ArmAdvance => "ATTACK MOVE armed: tap the ground. Tap it again to cancel.",
+            ArmAdvance => "ATTACK MOVE armed: tap the ground or a map. Tap it again to cancel.",
             ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
             ArmRally => "RALLY armed: tap the ground to set it, or tap the building to clear it.",
             ArmBoard => "BOARD armed: tap one of your Transports. Tap BOARD again to cancel.",
@@ -430,9 +430,9 @@ namespace AshAndIron.Game
         // The one-line banner above the card while a command is armed.
         public static string ArmBanner(string arm) => arm switch
         {
-            ArmMove => "MOVE ARMED: tap the ground",
+            ArmMove => "MOVE ARMED: tap the ground or map",
             ArmAttack => "ATTACK ARMED: tap an enemy",
-            ArmAdvance => "ATTACK MOVE ARMED: tap ground",
+            ArmAdvance => "ATTACK MOVE ARMED: tap ground or map",
             ArmRepair => "REPAIR ARMED: tap a building",
             ArmRally => "RALLY ARMED: tap ground (building clears)",
             ArmBoard => "BOARD ARMED: tap a Transport",
