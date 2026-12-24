@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 16:30 / Coordinator (Claude): workers, fair first strike and online numbers live
+
+- **Live:** main 2f609143, web-build 228ccc0e, deploy dep-dcmjcbjtqb8s738ildjg: AI-425, AI-435 and AI-429. Fixture green, 758 pins (new baseline .tmp/pins-current.txt; the old one is .bak-ai431), parity with stats 38 of 38, six goldens rewritten and checked, live files equal, private ID 0 hits, mobile check PASS, two-client surrender and fog matches with 0 differing checksums.
+- **AI-425 changes made by the coordinator:** friends queue for a passage lane they chose in the same tick; the Hall-scene pileup floor went from 80 to 75 percent (78.9 measured, 83.1 before). Stacking is AI-437. Fight numbers: .tmp/coordinator/lab (192 fights per version).
+- **Found on the live site:** the online result page still hid the statistics table. Fixed on a commit after 2f609143 in .tmp/ai-270 (detached); fixture and build run as m429e. Codex's rematch work edits the same layout, so expect a conflict in FirstMatchResultScreen.Compute and FirstMatchFlow.DrawResult: keep the table and put REMATCH below it.
+- **Running:** AI-432 to AI-434 (.tmp/ai-400d), Codex AI-272 from 16:41 and then AI-436.
+- **Next action:** release the result page fix when m429e is green, then the build-flow branch.
+
 ### 2026-12-24 15:35 / Coordinator (Claude): map live, restarted after the usage reset
 
 - **User, 15:25:** start again, and once more after the next reset (scheduled 20:07); Codex also restarts when its usage resets.

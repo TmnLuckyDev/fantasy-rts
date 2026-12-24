@@ -4,6 +4,9 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-429 Match numbers online: DONE** 2026-12-24, live as 2f609143 (web-build 228ccc0e). Parity with stats 38 of 38. Report docs/team/ai-429-online-stats.md.
+- **AI-435 Workers walk through your own buildings: DONE** 2026-12-24, live as 2f609143 (web-build 228ccc0e). Report docs/team/ai-435-workers-pass.md.
+- **AI-425 Neither seat strikes first: DONE** 2026-12-24, live as 2f609143 (web-build 228ccc0e). Report docs/team/ai-425*.md; stacking follow-up AI-437.
 - **AI-431 Hidden enemy base and a map in colour: DONE** 2026-12-24, live as 449d30ec (web-build 797346f9). Fixture 758 pins 0 changes. Report docs/team/ai-427-small-screens.md. Open question: mines and quarries on unexplored land.
 - **AI-045 Visible hero and caster abilities: DONE** 2026-12-24, live as 398d50d8 (web-build 4de4dce0) together with the AI-400f effects. Fixture 758 pins 0 changes.
 - **AI-270 Online menu, surrender and match identity: DONE** 2026-12-24, live as 71fef9a3 (web-build 60afecb8). Fixture 758 pins 0 changes, parity 38 of 38, six goldens verified. Report docs/team/ai-270-online-menu.md.

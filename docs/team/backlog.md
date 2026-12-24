@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 4 | 7 | 0 |
+| Next | 8 | 4 | 4 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **36** | 12 | 18 | 6 |
+| **Total open** | **33** | 12 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -49,29 +49,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: User request 2026-12-24; the first part of AI-306. The logic is done by Codex (bd4152e7, type-checked only); the buttons are being built on c/ai-432-build-flow.
 - Depends on: AI-432
 
-### AI-435 Workers walk through your own buildings (M)
-
-- Player: Workers never get trapped between buildings; soldiers still have to walk around.
-- Left: User request 2026-12-24. Done by Codex (222b37f2, .NET fixture green); stacked with AI-270, AI-400f and AI-425 at 198fe38c, 38 of 38 parity scripts equal; goldens and the Unity fixture are running. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
-- Depends on: AI-425
-
-### AI-429 Full match information online (M)
-
-- Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
-- Left: Done by Codex (c749cee0); in one gate run with AI-425 and AI-435 at 6ca50b2f (.tmp/ai-270). AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
-- Depends on: AI-270, AI-424
-
 ### AI-427 Small screen and placement fixes (S)
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
 - Left: Points 1 and 4 are live (449d30ec): the minimap widens while an order is armed, crowded units step aside. Points 2 and 3 (wall instruction cut off at 412x915, a building placed behind a taller one) go with AI-432 on c/ai-432-build-flow. The wider map covers land while an order is armed; ask the user after a playtest.
 - Depends on: None
-
-### AI-425 Neither seat strikes first (M)
-
-- Player: Both players have the same chance in an even fight.
-- Left: Code done by Codex on codex/ai-425-seat-order (178cee9a), measured in the dotnet oracle: 15 of 15 fights end and seat order no longer matters. Left for Claude after AI-270: Unity fixture, world parity, goldens and new pins. First Land still gives seat 0 one more Blade; keep it off the online map list or make it even.
-- Depends on: AI-270
 
 ### AI-398 Computer attacks in waves, not singles (S)
 
