@@ -76,10 +76,11 @@ namespace Quantum
                     if (ships ? !nav.Passable(cx, cy) : !OpenCell(f, cx, cy)) continue;
                     int d = nav.Distance(cx, cy, x, y);
                     if (d < 0 || d > GroupSlotSteps || !SlotFree(f, a, team, inGroup, cx, cy)) continue;
-                    keys[slots++] = ((long)d << 40) | ((long)((cx - x) * (cx - x) + (cy - y) * (cy - y)) << 20) | ((long)cy << 10) | (long)cx;
+                    keys[slots++] = ((long)d << 40) | ((long)((cx - x) * (cx - x) + (cy - y) * (cy - y)) << 20) | (long)SeatOrder(nav, team, cx, cy);
                 }
             if (slots < n) return "no_room";
             Array.Sort(keys, 0, slots);
+            for (int i = 0; i < slots; i++) { int low = (int)(keys[i] & 0xFFFFF); keys[i] += SeatOrder(nav, team, low & 1023, low >> 10) - low; } // AI-408: back to the cell (SeatOrder is its own inverse)
             if (order != "Retreat") keys = Spaced(keys, slots, n); // AI-382: visible spacing between the slots
 
             var order2 = new long[n]; var units = new IntPtr[n];

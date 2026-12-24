@@ -230,25 +230,29 @@ namespace Quantum
             if (p->Role != Port) // AI-378: every land unit takes the door cell (AI-263 hero fan: 2 cells out toward the map centre) first
             {
                 int facing = p->X < nav.W / 2 ? 1 : -1;
+                int turn = p->Team != 0 && nav.Index != 0 ? -1 : 1; // AI-408: the fan is the point mirror for the east seat
                 for (int i = 0; i < HeroSlotDx.Length; i++)
                 {
                     x = p->X + HeroSlotDx[i] * facing;
-                    y = p->Y + HeroSlotDy[i];
+                    y = p->Y + HeroSlotDy[i] * turn;
                     if (nav.Passable(x, y) && !WorldSim.ProductionCellTaken(p, x, y)) return true;
                 }
             }
             bool ship = p->Role == Port;
             int reach = ship ? 6 : 4;
-            int best = int.MaxValue;
+            int best = int.MaxValue, order = int.MaxValue;
             x = y = 0;
             for (int cy = p->Y - reach; cy <= p->Y + reach; cy++)
             {
                 for (int cx = p->X - reach; cx <= p->X + reach; cx++)
                 {
                     int distance = CellDistance2(cx, cy, p->X, p->Y);
-                    if (distance == 0 || distance >= best || !(ship ? nav.Map.IsWater(cx, cy) : nav.Passable(cx, cy)) ||
+                    if (distance == 0 || distance > best || !(ship ? nav.Map.IsWater(cx, cy) : nav.Passable(cx, cy)) ||
                         WorldSim.ProductionCellTaken(p, cx, cy)) continue;
+                    int o = WorldSim.SeatOrderAt(nav, p->Team, cx, cy);
+                    if (distance == best && o > order) continue; // AI-408
                     best = distance;
+                    order = o;
                     x = cx;
                     y = cy;
                 }

@@ -3,8 +3,9 @@
 
     python unity/Tools/sound/make_sounds.py [--preview <dir>]
 
-Writes unity/Assets/AshAndIron/Resources/AshAndIron/Sound/<cue>_<n>.wav (mono, 16 bit, 24 kHz). The output is
-deterministic (seeded noise). --preview also writes all-sounds.wav (every file in sequence), all-sounds.txt (start
+Writes unity/Assets/AshAndIron/Resources/AshAndIron/Sound/<cue>_<n>.bytes: a WAV file (mono, 16 bit, 24 kHz) under
+a name Unity keeps as raw data, because the Web build's AAC import put clicks into the short ones and muted the sharp ones
+(AI-426). The game builds the clips from these samples. The output is deterministic (seeded noise). --preview also writes all-sounds.wav (every file in sequence), all-sounds.txt (start
 times) and, with Pillow installed, sheet.png (waveform and spectrogram of each file). Levels and click checks are
 printed for every file and the script fails when one is out of bounds.
 """
@@ -313,7 +314,7 @@ def main():
             key = "%s_%d" % (name, i + 1)
             x = make(random.Random(key), i)
             x = [round(v * 32767) / 32767 for v in x]
-            path = os.path.join(OUT, key + ".wav")
+            path = os.path.join(OUT, key + ".bytes")
             write(path, x)
             total += os.path.getsize(path)
             m = measure(x)
