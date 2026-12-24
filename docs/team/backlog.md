@@ -7,29 +7,17 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 5 | 2 | 3 | 0 |
+| Next | 3 | 1 | 2 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 8 | 14 | 6 |
+| **Total open** | **26** | 7 | 13 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
-
-### AI-444 Melee ownership and heavy hits (M)
-
-- Player: Enemies in a dense melee are marked on the ground, own bars are clearer, siege stones and Undead shots have weight, and the construction progress bar shows its owner's colour
-- Left: Problems 1 and 5 of ai-145-art-verdict-2.md
-- Depends on: None
-
-### AI-443 Cleaner HUD on small screens (S)
-
-- Player: The top minimap has the map's shape and no copy in the bottom bar; a mixed army shows portraits with counts and its total; empty group slots look like buttons; a tap on blocked ground is marked on the field
-- Left: Problems 2, 3, 4 of ai-145-art-verdict-2.md and the blocked-ground mark
-- Depends on: None
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 

@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 23:05 / Coordinator (Claude): cleaner HUD and clearer melee are live
+
+- **Live:** main 835e8e0d, web-build 882f9bc0, deploy dep-dcmpbdmc6qcc73avkesg. Fixture green, 790 pins with no difference, private ID 0 hits, online rematch and result-sheet scenarios ok on the candidate. AI-443 and AI-444 archived; 26 cards open.
+- **Art verdict:** second look PASS on 4280727f (`ai-145-art-verdict-2.md`); emulated phone only. AI-145 stays open for a second gameplay verdict.
+- **Known weak:** army portraits are small and take no tap; units in front hide part of the enemy ring in a dense pile; the first-time group hint lets a tap through to the land.
+- **Waiting for the user:** AI-398 grouped computer waves; gold mines and quarries on unexplored land.
+- **Next action:** second gameplay verdict for AI-145 on the live build, report `docs/team/ai-145-gameplay-verdict-2.md`; card what it finds.
+
 ### 2026-12-24 21:55 / Coordinator (Claude): Dwarf soldiers, tools and shots are live
 
 - **Live:** main 4280727f, web-build 8d9a6ee9, deploy dep-dcmoa6avcj2c73b5pmig. Fixture green, 790 pins with no difference, private ID 0 hits, online rematch ok on the candidate, live files equal, mobile emulation check PASS. AI-442 archived; 26 cards open.
