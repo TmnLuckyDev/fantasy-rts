@@ -481,7 +481,16 @@ namespace AshAndIron.Game
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
             GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
             GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state, OnlineMatch), info2);
+            if (l.Rows.Length > 0) DrawResultTable(l, state);
             if (OnlineMatch) { if (GUI.Button(l.Menu, "BACK TO MENU", buttonOn)) BackToMenu(now); return; } // AI-270: a rematch (AI-272) is not PLAY AGAIN against the computer
+            var partial = FirstMatchResultScreen.PartialNote(state);
+            if (ToastActive) GUI.Box(l.Note, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(l.Note, partial, info2);
+            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
+            if (GUI.Button(l.Menu, "BACK TO MENU", button)) BackToMenu(now);
+        }
+
+        void DrawResultTable(ResultLayout l, MatchState state)
+        {
             Frame(new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y), brassTex, insetFill);
             float w = l.Header.width, c2 = w * .22f;
             GUI.Label(new Rect(l.Header.x + 10, l.Header.y, w * .4f, l.Header.height), "MATCH", head);
@@ -493,10 +502,6 @@ namespace AshAndIron.Game
                 GUI.Label(new Rect(r.x + 10, r.y, w - 2 * c2 - 20, r.height), rows[i].Label, cell);
                 GUI.Label(new Rect(r.xMax - 2 * c2 - 6, r.y, c2, r.height), rows[i].Human.ToString(), cellRight); GUI.Label(new Rect(r.xMax - c2 - 6, r.y, c2, r.height), rows[i].Orc.ToString(), cellRight);
             }
-            var partial = FirstMatchResultScreen.PartialNote(state);
-            if (ToastActive) GUI.Box(l.Note, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(l.Note, partial, info2);
-            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
-            if (GUI.Button(l.Menu, "BACK TO MENU", button)) BackToMenu(now);
         }
     }
 }

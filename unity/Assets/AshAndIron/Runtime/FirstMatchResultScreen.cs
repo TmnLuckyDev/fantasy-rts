@@ -72,7 +72,7 @@ namespace AshAndIron.Game
         // The column header of a seat: its race name ("HUMAN" / "ORC").
         public static string Column(MatchState s, int team) => FirstMatchSetup.Name(FirstMatchRaces.RaceOf(s, team)).ToUpperInvariant();
 
-        // AI-270: online shows no statistics table (the session does not count them) and one wide BACK TO MENU.
+        // AI-270: online has one wide BACK TO MENU. AI-429: the statistics table stands above it, except on a screen too low for both.
         public static ResultLayout Compute(HudLayout h, bool online = false)
         {
             var l = new ResultLayout();
@@ -86,7 +86,11 @@ namespace AshAndIron.Game
             l.Note = new Rect(x, y + 4, w, fu * 2.6f); y = l.Note.yMax + 8;
             float bw = (w - 8) / 2f;
             l.PlayAgain = new Rect(x, y, bw, h.ControlH); l.Menu = new Rect(x + bw + 8, y, bw, h.ControlH);
-            if (online) { y = l.Detail.yMax + 16; l.Header = l.Note = l.PlayAgain = Rect.zero; l.Rows = new Rect[0]; l.Menu = new Rect(x, y, w, h.ControlH); }
+            if (online)
+            {
+                l.Note = l.PlayAgain = Rect.zero; l.Menu = new Rect(x, l.Rows[7].yMax + 12, w, h.ControlH);
+                if (l.Menu.yMax + 12 > h.Height - h.InsetB) { l.Header = Rect.zero; l.Rows = new Rect[0]; l.Menu.y = l.Detail.yMax + 16; }
+            }
             l.Bottom = l.Menu.yMax + 12;
             return l;
         }
