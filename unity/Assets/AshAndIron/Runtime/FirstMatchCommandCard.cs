@@ -376,6 +376,7 @@ namespace AshAndIron.Game
             switch (id)
             {
                 case AttackMove: return "ATTACK\nMOVE";
+                case RallyHere: return "RALLY\nHERE";
                 case Army: return "ARMY\n(" + FirstMatchGroup.Army(s).Length + ")";
                 case Workers: return "WORKERS\n(" + FirstMatchSelection.Workers(s).Length + ")";
                 case Select: return c.SelectMode ? "SELECT\nON" : FirstMatchSelection.SelectLabel;
