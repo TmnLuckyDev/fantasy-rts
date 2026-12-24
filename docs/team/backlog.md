@@ -22,7 +22,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-429 Full match information online (M)
 
 - Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
-- Left: Found in AI-168: the simulation has the data, but FirstMatchRuntime.Quantum.cs does not copy it into the view.
+- Left: AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
 - Depends on: AI-270, AI-424
 
 ### AI-428 Match settings work on every map (S)
