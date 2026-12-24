@@ -548,7 +548,7 @@ namespace AshAndIron.Game
         // AI-444: an enemy unit that is fighting stands on a broken ring of four ember-red arcs with a dark rim. Unlike the gold selection ring
         // (whole, pale) and the attack marker (square corners), its gaps sit on the diagonals. Painted art only; it does not blink.
         public const string CollarName = "foe collar";
-        public const float CollarWidth = 1.1f, CollarDepth = .74f;
+        public const float CollarWidth = 1.36f, CollarDepth = .92f; // about as wide as the selection ring: the side arcs show past a soldier
         public static bool CollarOff; // fixtures measure the cost without it
         static Sprite collarArt;
         public static Sprite CollarSprite()
@@ -565,12 +565,12 @@ namespace AshAndIron.Game
                 float f = Mathf.Sqrt(dx * dx / (a * a) + dy * dy / (b * b));
                 if (f < .001f) continue;
                 var inside = (1f - f) * f / Mathf.Sqrt(dx * dx / (a * a * a * a) + dy * dy / (b * b * b * b)); // texels inward from the rim
-                if (inside < 0f || inside > 13f) continue;
+                if (inside < 0f || inside > 16f) continue;
                 var angle = Mathf.Repeat(Mathf.Atan2(dy / b, dx / a) * Mathf.Rad2Deg + 45f, 90f) - 45f; // 0 at east, north, west and south
                 var off = Mathf.Abs(angle);
                 if (off > 31f) continue;
-                var ember = inside >= 3f && inside <= 10f && off <= 27f;
-                px[y * w + x] = ember ? new Color32(255, 96, 40, 255) : new Color32(22, 6, 4, 235);
+                var ember = inside >= 3f && inside <= 13f && off <= 27f;
+                px[y * w + x] = ember ? new Color32(255, 122, 50, 255) : new Color32(22, 6, 4, 235);
             }
             tex.SetPixels32(px); tex.Apply(false, true);
             return collarArt = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, .5f), ppu);
