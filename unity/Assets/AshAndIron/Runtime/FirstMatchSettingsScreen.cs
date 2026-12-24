@@ -32,6 +32,7 @@ namespace AshAndIron.Game
         };
 
         public MatchSettings Draft = FirstMatchSettings.Defaults();
+        public int BankOverrides { get; private set; }
         public string Message = "", Field = "";
         public int Row = -1; // the stepper row the message belongs to (its value box is drawn red)
         int pressRow = -1, pressDir, bigSteps; float pressAt, nextBig;
@@ -43,16 +44,21 @@ namespace AshAndIron.Game
         public static int Max(int row) => row == Cap ? FirstMatchSettings.PopCapMax : row == Stock ? FirstMatchSettings.StockMax : row == Workers ? FirstMatchSettings.WorkersMax : FirstMatchSettings.StartMax;
         public static string LaterText(int i) => Later[i].Name + "  ·  " + Later[i].Tag;
         public static string LaterTwoLines(int i) => Later[i].Name + "\n" + Later[i].Tag;
-        public static bool IsCustom(MatchSettings m) => JsonUtility.ToJson(FirstMatchSettings.Resolve(m)) != JsonUtility.ToJson(FirstMatchSettings.Defaults());
+        public static bool IsCustom(MatchSettings m) => JsonUtility.ToJson(m) != JsonUtility.ToJson(FirstMatchSetup.DefaultsFor(m.map));
 
         public bool Pressing => pressRow >= 0;
         public bool IsPressed(int row, int dir) => pressRow == row && pressDir == dir;
         public int Value(int row) => row == Cap ? Draft.populationCap : row == Stock ? Draft.stock[0] : row == Workers ? Draft.workers[0] : Draft.starting[row - 1];
 
-        // The edit starts from a copy of the stored preference; CLOSE drops the copy.
-        public void Open(MatchSettings stored) { Draft = FirstMatchSettings.Resolve(stored); Message = ""; Field = ""; Row = -1; Cancel(); }
-        // RESET fills the form with Defaults(); the preference is untouched until SAVE (D-105-07, match-settings.ts:69).
-        public void Reset() { Draft = FirstMatchSettings.Defaults(); Message = ""; Field = ""; Row = -1; Cancel(); }
+        public void Open(MatchSettings settings, int? bankOverrides = null)
+        {
+            Draft = FirstMatchSettings.Resolve(settings);
+            BankOverrides = bankOverrides ?? FirstMatchSetup.BankOverrides(Draft, FirstMatchSetup.DefaultsFor(Draft.map));
+            Message = ""; Field = ""; Row = -1; Cancel();
+        }
+
+        // RESET fills the draft with this map's defaults. SAVE commits the reset.
+        public void Reset() => Open(FirstMatchSetup.DefaultsFor(Draft.map), 0);
         public void Cancel() { pressRow = -1; bigSteps = 0; }
 
         // One step. A value past its bound stays at the bound and shows that field's Validate message.
@@ -64,6 +70,7 @@ namespace AshAndIron.Game
             if (msg.Length > 0) { Message = msg; Field = field; Row = row; next = Mathf.Clamp(next, Min(row), Max(row)); }
             else { Message = ""; Field = ""; Row = -1; }
             Set(Draft, row, next);
+            if (next != v && row >= Gold && row <= Stone) BankOverrides |= 1 << (row - Gold);
             Debug.Log("AI106_SETTINGS action=step field=" + Fields[row] + " value=" + next + " message=" + Message);
             return next != v;
         }
@@ -86,17 +93,12 @@ namespace AshAndIron.Game
         }
         public void Tap(int row, int dir, float now) { Press(row, dir, now); Release(now); }
 
-        // AI-130j (D-130-03): the TOWN HALL TIERS toggle. ON while the bank is the first-land default makes it the skirmish 300/180/120;
-        // OFF while it is 300/180/120 restores the default; any custom bank is never touched.
-        public static readonly int[] TiersBank = { 300, 180, 120 };
-        static bool Same(int[] a, int[] b) => a != null && a.Length == 3 && a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+        // Hall tiers and starting resources are independent settings.
         public bool Tiers => Draft.progression;
         public void SetTiers(bool on)
         {
             if (on == Draft.progression) return;
             Draft.progression = on;
-            if (on && Same(Draft.starting, FirstMatchSettings.Defaults().starting)) Draft.starting = (int[])TiersBank.Clone();
-            else if (!on && Same(Draft.starting, TiersBank)) Draft.starting = FirstMatchSettings.Defaults().starting;
             Message = ""; Field = ""; Row = -1; Cancel();
             Debug.Log("AI106_SETTINGS action=tiers value=" + (on ? "on" : "off") + " start=" + Draft.starting[0] + "," + Draft.starting[1] + "," + Draft.starting[2]);
         }
