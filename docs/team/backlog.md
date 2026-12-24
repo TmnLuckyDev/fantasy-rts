@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-447**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-449**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 5 | 2 | 3 | 0 |
+| Next | 6 | 3 | 3 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 8 | 14 | 6 |
+| **Total open** | **29** | 9 | 14 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-448 A crowded base stays readable (M)
+
+- Player: The hall stays clear when buildings stand close, and soldiers behind trees keep an outline
+- Left: Problem 2 of ai-145-gameplay-verdict-2.md. Art and presentation
+- Depends on: None
+
+### AI-447 Honest answers on the HUD (S)
+
+- Player: A tap on the first-time group hint closes it and orders nothing; old notices leave the top line; STOP says the soldiers will not fight back
+- Left: Problems 1, 3 and 4 of ai-145-gameplay-verdict-2.md. Codex
+- Depends on: None
 
 ### AI-446 Mines and quarries are hidden until explored (S)
 
@@ -42,13 +54,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Normal and Hard send real attacks instead of a unit every few seconds.
 - Left: 2026-12-24: Codex built grouped waves (codex/ai-398-waves, 277047db, not merged; report ai-398-waves.md there). Two retunes did not keep the difficulty: 6 of 60 bot matches end differently, Normal Passive never loses, Hard Average can lose at tick 5976 instead of 10744. Needs a user decision on how hard Normal and Hard should be. Cause: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
 - Depends on: AI-401 verdict preferred
-
-### AI-145 Quality gate on one frozen build (M)
-
-- Player: A match that both looks and feels right, confirmed before new content is added.
-- Left: Gameplay-expert and art-director verdicts on the same build, plus one full journey run (menu, save, reopen, resume, victory, play again).
-- Depends on: AI-393, AI-402, AI-397
-- Merges: AI-020, AI-021, AI-046, AI-103
 
 ## Later
 
