@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 12 | 7 | 5 | 0 |
-| Later | 12 | 4 | 4 | 4 |
+| Next | 10 | 5 | 5 | 0 |
+| Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **38** | 16 | 16 | 6 |
+| **Total open** | **35** | 13 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -35,18 +35,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
 - Left: From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
-- Depends on: None
-
-### AI-423 The building you attack stays visible (S)
-
-- Player: The enemy headquarters does not fade away while you attack it.
-- Left: Running on c/ai-424-online-missiles. Found in the playtest AI-422.
-- Depends on: None
-
-### AI-424 Shots are visible online (S)
-
-- Player: Arrows, stones and tower shots are seen in online matches too.
-- Left: Running on c/ai-424-online-missiles. Found in AI-400f: online matches copy no missiles into the view.
 - Depends on: None
 
 ### AI-425 Neither seat strikes first (M)
@@ -101,12 +89,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Send troops over water with one order; the game picks a ship, loads, sails and unloads, and mixed groups of ships and soldiers can move together.
 - Left: Found in AI-168: Board and Unload are separate orders and a mixed move is refused. Useful only with island maps (AI-163).
 - Depends on: AI-163
-
-### AI-414 Retire the old slice parity check (S)
-
-- Player: None directly: a clean setup of a new worktree no longer reports a false parity failure.
-- Left: bootstrap.ps1 runs parity.ps1, which compares the AI-224 prototype (SliceSim) with today's rules. It fails from tick 20 because new units now walk to the default rally (likely AI-378; not bisected). The live online simulation is WorldSim, checked by world-parity.ps1 (34 scripts, green in AI-393). Remove the check from the bootstrap, or freeze it with its own rules, and see what still uses SliceSim.
-- Depends on: None
 
 ### AI-413 Ground taps beside a crowd (S)
 
