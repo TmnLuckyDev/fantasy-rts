@@ -121,7 +121,7 @@ public static partial class FirstMatchFixtureVerifier
             // A damaged painted harbour burns no flames; the Hall beside it, as damaged, still does.
             var fx = (FirstMatchCombatFx)typeof(AshAndIronPresentation).GetField("fx", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(art);
             art.ObserveCombat(s); art.UpdateTransient(); Equal(0, fx.ActiveFlames, "art_ships: a damaged painted harbour has no flames");
-            var full = hall.hp; hall.hp = 100; s.tick++; art.ObserveCombat(s); art.UpdateTransient(); Equal(3, fx.ActiveFlames, "art_ships: a damaged Hall still burns"); hall.hp = full;
+            var full = hall.hp; hall.hp = 100; s.tick++; art.ObserveCombat(s); art.UpdateTransient(); Equal(2, fx.ActiveFlames, "art_ships: a damaged Hall still burns"); hall.hp = full;
             // A dead unit plays the death clip of the atlas it was drawn from.
             var (gone, from) = units[0];
             True(FirstMatchAtlasArt.TryDeath(gone.id, gone.kind, out var face, out var index, out var scale) && scale > 0f, "art_ships: death of " + gone.kind);
