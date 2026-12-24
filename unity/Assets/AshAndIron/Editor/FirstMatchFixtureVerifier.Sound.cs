@@ -26,10 +26,22 @@ public static partial class FirstMatchFixtureVerifier
         for (int c = 0; c < cues; c++)
             for (int i = 1; i <= FirstMatchSoundRules.Variants[c]; i++, files++)
             {
-                var clip = Resources.Load<AudioClip>(FirstMatchSoundRules.Folder + FirstMatchSoundRules.Files[c] + "_" + i);
-                True(clip != null && clip.channels == 1 && clip.frequency >= 22000 && clip.length > 0f && clip.length < 2.6f, "sound: clip " + FirstMatchSoundRules.Files[c] + "_" + i + (clip == null ? " missing" : " channels=" + clip.channels + " hz=" + clip.frequency + " s=" + clip.length));
+                var name = FirstMatchSoundRules.Files[c] + "_" + i;
+                var raw = Resources.Load<TextAsset>(FirstMatchSoundRules.Folder + name);
+                True(raw != null, "sound: data " + name);
+                var bytes = raw.bytes; int filePeak = 0;
+                for (int k = 44; k + 1 < bytes.Length; k += 2) filePeak = Math.Max(filePeak, Math.Abs((int)BitConverter.ToInt16(bytes, k)));
+                var clip = FirstMatchAudio.Load(name);
+                True(clip != null && clip.channels == 1 && clip.frequency == 24000 && clip.samples == (bytes.Length - 44) / 2 && clip.length < 2.6f, "sound: clip " + name);
+                var data = new float[clip.samples]; True(clip.GetData(data, 0), "sound: samples of " + name);
+                float peak = 0f; foreach (var v in data) peak = Math.Max(peak, Math.Abs(v));
+                True(peak <= 1f && filePeak > 0 && Math.Abs(peak * 32767f - filePeak) < 1f, "sound: the clip holds the file's level, " + name + " " + peak);
+                True(data[0] == 0f && data[data.Length - 1] == 0f, "sound: " + name + " starts and ends at zero");
+                UnityEngine.Object.DestroyImmediate(clip);
             }
-        Equal(files, Resources.LoadAll<AudioClip>("AshAndIron/Sound").Length, "sound: no clip in the folder is unused");
+        Equal(files, Resources.LoadAll<TextAsset>("AshAndIron/Sound").Length, "sound: no data in the folder is unused");
+        // AI-426: an imported AudioClip would go through the platform's lossy codec again
+        Equal(0, Resources.LoadAll<AudioClip>("AshAndIron/Sound").Length, "sound: no imported audio clip in the folder");
     }
 
     static void SoundLimits()
