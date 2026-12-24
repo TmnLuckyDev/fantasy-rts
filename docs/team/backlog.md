@@ -7,23 +7,17 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 1 | 3 | 0 |
+| Next | 3 | 1 | 2 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 7 | 14 | 6 |
+| **Total open** | **26** | 7 | 13 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
-
-### AI-442 Dwarf soldiers, worker tools and shots you can read (M)
-
-- Player: You can tell a Dwarf soldier from a worker, and see who shoots what.
-- Left: From ai-145-art-verdict.md, findings 5 and 6: Dwarf soldiers read as orange lumps, the Dwarf worker's hammer and the Undead worker's pole read as weapons, projectiles and impacts are too small and alike for every race.
-- Depends on: None
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 

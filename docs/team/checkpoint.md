@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 21:55 / Coordinator (Claude): Dwarf soldiers, tools and shots are live
+
+- **Live:** main 4280727f, web-build 8d9a6ee9, deploy dep-dcmoa6avcj2c73b5pmig. Fixture green, 790 pins with no difference, private ID 0 hits, online rematch ok on the candidate, live files equal, mobile emulation check PASS. AI-442 archived; 26 cards open.
+- **Caught before release:** the build from the agent worktree ran online matches at 64 ticks/s instead of 20, because SessionConfig is not in git and that worktree had the default. The released build comes from `.tmp/ai-270`, where the value is 20. `buildcheck.sh` and `release.ps1` now stop on a wrong value.
+- **Running:** second art look for AI-145 (game-art-director), report `docs/team/ai-145-art-verdict-2.md`.
+- **Waiting for the user:** AI-398 grouped computer waves; gold mines and quarries on unexplored land.
+- **Next action:** read the second art verdict, card what it still finds, and close AI-145 if it passes.
+
 ### 2026-12-24 20:25 / Coordinator (Claude): damaged halls and building sites are live
 
 - **Live:** main 7703b7fa, web-build 4a278255, deploy dep-dcmmvi8ae00c73fcfq3g. Fixture green, 790 pins (2 atlas sizes changed as expected), private ID 0 hits, online rematch ok on the candidate. AI-440 archived.
