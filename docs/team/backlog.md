@@ -1,23 +1,53 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-431**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-436**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 10 | 5 | 5 | 0 |
+| Next | 15 | 6 | 9 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **35** | 13 | 16 | 6 |
+| **Total open** | **40** | 14 | 20 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-431 Hidden enemy base and a map in colour (M)
+
+- Player: The enemy base is not on the map before you have scouted it, and the maps show explored land in colour.
+- Left: User request 2026-12-24. Red square, goal arrow and enemy Hall HP bar must not reveal the base first. On c/ai-427-small-screens together with the bigger minimap.
+- Depends on: None
+
+### AI-432 See the building before it stands (M)
+
+- Player: Tap a building to read about it, press BUILD, and see a transparent silhouette under your finger; it is placed when you lift, with no second tap. STOP BUILDING is higher up and easy to see.
+- Left: User request 2026-12-24; replaces the rule that one tap in the list picks. On c/ai-432-build-flow.
+- Depends on: None
+
+### AI-433 Deselect button, fewer buttons on screen (S)
+
+- Player: One clear button drops the selection; FOLLOW and CENTRE are gone.
+- Left: User request 2026-12-24. On c/ai-432-build-flow.
+- Depends on: None
+
+### AI-434 Army groups 1 to 4 (M)
+
+- Player: Mark troops, make them group 1, 2, 3 or 4, and get them back with one tap.
+- Left: User request 2026-12-24; the first part of AI-306. Codex does the group logic and fixture on codex/ai-434-groups, Claude the buttons in the row where FOLLOW and CENTRE were.
+- Depends on: AI-432
+
+### AI-435 Workers walk through your own buildings (M)
+
+- Player: Workers never get trapped between buildings; soldiers still have to walk around.
+- Left: User request 2026-12-24. With Codex on codex/ai-435-workers-pass, on top of AI-425. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
+- Depends on: AI-425
 
 ### AI-429 Full match information online (M)
 
