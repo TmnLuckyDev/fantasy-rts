@@ -3083,8 +3083,8 @@
  ],
  "tools": {
   "technique": "AI-302h variant D: organic blobs + painted Cycles, 4x Lanczos, 112/35",
-  "exposure_gamma": 0.5306,
-  "contrast": 1.18,
+  "exposure_gamma": 0.4933,
+  "contrast": 1.22,
   "head_scale": 0.866
  }
 }
