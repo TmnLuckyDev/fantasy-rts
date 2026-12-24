@@ -56,11 +56,13 @@ namespace AshAndIron.Game.Rules
         public static bool FindCell(MatchState s, MatchUnit self, int cx, int cy, int rings, out int nx, out int ny)
         {
             nx = ny = 0; int best = int.MaxValue, order = int.MaxValue; bool firstLand = FirstMatchTerrain.Of(s) == null;
+            bool worker = FirstMatchSimulation.IsWorker(self);
             for (int y = cy - rings; y <= cy + rings; y++)
             for (int x = cx - rings; x <= cx + rings; x++)
             {
                 int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-                if (d == 0 || d > best || !FirstMatchTerrain.IsPassable(s, x, y) || (firstLand && FirstMatchSimulation.InPassage(x, y)) || !CandidateFree(s, self, x, y)) continue;
+                if (d == 0 || d > best || !FirstMatchTerrain.IsPassable(s, x, y) || (firstLand && !worker && FirstMatchSimulation.InPassage(x, y)) || !CandidateFree(s, self, x, y) ||
+                    (worker && FirstMatchTerrain.WorkerDistance(s, self, x, y) < 0)) continue;
                 int o = FirstMatchSimulation.SeatOrder(s, self.team, x, y); if (d == best && o > order) continue;
                 best = d; order = o; nx = x; ny = y;
             }
@@ -70,9 +72,13 @@ namespace AshAndIron.Game.Rules
         // A Move walker within SettleReach of a target cell another unit already holds takes the nearest free cell instead.
         public static void SettleMove(MatchState s, MatchUnit u)
         {
-            if (u.order != "Move" || FirstMatchRaces.IsShip(u.kind) || (u.x == u.targetX && u.y == u.targetY)) return;
-            if (Math.Max(Math.Abs(u.x - u.targetX), Math.Abs(u.y - u.targetY)) > SettleReach || !HeldByOther(s, u, u.targetX, u.targetY)) return;
-            if (FindCell(s, u, u.targetX, u.targetY, SettleRings, out int nx, out int ny)) { u.targetX = nx; u.targetY = ny; }
+            if (u.order != "Move" || FirstMatchRaces.IsShip(u.kind)) return;
+            bool covered = FirstMatchSimulation.IsWorker(u) && FirstMatchSimulation.StructureAt(s, u.targetX, u.targetY);
+            if (!covered && ((u.x == u.targetX && u.y == u.targetY) ||
+                Math.Max(Math.Abs(u.x - u.targetX), Math.Abs(u.y - u.targetY)) > SettleReach || !HeldByOther(s, u, u.targetX, u.targetY))) return;
+            int limit = covered ? Math.Max(FirstMatchTerrain.Width(s), FirstMatchTerrain.Height(s)) : SettleRings;
+            for (int rings = SettleRings; rings <= limit; rings = rings == limit ? limit + 1 : Math.Min(limit, rings * 2))
+                if (FindCell(s, u, u.targetX, u.targetY, rings, out int nx, out int ny)) { u.targetX = nx; u.targetY = ny; return; }
         }
 
         // An Idle combat unit sharing its cell with a lower-id friendly unit steps to the nearest free cell (a plain Move; the stack never persists).

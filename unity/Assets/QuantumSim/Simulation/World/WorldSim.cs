@@ -353,7 +353,7 @@ namespace Quantum
                         var u = (WorldUnit*)lp;
                         foreach (var c in free)
                         {
-                            int d = nav.Distance(u->X, u->Y, c[0], c[1]);
+                            int d = WorkerDistance(f, a, u, c[0], c[1]);
                             if (d < 0) continue;
                             if (d < bd || (d == bd && (u->Id < bu->Id || (u->Id == bu->Id && StandsBefore(nav, a, u->Team, c, bc))))) { bd = d; bu = u; bc = c; }
                         }
@@ -372,7 +372,7 @@ namespace Quantum
         }
 
         static bool BuildingAt(Actors* a, int x, int y)
-        { for (int i = 0; i < a->N; i++) { var b = a->A[i]; if (b->Hp > 0 && b->X == x && b->Y == y && WorldRules.IsBuilding(b->Role)) return true; } return false; }
+        { for (int i = 0; i < a->N; i++) { var b = a->A[i]; if (b->Hp > 0 && b->X == x && b->Y == y && WorldRules.IsStructure(b->Role)) return true; } return false; }
 
         // Return cargo (a tap on an own drop-off): every worker that carries a load takes the standing Gather order for its cargo kind; the rest keep their orders.
         static string GroupReturn(Frame f, List<IntPtr> group)
@@ -410,7 +410,7 @@ namespace Quantum
         }
 
         // AI-241: the step toward the order's goal; a pursuer (Attack on a visible target, Defend, Raid or Advance with a target) heads for its approach cell and treats hostile units as blocked.
-        static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny, out bool pursuing)
+        static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny, out bool pursuing, int workReach = -1)
         {
             var nav = Nav(f);
             var target = u->Order == Attack ? VisibleAttackTarget(f, a, u) : u->Order == Defend ? DefenseTarget(f, a, u) : u->Order == Raid ? RaidTarget(f, a, u) : u->Order == Advance ? AdvanceTarget(f, a, u) : null;
@@ -426,13 +426,25 @@ namespace Quantum
                 nav.Water.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
                 return;
             }
+            if (u->Role == WorldRules.Worker && u->Order == Move && StructureAt(gx, gy))
+            { nx = u->X; ny = u->Y; return; }
             bool useGroup = !pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance);
-            var walls = HostileWallTerrain(f, a, u->Team, nav); // AI-242
+            var walls = StructureTerrain(f, a, u->Team, u->Role == WorldRules.Worker, nav);
             var baseLayer = walls == null ? null : NavWorld.SwapLayer(walls.Layer);
             try
             {
                 if (useGroup) SkirmishNext(f, a, u, blocked, queue, out nx, out ny); // AI-248a: FF-to-SLOT
-                else (walls?.Nav ?? nav).NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
+                else
+                {
+                    var route = walls?.Nav ?? nav;
+                    route.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
+                    if (workReach >= 0 && D2(nx, ny, gx, gy) <= workReach && StructureAt(nx, ny))
+                    {
+                        if (FindWorkStand(u, route, gx, gy, workReach, out int sx, out int sy))
+                            route.NextStep(NavWorld.Layer, u->X, u->Y, sx, sy, blocked, out nx, out ny);
+                        else { nx = u->X; ny = u->Y; }
+                    }
+                }
             }
             finally
             {
@@ -440,16 +452,18 @@ namespace Quantum
             }
         }
 
-        static void Walk(Frame f, Actors* a, WorldUnit* u)
+        static void Walk(Frame f, Actors* a, WorldUnit* u, int workReach = -1)
         {
+            cs.WalkCalled = true;
             WorldFog.NoteWalk(f, u); // AI-240: includes ticks spent accumulating a stride.
             int pace = Pace(f, u);
             u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u); if (u->Movement < pace) return;
             SettleMove(f, a, u); // AI-378: a Move arriving at a held cell takes the nearest free one
-            if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && AdvanceTarget(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
-            Next(f, a, u, false, out int nx, out int ny, out bool pursuing);
+            if (u->X == u->TargetX && u->Y == u->TargetY && !WorkerInside(u) && !(u->Order == Advance && AdvanceTarget(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
+            Next(f, a, u, false, out int nx, out int ny, out bool pursuing, workReach);
             if (nx == u->X && ny == u->Y)
             {
+                if (WorkerInside(u) && LeaveStructure(f, a, u, true)) return;
                 u->Movement = 0;
                 if (skHold) return; // AI-248a: a Skirmish unit near its slot waits (stall counter) before it settles
                 if (u->Order == Defend) { ClearDefend(u); u->Work = 0; } // oracle: F-090-02
@@ -457,7 +471,7 @@ namespace Quantum
                 return;
             }
             // passage queue: a Move takes a free passage lane, else holds its stride for at most PassageWaitTicks
-            if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny, out _); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
+            if ((u->Order == Move || u->Order == Advance) && u->Movement < pace + PassageWaitTicks) { Next(f, a, u, true, out nx, out ny, out _, workReach); if (nx == u->X && ny == u->Y) return; } // AI-239: Advance queues too
             int stride = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0; // AI-361
             if (WorldRules.IsCombat(u->Role) || u->FightTarget != 0)
             {
@@ -466,6 +480,71 @@ namespace Quantum
             }
             u->Movement = stride;
             int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy);
+        }
+
+        internal static bool WorkerInside(WorldUnit* u) => u->Role == WorldRules.Worker && StructureAt(u->X, u->Y, u->Team);
+
+        static bool FindWorkStand(WorldUnit* u, WorldNav route, int gx, int gy, int reach, out int sx, out int sy)
+        {
+            sx = sy = 0;
+            int best = int.MaxValue, tie = int.MaxValue;
+            for (int y = gy - 2; y <= gy + 2; y++)
+            for (int x = gx - 2; x <= gx + 2; x++)
+            {
+                if (D2(x, y, gx, gy) > reach || !route.Passable(x, y) || StructureAt(x, y)) continue;
+                int distance = route.Distance(u->X, u->Y, x, y);
+                int order = SeatOrder(route, u->Team, x, y);
+                if (distance < 0 || distance > best || (distance == best && order >= tie)) continue;
+                sx = x; sy = y; best = distance; tie = order;
+            }
+            return best != int.MaxValue;
+        }
+
+        // Walk out through friendly footprints if the current order cannot take another step.
+        static void ExitStep(Frame f, WorldUnit* u, out int nx, out int ny)
+        {
+            var nav = Nav(f);
+            int team = u->Team, dir = team == 0 ? 1 : -1, vertical = nav.Index == 0 ? 1 : dir;
+            bool Open(int x, int y) => OpenCell(f, x, y) && !StructureAt(x, y, 1 - team);
+            int start = u->Y * nav.W + u->X;
+            int fallback = start;
+            var queue = new Queue<(int cell, int first)>();
+            var seen = new HashSet<int> { start };
+            queue.Enqueue((start, start));
+            while (queue.Count > 0)
+            {
+                var (cell, first) = queue.Dequeue();
+                int x = cell % nav.W, y = cell / nav.W;
+                if (!StructureAt(x, y, team))
+                {
+                    if (!TakenCell(u, x, y)) { nx = first % nav.W; ny = first / nav.W; return; }
+                    if (fallback == start) fallback = first;
+                    continue;
+                }
+                for (int dy = -vertical; dy != 2 * vertical; dy += vertical)
+                for (int dx = -dir; dx != 2 * dir; dx += dir)
+                {
+                    int tx = x + dx, ty = y + dy, next = ty * nav.W + tx;
+                    if (!Open(tx, ty) || (dx != 0 && dy != 0 && (!Open(tx, y) || !Open(x, ty))) || !seen.Add(next)) continue;
+                    queue.Enqueue((next, cell == start ? next : first));
+                }
+            }
+            nx = fallback % nav.W; ny = fallback / nav.W;
+        }
+
+        static bool LeaveStructure(Frame f, Actors* a, WorldUnit* u, bool strideDue)
+        {
+            int pace = Pace(f, u);
+            if (!strideDue)
+            {
+                u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u);
+                if (u->Movement < pace) return true;
+            }
+            ExitStep(f, u, out int nx, out int ny);
+            if (nx == u->X && ny == u->Y) return false;
+            u->Movement = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0;
+            int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy);
+            return true;
         }
 
         struct CombatMove { public WorldUnit* Unit; public int X, Y, StrideDebt; }
@@ -519,7 +598,7 @@ namespace Quantum
             {
                 // a group Gather keeps a standing cell beside the deposit in TargetX/Y; work starts only on it
                 if (HasStand(f, a, u, gx, gy)) { if (u->X != u->TargetX || u->Y != u->TargetY) { Walk(f, a, u); return; } }
-                else if (Math.Abs(u->X - gx) > 1 || Math.Abs(u->Y - gy) > 1) { u->TargetX = gx; u->TargetY = gy; Walk(f, a, u); return; }
+                else if (Math.Abs(u->X - gx) > 1 || Math.Abs(u->Y - gy) > 1 || WorkerInside(u)) { u->TargetX = gx; u->TargetY = gy; Walk(f, a, u, 2); return; }
                 if (limited)
                 {
                     int limit = Limit(f, u->Resource);
@@ -533,11 +612,11 @@ namespace Quantum
             var hq = DropOff(a, u);
             // AI-238: the Hall wins ties against finished Settlements.
             hq = BuildRules.NearestSettlement(a, u, hq);
-            if (hq != null && D2(u->X, u->Y, hq->X, hq->Y) <= 4) { f.Global->Bank[u->Team * 3 + u->CargoType] += u->Cargo; u->Cargo = 0; u->Work = 0; }
+            if (hq != null && D2(u->X, u->Y, hq->X, hq->Y) <= 4 && !WorkerInside(u)) { f.Global->Bank[u->Team * 3 + u->CargoType] += u->Cargo; u->Cargo = 0; u->Work = 0; }
             else if (hq != null)
             {
                 bool stand = HasStand(f, a, u, gx, gy); int sx = u->TargetX, sy = u->TargetY;
-                u->TargetX = hq->X; u->TargetY = hq->Y; Walk(f, a, u);
+                u->TargetX = hq->X; u->TargetY = hq->Y; Walk(f, a, u, 4);
                 if (stand) { u->TargetX = sx; u->TargetY = sy; }
             }
         }
@@ -559,6 +638,7 @@ namespace Quantum
             for (int i = 0; i < a->N; i++)
             {
                 var u = a->A[i]; if (u->Hp <= 0) continue;
+                cs.WalkCalled = false;
                 WorldFog.ResetWalk(f, u); // AI-240
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
@@ -580,6 +660,7 @@ namespace Quantum
                 else if (u->Order == Pickup) PickupTick(f, a, u);
                 else if (u->Order == Defend) DefendTick(f, a, u); // AI-241
                 else if (u->Order == Idle || u->Order == Guard) { StrikeInReach(f, a, u); SeparateIdle(f, a, u); } // AI-241; AI-378: an Idle stack spreads
+                if (!cs.WalkCalled && WorkerInside(u)) LeaveStructure(f, a, u, false);
                 if (wasChase && u->Order == Idle && u->FightTarget == 0 && u->Hp > 0 && WorldRules.IsCombat(u->Role)) Acquire(f, a, u, true); // AI-331 (AI-341)
             }
             ResolveStrikes(f, a);
@@ -605,7 +686,7 @@ namespace Quantum
             WorldFog.Recompute(f); // AI-240: commands and the next step read the final sight of this tick.
         }
         // AI-238: construction and repair share the existing walk and stride handling.
-        internal static void BuildWalk(Frame f, Actors* a, WorldUnit* worker) => Walk(f, a, worker);
+        internal static void BuildWalk(Frame f, Actors* a, WorldUnit* worker, int reach) => Walk(f, a, worker, reach);
         internal static void BuildClearHold(Frame f, WorldUnit* worker) => ClearHold(f, worker);
 
         // Production follows combat. Later producers need the new occupancy immediately, while targets are rebuilt next tick.

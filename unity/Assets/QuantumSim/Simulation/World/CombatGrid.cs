@@ -18,6 +18,7 @@ namespace Quantum
         sealed class CombatScratch
         {
             public int W, H;
+            public bool WalkCalled;
             public readonly List<MeleeHit> Strikes = new List<MeleeHit>(); // AI-425: cleared every step
             public readonly List<CombatMove> Moves = new List<CombatMove>();
             public readonly Dictionary<int, CombatMove> Claims = new Dictionary<int, CombatMove>();
@@ -83,6 +84,13 @@ namespace Quantum
             var c = cs; if (x < 0 || y < 0 || x >= c.W || y >= c.H) return false;
             int cell = (y * c.W + x) * 2 + (1 - team);
             return (structuresOnly ? c.Str[cell] : c.Ent[cell]) > 0;
+        }
+
+        static bool StructureAt(int x, int y, int team = -1)
+        {
+            if (x < 0 || y < 0 || x >= cs.W || y >= cs.H) return false;
+            int cell = (y * cs.W + x) * 2;
+            return team < 0 ? cs.Str[cell] + cs.Str[cell + 1] > 0 : cs.Str[cell + team] > 0;
         }
 
         // Physical occupancy for spawn rules. Pursuit uses the seat's information below.

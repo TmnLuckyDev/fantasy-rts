@@ -44,9 +44,11 @@ namespace AshAndIron.Game.Rules
         public static int ShipDistance(MatchState s, int x, int y, int tx, int ty) { var t = Of(s); return t == null ? -1 : t.Water.Distance(x, y, tx, ty); }
         public static Cell ShipStep(MatchState s, int x, int y, int tx, int ty, Func<int, int, bool> blocked) { var t = Of(s); return t == null ? new Cell(x, y) : t.Water.NextStep(x, y, tx, ty, blocked); }
 
-        // AI-123: the step of a `team` walker, which hostile walls close. No hostile wall: exactly the answer above.
-        public static Cell NextStep(MatchState s, int team, int x, int y, int tx, int ty, Func<int, int, bool> blocked)
-        { var v = FirstMatchWalls.View(s, team); return v != null ? v.NextStep(x, y, tx, ty, blocked) : NextStep(s, x, y, tx, ty, blocked); }
+        public static int WorkerDistance(MatchState s, MatchUnit worker, int tx, int ty)
+        {
+            var view = FirstMatchWalls.View(s, worker.team, true);
+            return view == null ? Distance(s, worker.x, worker.y, tx, ty) : view.Distance(worker.x, worker.y, tx, ty);
+        }
 
         // The seat-0 fog sized for the match's grid.
         // AI-222: in no-computer mode the seat-1 fog (twoSeats.fog1) is sized and recomputed alongside it.
@@ -219,7 +221,7 @@ namespace AshAndIron.Game.Rules
             tx = Math.Clamp(tx, 0, Width - 1); ty = Math.Clamp(ty, 0, Height - 1);
             var field = Field(tx, ty);
             int current = InBounds(x, y) ? field[y * Width + x] : -1;
-            if (RouteStep(x, y, tx, ty, current, out int sx, out int sy) && field[sy * Width + sx] >= 0 && (blocked == null || !blocked(sx, sy)))
+            if (Map != null && RouteStep(x, y, tx, ty, current, out int sx, out int sy) && field[sy * Width + sx] >= 0 && (blocked == null || !blocked(sx, sy)))
                 return new Cell(sx, sy);
             int best = -1, bestX = x, bestY = y;
             int gx = Math.Sign(tx - x), gy = Math.Sign(ty - y);

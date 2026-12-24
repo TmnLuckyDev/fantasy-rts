@@ -59,7 +59,7 @@ namespace Quantum
             int bank = team * 3;
             if (f.Global->Bank[bank + Wood] < row.Wood) return "need_wood";
             if (f.Global->Bank[bank + Stone] < row.Stone) return "need_stone";
-            if (WorldSim.Nav(f).Distance(worker->X, worker->Y, x, y) < 0) return "unreachable";
+            if (WorldSim.WorkerDistance(f, a, worker, x, y) < 0) return "unreachable";
             if (a->N == WorldSim.MaxActors) return "world_full";
 
             f.Global->Bank[bank + Wood] -= row.Wood;
@@ -100,6 +100,7 @@ namespace Quantum
                 var actor = a->A[i];
                 if (actor->Hp <= 0) continue;
                 bool structure = IsStructure(actor->Role);
+                if (!structure && actor->Team == team && actor->X == x && actor->Y == y && actor->Role == Worker) continue;
                 int gap = radius + (structure ? Row(Race(f, actor->Team), actor->Role).BuildRadius : 11);
                 if (CellDistance2(x, y, actor->X, actor->Y) * 1024L >= gap * gap) continue;
                 // AI-240: a remembered structure can explain a block; a unit must be currently detectable.
@@ -136,7 +137,7 @@ namespace Quantum
             {
                 var error = PlaceError(f, a, team, Wall, x, y);
                 if (error == "" && f.Global->Bank[bank] < cost) error = "need_stone";
-                if (error == "" && nav.Distance(worker->X, worker->Y, x, y) < 0) error = "unreachable";
+                if (error == "" && WorldSim.WorkerDistance(f, a, worker, x, y) < 0) error = "unreachable";
                 if (error == "" && a->N == WorldSim.MaxActors) error = "world_full";
                 if (error == "")
                 {
@@ -193,7 +194,7 @@ namespace Quantum
             foreach (int id in ids)
             {
                 var u = WorldSim.Find(a, id);
-                int cost = nav.Distance(u->X, u->Y, site->X, site->Y);
+                int cost = WorldSim.WorkerDistance(f, a, u, site->X, site->Y);
                 if (cost < 0 || cost > shortest || (cost == shortest && id >= best->Id)) continue;
                 shortest = cost;
                 best = u;
@@ -231,11 +232,11 @@ namespace Quantum
         {
             var site = WorldSim.Find(a, worker->Work);
             if (!IsOpen(site, worker->Team)) { worker->Order = WorldSim.Idle; return; }
-            if (Distance2(worker, site) > 1)
+            if (Distance2(worker, site) > 1 || WorldSim.WorkerInside(worker))
             {
                 worker->TargetX = site->X;
                 worker->TargetY = site->Y;
-                WorldSim.BuildWalk(f, a, worker);
+                WorldSim.BuildWalk(f, a, worker, 1);
                 return;
             }
             var row = Row(Race(f, site->Team), site->Role);

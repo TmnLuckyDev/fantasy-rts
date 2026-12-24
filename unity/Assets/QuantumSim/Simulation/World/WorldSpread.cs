@@ -56,11 +56,13 @@ namespace Quantum
         static bool FindFreeCell(Frame f, Actors* a, WorldUnit* self, int cx, int cy, int rings, out int nx, out int ny)
         {
             var nav = Nav(f); nx = ny = 0; int best = int.MaxValue, order = int.MaxValue; bool firstLand = !nav.Route;
+            bool worker = self->Role == WorldRules.Worker;
             for (int y = cy - rings; y <= cy + rings; y++)
                 for (int x = cx - rings; x <= cx + rings; x++)
                 {
                     int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-                    if (d == 0 || d > best || !nav.Passable(x, y) || (firstLand && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(a, self, x, y)) continue;
+                    if (d == 0 || d > best || !nav.Passable(x, y) || (firstLand && !worker && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(a, self, x, y) ||
+                        (worker && WorkerDistance(f, a, self, x, y, refresh: false) < 0)) continue;
                     int o = SeatOrder(nav, self->Team, x, y); if (d == best && o > order) continue;
                     best = d; order = o; nx = x; ny = y;
                 }
@@ -70,10 +72,20 @@ namespace Quantum
         // Called by Walk when a stride is due: a Move within SettleReach of a target another unit holds takes the nearest free cell.
         static void SettleMove(Frame f, Actors* a, WorldUnit* u)
         {
-            if (u->Order != Move || IsShip(u->Role) || (u->X == u->TargetX && u->Y == u->TargetY)) return;
-            if (a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1) return; // a Skirmish group walker owns a slot already
-            if (Math.Max(Math.Abs(u->X - u->TargetX), Math.Abs(u->Y - u->TargetY)) > SettleReach || !HeldByOther(a, u, u->TargetX, u->TargetY)) return;
-            if (FindFreeCell(f, a, u, u->TargetX, u->TargetY, SettleRings, out int nx, out int ny)) { u->TargetX = nx; u->TargetY = ny; }
+            if (u->Order != Move || IsShip(u->Role)) return;
+            bool covered = u->Role == WorldRules.Worker && StructureAt(u->TargetX, u->TargetY);
+            if (!covered && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1) return; // a Skirmish group walker owns a slot already
+            if (!covered && ((u->X == u->TargetX && u->Y == u->TargetY) ||
+                Math.Max(Math.Abs(u->X - u->TargetX), Math.Abs(u->Y - u->TargetY)) > SettleReach || !HeldByOther(a, u, u->TargetX, u->TargetY))) return;
+            var nav = Nav(f);
+            int limit = covered ? Math.Max(nav.W, nav.H) : SettleRings;
+            for (int rings = SettleRings; rings <= limit; rings = rings == limit ? limit + 1 : Math.Min(limit, rings * 2))
+                if (FindFreeCell(f, a, u, u->TargetX, u->TargetY, rings, out int nx, out int ny))
+                {
+                    u->TargetX = nx; u->TargetY = ny;
+                    if (covered && a->Agent != null) a->Agent->Group = 0;
+                    return;
+                }
         }
 
         // An Idle combat unit sharing its cell with a lower-id friendly unit steps to the nearest free cell (a plain Move).

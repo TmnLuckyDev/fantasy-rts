@@ -56,7 +56,7 @@ namespace Quantum
                 for (int j = 1; j < i; j++) if (ids[i] == ids[j]) return "no_foundation";
                 if (OtherOrdersSite(a, team, site->Id, WorldSim.Build, workerId)) return "has_builder";
                 if (InOtherQueue(f, a, workerId, site->Id)) return "queue_site_queued";
-                if (i == 1 && WorldSim.Nav(f).Distance(worker->X, worker->Y, site->X, site->Y) < 0) return "unreachable";
+                if (i == 1 && WorldSim.WorkerDistance(f, a, worker, site->X, site->Y) < 0) return "unreachable";
             }
 
             SetQueue(f, a, worker, new ReadOnlySpan<int>(ids, 1, ids.Length - 1));
@@ -199,11 +199,11 @@ namespace Quantum
             { StopRepair(worker); return; }
 
             int reach = site->Role == Headquarters ? 4 : 2;
-            if (Distance2(worker, site) > reach)
+            if (Distance2(worker, site) > reach || WorldSim.WorkerInside(worker))
             {
                 worker->TargetX = site->X;
                 worker->TargetY = site->Y;
-                WorldSim.BuildWalk(f, a, worker);
+                WorldSim.BuildWalk(f, a, worker, reach);
                 return;
             }
             if (++worker->Cooldown < RepairTicks) return;

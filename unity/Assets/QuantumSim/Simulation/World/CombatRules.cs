@@ -334,13 +334,15 @@ namespace Quantum
         static bool ApproachCell(Frame f, Actors* a, WorldUnit* u, WorldUnit* t, out int ax, out int ay)
         {
             ax = u->X; ay = u->Y; var nav = Nav(f); var c = cs;
+            bool ship = IsShip(u->Role);
+            var route = ship ? nav : StructureTerrain(f, a, u->Team, u->Role == WorldRules.Worker, nav)?.Nav ?? nav;
             int w = Math.Max(2, (Math.Max(RowOf(f, u).BaseRange, u->Role == WorldRules.Siege ? SiegeStructureRange : 0) + WorldProgression.RangeBonus(f, u->Team, u->Role) + AbilityRange(f, u) + 30) / UnitsPerCell), side = 2 * w + 1, ox = t->X - w, oy = t->Y - w;
             byte* cand = stackalloc byte[side * side]; int count = 0;
             for (int y = oy; y <= t->Y + w; y++)
                 for (int x = ox; x <= t->X + w; x++)
                 {
                     int at = (y - oy) * side + (x - ox); cand[at] = 0;
-                    if ((x == t->X && y == t->Y) || !CombatTravelOpen(f, u, x, y) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
+                    if ((x == t->X && y == t->Y) || !CombatTravelOpen(f, u, route, x, y) || (!ship && StructureAt(x, y)) || !Reaches(f, u, x, y, t) || ApproachCellTaken(f, a, u, x, y)) continue; // AI-240
                     cand[at] = 1; count++;
                 }
             if (count == 0) return false;
@@ -367,8 +369,8 @@ namespace Quantum
                         {
                             if (dx == 0 && dy == 0) continue;
                             int nx = cx + dx, ny = cy + dy;
-                            if (!CombatTravelOpen(f, u, nx, ny) || stamp[ny * W + nx] == gen) continue;
-                            if (dx != 0 && dy != 0 && (!CombatTravelOpen(f, u, cx + dx, cy) || !CombatTravelOpen(f, u, cx, cy + dy))) continue;
+                            if (!CombatTravelOpen(f, u, route, nx, ny) || stamp[ny * W + nx] == gen) continue;
+                            if (dx != 0 && dy != 0 && (!CombatTravelOpen(f, u, route, cx + dx, cy) || !CombatTravelOpen(f, u, route, cx, cy + dy))) continue;
                             stamp[ny * W + nx] = gen; q[tail++] = ny * W + nx;
                         }
                 }
@@ -377,8 +379,8 @@ namespace Quantum
             return false;
         }
 
-        static bool CombatTravelOpen(Frame f, WorldUnit* unit, int x, int y) =>
-            IsShip(unit->Role) ? TravelOpen(f, unit, x, y) : Nav(f).Passable(x, y);
+        static bool CombatTravelOpen(Frame f, WorldUnit* unit, WorldNav route, int x, int y) =>
+            IsShip(unit->Role) ? TravelOpen(f, unit, x, y) : route.Passable(x, y);
 
         // ---- the start of a step ---------------------------------------------------------------------------------------------------------------
         // Scratch for this step, worker and scout retaliation timers lapse, then the arrows due this tick land before any unit acts.
