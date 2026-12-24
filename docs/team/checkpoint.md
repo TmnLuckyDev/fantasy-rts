@@ -47,6 +47,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - 2026-12-24 10:10: computer on again, all six agents resumed; AI-424 with AI-423 started on c/ai-424-online-missiles. User decision: in the RECRUIT sheet one tap is enough, also for +5. AI-425 (seat order) waits for AI-408 and AI-270.
 - Merge order when green: AI-405, AI-397, then AI-406, AI-408, AI-054, AI-270, each with a merged-tree fixture (baseline 689). AI-408 and AI-270 also need parity and goldens. Art needs Unity import cards.
 - Waiting for the user: AI-403 ideas, wall CONFIRM.
+- 2026-12-24 11:20: AI-408 merged (401c839c); pin baseline is now 732 lines. AI-426 merged and live with it: main 97dd26f6, web-build 676db097, dep-dcmet2cs728c738mgt3g (private ID 0 hits, live files equal, 34 of 34 sound levels OK, mobile start PASS). Running: AI-270 a106b1f0b9e6de1ca (merge, parity, goldens, build), AI-125/420 aaafba60f705282dd, AI-400d/421 ad48ce2fb5d0c9674, AI-400f/045 ad3de72d811a9a79e, AI-396 a03eb0d3d9841c8d4, AI-424/423 a0689636db28975aa. Next action: merge each as it reports, with a fixture on the merged tree; two-client online run after AI-270 is live; AI-427 after AI-125; AI-425 after AI-270.
 
 ### 2026-12-23 17:19 / Coordinator (Claude): sixth deploy of the day
 
