@@ -23,10 +23,9 @@ namespace AshAndIron.Game.Rules
             // AI-373: the escalation columns. Target = worker target once the first wave is due (Workers stays the opening count); Waves = the wave size by wave number
             // (the last entry repeats); Second / Third = the tick the second / third production building may be started.
             public readonly int Target, Second, Third, Wave2, Wave3, Wave4;
-            public readonly int TopUp; // AI-390: the fewest units sent to reinforce a live wave (2: a pair, or the one slot left; above 2: that many or none)
             public readonly int Rest; // AI-390: ticks added to IntervalTicks between waves. Separate so the exported (and Quantum-generated) intervalTicks stays unchanged.
-            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third, int topUp = 2, int rest = 0, int homeCap = int.MaxValue)
-            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; TopUp = topUp; Rest = rest; HomeCap = homeCap; }
+            public Plan(int workers, int first, int interval, int guard, int wave, int depth, int farmSlack, bool advanced, int margin, int hold, int target, int wave2, int wave3, int wave4, int second, int third, int rest = 0, int homeCap = int.MaxValue)
+            { Workers = workers; FirstWaveTick = first; IntervalTicks = interval; Guard = guard; Wave = wave; QueueDepth = depth; FarmSlack = farmSlack; AdvancedEconomy = advanced; MarginPercent = margin; HoldTicks = hold; Target = target; Wave2 = wave2; Wave3 = wave3; Wave4 = wave4; Second = second; Third = third; Rest = rest; HomeCap = homeCap; }
             // AI-404: the standing army. No new soldier is ordered while the fighters at home (every one not on a Raid) plus those in production number at least
             // HomeCap; losses and a departed wave are replaced. int.MaxValue = no cap (Normal, Hard). Not exported, like Rest.
             public readonly int HomeCap;
@@ -35,7 +34,7 @@ namespace AshAndIron.Game.Rules
         }
         // computer.ts:12-16 in ticks (20 Hz), plus :205 queue depth and :246 farm slack; cadence stays FirstMatchDifficulty.ThinkTicks (40 / 20 / 20, the same values).
         // AI-390: Easy is winnable for a new player: a wave of 5 at most every 2000 ticks (760 + 1240), 4 workers, and a wave that has left is never reinforced.
-        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 4, 5, 5, 5, 8400, int.MaxValue, int.MaxValue, 1240, 10),
+        public static readonly Plan Easy = new Plan(4, 2100, 760, 3, 5, 1, 1, false, 200, 3600, 4, 5, 5, 5, 8400, int.MaxValue, 1240, 10),
             Normal = new Plan(4, 1500, 560, 3, 7, 1, 1, true, 150, 2400, 9, 9, 11, 13, 4800, int.MaxValue),
             Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18 (AI-390: Easy 4 workers, flat 5)
         // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
@@ -45,7 +44,7 @@ namespace AshAndIron.Game.Rules
         // measurement: never set by the game, never saved or hashed; a fixture toggles it around a run and restores it.
         // det-ok: fixture-only switch, false in every real match.
         public static bool Before;
-        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue, p.TopUp, p.Rest, p.HomeCap);
+        static Plan Opening(Plan p) => new Plan(p.Workers, p.FirstWaveTick, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Workers, p.Wave, p.Wave, p.Wave, int.MaxValue, int.MaxValue, p.Rest, p.HomeCap);
 
         public const int AdvancedEconomyTick = 4000, HomeDefenseCells = 7, HomeSkipCells = 3;
         // det-ok: Fixed opening resource assignments, read by index.
@@ -138,7 +137,7 @@ namespace AshAndIron.Game.Rules
             if (!saving && !HomeCovered(s, army, plan)) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
             if (later) { Cast(s, army); Escort(s, army); }
             else CastClassicHero(s, army);
-            Bombard(s, terrain, hall, army);
+            Bombard(s, terrain, hall, army, s.seats?.difficulty == MatchSetup.Easy);
             ScoutStep(s, hall, army); // AI-353e
             Maneuver(s, terrain, hall, army, plan);
         }
@@ -450,9 +449,12 @@ namespace AshAndIron.Game.Rules
         static void Maneuver(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> army, Plan plan)
         {
             const int team = FirstMatchRaces.ComputerTeam;
-            var reserve = army.FindAll(u => u.order != "Raid" && !(u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege)); // AI-187: a bombarding engine is on the wave
+            var reserve = army.FindAll(u => !OnWave(u)); // AI-187: a bombarding engine is on the wave
             if (s.computerMemory != null && s.computerMemory.scoutId != 0) reserve.RemoveAll(u => u.id == s.computerMemory.scoutId); // AI-353e: the scout is out on its own errand
-            Retreat(s, hall, army);
+            bool grouped = s.seats?.difficulty != MatchSetup.Easy;
+            int due = NextAssault(s);
+            bool overdue = s.tick >= due + plan.HoldTicks;
+            Retreat(s, hall, army, grouped && overdue);
             MatchUnit intruder = null;
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var e in list)
@@ -463,46 +465,61 @@ namespace AshAndIron.Game.Rules
             }
             if (intruder != null)
             {
-                foreach (var u in reserve) if (u.order == "Idle" && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
+                foreach (var u in reserve) if ((u.order == "Idle" || (grouped && u.order == "Move" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells)) && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 // AI-373: a wave still within HomeRecallCells of the Hall turns back to the intruder (a wave far out keeps going).
                 foreach (var u in army) if (u.order == "Raid" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 return;
             }
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
-            int raiders = army.FindAll(u => u.order == "Raid").Count;
-            // AI-353d: from the second wave on, a soft remembered structure sector takes the raid (the opening wave keeps the AI-009 route to the base). The goal goes on the wave units, never on the Hall: AI-373's wave counter lives there.
-            int raidWork = 0; if ((raiders > 0 ? WaveIndex(hall) - 1 : WaveIndex(hall)) >= 1 && FirstMatchComputerMemory.SoftTarget(s, team, out int sx, out int sy)) { bx = sx; by = sy; raidWork = FirstMatchSimulation.SoftRaid; }
-            // AI-373: wave number n (stored on the Hall) sets the size. The first two waves keep the AI-135 gate (guard + 4, so the opening stays as fast as before);
-            // from the third a wave waits for two thirds of its size (rounded up) above the guard, or HoldTicks past its due time (then guard + 4 again).
-            int index = WaveIndex(hall), size = plan.WaveSize(index), need = index <= 1 || plan.Wave4 == plan.Wave || s.tick >= NextAssault(s) + plan.HoldTicks ? 4 : (2 * size + 2) / 3;
-            if (raiders == 0 && (s.tick < NextAssault(s) || reserve.Count < plan.Guard + need)) return;
+            int index = WaveIndex(hall), size = plan.WaveSize(index), guard = plan.Guard, regroup = 0;
+            if (grouped)
+            {
+                // Deployment starts around the Hall. Returning raiders keep their Move order until they get home.
+                foreach (var u in reserve)
+                {
+                    if (u.order == "Idle" && Dist2(u, hall) > HomeRecallCells * HomeRecallCells &&
+                        FirstMatchSimulation.TrySpawnCell(s, hall, out var rally))
+                        FirstMatchSimulation.Issue(s, team, u.id, "Move", rally.x, rally.y, 0);
+                }
+                reserve.RemoveAll(u => Dist2(u, hall) > HomeRecallCells * HomeRecallCells || (index > 0 && u.order == "Move") || u.fightTarget != 0);
+                if (!Before)
+                {
+                    bool hard = s.seats?.difficulty == MatchSetup.Hard;
+                    regroup = hard ? 240 : 360;
+                    // A larger opening replaces the first trickling reinforcements. Later waves have a longer gap and lower caps.
+                    if (index == 0) { guard = 2; if (!hard) size++; }
+                    else size = Math.Min(size, (hard ? 8 : 6) + Math.Min(2, index - 1) * (hard ? 2 : 1));
+                }
+            }
+            if (army.Exists(u => grouped ? OnWave(u) : u.order == "Raid")) return;
+            int need = index <= 1 || plan.Wave4 == plan.Wave || overdue ? 4 : (2 * size + 2) / 3;
+            if (grouped && overdue) need = 2;
+            if (s.tick < due || reserve.Count < guard + need) return;
+            // From the second wave on, use a soft remembered goal if available.
+            int raidWork = 0;
+            if (index >= 1 && FirstMatchComputerMemory.SoftTarget(s, team, out int sx, out int sy))
+            { bx = sx; by = sy; raidWork = FirstMatchSimulation.SoftRaid; }
             // AI-187 (computer.ts:345-350): 2+ seen towers near the enemy start hold the wave until an engine is ready or the reserve
             // covers guard + wave + 2 per tower; then engines lead and the wave grows by one per tower.
             int towers = 0;
             foreach (var b in s.buildings)
                 if (b.team != team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchSimulation.TeamSees(s, team, b) &&
                     (b.x - bx) * (b.x - bx) + (b.y - by) * (b.y - by) < TowerBaseCells * TowerBaseCells) towers++;
-            // AI-350: a live wave is topped up from the idle reserve above the guard, never past the wave cap (wave size, plus one per tower).
-            if (raiders > 0)
-            {
-                var idle = reserve.FindAll(u => u.order == "Idle"); int free = plan.WaveSize(index - 1) + (towers >= SiegeTowers ? towers : 0) - raiders, more = Math.Min(Math.Min(free, idle.Count), reserve.Count - plan.Guard);
-                if (more < (plan.TopUp > 2 ? plan.TopUp : Math.Min(2, free)) || more <= 0) return;
-                for (int i = 0; i < more; i++) { var u = idle[i]; u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by; hall.movement += (int)Strength(u); }
-                return;
-            }
             bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
-            if (towers >= SiegeTowers && !siegeReady && reserve.Count < plan.Guard + size + towers * 2) return;
+            if ((!grouped || !overdue) && towers >= SiegeTowers && !siegeReady && reserve.Count < guard + size + towers * 2) return;
             if (towers >= SiegeTowers) { var engines = reserve.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.RemoveAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.InsertRange(0, engines); } // stable, as the JS sort
-            int n = Math.Min(size + (towers >= SiegeTowers ? towers : 0), reserve.Count - plan.Guard);
+            int n = Math.Min(size + (towers >= SiegeTowers ? towers : 0), reserve.Count - guard);
             long mine = 0; for (int i = 0; i < n; i++) mine += Strength(reserve[i]);
-            if (s.tick < NextAssault(s) + plan.HoldTicks && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
+            if (!overdue && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
             for (int i = 0; i < n; i++)
             {
                 var u = reserve[i];
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
                 u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by;
             }
-            hall.work = s.tick + plan.IntervalTicks + plan.Rest; hall.movement = (int)mine; hall.targetX = hall.x + index + 1; // AI-373: the next wave is one larger on the schedule
+            hall.work = s.tick + plan.IntervalTicks + plan.Rest + regroup;
+            hall.movement = (int)mine;
+            hall.targetX = hall.x + index + 1; // Persist the departure count once for the whole wave.
         }
 
         // AI-353e: when a wave is near due and the approach to the player's base is stale, one idle reserve unit (the cheapest, then the lowest id) walks a plain Move to the stalest
@@ -523,9 +540,10 @@ namespace AshAndIron.Game.Rules
                 }
                 return;
             }
-            if (s.tick < FirstMatchComputerMemory.StaleTicks(s) || NextAssault(s) - s.tick > ScoutLeadTicks || (m != null && m.scoutAt > 0 && s.tick - m.scoutAt < gap) || army.Exists(u => u.order == "Raid")) return;
+            if (s.tick < FirstMatchComputerMemory.StaleTicks(s) || NextAssault(s) - s.tick > ScoutLeadTicks || (m != null && m.scoutAt > 0 && s.tick - m.scoutAt < gap) || army.Exists(OnWave)) return;
             if (!FirstMatchComputerMemory.StalestApproach(s, team, out int sector, out _) || !FirstMatchComputerMemory.SectorCell(s, sector, out int x, out int y)) return;
-            if (army.FindAll(u => u.order != "Raid").Count <= Of(s).Guard) return; // AI-353g: one unit above guard is enough; the wave launches one lighter (it never waits for the scout)
+            // Keep the overdue pair intact. The optional scout must leave at least two fighters above the guard.
+            if (army.FindAll(u => !OnWave(u) && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells).Count <= Of(s).Guard + 2) return;
             MatchUnit pick = null;
             foreach (var u in army) // army is sorted by id, so a strict < on the cost keeps the lowest id
             {
@@ -554,14 +572,16 @@ namespace AshAndIron.Game.Rules
         // Reads only the computer's own units; the same for every race and difficulty.
         // The departure strength lives in the Hall's `movement` (a Hall never walks, so the field was always 0; it is already saved and hashed, so no save or hash change).
         const int WaveRetreatPercent = 33, WoundedPercent = 25; // private on purpose: public consts of this class are exported to rules-export.json
-        static void Retreat(MatchState s, MatchUnit hall, List<MatchUnit> army)
+        static bool OnWave(MatchUnit u) => u.order == "Raid" || (u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
+
+        static void Retreat(MatchState s, MatchUnit hall, List<MatchUnit> army, bool expired)
         {
             if (hall == null) return;
-            var wave = army.FindAll(u => u.order == "Raid" || (u.order == "Attack" && FirstMatchRaces.RoleOf(u.kind) == Role.Siege));
+            var wave = army.FindAll(OnWave);
             if (wave.Count == 0) { hall.movement = 0; return; }
             if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var rally)) return;
             long now = 0; foreach (var u in wave) now += Strength(u);
-            bool all = hall.movement > 0 && now * 100 < (long)hall.movement * WaveRetreatPercent;
+            bool all = expired || (hall.movement > 0 && now * 100 < (long)hall.movement * WaveRetreatPercent);
             foreach (var u in wave)
                 if (all || u.hp * 100 < FirstMatchProgression.MaxHp(s, u) * WoundedPercent)
                 { u.order = "Move"; u.work = 0; u.targetX = rally.x; u.targetY = rally.y; FirstMatchSimulation.ClearHold(u); }
@@ -587,7 +607,7 @@ namespace AshAndIron.Game.Rules
         // ignores structures, so the computer points each raiding engine at the nearest seen enemy tower or wall within that reach
         // (ties by lower id). When the target falls the engine rejoins the raid on the enemy start (Idle beyond 14 cells of its Hall
         // only happens to an engine whose target fell in sight).
-        static void Bombard(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> army)
+        static void Bombard(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> army, bool legacyRejoin)
         {
             const int team = FirstMatchRaces.ComputerTeam;
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
@@ -595,7 +615,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (FirstMatchRaces.RoleOf(u.kind) != Role.Siege) continue;
                 var t = u.order == "Attack" ? FirstMatchSimulation.AttackTarget(s, u.work) : null;
-                if (u.order == "Attack" ? t == null || t.hp <= 0 : u.order == "Idle" && Dist2(u, hall) > 4 * HomeDefenseCells * HomeDefenseCells) // the target fell (an engine that saw it fall is Idle far from home)
+                if (u.order == "Attack" ? t == null || t.hp <= 0 : legacyRejoin && u.order == "Idle" && Dist2(u, hall) > 4 * HomeDefenseCells * HomeDefenseCells) // the target fell (an engine that saw it fall is Idle far from home)
                 { u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; continue; }
                 if (u.order == "Attack") continue;
                 if (u.order != "Raid") continue;
