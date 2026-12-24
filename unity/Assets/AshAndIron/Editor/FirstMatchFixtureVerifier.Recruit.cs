@@ -106,6 +106,11 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
                 var text = FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind), button, style, min, out int size);
                 float wide = FirstMatchUnitNames.Wide(text, style, size);
                 if (wide > button || size < min || text.Split('\n').Length > 2) bad.Add(kind + " button " + size + " " + wide + "/" + button + " at " + px.x);
+                if (text.Contains("\n")) // name, name, price: all inside the button
+                {
+                    var box = h.Card4[0]; var first = FirstMatchUnitNames.Line(box, 0, 3, size); var last = FirstMatchUnitNames.Line(box, 2, 3, size);
+                    if (first.center.y - size * .5f < box.y || last.center.y + size * .5f > box.yMax || last.center.y - first.center.y < size * 1.6f) bad.Add(kind + " three lines at " + px.x + " " + box.height + "/" + size);
+                }
                 float line = FirstMatchUnitNames.Wide(kind, style, min);
                 if (line <= 4f || line > row) bad.Add(kind + " row " + line + "/" + row + " at " + px.x);
             }

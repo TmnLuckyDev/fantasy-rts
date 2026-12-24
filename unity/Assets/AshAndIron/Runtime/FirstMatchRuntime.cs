@@ -1230,7 +1230,10 @@ namespace AshAndIron.Game
                 var text=CardText(id,label,rects[i],cardStyle);int size=cardStyle.fontSize;
                 if(FirstMatchCommandCard.IsTrainId(id))cardStyle.fontSize=trainFit; // AI-125: every unit name fits its button
                 if(id==FirstMatchCommandCard.RallyHere&&isArmed&&state.armyRally.on)text="Clear\nRally";
-                bool tapped=Btn(rects[i],text,cardStyle);cardStyle.fontSize=size;
+                bool stacked=FirstMatchCommandCard.IsTrainId(id)&&FirstMatchUnitNames.Stacked(text,rects[i],cardStyle); // AI-125: two name lines and the price
+                bool tapped=Btn(rects[i],stacked?"":text,cardStyle);
+                if(stacked)DrawStacked(rects[i],text,cardStyle);
+                cardStyle.fontSize=size;
                 if(tapped)CardTap(id);
                 if(id==FirstMatchCommandCard.StopBuilding&&placing.Active)DrawKindIcon(StopIconRect(rects[i],NarrowStop(id)),placing.Kind); // AI-370: the building being placed
             }
@@ -1879,6 +1882,15 @@ namespace AshAndIron.Game
             var t=Title(label);
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}
             return t;
+        }
+        // AI-125: the lines of a button drawn closer together than the font's own spacing, so all three stay inside the 48 dp button.
+        GUIStyle stackStyle;
+        void DrawStacked(Rect r,string text,GUIStyle style)
+        {
+            if(stackStyle==null)stackStyle=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,richText=true,wordWrap=false,clipping=TextClipping.Overflow,padding=new RectOffset()};
+            stackStyle.font=style.font;stackStyle.fontStyle=style.fontStyle;stackStyle.fontSize=style.fontSize;stackStyle.normal.textColor=style.normal.textColor;
+            var lines=text.Split('\n');
+            for(int i=0;i<lines.Length;i++)GUI.Label(FirstMatchUnitNames.Line(r,i,lines.Length,style.fontSize),lines[i],stackStyle);
         }
         void DrawFrame(Rect rect)
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}

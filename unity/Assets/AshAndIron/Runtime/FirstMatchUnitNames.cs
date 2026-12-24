@@ -24,6 +24,17 @@ namespace AshAndIron.Game
             return name.Substring(0, cut) + "-\n" + name.Substring(cut);
         }
 
+        // True when a two-line name and the price under it are taller than the button with the font's own line spacing.
+        public static bool Stacked(string text, Rect button, GUIStyle style) =>
+            text.Split('\n').Length > 2 && style.CalcHeight(new GUIContent(text), button.width) > button.height;
+
+        // Line n of `count`, centred as a block. The pitch never passes the font size and always keeps the block 2 units inside the button.
+        public static Rect Line(Rect button, int n, int count, int size)
+        {
+            float pitch = Mathf.Min(size, (button.height - 4f) / count), middle = button.y + button.height * .5f + (n - (count - 1) * .5f) * pitch;
+            return new Rect(button.x, middle - size * .65f, button.width, size * 1.3f);
+        }
+
         // The widest line, padding included.
         public static float Wide(string text, GUIStyle style, int size)
         {
