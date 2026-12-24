@@ -42,7 +42,7 @@ namespace AshAndIron.Game
             var h = Hud();
             if (!h.ToPixels(h.UpperRow).Contains(point) && !h.ToPixels(h.LowerRow).Contains(point)) return default;
             if (sheet != SheetKind.None && h.ToPixels(FirstMatchSheet.Compute(h, sheet).Panel).Contains(point)) return default;
-            if (menuOpen && h.ToPixels(h.SheetRect).Contains(point)) return default; // the MENU sheet sits over the card
+            if (menuOpen && h.ToPixels(MenuArea()).Contains(point)) return default; // the MENU sheet sits over the card
             var slots = FirstMatchCommandCard.Rects(h, card);
             for (int i = 0; i < slots.Length; i++)
                 if (IsCardButton(card.Slots[i]) && !CardSlotHidden(card.Slots[i]) && h.ToPixels(slots[i]).Contains(point))
@@ -52,6 +52,7 @@ namespace AshAndIron.Game
 
         bool BeginCardTouch(Vector2 point)
         {
+            if (RecruitDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-125: the recruit sheet owns its contacts
             cardPress = CardTouchAt(point);
             if (cardPress.Id != null) sound?.Play(SoundCue.UiTap); // AI-054: a card touch never reaches OnGUI
             if (cardPress.Id == null) return false;
@@ -63,12 +64,14 @@ namespace AshAndIron.Game
 
         void MoveCardTouch(Vector2 point)
         {
+            if (recruitFinger) { RecruitMove(point); return; }
             float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi);
             if ((point - cardPressPoint).sqrMagnitude > slop * slop) cardPress = default;
         }
 
         void EndCardTouch(Vector2 point)
         {
+            if (recruitFinger) { lastTouch = Time.unscaledTime; RecruitUp(point); return; }
             MoveCardTouch(point);
             if (cardPress.Id != null && cardPress.Id == CardTouchAt(point).Id && cardPress.Matches(card))
                 cardTouches.Enqueue(cardPress);
@@ -117,7 +120,7 @@ namespace AshAndIron.Game
                 case 0: return runtime.BeginCardTouch(point) ? 1 : 0;
                 case 1: runtime.MoveCardTouch(point); break;
                 case 2: runtime.EndCardTouch(point); break;
-                case 3: runtime.cardPress = default; break;
+                case 3: runtime.cardPress = default; runtime.recruitFinger = false; break;
             }
             return 0;
         }

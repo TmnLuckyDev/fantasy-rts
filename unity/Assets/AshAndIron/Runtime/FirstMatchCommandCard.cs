@@ -65,7 +65,8 @@ namespace AshAndIron.Game
         public const string TrainPeon = "TRAIN PEON", TrainGrunt = "TRAIN GRUNT", TrainCleaver = "TRAIN CLEAVER", TrainSpearman = "TRAIN SPEARMAN",
             TrainSiegeEngine = "TRAIN SIEGE ENGINE", TrainKnight = "TRAIN KNIGHT", TrainOgre = "TRAIN OGRE", TrainAldren = "TRAIN ALDREN THE WARDEN", TrainNera = "TRAIN NERA THE PATHFINDER", TrainGorak = "TRAIN GORAK IRONHAND", TrainVesha = "TRAIN VESHA EMBERBOW", TrainCrossbowman = "TRAIN CROSSBOWMAN", TrainAxeThrower = "TRAIN AXE THROWER", TrainTransport = "TRAIN TRANSPORT SHIP", TrainWarship = "TRAIN WARSHIP", WarBarracks = "WAR BARRACKS", BoarFarm = "BOAR FARM", HuntingGrounds = "HUNTING GROUNDS";
         public const string TypeWorkers = "workers", TypeArmy = "army", TypeScouts = "scouts";
-        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board", ArmUnload = "unload";
+        public const string ArmMove = "move", ArmAttack = "attack", ArmAdvance = "advance", ArmRepair = "repair", ArmRally = "rally", ArmBoard = "board", ArmUnload = "unload", ArmRallyHere = "rallyhere";
+        public const string Recruit = "RECRUIT", RallyHere = "RALLY HERE"; // AI-125, AI-420
         public const string BoardBtn = "BOARD", UnloadBtn = "UNLOAD"; // AI-191: transports; BOARD arms and the next tap on an own Transport boards, UNLOAD lands the cargo
         public const string EmptyHint = "Tap a unit, or pick a group.", BuildHint = "Pick a building, then tap the land.",
             EnemyHint = "Enemy. Tap your units to command them.", PlacingHint = "Tap the land to place. Tap STOP BUILDING when done.",
@@ -265,7 +266,7 @@ namespace AshAndIron.Game
             {
                 var enemy = c.Enemy > 0 ? FirstMatchSimulation.Find(s, c.Enemy) : null;
                 if (enemy != null && enemy.team != 0 && enemy.hp > 0) { k.State = "enemy"; k.Hint = EnemyHint; k.HintSlots = 4; return k; }
-                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 4; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers;
+                k.State = "empty"; k.Hint = EmptyHint; k.HintSlots = 4; k.LowerCols = 3; k.Slots[4] = Army; k.Slots[5] = Workers; k.Slots[6] = Recruit; // AI-125
                 return k;
             }
             int types = (k.Workers > 0 ? 1 : 0) + (k.Combat > 0 ? 1 : 0) + (k.Scouts > 0 ? 1 : 0);
@@ -319,6 +320,7 @@ namespace AshAndIron.Game
             }
             else { k.Slots[5] = Explore; k.Slots[6] = Move; k.Slots[7] = Stop; }
             if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
+            if (tab == TypeArmy && !ShipsOnly(s, c.Selection)) foreach (int ri in new[] { 2, 1, 3 }) if (k.Slots[ri].Length == 0) { k.Slots[ri] = RallyHere; break; } // AI-420: the army rally takes the first free upper slot
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
         }
@@ -374,6 +376,7 @@ namespace AshAndIron.Game
             switch (id)
             {
                 case AttackMove: return "ATTACK\nMOVE";
+                case RallyHere: return "RALLY\nHERE";
                 case Army: return "ARMY\n(" + FirstMatchGroup.Army(s).Length + ")";
                 case Workers: return "WORKERS\n(" + FirstMatchSelection.Workers(s).Length + ")";
                 case Select: return c.SelectMode ? "SELECT\nON" : FirstMatchSelection.SelectLabel;
@@ -413,7 +416,7 @@ namespace AshAndIron.Game
 
         public static string IdleLabel(int idle) => FirstMatchSelection.IdleLabel + "\n(" + idle + ")";
 
-        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : id == BoardBtn ? ArmBoard : id == UnloadBtn ? ArmUnload : "";
+        public static string ArmOf(string id) => id == Move ? ArmMove : id == Attack ? ArmAttack : id == AttackMove ? ArmAdvance : id == Repair ? ArmRepair : id == Rally ? ArmRally : id == RallyHere ? ArmRallyHere : id == BoardBtn ? ArmBoard : id == UnloadBtn ? ArmUnload : "";
 
         public static string ArmNotice(string arm) => arm switch
         {
@@ -422,6 +425,7 @@ namespace AshAndIron.Game
             ArmAdvance => "ATTACK MOVE armed: tap the ground or a map. Tap it again to cancel.",
             ArmRepair => "REPAIR armed: tap a damaged building. Tap REPAIR again to cancel.",
             ArmRally => "RALLY armed: tap the ground to set it, or tap the building to clear it.",
+            ArmRallyHere => "Tap the ground: every military building sends new soldiers there.",
             ArmBoard => "BOARD armed: tap one of your Transports. Tap BOARD again to cancel.",
             ArmUnload => "UNLOAD armed: tap the shore to land the cargo. Tap UNLOAD again to cancel.",
             _ => ""
@@ -435,6 +439,7 @@ namespace AshAndIron.Game
             ArmAdvance => "ATTACK MOVE ARMED: tap ground or map",
             ArmRepair => "REPAIR ARMED: tap a building",
             ArmRally => "RALLY ARMED: tap ground (building clears)",
+            ArmRallyHere => "ARMY RALLY: tap the ground",
             ArmBoard => "BOARD ARMED: tap a Transport",
             ArmUnload => "UNLOAD ARMED: tap the shore",
             _ => ""

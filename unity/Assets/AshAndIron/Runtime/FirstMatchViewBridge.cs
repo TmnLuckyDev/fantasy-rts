@@ -66,11 +66,11 @@ namespace AshAndIron.Game
         // MakeEntity/UpdateEntity with next = (Fx, Fy) and progress 1 so no logical coordinate is ever written.
         public static MatchUnit Shell(ViewUnit v)
         {
-            var u = new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, cargo = v.Cargo, cargoType = v.CargoType, cooldown = v.Cooldown, work = v.Work, resource = v.Resource, harvestSite = v.Site };
-            if (FirstMatchRaces.HasElfAmbush(u.kind)) { u.ambushRevealedUntil = v.AmbushRevealedUntil; u.ambushWalking = v.AmbushWalking; u.targetX = v.TargetX; u.targetY = v.TargetY; } // AI-251: concealment on a view-fed state
+            var u = new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, cargo = v.Cargo, cargoType = v.CargoType, cooldown = v.Cooldown, work = v.Work, resource = v.Resource, harvestSite = v.Site, targetX = v.TargetX, targetY = v.TargetY }; // AI-424: every unit keeps its target (a builder faces its site)
+            if (FirstMatchRaces.HasElfAmbush(u.kind)) { u.ambushRevealedUntil = v.AmbushRevealedUntil; u.ambushWalking = v.AmbushWalking; } // AI-251: concealment on a view-fed state
             return u;
         }
-        public static MatchUnit Shell(ViewBuilding v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, work = v.Work };
+        public static MatchUnit Shell(ViewBuilding v) => new MatchUnit { id = v.Id, team = v.Seat, kind = v.Kind, x = v.X, y = v.Y, hp = v.Hp, order = v.Order, work = v.Work, cooldown = v.Cooldown, queued = v.TrainingKinds?.Count ?? 0 };
 
         // ---- command card: grey what the active rule set cannot apply yet ----
         // The order a card button sends, as (MatchCommandKind, extra). False for buttons that send nothing (tabs, arming-only is handled by its order, selection, sheets that
@@ -93,7 +93,7 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Split: kind = MatchCommandKind.IssueGroup; extra = FirstMatchWorkers.Split; return true; // AI-369
                 case FirstMatchCommandCard.BoardBtn: extra = FirstMatchFerry.BoardOrder; return true;
                 case FirstMatchCommandCard.UnloadBtn: extra = FirstMatchFerry.UnloadOrder; return true;
-                case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
+                case FirstMatchCommandCard.RallyHere: case FirstMatchCommandCard.Rally: kind = MatchCommandKind.RallySet; return true;
                 case FirstMatchCommandCard.Dismiss: case FirstMatchCommandCard.ConfirmDismiss: kind = MatchCommandKind.Dismiss; return true;
                 case FirstMatchCommandCard.Demolish: case FirstMatchCommandCard.ConfirmDemolish: kind = MatchCommandKind.Demolish; return true;
                 case FirstMatchCommandCard.AssignWorker: kind = MatchCommandKind.QueueBuild; return true;

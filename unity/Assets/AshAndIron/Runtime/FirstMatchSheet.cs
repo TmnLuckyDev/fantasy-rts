@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum SheetKind { None, Hall, Research, Build }
+    public enum SheetKind { None, Hall, Research, Build, Recruit }
 
     public struct SheetLayout
     {
@@ -188,6 +188,7 @@ namespace AshAndIron.Game
 
         public static SheetLayout Compute(HudLayout h, SheetKind kind)
         {
+            if (kind == SheetKind.Recruit) return FirstMatchRecruit.Layout(h); // AI-125
             var l = new SheetLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
             float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;

@@ -112,24 +112,49 @@ namespace AshAndIron.Game
 
         public static void Store(ISetupStore store, MatchSetup s) => store.Set(Key, JsonUtility.ToJson(s));
 
-        // AI-106 (D-105-06/07): the settings preference, the last SAVEd settings form. Missing reads as Defaults(); a stored value
-        // that fails Validate (or does not parse) loads as Resolve(pref) and sets `reset` so the menu says so once.
+        // The preference stores the last saved form and the bank rows the player set explicitly.
+        // Only the bank has map-dependent defaults. Match saves still store the resolved settings alone.
         public const string SettingsKey = "AshAndIron.Setup.MatchSettings", SettingsResetToast = "Saved settings were invalid and have been reset.";
-        public static MatchSettings LoadSettings(ISetupStore store, out bool reset)
+        [System.Serializable]
+        sealed class SettingsPreference
         {
-            reset = false; var raw = store.Get(SettingsKey, "");
-            if (string.IsNullOrEmpty(raw)) return FirstMatchSettings.Defaults();
-            MatchSettings m = null;
-            try { m = JsonUtility.FromJson<MatchSettings>(raw); } catch { m = null; }
-            reset = m == null || FirstMatchSettings.Validate(m, out _).Length > 0;
-            return FirstLandOnly(FirstMatchSettings.Resolve(m));
+            public MatchSettings settings;
+            public int bankOverrides;
         }
 
-        // AI-144: the menu's map choice. First Land plays the settings preference; any other map plays SkirmishDefaults() on that map.
-        // The choice is stored apart from the settings preference and only a map that Validate accepts can be chosen or loaded.
+        public static MatchSettings LoadSettings(ISetupStore store, out bool reset, out int bankOverrides)
+        {
+            reset = false; bankOverrides = 0; var raw = store.Get(SettingsKey, "");
+            if (string.IsNullOrEmpty(raw)) return FirstMatchSettings.Defaults();
+            MatchSettings m = null;
+            SettingsPreference preference = null;
+            try
+            {
+                // JsonUtility fills a missing nested object with an empty one, so an older flat preference is recognised by its text.
+                if (raw.Contains("\"settings\"")) preference = JsonUtility.FromJson<SettingsPreference>(raw);
+                m = preference?.settings;
+                if (m == null)
+                {
+                    m = FirstMatchSettings.Defaults();
+                    JsonUtility.FromJsonOverwrite(raw, m);
+                }
+            }
+            catch { m = null; }
+            reset = m == null || FirstMatchSettings.Validate(m, out _).Length > 0;
+            var resolved = FirstMatchSettings.Resolve(m);
+            bankOverrides = preference?.settings != null ? preference.bankOverrides & 7
+                : BankOverrides(resolved, FirstMatchSettings.Defaults());
+            // Legacy preferences pinned the map to First Land. MapKey owns the selected map.
+            resolved.map = FirstMatchSettings.FirstLand;
+            return resolved;
+        }
+
+        // The map choice is stored apart from the settings preference.
         public const string MapKey = "AshAndIron.Setup.Map", DefaultMap = FirstMatchSettings.AshfordOriginal;
         public static readonly string[] Maps = FirstMatchMaps.Selectable; // AI-162: the six selectable maps
         public static string ShortName(string map) => map == FirstMatchSettings.AshfordOriginal ? "Ashford Classic" : map == FirstMatchSettings.AshfordExpanded ? "Ashford Expanded" : FirstMatchSettings.MapName(map);
+        // AI-270: First Land starts 2 soldiers against 1, so an online room never uses it.
+        public static MatchSettings OnlineSettings(string mapId, MatchSettings chosen) => mapId == FirstMatchSettings.FirstLand ? SkirmishFor(DefaultMap) : chosen;
         public static MatchSettings SkirmishFor(string map) { var m = FirstMatchSettings.SkirmishDefaults(); m.map = map; return m; }
         public static string MapError(string map) => map == FirstMatchSettings.FirstLand ? "" : FirstMatchSettings.Validate(SkirmishFor(map), out _);
         public static string LoadMap(ISetupStore store)
@@ -140,10 +165,34 @@ namespace AshAndIron.Game
         }
         public static void StoreMap(ISetupStore store, string map) => store.Set(MapKey, map);
 
-        public static void StoreSettings(ISetupStore store, MatchSettings m) => store.Set(SettingsKey, JsonUtility.ToJson(FirstLandOnly(FirstMatchSettings.Resolve(m))));
+        public static MatchSettings DefaultsFor(string map) =>
+            map == FirstMatchSettings.FirstLand ? FirstMatchSettings.Defaults() : SkirmishFor(map);
 
-        // The menu starts First Land only until AI-144 draws other maps and adds the map choice; Resolve keeps a known map since
-        // AI-143, so the preference pins it here. A save's own map is untouched (PLAY AGAIN and RESUME use the save's settings).
-        static MatchSettings FirstLandOnly(MatchSettings m) { m.map = FirstMatchSettings.FirstLand; return m; }
+        public static MatchSettings SettingsForMap(string map, MatchSettings settings, int bankOverrides)
+        {
+            var result = DefaultsFor(map);
+            result.populationCap = settings.populationCap;
+            result.stock = (int[])settings.stock.Clone();
+            result.workers = (int[])settings.workers.Clone();
+            result.progression = settings.progression;
+            for (int i = 0; i < result.starting.Length; i++)
+                if ((bankOverrides & (1 << i)) != 0) result.starting[i] = settings.starting[i];
+            return result;
+        }
+
+        public static int BankOverrides(MatchSettings settings, MatchSettings defaults)
+        {
+            int rows = 0;
+            for (int i = 0; i < settings.starting.Length; i++)
+                if (settings.starting[i] != defaults.starting[i]) rows |= 1 << i;
+            return rows;
+        }
+
+        public static void StoreSettings(ISetupStore store, MatchSettings m, int bankOverrides)
+        {
+            var settings = FirstMatchSettings.Resolve(m);
+            settings.map = FirstMatchSettings.FirstLand;
+            store.Set(SettingsKey, JsonUtility.ToJson(new SettingsPreference { settings = settings, bankOverrides = bankOverrides }));
+        }
     }
 }

@@ -53,8 +53,15 @@ namespace AshAndIron.Game
         public bool CreateRoom(float now)
         {
             if (!Accept(now)) return false;
-            var st = StartSettings;
-            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting });
+            var st = FirstMatchSetup.OnlineSettings(MapId, StartSettings); // AI-270: never First Land
+            if (MapId == FirstMatchSettings.FirstLand) st = FirstMatchSetup.SettingsForMap(st.map, Settings, bankOverrides); // AI-428: the host's own bank and cap follow
+            onlineNote = FirstMatchSettings.Validate(st, out _);
+            if (onlineNote.Length > 0) return false;
+            if (!OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting })) return false;
+            // The room plays the PvP ruleset (D-267): an offline choice of Hall tiers or deposit limits must not stop anyone from hosting.
+            if (st.progression || System.Array.Exists(st.stock, n => n != 0) || System.Array.Exists(st.workers, n => n != 0))
+                onlineNote = "Online has its own rules for Hall tiers and resource sites.";
+            return true;
         }
 
         public bool JoinRoom(float now)
@@ -78,9 +85,10 @@ namespace AshAndIron.Game
         void LaunchRoom()
         {
             var r = room; var s = r.Setup; int slot = r.Slot;
-            var m = FirstMatchSetup.SkirmishFor(s.Map);
+            var m = FirstMatchSetup.DefaultsFor(s.Map);
             if (s.Cap > 0) m.populationCap = s.Cap;
-            if (s.Gold > 0 || s.Wood > 0 || s.Stone > 0) m.starting = new[] { s.Gold, s.Wood, s.Stone };
+            // The lobby always sends a positive cap and the full starting bank.
+            if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) m.starting = new[] { s.Gold, s.Wood, s.Stone };
             var oldChoice = Choice; bool oldMirror = FirstMatchSetup.MirrorPlayable;
             Choice = new MatchSetup { playerRace = s.RaceFor(slot), opponentRace = s.OtherRaceFor(slot), difficulty = oldChoice.difficulty };
             FirstMatchSetup.MirrorPlayable = true; againSettings = m; PendingRoom = r;
@@ -110,7 +118,7 @@ namespace AshAndIron.Game
             if (onlineStep == OnlineStep.Menu)
             {
                 GUI.Label(l.Title, FirstMatchOnlineScreen.MenuTitle, lobbyHeader);
-                GUI.Label(l.Info, FirstMatchOnlineScreen.MenuInfo, cardBlurb);
+                GUI.Label(l.Info, FirstMatchOnlineScreen.Info(MapId), cardBlurb);
                 if (Btn(l.Primary, "CREATE ROOM", lobbyPrimary, true)) CreateRoom(now);
                 else if (Btn(l.Secondary, "JOIN ROOM", lobbySecondary)) { onlineStep = OnlineStep.Join; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=join-open"); }
                 else if (Btn(l.Tertiary, "BACK", lobbySecondary)) OnlineBack();

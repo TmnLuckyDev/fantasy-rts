@@ -119,7 +119,7 @@ namespace AshAndIron.QuantumSim.Driver
         bool StartRoom(MatchSessionRequest r)
         {
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
-            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; starting = false; localReady = false; announced = false;
+            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; starting = false; localReady = false; announced = false;
             isHost = string.IsNullOrEmpty(r.RoomCode);
             code = isHost ? RoomCodes.New() : RoomCodes.Normalize(r.RoomCode);
             if (!RoomCodes.Valid(code)) { Fail("That is not a room code. It has 5 letters or digits."); return false; }
@@ -127,6 +127,11 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 setup = new RoomSetup { Map = string.IsNullOrEmpty(r.Map) ? "first-land" : r.Map, Race0 = string.IsNullOrEmpty(r.Race) ? "human" : r.Race, Race1 = string.IsNullOrEmpty(r.Opponent) ? ((string.IsNullOrEmpty(r.Race) || r.Race == "human") ? "orc" : "human") : r.Opponent, Cap = r.PopulationCap };
                 if (r.Starting != null && r.Starting.Length >= 3) { setup.Gold = r.Starting[0]; setup.Wood = r.Starting[1]; setup.Stone = r.Starting[2]; }
+                else if (setup.Cap > 0) // A positive cap makes the bank explicit in the room config.
+                {
+                    var defaults = new RuntimeConfig().WorldStarting;
+                    setup.Gold = defaults[0]; setup.Wood = defaults[1]; setup.Stone = defaults[2];
+                }
             }
             SetPhase(RoomPhase.Connecting);
             RunRoom();
@@ -229,6 +234,9 @@ namespace AshAndIron.QuantumSim.Driver
             int n = Players;
             if (phase == RoomPhase.Running)
             {
+                // AI-270: our own lost connection also empties the room as seen from here; it must not count as the opponent leaving (a win).
+                if (!client.IsConnected && !connLost) { connLost = true; Debug.Log("AI270_CONNECTION_LOST tick=" + view.Tick); }
+                if (connLost) return;
                 leftFor = n < 2 ? leftFor + dt : 0f;
                 if (!opponentLeft && leftFor >= 1f) { opponentLeft = true; Debug.Log("AI253A_OPPONENT_LEFT tick=" + view.Tick); }
                 return;
@@ -260,7 +268,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1" };
             if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
-            if (s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
+            if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
             return cfg;
         }
 
@@ -270,7 +278,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (slot >= 0) return true;
             var local = runner.Game.Session.LocalPlayers; if (local == null || local.Count == 0) return false;
             slot = (int)local[0];
-            roomView = new RoomMatchView(view, slot, () => opponentLeft);
+            roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost);
             if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
             return true;

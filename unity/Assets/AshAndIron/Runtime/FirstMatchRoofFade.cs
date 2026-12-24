@@ -1,30 +1,52 @@
 using System.Collections.Generic;
+using AshAndIron.Game.Rules;
 using UnityEngine;
 
 namespace AshAndIron.Game
 {
     // AI-397: a building whose drawing covers a fighting unit is drawn half transparent, so the fight behind the roof is seen. It stays faded for
     // HoldSeconds after the last covered fighter (no flicker as units walk under the eaves). Presentation only; taps still use the painted pixels.
+    // AI-423: a building the player is attacking is the target, so it keeps most of its strength (AttackedAlpha). Painted fighters behind it are still
+    // whole, because the faded material is never drawn over a pixel a painted unit drew.
     public sealed class FirstMatchRoofFade
     {
         public const float Alpha = .4f, HoldSeconds = 1.5f, FadeSeconds = .2f;
         public const float BodyHeight = .6f; // the middle of a unit's body above its feet, world units
         public static bool Off; // fixtures measure the roofs without it
+        public const float AttackedDefault = .85f, AttackedSeconds = 3f; // the hold outlasts the gap between two blows
+        public static float AttackedAlpha => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("roofhit=") ? devAlpha : AttackedDefault; // ?roofhit=40..100: compare strengths in a development build
+        static float devAlpha => int.TryParse(Application.absoluteURL.Split(new[] { "roofhit=" }, System.StringSplitOptions.None)[1].Split('&')[0], out var percent) ? Mathf.Clamp(percent, 40, 100) / 100f : AttackedDefault;
+        readonly Dictionary<int, (int hp, float hold)> struck = new Dictionary<int, (int, float)>();
         readonly Dictionary<int, (float alpha, float hold)> roofs = new Dictionary<int, (float, float)>();
         public bool SeeThrough(int id) => roofs.TryGetValue(id, out var r) && r.hold > 0f;
 
-        public void Paint(int id, Camera camera, Transform art, List<Vector2> fighting)
+        // An enemy building that lost hit points within AttackedSeconds, or that one of the player's units was ordered to attack. Own buildings never count.
+        public bool Attacked(MatchState state, MatchUnit building)
         {
+            if (building.team == FirstMatchRaces.PlayerTeam) return false;
+            var known = struck.TryGetValue(building.id, out var s);
+            var hold = known && building.hp < s.hp ? AttackedSeconds : Mathf.Max(0f, s.hold - FirstMatchMotion.FrameSeconds);
+            struck[building.id] = (building.hp, hold);
+            if (hold > 0f) return true;
+            if (state != null)
+                foreach (var u in state.units)
+                    if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && u.work == building.id && u.order == "Attack") return true;
+            return false;
+        }
+
+        public void Paint(MatchState state, MatchUnit building, Camera camera, Transform art, List<Vector2> fighting)
+        {
+            var id = building.id; var weakest = Attacked(state, building) ? AttackedAlpha : Alpha;
             var renderer = art.GetComponent<SpriteRenderer>();
             if (renderer == null || renderer.sprite == null) return;
             var covers = !Off && Covers(camera, art.position, renderer.sprite.bounds, art.localScale, fighting);
             if (!roofs.TryGetValue(id, out var roof)) roof = (1f, 0f);
             var dt = FirstMatchMotion.FrameSeconds;
             roof.hold = Off ? 0f : covers ? HoldSeconds : Mathf.Max(0f, roof.hold - dt);
-            var goal = roof.hold > 0f ? Alpha : 1f;
+            var goal = roof.hold > 0f ? weakest : 1f;
             roof.alpha = FirstMatchMotion.Timed ? Mathf.MoveTowards(roof.alpha, goal, dt * (1f - Alpha) / FadeSeconds) : goal;
             roofs[id] = roof;
-            renderer.sharedMaterial = FirstMatchAtlasArt.Roof(renderer.sharedMaterial, roof.alpha < 1f);
+            renderer.sharedMaterial = FirstMatchAtlasArt.Roof(renderer.sharedMaterial, roof.hold > 0f || roof.alpha < 1f); // the see-through material also at full strength: fighters stay on top
             if (roof.alpha < 1f) { var c = renderer.color; c.a *= roof.alpha; renderer.color = c; }
         }
 
@@ -44,6 +66,6 @@ namespace AshAndIron.Game
             return false;
         }
 
-        public void Clear() => roofs.Clear();
+        public void Clear() { roofs.Clear(); struck.Clear(); }
     }
 }

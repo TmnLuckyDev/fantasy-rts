@@ -17,7 +17,7 @@ namespace Quantum
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
             var g = f.Global; var b = new StringBuilder(4096);
             b.Append("{\"tick\":").Append(tick).Append(",\"match\":{\"stateTick\":").Append(g->Tick).Append(",\"accepted\":").Append(g->Accepted).Append(",\"rejected\":").Append(g->Rejected)
-                .Append(",\"outcome\":\"").Append(WorldSim.OutcomeNames[g->WOutcome]).Append("\",\"outcomeReason\":\"").Append(g->WOutcome != 0 ? "headquarters" : "")
+                .Append(",\"outcome\":\"").Append(WorldSim.OutcomeNames[g->WOutcome]).Append("\",\"outcomeReason\":\"").Append(WorldSim.OutcomeReason(f))
                 .Append("\",\"outcomeTick\":").Append(g->WOutcome != 0 ? g->Tick.ToString() : "null").Append("},\"units\":[");
             bool first = true;
             for (int i = 0; i < a.N; i++)

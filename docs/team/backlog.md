@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-428**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-436**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 7 | 4 | 0 |
-| Later | 11 | 4 | 3 | 4 |
+| Next | 12 | 4 | 8 | 0 |
+| Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
-| Parked | 10 | 3 | 6 | 1 |
-| **Total open** | **37** | 16 | 15 | 6 |
+| Parked | 9 | 3 | 5 | 1 |
+| **Total open** | **37** | 12 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,47 +19,53 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-431 Hidden enemy base and a map in colour (M)
+
+- Player: The enemy base is not on the map before you have scouted it, and the maps show explored land in colour.
+- Left: User request 2026-12-24. Red square, goal arrow and enemy Hall HP bar must not reveal the base first. On c/ai-427-small-screens together with the bigger minimap.
+- Depends on: None
+
+### AI-432 See the building before it stands (M)
+
+- Player: Tap a building to read about it, press BUILD, and see a transparent silhouette under your finger; it is placed when you lift, with no second tap. STOP BUILDING is higher up and easy to see.
+- Left: User request 2026-12-24; replaces the rule that one tap in the list picks. On c/ai-432-build-flow.
+- Depends on: None
+
+### AI-433 Deselect button, fewer buttons on screen (S)
+
+- Player: One clear button drops the selection; FOLLOW and CENTRE are gone.
+- Left: User request 2026-12-24. On c/ai-432-build-flow.
+- Depends on: None
+
+### AI-434 Army groups 1 to 4 (M)
+
+- Player: Mark troops, make them group 1, 2, 3 or 4, and get them back with one tap.
+- Left: User request 2026-12-24; the first part of AI-306. The logic is done by Codex (bd4152e7, type-checked only); the buttons are being built on c/ai-432-build-flow.
+- Depends on: AI-432
+
+### AI-435 Workers walk through your own buildings (M)
+
+- Player: Workers never get trapped between buildings; soldiers still have to walk around.
+- Left: User request 2026-12-24. With Codex on codex/ai-435-workers-pass, on top of AI-425. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
+- Depends on: AI-425
+
+### AI-429 Full match information online (M)
+
+- Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
+- Left: AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
+- Depends on: AI-270, AI-424
+
 ### AI-427 Small screen and placement fixes (S)
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
-- Left: From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
-- Depends on: None
-
-### AI-423 The building you attack stays visible (S)
-
-- Player: The enemy headquarters does not fade away while you attack it.
-- Left: Running on c/ai-424-online-missiles. Found in the playtest AI-422.
-- Depends on: None
-
-### AI-424 Shots are visible online (S)
-
-- Player: Arrows, stones and tower shots are seen in online matches too.
-- Left: Running on c/ai-424-online-missiles. Found in AI-400f: online matches copy no missiles into the view.
+- Left: Running on c/ai-427-small-screens. From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
 - Depends on: None
 
 ### AI-425 Neither seat strikes first (M)
 
 - Player: Both players have the same chance in an even fight.
-- Left: Found in AI-408: seat 0 moves and strikes first each tick; reversing the order flips who wins the Pinewatch clash. Also First Land gives seat 0 one more Blade, and the attacker's approach cell is not mirrored. A rules change: parity and goldens, after AI-408 and AI-270.
+- Left: Code done by Codex on codex/ai-425-seat-order (178cee9a), measured in the dotnet oracle: 15 of 15 fights end and seat order no longer matters. Left for Claude after AI-270: Unity fixture, world parity, goldens and new pins. First Land still gives seat 0 one more Blade; keep it off the online map list or make it even.
 - Depends on: AI-270
-
-### AI-421 Gold worker keeps its painted look at the mine (S)
-
-- Player: A worker leaving the gold mine no longer flickers to an old picture.
-- Left: Running on c/ai-400d-import. Found in AI-415: WorkerMotion.Paint skips the atlas during the fade.
-- Depends on: None
-
-### AI-125 One production sheet (M)
-
-- Player: Train and upgrade from anywhere without finding each building.
-- Left: User choice 2026-12-23 (AI-403 idea 3): a RECRUIT button on the empty-selection card opens one half-height sheet with every trainable unit, +1/+5, cost, queue and why a unit is locked. Earlier text: x1/x5 and per-building queue exist; no cross-building sheet.
-- Depends on: None
-
-### AI-420 One rally point for the army (S)
-
-- Player: Every new soldier gathers where the army is, with one tap.
-- Left: User choice 2026-12-23 (AI-403 idea 6). 'Rally here' on the army card sets the rally of every military building, present and future, with one flag. Workers are never affected.
-- Depends on: AI-125
 
 ### AI-270 Online match menu and identity (M)
 
@@ -90,11 +96,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Later
 
-### AI-414 Retire the old slice parity check (S)
+### AI-430 One order across water (M)
 
-- Player: None directly: a clean setup of a new worktree no longer reports a false parity failure.
-- Left: bootstrap.ps1 runs parity.ps1, which compares the AI-224 prototype (SliceSim) with today's rules. It fails from tick 20 because new units now walk to the default rally (likely AI-378; not bisected). The live online simulation is WorldSim, checked by world-parity.ps1 (34 scripts, green in AI-393). Remove the check from the bootstrap, or freeze it with its own rules, and see what still uses SliceSim.
-- Depends on: None
+- Player: Send troops over water with one order; the game picks a ship, loads, sails and unloads, and mixed groups of ships and soldiers can move together.
+- Left: Found in AI-168: Board and Unload are separate orders and a mixed move is refused. Useful only with island maps (AI-163).
+- Depends on: AI-163
 
 ### AI-413 Ground taps beside a crowd (S)
 
@@ -247,13 +253,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Move the camera by pushing the mouse to the edge.
 - Left: Only this part is missing.
 - Depends on: None
-
-### AI-168 Full parity review (M)
-
-- Player: Nothing you liked in the original game is missing.
-- Left: One review of content, rules and orders against the live reference game.
-- Depends on: AI-145
-- Merges: AI-165
 
 ### AI-167e Find an opponent online (M)
 

@@ -9,7 +9,7 @@ namespace AshAndIron.QuantumSim.View
     using AshAndIron.Game.View;
     using Quantum;
 
-    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView
+    public sealed unsafe class QuantumMatchView : IMatchView, IMatchHallView, IMatchBlocksView
     {
         readonly ViewSnapshot cur = new ViewSnapshot(), prev = new ViewSnapshot(), verifiedSnap = new ViewSnapshot();
         readonly MatchEventDeriver deriver = new MatchEventDeriver();
@@ -29,6 +29,9 @@ namespace AshAndIron.QuantumSim.View
             alpha = interpolation < 0f ? 0f : interpolation > 1f ? 1f : interpolation;
             events.Clear();
             if (predicted != null && (forceRead || !ReferenceEquals(predicted, lastFrame) || predicted.Number != lastNumber || predicted.Global->Tick != lastTick)) ReadPredicted(predicted);
+            // AI-270: the match result comes from the verified frame, so a predicted end (a surrender the server never got) is never shown.
+            var end = verified ?? predicted;
+            if (end != null) { outcome = (ViewOutcome)end.Global->WOutcome; outcomeReason = WorldSim.OutcomeReason(end); }
             if (verified == null) return;
             if (ReferenceEquals(verified, predicted) && predicted != null) { Observe(cur); return; }
             if (verified.Number == lastVerifiedTick && !forceRead) return;
@@ -74,7 +77,7 @@ namespace AshAndIron.QuantumSim.View
         {
             WorldUnit** ptrs = stackalloc WorldUnit*[WorldSim.MaxActors]; EntityRef* ents = stackalloc EntityRef[WorldSim.MaxActors];
             var a = new WorldSim.Actors { A = ptrs, E = ents }; WorldSim.Collect(f, &a);
-            var g = f.Global; s.Clear(); s.Tick = g->Tick; s.Outcome = (ViewOutcome)g->WOutcome; s.OutcomeReason = g->WOutcome != 0 ? "headquarters" : "";
+            var g = f.Global; s.Clear(); s.Tick = g->Tick; s.Outcome = (ViewOutcome)g->WOutcome; s.OutcomeReason = WorldSim.OutcomeReason(f);
             for (int i = 0; i < 6; i++) s.Bank[i] = g->Bank[i];
             for (int i = 0; i < 2; i++)
             {
@@ -93,7 +96,10 @@ namespace AshAndIron.QuantumSim.View
                 var u = a.A[i]; if (u->Hp <= 0) continue;
                 if (WorldRules.IsStructure(u->Role))
                     {
-                    var building = new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work };
+                    var building = new ViewBuilding { Id = u->Id, Seat = u->Team, Kind = WorldSim.KindOf(f, u), X = u->X, Y = u->Y, Hp = u->Hp, Order = WorldSim.OrderName(u->Order), Work = u->Work, Cooldown = u->Cooldown };
+                    building.Level = u->FortificationLevelOffset + 1;
+                    if (u->FortificationUpgradeLeft > 0) { building.UpgradeLeft = u->FortificationUpgradeLeft; building.UpgradeTotal = 75 + (building.Level + 1) * 35; } // StructureRules.Start
+                    if (u->Team == trainingSeat && BuildRules.State(f, &a, u->Id) is var own && own != null && own->HasRally != 0) { building.HasRally = true; building.RallyX = own->RallyX; building.RallyY = own->RallyY; }
                     var queued = u->Queued > 0 ? BuildRules.State(f, &a, u->Id) : null; // AI-304: what ALL IDLE TO WORK counts as queued training cost
                     for (int q = 0; queued != null && q < u->Queued; q++)
                     {
@@ -135,6 +141,23 @@ namespace AshAndIron.QuantumSim.View
                 }
             }
             s.Sort();
+            ReadBlocks(f, s.Blocks);
+        }
+
+        // AI-424: the arrows in flight and the other lists the presentation draws. Read-only; fog is applied where they are drawn.
+        static void ReadBlocks(Frame f, ViewBlocks b)
+        {
+            var g = f.Global;
+            if (f.TryResolveList(g->WMissiles, out var missiles))
+                for (int i = 0; i < missiles.Count; i++) { var m = missiles[i]; b.Shots.Add(new ViewShot { Attacker = m.Attacker, Seat = m.Team, Target = m.Target, Arrives = m.Arrives, Kind = WorldRules.Kind(g->WRace[m.Team], m.Role) }); }
+            if (f.TryResolveList(g->WCorpses, out var corpses))
+                for (int i = 0; i < corpses.Count; i++) { var c = corpses[i]; b.Corpses.Add(new ViewCorpse { Id = c.Id, X = c.X, Y = c.Y, ExpiresAt = c.ExpiresAt }); }
+            if (f.TryResolveList(g->WResearchJobs, out var jobs))
+                for (int i = 0; i < jobs.Count; i++) { var j = jobs[i]; b.Jobs.Add(new ViewResearchJob { Building = j.Building, Line = j.Line, Left = j.Left, Total = j.Total }); }
+            if (f.TryResolveDictionary(g->WTaken, out var taken))
+                foreach (var kv in taken) { b.TakenKeys.Add(kv.Key); b.Taken.Add(kv.Value); }
+            for (int i = 0; i < b.Research.Length; i++) b.Research[i] = g->WResearchLevel[i];
+            for (int i = 0; i < 4; i++) b.HeroXp[i] = g->WHeroXp[i];
         }
 
         static Dictionary<int, List<ViewUnit>> ReadPassengers(Frame f)
@@ -164,12 +187,14 @@ namespace AshAndIron.QuantumSim.View
         public static string ReasonName(int code) { foreach (var r in Reasons) if (SimCommands.Code(r) == code) return r; return "r" + code.ToString("x8"); }
 
         public int Tick => cur.Tick;
-        public ViewOutcome Outcome => cur.Outcome;
-        public string OutcomeReason => cur.OutcomeReason;
+        public ViewOutcome Outcome => outcome;
+        public string OutcomeReason => outcomeReason;
+        ViewOutcome outcome; string outcomeReason = "";
         public int Bank(int seat, int resource) => cur.Bank[seat * 3 + resource];
         public int Used(int seat) => cur.Used[seat];
         public int Reserved(int seat) => cur.Reserved[seat];
         public ViewHall Hall(int seat) => cur.Halls[seat];
+        public ViewBlocks Blocks => cur.Blocks;
         public int UnitCount => cur.UnitCount;
         public int BuildingCount => cur.BuildingCount;
         public ViewBuilding Building(int index) => cur.Buildings[index];

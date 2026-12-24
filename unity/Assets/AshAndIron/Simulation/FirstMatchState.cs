@@ -35,6 +35,7 @@ namespace AshAndIron.Game
         public int[] reserved = {0,0};
         public int[] humanVisibility = new int[FirstMatchVisibility.CellCount]; // AI-093 (D2): the seat-0 (player) fog, whatever the player's race; the key name stays
         public string outcome = "", outcomeReason = "";
+        [System.NonSerialized] public int surrendered; // AI-270: bit per seat that gave up this tick; the step turns it into the outcome. Not saved: online only, and saves stay as before
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
@@ -46,6 +47,7 @@ namespace AshAndIron.Game
         public MatchFortify fort = new MatchFortify(); // AI-123: optional, versioned (FirstMatchWalls.Ensure); wall and tower levels above 1 and running upgrade jobs
         public MatchBuildQueue buildQueue = new MatchBuildQueue(); // AI-170a: optional, versioned (FirstMatchBuildQueue.Ensure); version 0 = no queues
         public MatchRally rally = new MatchRally(); // AI-122: optional, versioned (FirstMatchRally); producer rally cells, version 0 until first used
+        [NonSerialized] public MatchArmyRally armyRally = new MatchArmyRally(); // AI-420: the player's army rally; only the HUD reads it. Not a rule field: MatchSaveStore writes it beside the state
         public MatchHeroes heroes = new MatchHeroes(); // AI-186: optional, versioned (FirstMatchHeroes); XP per hero kind, version 0 until a hero fights
         public MatchFerry ferry = new MatchFerry(); // AI-163c: optional, versioned (FirstMatchFerry); embarked units, version 0 until first used
         public MatchAbilities abilities = new MatchAbilities(); // AI-161p: optional, versioned (FirstMatchAbilities); unit ability timers, version 0 until a unit ability is cast
