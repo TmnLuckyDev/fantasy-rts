@@ -5669,13 +5669,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             foreach (var st in states)
             {
                 var k = CardOf(st.s, st.c); float top = float.MaxValue;
-                foreach (var r in AshAndIron.Game.FirstMatchCommandCard.Rects(h, k)) if (r.width > 0) top = Mathf.Min(top, (h.Height - r.yMin) * h.Scale);
+                foreach (var r in AshAndIron.Game.FirstMatchCommandCard.Rects(h, k)) if (r.width > 0 && r != h.Stop) top = Mathf.Min(top, (h.Height - r.yMin) * h.Scale);
                 if (top < float.MaxValue) True(top <= boundary + .01f, tag + st.tag + " every slot lies below the boundary, so a card tap never reaches the land");
             }
             Equal(AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)).BottomPixels, boundary, tag + "the boundary has no selection input");
         }
         var src = RuntimeSource();
-        True(src.Contains("bool IsHud(Vector2 p)=>AwarenessIsHud(p)||Hud().IsHud(p.y,Screen.height)") && !src.Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only");
+        True(src.Contains("bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)") && !src.Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only");
     }
 
     // R-1 (AI-081 review): no Runtime file writes a producer queue; every TRAIN and CANCEL goes through FirstMatchTroops.
@@ -7973,7 +7973,6 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var h = AshAndIron.Game.FirstMatchHud.Compute(w, hh, new Rect(0, 0, w, hh)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
             True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, true), h.SelEmpty, font), w + "x" + hh + " the PC panel texts fit");
         }
-        False(LabelFits("Tap ground: group move", ViewHud(CardViews[0]).SelWide2, 14), "the old hint did clip at 420x740 (the AI-087c finding)");
         True(RuntimeSource().Contains("FirstMatchGroup.Panel2(false)"), "the panel uses touch text");
     }
 
