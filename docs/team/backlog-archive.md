@@ -4,6 +4,10 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-427 Small screen and placement fixes: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone.
+- **AI-434 Army groups 1 to 4: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone. Tap to save or recall, tap again to move the camera, hold to replace; a unit is in one group.
+- **AI-433 Deselect button, fewer buttons: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone. DESELECT added, FOLLOW and CENTRE gone, STOP BUILDING higher.
+- **AI-432 See the building before it stands: DONE released 2026-12-24 (main 99f14402, web-build 9ca591db). Browser only, no phone. List tap shows information and BUILD; a silhouette follows the finger and lifting places.
 - **AI-429 Match numbers online: DONE** 2026-12-24, live as 2f609143 (web-build 228ccc0e). Parity with stats 38 of 38. Report docs/team/ai-429-online-stats.md.
 - **AI-435 Workers walk through your own buildings: DONE** 2026-12-24, live as 2f609143 (web-build 228ccc0e). Report docs/team/ai-435-workers-pass.md.
 - **AI-425 Neither seat strikes first: DONE** 2026-12-24, live as 2f609143 (web-build 228ccc0e). Report docs/team/ai-425*.md; stacking follow-up AI-437.

@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 17:15 / Coordinator (Claude): new build flow, DESELECT and groups are live
+
+- **Live:** main 99f14402, web-build 9ca591db, deploy dep-dcmk5pm1egvs73eo0f00. Fixture green (737 pins; 21 lines of the removed sheet-drag flow gone, none added), private ID 0 hits, live files equal, mobile check PASS, online match 18 common checksums and 0 differing. AI-432, AI-433, AI-434 and AI-427 archived. Pin baseline renewed.
+- **In the gate:** .tmp/ai-339 at 7c2139b7 = 99f14402 + AI-272 rematch (new hidden room) + AI-436 damage on construction sites; gate-rules2.sh, log name cand3. After it: node unity/scripts/two-clients-rematch.mjs against a local or live build, all five scenarios.
+- **Running:** AI-438 with AI-413 (.tmp/ai-424, c/ai-438-touch-size), AI-437 (.tmp/ai-400f, c/ai-437-no-stacking), Codex AI-398 (.tmp/codex-ai-428, codex/ai-398-waves).
+- **Codex:** the one restart after a usage reset is used. run.ps1 now finds the newest codex.exe itself.
+- **Next action:** read the cand3 gate, play the rematch scenarios, release 7c2139b7.
+
 ### 2026-12-24 16:35 / Coordinator (Claude): the online result page shows the numbers
 
 - **Live:** main cf0587c7, web-build 3dd1defd, deploy dep-dcmji3brjlhs73c4151g. Fixture 758 pins with 0 changes, live files equal, private ID 0 hits, mobile check PASS.

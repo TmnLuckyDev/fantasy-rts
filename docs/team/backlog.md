@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-438**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-439**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 8 | 4 | 4 | 0 |
+| Next | 5 | 3 | 2 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **33** | 12 | 15 | 6 |
+| **Total open** | **30** | 11 | 13 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-438 Buttons as large as they should be (S)
+
+- Player: Every button is easy to hit with a thumb, also on a narrow phone.
+- Left: Found by the AI-432 agent in a browser at DPR 2: a 48 unit control is about 41 CSS px at 360 wide and 47 at 412, because FirstMatchHud.Compute scales from device pixels. Fixtures do not catch it. Goal: at least 44 CSS px at 360 and 48 at 412, without covering more land.
+- Depends on: AI-432
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 
@@ -30,30 +36,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Attacking a building while it is being built really hurts it, and can stop it.
 - Left: Found while testing AI-425. BuildTick sets hp from the build progress every tick (FirstMatchSimulation.cs, and BuildRules.cs in Quantum), so all damage heals at once while a worker builds. Phaser only adds the health of the new step (src/server/match.ts:1329). Port that rule to both simulations; expects new pins, parity and goldens.
 - Depends on: AI-425
-
-### AI-432 See the building before it stands (M)
-
-- Player: Tap a building to read about it, press BUILD, and see a transparent silhouette under your finger; it is placed when you lift, with no second tap. STOP BUILDING is higher up and easy to see.
-- Left: User request 2026-12-24; replaces the rule that one tap in the list picks. On c/ai-432-build-flow.
-- Depends on: None
-
-### AI-433 Deselect button, fewer buttons on screen (S)
-
-- Player: One clear button drops the selection; FOLLOW and CENTRE are gone.
-- Left: User request 2026-12-24. On c/ai-432-build-flow.
-- Depends on: None
-
-### AI-434 Army groups 1 to 4 (M)
-
-- Player: Mark troops, make them group 1, 2, 3 or 4, and get them back with one tap.
-- Left: User request 2026-12-24; the first part of AI-306. The logic is done by Codex (bd4152e7, type-checked only); the buttons are being built on c/ai-432-build-flow.
-- Depends on: AI-432
-
-### AI-427 Small screen and placement fixes (S)
-
-- Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
-- Left: Points 1 and 4 are live (449d30ec): the minimap widens while an order is armed, crowded units step aside. Points 2 and 3 (wall instruction cut off at 412x915, a building placed behind a taller one) go with AI-432 on c/ai-432-build-flow. The wider map covers land while an order is armed; ask the user after a playtest.
-- Depends on: None
 
 ### AI-398 Computer attacks in waves, not singles (S)
 
