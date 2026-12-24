@@ -245,6 +245,7 @@ namespace Quantum
             site->Hp = row.FoundationHp + (maxHp - row.FoundationHp) * site->Work / row.Ticks;
             if (site->Work < row.Ticks) return;
             site->Order = WorldSim.Ready;
+            f.Global->WBuildingsBuilt[site->Team]++;
             if (site->Role == Wall)
             {
                 for (int i = 0; i < a->N; i++)

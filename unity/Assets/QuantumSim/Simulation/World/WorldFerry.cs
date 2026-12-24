@@ -246,6 +246,7 @@ namespace Quantum
                 if (unit->FerryShip == 0) continue;
                 var ship = Find(a, unit->FerryShip);
                 if (ship != null && ship->Hp > 0) continue;
+                f.Global->WUnitsLost[unit->Team]++;
                 if (IsUnitRole(unit->Role))
                     f.Global->WUsed[unit->Team] = Math.Max(0, f.Global->WUsed[unit->Team] - PopOf(unit->Role));
                 if (f.Global->WLiveHeroId[unit->Team] == unit->Id) f.Global->WLiveHeroId[unit->Team] = 0;

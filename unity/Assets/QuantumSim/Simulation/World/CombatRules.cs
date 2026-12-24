@@ -192,6 +192,16 @@ namespace Quantum
                 if (b->Hp <= 0)
                 {
                     if (ordinary) NoteDead(b); // Commands run before the tick rebuilds combat occupancy.
+                    if (WorldRules.IsStructure(b->Role))
+                    {
+                        f.Global->WBuildingsRazed[team]++;
+                        f.Global->WBuildingsLost[b->Team]++;
+                    }
+                    else
+                    {
+                        f.Global->WEnemiesKilled[team]++;
+                        f.Global->WUnitsLost[b->Team]++;
+                    }
                     AwardHeroKill(f, a, team, b);
                     if (ordinary) AbilityOnKill(f, a, team, role, attackerId, b);
                 }

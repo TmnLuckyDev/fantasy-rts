@@ -338,6 +338,7 @@ namespace Quantum
                 var unit = Find(a, summon.Unit);
                 if (unit == null || unit->Hp <= 0 || f.Global->Tick < summon.Until) continue;
                 unit->Hp = 0;
+                f.Global->WUnitsLost[unit->Team]++;
                 NoteDead(unit);
                 f.Global->WUsed[unit->Team] = Math.Max(0, f.Global->WUsed[unit->Team] - PopOf(unit->Role));
             }

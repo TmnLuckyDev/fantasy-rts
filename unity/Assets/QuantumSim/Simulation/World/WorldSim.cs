@@ -612,7 +612,14 @@ namespace Quantum
             var hq = DropOff(a, u);
             // AI-238: the Hall wins ties against finished Settlements.
             hq = BuildRules.NearestSettlement(a, u, hq);
-            if (hq != null && D2(u->X, u->Y, hq->X, hq->Y) <= 4 && !WorkerInside(u)) { f.Global->Bank[u->Team * 3 + u->CargoType] += u->Cargo; u->Cargo = 0; u->Work = 0; }
+            if (hq != null && D2(u->X, u->Y, hq->X, hq->Y) <= 4 && !WorkerInside(u))
+            {
+                int resource = u->Team * 3 + u->CargoType;
+                f.Global->Bank[resource] += u->Cargo;
+                f.Global->WGathered[resource] += u->Cargo;
+                u->Cargo = 0;
+                u->Work = 0;
+            }
             else if (hq != null)
             {
                 bool stand = HasStand(f, a, u, gx, gy); int sx = u->TargetX, sy = u->TargetY;

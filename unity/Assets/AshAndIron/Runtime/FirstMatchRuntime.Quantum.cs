@@ -94,7 +94,8 @@ namespace AshAndIron.Game
         public static void FillShadow(MatchState s, IMatchView v)
         {
             s.tick = v.Tick;
-            CountDeliveries(s, v);
+            if (v is IMatchStatsView stats) CopyStats(s, stats);
+            else CountDeliveries(s, v);
             RememberGone(s, v);
             for (int r = 0; r < 3; r++) { s.bank[r] = v.Bank(0, r); s.bank[3 + r] = v.Bank(1, r); }
             s.used[0] = v.Used(0); s.used[1] = v.Used(1); s.reserved[0] = v.Reserved(0); s.reserved[1] = v.Reserved(1);
@@ -163,8 +164,27 @@ namespace AshAndIron.Game
             if (fog != null && fog.Length == s.humanVisibility.Length) Array.Copy(fog, s.humanVisibility, fog.Length);
         }
 
-        // AI-424: the oracle counts what a worker delivers (the coin sound and the result screen read it) and the rules of a session do not. A delivery
-        // is seen as: the worker carried a load on the last read, carries none now, and its seat's bank rose. Called while s still holds the last read.
+        static void CopyStats(MatchState s, IMatchStatsView view)
+        {
+            var totals = FirstMatchStats.Ensure(s);
+            totals.sinceTick = 0;
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var stats = view.Stats(seat);
+                totals.gathered[seat * 3] = Math.Max(0, stats.Gold);
+                totals.gathered[seat * 3 + 1] = Math.Max(0, stats.Wood);
+                totals.gathered[seat * 3 + 2] = Math.Max(0, stats.Stone);
+                totals.unitsTrained[seat] = Math.Max(0, stats.UnitsTrained);
+                totals.troopsTrained[seat] = Math.Max(0, stats.TroopsTrained);
+                totals.buildingsBuilt[seat] = Math.Max(0, stats.BuildingsBuilt);
+                totals.buildingsRazed[seat] = Math.Max(0, stats.BuildingsRazed);
+                totals.enemiesKilled[seat] = Math.Max(0, stats.EnemiesKilled);
+                totals.unitsLost[seat] = Math.Max(0, stats.UnitsLost);
+                totals.buildingsLost[seat] = Math.Max(0, stats.BuildingsLost);
+            }
+        }
+
+        // AI-424: fallback for views without cumulative stats. A delivery needs a cleared load and a rising bank.
         static void CountDeliveries(MatchState s, IMatchView v)
         {
             if (s.stats?.gathered == null || s.stats.gathered.Length < 6) return;
@@ -196,6 +216,10 @@ namespace AshAndIron.Game
             var corpses = s.corpses ?? (s.corpses = new MatchCorpses());
             corpses.version = FirstMatchCorpses.Version; corpses.list.Clear();
             foreach (var c in b.Corpses) corpses.list.Add(new MatchCorpse { id = c.Id, x = c.X, y = c.Y, expiresAt = c.ExpiresAt });
+
+            corpses.summoned ??= new System.Collections.Generic.List<MatchSummon>();
+            corpses.summoned.Clear();
+            foreach (var m in b.Summons) corpses.summoned.Add(new MatchSummon { unit = m.Unit, until = m.Until });
 
             var deposits = FirstMatchDeposits.Ensure(s);
             if (deposits.keys.Length != b.TakenKeys.Count) { deposits.keys = new int[b.TakenKeys.Count]; deposits.taken = new int[b.TakenKeys.Count]; }
