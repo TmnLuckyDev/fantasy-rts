@@ -15,15 +15,23 @@ public static partial class FirstMatchFixtureVerifier
             True(west.hp <= 0 && east.hp <= 0, "seat_strikes: both lethal strikes land");
             Equal(0, s.used.Sum(), "seat_strikes: both casualties release population once");
 
-            // Two force moves can claim the same bridge cell on one tick.
-            s = SeatStrikeArena(16, 18, 12, "Move", out west, out east);
-            west.targetX = east.targetX = 17;
-            west.movement = east.movement = FirstMatchSimulation.Pace(west) - 1;
-            west.cooldown = east.cooldown = 2;
-            if (reversed) s.units.Reverse();
-            FirstMatchSimulation.Step(s, NoThink);
-            Equal(16, west.x, "seat_strikes: west waits on a contested move");
-            Equal(18, east.x, "seat_strikes: east waits on a contested move");
+            // Both Blades claim the one free cell between them. The winner of the cell
+            // gets into melee range on the next tick, regardless of actor traversal.
+            foreach (int yOffset in new[] { 0, 2 })
+            {
+                s = SeatStrikeArena(16, 18, 12, "Advance", out west, out east);
+                east.y += yOffset;
+                west.targetX = east.x; west.targetY = east.y;
+                east.targetX = west.x; east.targetY = west.y;
+                west.hp = east.hp = 1;
+                west.movement = east.movement = FirstMatchSimulation.Pace(west) - 1;
+                if (reversed) s.units.Reverse();
+                FirstMatchTerrain.RecomputeFog(s);
+                FirstMatchSimulation.Step(s, NoThink);
+                if (yOffset == 0) True((west.x == 17) != (east.x == 17), "seat_strikes: one Blade takes the contested cell");
+                while (s.tick < 40 && west.hp > 0 && east.hp > 0) FirstMatchSimulation.Step(s, NoThink);
+                True(west.hp <= 0 || east.hp <= 0, "seat_strikes: one-cell duel ends");
+            }
 
             s = SeatStrikeArena(27, 8, 13, "Attack", out west, out east);
             var westHall = StartHall(s, 0);

@@ -80,6 +80,23 @@ namespace Quantum
             return best;
         }
 
+        static WorldUnit* AdvanceTarget(Frame f, Actors* a, WorldUnit* u)
+        {
+            var target = NearestFoe(f, a, u);
+            if (target != null || IsShip(u->Role) ||
+                D2(u->X, u->Y, u->TargetX, u->TargetY) > GroupSlotSteps * GroupSlotSteps) return target;
+
+            // A formation slot can be outside melee reach of the visible Hall it surrounds.
+            for (int i = 0; i < a->N; i++)
+            {
+                var e = a->A[i];
+                if (e->Team == u->Team || e->Hp <= 0 || e->Role != WorldRules.Headquarters ||
+                    D2(e->X, e->Y, u->TargetX, u->TargetY) > RaidAcquireCells * RaidAcquireCells || !CanSee(f, u, e)) continue;
+                if (Outranks(f, a, u, e, target)) target = e;
+            }
+            return target;
+        }
+
         static WorldUnit* RaidTarget(Frame f, Actors* a, WorldUnit* u)
         {
             var t = NearestFoe(f, a, u);
@@ -304,7 +321,7 @@ namespace Quantum
         // close in otherwise, resume the walk when none.
         static void AdvanceTick(Frame f, Actors* a, WorldUnit* u)
         {
-            var t = NearestFoe(f, a, u);
+            var t = AdvanceTarget(f, a, u);
             if (t == null) { StrikeInReach(f, a, u); Walk(f, a, u); return; }
             if (Reaches(f, u, u->X, u->Y, t)) { if (u->Cooldown == 0) Strike(f, a, u, t); return; }
             Walk(f, a, u);
@@ -328,6 +345,8 @@ namespace Quantum
                 }
             if (count == 0) return false;
             int W = nav.W, gen = ++c.Gen, head = 0, tail = 1, end = 1; var stamp = c.Stamp; var q = c.Queue;
+            // Use the same corner for diagonal contact, as in the oracle's ApproachCell.
+            bool diagonalContact = D2(u->X, u->Y, t->X, t->Y) == 2;
             int start = u->Y * W + u->X; stamp[start] = gen; q[0] = start;
             while (head < end)
             {
@@ -336,7 +355,7 @@ namespace Quantum
                 {
                     int cx = q[i] % W, cy = q[i] / W, rx = cx - ox, ry = cy - oy;
                     if (rx < 0 || ry < 0 || rx >= side || ry >= side || cand[ry * side + rx] == 0) continue;
-                    int candidate = SeatOrder(nav, u->Team, cx, cy);
+                    int candidate = diagonalContact ? cy * W + cx : SeatOrder(nav, u->Team, cx, cy);
                     if (candidate < order) { order = candidate; bx = cx; by = cy; }
                 }
                 if (order != int.MaxValue) { ax = bx; ay = by; return true; }

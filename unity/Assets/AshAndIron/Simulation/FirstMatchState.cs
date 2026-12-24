@@ -29,7 +29,7 @@ namespace AshAndIron.Game
         [NonSerialized] public bool fixtureNoArrowGuard; // AI-341: fixture-only A/B switch for the arrow guard; never saved, hashed or set by the game
         [NonSerialized] internal List<(MatchUnit attacker, MatchUnit target, int damage)> strikeBatch; // AI-425: empty at tick boundaries
         [NonSerialized] internal List<(MatchUnit unit, Cell next, int stride)> combatMoves;
-        [NonSerialized] internal Dictionary<Cell, int> combatClaims;
+        [NonSerialized] internal Dictionary<Cell, MatchUnit> combatClaims;
         public int[] bank = {45,55,20,75,55,20};
         public int[] used = {5,4};
         public int[] reserved = {0,0};

@@ -51,3 +51,9 @@ For a PvP-specific start, give both seats one Blade by dropping seat 0's second 
 Status: implementation and no-Unity evidence complete. The project records Unity 6000.6.5f1. No Unity target was built in this worktree. The strict editor fixture, Quantum compilation, parity and Skirmish goldens await the coordinator. **Parity between the oracle and WorldSim is not proven until the post-AI-270 Unity gate passes.**
 
 Next action: after AI-270 merges, run the combined Unity fixture, World parity and Skirmish golden refresh for AI-425.
+
+## Round two checkpoint
+
+Status: the oracle passed SeatStrikes and all 15 scenarios ended by tick 3,621, with identical outcomes, ticks, survivor counts and HP under reversed seat traversal. Tracing found shared-cell denial in Ashford Expanded, diagonal corner swapping in Ironbreak, and completed Advance slots outside melee reach of a Hall in Twinmere. The correction is mirrored in WorldSim. The no-Unity awkward-case run and pin comparison are pending.
+
+Next action: run the two-versus-one, narrowed Ironbreak passage and retreating-archer cases under both traversal orders in the local .NET harness.

@@ -413,7 +413,7 @@ namespace Quantum
         static void Next(Frame f, Actors* a, WorldUnit* u, bool queue, out int nx, out int ny, out bool pursuing)
         {
             var nav = Nav(f);
-            var target = u->Order == Attack ? VisibleAttackTarget(f, a, u) : u->Order == Defend ? DefenseTarget(f, a, u) : u->Order == Raid ? RaidTarget(f, a, u) : u->Order == Advance ? NearestFoe(f, a, u) : null;
+            var target = u->Order == Attack ? VisibleAttackTarget(f, a, u) : u->Order == Defend ? DefenseTarget(f, a, u) : u->Order == Raid ? RaidTarget(f, a, u) : u->Order == Advance ? AdvanceTarget(f, a, u) : null;
             pursuing = target != null;
             skHold = false; // AI-248a
             int gx = u->TargetX, gy = u->TargetY;
@@ -446,7 +446,7 @@ namespace Quantum
             int pace = Pace(f, u);
             u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u); if (u->Movement < pace) return;
             SettleMove(f, a, u); // AI-378: a Move arriving at a held cell takes the nearest free one
-            if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && NearestFoe(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
+            if (u->X == u->TargetX && u->Y == u->TargetY && !(u->Order == Advance && AdvanceTarget(f, a, u) != null)) { u->Movement = 0; u->Order = Idle; return; } // AI-241: an Advance with a target keeps fighting on its cell
             Next(f, a, u, false, out int nx, out int ny, out bool pursuing);
             if (nx == u->X && ny == u->Y)
             {
@@ -470,22 +470,31 @@ namespace Quantum
 
         struct CombatMove { public WorldUnit* Unit; public int X, Y, StrideDebt; }
 
-        // AI-425: opposing claims to the same cell both wait, based on the pre-move combat positions.
+        // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
+        // Odd and even ticks prefer opposite ends of that order, independent of traversal.
         static void ResolveCombatMoves(Frame f, Actors* a)
         {
             var claims = cs.Claims;
+            bool lowFirst = (f.Global->Tick & 1) != 0;
             foreach (var move in cs.Moves)
             {
-                if (move.Unit->Hp <= 0) continue;
+                var u = move.Unit;
+                if (u->Hp <= 0) continue;
                 int cell = move.Y * Stride + move.X;
-                claims.TryGetValue(cell, out int seats);
-                claims[cell] = seats | (1 << move.Unit->Team);
+                if (!claims.TryGetValue(cell, out var claim))
+                {
+                    claims[cell] = move;
+                    continue;
+                }
+                var lead = claim.Unit;
+                bool lower = u->Y != lead->Y ? u->Y < lead->Y : u->X != lead->X ? u->X < lead->X : u->Id < lead->Id;
+                if (lower == lowFirst) claims[cell] = move;
             }
             foreach (var move in cs.Moves)
             {
                 var u = move.Unit;
                 if (u->Hp <= 0) continue;
-                if (claims[move.Y * Stride + move.X] == 3) { u->Movement = Pace(f, u); continue; }
+                if (claims[move.Y * Stride + move.X].Unit->Team != u->Team) { u->Movement = Pace(f, u); continue; }
                 u->Movement = move.StrideDebt;
                 int ox = u->X, oy = u->Y; u->X = move.X; u->Y = move.Y; NoteMoved(a, u, ox, oy);
             }

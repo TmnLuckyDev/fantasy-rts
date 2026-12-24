@@ -918,19 +918,30 @@ namespace AshAndIron.Game.Rules
             u.x = next.x; u.y = next.y;
         }
 
-        // AI-425: opposing combat units plan from their pre-move cells. If both seats claim
-        // a cell, both wait with their stride ready. Friendly passage and stacking rules still apply.
+        // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
+        // Odd and even ticks prefer opposite ends of that order. Resolve from the snapshot
+        // so the result never depends on which actor or seat is visited first.
         static void ResolveCombatMoves(MatchState s, List<(MatchUnit unit, Cell next, int stride)> moves)
         {
             if (moves.Count == 0) return;
-            var claims = s.combatClaims ??= new Dictionary<Cell, int>();
+            var claims = s.combatClaims ??= new Dictionary<Cell, MatchUnit>();
             claims.Clear();
+            bool lowFirst = (s.tick & 1) != 0;
             foreach (var (u, next, _) in moves)
-                if (u.hp > 0) claims[next] = claims.GetValueOrDefault(next) | (1 << u.team);
+            {
+                if (u.hp <= 0) continue;
+                if (!claims.TryGetValue(next, out var lead))
+                {
+                    claims[next] = u;
+                    continue;
+                }
+                bool lower = u.y != lead.y ? u.y < lead.y : u.x != lead.x ? u.x < lead.x : u.id < lead.id;
+                if (lower == lowFirst) claims[next] = u;
+            }
             foreach (var (u, next, stride) in moves)
             {
                 if (u.hp <= 0) continue;
-                if (claims[next] == 3) { u.movement = Pace(u); continue; }
+                if (claims[next].team != u.team) { u.movement = Pace(u); continue; }
                 u.movement = stride; u.x = next.x; u.y = next.y;
             }
             moves.Clear();
@@ -989,6 +1000,10 @@ namespace AshAndIron.Game.Rules
         static bool ApproachCell(MatchState s, MatchUnit u, MatchUnit target, out int ax, out int ay)
         {
             ax = u.x; ay = u.y; int best = int.MaxValue, order = int.MaxValue, w = FirstMatchCombat.ReachCells(u.kind, FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u)); // AI-081: 4 for an Archer, 2 for melee
+            // Adjacent diagonal melee pursuers can trade corners forever if each takes
+            // its mirrored approach. Give both the same preference at that distance.
+            bool diagonalContact = CellDist2(u, target) == 2;
+            int width = FirstMatchTerrain.Width(s);
             for (int y = target.y - w; y <= target.y + w; y++)
             for (int x = target.x - w; x <= target.x + w; x++)
             {
@@ -996,7 +1011,7 @@ namespace AshAndIron.Game.Rules
                 if ((x == target.x && y == target.y) || !(ship ? FirstMatchTerrain.IsWater(s, x, y) : FirstMatchTerrain.IsPassable(s, x, y))) continue;
                 if (!Reaches(s, u, x, y, target) || Taken(s, u, x, y)) continue;
                 int d = ship ? FirstMatchTerrain.ShipDistance(s, u.x, u.y, x, y) : FirstMatchTerrain.Distance(s, u.x, u.y, x, y);
-                int candidate = SeatOrder(s, u.team, x, y);
+                int candidate = diagonalContact ? y * width + x : SeatOrder(s, u.team, x, y);
                 if (d >= 0 && (d < best || (d == best && candidate < order))) { best = d; order = candidate; ax = x; ay = y; }
             }
             return best != int.MaxValue;
@@ -1054,7 +1069,25 @@ namespace AshAndIron.Game.Rules
                 if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
                 if (Outranks(s, u, e, target)) target = e;
             }
+            // A formation slot can be outside melee reach of the Hall it surrounds.
+            // Close on a visible Hall near the destination before treating Advance as complete.
+            if (target == null && !FirstMatchRaces.IsShip(u.kind) &&
+                AdvanceGoalDistance2(u, u) <= GroupSlotSteps * GroupSlotSteps)
+            {
+                foreach (var e in s.units)
+                {
+                    if (e.team == u.team || e.hp <= 0 || !IsHeadquarters(e) ||
+                        AdvanceGoalDistance2(u, e) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                    if (Outranks(s, u, e, target)) target = e;
+                }
+            }
             return target;
+        }
+
+        static int AdvanceGoalDistance2(MatchUnit u, MatchUnit from)
+        {
+            int dx = from.x - u.targetX, dy = from.y - u.targetY;
+            return dx * dx + dy * dy;
         }
 
         static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)

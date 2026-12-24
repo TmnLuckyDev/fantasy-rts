@@ -20,7 +20,7 @@ namespace Quantum
             public int W, H;
             public readonly List<MeleeHit> Strikes = new List<MeleeHit>(); // AI-425: cleared every step
             public readonly List<CombatMove> Moves = new List<CombatMove>();
-            public readonly Dictionary<int, int> Claims = new Dictionary<int, int>();
+            public readonly Dictionary<int, CombatMove> Claims = new Dictionary<int, CombatMove>();
             public TargetGrid All, Fight;
             public NavTarget[] AllItems = new NavTarget[256], FightItems = new NavTarget[256];
             public int[] FightPos = new int[256], Results = new int[256], Rank = new int[256]; // AI-331: Rank = candidate scratch of the target queries
