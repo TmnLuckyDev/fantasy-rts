@@ -3,6 +3,7 @@
 //   node unity/scripts/two-clients-ai270.mjs <url> [both|surrender|leave|offline|fog]
 // It plays one room match per scenario and writes screenshots, console lines and <scenario>-summary.json to .tmp/ai-270-live/:
 //   surrender  menu does not pause, the confirmation, B surrenders: both see the result on the same tick
+//   stats      both gather for 45 s, then B surrenders: the result page shows the numbers
 //   both       A and B surrender at the same moment: a draw on both (or the first one wins the race; the summary says which)
 //   leave      B closes its page: A gets "opponent left"
 //   offline    B goes offline: B gets "connection lost" (NO RESULT), A gets "opponent left"
@@ -17,7 +18,7 @@ const out = '.tmp/ai-270-live';
 fs.mkdirSync(out, { recursive: true });
 const VW = 412, VH = 915, G = geo(VW, VH);
 // HUD points at 412x915 (scale .981): MENU, then the bottom row and a ground point as in the AI-253a driver.
-const MENU = [37, 30], IDLE = [45, 773], GOLD = [56, 883], ARMY = [72, 883], MOVE = [256, 883], GROUND = [120, 640], MINIMAP = [380, 750];
+const ALL_IDLE = [45, 707], MENU = [37, 30], IDLE = [45, 773], GOLD = [56, 883], ARMY = [72, 883], MOVE = [256, 883], GROUND = [120, 640], MINIMAP = [380, 750];
 const noise = /ReadPixels|persistentDataPath|GLES|EXT_|GL_|Physics::|OPENGL|Input Manager|UnloadTime|Audio context|WebGL: INVALID|GPU stall/;
 
 async function match(browser, name, run) {
@@ -88,6 +89,15 @@ const scenarios = {
     summary.A = await outcome(A); summary.B = await outcome(B);
     await A.page.waitForTimeout(1000); await shot(A, '6-result'); await shot(B, '6-result');
     summary.ok = summary.A.result === 'Victory' && summary.B.result === 'Defeat' && summary.A.reason === 'surrender' && summary.B.reason === 'surrender' && summary.A.tick === summary.B.tick;
+  },
+  // AI-429: both sides send their idle workers out for 45 s, so the result page has numbers; both pages must show the same ones with the columns swapped (by eye).
+  async stats({ A, B, summary, shot, click, openMenu, outcome }) {
+    for (const c of [A, B]) await click(c, ALL_IDLE);
+    await A.page.waitForTimeout(45000); await shot(A, '2-working');
+    const b = await openMenu(B); await click(B, b.bottom); await click(B, b.top, 100);
+    summary.A = await outcome(A); summary.B = await outcome(B);
+    await A.page.waitForTimeout(1000); await shot(A, '6-result'); await shot(B, '6-result');
+    summary.ok = 'by eye';
   },
   async both({ A, B, summary, shot, click, openMenu, outcome }) {
     const a = await openMenu(A), b = await openMenu(B);

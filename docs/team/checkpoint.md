@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-24 16:35 / Coordinator (Claude): the online result page shows the numbers
+
+- **Live:** main cf0587c7, web-build 3dd1defd, deploy dep-dcmji3brjlhs73c4151g. Fixture 758 pins with 0 changes, live files equal, private ID 0 hits, mobile check PASS.
+- **Seen on the live site** (two-clients-ai270.mjs stats): both players see the same numbers with the columns swapped, 18 common checksums, 0 differing. The enemy base is hidden on the online minimap too.
+- **Running:** AI-432 to AI-434 (.tmp/ai-400d, 478bc714 has main 86e3f115 merged), Codex AI-272 from 16:41 and then AI-436.
+- **Next action:** merge and release the build-flow branch when its agent reports.
+
 ### 2026-12-24 16:30 / Coordinator (Claude): workers, fair first strike and online numbers live
 
 - **Live:** main 2f609143, web-build 228ccc0e, deploy dep-dcmjcbjtqb8s738ildjg: AI-425, AI-435 and AI-429. Fixture green, 758 pins (new baseline .tmp/pins-current.txt; the old one is .bak-ai431), parity with stats 38 of 38, six goldens rewritten and checked, live files equal, private ID 0 hits, mobile check PASS, two-client surrender and fog matches with 0 differing checksums.
