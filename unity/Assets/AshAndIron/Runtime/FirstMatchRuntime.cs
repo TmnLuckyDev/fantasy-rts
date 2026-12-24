@@ -463,6 +463,7 @@ namespace AshAndIron.Game
             if(SheetTap())return;
             if(MenuTapConsumed(ownTap))return; // AI-380: the MENU sheet does the same
             if(!WorldCell(point,mouse,out int x,out int y))return;
+            markScreen=point;markScreenAt=Time.unscaledTime;
             tapScreen=point;tapClock=Time.unscaledTime;tapSlack=FirstMatchTouchFlow.Slack(Time.unscaledDeltaTime);tapPixels=FirstMatchTouchFlow.DoubleTapPixels(Screen.dpi); // AI-380: real time and dp, not per frame
             WorldTapAt(x,y,append,mouse);
         }
@@ -608,7 +609,7 @@ namespace AshAndIron.Game
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active){CancelPlacement();return;} // Phaser orderAt: a right click drops the ghost
-            if(WorldCell(point,true,out int x,out int y)){aimed=BodyAt(point,0f,null,true);MouseOrderAt(x,y);aimed=null;} // AI-411
+            if(WorldCell(point,true,out int x,out int y)){markScreen=point;markScreenAt=Time.unscaledTime;aimed=BodyAt(point,0f,null,true);MouseOrderAt(x,y);aimed=null;} // AI-411
         }
 
         MatchUnit aimed; // AI-411: the enemy drawn under a right click
@@ -630,7 +631,7 @@ namespace AshAndIron.Game
         {
             Disarm();
             if(o.Kind==PointerOrderKind.Resume){AssignSite(state.buildings.Find(b=>b.id==o.Target),true);return;}
-            Order(o.Order,o.Ids,o.X,o.Y,o.Target,o.Kind==PointerOrderKind.Gather?(Action)(()=>{var at=FirstMatchPointer.GatherCell(state,o);presentation?.ShowMarker(at.x,at.y,MarkerKind.Move);if(FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Info(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}):null);
+            Order(o.Order,o.Ids,o.X,o.Y,o.Target,o.Kind==PointerOrderKind.Gather?(Action)(()=>{var at=FirstMatchPointer.GatherCell(state,o);AddOrderMark(at.x,at.y,false);if(FirstMatchDeposits.Inspect(state,o.X,at.x,at.y,out var left))toast.Info(DepositName(o.X)+": "+left+" left.",Time.unscaledTime);}):null);
         }
 
         void Reject(string message,int x,int y,bool world)
@@ -667,7 +668,7 @@ namespace AshAndIron.Game
                 if(accepted==0){Reject(rejection,x,y,world);return;}
                 var u=Find(first);
                 notice=order=="Gather"?(accepted>1?accepted+" workers assigned. They will gather and deliver.":"Worker assigned. It will gather and deliver."):order=="Stop"?"Stopped. Holds until the next order.":order+" order accepted.";
-                if(world){presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);AddOrderRipple(x,y,order=="Attack"||order=="Advance");} // AI-305
+                if(world)AddOrderMark(x,y,order=="Attack"||order=="Advance"); // AI-439
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order="+order+" unit="+u.id);
                 Debug.Log("AI023_ORDER seq="+orderSeq+" order="+order+" unit="+u.id+" x="+x+" y="+y+" target="+target+" tick="+state.tick);
                 Save();
@@ -686,7 +687,8 @@ namespace AshAndIron.Game
             {
                 Debug.Log("AI029_GROUP_ORDER reason="+(reason.Length>0?reason:"ok")+" units="+ids.Length+" at="+x+","+y+" order="+order+" tick="+state.tick);
                 if(rejection.Length>0){Reject(rejection,x,y,world);return;}
-                foreach(var id in ids){var u=Find(id);u.walking=FirstMatchSimulation.WillWalk(state,u);presentation?.ShowMarker(u.targetX,u.targetY,MarkerKind.Move);}
+                foreach(var id in ids){var u=Find(id);u.walking=FirstMatchSimulation.WillWalk(state,u);if(!world)presentation?.ShowMarker(u.targetX,u.targetY,MarkerKind.Move);}
+                if(world)AddOrderMark(x,y,false); // AI-439: one marker on the tapped spot, not on a formation place
                 notice=order=="Retreat"?"Retreating to the "+OwnKind(Role.Headquarters)+".":"Group move accepted ("+ids.Length+" units).";
                 orderSeq++;telemetry?.Intent(world?"world":"hud",true,"order=Group"+order+" units="+ids.Length);
                 Save();
@@ -1004,7 +1006,7 @@ namespace AshAndIron.Game
                 if(message.Length>0){Reject(message,site.x,site.y,false);toast.Show(message,Time.unscaledTime);return;}
                 notice=FirstMatchPlacement.AssignedNotice(FirstMatchPlacement.WorkerName(state),site.kind,jobs.Count-1);
                 toast.Info(notice,Time.unscaledTime);
-                presentation?.ShowMarker(site.x,site.y,MarkerKind.Move);orderSeq++;Save();
+                AddOrderMark(site.x,site.y,false);orderSeq++;Save();
             }
         }
 
@@ -1050,7 +1052,7 @@ namespace AshAndIron.Game
             if(MatchView.Tick==lastRejectTick)return;lastRejectTick=MatchView.Tick;
             if(ShowTrainingRejections())return; // AI-303
             var text=FirstMatchViewBridge.RejectionNotice(MatchView.Events,queue.LocalSeat);
-            if(text.Length>0){notice=text;toast.Show(text,Time.unscaledTime);sound?.Play(SoundCue.OrderNo);}
+            if(text.Length>0){combatHud.ClearMarks();notice=text;toast.Show(text,Time.unscaledTime);sound?.Play(SoundCue.OrderNo);} // AI-439: a refused order keeps no marker
         }
         MatchUnit Find(int id)=>state.units.Find(u=>u.id==id);
         static bool IsWorker(MatchUnit u)=>FirstMatchSimulation.IsWorker(u);
@@ -1463,7 +1465,7 @@ namespace AshAndIron.Game
                 Debug.Log("AI087_ORDER order="+order+" units="+ids.Length+" accepted="+accepted_+" x="+x+" y="+y+" target="+target+" reason="+(text.Length>0?text:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,x,y,world);toast.Show(text,Time.unscaledTime);return;}
                 foreach(var id in ids){var u=Find(id);if(u!=null)u.walking=FirstMatchSimulation.WillWalk(state,u);}
-                if(world){presentation?.ShowMarker(x,y,order=="Attack"?MarkerKind.Attack:MarkerKind.Move);AddOrderRipple(x,y,order=="Attack"||order=="Advance");} // AI-305
+                if(world)AddOrderMark(x,y,order=="Attack"||order=="Advance"); // AI-439
                 if(order=="Attack"&&target>0)presentation?.CombatFx.SetAttackTarget(target,FirstMatchCombatFx.Clock(Time.unscaledTime),true);
                 notice=FirstMatchCommandCard.OrderNotice(order,accepted_);
                 if(order==FirstMatchFerry.BoardOrder&&accepted_<ids.Length){notice=accepted_+" boarding. "+(ids.Length-accepted_)+" stay: the Transport is full.";toast.Mixed(notice,accepted_+" boarding",(ids.Length-accepted_)+" stay: the Transport is full.",Time.unscaledTime);} // AI-198
@@ -2072,8 +2074,8 @@ namespace AshAndIron.Game
         void DrawMinimap(HudLayout h)
         {
             var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
-            DrawMiniLandmarks(map);foreach(var u in state.units)DrawMiniActor(map,u);
-            foreach(var b in state.buildings)DrawMiniActor(map,b);
+            DrawMiniLandmarks(map);foreach(var b in state.buildings)DrawMiniActor(map,b);
+            foreach(var u in state.units)DrawMiniActor(map,u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
             DrawMinimapCamera(map,h);
             DrawMiniPing(map);
@@ -2123,11 +2125,18 @@ namespace AshAndIron.Game
             if(unit.hp<=0||(unit.team!=0&&!AwarenessVisible(unit)))return;
             float size=MiniSize(unit.kind);
             var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
-            miniEdge??=Solid(new Color(.05f,.04f,.03f,1f)); GUI.DrawTexture(new Rect(dot.x-1,dot.y-1,dot.width+2,dot.height+2),miniEdge); // AI-330: a dark edge keeps a Marigold dot apart from the gold tiles
-            GUI.DrawTexture(dot,SeatDot(FirstMatchSeatColour.Of(unit.team))); // AI-319: the dot wears the seat colour (race default, a mirror seat takes the next one)
+            miniEdge??=Solid(new Color(.05f,.04f,.03f,1f));
+            var edge=new Rect(dot.x-1,dot.y-1,dot.width+2,dot.height+2);var fill=SeatDot(FirstMatchSeatColour.Of(unit.team)); // AI-319: the dot wears the seat colour (race default, a mirror seat takes the next one)
+            if(FirstMatchRaces.Of(unit.kind).IsUnit){miniDot??=DotTexture();var tint=GUI.color;GUI.color=new Color(.05f,.04f,.03f,1f);GUI.DrawTexture(edge,miniDot);GUI.color=SeatColour(FirstMatchSeatColour.Of(unit.team));GUI.DrawTexture(dot,miniDot);GUI.color=tint;return;} // AI-439: units are round, buildings square
+            GUI.DrawTexture(edge,miniEdge); // AI-330: a dark edge keeps a Marigold dot apart from the gold tiles
+            GUI.DrawTexture(dot,fill);
         }
+        static Color SeatColour(int c)=>Color.Lerp(FirstMatchAtlasArt.SeatColour(c),Color.white,.15f);
+        Texture2D miniDot,miniDiamondGold,miniDiamondStone;
+        static Texture2D DotTexture()=>FirstMatchCombatHud.MakeTexture(FirstMatchCombatHud.Raster(16,(dx,dy)=>new Color32(255,255,255,(byte)(dx*dx+dy*dy<=.25f?255:0))),16);
+        static Texture2D DiamondTexture(Color32 face)=>FirstMatchCombatHud.MakeTexture(FirstMatchCombatHud.Raster(16,(dx,dy)=>{float d=Mathf.Abs(dx)+Mathf.Abs(dy);return d>.5f?new Color32(30,24,14,0):d>.36f?new Color32(30,24,14,255):face;}),16);
         // AI-093 step 4: minimap marker size by role (a Boar Farm and the Hunting Grounds are buildings too).
-        public static float MiniSize(string kind){var r=FirstMatchRaces.Of(kind);return r.Role==Role.Headquarters?6:r.IsBuilding?5:3;}
+        public static float MiniSize(string kind){var r=FirstMatchRaces.Of(kind);return r.Role==Role.Headquarters?7:r.IsBuilding?6:4;} // AI-439
         string OwnKind(Role role)=>FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),role);
         // SELECT ARMY with no army: the Blade plural and the Barracks kind of the player race (Footmen / Barracks, Grunts / War Barracks).
         public static string NoArmyNotice(MatchState s){var race=FirstMatchRaces.RaceOf(s,FirstMatchRaces.PlayerTeam);return "No "+FirstMatchSelection.Plural(FirstMatchRaces.Kind(race,Role.Blade))+" yet. Train some at the "+FirstMatchRaces.Kind(race,Role.Barracks)+".";}
