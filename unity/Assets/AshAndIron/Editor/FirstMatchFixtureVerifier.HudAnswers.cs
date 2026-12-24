@@ -34,7 +34,7 @@ public static partial class FirstMatchFixtureVerifier
             samples.Clear();
             samples.AddRange(frame);
             p.Call("FilterHoldHintTouches", h);
-            touch.Frame(samples, now += .05f, _ => false);
+            touch.Frame(samples, now += .05f, _ => false, _ => false); // no box mode: a drag on land pans
         }
 
         // A world finger already down can pan across the hint even when a second finger dismisses it.
