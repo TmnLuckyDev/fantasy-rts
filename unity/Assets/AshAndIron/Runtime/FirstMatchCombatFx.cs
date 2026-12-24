@@ -97,10 +97,10 @@ namespace AshAndIron.Game
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
         readonly List<Track> buildingTracks = new List<Track>(), victims = new List<Track>(), strikers = new List<Track>(), gone = new List<Track>();
         readonly Stack<Track> free = new Stack<Track>();
-        struct Flight { public int target, arrives; public bool siege; }
+        struct Flight { public int attacker, target, arrives; public bool siege; }
         readonly List<Flight> flights = new List<Flight>(64); // AI-091p: s.missiles as of the last Observe
         readonly Item[] items = new Item[128], corpses = new Item[48];
-        int cursor, corpseCursor, gen, lastTick, seed;
+        int cursor, corpseCursor, gen, lastTick, seed, stepped = 1; // stepped: ticks since the last Observe
         MatchState last;
         int[] vis; MatchState visState; // AI-144: the fog is sized by the match map
         GameObject root;
@@ -114,6 +114,12 @@ namespace AshAndIron.Game
         public int StrikesObserved { get; private set; }
         // AI-054: what a sound can hear: the cue and the map cell. Only for things the player can see (the same fog rule as the effects).
         public System.Action<SoundCue, int, int> Sound;
+        // AI-424: the state is a shadow refilled from a session's view. Its ticks can skip a few (a slow frame) or go back (a predicted tick redone),
+        // neither of which is a new match, and it lists hidden enemies, so a shot is drawn only between two cells the player sees.
+        public bool ViewFed;
+        public const int ViewTickGap = 10, SameShotTicks = 8; // half a second; no shooter fires twice within SameShotTicks
+        readonly Dictionary<int, int> launched = new Dictionary<int, int>(), landed = new Dictionary<int, int>(); // shooter id -> the arrival tick of its last shot
+        static bool Again(Dictionary<int, int> seen, int shooter, int arrives) { if (seen.TryGetValue(shooter, out var was) && Mathf.Abs(arrives - was) < SameShotTicks) return true; seen[shooter] = arrives; return false; }
         void Emit(SoundCue cue, Track t) { if (Sound != null && Visible(t)) Sound(cue, t.x, t.y); }
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
         public int ActiveGhosts => Count(Ghost);
@@ -220,8 +226,10 @@ namespace AshAndIron.Game
         {
             if (s == null) return;
             vis = s.humanVisibility; visState = s;
-            if (last == null || !ReferenceEquals(s, last) || s.tick != lastTick + 1) { Rebaseline(s); return; }
-            lastTick = s.tick; gen++;
+            var gap = ViewFed ? ViewTickGap : 1;
+            if (ViewFed && ReferenceEquals(s, last) && s.tick <= lastTick && lastTick - s.tick <= gap) return; // AI-424: wait for the ticks already shown
+            if (last == null || !ReferenceEquals(s, last) || s.tick <= lastTick || s.tick - lastTick > gap) { Rebaseline(s); return; }
+            stepped = s.tick - lastTick; lastTick = s.tick; gen++;
             victims.Clear(); strikers.Clear(); gone.Clear();
             Scan(s.units, false); Scan(s.buildings, true);
             foreach (var kv in tracks) if (kv.Value.seen != gen) gone.Add(kv.Value);
@@ -252,7 +260,7 @@ namespace AshAndIron.Game
         {
             flights.Clear();
             var list = s.missiles?.list; if (list == null) return;
-            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { target = m.target, arrives = m.arrives, siege = m.kind != null && FirstMatchRaces.RoleOf(m.kind) == Role.Siege }); }
+            for (var i = 0; i < list.Count; i++) { var m = list[i]; if (m != null) flights.Add(new Flight { attacker = m.attacker, target = m.target, arrives = m.arrives, siege = m.kind != null && FirstMatchRaces.RoleOf(m.kind) == Role.Siege }); }
         }
 
         // AI-091p: an arrow due this tick whose target lost HP (or died) hits now: flash, spark and push, and the death if it killed.
@@ -266,7 +274,7 @@ namespace AshAndIron.Game
                 // AI-129d L-2: the landing is tied to the missile entry, not to 'the target lost HP' (a melee hit the same tick made a wasted arrow look like a hit).
                 // Step lands arrows before any unit acts and drops a dead target from the lists the same tick, so a target still tracked at the
                 // last Observe was alive when the arrow was due and the arrow landed; a wasted arrow's target is no longer tracked.
-                if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.landTick == lastTick || (t.gone ? t.hp : t.hp + t.dhp) <= 0) continue;
+                if (f.arrives > lastTick || !tracks.TryGetValue(f.target, out var t) || t.landTick == lastTick || (t.gone ? t.hp : t.hp + t.dhp) <= 0 || (ViewFed && Again(landed, f.attacker, f.arrives))) continue;
                 t.landTick = lastTick; t.hitAt = now;
                 if (Visible(t)) SpawnHit(t, now);
                 Emit(f.siege ? SoundCue.Siege : SoundCue.ArrowHit, t); // AI-054
@@ -299,7 +307,7 @@ namespace AshAndIron.Game
                 t.seen = gen; t.entity = e; t.kind = e.kind; t.team = e.team; t.x = e.x; t.y = e.y; t.building = building;
                 t.dhp = e.hp < t.hp ? t.hp - e.hp : 0; t.gone = false; t.claimed = false;
                 if (t.raising && e.order != "Building" && e.hp > 0) { t.raising = false; if (e.team == 0) Emit(SoundCue.Built, t); }
-                bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown == FirstMatchCombat.CooldownTicks(e.kind) && t.cooldown != e.cooldown);
+                bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown > t.cooldown && e.cooldown > FirstMatchCombat.CooldownTicks(e.kind) - stepped); // AI-424: stepped is 1 offline
                 if ((!building || (FirstMatchRaces.RoleOf(e.kind) == Role.Tower && e.order == "Ready")) && e.hp > 0 && struck) strikers.Add(t); // AI-371: a tower's shot is its missile; it shows like a ranged unit's
                 t.cooldown = e.cooldown; t.hp = e.hp;
                 if (building) Damage(t, e);
@@ -369,7 +377,7 @@ namespace AshAndIron.Game
         {
             var list = last?.missiles?.list; MatchMissile m = null;
             if (list != null) for (var i = 0; i < list.Count; i++) if (list[i] != null && list[i].attacker == st.id && list[i].arrives > lastTick) m = list[i];
-            if (m == null || !tracks.TryGetValue(m.target, out var best) || (!Visible(st) && !Visible(best))) return;
+            if (m == null || !tracks.TryGetValue(m.target, out var best) || (!Visible(st) && !Visible(best)) || (ViewFed && Again(launched, st.id, m.arrives))) return;
             float dx = best.x - st.x, dz = best.y - st.y, len = Mathf.Sqrt(dx * dx + dz * dz);
             if (len < .001f) { dx = 0; dz = 1; len = 1; }
             dx /= len; dz /= len;
@@ -377,7 +385,7 @@ namespace AshAndIron.Game
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
             if (best.landTick != lastTick) best.hitAt = now + delay; // AI-129d L-1: an arrow that just landed on this target keeps its body flash and push
             best.hdx = dx; best.hdz = dz;
-            SpawnArrow(st, best, now, delay);
+            if (!ViewFed || (Visible(st) && Visible(best))) SpawnArrow(st, best, now, delay); // AI-424: an arrow out of the fog would give the shooter away
             Emit(FirstMatchRaces.RoleOf(st.kind) == Role.Siege ? SoundCue.Siege : SoundCue.ArrowShot, st); // AI-054
             if (FxTick > 0) SpawnHit(best, now + delay); // AI-129b held capture: the first generation's hit is spawned up front, as before
         }
@@ -434,7 +442,7 @@ namespace AshAndIron.Game
             for (var i = 0; i < buildingTracks.Count; i++)
             {
                 var t = buildingTracks[i];
-                if (t.dmg == 0 || now < t.nextPuff || !Visible(t)) continue;
+                if (t.dmg == 0 || now < t.nextPuff || !Visible(t) || ShapeDamage(t)) continue;
                 t.nextPuff = now + (t.dmg == 2 ? .15f : .3f);
                 seed++;
                 SpawnPuff(new Vector3(t.x + ((seed * 7) % 5 - 2) * .12f, 1.3f, t.y + ((seed * 3) % 5 - 2) * .06f), now, t.dmg == 2 ? .6f : .45f);
@@ -457,12 +465,16 @@ namespace AshAndIron.Game
             return null;
         }
 
+        // AI-400d: a painted harbour carries its damage in the drawing (holes, snapped crane), with no flames or fire puffs on top.
+        static bool IsPort(Track t) => FirstMatchRaces.RoleOf(t.kind) == Role.Port;
+        static bool ShapeDamage(Track t) => IsPort(t) && FirstMatchAtlasArt.BuildingExtent(t.id, t.kind, out _, out _, out _);
+
         // (dx in half-widths, dy in half-heights above the sprite centre): roof, door side, roof peak.
         static readonly float[] FlameX = { -.30f, .38f, .05f }, FlameY = { .50f, -.10f, .72f };
 
         void UpdateFire(Track t, float now, Quaternion camRot)
         {
-            var want = Visible(t) ? FlameCount(t.dmg) : 0;
+            var want = Visible(t) && !ShapeDamage(t) ? FlameCount(t.dmg) : 0;
             for (var i = 0; i < t.flame.Length; i++)
             {
                 if (i >= want) { if (t.flame[i] != null) { t.flame[i].active = false; t.flame[i].sr.enabled = false; t.flame[i] = null; t.smoke[i].active = false; t.smoke[i].sr.enabled = false; t.smoke[i] = null; } continue; }
@@ -521,7 +533,7 @@ namespace AshAndIron.Game
                     var f = age - it.a; var c = it.c; var bld = it.flag == 1;
                     if (it.flag == 2) // AI-302b: the baked death clip plays, holds its last frame and fades like the default ghost
                     {
-                        FirstMatchAtlasArt.PaintDeath(sr, FirstMatchAtlasArt.KindAt((int)it.p1.y), (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
+                        FirstMatchAtlasArt.PaintDeath(sr, (int)it.p1.y, (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
                         tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
                         sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
                     }
@@ -674,17 +686,17 @@ namespace AshAndIron.Game
             var g = Begin(items, ref cursor, Ghost, now, delay + GhostSeconds, spriteFor?.Invoke(v.entity), 9);
             g.flag = bld ? 1 : 0; g.a = delay; g.b = dx >= 0 ? 1 : -1; g.c = bld ? (v.kind.Contains("Hall") ? 1.8f : 1.55f) : 1.25f;
             g.p0 = World(v, bld ? 1.35f : .8f);
-            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, FirstMatchAtlasArt.KindIndex(v.kind), 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = FirstMatchAtlasArt.ScaleFor(v.kind); } // AI-302b: death clip, no tip-over
+            if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face, out var drawnFrom, out var drawnScale)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, drawnFrom, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = drawnScale; } // AI-302b: death clip, no tip-over
             if (bld && FirstMatchAtlasArt.TryBuildingDeath(v.id, v.kind, out var built, out var builtScale)) { g.flag = 3; g.p1 = new Vector3(v.team, built, 0); g.p0 = World(v, 0); g.p0.y += FirstMatchAtlasArt.FootY; g.c = builtScale; }
             g.tr.localScale = new Vector3(g.c, g.c, 1);
             if (bld)
             {
                 var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction
                 var ap = World(v, 0); ap.y = .1f; ash.tr.position = ap; ash.tr.rotation = Quaternion.Euler(90, 0, 0); ash.tr.localScale = new Vector3(2.2f, 1.1f, 1);
-                for (var i = 0; i < 3 && !ReducedMotion; i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
+                for (var i = 0; i < 3 && !ReducedMotion && !(g.flag == 3 && IsPort(v)); i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
                 return;
             }
-            if (!UndeadCorpses) return;
+            if (!UndeadCorpses || FirstMatchRaces.IsShip(v.kind)) return; // AI-400d: a sunk ship leaves no mark on the water
             var pos = World(v, 0); pos.y = .1f;
             var tint = FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(v.team)); // AI-319: the corpse bar wears the seat colour
             var b = Begin(corpses, ref corpseCursor, CorpseBlob, now + delay, CorpseSeconds, blob, -1);
@@ -714,7 +726,7 @@ namespace AshAndIron.Game
             foreach (var t in tracks.Values) { ReleaseFire(t); t.entity = null; free.Push(t); }
             foreach (var i in flames) if (i != null) { i.active = false; i.sr.enabled = false; }
             foreach (var i in smokes) if (i != null) { i.active = false; i.sr.enabled = false; }
-            tracks.Clear(); buildingTracks.Clear(); flights.Clear();
+            tracks.Clear(); buildingTracks.Clear(); flights.Clear(); launched.Clear(); landed.Clear();
         }
 
         // New match or loaded save: forget the old state; the next Observe only baselines.

@@ -1,6 +1,6 @@
 // AI-237: the match setup of a world match (the Quantum twin of the oracle's MatchSetup + MatchSettings). It lives in a second partial of RuntimeConfig inside the
 // tracked simulation folder (the SDK's RuntimeConfig.User.cs is not tracked). Public fields only: the SDK serialises the config as JSON for the session.
-// World = false (the default) keeps the AI-224 spike slice, so the slice parity run and the slice scale bench are unchanged.
+// World = false (the default) keeps the AI-224 spike slice, so the slice scale bench and the spike client are unchanged.
 namespace Quantum
 {
     public partial class RuntimeConfig

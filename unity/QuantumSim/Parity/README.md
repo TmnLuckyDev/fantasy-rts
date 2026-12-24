@@ -11,7 +11,7 @@ node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jso
 
 | Scenario | Tier | Map | Seat 1 | Areas exercised |
 |---|---|---|---|---|
-| `ai-224.replay` + `ai-224.extras` | Legacy slice | First Land | Scripted, with computer thinking paused | Movement, gather/drop-off, build, train and basic combat. Use the three-path OracleRunner invocation for the original text format. |
+| `ai-224.replay` + `ai-224.extras` | Legacy slice | First Land | Scripted, with computer thinking paused | Retired as a parity check (AI-414): the Quantum side was removed. The three-path OracleRunner invocation still plays it on the oracle. |
 | `ai-221.replay` | P2 baseline | Twinmere Basin | Computer and recorded orders | 428 orders over 3,000 ticks. Economy, construction, training, progression, hero combat, ferry boarding/unloading and seat-0 fog. |
 | `ai-222.replay` | P2 baseline | Twinmere Basin | Human | 329 orders over 3,000 ticks. Both seats build, explore, train, research and ferry with independent fog. |
 | `p1-economy-first-land.replay` | P1 (AI-237) | First Land | Flagged computer, thinking off | Gather of all three resources by both seats, group rings, Return, Stop, Move and back, passage crossing, 6 rejected orders. 1,500 ticks. |
@@ -55,7 +55,7 @@ Record deviations before accepting them. Include an ID, owner, area/tier, scenar
 
 | ID | Owner | Area/tier | Scenario and tick | Expected / observed | Reason | Compare flag | Fixture |
 |---|---|---|---|---|---|---|---|
-| AI-224 legacy labels | Quantum slice owner | Units / legacy | AI-224 Defend checkpoints | Oracle Defend / slice Idle | The slice omits retaliation labels and their encoded anchor | `--defend-as-idle` (legacy only) | AI-224 slice parity |
+| AI-224 legacy labels | Quantum slice owner | Units / legacy | AI-224 Defend checkpoints | Oracle Defend / slice Idle | The slice omits retaliation labels and their encoded anchor | `--defend-as-idle` (legacy only) | AI-224 slice parity (retired, AI-414) |
 | AI-237 none | Quantum world | Economy / P1 | all three p1-economy scripts | none: 0 diffs at tolerance 0 in match, units, bank, buildings | none | none | `Tools/world-parity.ps1` |
 
 ## AI-239 movement scripts and register rows

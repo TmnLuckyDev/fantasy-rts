@@ -11,25 +11,25 @@ The SDK unitypackage and the AppId live outside the repo (`ASHIRON_SDK_DIR`, def
 ## Layout
 ```
 Assets/QuantumSim/          ONE tracked folder: everything that later moves into the main project (AI-250)
-  Simulation/               asmref -> Quantum.Simulation; Slice/ = the 30-unit slice (regression for Parity/ai-224.replay)
+  Simulation/               asmref -> Quantum.Simulation; Slice/ = the 30-unit slice (AI-224); SliceSim is also the shared base of the live world simulation
   Data/                     generated tables (SliceTables.g.cs; RulesTables.g.cs, MapTables.g.cs, TerrainMap.cs moved here from Tools/Data in AI-237), own asmref -> Quantum.Simulation, never hand-edited
-  Editor/                   parity, bench, build, setup, local-mode probe entry points (asmdef AshAndIron.QuantumSpike.Editor)
+  Editor/                   world parity, bench, build, setup, local-mode probe entry points (asmdef AshAndIron.QuantumSpike.Editor)
   Harness/                  spike client, scale plan, local-mode probe (asmdef AshAndIron.QuantumSpike; stays in this project)
   View/                     AI-249: QuantumMatchView (Frame -> IMatchView, smoothing, events from verified frames) and QuantumCommandSink (IMatchCommandSink -> OrderCommand); asmdef AshAndIron.QuantumSim.View. The interfaces live once in ../Shared/MatchView (UPM `file:` package in both manifests, also linked by OracleRunner); the oracle adapter is unity/Assets/AshAndIron/View/
 Assets/QuantumBootstrap/    SDK import entry (no asmdef: must compile before the SDK exists); stays in this project
 Assets/QuantumUser/Simulation/{CommandSetup,SystemSetup}.User.cs   tracked registration files (append-only lines)
-Tools/  bootstrap.ps1, parity.ps1, check-hygiene.mjs, import-rules.mjs, web-spike.mjs (AI-231); OracleRunner/, compare-*.mjs, generate-rule-tables.mjs, Data/ (AI-232..234); NavCore tests are in ../NavCore (AI-235); its sources live in Assets/QuantumSim/Simulation/Nav/Core (compiled into Quantum.Simulation, linked by NavCore.csproj; AI-235b)
+Tools/  bootstrap.ps1, world-parity.ps1, check-hygiene.mjs, import-rules.mjs, web-spike.mjs (AI-231); OracleRunner/, compare-*.mjs, generate-rule-tables.mjs, Data/ (AI-232..234); NavCore tests are in ../NavCore (AI-235); its sources live in Assets/QuantumSim/Simulation/Nav/Core (compiled into Quantum.Simulation, linked by NavCore.csproj; AI-235b)
 Tools/view-ab.ps1 (AI-249): A/B of the view seam, oracle adapter against Quantum adapter on the first-land P1 scripts, every tick; ViewSeamGate.Bench = adapter frame time
 Parity/ AI-221-format scripts and expected summaries
 ```
 
 ## Fresh checkout (no manual step, no AppId)
 ```
-powershell -File unity/QuantumSim/Tools/bootstrap.ps1      # import SDK, install user files, .qtn codegen, ConfigureSim, slice parity
-powershell -File unity/QuantumSim/Tools/parity.ps1         # slice parity alone (oracle on dotnet vs Quantum FrameEmulator, tolerance 0)
+powershell -File unity/QuantumSim/Tools/bootstrap.ps1      # import SDK, install user files, .qtn codegen, ConfigureSim
+powershell -File unity/QuantumSim/Tools/world-parity.ps1   # after a rules change: oracle on dotnet vs WorldSim in Quantum FrameEmulator, tolerance 0
 node unity/QuantumSim/Tools/check-hygiene.mjs              # before every commit
 ```
-`bootstrap.ps1` is idempotent (steps are skipped when done), takes `-SkipParity`, `-ForceCodegen`, `-SdkPackage`. It hides every sim `.cs` and our two
+`bootstrap.ps1` is idempotent (steps are skipped when done), takes `-ForceCodegen`, `-SdkPackage`. It runs no parity check (AI-414); `-SkipParity` is still accepted and does nothing. It hides every sim `.cs` and our two
 registration files while the codegen runs (they do not compile before the generated `.qtn` types exist), and a watchdog stops Unity after the
 `Finished Qtn CodeGen` line (the codegen method never exits). A fresh Library import takes several minutes and about 1 GB. Each worktree has its own Unity project copy.
 Unity from PowerShell: `Start-Process -Wait -PassThru`; do not pass `-quit` to `-executeMethod` entries that exit themselves.
@@ -41,8 +41,7 @@ starts a `DeterministicGameMode.Local` session, `LocalModeProbe` sends two spawn
 ## Rules, 20 Hz, parity
 - `node unity/QuantumSim/Tools/import-rules.mjs` reads `unity/Assets/AshAndIron/Data/rules-export.json` (and `Parity/ai-224.extras`) and writes `Assets/QuantumSim/Data/SliceTables.g.cs`; `--check` reports a stale file.
 - `SpikeSetup.ConfigureSim` sets the git-ignored `SessionConfig.asset`: `UpdateFPS 20`, `RollbackWindow 20`, `ChecksumInterval 20`, `InputDelayMax 20`.
-- Parity commands are inside `Tools/parity.ps1`: oracle `OracleRunner <script> <extras> <out>` (links `unity/Assets/AshAndIron/Simulation/*.cs` read-only), Quantum
-  `-executeMethod AshAndIron.QuantumSpike.Editor.SliceParity.Run -parityScript ... -parityOut ...`, then `node Tools/compare-slice-legacy.mjs oracle.txt quantum.txt --defend-as-idle`.
+- The parity check of the live simulation is `Tools/world-parity.ps1` (see `Parity/README.md`). The AI-224 slice parity check was retired in AI-414: the slice no longer follows today's rules (default rally).
 
 ## Cloud run and builds (need the AppId)
 `SpikeBuild.BuildWindows` (and the Web/Android variants) read the AppId from `C:\projects\_sdk\quantum-appid.txt` into the ignored settings asset, region eu.

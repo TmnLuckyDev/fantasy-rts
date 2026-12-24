@@ -127,6 +127,11 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 setup = new RoomSetup { Map = string.IsNullOrEmpty(r.Map) ? "first-land" : r.Map, Race0 = string.IsNullOrEmpty(r.Race) ? "human" : r.Race, Race1 = string.IsNullOrEmpty(r.Opponent) ? ((string.IsNullOrEmpty(r.Race) || r.Race == "human") ? "orc" : "human") : r.Opponent, Cap = r.PopulationCap };
                 if (r.Starting != null && r.Starting.Length >= 3) { setup.Gold = r.Starting[0]; setup.Wood = r.Starting[1]; setup.Stone = r.Starting[2]; }
+                else if (setup.Cap > 0) // A positive cap makes the bank explicit in the room config.
+                {
+                    var defaults = new RuntimeConfig().WorldStarting;
+                    setup.Gold = defaults[0]; setup.Wood = defaults[1]; setup.Stone = defaults[2];
+                }
             }
             SetPhase(RoomPhase.Connecting);
             RunRoom();
@@ -260,7 +265,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1" };
             if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
-            if (s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
+            if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
             return cfg;
         }
 

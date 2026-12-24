@@ -1,7 +1,7 @@
 {
     "name": "AshAndIron.QuantumSpike.Editor",
     "rootNamespace": "AshAndIron.QuantumSpike.Editor",
-    "references": [ "Quantum.Unity", "Quantum.Unity.Editor", "AshAndIron.QuantumSpike", "Quantum.Realtime", "Quantum.Simulation", "AshAndIron.QuantumSim.View", "AshAndIron.MatchView" ],
+    "references": [ "Quantum.Unity", "Quantum.Unity.Editor", "AshAndIron.QuantumSpike", "Quantum.Realtime", "Quantum.Simulation", "AshAndIron.QuantumSim.View", "AshAndIron.MatchView", "AshAndIron.QuantumSim.Driver" ],
     "includePlatforms": [ "Editor" ],
     "allowUnsafeCode": true,
     "overrideReferences": true,

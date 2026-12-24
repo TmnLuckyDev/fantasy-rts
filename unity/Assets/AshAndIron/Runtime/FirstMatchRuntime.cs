@@ -1239,9 +1239,12 @@ namespace AshAndIron.Game
             }
         }
 
-        void DrawKindIcon(Rect ir,string kind)
+        void DrawKindIcon(Rect ir,string kind)=>DrawBuildIcon(ir,FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),kind);
+        // AI-400d: the painted building, from the atlas art's portrait cache (made once per building and seat colour); null under ?art=classic or without an atlas.
+        public static Texture PaintedBuildIcon(string race,string kind)=>FirstMatchAtlasArt.Enabled?FirstMatchAtlasArt.BuildingPortrait(kind,race,FirstMatchRaces.PlayerTeam):null;
+        void DrawBuildIcon(Rect ir,string race,string kind)
         {
-            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);
+            var painted=PaintedBuildIcon(race,kind);if(painted!=null){GUI.DrawTexture(ir,painted,ScaleMode.ScaleToFit);return;}
             var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),FirstMatchRaces.RaceIndex(race),0);
             if(sp==null||sp.texture==null)return;
             var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(ir.width/tr.width,ir.height/tr.height);
@@ -1598,8 +1601,7 @@ namespace AshAndIron.Game
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
                 GUI.color=locked?new Color(1,1,1,.55f):Color.white;
                 var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
-                var sp=FirstMatchKindArt.Build(FirstMatchSheet.ArtKind(race,kind),FirstMatchRaces.RaceIndex(race),0); // AI-161b: any of the five races
-                if(sp!=null&&sp.texture!=null){var tr=sp.textureRect;var t=sp.texture;float sc=Mathf.Min(32/tr.width,32/tr.height);var dr=new Rect(ir.center.x-tr.width*sc*.5f,ir.center.y-tr.height*sc*.5f,tr.width*sc,tr.height*sc);GUI.DrawTextureWithTexCoords(dr,t,new Rect(tr.x/t.width,tr.y/t.height,tr.width/t.width,tr.height/t.height));}
+                DrawBuildIcon(ir,race,kind);
                 GUI.color=prev;
                 float tx=ir.xMax+6,tw=r.xMax-tx-4,lh=Mathf.Min(18,(r.height-4)/3f);int lines=locked?3:2;float y0=r.y+(r.height-lines*lh)*.5f;
                 var ns=TileNameStyle();ns.normal.textColor=locked?new Color(.663f,.635f,.561f):new Color(1f,.941f,.8f);
@@ -1615,7 +1617,8 @@ namespace AshAndIron.Game
         GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
         // A tile tap is the old slot tap: BuildKind toasts the reason and keeps the sheet; a started placement closes it (wall: the two-tap line follows).
         string buildInfoKind="",buildPick=""; // AI-207: the tile whose description the strip shows. AI-389: the picked (affordable, unlocked) building
-        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildPick!=kind){buildInfoKind=kind;buildPick=FirstMatchSheet.TileReason(state,kind).Length==0?kind:"";Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));if(buildPick.Length==0)BuildKind(kind);return;}BuildKind(kind);if(placing.Active)CloseSheet();} // AI-389: one tap picks (a locked or unaffordable tile only says why); a tap outside the sheet starts placing (PickTap), the picked tile again is the shortcut
+        void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(FirstMatchRaces.RoleOf(kind)==Role.Port&&FirstMatchSheet.TileReason(state,kind).Length==0)FirstMatchAtlasArt.Want(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)); // AI-400d: read the harbour before its ghost
+            if(placing.Active&&placing.Kind==kind){FinishPlacement(true);return;}if(buildPick!=kind){buildInfoKind=kind;buildPick=FirstMatchSheet.TileReason(state,kind).Length==0?kind:"";Debug.Log("AI207_BUILD_INFO kind="+kind.Replace(' ','_'));if(buildPick.Length==0)BuildKind(kind);return;}BuildKind(kind);if(placing.Active)CloseSheet();} // AI-389: one tap picks (a locked or unaffordable tile only says why); a tap outside the sheet starts placing (PickTap), the picked tile again is the shortcut
 
         void ConfirmHallTap()
         {

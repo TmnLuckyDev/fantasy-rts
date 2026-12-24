@@ -27,7 +27,9 @@ foreach ($s in $scripts) {
 # AI-296: a file left by an earlier run must never stand in for this run's Quantum output.
 $quantum | Where-Object { Test-Path $_ } | Remove-Item -Force
 $log = Join-Path $Out 'quantum-unity.log'
-$p = Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$uproj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.WorldParity.Run', '-parityScript', "`"$($in -join ',')`"", '-parityOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
+$p = Start-Process -FilePath $unity -PassThru -ArgumentList @('-batchmode', '-nographics', '-projectPath', "`"$uproj`"", '-executeMethod', 'AshAndIron.QuantumSpike.Editor.WorldParity.Run', '-parityScript', "`"$($in -join ',')`"", '-parityOut', "`"$($quantum -join ',')`"", '-logFile', "`"$log`"")
+# -Wait also waits for processes Unity leaves behind (a compiler server held it for an hour on 2026-12-24). The handle is read first so that ExitCode works.
+$null = $p.Handle; $p.WaitForExit()
 if ($p.ExitCode -ne 0) { Write-Host "WORLD_PARITY_FAILED unity exit $($p.ExitCode)"; exit 1 }
 $missing = @($quantum | Where-Object { -not (Test-Path $_) })
 if ($missing.Count -gt 0) { Write-Host "WORLD_PARITY_FAILED missing Quantum output: $($missing -join ', ') (log $log)"; exit 1 }
