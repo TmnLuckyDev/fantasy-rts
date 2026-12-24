@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-436**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-438**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 12 | 4 | 8 | 0 |
+| Next | 11 | 4 | 7 | 0 |
 | Later | 11 | 3 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **37** | 12 | 19 | 6 |
+| **Total open** | **36** | 12 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,11 +19,17 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-431 Hidden enemy base and a map in colour (M)
+### AI-437 Soldiers stop standing inside each other in a fight (M)
 
-- Player: The enemy base is not on the map before you have scouted it, and the maps show explored land in colour.
-- Left: User request 2026-12-24. Red square, goal arrow and enemy Hall HP bar must not reveal the base first. On c/ai-427-small-screens together with the bigger minimap.
-- Depends on: None
+- Player: In a big fight every soldier has its own spot, so you can see how many there are.
+- Left: Found in AI-425. In 192 scripted fights per version, 44 percent of standing attackers shared a cell with a friend before AI-425 and about 54 percent after; the drawing fans them out (AI-397), but 21 percent stay more than half covered in the Hall scene. Letting friends re-choose a cell was tried (9ffac837, ecbeb2a9): not less stacking, less fair between the seats. A path rule that avoids cells where a friend stands and fights is needed, in both simulations, with a stable snapshot of who stands. Lab program: .tmp/coordinator/lab.
+- Depends on: AI-425
+
+### AI-436 Damage stays on a building under construction (S)
+
+- Player: Attacking a building while it is being built really hurts it, and can stop it.
+- Left: Found while testing AI-425. BuildTick sets hp from the build progress every tick (FirstMatchSimulation.cs, and BuildRules.cs in Quantum), so all damage heals at once while a worker builds. Phaser only adds the health of the new step (src/server/match.ts:1329). Port that rule to both simulations; expects new pins, parity and goldens.
+- Depends on: AI-425
 
 ### AI-432 See the building before it stands (M)
 
@@ -46,19 +52,19 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-435 Workers walk through your own buildings (M)
 
 - Player: Workers never get trapped between buildings; soldiers still have to walk around.
-- Left: User request 2026-12-24. With Codex on codex/ai-435-workers-pass, on top of AI-425. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
+- Left: User request 2026-12-24. Done by Codex (222b37f2, .NET fixture green); stacked with AI-270, AI-400f and AI-425 at 198fe38c, 38 of 38 parity scripts equal; goldens and the Unity fixture are running. Only workers, only their own side's buildings and foundations, never enemy ones; no standing still inside. Both simulations, parity and goldens.
 - Depends on: AI-425
 
 ### AI-429 Full match information online (M)
 
 - Player: Online you see hero XP and level, finished research, wall and tower upgrades and the match numbers on the result page.
-- Left: AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
+- Left: Done by Codex (c749cee0); in one gate run with AI-425 and AI-435 at 6ca50b2f (.tmp/ai-270). AI-424 copies hero XP, research and wall and tower upgrades into the online view; check them in a two-client match. Still 0 online: trained, built, killed and lost on the result page, because Quantum keeps no statistics. Offline still draws arrows from shooters hidden in the fog.
 - Depends on: AI-270, AI-424
 
 ### AI-427 Small screen and placement fixes (S)
 
 - Player: The minimap is big enough to order on, texts are whole and new buildings are not lost behind tall ones.
-- Left: Running on c/ai-427-small-screens. From AI-422: the floating minimap is very small to order on at 360x640; the wall instruction is cut off at 412x915 while LAST ATTACK shows; a building placed just behind a taller one is nearly invisible; crowded units of one kind still merge into a blob.
+- Left: Points 1 and 4 are live (449d30ec): the minimap widens while an order is armed, crowded units step aside. Points 2 and 3 (wall instruction cut off at 412x915, a building placed behind a taller one) go with AI-432 on c/ai-432-build-flow. The wider map covers land while an order is armed; ask the user after a playtest.
 - Depends on: None
 
 ### AI-425 Neither seat strikes first (M)
@@ -67,25 +73,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Code done by Codex on codex/ai-425-seat-order (178cee9a), measured in the dotnet oracle: 15 of 15 fights end and seat order no longer matters. Left for Claude after AI-270: Unity fixture, world parity, goldens and new pins. First Land still gives seat 0 one more Blade; keep it off the online map list or make it even.
 - Depends on: AI-270
 
-### AI-270 Online match menu and identity (M)
-
-- Player: Online you can surrender, never pause your opponent, see who you face and the match clock, and learn why the match ended.
-- Left: Running on c/ai-270-online-menu. Also check the AI-251 fog with two real clients (scouting, hidden units, minimap). Opponent-left result exists. No surrender, pause is still passed to the session (Quantum.cs:76), no reconnect, AI-275 branch checkpoint f42b8198 unmerged. First Land starts 2 soldiers against 1 (ai-253a): do not offer it online or make it even.
-- Depends on: AI-251 first (same files)
-- Merges: AI-167c, AI-275
-
 ### AI-398 Computer attacks in waves, not singles (S)
 
 - Player: Normal and Hard send real attacks instead of a unit every few seconds.
 - Left: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
 - Depends on: AI-401 verdict preferred
-
-### AI-045 Visible hero and caster abilities (S)
-
-- Player: You see when War Cry, Arrow Storm, Mend and the other abilities fire and who they hit.
-- Left: Running on c/ai-400f-effects-import. No ability effects in FirstMatchCombatFx.cs. Selection, order and hit effects are done.
-- Depends on: None
-- Merges: AI-057, AI-058
 
 ### AI-145 Quality gate on one frozen build (M)
 
@@ -117,7 +109,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: No atlas for walls, ports and ships, Dwarf Siege Cannon and Tunnel Pathfinder (FirstMatchAtlasArt.cs:22,342-346). Also ai-367-art 6c-6d (Undead Crypt/Graveyard roofs, Elf portrait), cliffs, and ai-295 N-5 (First Land forest paint vs concealment). Full classic-art list from AI-402: walls and settlements for all races, harbors, all ships, Human Stables, Orc Scout, Dwarf Tunnel Pathfinder and Siege Cannon, HUD building icons, projectiles, effects and carried tools; the Orc Siege Engine uses Human art. Parts a and b are merged (a647c9b1): painted settlements and walls for all races and Human Stables, chosen by the owner's race. Weak: north-south walls read as separate posts, wall damage is hard to see on a phone. Part c art is finished on c/ai-400c-ships-units (Orc Scout, Orc Siege Engine, two Dwarf units, harbors, ships). Part d, the import and the building icons, is running on c/ai-400d-import. Part e, the painted projectiles and effects, is finished on c/ai-400e-effects; part f, their import together with AI-045, is running on c/ai-400f-effects-import.
+- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. Open: Undead Crypt and Graveyard roofs and the Elf portrait (ai-367-art 6c-6d), cliffs, First Land forest paint against concealment (ai-295 N-5), north-south walls that read as separate posts, and wall damage that is hard to see on a phone. The effects of Orc, Dwarf, Elf and Undead have not been looked at in screenshots.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
@@ -130,7 +122,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-272 Online rematch (S)
 
 - Player: Play the same opponent again with sides swapped.
-- Left: No online rematch.
+- Left: With Codex on codex/ai-272-rematch.
 - Depends on: AI-270
 - Merges: AI-167d
 

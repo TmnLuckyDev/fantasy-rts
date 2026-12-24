@@ -91,6 +91,10 @@ public static partial class FirstMatchFixtureVerifier // AI-419: goal_419
         var args = new object[] { h, null, null, null, null };
         p.Call("GoalLayout", args);
         var line = (Rect)args[1]; var arrow = (Rect)args[2];
+        True(line.width > 0 && arrow.width == 0, "goal_419: AI-431 no arrow to a base that has not been found: " + line + " " + arrow);
+        var theirs = FirstMatchGoal.EnemyHall(s); s.humanVisibility[theirs.y * FirstMatchTerrain.Width(s) + theirs.x] = 1;
+        goal.Frame(s, 0f, true); args = new object[] { h, null, null, null, null }; p.Call("GoalLayout", args);
+        line = (Rect)args[1]; arrow = (Rect)args[2];
         True(line.width > 0 && arrow.width > 0 && !arrow.Overlaps(line) && !arrow.Overlaps(h.MiniBig) && !arrow.Overlaps(h.Bottom), "goal_419: the line and the arrow at match start: " + line + " " + arrow);
 
         stage.Cam.transform.position += new Vector3(0, 0, -60);

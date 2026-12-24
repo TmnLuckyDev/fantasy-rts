@@ -344,7 +344,7 @@ namespace AshAndIron.Game
         }
 
         HudLayout hud;int hudW=-1,hudH=-1;Rect hudSafe;
-        HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return TrainStripVisible?FirstMatchHud.WithTrainStrip(hud):hud;} // AI-303
+        HudLayout Hud(){var safe=Screen.safeArea;if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe);}return OrderMap(TrainStripVisible?FirstMatchHud.WithTrainStrip(hud):hud);} // AI-303, AI-427
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
         bool IsHud(Vector2 p)=>AwarenessIsHud(p)||Hud().IsHud(p.y,Screen.height)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),SheetKind.Build).Info).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
@@ -2051,7 +2051,7 @@ namespace AshAndIron.Game
         }
         void DrawMinimap(HudLayout h)
         {
-            var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture()??greenTexture);DrawMinimapFog(map);
+            var rect=overviewOpen?AwarenessOverviewRect(h):h.Minimap;DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
             DrawMiniLandmarks(map);foreach(var u in state.units)DrawMiniActor(map,u);
             foreach(var b in state.buildings)DrawMiniActor(map,b);
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
@@ -2075,31 +2075,26 @@ namespace AshAndIron.Game
             float aspect=W/(float)H,w=r.width,hh=w/aspect;if(hh>r.height){hh=r.height;w=hh*aspect;}
             return new Rect(r.x+(r.width-w)*.5f,r.y+(r.height-hh)*.5f,w,hh);
         }
+        // AI-431: one picture of terrain and the seat's own fog, repainted only when the fog changes.
         Texture2D MiniTexture()
         {
-            var t=FirstMatchTerrain.Of(state);
-            if(t==null)
+            int w=W,height=H;var t=FirstMatchTerrain.Of(state);string id=t==null?"first-land":t.Map.Id;
+            bool fresh=miniTexture==null||miniMap!=id;
+            if(fresh)
             {
-                if(miniTexture!=null&&miniMap=="first-land")return miniTexture;
                 if(miniTexture!=null)Destroy(miniTexture);
-                var land=new Color32[W*H];
-                for(int y=0;y<H;y++)for(int x=0;x<W;x++)
-                    land[y*W+x]=FirstMatchTerrain.IsPassable(state,x,y)?new Color32(56,84,48,255):new Color32(96,94,88,255);
-                miniTexture=new Texture2D(W,H,TextureFormat.RGBA32,false){name="minimap first-land",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-                miniTexture.SetPixels32(land);miniTexture.Apply(false,true);miniMap="first-land";return miniTexture;
+                miniTexture=new Texture2D(w,height,TextureFormat.RGBA32,false){name="minimap "+id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+                miniLand=FirstMatchMiniMap.Terrain(state,w,height);miniPixels=new Color32[w*height];miniSeen=new int[w*height];miniMap=id;
             }
-            if(miniTexture!=null&&miniMap==t.Map.Id)return miniTexture;
-            if(miniTexture!=null)Destroy(miniTexture);
-            var m=t.Map;var px=new Color32[m.Width*m.Height];
-            for(int y=0;y<m.Height;y++)for(int x=0;x<m.Width;x++)
-            {
-                Color32 c=new Color32(56,84,48,255);
-                switch(m.TileAt(x,y)){case MapTile.Water:c=new Color32(52,104,140,255);break;case MapTile.Road:c=new Color32(140,116,78,255);break;case MapTile.Bridge:c=new Color32(112,78,44,255);break;case MapTile.Forest:c=new Color32(30,58,30,255);break;case MapTile.Rock:c=new Color32(96,94,88,255);break;case MapTile.Mine:case MapTile.Quarry:c=new Color32(190,160,60,255);break;}
-                px[y*m.Width+x]=c;
-            }
-            miniTexture=new Texture2D(m.Width,m.Height,TextureFormat.RGBA32,false){name="minimap "+m.Id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-            miniTexture.SetPixels32(px);miniTexture.Apply(false,false);miniMap=m.Id;return miniTexture;
+            var fog=state.humanVisibility;bool known=fog!=null&&fog.Length==miniSeen.Length;
+            if(!fresh&&ReferenceEquals(miniState,state)&&miniTick==state.tick)return miniTexture;
+            bool same=!fresh&&ReferenceEquals(miniState,state);
+            miniState=state;miniTick=state.tick;
+            for(int i=0;i<miniSeen.Length;i++){int v=known?fog[i]:0;if(miniSeen[i]!=v){miniSeen[i]=v;same=false;}}
+            if(same)return miniTexture;
+            FirstMatchMiniMap.Compose(miniLand,miniSeen,w,miniPixels);miniTexture.SetPixels32(miniPixels);miniTexture.Apply(false,false);return miniTexture;
         }
+        Color32[] miniLand,miniPixels;int[] miniSeen;MatchState miniState;int miniTick;
         Texture2D miniEdge;
         readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
         Texture2D PopSwatchTexture(){FirstMatchSeatColour.Observe(state);return SeatDot(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam));} // AI-377b

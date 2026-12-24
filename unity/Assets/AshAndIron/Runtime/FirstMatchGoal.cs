@@ -12,13 +12,13 @@ namespace AshAndIron.Game
         public const float ShowSeconds = 7f, FadeSeconds = 1.2f;
         public const int HitLinger = 80; // ticks at 20 Hz: 4 s after the last hit
         public const string HowLine = "Goal: destroy the enemy headquarters.";
-        MatchState owner; float age; int lastTick, lastHp = -1, hitUntil; bool hallSeen;
+        MatchState owner; float age; int lastTick, lastHp = -1, hitUntil; bool hallSeen; bool? found;
         public int HallId { get; private set; }
 
         void Adopt(MatchState s)
         {
             if (ReferenceEquals(owner, s) && s.tick >= lastTick) return;
-            owner = s; age = 0; lastTick = s.tick; lastHp = -1; hitUntil = 0; hallSeen = false;
+            owner = s; age = 0; lastTick = s.tick; lastHp = -1; hitUntil = 0; hallSeen = false; found = null;
         }
 
         // The goal line and the arrow: 1 full, 0 gone.
@@ -31,6 +31,9 @@ namespace AshAndIron.Game
         {
             Adopt(s); lastTick = s.tick;
             if (counting) age += Mathf.Clamp(dt, 0f, .1f);
+            bool now = EnemyFound(s);
+            if (found == false && now) age = 0; // AI-431: the base is found: the goal line and its arrow come once more
+            found = now;
             var hall = EnemyHall(s);
             // Fog: hit points are read only while this seat sees the headquarters; a loss that happened out of sight is never a hit.
             hallSeen = hall != null && FirstMatchSimulation.TeamSees(s, FirstMatchRaces.PlayerTeam, hall);
@@ -49,9 +52,19 @@ namespace AshAndIron.Game
             return (theirs == mine ? "enemy " : "") + FirstMatchRaces.Kind(theirs, Role.Headquarters);
         }
         public static string Line(MatchState s) => "Destroy the " + EnemyHallName(s);
+        public static string FindLine(MatchState s) => "Find and destroy the " + EnemyHallName(s);
 
-        // AI-376: where the minimaps mark the enemy from the start: the map start farther from the own headquarters (a map fact, not hidden state).
-        // The arrow points at the same cell, so it tells nothing the map does not.
+        // AI-431: this seat has explored the enemy headquarters' cell (kept in the save and, online, in the seat's own grid). A session does not
+        // list a headquarters out of sight, so the map start stands in for it.
+        public static bool EnemyFound(MatchState s)
+        {
+            var hall = EnemyHall(s); int x, y;
+            if (hall != null) { x = hall.x; y = hall.y; }
+            else if (!EnemyStart(s, FirstMatchTerrain.Of(s)?.Map.Width ?? FirstMatchVisibility.Width, out x, out y)) return false;
+            return FirstMatchTerrain.Fog(s, x, y) > 0;
+        }
+
+        // AI-376, AI-431: where the minimaps mark the enemy headquarters and the arrow points once it is found: the map start farther from the own one.
         public static bool EnemyStart(MatchState s, int width, out int x, out int y)
         {
             var t = FirstMatchTerrain.Of(s);
@@ -65,10 +78,13 @@ namespace AshAndIron.Game
         }
 
         // The slot under the top bar for the goal line or the headquarters bar: beside the big minimap, and below the opponent line of an online match.
+        public static float SlotTop(HudLayout h, bool online) => h.Top.yMax + 2 + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0);
+        public const float BesideMin = 200f;
         public static Rect Slot(HudLayout h, bool minimapShown, bool online, float height)
         {
-            float y = h.Top.yMax + 2 + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0);
+            float y = SlotTop(h, online);
             float left = h.InsetL + FirstMatchHud.Margin, right = minimapShown && h.MiniBig.width > 0 ? h.MiniBig.x - FirstMatchHud.Gap : h.Width - h.InsetR - FirstMatchHud.Margin;
+            if (right - left < BesideMin) { right = h.Width - h.InsetR - FirstMatchHud.Margin; y = Mathf.Max(y, h.MiniBig.yMax + 2); } // AI-427: under the widened minimap
             float w = Mathf.Min(260f, right - left);
             return new Rect(left + (right - left - w) * .5f, y, w, height);
         }

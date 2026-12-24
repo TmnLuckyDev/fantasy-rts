@@ -147,6 +147,18 @@ namespace AshAndIron.Game
             return l;
         }
         public const float MiniBigPx = 96f, MiniBigBorder = 3f;
+        // AI-427: while Move or Attack Move is armed the floating minimap widens to the land's width in the map's aspect, so a cell can be aimed at.
+        // top: below the header (and an online match's opponent line). Never past the alert slot, and at most OrderMapMaxH high.
+        public const float OrderMapMaxH = 180f;
+        public static HudLayout WithOrderMap(HudLayout h, int mapWidth, int mapHeight, float top)
+        {
+            if (h.MiniBig.width <= 0 || mapWidth <= 0 || mapHeight <= 0) return h;
+            float right = h.Width - h.InsetR - Margin, w = right - h.InsetL - Margin, b = 2 * MiniBigBorder;
+            float height = (w - b) * mapHeight / mapWidth + b, most = Mathf.Min(OrderMapMaxH, h.AlertBtn.y - Gap - top);
+            if (height > most) { height = most; w = (height - b) * mapWidth / mapHeight + b; }
+            if (w > h.MiniBig.width) h.MiniBig = new Rect(right - w, top, w, height);
+            return h;
+        }
         // AI-303: the training strip sits above the awareness row while a producer is selected; the toast and the attack button move up by its height.
         public static Rect TrainStrip(HudLayout h) { var row = AwarenessRow(h); row.y -= h.ControlH + Gap; return row; }
         public static HudLayout WithTrainStrip(HudLayout h)
