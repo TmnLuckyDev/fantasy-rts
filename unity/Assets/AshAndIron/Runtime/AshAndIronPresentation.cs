@@ -60,6 +60,10 @@ namespace AshAndIron.Game
         int[] fogLast;
         Color32[] fogPixels;
         FirstMatchSoftFog softFog; // AI-396: the soft fog of the painted art (null = classic)
+        // AI-396: what the painting costs on the device, in the player log only (the fixtures' logs stay as they are)
+        int fogSteps; double fogStepMs, fogWorstMs;
+        static void CostLog(string line) { if (!Application.isEditor) Debug.Log("AI396_COST " + line); }
+        static double Ms(long since) => (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         public string WorldMap => worldMap;
 
         // AI-144: rebuilds the ground, props and fog for a map ("" or first-land = the original 36x26 first land).
@@ -144,7 +148,9 @@ namespace AshAndIron.Game
             ground.transform.localScale = new Vector3(fogW, .16f, fogH);
             ground.GetComponent<Renderer>().enabled = false;
 
+            var since = System.Diagnostics.Stopwatch.GetTimestamp();
             terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
+            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {
@@ -633,10 +639,14 @@ namespace AshAndIron.Game
                 landmark.renderer.color = state == 2 ? Color.white : new Color(.48f, .52f, .50f);
             }
             env?.Refresh(visibility, fogW, fogH);
+            var since = System.Diagnostics.Stopwatch.GetTimestamp();
             if (softFog == null) FirstMatchFogArt.Paint(fogPixels, visibility, fogW, fogH);
             else if (!softFog.Paint(visibility)) return;
             fogTexture.SetPixels32(fogPixels);
             fogTexture.Apply(false, false);
+            var ms = Ms(since); fogStepMs += ms; fogWorstMs = Math.Max(fogWorstMs, ms);
+            if (++fogSteps == 1) CostLog("fog_first ms=" + ms.ToString("F1"));
+            else if (fogSteps % 50 == 0) { CostLog("fog_steps=" + fogSteps + " avg_ms=" + (fogStepMs / fogSteps).ToString("F2") + " worst_ms=" + fogWorstMs.ToString("F1")); }
         }
 
         public void ShowMarker(float x, float y, MarkerKind kind)
@@ -859,8 +869,10 @@ namespace AshAndIron.Game
 
         void BuildFog()
         {
+            var since = System.Diagnostics.Stopwatch.GetTimestamp();
             softFog = env != null ? new FirstMatchSoftFog(fogW, fogH) : null;
             softFog?.Paint(null);
+            fogSteps = 0; fogStepMs = fogWorstMs = 0;
             int samples = softFog != null ? FirstMatchSoftFog.SamplesPerCell : FirstMatchFogArt.SamplesPerCell;
             int width = fogW * samples, height = fogH * samples;
             fogPixels = softFog?.Pixels ?? new Color32[width * height];
@@ -883,6 +895,7 @@ namespace AshAndIron.Game
             fogMaterial.renderQueue = 2995;
             fogRenderer = fogPlane.GetComponent<Renderer>();
             fogRenderer.sharedMaterial = fogMaterial;
+            CostLog("fog_start texture=" + width + "x" + height + " ms=" + Ms(since).ToString("F1"));
         }
 
         Material Mat(string key, Color color)
