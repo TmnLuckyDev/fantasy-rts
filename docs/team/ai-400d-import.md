@@ -60,3 +60,12 @@ Done and committed on c/ai-400d-import:
 Not verified: no passing fixture run on this code, no Web build, no new memory numbers (round 1: 74.01 MiB before, 98.92 MiB with all art read ahead; goal at most 80.01), no new screenshots.
 
 Exact next action: run `bash "/c/projects/Ash and Iron/.tmp/unity-run.sh" "c:/projects/Ash and Iron/.tmp/ai-400d/unity" Logs/fix.log -executeMethod FirstMatchFixtureVerifier.RunOpeningEconomy`, check the marker and pins, then Web build, `unity/Logs/ai400d/mem.mjs` (ai-415 build on 4390, new build on 4391) and `shots.mjs` (Orc river harbour, Elf and Undead harbours).
+
+## 2026-12-24: follow-up done (replaces the checkpoint above)
+
+- Commits after the checkpoint: 98f4efd3 (the fixture measures ship width broadside; it had measured the front view, 1.08 cells), 198f9e2c (merge of ai-004-first-unity-match with AI-408; autoKeys keeps all calls).
+- Fixture on 98f4efd3 (before the AI-408 merge): AI004_OPENING_FIXTURES_SUCCEEDED with art_ships, art_default, art_by_race, art_release = 1; pins 731, 0 differences against .tmp/pins-current.txt.bak-ai408. Not rerun on the merged tree (coordinator runs it).
+- Web build from 198f9e2c: AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=21825932; sha256 Web.wasm.unityweb 971894ce5b028618c2a817468a63ce585581faa5d6d57eca1a4567e8969bb95f, Web.data.unityweb 60a699357370918854a86a7d856ea2dc96b8c0e73040d371b6e8d31614d6ad29.
+- Texture memory, Human vs Orc, default map, no harbour (?artstats=1): before 74.01 MiB (ai-415 build), after 77.07 MiB (+3.06; all art read ahead was 98.92). The extra is orc_scout; the harbour sheet is read once for the build-list picture and released.
+- Deferred atlases load in 1 to 5 ms each in headless Chromium with a desktop GPU (the AI302B_ATLAS_LOADED ms, which does not include the background LoadAsync read). Not measured on a phone.
+- Seen at 412x915 (unity/Logs/ai400d/*.png, not committed): Orc vs Dwarf, Elf vs Undead, Undead vs Human on the Ashford river. Ships lie inside the river, the selection ring is round the hull, no water pool under any harbour (Orc, Dwarf, Elf, Undead, Human), a War Port placed by taps to completion, painted harbour icon in the build list.
