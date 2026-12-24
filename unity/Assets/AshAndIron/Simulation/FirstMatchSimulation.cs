@@ -927,31 +927,26 @@ namespace AshAndIron.Game.Rules
             u.x = next.x; u.y = next.y;
         }
 
-        // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
-        // Odd and even ticks prefer opposite ends of that order. Resolve from the snapshot
-        // so the result never depends on which actor or seat is visited first.
+        // AI-425: each seat first picks its own claimant of a cell, by origin (row, column, then ID for a stack) in an order that is
+        // mirrored between the seats, so both seats fan out alike. The two claimants then meet: odd and even ticks prefer opposite
+        // ends of the plain order. Resolve from the snapshot so the result never depends on which actor or seat is visited first.
         static void ResolveCombatMoves(MatchState s, List<(MatchUnit unit, Cell next, int stride)> moves)
         {
             if (moves.Count == 0) return;
-            var claims = s.combatClaims ??= new Dictionary<Cell, MatchUnit>();
+            var claims = s.combatClaims ??= new Dictionary<Cell, MatchUnit>(); // key: column * 2 + team, row
             claims.Clear();
             bool lowFirst = (s.tick & 1) != 0;
             foreach (var (u, next, _) in moves)
             {
                 if (u.hp <= 0) continue;
-                if (!claims.TryGetValue(next, out var lead))
-                {
-                    claims[next] = u;
-                    continue;
-                }
-                bool lower = u.y != lead.y ? u.y < lead.y : u.x != lead.x ? u.x < lead.x : u.id < lead.id;
-                if (lower == lowFirst) claims[next] = u;
+                var key = new Cell(next.x * 2 + u.team, next.y);
+                if (!claims.TryGetValue(key, out var lead) || ClaimBefore(u, lead) == (lowFirst == (u.team == 0))) claims[key] = u;
             }
             foreach (var (u, next, stride) in moves)
             {
                 if (u.hp <= 0) continue;
-                var lead = claims[next];
-                if (lead.team != u.team) { u.movement = Pace(u); continue; }
+                var lead = claims[new Cell(next.x * 2 + u.team, next.y)];
+                if (claims.TryGetValue(new Cell(next.x * 2 + 1 - u.team, next.y), out var rival) && ClaimBefore(rival, lead) == lowFirst) { u.movement = Pace(u); continue; }
                 if (lead != u)
                 {
                     // Two friends chose the same cell from the snapshot. In a passage lane the other keeps holding its stride; a fighter
@@ -964,6 +959,8 @@ namespace AshAndIron.Game.Rules
             moves.Clear();
             claims.Clear();
         }
+
+        static bool ClaimBefore(MatchUnit a, MatchUnit b) => a.y != b.y ? a.y < b.y : a.x != b.x ? a.x < b.x : a.id < b.id;
 
         // AI-361: integer 0.414 * Pace, rounded (Pace 9 -> 4, 5 -> 2, 8 -> 3, 7 -> 3).
         public static int DiagonalDebt(int pace) => (pace * 414 + 500) / 1000;
