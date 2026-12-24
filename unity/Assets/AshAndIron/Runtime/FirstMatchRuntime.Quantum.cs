@@ -34,7 +34,7 @@ namespace AshAndIron.Game
             if (session == null) return;
             try { session.Stop(); } catch (Exception e) { Debug.LogWarning("AI250B_STOP " + e.Message); }
             session = null; matchView = null; sink = null; shadowTick = int.MinValue; InvalidateView();
-            surrenderAsk = surrenderSent = roomMatch = false; if (flow != null) flow.OnlineMatch = false;
+            surrenderAsk = surrenderSent = roomMatch = false; if (flow != null) { flow.OnlineMatch = false; flow.SetRematchSession(null); }
         }
 
         // Called right after a normal start built `state`: when a registered backend was asked for, hand the match to it. False = stay on the oracle.
@@ -63,7 +63,12 @@ namespace AshAndIron.Game
         {
             session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true;
             state.units.Clear(); state.buildings.Clear();
-            roomMatch = true; if (flow != null) flow.OnlineMatch = true; // AI-270: the result screen of an online match
+            roomMatch = true; if (flow != null) { flow.OnlineMatch = true; flow.SetRematchSession(room as IRematchSession); }
+            if (room is IRematchSession rematch)
+            {
+                FirstMatchSeatColour.SetRoomSeats(state, room.Setup, room.Slot, rematch.RoundNumber);
+                if (rematch.RoundNumber > 0) presentation?.BuildWorld(room.Setup.Map);
+            } // AI-270: the result screen of an online match
             Array.Clear(state.humanVisibility, 0, state.humanVisibility.Length); // AI-251: unexplored until the first frame; nothing of the oracle start of the other corner stays lit
             Debug.Log("AI253A_SESSION_ADOPTED code=" + room.RoomCode + " slot=" + room.Slot + " host=" + (room.IsHost ? 1 : 0));
             return true;
@@ -71,6 +76,17 @@ namespace AshAndIron.Game
 
         // The result screen is over and the menu is back: leave the room (the other player sees it as a departure only after their own match has ended).
         void LeaveEndedSession() { if (session != null && flow != null && flow.SetupVisible && state != null && state.outcome.Length > 0) StopSession(); }
+
+        void UpdateRematch()
+        {
+            if (flow == null || !flow.ResultVisible || !roomMatch || !(session is IRematchSession rematch)) return;
+            session.Update(Time.unscaledDeltaTime);
+            var next = rematch.TakeRematch();
+            if (next == null) return;
+            if (flow.LaunchRoom(next)) return;
+            next.Stop();
+            flow.Show();
+        }
 
         // One rendered frame of a session match: the session clock, then the shadow, then the per-tick presentation hooks the oracle runs inside Tick().
         void SessionFrame()
@@ -82,7 +98,21 @@ namespace AshAndIron.Game
             if (v.Tick == shadowTick) { LatchOutcome(v); return; } // AI-270: a lost connection stops the ticks; the verified result can follow the predicted last tick
             shadowTick = v.Tick;
             FillShadow(state, v);
-            if (centerOnBase) { var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)); if (hall != null) { gameCamera.transform.position = new Vector3(hall.x, gameCamera.transform.position.y, hall.y - CameraGroundForward); centerOnBase = false; } }
+            if (centerOnBase)
+            {
+                var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
+                if (hall != null)
+                {
+                    CentreOnHome();
+                    centerOnBase = false;
+                    if (session is IRoomSession room && session is IRematchSession rematch)
+                    {
+                        FirstMatchSeatColour.Observe(state);
+                        var id = rematch.MatchId == Guid.Empty ? "opening" : rematch.MatchId.ToString("N");
+                        Debug.Log($"AI272_MATCH round={rematch.RoundNumber} id={id} seed={rematch.Seed} slot={room.Slot} race={room.Setup.RaceFor(room.Slot)} opponent={room.Setup.OtherRaceFor(room.Slot)} map={room.Setup.Map} hall={hall.x},{hall.y} colour={FirstMatchSeatColour.Of(0)} tick={v.Tick}");
+                    }
+                }
+            }
             OnlineShowcaseTick();
             presentation?.ObserveCombat(state, true); // AI-251: true: unseen enemy buildings do not move decor
             attackAlert.Observe(state);

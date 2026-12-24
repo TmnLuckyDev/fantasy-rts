@@ -39,7 +39,14 @@ namespace Quantum
                 var site = a->A[i];
                 if (site->Team != team || site->Hp <= 0 || !IsFortification(site->Role)) continue;
                 int oldHp = UnfortifiedMaxHp(f, site), newHp = MaxHp(f, site);
-                site->Hp = Math.Min(newHp, (int)((2L * site->Hp * newHp + oldHp) / (2L * oldHp)));
+                if (site->Order == WorldSim.Building)
+                {
+                    var row = Row(f.Global->WRace[team], site->Role);
+                    int previous = (oldHp - row.FoundationHp) * site->Work / row.Ticks;
+                    int next = (newHp - row.FoundationHp) * site->Work / row.Ticks;
+                    site->Hp = Math.Min(newHp, site->Hp + next - previous);
+                }
+                else site->Hp = Math.Min(newHp, (int)((2L * site->Hp * newHp + oldHp) / (2L * oldHp)));
             }
         }
 

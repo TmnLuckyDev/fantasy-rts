@@ -356,7 +356,20 @@ namespace AshAndIron.Game.Rules
             var forts = s.buildings.FindAll(v => v.team == team && v.hp > 0 && FirstMatchWalls.IsFortification(v.kind)); var old = forts.ConvertAll(v => FirstMatchWalls.MaxHp(s, v));
             var a = s.abilities ?? (s.abilities = new MatchAbilities()); if (a.timers == null) a.timers = new List<MatchAbilityTimer>();
             a.version = FirstMatchAbilities.Version; a.fortress |= 1 << team;
-            for (int i = 0; i < forts.Count; i++) { int max = FirstMatchWalls.MaxHp(s, forts[i]); forts[i].hp = Math.Min(max, (int)((2L * forts[i].hp * max + old[i]) / (2L * old[i]))); }
+            for (int i = 0; i < forts.Count; i++)
+            {
+                var fort = forts[i];
+                int max = FirstMatchWalls.MaxHp(s, fort);
+                if (fort.order == "Building")
+                {
+                    // Credit only the change in HP earned at the current build progress.
+                    int start = FirstMatchTroops.FoundationHp(fort.kind), duration = FirstMatchTroops.BuildTicks(fort.kind);
+                    int previous = (old[i] - start) * fort.work / duration;
+                    int next = (max - start) * fort.work / duration;
+                    fort.hp = Math.Min(max, fort.hp + next - previous);
+                }
+                else fort.hp = Math.Min(max, (int)((2L * fort.hp * max + old[i]) / (2L * old[i])));
+            }
         }
 
         // ---- queries for the Runtime (AI-130j) ----

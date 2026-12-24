@@ -819,8 +819,26 @@ namespace AshAndIron.Game.Rules
             var b = s.buildings.Find(v => v.id == u.work && v.team == u.team && v.order == "Building" && v.hp > 0); // AI-127a: a site razed earlier this step is gone (Phaser destroy)
             if (b == null) { u.order = "Idle"; return; }
             int duration = FirstMatchTroops.BuildTicks(b.kind), maxHp = FirstMatchWalls.Fortified(s, b, FirstMatchTroops.BuildMaxHp(b.kind)), start = FirstMatchTroops.FoundationHp(b.kind);
-            if (CellDistance2(u, b) <= 1 && !WorkerInside(s, u)) { b.work++; b.hp = start + (maxHp - start) * b.work / duration; if (b.work >= duration) { b.work = duration; b.order = "Ready"; FirstMatchStats.Built(s, b.team); var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null; if (follow != null) { u.order = "Build"; u.work = follow.id; } else if (FirstMatchTwoSeats.HumanSeat(s, u.team)) { u.order = "Idle"; u.work = 0; } else FirstMatchComputer.WorkerBuilt(u); /* AI-304: a player's builder stays idle; AI-123: a wall builder takes the next unclaimed segment */ if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete."); } }
-            else { u.targetX = b.x; u.targetY = b.y; Walk(s, u, 1); }
+            if (CellDistance2(u, b) > 1 || WorkerInside(s, u))
+            {
+                u.targetX = b.x; u.targetY = b.y; Walk(s, u, 1);
+                return;
+            }
+
+            // Difference of cumulative integer gains preserves damage and carries the rounding remainder.
+            int previous = (maxHp - start) * b.work / duration;
+            b.work = Math.Min(duration, b.work + 1);
+            int next = (maxHp - start) * b.work / duration;
+            b.hp = Math.Min(maxHp, b.hp + next - previous);
+            if (b.work < duration) return;
+
+            b.order = "Ready";
+            FirstMatchStats.Built(s, b.team);
+            var follow = FirstMatchWalls.IsWall(b.kind) ? FirstMatchWalls.NextSite(s, u) : null;
+            if (follow != null) { u.order = "Build"; u.work = follow.id; }
+            else if (FirstMatchTwoSeats.HumanSeat(s, u.team)) { u.order = "Idle"; u.work = 0; }
+            else FirstMatchComputer.WorkerBuilt(u);
+            if (u.team == FirstMatchRaces.PlayerTeam) notice?.Invoke(b.kind + " complete.");
         }
 
         static void ProductionTick(MatchState s, MatchUnit building)

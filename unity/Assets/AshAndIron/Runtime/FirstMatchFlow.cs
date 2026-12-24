@@ -1,6 +1,7 @@
 using System;
 using AshAndIron.Game.Rules;
 using UnityEngine;
+using AshAndIron.Game.View;
 
 namespace AshAndIron.Game
 {
@@ -474,15 +475,36 @@ namespace AshAndIron.Game
             else for (int i = 0; i < 3; i++) Tint(new Rect(x + i * s * .36f, y + (i == 1 ? 0 : s * .35f), s * .22f, i == 1 ? s : s * .65f), cream);
         }
 
+        IRematchSession rematchSession;
+        public void SetRematchSession(IRematchSession session)
+        {
+            rematchSession = session;
+            rematchUiLog = "";
+        }
+        GUIStyle rematchNoteStyle;
+        string rematchUiLog = "";
+
         void DrawResult(HudLayout h, MatchState state, float now)
         {
-            Backdrop(h); var l = FirstMatchResultScreen.Compute(h, OnlineMatch); string outcome = state.outcome;
+            Backdrop(h);
+            var rematch = OnlineMatch ? rematchSession?.RematchStatus ?? RematchStatus.Unavailable : RematchStatus.Unavailable;
+            // Keep a departure or connection loss on a single line when it caused the result itself.
+            bool departureEndedMatch = rematch == RematchStatus.OpponentLeft && state.outcomeReason == "opponent_left";
+            bool lossEndedMatch = rematch == RematchStatus.ConnectionLost && state.outcomeReason == "connection_lost";
+            var l = FirstMatchResultScreen.Compute(h, OnlineMatch, lossEndedMatch ? RematchStatus.Unavailable : rematch);
+            string outcome = state.outcome;
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
             GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
-            GUI.Label(l.Detail, FirstMatchResultScreen.Detail(state, OnlineMatch), info2);
+            var detail = FirstMatchResultScreen.Detail(state, OnlineMatch);
+            if (departureEndedMatch) detail = detail.Substring(0, detail.IndexOf('\n'));
+            GUI.Label(l.Detail, detail, info2);
             if (l.Rows.Length > 0) DrawResultTable(l, state);
-            if (OnlineMatch) { if (GUI.Button(l.Menu, "BACK TO MENU", buttonOn)) BackToMenu(now); return; } // AI-270: a rematch (AI-272) is not PLAY AGAIN against the computer
+            if (OnlineMatch)
+            {
+                DrawRematch(h, l, rematch, now);
+                return;
+            }
             var partial = FirstMatchResultScreen.PartialNote(state);
             if (ToastActive) GUI.Box(l.Note, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(l.Note, partial, info2);
             if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
@@ -502,6 +524,29 @@ namespace AshAndIron.Game
                 GUI.Label(new Rect(r.x + 10, r.y, w - 2 * c2 - 20, r.height), rows[i].Label, cell);
                 GUI.Label(new Rect(r.xMax - 2 * c2 - 6, r.y, c2, r.height), rows[i].Human.ToString(), cellRight); GUI.Label(new Rect(r.xMax - c2 - 6, r.y, c2, r.height), rows[i].Orc.ToString(), cellRight);
             }
+        }
+
+        void DrawRematch(HudLayout h, ResultLayout l, RematchStatus status, float now)
+        {
+            bool request = FirstMatchResultScreen.OffersRematch(status);
+            bool cancel = status == RematchStatus.Waiting;
+            var action = request ? l.Rematch : l.CancelRematch;
+            if (rematchSession != null)
+            {
+                string ScreenPoint(Rect rect) => Mathf.RoundToInt(rect.center.x * h.Scale) + "," + Mathf.RoundToInt(rect.center.y * h.Scale);
+                var probe = "state=" + status + " action=" + ScreenPoint(action) + " menu=" + ScreenPoint(l.Menu);
+                if (rematchUiLog != probe) { rematchUiLog = probe; Debug.Log("AI272_RESULT_UI " + probe); }
+            }
+
+            if (l.RematchNote.height > 0)
+            {
+                rematchNoteStyle ??= new GUIStyle(info2) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                rematchNoteStyle.fontSize = buttonOn.fontSize;
+                GUI.Label(l.RematchNote, FirstMatchResultScreen.RematchText(status), rematchNoteStyle);
+            }
+            if ((request || cancel) && GUI.Button(action, request ? "REMATCH" : "CANCEL", buttonOn) && Accept(now))
+                rematchSession?.VoteRematch(request);
+            if (GUI.Button(l.Menu, "BACK TO MENU", buttonOn)) BackToMenu(now);
         }
     }
 }
