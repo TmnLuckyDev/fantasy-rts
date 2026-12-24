@@ -52,6 +52,7 @@ namespace AshAndIron.Game
 
         bool BeginCardTouch(Vector2 point)
         {
+            if (flow != null && flow.Blocking) return false; // AI-441: the menu and the result page own every contact
             if (RecruitDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-125: the recruit sheet owns its contacts
             if (GroupDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-434: a group button, tap or hold
             cardPress = CardTouchAt(point);
