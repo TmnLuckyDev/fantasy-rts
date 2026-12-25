@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 19:25 / Coordinator (Claude): stopped at the user's request, weekly usage nearly gone
+
+- **Live:** main f9a027c3, web-build a697d1b4, deploy dep-dcnb3m5ckfvc73dcb13g. Fixture green, 841 pins (one changed card-order line because STOP moved, 40 new fixture lines; new baseline), private ID 0 hits, online rematch ok on the candidate. AI-452 and AI-453 archived; hero kit rules (AI-301c, d) are in, off without a loadout.
+- **Nothing is running.** No agents, Unity runs, servers or scheduled wake-ups. Codex: nothing in progress, nothing new to start.
+- **Waiting for the user:** their own playtest and reading of the [overall review](review-20261225-overall.md); then the direction for the week. Open questions: Easy as the default for new players; order of AI-455 (fights you can follow), AI-052 (unit counters), AI-456 (terrain), AI-457 (end screen); the missing hero skill numbers.
+- **Not merged on purpose:** the measuring lab on c/ai-052-openings (.tmp/ai-052, c27af3b7); only its report is on main.
+- **Exact next action:** when the user gives the direction, turn it into the order of the Next group and dispatch the first card. Start nothing before that.
+
 ### 2026-12-25 18:15 / Coordinator (Claude): overall review done
 
 - **Review:** four independent reviewers, average 5.0 of 10: [review-20261225-overall.md](review-20261225-overall.md). New cards AI-453 to AI-457.

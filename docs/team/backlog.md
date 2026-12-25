@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 6 | 1 | 5 | 0 |
+| Next | 4 | 0 | 4 | 0 |
 | Later | 10 | 1 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **30** | 7 | 16 | 7 |
+| **Total open** | **28** | 6 | 15 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -29,18 +29,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: An army on attack-move does not follow raiders back across the map
 - Left: Seen once in the new player review (68-after.png): 35 tiles back without an order. Reproduce, then a leash in both simulations
-- Depends on: None
-
-### AI-453 HUD defects from the overall review (M)
-
-- Player: The attack warning is never hidden, STOP is not where RECRUIT was, no internal numbers
-- Left: In progress on c/ai-453-hud-defects
-- Depends on: None
-
-### AI-452 The start menu shows the painted halls (S)
-
-- Player: The race cards show the same halls as the match
-- Left: Found in ai-400h-roofs.md. In progress on c/ai-452-lobby-halls
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
@@ -97,14 +85,14 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-052 Openings and mixed armies worth choosing (M)
 
 - Player: Scouting and army mix change what you should do.
-- Left: Prove two openings and one counter choice in played matches; adjust balance.
+- Left: Measured 2026-12-25 (ai-052-openings.md, lab on c/ai-052-openings): basic melee is never beaten at equal cost and early attacks won 4 of 320. Partial numbers found for Human, Orc and Dwarf; none yet for Elf and Undead; the race against race table is not run. The user decides before any rule number changes.
 - Depends on: AI-145
 - Merges: AI-061
 
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: Data, validation and profile store are merged (98d52ea); The skill rules for the first five skills are built in both simulations on c/ai-301c-loadout-rules (8bdbb248, parity 41, goldens unchanged); the other 15 are in progress on c/ai-301d-skills and merge together with it. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
+- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
 - Depends on: AI-270
 
 ### AI-107 Practice lessons (L)

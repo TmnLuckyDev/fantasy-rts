@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-453 HUD defects from the overall review: DONE 2026-12-25, six defects fixed, live in f9a027c3.
+- **AI-452 The start menu shows the painted halls: DONE 2026-12-25, live in f9a027c3.
 - **AI-451 Fix what the review of Codex's HUD work found: DONE 2026-12-25, all six findings fixed, live in aabb1165.
 - **AI-450 A gather tap covers the whole mine: DONE 2026-12-25, live in aabb1165.
 - **AI-448 A crowded base stays readable: DONE 2026-12-25. Buildings stay solid; units behind them show as a tinted figure and can be tapped. Live in aabb1165. A look on a real phone is still missing.
