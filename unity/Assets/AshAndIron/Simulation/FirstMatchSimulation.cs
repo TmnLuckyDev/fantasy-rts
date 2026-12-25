@@ -23,6 +23,7 @@ namespace AshAndIron.Game.Rules
             var s = NewMatchCore(setup, settings);
             if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222 (Q-P5): seat 1 is a second human
             else FirstMatchComputer.InitializeStrategy(s);
+            if (setup != null) FirstMatchKits.Apply(s, setup.loadout0, setup.loadout1); // AI-301c
             return s;
         }
 
@@ -647,6 +648,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchScout.ProductionTick(s);
             FirstMatchHeroes.Tick(s); // AI-186: hero regeneration (nothing without a fought hero)
             FirstMatchAbilities.Tick(s); // AI-161p: drops the timers of fallen units (nothing while no unit ability was cast)
+            FirstMatchKits.Tick(s); // AI-301c (nothing without a loadout)
             FirstMatchWalls.BeginRouting(s);
             foreach (var u in s.units) if (u.order != "Raid") u.walking = WillWalk(s, u);
             FirstMatchWalls.EndRouting();
@@ -1466,7 +1468,7 @@ namespace AshAndIron.Game.Rules
             if (!s.fixtureNoArrowGuard && FirstMatchTroops.IsRanged(a.kind) && Covered(s, b)) return; // AI-341: the arrows already in flight kill it; keep the shot (no cooldown spent)
             FirstMatchCombat.RevealAmbusher(s, a);
             strike?.Invoke(a.id, s.tick);
-            if (IsWorker(a)) { a.queued = s.tick + FirstMatchCombat.CooldownTicks(a.kind); a.retaliationTarget = b.id; } else a.cooldown = FirstMatchCombat.CooldownTicks(a.kind); // AI-320: a worker's cooldown field is Gather's
+            if (IsWorker(a)) { a.queued = s.tick + FirstMatchCombat.CooldownTicks(a.kind); a.retaliationTarget = b.id; } else a.cooldown = FirstMatchKits.AttackCooldown(s, a, FirstMatchCombat.CooldownTicks(a.kind)); // AI-320: a worker's cooldown field is Gather's
             // AI-091 (closes D-086-01): a ranged shot launches an arrow that lands FlightTicks later (FirstMatchMissiles.Land -> Hit).
             if (FirstMatchTroops.IsRanged(a.kind)) { FirstMatchMissiles.Launch(s, a, b); return; }
             s.strikeBatch.Add((a, b, HitDamage(s, a.team, a.kind, b, 0, a.id)));
@@ -1477,7 +1479,16 @@ namespace AshAndIron.Game.Rules
         static void ResolveStrikes(MatchState s, List<(MatchUnit attacker, MatchUnit target, int damage)> strikes, Action<int, int> strike)
         {
             foreach (var (a, b, damage) in strikes)
-                if (b.hp > 0) ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+            {
+                if (b.hp <= 0) continue;
+                ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+                int splash = FirstMatchKits.CleaveDamage(s, a.team, a.kind, damage); // AI-301d
+                for (int i = 0; splash > 0 && i < s.units.Count; i++)
+                {
+                    var e = s.units[i];
+                    if (e != b && e.team != a.team && e.hp > 0 && Math.Abs(e.x - b.x) <= 1 && Math.Abs(e.y - b.y) <= 1) ApplyDamage(s, a.team, a.kind, e, splash, a.id);
+                }
+            }
             foreach (var (a, b, _) in strikes)
             {
                 if (a.hp <= 0) continue;
@@ -1513,7 +1524,7 @@ namespace AshAndIron.Game.Rules
         // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
         // AI-340: pulled out of Damage unchanged, so PendingDamage predicts an arrow's hit with the same terms.
         static int HitBonusSum(MatchState s, int team, string kind, MatchUnit b, int extra, int attacker) =>
-            FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
+            FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchKits.HitBonus(s, team, kind, attacker, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
             - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
 
         static int HitDamage(MatchState s, int team, string kind, MatchUnit target, int extra, int attacker)
@@ -1530,7 +1541,7 @@ namespace AshAndIron.Game.Rules
             bool alive = b.hp > 0;
             b.hp -= damage;
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); } // AI-186: hero XP and the combat pause
-            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); } // AI-080; AI-186; AI-161d: Grave Might
+            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); FirstMatchKits.OnKill(s, team, kind); } // AI-080; AI-186; AI-161d: Grave Might
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
@@ -1539,7 +1550,7 @@ namespace AshAndIron.Game.Rules
         {
             bool alive = b.hp > 0; b.hp -= FirstMatchCombat.Scaled(power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Shield Wall (match.ts:1929)
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); }
-            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); }
+            if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchKits.OnKill(s, team, kind); }
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 

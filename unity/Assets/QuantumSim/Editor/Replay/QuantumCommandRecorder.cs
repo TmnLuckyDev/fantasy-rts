@@ -24,6 +24,10 @@ namespace AshAndIron.QuantumSpike.Editor
             Append($"setup {Dash(setup.PlayerRace)} {Dash(setup.OpponentRace)} {Dash(setup.Difficulty)}{(setup.NoComputer ? " nocomputer" : "")}\n");
             Append($"settings {Dash(setup.Map)} {setup.PopulationCap} {Join(setup.Starting)} {Join(setup.Stock)} {Join(setup.Workers)} {(setup.Progression ? 1 : 0)}\n");
             Append($"ticks {ticks}\nevery {setup.Every}\n");
+            // AI-301c: the loadouts of the session config, in the oracle's row form.
+            var kits = new[] { setup.Loadout0, setup.Loadout1 };
+            for (int seat = 0; seat < kits.Length; seat++)
+                if (kits[seat] != null) Append($"loadout {seat} {kits[seat][0]} {kits[seat][1]},{kits[seat][2]},{kits[seat][3]},{kits[seat][4]} {kits[seat][5]},{kits[seat][6]},{kits[seat][7]},{kits[seat][8]}\n");
             foreach (var spawn in setup.Spawns)
                 Append($"spawn {spawn.Seat} {WorldSim.RoleNames[spawn.Role]} {spawn.X} {spawn.Y}\n");
         }

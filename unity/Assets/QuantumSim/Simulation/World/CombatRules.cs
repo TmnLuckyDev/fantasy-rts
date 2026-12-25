@@ -120,7 +120,7 @@ namespace Quantum
         {
             if (IsRangedRole(u->Role) && Covered(f, a, b)) return; // AI-331 (AI-341): the arrows in flight already kill it; keep the shot (no cooldown spent)
             WorldFog.Reveal(f, u); // AI-240: a ranged ambusher is exposed when it fires.
-            if (u->Role == WorldRules.Worker) u->Queued = f.Global->Tick + RowOf(f, u).CooldownTicks; else u->Cooldown = RowOf(f, u).CooldownTicks; // AI-331 (AI-320): a worker's Cooldown is Gather's
+            if (u->Role == WorldRules.Worker) u->Queued = f.Global->Tick + RowOf(f, u).CooldownTicks; else u->Cooldown = KitCooldown(f, u, RowOf(f, u).CooldownTicks); // AI-331 (AI-320): a worker's Cooldown is Gather's
             if (IsRangedRole(u->Role)) { Launch(f, u, b); return; } // the arrow lands FlightTicks later; no damage now
             cs.Strikes.Add(new MeleeHit { Attacker = u, Target = b, Damage = HitDamage(f, a, u->Team, u->Role, u->Id, b, 0, true) });
         }
@@ -136,6 +136,7 @@ namespace Quantum
                 if (b->Hp <= 0) continue;
                 b->Hp -= hit.Damage;
                 ApplyHitEffects(f, a, u->Team, u->Role, u->Id, b, true, true);
+                KitCleave(f, a, u, b, hit.Damage); // AI-301d
             }
             foreach (var hit in cs.Strikes)
             {
@@ -169,10 +170,10 @@ namespace Quantum
             bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
             int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
-            bonus += HeroDamageBonus(f, team, role, b);
+            bonus += HeroDamageBonus(f, team, role, b) + KitHitBonus(f, a, team, role, attackerId, b); // AI-301d: also in the arrow prediction, as the oracle
             if (abilities) bonus += AbilityHitBonus(f, a, team, role, attackerId, b);
             int raw = WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research;
-            return abilities ? AbilityScaleDamage(f, b, raw) : Math.Max(1, raw);
+            return abilities ? AbilityScaleDamage(f, b, raw) : Math.Max(1, Scale(raw, KitPercent(f, b, 100))); // AI-301c: the oracle's prediction scales by Brace too
         }
 
         static void AbilitySkillHit(Frame f, Actors* a, WorldUnit* caster, WorldUnit* target, int power)
@@ -204,6 +205,7 @@ namespace Quantum
                     }
                     AwardHeroKill(f, a, team, b);
                     if (ordinary) AbilityOnKill(f, a, team, role, attackerId, b);
+                    KitOnKill(f, a, team, role); // AI-301c
                 }
             }
             if (b->Hp <= 0 && IsUnitRole(b->Role)) f.Global->WUsed[b->Team] = Math.Max(0, f.Global->WUsed[b->Team] - PopOf(b->Role));

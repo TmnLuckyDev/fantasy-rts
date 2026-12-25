@@ -170,10 +170,10 @@ namespace AshAndIron.Game.Rules
         }
 
         // A land troop an ally aura reaches (match.ts:1892, :1954: a unit kind, not the worker, not a ship).
-        static bool Troop(MatchUnit u) { var r = FirstMatchRaces.Of(u.kind); return r.IsUnit && r.Role != Role.Worker && !FirstMatchRaces.IsShip(u.kind); }
+        internal static bool Troop(MatchUnit u) { var r = FirstMatchRaces.Of(u.kind); return r.IsUnit && r.Role != Role.Worker && !FirstMatchRaces.IsShip(u.kind); }
 
         public static int ReachBonus(MatchState s, MatchUnit u) { var a = Active(s, u); return a != null && a.Lasts == LastsOwnHitsReach ? MoonshotReach : 0; }
-        public static int IncomingPercent(MatchState s, MatchUnit target) { var a = AnyOpen(s) ? Active(s, target) : null; return a != null && a.Lasts == LastsShield ? 100 - a.Bonus : 100; }
+        public static int IncomingPercent(MatchState s, MatchUnit target) { var a = AnyOpen(s) ? Active(s, target) : null; return FirstMatchKits.IncomingPercent(s, target, a != null && a.Lasts == LastsShield ? 100 - a.Bonus : 100); } // AI-301c: Brace
         public static int ArmorAura(MatchState s, MatchUnit target) => target != null && AnyOpen(s) && Troop(target) ? Aura(s, target.team, target, LastsArmorAura) : 0;
         public static int SiegeAura(MatchState s, int attackerId, string attackerKind, MatchUnit target)
         {
@@ -181,7 +181,8 @@ namespace AshAndIron.Game.Rules
             var u = FirstMatchSimulation.Find(s, attackerId); return u == null || u.hp <= 0 ? 0 : Aura(s, u.team, u, LastsSiegeAura);
         }
         // Windstride: one extra movement tick whenever floor(tick * Bonus / 100) advances, so the pace averages (1 + Bonus / 100) of the base.
-        public static int SpeedStep(MatchState s, MatchUnit u)
+        public static int SpeedStep(MatchState s, MatchUnit u) => WindStep(s, u) + FirstMatchKits.SpeedStep(s, u); // AI-301c: Rallying Horn
+        static int WindStep(MatchState s, MatchUnit u)
         {
             if (!AnyOpen(s) || !Troop(u)) return 0;
             int b = Aura(s, u.team, u, LastsSpeedAura); if (b == 0) return 0;

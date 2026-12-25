@@ -18,6 +18,7 @@ namespace Quantum
         public bool WorldProgression;
         public string WorldRuleset; // Optional generated ruleset for Hall progression and hero unlocks.
         public string WorldNavRuleset = "oracle"; // AI-248a: "oracle" (First Land, AI-009 and every oracle-parity script) or "skirmish" (hop fields, FF-to-SLOT); anything else plays oracle
+        public int[] WorldLoadout0, WorldLoadout1; // AI-301c: per seat { hero, skill 1-4, rank 1-4, talent, relic }; null = today's hero
         public int WorldNavGroupCap = 200; // AI-248b: soft cap of units per Skirmish group order (ruleset value, copied into the checksummed global)
     }
 }

@@ -9,19 +9,19 @@ namespace Quantum
     {
         public const int Issue = 0, IssueGroup = 1, Build = 2, BuildWallLine = 3, QueueBuild = 4, CancelFoundation = 5, Demolish = 6, Dismiss = 7, Train = 8, CancelNewest = 9,
             ScoutTrain = 10, ScoutCancel = 11, UpgradeHall = 12, Research = 13, UpgradeStructure = 14, UpgradeAll = 15, RallySet = 16, RallyClear = 17, HeroCast = 18, AbilityCast = 19,
-            BuildQueued = 20, Surrender = 21, Count = 22;
+            BuildQueued = 20, Surrender = 21, LearnSkill = 22, SkillCast = 23, Count = 24;
 
         // Same names and order as AshAndIron.Game.Rules.MatchCommandKind, so AI-221 scripts read as they are.
         public static readonly string[] Names =
         {
             "Issue", "IssueGroup", "Build", "BuildWallLine", "QueueBuild", "CancelFoundation", "Demolish", "Dismiss", "Train", "CancelNewest",
-            "ScoutTrain", "ScoutCancel", "UpgradeHall", "Research", "UpgradeStructure", "UpgradeAll", "RallySet", "RallyClear", "HeroCast", "AbilityCast", "BuildQueued", "Surrender"
+            "ScoutTrain", "ScoutCancel", "UpgradeHall", "Research", "UpgradeStructure", "UpgradeAll", "RallySet", "RallyClear", "HeroCast", "AbilityCast", "BuildQueued", "Surrender", "LearnSkill", "SkillCast"
         };
 
         public static int Parse(string name) { for (int i = 0; i < Names.Length; i++) if (Names[i] == name) return i; return -1; }
 
-        // The five kinds that act for the seat as a whole carry no unit ids.
-        public static bool NeedsIds(int kind) => kind != ScoutTrain && kind != ScoutCancel && kind != UpgradeHall && kind != UpgradeAll && kind != Surrender;
+        // The six kinds that act for the seat as a whole carry no unit ids.
+        public static bool NeedsIds(int kind) => kind != ScoutTrain && kind != ScoutCancel && kind != UpgradeHall && kind != UpgradeAll && kind != Surrender && kind != LearnSkill;
     }
 
     public struct SimOrder

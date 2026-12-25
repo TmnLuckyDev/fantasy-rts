@@ -173,6 +173,7 @@ namespace Quantum
                 g->NextId = SkirmishFirstFreeId; g->WUsed[0] = SkirmishUsed; g->WUsed[1] = SkirmishUsed;
             }
             g->WReserved[0] = 0; g->WReserved[1] = 0;
+            InitKit(f, 0, rc.WorldLoadout0); InitKit(f, 1, rc.WorldLoadout1); // AI-301c
             WorldFog.Initialize(f); // AI-240: initial fog precedes the first tick's orders.
         }
 
@@ -685,6 +686,7 @@ namespace Quantum
             BuildRules.Produce(f, a);
             RegenerateHeroes(f, a);
             StepAbilityTimers(f, a);
+            StepKits(f, a); // AI-301c (nothing without a loadout)
             SweepFerry(f, a);
             bool h0 = HeadquartersAlive(a, 0), h1 = HeadquartersAlive(a, 1);
             bool gave0 = (g->WSurrender & 1) != 0, gave1 = (g->WSurrender & 2) != 0, out0 = !h0 || gave0, out1 = !h1 || gave1; // AI-270

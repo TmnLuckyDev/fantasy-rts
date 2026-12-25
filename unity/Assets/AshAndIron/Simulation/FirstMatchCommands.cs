@@ -29,7 +29,9 @@ namespace AshAndIron.Game.Rules
         HeroCast,       // ids[0] = hero, x, y                                     -> FirstMatchHeroes.TryCast
         AbilityCast,    // ids[0] = caster                                         -> FirstMatchAbilities.TryCast
         BuildQueued,    // ids[0] = worker, extra = building kind, x, y             -> FirstMatchBuildQueue.TryPlace
-        Surrender       // AI-270: (the seat itself)                               -> the step ends the match
+        Surrender,      // AI-270: (the seat itself)                               -> the step ends the match
+        LearnSkill,     // AI-301c: target = skill id (for the seat)                   -> FirstMatchKits.TryLearn
+        SkillCast       // AI-301c: ids[0] = hero, target = skill id, x, y             -> FirstMatchKits.TryCast
     }
 
     public struct MatchCommand
@@ -79,6 +81,8 @@ namespace AshAndIron.Game.Rules
                 case MatchCommandKind.RallyClear: return FirstMatchRally.Clear(s, team, id, out reason);
                 case MatchCommandKind.HeroCast: return FirstMatchHeroes.TryCast(s, team, id, x, y, out reason);
                 case MatchCommandKind.AbilityCast: return FirstMatchAbilities.TryCast(s, team, id, out reason);
+                case MatchCommandKind.LearnSkill: return FirstMatchKits.TryLearn(s, team, c.target, out reason);
+                case MatchCommandKind.SkillCast: return FirstMatchKits.TryCast(s, team, id, c.target, x, y, out reason);
                 case MatchCommandKind.Surrender:
                     if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
                     s.surrendered |= 1 << team; return "";

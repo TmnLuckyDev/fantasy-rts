@@ -79,6 +79,13 @@ static class Program
         for (int i = 5; i < rows.Length; i++)
         {
             if (rows[i].Length == 0) continue;
+            if (rows[i].StartsWith("loadout ")) // AI-301c: `loadout <seat> <hero> <skills> <ranks>`
+            {
+                var p = rows[i].Split(' '); if (p.Length != 5 || commands.Count > 0 || p[1] != "0" && p[1] != "1") throw new FormatException("Invalid loadout on line " + (i + 1));
+                var l = new HeroLoadout(Number(p[2]), Ints(p[3]), Ints(p[4]));
+                if (p[1] == "0") config.loadout0 = l; else config.loadout1 = l;
+                continue;
+            }
             if (rows[i].StartsWith("spawn ")) { var sp = rows[i].Split(' '); if (sp.Length != 5 || commands.Count > 0 || !Enum.TryParse(sp[2], out Role _)) throw new FormatException("Invalid spawn on line " + (i + 1)); spawns.Add(sp); continue; }
             var f = rows[i].Split(new[] { ' ' }, 11);
             if (f.Length < 10 || f[0] != "cmd" || !Enum.TryParse(f[3], out MatchCommandKind kind)
@@ -140,12 +147,7 @@ static class Program
             },
             fog = new[] { FogCounts(state.humanVisibility), FogCounts(state.twoSeats.fog1) },
             buildings = buildings.Select(b => new { b.id, b.team, b.kind, b.x, b.y, b.hp, b.order, b.work }),
-            heroes = new
-            {
-                xp = state.heroes.xp,
-                levels = state.heroes.xp.Select(FirstMatchHeroes.Level),
-                recover = state.heroes.recover
-            },
+            heroes = Heroes(state),
             corpses = state.corpses.list.Select(c => new { c.id, c.x, c.y, c.expiresAt }),
             progression = new
             {
@@ -161,6 +163,15 @@ static class Program
         var totals = JsonSerializer.Serialize(new { m.gathered, m.unitsTrained, m.troopsTrained, m.buildingsBuilt,
             m.buildingsRazed, m.enemiesKilled, m.unitsLost, m.buildingsLost });
         return row.Substring(0, row.Length - 1) + ",\"stats\":" + totals + "}";
+    }
+
+    // AI-301d: a match with a loadout also compares the kits themselves (learned skills, cooldowns, windows); without one the row is as before.
+    static object Heroes(MatchState state)
+    {
+        var heroes = new Dictionary<string, object> { ["xp"] = state.heroes.xp, ["levels"] = state.heroes.xp.Select(FirstMatchHeroes.Level), ["recover"] = state.heroes.recover };
+        var k = state.kits;
+        if (k != null && k.version != 0) heroes["kits"] = new { k.hero, k.skill, k.learned, k.ready, k.until, k.data };
+        return heroes;
     }
 
     static int[] FogCounts(int[] cells)
