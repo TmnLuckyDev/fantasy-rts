@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 5 | 1 | 4 | 0 |
+| Next | 2 | 0 | 2 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 6 | 15 | 6 |
+| **Total open** | **24** | 5 | 13 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,29 +19,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-451 Fix what the review of Codex's HUD work found (M)
-
-- Player: Prompts are readable during an attack, instructions show at once and the map moves while the income panel is open
-- Left: Six findings, three Medium: codex-review-20261225.md. In progress on c/ai-451-hud-review-fixes
-- Depends on: None
-
-### AI-450 A gather tap covers the whole mine (S)
-
-- Player: With workers selected, a tap anywhere on a mine or quarry sends them to gather, also on the top of a tall drawing
-- Left: Found in AI-078: FirstMatchPointer.DepositCellAt searches the wrong way on loaded maps, so a tap on the upper part of a mine walks the workers there. Use the area of the information tap
-- Depends on: AI-078
-
 ### AI-449 The computer withstands an early rush (M)
 
 - Player: On Normal and Hard a fast attack with many soldiers no longer wins every time
 - Left: Found in AI-445: the Good bot attacks at about tick 3000 and wins 5 of 5. Elf beginners on Normal last 1.5 times as long as before. Wait for the user's playtest of the new computer
 - Depends on: User playtest
-
-### AI-448 A crowded base stays readable (M)
-
-- Player: The hall stays clear when buildings stand close, and soldiers behind trees keep an outline
-- Left: Problem 2 of ai-145-gameplay-verdict-2.md. Art and presentation
-- Depends on: None
 
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 

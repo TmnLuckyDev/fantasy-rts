@@ -4,6 +4,9 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-451 Fix what the review of Codex's HUD work found: DONE 2026-12-25, all six findings fixed, live in aabb1165.
+- **AI-450 A gather tap covers the whole mine: DONE 2026-12-25, live in aabb1165.
+- **AI-448 A crowded base stays readable: DONE 2026-12-25. Buildings stay solid; units behind them show as a tinted figure and can be tapped. Live in aabb1165. A look on a real phone is still missing.
 - **AI-078 Economy and resource info: DONE 2026-12-25. Income panel and repair estimate (written by Codex) and a tap on a known mine, quarry or forest that shows what is left; unexplored land answers like open ground. Live in b3951787.
 - **AI-445 Computer towers, walls and home defence: DONE 2026-12-25, live from main feb168d0 (web-build a55aaacf)
 - **AI-398 Computer attacks in gathered waves: DONE 2026-12-25, live from main feb168d0 (web-build a55aaacf)

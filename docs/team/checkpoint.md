@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 15:20 / Coordinator (Claude): crowded base, whole-mine tap and HUD review fixes are live
+
+- **Live:** main aabb1165, web-build 95da67ef, deploy dep-dcn7g5rtqb8s73c6bh00. Fixture green, 801 pins unchanged, private ID 0 hits, online rematch ok on the candidate, live files equal, mobile emulation PASS. The hero question during an attack and the mine top tap were tried on the final build. AI-448, AI-450 and AI-451 archived.
+- **Running, all from aabb1165:** AI-306 tap a troop portrait to pick that kind (.tmp/ai-424, c/ai-306-kind-tap); AI-400 north-south walls and visible wall damage (.tmp/ai-400f, c/ai-400g-walls); AI-301c hero skill choice in the rules (.tmp/ai-400d, c/ai-301c-loadout-rules); AI-052 openings and counters, measured (.tmp/ai-400e, c/ai-052-openings).
+- **Codex:** nothing in progress, nothing new to start.
+- **Waiting for the user:** playtest of the harder computer on Normal and Hard (decides AI-449).
+- **Exact next action:** merge each branch in `.tmp/ai-270` when it reports, run `gate.sh` (rules changes: `gate-rules2.sh` first), look at the pictures, release.
+
 ### 2026-12-25 14:30 / Coordinator (Claude): deposit tap is live; Codex reviewed
 
 - **Live:** main b3951787, web-build 97538f66, deploy dep-dcn6l9ek1f9s73fvgob0. Fixture green, 801 pins unchanged, private ID 0 hits, online rematch ok on the candidate, live files equal, mobile emulation PASS. 36 taps on unexplored land in the browser changed nothing; workers get the same walk answer everywhere. AI-078 archived.
