@@ -62,17 +62,17 @@ namespace AshAndIron.Game
             if (Input.touchCount > 0)
             {
                 var t = Input.GetTouch(0);
-                if (Input.touchCount > 1 || t.phase == TouchPhase.Canceled) groupPress = 0;
-                else if (t.phase == TouchPhase.Began) GroupDown(t.position);
-                else if (t.phase == TouchPhase.Ended) GroupUp(t.position);
-                else GroupMove(t.position);
+                if (Input.touchCount > 1 || t.phase == TouchPhase.Canceled) { groupPress = 0; tilePress = false; }
+                else if (t.phase == TouchPhase.Began) { if (!GroupDown(t.position)) ArmyTileDown(t.position); } // AI-306: the portraits press the same way
+                else if (t.phase == TouchPhase.Ended) { GroupUp(t.position); ArmyTileUp(t.position); }
+                else { GroupMove(t.position); ArmyTileMove(t.position); }
             }
             else if (Time.unscaledTime - lastTouch > TouchMouseQuiet)
             {
                 var point = (Vector2)Input.mousePosition;
-                if (Input.GetMouseButtonDown(0)) GroupDown(point);
-                else if (Input.GetMouseButtonUp(0)) GroupUp(point);
-                else if (Input.GetMouseButton(0)) GroupMove(point);
+                if (Input.GetMouseButtonDown(0)) { if (!GroupDown(point)) ArmyTileDown(point); }
+                else if (Input.GetMouseButtonUp(0)) { GroupUp(point); ArmyTileUp(point); }
+                else if (Input.GetMouseButton(0)) { GroupMove(point); ArmyTileMove(point); }
             }
         }
 

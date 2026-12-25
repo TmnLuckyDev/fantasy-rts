@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     public sealed partial class FirstMatchRuntime
     {
         Texture2D miniGold, miniRimDark, tileShade, slotDark, crossArt;
-        GUIStyle tileCountStyle, totalStyle, tileHintStyle, slotNumberStyle, slotPlusStyle, holdHintStyle;
+        GUIStyle tileCountStyle, totalStyle, slotNumberStyle, slotPlusStyle, holdHintStyle;
         readonly List<FirstMatchHudTidy.Kind> armyKinds = new List<FirstMatchHudTidy.Kind>();
         float holdHintUntil, blockedUntil, blockedStart; Vector2 blockedAt; bool holdHintSeen;
         readonly HashSet<int> holdHintTouches = new HashSet<int>();
@@ -33,34 +33,100 @@ namespace AshAndIron.Game
             {
                 tileCountStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, padding = new RectOffset(), clipping = TextClipping.Overflow, normal = { textColor = Color.white } };
                 totalStyle = new GUIStyle(tileCountStyle) { normal = { textColor = new Color(1f, .84f, .48f) } };
-                tileHintStyle = new GUIStyle(tileCountStyle) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Normal, normal = { textColor = statusStyle.normal.textColor } };
                 tileShade = Solid(new Color(.02f, .03f, .03f, .82f));
             }
             int font = FirstMatchHud.FontUnits(h.Scale);
-            tileCountStyle.fontSize = totalStyle.fontSize = tileHintStyle.fontSize = font;
+            tileCountStyle.fontSize = totalStyle.fontSize = font;
             FirstMatchHudTidy.Tally(state, group, armyKinds);
             var plan = FirstMatchHudTidy.PlanTiles(h, armyKinds.Count);
-            int total = 0, rest = 0;
-            for (int i = 0; i < armyKinds.Count; i++) { total += armyKinds[i].Count; if (i >= plan.Shown) rest += armyKinds[i].Count; }
-            for (int i = 0; i < plan.Shown; i++)
+            int total = 0;
+            foreach (var kind in armyKinds) total += kind.Count;
+            int first = plan.More ? armyPage % FirstMatchHudTidy.Pages(plan) * plan.Shown : 0, rest = total;
+            for (int i = 0; i < plan.Shown && first + i < armyKinds.Count; i++)
             {
                 var r = FirstMatchHudTidy.Tile(plan, i);
+                var kind = armyKinds[first + i];
+                rest -= kind.Count;
                 DrawPiece(r);
                 float side = r.width - 2;
-                DrawTileArt(new Rect(r.x + 1, r.y + 1, side, Mathf.Min(side, r.height - 2)), armyKinds[i].Name);
-                string count = armyKinds[i].Count.ToString();
+                DrawTileArt(new Rect(r.x + 1, r.y + 1, side, Mathf.Min(side, r.height - 2)), kind.Name);
+                string count = kind.Count.ToString();
                 float w = tileCountStyle.CalcSize(new GUIContent(count)).x + 4, tall = font + 1f;
                 var tag = new Rect(r.xMax - w - 1, r.yMax - tall - 1, w, tall);
                 GUI.DrawTexture(tag, tileShade); GUI.Label(tag, count, tileCountStyle);
+                if (tilePress && tilePressKind == kind.Name) GUI.DrawTexture(r, boxFillTexture);
             }
             if (plan.More)
             {
                 var r = FirstMatchHudTidy.Tile(plan, plan.Shown);
                 DrawPiece(r); GUI.Label(r, "+" + rest, tileCountStyle);
+                if (tilePress && tilePressKind == null) GUI.DrawTexture(r, boxFillTexture);
             }
+            if (plan.Total.width <= 0) return;
             GUI.Label(new Rect(plan.Total.x, plan.Total.y + 1, plan.Total.width, plan.Total.height * .5f), total.ToString(), totalStyle);
             GUI.Label(new Rect(plan.Total.x, plan.Total.y + plan.Total.height * .5f - 1, plan.Total.width, plan.Total.height * .5f), "units", tileCountStyle);
-            GUI.Label(plan.Hint, FirstMatchGroup.Panel2(desktopInput), tileHintStyle);
+        }
+
+        // ---- AI-306: a tap on a portrait keeps only that kind selected ----
+        bool tilePress, tileTapped; string tilePressKind, tileTapKind; Rect tilePressRect; int armyPage; // kind null = the "+N" cell; presentation only
+
+        bool ArmyTilesShown => state != null && !placing.Active && sheet == SheetKind.None && !menuOpen && state.outcome.Length == 0 &&
+            (flow == null || !flow.Blocking) && enemySel <= 0 && FirstMatchGroup.IsGroup(selectedGroup);
+
+        bool ArmyTileDown(Vector2 pixel)
+        {
+            tilePress = false;
+            if (!ArmyTilesShown) return false;
+            var h = Hud();
+            if (!h.ToPixels(h.Selection).Contains(pixel)) return false;
+            FirstMatchHudTidy.Tally(state, selectedGroup, armyKinds);
+            if (armyKinds.Count < 2) return false;
+            var plan = FirstMatchHudTidy.PlanTiles(h, armyKinds.Count);
+            int first = plan.More ? armyPage % FirstMatchHudTidy.Pages(plan) * plan.Shown : 0;
+            for (int i = 0; i < plan.Shown + (plan.More ? 1 : 0); i++)
+            {
+                var r = h.ToPixels(FirstMatchHudTidy.TileTarget(h, plan, i));
+                if (!r.Contains(pixel) || (i < plan.Shown && first + i >= armyKinds.Count)) continue;
+                tilePress = true; tilePressRect = r; tilePressKind = i < plan.Shown ? armyKinds[first + i].Name : null;
+                return true;
+            }
+            return false;
+        }
+
+        // Sliding off the portrait gives it up.
+        void ArmyTileMove(Vector2 pixel)
+        {
+            if (tilePress && !tilePressRect.Contains(pixel)) tilePress = false;
+        }
+
+        // The kind was fixed at the press: units that die before the release may move the portraits, never the choice.
+        void ArmyTileUp(Vector2 pixel)
+        {
+            ArmyTileMove(pixel);
+            if (tilePress) { tileTapped = true; tileTapKind = tilePressKind; }
+            tilePress = false;
+        }
+
+        // Once a frame, like the group buttons.
+        void ArmyTileFrame()
+        {
+            if (!tileTapped) return;
+            tileTapped = false;
+            if (!ArmyTilesShown) return;
+            sound?.Play(SoundCue.UiTap);
+            if (tileTapKind == null) { armyPage++; return; }
+            KeepKind(tileTapKind);
+        }
+
+        void KeepKind(string kind)
+        {
+            if (!SelectGate()) return;
+            var ids = FirstMatchSelection.Current(selectedGroup, selected).FindAll(id => { var u = Find(id); return u != null && u.team == 0 && u.hp > 0 && u.kind == kind; });
+            if (ids.Count == 0) return; // the last of them fell under the finger
+            CancelMouseGestures(); Disarm(); CloseUnitMenus(); cardTab = ""; siteSel = enemySel = -1;
+            FirstMatchSelection.Commit(ids, ref selected, selectedGroup);
+            notice = FirstMatchSelection.Counts(state, ids) + " selected.";
+            Debug.Log("AI306_KIND_TAP kind=" + kind.Replace(' ', '_') + " units=" + ids.Count + " tick=" + state.tick);
         }
 
         void DrawTileArt(Rect rect, string kind)

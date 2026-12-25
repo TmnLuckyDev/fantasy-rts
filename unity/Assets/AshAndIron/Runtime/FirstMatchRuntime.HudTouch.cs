@@ -56,6 +56,7 @@ namespace AshAndIron.Game
             if (BeginEconomyPress(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; }
             if (RecruitDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-125: the recruit sheet owns its contacts
             if (GroupDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-434: a group button, tap or hold
+            if (ArmyTileDown(point)) { desktopInput = false; lastTouch = Time.unscaledTime; return true; } // AI-306: a portrait of a mixed selection
             cardPress = CardTouchAt(point);
             if (cardPress.Id != null) sound?.Play(SoundCue.UiTap); // AI-054: a card touch never reaches OnGUI
             if (cardPress.Id == null) return false;
@@ -71,6 +72,7 @@ namespace AshAndIron.Game
             if (economyOwned) return;
             if (recruitFinger) { RecruitMove(point); return; }
             if (groupPress > 0) { GroupMove(point); return; }
+            if (tilePress) { ArmyTileMove(point); return; }
             float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi);
             if ((point - cardPressPoint).sqrMagnitude > slop * slop) cardPress = default;
         }
@@ -80,6 +82,7 @@ namespace AshAndIron.Game
             if (EndEconomyPress(point)) { lastTouch = Time.unscaledTime; return; }
             if (recruitFinger) { lastTouch = Time.unscaledTime; RecruitUp(point); return; }
             if (groupPress > 0) { lastTouch = Time.unscaledTime; GroupUp(point); return; }
+            if (tilePress) { lastTouch = Time.unscaledTime; ArmyTileUp(point); return; }
             MoveCardTouch(point);
             if (cardPress.Id != null && cardPress.Id == CardTouchAt(point).Id && cardPress.Matches(card))
                 cardTouches.Enqueue(cardPress);
@@ -102,6 +105,7 @@ namespace AshAndIron.Game
             economyNativeTouch = false;
             cardTouches.Clear();
             groupPress = groupTap = 0;
+            tilePress = tileTapped = false;
             cardPress = default;
         }
 
@@ -131,7 +135,7 @@ namespace AshAndIron.Game
                 case 0: return runtime.BeginCardTouch(point) ? 1 : 0;
                 case 1: runtime.MoveCardTouch(point); break;
                 case 2: runtime.EndCardTouch(point); break;
-                case 3: runtime.cardPress = default; runtime.recruitFinger = false; runtime.groupPress = 0; runtime.CancelEconomyPress(); break;
+                case 3: runtime.cardPress = default; runtime.recruitFinger = false; runtime.groupPress = 0; runtime.tilePress = false; runtime.CancelEconomyPress(); break;
             }
             return 0;
         }
