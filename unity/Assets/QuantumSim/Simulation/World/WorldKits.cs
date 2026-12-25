@@ -1,6 +1,11 @@
 // AI-301c: the Quantum twin of FirstMatchKits (the oracle's Simulation/FirstMatchKits.cs, where the rules are described). The loadout of a seat comes from
-// RuntimeConfig.WorldLoadout0/1 as { hero, skill 1-4, rank 1-4, talent, relic }, is checked at the start against the generated kit tables and kept in the
-// WorldKits singleton, which exists only when a seat has a kit. Numbers come from RulesTables.KitSkills / KitHeroes.
+// RuntimeConfig.WorldLoadout0/1 as { hero, skill 1-4, rank 1-4, talent, relic } and is checked at the start against the generated kit tables. Numbers come
+// from RulesTables.KitSkills / KitHeroes.
+// The state is kept as rows with negative Unit keys at the FRONT of WAbilityTimers, added only for a seat with a kit: a new .qtn field or component would
+// change the frame checksum of every match (the skirmish goldens), this leaves a match without a kit byte for byte as before. When a card changes the
+// .qtn and rewrites the goldens anyway, these rows can become fields of their own.
+//   header   Unit = -(1 + seat)                 ReadyAt = hero | skill1 << 8 | skill2 << 16 | skill3 << 24    ActiveUntil = learned bits
+//   slot     Unit = -(10 + seat * 3 + slot)     ReadyAt = castable from                                        ActiveUntil = effect holds while tick < it
 namespace Quantum
 {
     using System;
@@ -50,44 +55,81 @@ namespace Quantum
                 spent += KitSkill(id).Cost;
             }
             if (!signature || count == 0 || count > KitSlots || spent > RulesTables.KitBudget) return;
-            var kits = f.Unsafe.GetOrAddSingletonPointer<WorldKits>();
-            kits->Hero[team] = hero.Id;
-            for (int i = 0; i < count; i++) kits->Skill[team * KitSlots + i] = ids[i];
+            var timers = f.ResolveList(f.Global->WAbilityTimers); // empty at the start, so the rows are the first ones
+            int packed = hero.Id;
+            for (int i = 0; i < count; i++) packed |= ids[i] << (8 * (i + 1));
+            timers.Add(new WorldAbilityTimer { Unit = HeaderKey(team), ReadyAt = packed });
+            for (int i = 0; i < KitSlots; i++) timers.Add(new WorldAbilityTimer { Unit = SlotKey(team, i) });
         }
 
-        static bool TryKits(Frame f, out WorldKits* kits) => f.Unsafe.TryGetPointerSingleton(out kits);
+        static int HeaderKey(int team) => -(1 + team);
+        static int SlotKey(int team, int slot) => -(10 + team * KitSlots + slot);
+
+        // Kit rows are the prefix of the list with negative keys (ordinary timers are only ever appended and removed behind them).
+        static int KitRow(Frame f, int key, out WorldAbilityTimer row)
+        {
+            var timers = f.ResolveList(f.Global->WAbilityTimers);
+            for (int i = 0; i < timers.Count; i++)
+            {
+                row = timers[i];
+                if (row.Unit >= 0) break;
+                if (row.Unit == key) return i;
+            }
+            row = default;
+            return -1;
+        }
+
+        static void SetKitRow(Frame f, int index, WorldAbilityTimer row)
+        {
+            var timers = f.ResolveList(f.Global->WAbilityTimers);
+            timers[index] = row;
+        }
+
+        static WorldAbilityTimer SlotRow(Frame f, int team, int slot)
+        {
+            KitRow(f, SlotKey(team, slot), out var row);
+            return row;
+        }
 
         // The seat's kit hero row, or null when the seat has no kit.
-        static RulesTables.KitHeroRow KitHero(Frame f, int team, out WorldKits* kits) =>
-            TryKits(f, out kits) && kits->Hero[team] != 0 ? KitHeroById(kits->Hero[team]) : null;
+        static RulesTables.KitHeroRow KitHero(Frame f, int team) => KitRow(f, HeaderKey(team), out var row) < 0 ? null : KitHeroById(row.ReadyAt & 0xFF);
 
         static int KitSlot(Frame f, int team, int skill)
         {
-            if (KitHero(f, team, out var kits) == null || skill == 0) return -1;
-            for (int i = 0; i < KitSlots; i++) if (kits->Skill[team * KitSlots + i] == skill) return i;
+            if (skill == 0 || KitRow(f, HeaderKey(team), out var row) < 0) return -1;
+            for (int i = 0; i < KitSlots; i++) if (((row.ReadyAt >> (8 * (i + 1))) & 0xFF) == skill) return i;
             return -1;
+        }
+
+        static int KitLearnedBits(Frame f, int team)
+        {
+            KitRow(f, HeaderKey(team), out var row);
+            return row.ActiveUntil;
         }
 
         static bool KitLearned(Frame f, int team, int role, int skill)
         {
-            var hero = KitHero(f, team, out var kits);
+            var hero = KitHero(f, team);
             int slot = hero == null || hero.Role != role ? -1 : KitSlot(f, team, skill);
-            return slot >= 0 && (kits->Learned[team] & (1 << slot)) != 0;
+            return slot >= 0 && (KitLearnedBits(f, team) & (1 << slot)) != 0;
         }
 
         static bool KitOpen(Frame f, int team, int role, int skill) =>
-            KitLearned(f, team, role, skill) && TryKits(f, out var kits) && f.Global->Tick < kits->Until[team * KitSlots + KitSlot(f, team, skill)];
+            KitLearned(f, team, role, skill) && f.Global->Tick < SlotRow(f, team, KitSlot(f, team, skill)).ActiveUntil;
 
         public static string LearnSkill(Frame f, int team, int skill)
         {
-            var hero = KitHero(f, team, out var kits);
+            var hero = KitHero(f, team);
             int slot = KitSlot(f, team, skill);
             if (hero == null || slot < 0) return "no_skill";
-            if ((kits->Learned[team] & (1 << slot)) != 0) return "already_learned";
+            int learned = KitLearnedBits(f, team);
+            if ((learned & (1 << slot)) != 0) return "already_learned";
             int points = HeroLevel(f.Global->WHeroXp[HeroSlot(team, hero.Role)]) - 1;
-            for (int i = 0; i < KitSlots; i++) if ((kits->Learned[team] & (1 << i)) != 0) points--;
+            for (int i = 0; i < KitSlots; i++) if ((learned & (1 << i)) != 0) points--;
             if (points <= 0) return "no_points";
-            kits->Learned[team] |= 1 << slot;
+            int at = KitRow(f, HeaderKey(team), out var header);
+            header.ActiveUntil = learned | 1 << slot;
+            SetKitRow(f, at, header);
             return "";
         }
 
@@ -96,14 +138,14 @@ namespace Quantum
             var caster = Find(a, id);
             if (caster == null || caster->Team != team || !WorldRules.IsHero(caster->Role)) return "not_hero";
             if (caster->Hp <= 0) return "hero_dead";
-            var hero = KitHero(f, team, out var kits);
+            var hero = KitHero(f, team);
             int slot = KitSlot(f, team, skill);
             if (hero == null || slot < 0 || hero.Role != caster->Role) return "no_skill";
-            if ((kits->Learned[team] & (1 << slot)) == 0) return "not_learned";
+            if ((KitLearnedBits(f, team) & (1 << slot)) == 0) return "not_learned";
             var row = KitSkill(skill);
             if (row.Kind == 1) return "passive"; // SkillKinds.Passive
-            int at = team * KitSlots + slot, tick = f.Global->Tick;
-            if (tick < kits->Ready[at]) return "ability_cooldown";
+            int tick = f.Global->Tick;
+            if (tick < SlotRow(f, team, slot).ReadyAt) return "ability_cooldown";
             if (row.Effect == "hurled-axe")
             {
                 long ax = (long)x - caster->X, ay = (long)y - caster->Y;
@@ -120,22 +162,29 @@ namespace Quantum
                 if (target == null) return "no_target";
                 AbilitySkillHit(f, a, caster, target, row.Power);
             }
-            kits->Ready[at] = tick + row.Cooldown;
-            kits->Until[at] = row.Duration > 0 ? tick + row.Duration : 0;
+            int at = KitRow(f, SlotKey(team, slot), out var timer);
+            timer.ReadyAt = tick + row.Cooldown;
+            timer.ActiveUntil = row.Duration > 0 ? tick + row.Duration : 0;
+            SetKitRow(f, at, timer);
             WorldFog.Reveal(f, caster);
             return "";
         }
 
         static void StepKits(Frame f, Actors* a)
         {
-            if (!TryKits(f, out var kits)) return;
             for (int team = 0; team < 2; team++)
             {
-                var hero = KitHero(f, team, out _);
+                var hero = KitHero(f, team);
                 if (hero == null) continue;
                 var live = LiveHero(f, a, team);
                 if (live != null && live->Role == hero.Role) continue;
-                for (int i = 0; i < KitSlots; i++) { kits->Ready[team * KitSlots + i] = 0; kits->Until[team * KitSlots + i] = 0; }
+                for (int i = 0; i < KitSlots; i++)
+                {
+                    int at = KitRow(f, SlotKey(team, i), out var row);
+                    row.ReadyAt = 0;
+                    row.ActiveUntil = 0;
+                    SetKitRow(f, at, row);
+                }
             }
         }
 
@@ -144,7 +193,7 @@ namespace Quantum
 
         static int KitSpeedStep(Frame f, Actors* a, WorldUnit* unit)
         {
-            var hero = KitHero(f, unit->Team, out _);
+            var hero = KitHero(f, unit->Team);
             if (hero == null) return 0;
             var row = KitEffect("rallying-horn");
             if (!KitOpen(f, unit->Team, hero.Role, row.Id) || !IsAbilityTroop(unit)) return 0;

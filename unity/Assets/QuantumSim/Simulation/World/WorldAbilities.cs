@@ -241,6 +241,7 @@ namespace Quantum
             for (int i = timers.Count - 1; i >= 0; i--)
             {
                 int id = timers[i].Unit;
+                if (id < 0) continue; // AI-301c: the kit rows
                 var actor = Find(a, id);
                 if (actor != null && actor->Hp > 0) continue;
                 bool flying = false;
