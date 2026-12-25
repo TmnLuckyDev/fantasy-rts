@@ -15,7 +15,7 @@ public static partial class FirstMatchFixtureVerifier
         bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false;
         try
         {
-            foreach (var map in FirstMatchMaps.Selectable) { DepositTaps(map); DepositAmounts(map); }
+            foreach (var map in FirstMatchMaps.Selectable) { DepositTaps(map); DepositAmounts(map); DepositGatherWindow(map); }
         }
         finally { Debug.unityLogger.logEnabled = logged; }
         keys.Append(" deposit_info=1");
@@ -77,6 +77,88 @@ public static partial class FirstMatchFixtureVerifier
         // The second player of a room knows the start deposits of the other corner.
         var two = DepositMatch(map); FirstMatchKnownDeposits.SetSeat(two, 1);
         True(FirstMatchWorkers.StartDeposit(two, 1, 0, out int ex, out int ey) && FirstMatchDepositInfo.TryPick(two, sites, ex, ey, out var other) && other.X == ex && other.Y == ey, at + "seat 1 knows its own start mine");
+    }
+
+    // AI-450: with workers selected the whole drawing of a mine or quarry gathers, painted or classic, and agrees with the info tap.
+    static void DepositGatherWindow(string map)
+    {
+        string at = "deposit_info " + map + ": ";
+        var s = DepositMatch(map);
+        if (FirstMatchTerrain.Of(s) == null) { FirstLandGatherWindow(at); return; }
+        var sites = FirstMatchDepositInfo.Sites(s);
+        var worker = s.units.First(u => u.team == 0 && FirstMatchSimulation.IsWorker(u));
+        foreach (int r in new[] { 0, 2 })
+        {
+            True(FirstMatchWorkers.StartDeposit(s, 0, r, out int x, out int y), at + "a start deposit");
+            foreach (bool classic in new[] { false, true })
+            {
+                string how = at + (classic ? "classic " : "painted ") + r + " ";
+                int side = classic ? 2 : 1, below = classic ? -2 : -1;
+                // bottom, middle and top of the drawing, and its sides
+                for (int dy = below; dy <= 2; dy++)
+                for (int dx = -side; dx <= side; dx++)
+                {
+                    if (FirstMatchDeposits.TileResource(s, x + dx, y + dy) >= 0 && (dx != 0 || dy != 0)) continue; // that cell answers for itself
+                    int got = FirstMatchPointer.DepositCellAt(s, x + dx, y + dy, out var cell, classic);
+                    int far2 = (cell.x - x - dx) * (cell.x - x - dx) + (cell.y - y - dy) * (cell.y - y - dy);
+                    if (got >= 0 && (cell.x != x || cell.y != y) && far2 <= dx * dx + dy * dy) continue; // another deposit as near or nearer answers
+                    True(got == r && cell.x == x && cell.y == y, how + "gathers from " + dx + "," + dy + " got " + got);
+                    True(FirstMatchDepositInfo.TryPick(s, sites, x + dx, y + dy, out var info, classic) && info.X == x && info.Y == y, how + "the info tap agrees at " + dx + "," + dy);
+                }
+                // just outside: above, below, left and right
+                foreach (var (dx, dy) in new[] { (0, 3), (0, below - 1), (side + 1, 0), (-side - 1, 0) })
+                {
+                    FirstMatchPointer.DepositCellAt(s, x + dx, y + dy, out var cell, classic);
+                    True(cell.x != x || cell.y != y, how + "open ground at " + dx + "," + dy + " is not the deposit");
+                }
+            }
+        }
+        // the tap itself (the art the fixture runs with): top, middle and bottom gather, above the drawing walks
+        FirstMatchWorkers.StartDeposit(s, 0, 0, out int mx, out int my);
+        using (var p = new InputProbe(s))
+            foreach (int dy in new[] { 2, 0, -1 })
+            {
+                if (FirstMatchPointer.DepositCellAt(s, mx, my + dy, out var hit) >= 0 && (hit.x != mx || hit.y != my)) continue; // a nearer deposit
+                var o = FirstMatchPointer.Resolve(s, new System.Collections.Generic.List<int> { worker.id }, mx, my + dy, null, false);
+                True(o.Kind == PointerOrderKind.Gather && o.Target == FirstMatchDeposits.Key(mx, my) + 1, at + "a tap " + dy + " from the mine gathers there, " + o.Kind);
+                p.Select(worker.id); p.Touch(mx, my + dy); True(worker.order == "Gather" && worker.resource == 0, at + "touched " + dy + ", the worker gathers, " + worker.order);
+                var above = FirstMatchPointer.Resolve(s, new System.Collections.Generic.List<int> { worker.id }, mx, my + 3, null, false);
+                True(above.Kind != PointerOrderKind.Gather || above.Target != FirstMatchDeposits.Key(mx, my) + 1, at + "above the drawing is not the mine, " + above.Kind);
+            }
+        // unexplored: every cell of the drawing answers as open ground
+        var k = DepositMatch(map);
+        foreach (int r in new[] { 0, 2 })
+        {
+            var far = sites.First(d => d.Resource == r && !FirstMatchDepositInfo.Known(k, d));
+            foreach (bool classic in new[] { false, true })
+                for (int dy = -2; dy <= 2; dy++)
+                {
+                    FirstMatchPointer.DepositCellAt(k, far.X, far.Y + dy, out var cell, classic);
+                    True(cell.x != far.X || cell.y != far.Y, at + "an unexplored deposit gives nothing away " + r + " " + dy);
+                }
+        }
+        // an own unit under the finger beyond the painted drawing is picked, not swallowed by the wide classic one
+        var near = FirstMatchPointer.Resolve(s, new System.Collections.Generic.List<int> { worker.id }, mx + 2, my, worker, false);
+        True(near.Kind != PointerOrderKind.Gather, at + "a unit beside the mine is not a gather tap, " + near.Kind);
+        // a building cell beside the mine means the building
+        var hut = FirstMatchSimulation.Add(s, 901, 0, FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 0), Role.Settlement), mx, my + 2, 10);
+        s.units.Remove(hut); s.buildings.Add(hut); hut.order = "Ready";
+        var fix = FirstMatchPointer.Resolve(s, new System.Collections.Generic.List<int> { worker.id }, mx, my + 2, null, false);
+        True(fix.Kind == PointerOrderKind.Repair && fix.Target == hut.id, at + "a damaged building behind the mine is repaired, " + fix.Kind);
+    }
+
+    static void FirstLandGatherWindow(string at)
+    {
+        var gold = FirstMatchPointer.OwnDeposit(0);
+        foreach (bool classic in new[] { false, true })
+        {
+            int side = classic ? 2 : 1, below = classic ? -2 : -1;
+            for (int dy = below; dy <= 2; dy++)
+            for (int dx = -side; dx <= side; dx++)
+                Equal(0, FirstMatchPointer.OwnDepositAt(gold.x + dx, gold.y + dy, classic), at + "gathers from " + dx + "," + dy + " classic=" + classic);
+            foreach (var (dx, dy) in new[] { (0, 3), (0, below - 1), (side + 1, 0), (-side - 1, 0) })
+                Equal(-1, FirstMatchPointer.OwnDepositAt(gold.x + dx, gold.y + dy, classic), at + "open ground " + dx + "," + dy + " classic=" + classic);
+        }
     }
 
     static void DepositAmounts(string map)
