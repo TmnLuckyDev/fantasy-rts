@@ -357,7 +357,7 @@ namespace AshAndIron.Game
         // AI-319: occlusion silhouettes. Buildings (atlas and default-art structures) write stencil 1; AI-377b: trees, rocks, mines and quarries do not (OccluderSprite, TeamSprite _StencilRef 1), atlas units write 0 over their body,
         // and one extra sprite per unit (OcclusionSilhouette, order SilhouetteOrder) redraws the unit's shape in a flat seat colour wherever 1 is left, i.e. where something sorted
         // in front of it covers it. Every visible atlas unit of either seat gets it (WC3 shows enemies too; they are only drawn while visible anyway). Default-art units do not.
-        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .13f;
+        public const int SilhouetteOrder = 30; public const float SilhouetteAlpha = .65f; // AI-448: was .13; the fill is now shaded by the sprite, so it can be strong enough to read
         public static bool OcclusionOn => Enabled && !(DevBuild && (Application.absoluteURL ?? "").Contains("occl=0"));
         public static Color SeatColour(int colour) => Seats[colour][1];
         public static Color SeatStep(int colour, int step) => Seats[colour][step]; // AI-400f: shadow, base, light for the painted effects
@@ -380,7 +380,7 @@ namespace AshAndIron.Game
             if (silShader == null) return null;
             var m = new Material(silShader) { name = "OcclusionSilhouette " + FirstMatchSeatColour.Names[colour] };
             m.SetColor("_Colour", Seats[colour][1]); // AI-334: the saturated seat tone at .35 alpha (the lightened tone read as the Hall tan); AI-377: fill alpha .13 plus outline (shader)
-            m.SetFloat("_Alpha", SilhouetteAlpha);
+            m.SetFloat("_Alpha", FirstMatchRoofFade.Compare ? .13f : SilhouetteAlpha); m.SetFloat("_Halo", FirstMatchRoofFade.Compare ? 1f : 0f);
             return silMats[colour] = m;
         }
 

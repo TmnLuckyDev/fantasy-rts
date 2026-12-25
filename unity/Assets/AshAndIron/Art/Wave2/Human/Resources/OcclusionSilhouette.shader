@@ -1,8 +1,9 @@
 // AI-319: WC3-style occlusion silhouette. Drawn last over a unit's own sprite shape, only where the stencil still holds 1 (an occluder was drawn after the unit),
-// as a faint seat colour fill at _Alpha with a seat colour outline and a light edge (AI-377). Pixels where the unit stands in front keep stencil 0 and show nothing.
+// as a see-through copy of the unit in seat colour: AI-448 shades the fill at _Alpha with the sprite's own light and dark, with a dark rim and a light seat colour band,
+// all inside the shape (AI-377 flat fill and outer edge stay behind _Halo for the comparison). Pixels where the unit stands in front keep stencil 0 and show nothing.
 Shader "AshAndIron/OcclusionSilhouette"
 {
-    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Colour ("Seat colour", Color) = (.2, .4, .9, 1) _Alpha ("Alpha", Float) = .13 }
+    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Colour ("Seat colour", Color) = (.2, .4, .9, 1) _Alpha ("Alpha", Float) = .65 _Halo ("AI-448 comparison: the old edge outside the shape", Float) = 0 }
     SubShader
     {
         Tags { "Queue"="Transparent+10" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" }
@@ -15,7 +16,7 @@ Shader "AshAndIron/OcclusionSilhouette"
             #pragma fragment frag
             #include "UnityCG.cginc"
             sampler2D _MainTex;
-            fixed4 _Colour; float _Alpha; float4 _MainTex_TexelSize;
+            fixed4 _Colour; float _Alpha, _Halo; float4 _MainTex_TexelSize;
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             v2f vert(appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv; o.color = v.color; return o; }
@@ -35,11 +36,16 @@ Shader "AshAndIron/OcclusionSilhouette"
                 float2 px = float2(abs(ddx(i.uv.x)) + abs(ddy(i.uv.x)), abs(ddx(i.uv.y)) + abs(ddy(i.uv.y))); // uv per screen pixel
                 if (a >= .08)
                 {
-                    if (Ring(i.uv, px * 2, false) < .08) return fixed4(_Colour.rgb, .95 * i.color.a); // 2 px seat colour outline
-                    return fixed4(_Colour.rgb, _Alpha * i.color.a);
+                    if (_Halo > .5) return fixed4(_Colour.rgb, (Ring(i.uv, px * 2, false) < .08 ? .95 : _Alpha) * i.color.a); // the old look
+                    // AI-448: a flat shape over a roof read as a coloured patch; a dark rim and the unit's own shading read as a unit
+                    if (Ring(i.uv, px * 1.5, false) < .08) return fixed4(.07, .05, .04, .9 * i.color.a);
+                    if (Ring(i.uv, px * 3.5, false) < .08) return fixed4(lerp(_Colour.rgb, fixed3(1, 1, 1), .45), .95 * i.color.a);
+                    float lum = dot(tex2D(_MainTex, i.uv).rgb, float3(.2126, .7152, .0722));
+                    return fixed4(saturate(_Colour.rgb * (.25 + 1.5 * lum)), _Alpha * i.color.a);
                 }
+                clip(_Halo - .5); // nothing is drawn outside the shape, so a unit in front of an occluder gets no halo
                 clip(Ring(i.uv, px, true) - .08);
-                return fixed4(.97, .94, .82, .9 * i.color.a); // 1 px light edge
+                return fixed4(.97, .94, .82, .9 * i.color.a);
             }
             ENDCG
         }

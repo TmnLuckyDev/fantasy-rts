@@ -136,7 +136,9 @@ namespace AshAndIron.Game
             go.transform.position = new Vector3(x, GroundY, y); go.transform.rotation = camera.transform.rotation;
             var sc = Upp(p.sheet); go.transform.localScale = Vector3.one * sc;
             p.body = go.AddComponent<SpriteRenderer>(); p.body.sprite = SpriteOf(p.sheet, p.variant, 0); p.body.sortingOrder = order; p.body.enabled = false;
-            // AI-377b: trees, rocks, mines and quarries do not write the occlusion stencil (only buildings do), so no outline wraps scenery
+            // AI-448: painted trees and rocks hide units, so they write the occlusion stencil like buildings do (AI-377b had removed it for the halo the
+            // outline shader drew around units in front; that halo is gone). Mines, quarries and flat decor do not.
+            if ((p.kind == Kind.Tree || p.kind == Kind.Rock) && !FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
             if (FirstMatchAtlasArt.YSort) p.body.spriteSortPoint = SpriteSortPoint.Pivot; // sort by the foot, not the sprite centre
             var sh = new GameObject("shadow"); sh.transform.SetParent(go.transform, false);
             p.shadow = sh.AddComponent<SpriteRenderer>(); p.shadow.sortingOrder = order == YOrder ? ShadowOrder : DecorShadowOrder; p.shadow.enabled = false;

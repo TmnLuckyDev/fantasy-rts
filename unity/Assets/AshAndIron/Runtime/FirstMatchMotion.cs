@@ -16,7 +16,7 @@ namespace AshAndIron.Game
             public bool visible;
             public Vector2 spread, spreadGoal; public bool still, fanned; public float room; // AI-397: the free room the held spot had when taken
             public int cellX, cellY; // the cell the held spot belongs to
-            public float stillFor, walkFor, fight; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near
+            public float stillFor, walkFor, fight; public bool own; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near; AI-448: the player's unit
             public Vector2 drawn; public bool fresh = true; // AI-415: where the unit was last drawn; fresh = place it at once
             public Vector2 cell; public readonly List<Vector2> trail = new List<Vector2>(); // AI-415: cells entered that the drawing has not passed yet
         }
@@ -138,6 +138,15 @@ namespace AshAndIron.Game
 
         // Drawn feet of the visible combat units with a hostile near, walking ones too (the roof fade reads them).
         public readonly List<Vector2> Fighting = new List<Vector2>();
+        public readonly List<Vector2> OwnFighting = new List<Vector2>(); // AI-448: the player's own among them in contact with an enemy; only they fade a painted building
+        public const int ContactCells = 2; // a visible enemy this close (square) is a real fight
+        readonly HashSet<int> enemyCells = new HashSet<int>();
+        bool Contact(MatchUnit u)
+        {
+            for (var dx = -ContactCells; dx <= ContactCells; dx++) for (var dy = -ContactCells; dy <= ContactCells; dy++)
+                if (enemyCells.Contains((u.x + dx) * 8192 + u.y + dy)) return true;
+            return false;
+        }
         readonly List<(MatchUnit u, Track t)> fan = new List<(MatchUnit, Track)>();
         readonly List<Track> fighters = new List<Track>();
         readonly HashSet<int> foes = new HashSet<int>(); // (team, coarse block) of every visible living unit and building
@@ -155,14 +164,14 @@ namespace AshAndIron.Game
         public void Crowd(IList<MatchUnit> units, IList<MatchUnit> buildings, float dt)
         {
             foreach (var kv in grid) { kv.Value.Clear(); pool.Add(kv.Value); }
-            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); idle.Clear();
+            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); OwnFighting.Clear(); enemyCells.Clear(); idle.Clear();
             foreach (var l in taken.Values) l.Clear();
             foreach (var u in units)
             {
                 if (!tracks.TryGetValue(u.id, out var t)) continue;
                 t.still = !u.walking && u.hp > 0;
                 if (!t.visible) continue;
-                if (u.hp > 0) foes.Add(Block(u.team, u.x, u.y));
+                if (u.hp > 0) { foes.Add(Block(u.team, u.x, u.y)); if (u.team != FirstMatchRaces.PlayerTeam) enemyCells.Add(u.x * 8192 + u.y); }
                 if (!Enabled) continue;
                 if (Idle(u)) idle.Add((u.team, u.kind, u.x, u.y));
                 var k = Key(t.rendered);
@@ -181,7 +190,7 @@ namespace AshAndIron.Game
                 t.fight = !fighter ? 0f : HostileNear(u) ? FightHold : Mathf.Max(0f, t.fight - step);
                 if (t.fight > 0f)
                 {
-                    fighters.Add(t);
+                    fighters.Add(t); t.own = u.team == FirstMatchRaces.PlayerTeam && Contact(u);
                     if (!FanOff)
                     {
                         if (t.fanned && t.still)
@@ -229,7 +238,7 @@ namespace AshAndIron.Game
                 t.spread += Vector2.ClampMagnitude(glide, MaxGlide * Mathf.Clamp(dt, 0f, .1f));
                 if ((t.spread - t.spreadGoal).sqrMagnitude < 1e-6f) t.spread = t.spreadGoal;
             }
-            foreach (var t in fighters) Fighting.Add(t.rendered + t.spread);
+            foreach (var t in fighters) { Fighting.Add(t.rendered + t.spread); if (t.own) OwnFighting.Add(t.rendered + t.spread); }
         }
 
         void Keep(MatchUnit u, Track t)

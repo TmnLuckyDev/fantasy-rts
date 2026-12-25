@@ -166,6 +166,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchFxShowcase.On)FirstMatchFxShowcase.Add(state); // AI-400f: ?fxshow=1..4 developer captures
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
+            if(state!=null&&session==null&&FirstMatchOrcShowcase.BaseOn)FirstMatchOrcShowcase.AddBase(state,(Application.absoluteURL??"").Contains("base448=100")?100:0); // AI-448: ?base448= crowded base captures
             if(state!=null&&session==null&&FirstMatchOrcShowcase.DwarfOn)FirstMatchOrcShowcase.AddDwarf(state); // AI-326: ?dshow=1 developer showcase (Dwarf atlas units)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.ElfOn)FirstMatchOrcShowcase.AddElf(state); // AI-336: ?eshow=1 developer showcase (Elf atlas units)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.UndeadOn)FirstMatchOrcShowcase.AddUndead(state); // AI-364: ?ushow=1 developer showcase (Undead atlas units and buildings)

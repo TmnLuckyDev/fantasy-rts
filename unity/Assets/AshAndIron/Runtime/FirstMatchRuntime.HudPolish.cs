@@ -12,8 +12,10 @@ namespace AshAndIron.Game
         MatchUnit tapCover; // the building painted under the current tap; only read while that tap is resolved
 
         // The front-most visible building (Halls included) with an opaque pixel under the point; null = none.
+        Vector2 coverPoint; // AI-448: the tap CoverAt was asked about
         MatchUnit CoverAt(Vector2 screen)
         {
+            coverPoint = screen;
             if (state == null || gameCamera == null || presentation == null) return null;
             MatchUnit best = null; SpriteRenderer front = null;
             void Try(MatchUnit b)
@@ -45,7 +47,16 @@ namespace AshAndIron.Game
         {
             if (cover == null || FirstMatchRaces.Of(u.kind).IsStructure) return false;
             var unit = BodyRenderer(u.id); var building = BodyRenderer(cover.id);
-            return unit != null && building != null && building.color.a > .5f && DrawnOver(building, unit); // AI-397: a faded roof hides nobody
+            if (unit == null || building == null || building.color.a <= .5f || !DrawnOver(building, unit)) return false; // AI-397: a faded roof hides nobody
+            return armed.Length > 0 || !OutlineAt(unit, coverPoint);
+        }
+
+        // AI-448: the unit's outline is what the player sees there, so a selecting tap on its drawing is not the building's. Armed orders keep AI-392.
+        bool OutlineAt(SpriteRenderer unit, Vector2 screen)
+        {
+            if (!FirstMatchRoofFade.Calm) return false;
+            var outline = unit.transform.Find("occlusion silhouette");
+            return outline != null && outline.gameObject.activeSelf && TexelAt(unit, screen, out int px, out int py) && FirstMatchSpriteAlpha.Opaque(unit.sprite, px, py);
         }
 
         // The sprite texel under a screen point on the billboard plane; false = outside the sprite's frame.

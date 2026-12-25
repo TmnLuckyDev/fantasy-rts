@@ -478,6 +478,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHiddenDeposits(autoKeys); // AI-446
         VerifyIdleExplored(autoKeys); // AI-446
         VerifyDepositInfo(autoKeys); // AI-078
+        VerifyCrowdedBase(autoKeys); // AI-448
         VerifyHudAnswers(autoKeys);
         VerifyEconomyInfo(autoKeys);
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402

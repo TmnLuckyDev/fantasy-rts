@@ -34,22 +34,26 @@ public static partial class FirstMatchFixtureVerifier
                 stage.Frame(hall, close);
                 // The nine Town Hall taps of the AI-391 retest (CSS pixels of 412x839, DPR 2, camera at BASE).
                 var taps = new[] { (180, 385), (165, 385), (209, 358), (238, 358), (209, 400), (200, 375), (180, 350), (170, 330), (165, 385) };
-                var world = new List<Vector3>();
+                var world = new List<Vector3>(); int onHall = 0;
                 for (int i = 0; i < taps.Length; i++)
                 {
                     var at = new Vector2(taps[i].Item1 * 2, 1678 - taps[i].Item2 * 2);
                     var ray = stage.Cam.ScreenPointToRay(at); world.Add(ray.GetPoint(-ray.origin.y / ray.direction.y));
                     stage.TapScreen(at);
-                    True(p.Selected == hall.id, "hud_polish: retest Hall tap " + i + " selects the Town Hall, got " + p.Selected);
+                    var picked = own.Find(u => u.id == p.Selected); // AI-448: a tap on a hidden unit's outline is that unit's
+                    if (p.Selected == hall.id) onHall++;
+                    True(p.Selected == hall.id || picked != null && ViewOpaque(stage, ViewSprite(stage, picked.id), at), "hud_polish: retest Hall tap " + i + " selects the Town Hall or the outlined unit under it, got " + p.Selected);
                 }
+                True(onHall >= 6, "hud_polish: the Town Hall still takes the retest taps beside the outlines, " + onHall + " of " + taps.Length);
                 // Real start positions: a unit whose body centre is painted over gives the Hall, every other one gives a unit.
                 int hidden = 0, seen = 0; MatchUnit hiddenWorker = null;
                 foreach (var u in own)
                 {
                     var at = stage.Body(u).center; var cover = (MatchUnit)p.Ret("CoverAt", at);
-                    bool covered = (bool)p.Ret("Covered", u, cover);
+                    p.Set("armed", FirstMatchCommandCard.ArmAttack); bool covered = (bool)p.Ret("Covered", u, cover); p.Set("armed", ""); // armed: painted over (AI-392); unarmed the outline is tappable (AI-448)
+                    bool outlined = ViewOpaque(stage, ViewSprite(stage, u.id), at);
                     stage.TapScreen(at);
-                    if (covered) { hidden++; if (FirstMatchSimulation.IsWorker(u)) hiddenWorker = u; True(p.Selected != u.id, "hud_polish: a hidden unit does not win (" + u.kind + " #" + u.id + ")"); }
+                    if (covered) { hidden++; if (FirstMatchSimulation.IsWorker(u)) hiddenWorker = u; True((p.Selected == u.id) == outlined, "hud_polish: a hidden unit wins only on its outline (" + u.kind + " #" + u.id + ")"); }
                     else { seen++; True(p.Selected > 0 && p.Selected != hall.id, "hud_polish: a visible start unit wins on its body (" + u.kind + " #" + u.id + ")"); }
                 }
                 True(hidden > 0 && seen > 0 && hiddenWorker != null, "hud_polish: the start has hidden workers and visible units (" + hidden + "/" + seen + ")");
@@ -65,8 +69,8 @@ public static partial class FirstMatchFixtureVerifier
                 foreach (var dy in new[] { 1, -2 })
                 {
                     soldier.x = barracks.x; soldier.y = barracks.y + dy; stage.Frame(hall, close);
-                    var at = stage.Body(soldier).center; stage.TapScreen(at);
-                    if (dy > 0) True(p.Get<int>("siteSel") == barracks.id, "hud_polish: a unit behind the Barracks does not take its tap, got unit " + p.Selected);
+                    var at = stage.Body(soldier).center; var outlined = ViewOpaque(stage, ViewSprite(stage, soldier.id), at); stage.TapScreen(at);
+                    if (dy > 0) True(outlined ? p.Selected == soldier.id : p.Get<int>("siteSel") == barracks.id, "hud_polish: a unit behind the Barracks takes a tap on its outline only (AI-448), got unit " + p.Selected);
                     else Equal(soldier.id, p.Selected, "hud_polish: a unit in front of the Barracks wins on its own body");
                 }
                 soldier.x = ox; soldier.y = oy;
@@ -74,8 +78,8 @@ public static partial class FirstMatchFixtureVerifier
                 s.humanVisibility = new int[FirstMatchTerrain.Width(s) * FirstMatchTerrain.Height(s)]; for (int i = 0; i < s.humanVisibility.Length; i++) s.humanVisibility[i] = 2; // the enemy is in sight
                 stage.Frame(hall, close);
                 var spot = stage.Body(grunt).center;
-                True((bool)p.Ret("Covered", grunt, p.Ret("CoverAt", spot)), "hud_polish: the Grunt stands behind the Hall");
                 p.Select(soldier.id); p.Set("armed", FirstMatchCommandCard.ArmAttack); p.Set("tapScreen", spot);
+                True((bool)p.Ret("Covered", grunt, p.Ret("CoverAt", spot)), "hud_polish: the Grunt stands behind the Hall");
                 var ground = stage.Cam.ScreenPointToRay(spot); var g = ground.GetPoint(-ground.origin.y / ground.direction.y);
                 p.Touch(Mathf.RoundToInt(g.x), Mathf.RoundToInt(g.z));
                 Equal("Attack", soldier.order, "hud_polish: an armed ATTACK still hits the enemy behind the own Hall");
