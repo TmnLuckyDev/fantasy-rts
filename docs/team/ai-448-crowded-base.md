@@ -1,6 +1,32 @@
 # AI-448 A crowded base stays readable
 
-## Checkpoint 2026-12-25 (Game Coder)
+## Checkpoint 2026-12-25, final (Game Coder)
+
+**Status: code and pictures done; ready for coordinator review and merge.** Not released, not pushed. No rule changes.
+
+**Verdict from the pictures: better.** Buildings are solid; only a building with a fight behind it (or one that mostly hides another) fades, and no stack of two see-through buildings is left. The crowded Orc computer base went from ghost buildings and walls on top of each other to solid drawings. Outlines now read as units for all five races.
+
+- `b055b879`: merge of `b3951787` (AI-078, AI-398, AI-445, AI-446). One conflict in the fixture call list.
+- `7d04b0f5`: the outline is a see-through copy of the unit (seat colour shaded by the sprite's own light and dark, fill .65, dark rim, light seat band). The flat .3 fill read as coloured patches over small houses. New check in `crowded_base`: a soldier at a forest edge wins the tap over the AI-078 forest card. Mines are covered by `deposit_info`.
+
+### Evidence
+
+- `RunOpeningEconomy` on `7d04b0f5`: exit 0, `AI004_OPENING_FIXTURES_SUCCEEDED` with `crowded_base=1`, `deposit_info=1`; 801 pins, identical to `.tmp/pins-current.txt` (`unity/Logs/ai448-fix.log`, `.tmp-lab/ai448/pins.txt`). `uncalled.py`: only `VerifyAi095UnknownKindFallback`.
+- Development Web build (`ASH_DEV_BUILD=1`) of `7d04b0f5`: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=69685186`; `Web.wasm` SHA-256 `ad337d9c5fa08c955c249c7efeaa43d2f4a1bd28b4d20767f43acca495a99923`, `Web.data` `2bb7918e08dce0b3128794960b272461b5fa40c449659622b72dc2343223d609`.
+- Pictures (headless Chromium, 360x640 and 412x915, before = `crowd448=0`): `.tmp-lab/ai448/final/` (`sheet360.png`, `zoom-outlines.png`, `orc-pair.png`, `fight100-412x915-after.png`). The Orc pair with the heaviest stacking is `.tmp-lab/ai448/orc-before` and `orc-after` (build `a367d217`).
+- Frame time, editor, 129 units and 8 buildings: before 4.07 / 4.68 ms, after 4.56 / 4.98 ms (about .3 to .5 ms more). Roof pass .02 to .04 ms, no heap growth.
+- Frame time, browser, `base448=100`, average: final build 82.6 / 28.3 ms before, 46.3 / 27.9 ms after; medians 66.7 / 33.3 and 50.0 / 33.3 ms. The machine was shared and the first pair is an outlier: no difference can be shown either way.
+
+### Weak or not verified
+
+- Many units behind the Headquarters now show as strong see-through figures on its roof. They read as "behind" by the missing full colour, but a person on a phone should confirm it.
+- Not checked: a phone, online seats in a browser, a release build, the outline tap in the browser (fixture only).
+
+### Exact next action
+
+Coordinator: merge `c/ai-448-crowded-base` into main, then have the outlines looked at on a phone in the next playtest.
+
+## Earlier checkpoint 2026-12-25 (superseded)
 
 **Status: In Progress.** Code is committed and the fixtures are green. The pictures of the final code have not been taken.
 
