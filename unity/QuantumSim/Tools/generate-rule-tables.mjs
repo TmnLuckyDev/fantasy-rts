@@ -9,7 +9,7 @@ const { live, draft } = JSON.parse(readFileSync(path('../../Assets/AshAndIron/Da
 rules.liveHeroes = live.heroes;
 rules.liveHeroSkills = live.skills;
 // AI-301c: the kit pools, the draft pool skills that have a rule (FirstMatchKits.Supported) and each hero's part of them.
-const kitIds = [20, 21, 26, 34, 36];
+const kitIds = [20, 21, 26, 30, 31, 32, 33, 34, 36];
 rules.kitSkills = Object.fromEntries(Object.entries(draft.skills).filter(([, skill]) => kitIds.includes(skill.id)));
 rules.kitHeroes = Object.fromEntries(Object.entries(draft.heroes).map(([key, hero]) => [key, { ...hero, pool: hero.pool.filter(id => kitIds.includes(id)) }]));
 rules.kitBudget = draft.budget;

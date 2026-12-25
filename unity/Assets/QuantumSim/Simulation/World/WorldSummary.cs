@@ -88,8 +88,9 @@ namespace Quantum
                 if (i != 0) text.Append(',');
                 text.Append(WorldSim.HeroLevel(g->WHeroXp[i]));
             }
-            text.Append("],\"recover\":[").Append(g->WHeroRecoverAt[0]).Append(',').Append(g->WHeroRecoverAt[1])
-                .Append("]},\"corpses\":[");
+            text.Append("],\"recover\":[").Append(g->WHeroRecoverAt[0]).Append(',').Append(g->WHeroRecoverAt[1]).Append(']');
+            WorldSim.AppendKits(text, f); // AI-301d
+            text.Append("},\"corpses\":[");
             if (WorldSim.UsesCorpses(f))
             {
                 var corpses = f.ResolveList(g->WCorpses);

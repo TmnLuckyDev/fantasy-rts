@@ -20,11 +20,13 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchKits
     {
         public const int Version = 1, Slots = HeroTable.MaxSlots - 1; // the signature is not a kit slot
-        public const int RallyingHorn = 20, Brace = 21, Quickdraw = 26, HurledAxe = 34, Scavenger = 36;
+        public const int RallyingHorn = 20, Brace = 21, Quickdraw = 26, BloodRush = 30, CleavingSwing = 31, ThickHide = 32, IntimidatingRoar = 33, HurledAxe = 34, Scavenger = 36;
+        // Design section 7 numbers that the draft table has no column for.
+        public const int BloodRushDamage = 5, ThickHideSlowPercent = 5;
         public const string CastOk = "", CastNoSkill = "no_skill", CastNotLearned = "not_learned", CastLearned = "already_learned", CastNoPoints = "no_points", CastPassive = "passive";
 
         // det-ok: built once, read-only afterwards. The skills with a rule; numbers come from HeroTables.Draft (design section 7).
-        static readonly int[] Supported = { RallyingHorn, Brace, Quickdraw, HurledAxe, Scavenger };
+        static readonly int[] Supported = { RallyingHorn, Brace, Quickdraw, BloodRush, CleavingSwing, ThickHide, IntimidatingRoar, HurledAxe, Scavenger };
         // det-ok: built once, read-only afterwards. Today's heroes, each with the supported skills of its draft pool; no rank 2 (the design gives no rider numbers).
         public static readonly HeroTable Table = Build();
 
@@ -167,9 +169,16 @@ namespace AshAndIron.Game.Rules
             if (!Any(s)) return;
             for (int team = 0; team < 2; team++)
             {
-                var hero = HeroOfSeat(s, team); if (hero == null || s.units.Exists(u => u.team == team && u.hp > 0 && u.kind == hero.Kind)) continue;
+                if (HeroOfSeat(s, team) == null || LiveKitHero(s, team) != null) continue;
                 for (int i = 0; i < Slots; i++) { s.kits.ready[team * Slots + i] = 0; s.kits.until[team * Slots + i] = 0; }
             }
+        }
+
+        static MatchUnit LiveKitHero(MatchState s, int team)
+        {
+            var hero = HeroOfSeat(s, team); if (hero == null) return null;
+            for (int i = 0; i < s.units.Count; i++) { var u = s.units[i]; if (u.team == team && u.hp > 0 && u.kind == hero.Kind) return u; }
+            return null;
         }
 
         // ---- the effects, each read where the rule applies it; all neutral without a kit ----
@@ -178,26 +187,67 @@ namespace AshAndIron.Game.Rules
         public static int IncomingPercent(MatchState s, MatchUnit target, int percent) =>
             Any(s) && Open(s, target.team, target.kind, Brace) ? percent * (100 - Table.Skill(Brace).Power) / 100 : percent;
 
-        // Rallying Horn: allied land troops within Radius of the live hero get one extra movement tick whenever floor(tick * Power / 100) advances.
+        // One movement tick whenever floor(tick * percent / 100) advances.
+        static int Beat(int tick, int percent) { long t = tick; return (t * percent) / 100 != ((t - 1) * percent) / 100 ? 1 : 0; }
+
+        // The movement ticks a kit adds (or, negative, takes) this step. Rallying Horn: allied land troops within Radius of the live hero.
+        // Blood Rush: the hero is Power percent faster. Thick Hide: the hero is 5 percent slower.
         public static int SpeedStep(MatchState s, MatchUnit u)
         {
-            var hero = HeroOfSeat(s, u.team); if (hero == null || !Open(s, u.team, hero.Kind, RallyingHorn)) return 0;
-            var d = Table.Skill(RallyingHorn);
-            if (!FirstMatchAbilities.Troop(u)) return 0;
-            var c = s.units.Find(e => e.team == u.team && e.hp > 0 && e.kind == hero.Kind);
-            if (c == null || FirstMatchAbilities.Px2(c, u) > (long)d.Radius * d.Radius) return 0;
-            long t = s.tick; return (t * d.Power) / 100 != ((t - 1) * d.Power) / 100 ? 1 : 0;
+            if (!Any(s)) return 0;
+            int step = 0;
+            var hero = HeroOfSeat(s, u.team);
+            if (hero != null)
+            {
+                if (Open(s, u.team, hero.Kind, RallyingHorn) && FirstMatchAbilities.Troop(u))
+                {
+                    var d = Table.Skill(RallyingHorn); var c = LiveKitHero(s, u.team);
+                    if (c != null && FirstMatchAbilities.Px2(c, u) <= (long)d.Radius * d.Radius) step += Beat(s.tick, d.Power);
+                }
+                if (Open(s, u.team, u.kind, BloodRush)) step += Beat(s.tick, Table.Skill(BloodRush).Power);
+                if (Knows(s, u.team, u.kind, ThickHide)) step -= Beat(s.tick, ThickHideSlowPercent);
+            }
+            return step;
         }
+
+        // What a kit adds to one ordinary hit, before the target's armor scaling. Blood Rush: the hero hits for 5 more. Thick Hide: the hero takes
+        // Power less. Intimidating Roar: an enemy unit within Radius of the roaring hero hits for Power less.
+        public static int HitBonus(MatchState s, int team, string kind, int attacker, MatchUnit target)
+        {
+            if (!Any(s)) return 0;
+            int bonus = 0;
+            if (Open(s, team, kind, BloodRush)) bonus += BloodRushDamage;
+            if (Knows(s, target.team, target.kind, ThickHide)) bonus -= Table.Skill(ThickHide).Power;
+            int other = 1 - team;
+            var roarer = HeroOfSeat(s, other);
+            if (roarer != null && Open(s, other, roarer.Kind, IntimidatingRoar))
+            {
+                var d = Table.Skill(IntimidatingRoar); var c = LiveKitHero(s, other);
+                for (int i = 0; c != null && i < s.units.Count; i++)
+                {
+                    var u = s.units[i]; if (u.id != attacker) continue;
+                    if (u.hp > 0 && FirstMatchAbilities.Px2(c, u) <= (long)d.Radius * d.Radius) bonus -= d.Power;
+                    break;
+                }
+            }
+            return bonus;
+        }
+
+        // Cleaving Swing: the damage the hero's melee hit of `damage` also deals to each other enemy unit beside the target; 0 = no splash.
+        public static int CleaveDamage(MatchState s, int team, string kind, int damage) =>
+            Any(s) && Knows(s, team, kind, CleavingSwing) ? FirstMatchCombat.Scaled(damage, Table.Skill(CleavingSwing).Power) : 0;
 
         // Quickdraw: the hero's attack cooldown is Power percent faster.
         public static int AttackCooldown(MatchState s, MatchUnit u, int ticks) =>
             Any(s) && Open(s, u.team, u.kind, Quickdraw) ? ticks * 100 / (100 + Table.Skill(Quickdraw).Power) : ticks;
 
-        // Scavenger: each kill by the hero (ordinary or skill hit) restores Power HP.
+        // A kill by the hero (ordinary or skill hit): Scavenger restores Power HP, and Blood Rush ends.
         public static void OnKill(MatchState s, int team, string kind)
         {
-            if (!Any(s) || !Knows(s, team, kind, Scavenger)) return;
-            var u = s.units.Find(e => e.team == team && e.hp > 0 && e.kind == kind);
+            if (!Any(s)) return;
+            if (Open(s, team, kind, BloodRush)) s.kits.until[team * Slots + SlotOf(s, team, BloodRush)] = 0;
+            if (!Knows(s, team, kind, Scavenger)) return;
+            var u = LiveKitHero(s, team);
             if (u != null) u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + Table.Skill(Scavenger).Power);
         }
     }

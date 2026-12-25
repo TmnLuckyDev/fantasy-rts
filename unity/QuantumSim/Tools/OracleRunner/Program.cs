@@ -147,12 +147,7 @@ static class Program
             },
             fog = new[] { FogCounts(state.humanVisibility), FogCounts(state.twoSeats.fog1) },
             buildings = buildings.Select(b => new { b.id, b.team, b.kind, b.x, b.y, b.hp, b.order, b.work }),
-            heroes = new
-            {
-                xp = state.heroes.xp,
-                levels = state.heroes.xp.Select(FirstMatchHeroes.Level),
-                recover = state.heroes.recover
-            },
+            heroes = Heroes(state),
             corpses = state.corpses.list.Select(c => new { c.id, c.x, c.y, c.expiresAt }),
             progression = new
             {
@@ -168,6 +163,15 @@ static class Program
         var totals = JsonSerializer.Serialize(new { m.gathered, m.unitsTrained, m.troopsTrained, m.buildingsBuilt,
             m.buildingsRazed, m.enemiesKilled, m.unitsLost, m.buildingsLost });
         return row.Substring(0, row.Length - 1) + ",\"stats\":" + totals + "}";
+    }
+
+    // AI-301d: a match with a loadout also compares the kits themselves (learned skills, cooldowns, windows); without one the row is as before.
+    static object Heroes(MatchState state)
+    {
+        var heroes = new Dictionary<string, object> { ["xp"] = state.heroes.xp, ["levels"] = state.heroes.xp.Select(FirstMatchHeroes.Level), ["recover"] = state.heroes.recover };
+        var k = state.kits;
+        if (k != null && k.version != 0) heroes["kits"] = new { k.hero, k.skill, k.learned, k.ready, k.until };
+        return heroes;
     }
 
     static int[] FogCounts(int[] cells)

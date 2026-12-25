@@ -14,6 +14,7 @@ namespace Quantum
     public static unsafe partial class WorldSim
     {
         const int KitSlots = 3, LoadoutLength = 11;
+        const int BloodRushDamage = 5, ThickHideSlowPercent = 5; // as FirstMatchKits
 
         static RulesTables.KitHeroRow KitHeroById(int id)
         {
@@ -117,6 +118,47 @@ namespace Quantum
         static bool KitOpen(Frame f, int team, int role, int skill) =>
             KitLearned(f, team, role, skill) && f.Global->Tick < SlotRow(f, team, KitSlot(f, team, skill)).ActiveUntil;
 
+        // AI-301d: the parity summary's kit block, written only when a seat has a kit (the oracle's MatchKits arrays).
+        internal static void AppendKits(System.Text.StringBuilder text, Frame f)
+        {
+            if (KitHero(f, 0) == null && KitHero(f, 1) == null) return;
+            int* hero = stackalloc int[2], learned = stackalloc int[2], skill = stackalloc int[2 * KitSlots], ready = stackalloc int[2 * KitSlots], until = stackalloc int[2 * KitSlots];
+            for (int team = 0; team < 2; team++)
+            {
+                bool has = KitRow(f, HeaderKey(team), out var header) >= 0;
+                hero[team] = has ? header.ReadyAt & 0xFF : 0;
+                learned[team] = has ? header.ActiveUntil : 0;
+                for (int i = 0; i < KitSlots; i++)
+                {
+                    var row = SlotRow(f, team, i);
+                    int at = team * KitSlots + i;
+                    skill[at] = has ? (header.ReadyAt >> (8 * (i + 1))) & 0xFF : 0;
+                    ready[at] = row.ReadyAt;
+                    until[at] = row.ActiveUntil;
+                }
+            }
+            text.Append(",\"kits\":{\"hero\":[");
+            Values(hero, 2);
+            text.Append("],\"skill\":[");
+            Values(skill, 2 * KitSlots);
+            text.Append("],\"learned\":[");
+            Values(learned, 2);
+            text.Append("],\"ready\":[");
+            Values(ready, 2 * KitSlots);
+            text.Append("],\"until\":[");
+            Values(until, 2 * KitSlots);
+            text.Append("]}");
+
+            void Values(int* values, int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    if (i != 0) text.Append(',');
+                    text.Append(values[i]);
+                }
+            }
+        }
+
         public static string LearnSkill(Frame f, int team, int skill)
         {
             var hero = KitHero(f, team);
@@ -191,16 +233,65 @@ namespace Quantum
         static int KitPercent(Frame f, WorldUnit* target, int percent) =>
             KitOpen(f, target->Team, target->Role, KitEffect("brace").Id) ? percent * (100 - KitEffect("brace").Power) / 100 : percent;
 
+        static int Beat(int tick, int percent) => (long)tick * percent / 100 != ((long)tick - 1) * percent / 100 ? 1 : 0;
+
         static int KitSpeedStep(Frame f, Actors* a, WorldUnit* unit)
         {
             var hero = KitHero(f, unit->Team);
-            if (hero == null) return 0;
-            var row = KitEffect("rallying-horn");
-            if (!KitOpen(f, unit->Team, hero.Role, row.Id) || !IsAbilityTroop(unit)) return 0;
-            var live = LiveHero(f, a, unit->Team);
-            if (live == null || live->Role != hero.Role || !WithinAbility(live, unit, row.Radius)) return 0;
-            long tick = f.Global->Tick;
-            return tick * row.Power / 100 != (tick - 1) * row.Power / 100 ? 1 : 0;
+            int step = 0, tick = f.Global->Tick;
+            if (hero != null)
+            {
+                var horn = KitEffect("rallying-horn");
+                if (KitOpen(f, unit->Team, hero.Role, horn.Id) && IsAbilityTroop(unit))
+                {
+                    var live = LiveKitHero(f, a, unit->Team);
+                    if (live != null && WithinAbility(live, unit, horn.Radius)) step += Beat(tick, horn.Power);
+                }
+                var rush = KitEffect("blood-rush");
+                if (KitOpen(f, unit->Team, unit->Role, rush.Id)) step += Beat(tick, rush.Power);
+                if (KitLearned(f, unit->Team, unit->Role, KitEffect("thick-hide").Id)) step -= Beat(tick, ThickHideSlowPercent);
+            }
+            return step;
+        }
+
+        static WorldUnit* LiveKitHero(Frame f, Actors* a, int team)
+        {
+            var hero = KitHero(f, team);
+            var live = hero == null ? null : LiveHero(f, a, team);
+            return live != null && live->Role == hero.Role ? live : null;
+        }
+
+        static int KitHitBonus(Frame f, Actors* a, int team, int role, int attackerId, WorldUnit* target)
+        {
+            int bonus = 0;
+            if (KitOpen(f, team, role, KitEffect("blood-rush").Id)) bonus += BloodRushDamage;
+            var hide = KitEffect("thick-hide");
+            if (KitLearned(f, target->Team, target->Role, hide.Id)) bonus -= hide.Power;
+            int other = 1 - team;
+            var roarer = KitHero(f, other);
+            var roar = KitEffect("intimidating-roar");
+            if (roarer != null && KitOpen(f, other, roarer.Role, roar.Id))
+            {
+                var live = LiveKitHero(f, a, other);
+                var attacker = Find(a, attackerId);
+                if (live != null && attacker != null && attacker->Hp > 0 && !WorldRules.IsBuilding(attacker->Role) && WithinAbility(live, attacker, roar.Radius)) bonus -= roar.Power;
+            }
+            return bonus;
+        }
+
+        // Cleaving Swing: the hero's melee hit also strikes each other enemy unit beside the target.
+        static void KitCleave(Frame f, Actors* a, WorldUnit* attacker, WorldUnit* target, int damage)
+        {
+            var row = KitEffect("cleaving-swing");
+            if (!KitLearned(f, attacker->Team, attacker->Role, row.Id)) return;
+            int splash = Math.Max(1, Scale(damage, row.Power));
+            for (int i = 0; i < a->N; i++)
+            {
+                var e = a->A[i];
+                if (e == target || e->Team == attacker->Team || e->Hp <= 0 || WorldRules.IsBuilding(e->Role) || Math.Abs(e->X - target->X) > 1 || Math.Abs(e->Y - target->Y) > 1) continue;
+                e->Hp -= splash;
+                ApplyHitEffects(f, a, attacker->Team, attacker->Role, attacker->Id, e, true, true);
+            }
         }
 
         static int KitCooldown(Frame f, WorldUnit* unit, int ticks) =>
@@ -208,10 +299,17 @@ namespace Quantum
 
         static void KitOnKill(Frame f, Actors* a, int team, int role)
         {
+            var rush = KitEffect("blood-rush");
+            if (KitOpen(f, team, role, rush.Id))
+            {
+                int at = KitRow(f, SlotKey(team, KitSlot(f, team, rush.Id)), out var window);
+                window.ActiveUntil = 0;
+                SetKitRow(f, at, window);
+            }
             var row = KitEffect("scavenger");
             if (!KitLearned(f, team, role, row.Id)) return;
-            var hero = LiveHero(f, a, team);
-            if (hero != null && hero->Role == role) hero->Hp = Math.Min(UnitMaxHp(f, team, role), hero->Hp + row.Power);
+            var hero = LiveKitHero(f, a, team);
+            if (hero != null) hero->Hp = Math.Min(UnitMaxHp(f, team, role), hero->Hp + row.Power);
         }
     }
 }

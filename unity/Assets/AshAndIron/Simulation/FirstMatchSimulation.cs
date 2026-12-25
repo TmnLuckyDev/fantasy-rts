@@ -1479,7 +1479,16 @@ namespace AshAndIron.Game.Rules
         static void ResolveStrikes(MatchState s, List<(MatchUnit attacker, MatchUnit target, int damage)> strikes, Action<int, int> strike)
         {
             foreach (var (a, b, damage) in strikes)
-                if (b.hp > 0) ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+            {
+                if (b.hp <= 0) continue;
+                ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+                int splash = FirstMatchKits.CleaveDamage(s, a.team, a.kind, damage); // AI-301d
+                for (int i = 0; splash > 0 && i < s.units.Count; i++)
+                {
+                    var e = s.units[i];
+                    if (e != b && e.team != a.team && e.hp > 0 && Math.Abs(e.x - b.x) <= 1 && Math.Abs(e.y - b.y) <= 1) ApplyDamage(s, a.team, a.kind, e, splash, a.id);
+                }
+            }
             foreach (var (a, b, _) in strikes)
             {
                 if (a.hp <= 0) continue;
@@ -1515,7 +1524,7 @@ namespace AshAndIron.Game.Rules
         // AI-130 (match.ts:1950-1969): Weapons / Precision of the attacking team and Armor of the target's team, read at the hit.
         // AI-340: pulled out of Damage unchanged, so PendingDamage predicts an arrow's hit with the same terms.
         static int HitBonusSum(MatchState s, int team, string kind, MatchUnit b, int extra, int attacker) =>
-            FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
+            FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchKits.HitBonus(s, team, kind, attacker, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
             - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
 
         static int HitDamage(MatchState s, int team, string kind, MatchUnit target, int extra, int attacker)

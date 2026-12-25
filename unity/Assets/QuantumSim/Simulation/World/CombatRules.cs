@@ -136,6 +136,7 @@ namespace Quantum
                 if (b->Hp <= 0) continue;
                 b->Hp -= hit.Damage;
                 ApplyHitEffects(f, a, u->Team, u->Role, u->Id, b, true, true);
+                KitCleave(f, a, u, b, hit.Damage); // AI-301d
             }
             foreach (var hit in cs.Strikes)
             {
@@ -169,7 +170,7 @@ namespace Quantum
             bonus -= StructureRules.ArmorBonus(b); // AI-242
             int adjust = role != WorldRules.Siege ? 0 : WorldRules.IsStructure(b->Role) ? SiegeStructureBonus : -SiegeUnitPenalty;
             int research = WorldProgression.AttackBonus(f, team, role) - WorldProgression.ArmorBonus(f, b->Team, b->Role);
-            bonus += HeroDamageBonus(f, team, role, b);
+            bonus += HeroDamageBonus(f, team, role, b) + KitHitBonus(f, a, team, role, attackerId, b); // AI-301d: also in the arrow prediction, as the oracle
             if (abilities) bonus += AbilityHitBonus(f, a, team, role, attackerId, b);
             int raw = WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research;
             return abilities ? AbilityScaleDamage(f, b, raw) : Math.Max(1, Scale(raw, KitPercent(f, b, 100))); // AI-301c: the oracle's prediction scales by Brace too
