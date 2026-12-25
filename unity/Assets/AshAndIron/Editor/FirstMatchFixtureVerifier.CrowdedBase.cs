@@ -16,7 +16,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             FirstMatchAtlasArt.Force(true); FirstMatchRoofFade.CompareMode = 0; FirstMatchMotion.FixedFrame = 1f / 60f;
             foreach (var race in new[] { MatchSetup.Human, MatchSetup.Orc, "dwarf", "elf", "undead" }) CrowdedRace(race, race == MatchSetup.Human ? MatchSetup.Orc : MatchSetup.Human);
-            CrowdedTrees();
+            CrowdedTrees(); CrowdedForestTap();
             foreach (var old in new[] { 1, 0, 1, 0 }) { FirstMatchRoofFade.CompareMode = old; lines.Add((old == 1 ? "before " : "after ") + CrowdedCost()); }
         }
         finally { FirstMatchAtlasArt.Force(was); FirstMatchRoofFade.CompareMode = -1; FirstMatchMotion.FixedFrame = 0f; FirstMatchCombatFx.ReducedMotion = false; Debug.unityLogger.logEnabled = logged; foreach (var l in lines) Debug.Log("ART448 " + l); }
@@ -134,6 +134,24 @@ public static partial class FirstMatchFixtureVerifier
             Equal(2, hiding, "crowded_base: a tree and a rock hide units, so units behind them are outlined");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    // With AI-078 a tap on a forest tells what is left: a soldier standing just behind the trees still wins the tap on its drawing.
+    static void CrowdedForestTap()
+    {
+        var s = ArtMatch(MatchSetup.Human, MatchSetup.Orc); s.units.RemoveAll(u => !FirstMatchSimulation.IsHeadquarters(u)); s.buildings.Clear(); Array.Fill(s.humanVisibility, 2);
+        var sites = FirstMatchDepositInfo.Sites(s);
+        var forest = sites.Find(p => p.Resource == 1 && !sites.Exists(q => q.X == p.X && q.Y == p.Y + 1));
+        True(forest.Resource == 1, "crowded_base: a forest edge");
+        var man = ViewUnit(s, FirstMatchRaces.Kind(MatchSetup.Human, Role.Blade), forest.X, forest.Y + 1, "Idle"); man.team = 0; s.units.Add(man);
+        True(FirstMatchDepositInfo.TryPick(s, sites, man.x, man.y, out _), "crowded_base: the forest is in reach of the tap");
+        using var stage = new TouchStage(s);
+        stage.Frame(man, 14f); stage.Frame(man, 14f);
+        var sr = ViewSprite(stage, man.id); var area = FirstMatchTapPick.DrawnRect(stage.Cam, sr); var at = area.center;
+        for (var y = area.yMin + 1f; y < area.yMax && !ViewOpaque(stage, sr, at); y += 2f) at = new Vector2(area.center.x, y);
+        stage.TapScreen(at);
+        Equal(man.id, stage.P.Selected, "crowded_base: a unit at the trees wins over the forest");
+        True(!stage.P.Get<bool>("DepositShown"), "crowded_base: and no forest card");
     }
 
     // A 100-unit fight in a full base: the time of one drawn frame, and what the roof rule itself allocates.
