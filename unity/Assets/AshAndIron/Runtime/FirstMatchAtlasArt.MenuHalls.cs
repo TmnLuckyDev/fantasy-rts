@@ -1,0 +1,67 @@
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-452: the painted main hall on the lobby's race cards. Each hall is drawn once, in its race's own colour, into a small picture that is kept; its
+    // atlas is let go again unless the match holds it, so the menu keeps five small pictures and no sheets. Nothing is read before a card first asks:
+    // the first menu frame shows the old icons and the halls arrive one at a time in the background. Null (classic art, a missing file, not ready) = old icon.
+    public static partial class FirstMatchAtlasArt
+    {
+        public const int MenuHallSize = 256; // mipmapped, so it stays smooth at 36 to 130 device pixels
+        static readonly Dictionary<string, RenderTexture> menuHalls = new Dictionary<string, RenderTexture>();
+        static readonly List<string> hallQueue = new List<string>();
+        static readonly HashSet<string> hallFailed = new HashSet<string>();
+        static ResourceRequest hallColour, hallMask;
+        static string hallReading;
+
+        // The card's picture of a race's hall; asking queues it.
+        public static Texture MenuHall(string race)
+        {
+            if (!Enabled || race == null || hallFailed.Contains(race)) return null;
+            if (menuHalls.TryGetValue(race, out var rt) && rt != null && rt.IsCreated()) return rt;
+            if (!hallQueue.Contains(race)) hallQueue.Add(race);
+            return null;
+        }
+
+        // One step a frame, outside OnGUI: start reading the next hall's textures, or draw the picture once they are in.
+        public static void PumpMenuHalls()
+        {
+            if (hallQueue.Count == 0 || !Enabled) return;
+            var race = hallQueue[0];
+            var name = BuildingPrefix(FirstMatchRaces.Kind(race, Role.Headquarters), race);
+            var held = name != null && loaded.ContainsKey(name);
+            if (name != null && !held && Application.isPlaying)
+            {
+                if (hallReading != name) { hallReading = name; hallColour = Resources.LoadAsync<Texture2D>(name + "_atlas"); hallMask = Resources.LoadAsync<Texture2D>(name + "_atlas_mask"); return; }
+                if (!hallColour.isDone || !hallMask.isDone) return;
+            }
+            var a = name == null ? null : Load(name, name, true);
+            if (a == null) hallFailed.Add(race); else menuHalls[race] = HallPicture(a, FirstMatchSeatColour.DefaultFor(race), race, menuHalls.TryGetValue(race, out var old) ? old : null);
+            if (name != null && !held) Drop(new List<string> { name }, true);
+            hallQueue.RemoveAt(0); hallReading = null; hallColour = hallMask = null;
+        }
+
+        static RenderTexture HallPicture(Atlas a, int seat, string race, RenderTexture rt)
+        {
+            var sp = SpriteAt(a, Clip(a, "idle"), 0, 0); var r = sp.textureRect;
+            const int n = MenuHallSize;
+            if (rt == null) rt = new RenderTexture(n, n, 0, RenderTextureFormat.ARGB32) { name = "ai452-menu-hall " + race, useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear };
+            rt.Create();
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            GL.Clear(false, true, new Color(0, 0, 0, 0));
+            GL.PushMatrix(); GL.LoadPixelMatrix(0, n, n, 0);
+            var k = Mathf.Min((n - 2f) / r.width, (n - 2f) / r.height); var w = r.width * k; var h = r.height * k;
+            Graphics.DrawTexture(new Rect((n - w) * .5f, (n - h) * .5f, w, h), a.colour, new Rect(r.x / a.colour.width, r.y / a.colour.height, r.width / a.colour.width, r.height / a.colour.height), 0, 0, 0, 0, Color.white, a.mats[seat]);
+            GL.PopMatrix(); RenderTexture.active = prev;
+            return rt;
+        }
+
+        static void ForgetMenuHalls()
+        {
+            foreach (var rt in menuHalls.Values) if (rt != null) { rt.Release(); Kill(rt); }
+            menuHalls.Clear(); hallQueue.Clear(); hallFailed.Clear(); hallColour = hallMask = null; hallReading = null;
+        }
+    }
+}
