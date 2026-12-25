@@ -66,3 +66,9 @@ Presentation only; no rule, save or Quantum change. User decision of the same da
 ### Found, not changed
 
 With workers selected, the gather window (`FirstMatchPointer.DepositCellAt`, loaded maps) searches the tapped cell and two cells north of it. Higher y is up the screen, so a tap on the upper part of a tall mine drawing walks the workers there instead of gathering (seen at 360x640 on Ashford Classic). The information tap uses the window that covers the art. Exact next action: decide whether the gather window should match it.
+
+## Checkpoint at close-down (2026-12-25)
+
+Status: AI-078 deposit tap and silent unexplored land are complete on `c/ai-078-deposit-tap`, not merged. Code commits `cec8d3c8` and `c981ecbd`; nothing is unfinished. Changed files, test results and open issues are in the section above. No Unity run, server or browser of this assignment is left running.
+
+Exact next action: the coordinator merges `c/ai-078-deposit-tap` into main.
