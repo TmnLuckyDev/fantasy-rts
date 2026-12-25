@@ -82,6 +82,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal(ask, Bottom(), "hud_review: and shows it again");
         p.Call("Train", hero);
         Equal("", p.Get<string>("buyPending"), "hud_review: the answer to a visible question goes to the rules");
+        False(Bottom() == ask, "hud_review: the question leaves once it is answered");
     }
 
     static void VerifyPanelCamera(Camera camera)
