@@ -2141,7 +2141,7 @@ namespace AshAndIron.Game
         {
             var ask=FirstMatchCommandCard.ConfirmText(kind,amount);
             if(!(toast.Active(Time.unscaledTime)&&toast.Text==ask))buyPending="";
-            if(FirstMatchCommandCard.BuyTap(kind,amount,Time.unscaledTime,ref buyPending,ref buyUntil))return true;
+            if(FirstMatchCommandCard.BuyTap(kind,amount,Time.unscaledTime,ref buyPending,ref buyUntil)){if(toast.Text==ask)toast.Clear();return true;}
             ShowNotice(ask,buyUntil);toast.Ask(ask,buyUntil);return false;
         }
         string HeaderText(HudLayout h)
