@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 18:15 / Coordinator (Claude): overall review done
+
+- **Review:** four independent reviewers, average 5.0 of 10: [review-20261225-overall.md](review-20261225-overall.md). New cards AI-453 to AI-457.
+- **AI-052 measured (c/ai-052-openings, .tmp/ai-052):** the basic melee soldier is never beaten at equal cost, early attacks won 4 of 320 matches, seats are even. The same agent now measures one candidate set of numbers for all five races on scratch copies. No rule number changes without the user.
+- **Running:** AI-453 HUD defects (.tmp/ai-424), AI-452 menu halls (.tmp/ai-400f), AI-301d hero skills (.tmp/ai-400d), AI-052 follow-up (.tmp/ai-052).
+- **Waiting for the user:** softer start for new players or not; whether the balance candidate goes in; what to take first from the review.
+- **Exact next action:** merge AI-452 and AI-453 together in `.tmp/ai-270`, run `gate.sh`, look at the pictures, release.
+
 ### 2026-12-25 16:25 / Coordinator (Claude): portrait tap and joined walls are live
 
 - **Live:** main 0725402f, web-build 68aeaf8e, deploy dep-dcn8i9mk1f9s7385k070. Fixture green, 801 pins unchanged, private ID 0 hits, online rematch ok on the candidate. On the final build a portrait tap kept the four archers and only they walked. The art sources for the walls stay on c/ai-400g-render.

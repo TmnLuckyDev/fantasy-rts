@@ -1,23 +1,41 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-453**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-458**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 1 | 2 | 0 |
-| Later | 8 | 0 | 4 | 4 |
+| Next | 6 | 1 | 5 | 0 |
+| Later | 10 | 1 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **25** | 6 | 13 | 6 |
+| **Total open** | **30** | 7 | 16 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-455 A fight you can follow (M)
+
+- Player: You see who fights whom, who is hit and who dies
+- Left: Named by three of four reviewers. Drawing first: lunge, hit flash, death, spacing, less enemy tint; builds on AI-397 and AI-437. Longer fights are a rules choice for the user
+- Depends on: None
+
+### AI-454 Soldiers return to their order after a short chase (M)
+
+- Player: An army on attack-move does not follow raiders back across the map
+- Left: Seen once in the new player review (68-after.png): 35 tiles back without an order. Reproduce, then a leash in both simulations
+- Depends on: None
+
+### AI-453 HUD defects from the overall review (M)
+
+- Player: The attack warning is never hidden, STOP is not where RECRUIT was, no internal numbers
+- Left: In progress on c/ai-453-hud-defects
+- Depends on: None
 
 ### AI-452 The start menu shows the painted halls (S)
 
@@ -38,6 +56,18 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
+
+### AI-457 A result worth playing for (S)
+
+- Player: The end screen shows match time and personal best
+- Left: New player review: reward 3
+- Depends on: None
+
+### AI-456 Terrain pass (L)
+
+- Player: Sharper varied ground, ridges that are not a grid of one rock, a landmark per map
+- Left: Lowest art score (3). See review-20261225-art.md
+- Depends on: None
 
 ### AI-430 One order across water (M)
 
