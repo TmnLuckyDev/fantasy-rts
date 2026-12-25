@@ -80,7 +80,8 @@ public static partial class FirstMatchFixtureVerifier
         var front = House(Role.Barracks, hall.x + 11, hall.y); var back = House(Role.Barracks, hall.x + 11, hall.y + 2);
         var a = Man(Role.Blade, front.x, front.y + 1, 0); var b2 = Man(Role.Blade, back.x, back.y + 2, 0);
         var idle = House(Role.Barracks, hall.x + 2, hall.y + 10); var waiting = Man(Role.Blade, idle.x, idle.y + 2, 0);
-        var enemy = Man(Role.Blade, front.x + 3, front.y + 1, 1);
+        var enemy = Man(Role.Blade, front.x + 2, front.y + 1, 1); Man(Role.Blade, back.x + 2, back.y + 2, 1); // both soldiers are in contact
+        var guard = Man(Role.Blade, idle.x - 1, idle.y + 2, 0); Man(Role.Blade, idle.x + 6, idle.y + 2, 1); // an enemy 7 cells off is no fight
         using (var stage = new TouchStage(s))
         {
             float Alpha(MatchUnit b) => ViewSprite(stage, b.id).color.a;
@@ -92,7 +93,7 @@ public static partial class FirstMatchFixtureVerifier
                 if (i < 2) continue;
                 True(Alpha(front) >= 1f || Alpha(back) >= 1f, tag + "never two see-through buildings in one stack, " + Alpha(front) + " " + Alpha(back));
                 var now = Alpha(front) < 1f; if (now != seen) toggles++; seen = now;
-                Equal(1f, Alpha(idle), tag + "an idle soldier fades nothing");
+                Equal(1f, Alpha(idle), tag + "a soldier with no enemy in contact fades nothing");
             }
             True(seen && toggles == 1, tag + "the front Barracks fades once and stays, toggles " + toggles);
             True(Mathf.Abs(Alpha(front) - FirstMatchRoofFade.Alpha) < .01f, tag + "see-through strength " + Alpha(front));

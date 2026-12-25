@@ -14,7 +14,7 @@ namespace AshAndIron.Game
         public const float BodyHeight = .6f; // the middle of a unit's body above its feet, world units
         public static bool Off; // fixtures measure the roofs without it
         // AI-448: with the painted art every unit behind a building or a tree has its own outline, so buildings stay solid as far as possible. A building
-        // fades only for own fighters (never for an idle or selected unit, never a wall) or because it hides another building (never the Headquarters),
+        // fades only for own fighters in contact with an enemy (never for an idle or selected unit, never a wall) or because it hides another building (never the Headquarters),
         // and never two buildings whose drawings overlap. ?art=classic has no outlines and keeps the AI-397/AI-427 rules. ?crowd448=0 (development
         // build) shows the old rules, outline and scenery for comparison.
         public static bool Calm => FirstMatchAtlasArt.Enabled && !Compare;

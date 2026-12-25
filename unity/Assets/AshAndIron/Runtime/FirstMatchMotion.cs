@@ -138,7 +138,15 @@ namespace AshAndIron.Game
 
         // Drawn feet of the visible combat units with a hostile near, walking ones too (the roof fade reads them).
         public readonly List<Vector2> Fighting = new List<Vector2>();
-        public readonly List<Vector2> OwnFighting = new List<Vector2>(); // AI-448: the player's own among them; only they fade a painted building
+        public readonly List<Vector2> OwnFighting = new List<Vector2>(); // AI-448: the player's own among them in contact with an enemy; only they fade a painted building
+        public const int ContactCells = 2; // a visible enemy this close (square) is a real fight
+        readonly HashSet<int> enemyCells = new HashSet<int>();
+        bool Contact(MatchUnit u)
+        {
+            for (var dx = -ContactCells; dx <= ContactCells; dx++) for (var dy = -ContactCells; dy <= ContactCells; dy++)
+                if (enemyCells.Contains((u.x + dx) * 8192 + u.y + dy)) return true;
+            return false;
+        }
         readonly List<(MatchUnit u, Track t)> fan = new List<(MatchUnit, Track)>();
         readonly List<Track> fighters = new List<Track>();
         readonly HashSet<int> foes = new HashSet<int>(); // (team, coarse block) of every visible living unit and building
@@ -156,14 +164,14 @@ namespace AshAndIron.Game
         public void Crowd(IList<MatchUnit> units, IList<MatchUnit> buildings, float dt)
         {
             foreach (var kv in grid) { kv.Value.Clear(); pool.Add(kv.Value); }
-            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); OwnFighting.Clear(); idle.Clear();
+            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); OwnFighting.Clear(); enemyCells.Clear(); idle.Clear();
             foreach (var l in taken.Values) l.Clear();
             foreach (var u in units)
             {
                 if (!tracks.TryGetValue(u.id, out var t)) continue;
                 t.still = !u.walking && u.hp > 0;
                 if (!t.visible) continue;
-                if (u.hp > 0) foes.Add(Block(u.team, u.x, u.y));
+                if (u.hp > 0) { foes.Add(Block(u.team, u.x, u.y)); if (u.team != FirstMatchRaces.PlayerTeam) enemyCells.Add(u.x * 8192 + u.y); }
                 if (!Enabled) continue;
                 if (Idle(u)) idle.Add((u.team, u.kind, u.x, u.y));
                 var k = Key(t.rendered);
@@ -182,7 +190,7 @@ namespace AshAndIron.Game
                 t.fight = !fighter ? 0f : HostileNear(u) ? FightHold : Mathf.Max(0f, t.fight - step);
                 if (t.fight > 0f)
                 {
-                    fighters.Add(t); t.own = u.team == FirstMatchRaces.PlayerTeam;
+                    fighters.Add(t); t.own = u.team == FirstMatchRaces.PlayerTeam && Contact(u);
                     if (!FanOff)
                     {
                         if (t.fanned && t.still)
