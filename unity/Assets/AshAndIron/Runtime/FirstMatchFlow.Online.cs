@@ -135,7 +135,7 @@ namespace AshAndIron.Game
                 for (int i = 0; i < l.Keys.Length; i++) if (Btn(l.Keys[i], FirstMatchOnlineScreen.Alphabet[i].ToString(), lobbyWrap, false, false)) AddJoinChar(FirstMatchOnlineScreen.Alphabet[i].ToString());
                 if (Btn(l.Cancel, "CANCEL", lobbySecondary)) OnlineBack();
                 else if (Btn(l.Del, "DEL", lobbySecondary)) DelJoinChar();
-                else { bool full = joinCode.Length == RoomCodes.Length; var old = GUI.color; if (!full) GUI.color = new Color(1, 1, 1, .45f); bool go = Btn(l.Go, "JOIN", lobbyPrimary, full); GUI.color = old; if (go && full) JoinRoom(now); }
+                else { bool full = joinCode.Length == RoomCodes.Length; bool go = Btn(l.Go, "JOIN", full ? lobbyPrimary : lobbyDisabled, full); if (go && full) JoinRoom(now); }
                 if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
                 if (e.type == EventType.KeyDown) // a desktop keyboard types the code too
                 {
@@ -159,7 +159,7 @@ namespace AshAndIron.Game
             if (s != null) GUI.Label(l.Summary, FirstMatchRaces.FactionName(s.Race0) + " vs " + FirstMatchRaces.FactionName(s.Race1) + "  ·  " + FirstMatchSetup.ShortName(s.Map) + "  ·  " + r.Players + "/2 in the room", info2);
             GUI.Label(l.Status, FirstMatchOnlineScreen.StatusLine(r.Phase, host, r.Players, r.LocalReady, r.OpponentReady, r.Error), failed ? errorStyle : cardBlurb);
             bool canReady = r.Phase == RoomPhase.Lobby;
-            { var old = GUI.color; if (!canReady) GUI.color = new Color(1, 1, 1, .45f); bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", lobbyPrimary, canReady); GUI.color = old; if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
+            { bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", canReady ? lobbyPrimary : lobbyDisabled, canReady); if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
             if (Btn(l.Secondary, "CANCEL", lobbySecondary)) OnlineBack();
         }
         float copiedUntil;

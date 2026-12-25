@@ -10,18 +10,18 @@ public static partial class FirstMatchFixtureVerifier
 {
     static void VerifyHudFlow(System.Text.StringBuilder keys)
     {
-        // 1. Core slots: ATTACK 4, MOVE 6 and STOP 7 on workers, army and both mixed tabs; slot 3 is the contextual slot (tab, SPLIT, REPAIR, MORE).
+        // 1. Core slots: ATTACK 4, MOVE 6 and (AI-453) STOP 3 on workers, army and both mixed tabs; slot 7 is the contextual slot (tab, MORE).
         var s = CardArena(); string A = FirstMatchCommandCard.Attack, M = FirstMatchCommandCard.Move, S = FirstMatchCommandCard.Stop;
-        void Core(CommandCard k, string tag) { Equal(A + "|" + M + "|" + S, k.Slots[4] + "|" + k.Slots[6] + "|" + k.Slots[7], "hud_flow: core slots on " + tag); }
+        void Core(CommandCard k, string tag) { Equal(A + "|" + M + "|" + S, k.Slots[4] + "|" + k.Slots[6] + "|" + k.Slots[3], "hud_flow: core slots on " + tag); }
         Core(CardOf(s, Ctx(2)), "one worker"); Core(CardOf(s, Ctx(2, 3, 4)), "three workers"); Core(CardOf(s, Ctx(5, 6, 51, 52)), "army");
         var mixed = new CardContext { Selection = L(2, 3, 5, 6) }; var mk = CardOf(s, mixed); Core(mk, "mixed (" + mk.Tab + " tab)");
-        mixed.Tab = FirstMatchCommandCard.TabType(mk.Slots[3]); Core(CardOf(s, mixed), "mixed (flipped tab)");
-        var scout = CardOf(s, Ctx(50)); Equal(M + "|" + S + "|", scout.Slots[6] + "|" + scout.Slots[7] + "|" + scout.Slots[4], "hud_flow: a scout keeps MOVE and STOP in 6 and 7 and has no ATTACK");
-        var two = CardOf(s, Ctx(2, 3)); Equal("MORE", two.Slots[3], "hud_flow: MORE is always slot 3 for two workers"); True(two.MoreMark && FirstMatchCommandCard.Label(s, Ctx(2, 3), two, "MORE") == "MORE •", "hud_flow: MORE carries a mark when SPLIT applies");
-        var one = CardOf(s, Ctx(2)); Equal("MORE", one.Slots[3], "hud_flow: one worker keeps MORE in slot 3"); False(one.MoreMark, "hud_flow: and no mark with nothing contextual");
+        mixed.Tab = FirstMatchCommandCard.TabType(mk.Slots[7]); Core(CardOf(s, mixed), "mixed (flipped tab)");
+        var scout = CardOf(s, Ctx(50)); Equal(M + "|" + S + "|", scout.Slots[6] + "|" + scout.Slots[3] + "|" + scout.Slots[4], "hud_flow: a scout keeps MOVE and STOP in 6 and 3 and has no ATTACK");
+        var two = CardOf(s, Ctx(2, 3)); Equal("MORE", two.Slots[7], "hud_flow: MORE is always slot 7 for two workers"); True(two.MoreMark && FirstMatchCommandCard.Label(s, Ctx(2, 3), two, "MORE") == "MORE •", "hud_flow: MORE carries a mark when SPLIT applies");
+        var one = CardOf(s, Ctx(2)); Equal("MORE", one.Slots[7], "hud_flow: one worker keeps MORE in slot 7"); False(one.MoreMark, "hud_flow: and no mark with nothing contextual");
         var page2 = CardOf(s, new CardContext { Selection = L(2, 3), Confirm = "more" }); Equal("SPLIT", page2.Slots[0], "hud_flow: SPLIT is in the first slot of the MORE page"); True(page2.Has("DISMISS") && !page2.Has(A), "hud_flow: DISMISS stays, ATTACK is not on the page");
         s.units.Find(u => u.id == 1).hp = 1000; var rep = CardOf(s, Ctx(2));
-        Equal("MORE", rep.Slots[3], "hud_flow: REPAIR never takes slot 3"); True(rep.MoreMark, "hud_flow: MORE is marked for REPAIR"); Core(rep, "a worker with REPAIR up");
+        Equal("MORE", rep.Slots[7], "hud_flow: REPAIR never takes slot 7"); True(rep.MoreMark, "hud_flow: MORE is marked for REPAIR"); Core(rep, "a worker with REPAIR up");
         var rp = CardOf(s, new CardContext { Selection = L(2, 3), Confirm = "more" }); Equal("REPAIR,SPLIT", rp.Slots[0] + "," + rp.Slots[1], "hud_flow: REPAIR and SPLIT fill the first MORE slots in order");
         var hallU = FirstMatchSimulation.Find(s, 1); var smart = FirstMatchPointer.Resolve(s, L(2), hallU.x, hallU.y, hallU, false); Equal(PointerOrderKind.Repair, smart.Kind, "hud_flow: a tap on the damaged Hall with a worker selected repairs it directly");
 
