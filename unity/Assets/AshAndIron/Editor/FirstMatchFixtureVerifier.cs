@@ -470,7 +470,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var autoKeys = new System.Text.StringBuilder();
         VerifyHudTidy(autoKeys);
         VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
-        VerifyHiddenDeposits(autoKeys); VerifyIdleExplored(autoKeys); // AI-446
+        VerifyComputerWaves(autoKeys); // AI-398 (one call per line merges cleanly)
+        VerifyComputerTowers(autoKeys); // AI-445
+        VerifyComputerWallsOpen(autoKeys); // AI-445
+        VerifyComputerDefends(autoKeys); // AI-445
+        VerifyComputerDifficultyGuard(autoKeys); // AI-445
+        VerifyHiddenDeposits(autoKeys); // AI-446
+        VerifyIdleExplored(autoKeys); // AI-446
         VerifyHudAnswers(autoKeys);
         VerifyEconomyInfo(autoKeys);
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402
@@ -9048,8 +9054,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
     // AI-390: Easy no longer reinforces a live wave, so its first Hall hit on a defended Hall comes later (was 3603 / 3604).
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=4803 human/normal:site=75,26,raid=1501,hall_hit=2389 human/hard:site=75,26,raid=1161,hall_hit=2213" +
-        " orc/easy:site=75,26,raid=2121,hall_hit=4816 orc/normal:site=75,26,raid=1501,hall_hit=2321 orc/hard:site=75,26,raid=1161,hall_hit=2066"; // AI-408: mirrored seat tie-breaks move the two Easy Hall hits (4841 to 4846, 4852 to 4848). AI-393: new start cells move the first Hall hit (Human 4805/2331/2091, Orc 4815/2317/2080 before); the raid tick and site are unchanged, easy still hits later than normal, normal than hard. AI-378 re-pin: door spawn, default rally, separation. AI-369 re-pin: orc/easy hall_hit 3618 to 3632 (a computer-trained Peon auto-gathers before the computer reassigns it). AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=4803 human/normal:site=75,26,raid=1501,hall_hit=3519 human/hard:site=75,26,raid=1161,hall_hit=2020" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=4816 orc/normal:site=75,26,raid=1501,hall_hit=3438 orc/hard:site=75,26,raid=1161,hall_hit=1981"; // AI-445: no top-ups, so a passive player's Normal Hall is first hit by the second wave; Hard opens with nine and hits sooner. AI-408: mirrored seat tie-breaks move the two Easy Hall hits (4841 to 4846, 4852 to 4848). AI-393: new start cells move the first Hall hit (Human 4805/2331/2091, Orc 4815/2317/2080 before); the raid tick and site are unchanged, easy still hits later than normal, normal than hard. AI-378 re-pin: door spawn, default rally, separation. AI-369 re-pin: orc/easy hall_hit 3618 to 3632 (a computer-trained Peon auto-gathers before the computer reassigns it). AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();
@@ -9671,18 +9677,18 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static AshAndIron.Game.MatchState Ai135Passive(string race = MatchSetup.Human, string difficulty = MatchSetup.Normal)
     { var s = Skirmish(race, difficulty); Equal("", FirstMatchSimulation.IssueGroup(s, 0, new[] { 2, 3, 4 }, "Gather", 0, 0, out _), "passive workers gather gold"); return s; }
 
-    // computer_skirmish_economy + computer_skirmish_waves (both computer races, Normal, passive player to Defeat or 3600):
+    // computer_skirmish_economy + computer_skirmish_waves (both computer races, Normal, passive player to Defeat or 5000):
     // it trains workers, gathers, builds Barracks, Farm and Range, places a Farm whenever a think finds it pop-capped with a free
-    // builder, keeps gold under 600 (no run over 600 ticks), trains a mixed army, and sends waves from tick 1500 at least 560 apart.
+    // builder, keeps gold under 600 (no run over 600 ticks), trains a mixed army, and sends waves from tick 1500 at least one interval apart.
     private static void VerifyAi135EconomyAndWaves()
     {
         foreach (var race in new[] { MatchSetup.Human, MatchSetup.Orc })
         {
             var s = Ai135Passive(race); const int c = FirstMatchRaces.ComputerTeam; string cr = FirstMatchRaces.RaceOf(s, c), tag = "computer " + cr + ": ";
             string farm = FirstMatchRaces.Kind(cr, Role.Farm); var plan = FirstMatchComputer.Of(s);
-            var raiders = new HashSet<int>(); var waveTicks = new List<int>(); var sizes = new List<int>(); var liveAt = new List<int>(); var kinds = new HashSet<string>(); var raidKinds = new HashSet<string>(); var built = new HashSet<Role>();
+            var waveTicks = new List<int>(); var sizes = new List<int>(); var kinds = new HashSet<string>(); var raidKinds = new HashSet<string>(); var built = new HashSet<Role>();
             int workersMax = 0, ready = -1, above = 0, longest = 0, farmChecks = 0, gathered = 0;
-            while (s.tick < 3600 && s.outcome.Length == 0)
+            while (s.tick < 5000 && s.outcome.Length == 0)
             {
                 bool eligible = false;
                 if (s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0)
@@ -9697,8 +9703,17 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 FirstMatchSimulation.Step(s);
                 if (eligible) { farmChecks++; True(s.buildings.Exists(b => b.team == c && b.kind == farm && b.order == "Building"), tag + "the pop-capped think at " + (s.tick - 1) + " places a Farm"); }
                 if (s.bank[c * 3] + s.bank[c * 3 + 1] + s.bank[c * 3 + 2] > before) gathered++;
-                int fresh = 0; foreach (var u in s.units) { if (u.team != c) continue; if (u.id >= FirstMatchSimulation.SkirmishFirstFreeId) kinds.Add(u.kind); if (u.order == "Raid" && raiders.Add(u.id)) { fresh++; raidKinds.Add(u.kind); } }
-                if (fresh > 0) { waveTicks.Add(s.tick); sizes.Add(fresh); liveAt.Add(s.units.FindAll(u => u.team == c && u.hp > 0 && u.order == "Raid").Count); } // AI-350: raiders alive at each departure
+                foreach (var u in s.units)
+                {
+                    if (u.team != c || u.hp <= 0) continue;
+                    if (u.id >= FirstMatchSimulation.SkirmishFirstFreeId) kinds.Add(u.kind);
+                    if (u.order == "Raid") raidKinds.Add(u.kind);
+                }
+                if (FirstMatchComputer.WaveIndex(FirstMatchComputer.Hall(s)) > waveTicks.Count)
+                {
+                    waveTicks.Add(s.tick);
+                    sizes.Add(RaidCount(s));
+                }
                 foreach (var b in s.buildings) if (b.team == c && b.order == "Ready") { built.Add(FirstMatchRaces.RoleOf(b.kind).Value); for (int i = 0; i < b.queued; i++) kinds.Add(FirstMatchTroops.KindAt(s, b, i)); } // trained or in training
                 workersMax = Math.Max(workersMax, s.units.FindAll(u => u.team == c && FirstMatchSimulation.IsWorker(u)).Count);
                 if (ready < 0 && built.Contains(Role.Barracks)) ready = s.tick;
@@ -9713,8 +9728,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(longest <= 600, tag + "gold never stays above 600 for over 600 ticks after the Barracks (" + longest + ")");
             True(kinds.Contains(FirstMatchRaces.Kind(cr, Role.Worker)) && kinds.Contains(FirstMatchRaces.Kind(cr, Role.Blade)) && kinds.Contains(FirstMatchRaces.Kind(cr, Role.Ranged)), tag + "trains workers, Blades and Ranged (" + string.Join(",", kinds) + ")");
             True(raidKinds.Count >= 3, tag + "the waves are mixed (" + string.Join(",", raidKinds) + ")");
-            True(waveTicks.Count >= 2 && waveTicks[0] >= 1501 && waveTicks[0] <= 1521 && sizes[0] >= 6, tag + "wave 1 departs at 1501..1521 with 6 or more (" + string.Join(",", waveTicks) + ")");
-            for (int i = 1; i < waveTicks.Count; i++) True(waveTicks[i] - waveTicks[i - 1] >= 560 || liveAt[i] <= plan.WaveCap /* AI-373: the schedule cap, was plan.Wave */, tag + "AI-350: waves are at least 560 ticks apart, or a top-up of a live wave within the cap of " + plan.WaveCap + " (" + liveAt[i] + ")");
+            True(waveTicks.Count > 0 && waveTicks[0] >= 1501 && waveTicks[0] <= 1521 && sizes[0] >= 6, tag + "wave 1 departs at 1501..1521 with 6 or more (" + string.Join(",", waveTicks) + ")");
+            for (int i = 1; i < waveTicks.Count; i++) True(waveTicks[i] - waveTicks[i - 1] >= plan.IntervalTicks, tag + "waves are at least one interval apart");
             True(s.outcome == "Defeat", tag + "the waves defeat a passive player (" + s.tick + ")");
         }
     }
