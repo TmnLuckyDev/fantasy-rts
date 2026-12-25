@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-078 Economy and resource info: DONE 2026-12-25. Income panel and repair estimate (written by Codex) and a tap on a known mine, quarry or forest that shows what is left; unexplored land answers like open ground. Live in b3951787.
 - **AI-445 Computer towers, walls and home defence: DONE 2026-12-25, live from main feb168d0 (web-build a55aaacf)
 - **AI-398 Computer attacks in gathered waves: DONE 2026-12-25, live from main feb168d0 (web-build a55aaacf)
 - **AI-447 Honest answers on the HUD: DONE 2026-12-25, live from main c8a1838f (web-build 00a03c95)

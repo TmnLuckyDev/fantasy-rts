@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-451**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-452**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 1 | 3 | 0 |
-| Later | 9 | 1 | 4 | 4 |
+| Next | 5 | 1 | 4 | 0 |
+| Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 7 | 14 | 6 |
+| **Total open** | **27** | 6 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-451 Fix what the review of Codex's HUD work found (M)
+
+- Player: Prompts are readable during an attack, instructions show at once and the map moves while the income panel is open
+- Left: Six findings, three Medium: codex-review-20261225.md. In progress on c/ai-451-hud-review-fixes
+- Depends on: None
 
 ### AI-450 A gather tap covers the whole mine (S)
 
@@ -66,16 +72,9 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-306 Army groups and troop shortcuts (L)
 
 - Player: Pick all troops, one unit type or a saved group with one tap, and top a group back up.
-- Left: No troop bar, groups or replenish. Group rally comes with it.
+- Left: Saved groups are live (AI-434). Left: one-tap unit types, a target preview on press, replenish and group rally. Unbuilt Codex draft of the first two in .tmp/codex-ai-306-unity (uncommitted; keep until used).
 - Depends on: None
 - Merges: AI-126, AI-139
-
-### AI-078 Economy and resource info (S)
-
-- Player: See where your workers are, your income, repair cost and what is left in a deposit.
-- Left: 2026-12-25: the income panel and the repair estimate are live (c8a1838f). The last part, a tap on a known deposit, is built on c/ai-078-deposit-tap (c981ecbd) and waits for merge, gate and release.
-- Depends on: None
-- Merges: AI-113
 
 ### AI-052 Openings and mixed armies worth choosing (M)
 
@@ -100,7 +99,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-136 Computer personalities (offline and campaign) (M)
 
 - Player: Offline opponents play visibly different styles you can pick.
-- Left: Only the hero kind differs today; do the AI-297 ruling (explicit strategy setting), then rush, defensive, counter and expansion behaviour.
+- Left: Only the hero kind differs today; do the AI-297 ruling (explicit strategy setting), then rush, defensive, counter and expansion behaviour. Unbuilt, untested Codex draft in .tmp/codex-ai-297-unity (uncommitted, no longer applies cleanly; keep until used).
 - Depends on: None
 - Merges: AI-297
 

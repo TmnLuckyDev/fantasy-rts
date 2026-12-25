@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 14:30 / Coordinator (Claude): deposit tap is live; Codex reviewed
+
+- **Live:** main b3951787, web-build 97538f66, deploy dep-dcn6l9ek1f9s73fvgob0. Fixture green, 801 pins unchanged, private ID 0 hits, online rematch ok on the candidate, live files equal, mobile emulation PASS. 36 taps on unexplored land in the browser changed nothing; workers get the same walk answer everywhere. AI-078 archived.
+- **Codex:** nothing in progress and nothing new to start (user, 2026-12-25). Review of AI-447, AI-078, AI-436 and AI-272: no Blocker or High, three Medium. See [the review](codex-review-20261225.md).
+- **Running, all from b3951787:** AI-448 crowded base (.tmp/ai-400f, c/ai-448-crowded-base), AI-450 mine top tap (.tmp/ai-400d, c/ai-450-mine-top-tap), AI-451 review fixes (.tmp/ai-424, c/ai-451-hud-review-fixes).
+- **Waiting for the user:** playtest of the harder computer on Normal and Hard (decides AI-449).
+- **Exact next action:** merge the three branches together in `.tmp/ai-270` when they report, run `gate.sh`, look at the pictures, release once.
+
 ### 2026-12-25 02:30 / Coordinator (Claude): closed for the night at the user's request
 
 - **Live and checked:** main feb168d0, web-build a55aaacf. Nothing half-released. No Unity run, server, Codex run or scheduled wake-up is active.

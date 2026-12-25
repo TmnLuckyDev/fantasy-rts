@@ -20,16 +20,9 @@
 
 This file assigns work to the Codex session and its agents (`.codex/agents/*.toml`). Claude (the coordinator) and Codex work at the same time on this machine, so follow the lane rules below exactly. The Claude coordinator merges your branches. Last updated: 2026-12-19.
 
-## Active now (2026-12-24, late evening)
+## Active now (2026-12-25)
 
-The user allowed one round, no loop and no restart. AI-272, AI-436 and AI-398 are done or taken over by Claude. Only these cards are open for Codex:
-
-| Card | Branch | Scope |
-|---|---|---|
-| AI-447 Honest answers on the HUD | `codex/ai-447-hud-answers` | Group hint, old notices, STOP text |
-| AI-078 Economy and resource info | `codex/ai-078-economy-info` | Worker and income breakdown, repair cost; not the deposit tap |
-
-No Unity runs, no push, no merge.
+**Nothing.** The user asked on 2026-12-25 that Codex finishes started work and starts nothing new. AI-447 and AI-078 are finished, merged and live. A Claude agent reviewed them: [codex-review-20261225.md](codex-review-20261225.md); a Claude agent fixes the findings as AI-451.
 
 ## How to read this
 
