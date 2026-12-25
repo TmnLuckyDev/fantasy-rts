@@ -29,6 +29,7 @@ namespace AshAndIron.Game.Rules
             b.Append("settings ").Append(Dash(settings.map)).Append(' ').Append(settings.populationCap.ToString(ic)).Append(' ').Append(Join(settings.starting)).Append(' ')
                 .Append(Join(settings.stock)).Append(' ').Append(Join(settings.workers)).Append(' ').Append(settings.progression ? '1' : '0').Append('\n');
             b.Append("ticks ").Append(ticks.ToString(ic)).Append('\n').Append("every ").Append(every.ToString(ic)).Append('\n');
+            Loadout(b, 0, setup.loadout0); Loadout(b, 1, setup.loadout1);
             foreach (var c in list)
             {
                 b.Append("cmd ").Append(c.tick.ToString(ic)).Append(' ').Append(c.seat.ToString(ic)).Append(' ').Append(c.kind).Append(' ').Append(c.ids == null || c.ids.Length == 0 ? "-" : Join(c.ids)).Append(' ')
@@ -36,6 +37,9 @@ namespace AshAndIron.Game.Rules
             }
             return b.ToString();
         }
+
+        // AI-301c: `loadout <seat> <hero> <skills> <ranks>`, after the head lines; absent = none, so earlier recordings are unchanged.
+        static void Loadout(StringBuilder b, int seat, HeroLoadout l) { if (l != null) b.Append("loadout ").Append(seat).Append(' ').Append(l.Hero.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(Join(l.Skills)).Append(' ').Append(Join(l.Ranks)).Append('\n'); }
 
         static string Dash(string v) => string.IsNullOrEmpty(v) ? "-" : v;
         static string Join(int[] v) { var b = new StringBuilder(); for (int i = 0; v != null && i < v.Length; i++) { if (i > 0) b.Append(','); b.Append(v[i].ToString(CultureInfo.InvariantCulture)); } return b.ToString(); }
@@ -61,6 +65,14 @@ namespace AshAndIron.Game.Rules
             for (int i = 5; i < rows.Length; i++)
             {
                 if (rows[i].Length == 0) continue;
+                if (rows[i].StartsWith("loadout ")) // AI-301c
+                {
+                    var p = rows[i].Split(' ');
+                    if (p.Length != 5 || cmds.Count > 0 || p[1] != "0" && p[1] != "1" || !int.TryParse(p[2], NumberStyles.Integer, ic, out int hero)) return "bad loadout line " + (i + 1);
+                    var l = new HeroLoadout(hero, Ints(p[3]), Ints(p[4]));
+                    if (p[1] == "0") setup.loadout0 = l; else setup.loadout1 = l;
+                    continue;
+                }
                 var f = rows[i].Split(new[] { ' ' }, 11);
                 if (f.Length < 10 || f[0] != "cmd") return "bad command line " + (i + 1);
                 var c = new MatchCommand();

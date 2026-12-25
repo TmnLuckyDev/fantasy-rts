@@ -79,6 +79,13 @@ static class Program
         for (int i = 5; i < rows.Length; i++)
         {
             if (rows[i].Length == 0) continue;
+            if (rows[i].StartsWith("loadout ")) // AI-301c: `loadout <seat> <hero> <skills> <ranks>`
+            {
+                var p = rows[i].Split(' '); if (p.Length != 5 || commands.Count > 0 || p[1] != "0" && p[1] != "1") throw new FormatException("Invalid loadout on line " + (i + 1));
+                var l = new HeroLoadout(Number(p[2]), Ints(p[3]), Ints(p[4]));
+                if (p[1] == "0") config.loadout0 = l; else config.loadout1 = l;
+                continue;
+            }
             if (rows[i].StartsWith("spawn ")) { var sp = rows[i].Split(' '); if (sp.Length != 5 || commands.Count > 0 || !Enum.TryParse(sp[2], out Role _)) throw new FormatException("Invalid spawn on line " + (i + 1)); spawns.Add(sp); continue; }
             var f = rows[i].Split(new[] { ' ' }, 11);
             if (f.Length < 10 || f[0] != "cmd" || !Enum.TryParse(f[3], out MatchCommandKind kind)

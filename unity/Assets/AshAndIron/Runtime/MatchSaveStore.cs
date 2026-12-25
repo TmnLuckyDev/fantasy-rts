@@ -160,10 +160,13 @@ namespace AshAndIron.Game
 
         // AI-420: the saved text is the state plus, while one is set, the army rally as one more key. A save without it loads with none.
         [Serializable] sealed class ArmyRallyNote { public MatchArmyRally armyRally = new MatchArmyRally(); }
+        // AI-301c: the hero kits are saved the same way; a save without the key has none.
+        [Serializable] sealed class KitsNote { public MatchKits kits = new MatchKits(); }
         public static string Text(MatchState state)
         {
             var json = JsonUtility.ToJson(state);
             if (state.armyRally.on) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new ArmyRallyNote { armyRally = state.armyRally }).Substring(1);
+            if (state.kits != null && state.kits.version != 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new KitsNote { kits = state.kits }).Substring(1);
             return WriteArmyGroups(json, state);
         }
 
@@ -172,6 +175,7 @@ namespace AshAndIron.Game
             var state = JsonUtility.FromJson<MatchState>(MigrateNames(json));
             if (state != null) state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
             if (state != null) state.armyGroups = ReadArmyGroups(json, state);
+            if (state != null) state.kits = FirstMatchKits.Clean(state, JsonUtility.FromJson<KitsNote>(json).kits);
             return state;
         }
 

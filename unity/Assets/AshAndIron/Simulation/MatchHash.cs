@@ -21,6 +21,7 @@ namespace AshAndIron.Game.Rules
     //   buildQueue version, entries count, each: worker active, sites count + ids
     //   rally    version, entries count, each: building x y
     //   heroes   version xp[4] recover[2] ready[2] cry[2]
+    //   kits     (AI-301c, only when version != 0, after corpses) version hero[2] skill[6] learned[2] ready[6] until[6]
     //   ferry    version, cargo count, each unit as above, ship count + ids
     //   abilities version, timers count (unit readyAt activeUntil), fortress
     //   corpses  version, list count (id x y expiresAt), summoned count (unit until)
@@ -88,6 +89,7 @@ namespace AshAndIron.Game.Rules
             if (c?.list != null) foreach (var x in c.list) { h = Add(h, x.id); h = Add(h, x.x); h = Add(h, x.y); h = Add(h, x.expiresAt); }
             h = Add(h, c?.summoned == null ? 0 : c.summoned.Count);
             if (c?.summoned != null) foreach (var x in c.summoned) { h = Add(h, x.unit); h = Add(h, x.until); }
+            var k = s.kits; if (k != null && k.version != 0) { h = Add(h, k.version); h = Ints(h, k.hero); h = Ints(h, k.skill); h = Ints(h, k.learned); h = Ints(h, k.ready); h = Ints(h, k.until); } // AI-301c: only with a loadout
             if (FirstMatchTwoSeats.Human1(s)) { h = Add(h, s.twoSeats.version); h = Add(h, s.twoSeats.humanSeat1); h = Ints(h, s.twoSeats.fog1); } // AI-222: only in no-computer mode
             var cm = s.computerMemory; if (cm != null && cm.version != 0) { h = Add(h, cm.version); h = Ints(h, cm.sectors); h = Add(h, cm.scoutId); h = Add(h, cm.scoutAt); } // AI-353b: only when written
             return h;
