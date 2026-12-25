@@ -303,7 +303,7 @@ namespace AshAndIron.Game
                 if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
-            if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting); // AI-397, AI-423
+            if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting, motion.OwnFighting); // AI-397, AI-423, AI-448
             UpdateCollar(view, entity, insideMine);
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);

@@ -16,7 +16,7 @@ namespace AshAndIron.Game
             public bool visible;
             public Vector2 spread, spreadGoal; public bool still, fanned; public float room; // AI-397: the free room the held spot had when taken
             public int cellX, cellY; // the cell the held spot belongs to
-            public float stillFor, walkFor, fight; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near
+            public float stillFor, walkFor, fight; public bool own; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near; AI-448: the player's unit
             public Vector2 drawn; public bool fresh = true; // AI-415: where the unit was last drawn; fresh = place it at once
             public Vector2 cell; public readonly List<Vector2> trail = new List<Vector2>(); // AI-415: cells entered that the drawing has not passed yet
         }
@@ -138,6 +138,7 @@ namespace AshAndIron.Game
 
         // Drawn feet of the visible combat units with a hostile near, walking ones too (the roof fade reads them).
         public readonly List<Vector2> Fighting = new List<Vector2>();
+        public readonly List<Vector2> OwnFighting = new List<Vector2>(); // AI-448: the player's own among them; only they fade a painted building
         readonly List<(MatchUnit u, Track t)> fan = new List<(MatchUnit, Track)>();
         readonly List<Track> fighters = new List<Track>();
         readonly HashSet<int> foes = new HashSet<int>(); // (team, coarse block) of every visible living unit and building
@@ -155,7 +156,7 @@ namespace AshAndIron.Game
         public void Crowd(IList<MatchUnit> units, IList<MatchUnit> buildings, float dt)
         {
             foreach (var kv in grid) { kv.Value.Clear(); pool.Add(kv.Value); }
-            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); idle.Clear();
+            grid.Clear(); foes.Clear(); fan.Clear(); hopping.Clear(); stepped.Clear(); fighters.Clear(); Fighting.Clear(); OwnFighting.Clear(); idle.Clear();
             foreach (var l in taken.Values) l.Clear();
             foreach (var u in units)
             {
@@ -181,7 +182,7 @@ namespace AshAndIron.Game
                 t.fight = !fighter ? 0f : HostileNear(u) ? FightHold : Mathf.Max(0f, t.fight - step);
                 if (t.fight > 0f)
                 {
-                    fighters.Add(t);
+                    fighters.Add(t); t.own = u.team == FirstMatchRaces.PlayerTeam;
                     if (!FanOff)
                     {
                         if (t.fanned && t.still)
@@ -229,7 +230,7 @@ namespace AshAndIron.Game
                 t.spread += Vector2.ClampMagnitude(glide, MaxGlide * Mathf.Clamp(dt, 0f, .1f));
                 if ((t.spread - t.spreadGoal).sqrMagnitude < 1e-6f) t.spread = t.spreadGoal;
             }
-            foreach (var t in fighters) Fighting.Add(t.rendered + t.spread);
+            foreach (var t in fighters) { Fighting.Add(t.rendered + t.spread); if (t.own) OwnFighting.Add(t.rendered + t.spread); }
         }
 
         void Keep(MatchUnit u, Track t)

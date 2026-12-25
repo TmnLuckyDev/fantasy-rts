@@ -82,6 +82,37 @@ namespace AshAndIron.Game
             var foe = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, 1), Role.Blade); // two seat-1 units beside, to compare the two seat colours in one frame
             Unit(state, foe, hall.x + 4, hall.y - 3, 1); Unit(state, foe, hall.x + 4, hall.y - 5, 1);
         }
+        // AI-448: developer-only ?base448=1, same gate: a full base round the Headquarters (two Barracks close behind each other, Range, Smithy, Tower and
+        // two Farms) with own soldiers behind the buildings and the nearest trees and a few enemies at the Barracks. ?base448=100 adds a 50 against 50 fight.
+        // The fixture crowded_base builds the same base. Use with ?seat=dwarf,human and, for the old look, ?crowd448=0.
+        public static bool BaseOn => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("base448=");
+        public static void AddBase(MatchState state, int fighters = 0)
+        {
+            var hall = state.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)) ?? state.buildings.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)); if (hall == null) return;
+            var race = FirstMatchRaces.RaceOf(state, 0); var foe = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, 1), Role.Blade);
+            var roles = new[] { Role.Barracks, Role.Barracks, Role.Range, Role.Smithy, Role.Tower, Role.Farm, Role.Farm };
+            var at = new[] { new Vector2Int(6, -2), new Vector2Int(5, 1), new Vector2Int(1, -5), new Vector2Int(1, 5), new Vector2Int(6, 5), new Vector2Int(-3, -3), new Vector2Int(-3, 1) };
+            for (var i = 0; i < roles.Length; i++)
+            {
+                var kind = FirstMatchRaces.Kind(race, roles[i]); if (string.IsNullOrEmpty(kind)) continue;
+                var b = new MatchUnit { id = state.nextId++, team = 0, kind = kind, x = hall.x + at[i].x, y = hall.y + at[i].y, order = "Ready" };
+                b.targetX = b.x; b.targetY = b.y; b.hp = FirstMatchCombatFx.MaxHp(b); state.buildings.Add(b);
+            }
+            var blade = FirstMatchRaces.Kind(race, Role.Blade); var ranged = FirstMatchRaces.Kind(race, Role.Ranged);
+            foreach (var (x, y) in new[] { (0, 2), (1, 3), (6, 0), (7, 0), (5, 3), (4, 2), (1, -3), (-3, -1), (-2, 3), (6, 7) }) Unit(state, (x + y & 1) == 0 ? blade : ranged, hall.x + x, hall.y + y);
+            var placed = 0;
+            for (var r = 3; r <= 14 && placed < 5; r++)
+                for (var y = hall.y - r; y <= hall.y + r && placed < 5; y++) for (var x = hall.x - r; x <= hall.x + r && placed < 5; x++)
+                    if (Mathf.Max(Mathf.Abs(x - hall.x), Mathf.Abs(y - hall.y)) == r && ((x * 7 + y * 3) & 3) == 0 && FirstMatchTerrain.IsPassable(state, x, y) && FirstMatchDeposits.TileResource(state, x, y - 1) == 1) { Unit(state, blade, x, y); placed++; }
+            Unit(state, foe, hall.x + 9, hall.y - 2, 1); Unit(state, foe, hall.x + 9, hall.y - 1, 1); Unit(state, foe, hall.x + 7, hall.y + 3, 1);
+            for (var i = 0; i < fighters; i++)
+            {
+                var team = i & 1; var n = i / 2;
+                Unit(state, team == 0 ? (n % 3 == 0 ? ranged : blade) : foe, hall.x + (team == 0 ? 2 : 6) + n % 5, hall.y - 6 + n / 5, team);
+                state.units[state.units.Count - 1].hp = 100000;
+            }
+        }
+
         static void Unit(MatchState state, string kind, int x, int y, int team = 0)
         {
             var u = new MatchUnit { id = state.nextId++, team = team, kind = kind, x = x, y = y, order = "Idle" };
