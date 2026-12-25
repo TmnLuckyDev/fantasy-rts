@@ -62,12 +62,38 @@ Hard is harder or equal in the same runs (New against Undead, 3732 to 3740, is e
 - Determinism lint passed (43 files, run as a net5.0 copy; only the 5.0 SDK is installed). `world-parity.ps1`, `build-parity.ps1` and the goldens were not run.
 - Pins: `.tmp/pins-ai445.txt`, 796 lines (790 plus AI398_WAVE x2 and AI445 x4). Changed lines are all Normal or Hard computer matches: AI117B (Normal and Hard fields only), AI130, AI135, AI143, AI161F (22), AI187, AI216 (skirmish hash), AI221 (computer replay), AI350 (top-up fields removed), AI353C, AI353F, AI353G, AI373, AI381.
 
+## Round 2: Normal's second wave comes earlier (the tables above are from round 1)
+
+Merged c8a1838f (AI-447, AI-078, AI-446). From 700 ticks after it was due, Normal's second wave takes everyone at home, seven or more, without the strength gate; before that the old rule holds. Third attempt of three (X=900 guard 3 need 5; X=900 guard 0 need 6; X=700 guard 0 need 7). Hard end hashes equal round 1, Easy equals main (20 of 20 each).
+
+Normal, five offsets, mean end tick. Limit is 1.3 x main.
+
+| Computer | New: main / round 1 / now (limit) | Average now (main) | Passive now (main) |
+| --- | --- | --- | --- |
+| Orc | 3147 / 4248 / 3867 (4091) | DDDDD 6580 (DVDDV) | DDDDD 6580 (DHDHD) |
+| Human | 2986 / 3990 / 3795 (3882) | DDDDD 8025 | DDDDD 8025 (HDDDD) |
+| Dwarf | 3488 / 7106 / 4608 (4534) | DVVVD 7634 (DVVVV) | HDDHD 19940 (HHHHH) |
+| Elf | 4507 / 8597 / 6789 (5859) | VDDVV 8576 (VVDVV) | HHHHH (HHHHH) |
+| Undead | 3796 / 3630 / 3630 (4935) | DDDDD 7459 (VDHDD) | DDDDD 8836 (DHHDH) |
+
+Good wins 5 of 5 against every race. Orc waves at offset 0: New 1501:7, 2861:7; Average and Passive 1501:7, 2801:7, 4721:11, 6021:13; Good 1501:7, 2761:8.
+
+Idle player (AI161F pins), mean end tick per computer race, main / round 1 / now: Human 2945 / 3762 / 3574, Orc 3012 / 3837 / 3628, Dwarf 3269 / 5203 / 4112, Elf 3813 / 6118 / 5255, Undead 3273 / 3645 / 3583.
+
+## Checks (merged tree)
+
+- Unity `RunOpeningEconomy`: exit 0, marker present. `uncalled.py` lists only `VerifyAi095UnknownKindFallback`, which c8a1838f also has.
+- Pins: `.tmp/pins-ai445.txt`, 801 lines: `pins-current.txt` (795) plus AI398_WAVE x2 and AI445 x4; 42 changed lines, the same groups as in round 1.
+- `world-parity.ps1` (areas with stats): WORLD_PARITY_OK scripts=38. `build-parity.ps1`: AI238_BUILD_PARITY_OK scripts=7. `WorldSkirmishTest -skirmishPhase all`: exit 0, AI248A_GOLDEN scripts=6 checksumsEqual=1, AI248A_SKIRMISH_OK; no golden file changed. No Web build.
+- Screen check: `.tmp/ai-445-shots/state.json` (Hard, tick 5202, four towers and three walls, three player scouts near the computer base).
+
 ## Weak or open
 
-- A good player needs no longer than before: the bot attacks at about tick 3000 with far more soldiers than the computer has, so two to four towers do not hold it.
-- Against a Dwarf or Elf computer on Normal a beginner now lasts about twice as long: their second wave waits for the overdue timer. An idle player (AI161F pins) also falls later against every Normal computer.
-- A Normal beginner loses about 55 s later than before (first Hall hit 3943 against 2389): the old early hit came from the straggler stream.
-- A wave sent by the overdue timer can be smaller than the one before.
-- The matrix covers Ashford Classic with a Human player; other maps are only checked for towers, walls and open ways. No playtest by hand and no look at towers and walls on screen.
+- Elf on Normal misses the goal: a beginner lasts 6789 against a limit of 5859 (1.5 x main). Elf soldiers come too slowly for timing alone.
+- Dwarf is 74 ticks over its limit (1.32 x main).
+- Undead New ends 166 ticks earlier than main (unchanged since round 1); Orc, Human, Dwarf and Elf beginners still last longer than on main.
+- The forced second wave leaves no soldier at home; the towers are the guard then. A good player is not slowed by the defence.
+- A later wave sent by the overdue timer can be smaller than the one before.
+- No playtest by hand.
 
-Next action: the coordinator decides whether Dwarf and Elf need a shorter second wave before merging `c/ai-398-445-computer`.
+Next action: the coordinator looks at the staged save and merges `c/ai-398-445-computer`, accepting or carding the Elf gap.
