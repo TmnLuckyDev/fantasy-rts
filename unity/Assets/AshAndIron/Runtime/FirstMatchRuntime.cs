@@ -60,7 +60,7 @@ namespace AshAndIron.Game
         string notice
         {
             get => noticeText;
-            set => ShowNotice(value, Time.unscaledTime + NoticeSeconds);
+            set => ShowNotice(value, value.Length == 0 ? 0f : Time.unscaledTime + NoticeSeconds); // AI-451: an emptied notice holds no line, the mode's instruction shows at once
         }
 
         void ShowNotice(string text, float until) { noticeText = text; noticeUntil = until; }
@@ -244,7 +244,7 @@ namespace AshAndIron.Game
                 if(button<0)return;
                 if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;
                 bool onHud=ConsumeHoldHint(point, Hud())||IsHud(point);desktopInput=true;
-                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!placing.Active||PlacingWall);} // AI-416: a left drag draws the wall line
+                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!EconomyShown&&(!placing.Active||PlacingWall));} // AI-416: a left drag draws the wall line
                 else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
                 else mousePanGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
             }
@@ -253,7 +253,7 @@ namespace AshAndIron.Game
                 if(PlacingWall&&Input.GetMouseButtonDown(FirstMatchPointer.Right)){mouseGesture.Cancel();return;} // AI-416: right click abandons the drag
                 if(Input.GetMouseButton(FirstMatchPointer.Left)&&mouseGesture.Move(point.x,point.y,out var mx,out var my))Pan(new Vector2(mx,my));
                 if(PlacingWall&&mouseGesture.BoxDragging&&Input.GetMouseButton(FirstMatchPointer.Left))UpdateWallDrag(mouseGesture.BoxStart,point,false);
-                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime))TryWorldTap(point,mouseAppend||selectMode,true);}
+                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime)&&!DismissEconomy())TryWorldTap(point,mouseAppend||selectMode,true);}
                 else if(!Input.GetMouseButton(FirstMatchPointer.Left))mouseGesture.Cancel();
             }
             else if(mouseOrderGesture.Active)
@@ -281,6 +281,7 @@ namespace AshAndIron.Game
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
+            if(EconomyShown){placePress.Reset();if(touch.Tapped)DismissEconomy();return;} // AI-451: with the panel open the land only moves the map or closes it
             if(placing.Active&&!PlacingWall&&!menuOpen&&!paused&&state.outcome.Length==0){PlaceFinger();return;} // AI-432: press, drag, lift
             placePress.Reset();
             if(PlacingWall&&(touch.Boxed||touch.BoxDragging))
@@ -297,6 +298,7 @@ namespace AshAndIron.Game
         // on empty ground (or an enemy) it pans the camera, like the Phaser touch drag. Presentation only.
         bool TouchBoxStart(Vector2 p)
         {
+            if(EconomyShown)return false;
             if(state==null||selectMode||placing.Active)return true;
             if(!GroundHit(gameCamera.ScreenPointToRay(p),out var hit))return false;
             int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
@@ -306,7 +308,7 @@ namespace AshAndIron.Game
 
         // AI-418: hold-then-drag boxes only when a finger on the land could not mean something else (placing, an armed order,
         // an open menu or sheet). HUD starts, pans and second fingers are already out in FirstMatchTouch.
-        bool HoldAllowed()=>state!=null&&!placing.Active&&armed.Length==0&&sheet==SheetKind.None&&!menuOpen&&!paused&&state.outcome.Length==0;
+        bool HoldAllowed()=>state!=null&&!EconomyShown&&!placing.Active&&armed.Length==0&&sheet==SheetKind.None&&!menuOpen&&!paused&&state.outcome.Length==0;
 
         // AI-212: BASE centres the camera on the player's Town Hall (the first live own headquarters).
         void DrawBase(Rect rect)
@@ -661,6 +663,7 @@ namespace AshAndIron.Game
         void Reject(string message,int x,int y,bool world)
         {
             notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
+            if(AttackOwnsHeader())toast.Show(message,Time.unscaledTime); // AI-451: the top line is taken, so the refusal is a toast
             rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world&&!MarkBlocked(message,x,y))presentation?.ShowMarker(x,y,MarkerKind.Reject);
@@ -1095,7 +1098,7 @@ namespace AshAndIron.Game
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
             if(saveRecoveryRequired||density)return;
-            try{MatchSaveStore.Save(SavePath,state);WriteSession();CacheIncome();}
+            try{MatchSaveStore.Save(SavePath,state,CacheIncome);WriteSession();}
             catch(Exception e){notice="Save failed: "+e.Message;}
         }
         // AI-223 debug flag: PlayerPrefs "ai.recordSession"=1 records a new match through MatchRecorder and writes session-replay.txt next to the save on every save.
@@ -1220,7 +1223,7 @@ namespace AshAndIron.Game
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
             DrawResource(h.Resources[3],PopSwatchTexture(),"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
-            bool headerAttack=DrawAttackAlert(h);
+            DrawAttackAlert(h);
             DrawHqHp(h);
             DrawBase(h.Base);
             DrawHudFrame(h.Bottom, false);
@@ -1248,8 +1251,9 @@ namespace AshAndIron.Game
             DrawSelectBox(h);
             DrawHold(h); // AI-418
             DrawEconomyInfo(h);
-            if(!headerAttack&&toast.Active(Time.unscaledTime)){if(ToastShown(h)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);}} // AI-125: above the recruit sheet
-            else if(!headerAttack&&armed.Length>0)DrawToast(h,Say(FirstMatchCommandCard.ArmBanner(armed)),bannerStyle);
+            var bottomLine=BottomLine(h); // AI-451: also during an attack, whose words take only the top line
+            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);} // AI-125: above the recruit sheet
+                else DrawToast(h,bottomLine,bannerStyle);}
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -1553,7 +1557,7 @@ namespace AshAndIron.Game
             var p=CardProducer();int id=p!=null?p.id:-1;
             if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
             int amount=FirstMatchTraining.Amount(kind,trainBatch);
-            if(!FirstMatchCommandCard.BuyTap(kind,amount,Time.unscaledTime,ref buyPending,ref buyUntil)){ShowNotice(FirstMatchCommandCard.ConfirmText(kind,amount),buyUntil);toast.Info(notice,Time.unscaledTime);Debug.Log("AI370_BUY_CONFIRM kind="+kind.Replace(' ','_')+" tick="+state.tick);return;} // AI-370: 300 g or more needs a second tap within 2 s
+            if(!BuyConfirmed(kind,amount)){Debug.Log("AI370_BUY_CONFIRM kind="+kind.Replace(' ','_')+" tick="+state.tick);return;} // AI-370: 300 g or more needs a second tap within 2 s
             SubmitTraining(p,id,kind,amount);
         }
 
@@ -2130,6 +2134,16 @@ namespace AshAndIron.Game
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
         bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
+        string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0?Say(FirstMatchCommandCard.ArmBanner(armed)):"";
+        bool AttackOwnsHeader()=>OffScreenAlert() is { } a&&AttackHeaderText(Hud(),a).Length>0;
+        // AI-451: a second tap buys only while the question is still on screen; the question stays as long as the tap counts.
+        bool BuyConfirmed(string kind,int amount)
+        {
+            var ask=FirstMatchCommandCard.ConfirmText(kind,amount);
+            if(!(toast.Active(Time.unscaledTime)&&toast.Text==ask))buyPending="";
+            if(FirstMatchCommandCard.BuyTap(kind,amount,Time.unscaledTime,ref buyPending,ref buyUntil))return true;
+            ShowNotice(ask,buyUntil);toast.Ask(ask,buyUntil);return false;
+        }
         string HeaderText(HudLayout h)
         {
             var text=Say(NoticeAt(Time.unscaledTime));

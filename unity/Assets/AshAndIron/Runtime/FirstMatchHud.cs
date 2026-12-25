@@ -222,6 +222,7 @@ namespace AshAndIron.Game
         public void Show(string message, float now) { text = message; Done = Refused = ""; Bad = true; until = now + FirstMatchHud.ToastSeconds; }
         public void Mixed(string message, string done, string refused, float now) { Show(message, now); Done = done; Refused = refused; }
         public void Info(string message, float now) { Show(message, now); Bad = false; }
+        public void Ask(string message, float end) { Info(message, 0f); until = end; } // AI-451: a question stays until its own deadline
         public void Clear() { text = Done = Refused = ""; until = 0f; }
         public bool Active(float now) => text.Length > 0 && now < until;
         public string Text => text;
