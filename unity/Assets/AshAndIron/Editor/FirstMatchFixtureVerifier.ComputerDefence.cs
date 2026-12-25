@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using System.Text;
+using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+// AI-445: the Normal and Hard computer's towers, walls, home defence and repair, and a guard so that later cards cannot make Normal or Hard
+// easier unseen. Appends computer_towers, computer_walls_open, computer_defends and computer_difficulty_guard.
+public static partial class FirstMatchFixtureVerifier
+{
+    static int DefenceCount(MatchState s, Role role) => s.buildings.FindAll(b => b.team == FirstMatchRaces.ComputerTeam && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role).Count;
+
+    static MatchUnit DefenceStand(MatchState s, string kind, int x, int y, int hp)
+    { var b = new MatchUnit { id = s.nextId++, team = FirstMatchRaces.ComputerTeam, kind = kind, x = x, y = y, hp = hp, order = "Ready" }; s.buildings.Add(b); return b; }
+
+    // A computer against a player who only mines; the player's Hall is kept whole.
+    static void DefenceRun(MatchState s, int until)
+    {
+        var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        while (s.tick < until && s.outcome.Length == 0) { FirstMatchSimulation.Step(s); home.hp = FirstMatchProgression.MaxHp(s, home); }
+    }
+
+    static void VerifyComputerTowers(StringBuilder keys)
+    {
+        var easy = Ai135Passive(MatchSetup.Human, MatchSetup.Easy); DefenceRun(easy, 6000);
+        Equal(0, DefenceCount(easy, Role.Tower) + DefenceCount(easy, Role.Wall), "AI-445: Easy builds no tower and no wall");
+        var got = new List<string>(); int normal = 0;
+        foreach (var difficulty in new[] { MatchSetup.Normal, MatchSetup.Hard })
+        {
+            var s = Ai135Passive(MatchSetup.Human, difficulty); int cap = FirstMatchComputer.TowerCap(s), walls = FirstMatchComputer.WallCap(s);
+            DefenceRun(s, FirstMatchComputer.Of(s).FirstWaveTick);
+            Equal(0, DefenceCount(s, Role.Tower) + DefenceCount(s, Role.Wall), "AI-445: no defence is paid for before the first wave has left (" + difficulty + ")");
+            DefenceRun(s, 9000);
+            int towers = DefenceCount(s, Role.Tower), built = DefenceCount(s, Role.Wall);
+            True(towers >= 2 && towers <= cap, "AI-445: " + difficulty + " holds 2.." + cap + " towers (" + towers + ")");
+            True(built >= 1 && built <= walls, "AI-445: " + difficulty + " holds 1.." + walls + " wall pieces (" + built + ")");
+            var lost = s.buildings.Find(b => b.team == 1 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower); lost.hp = 0;
+            DefenceRun(s, 11000);
+            True(DefenceCount(s, Role.Tower) >= towers, "AI-445: a lost tower is built again (" + difficulty + ")");
+            got.Add(difficulty + "=" + towers + "/" + built); if (difficulty == MatchSetup.Normal) normal = cap; else True(cap > normal, "AI-445: Hard may hold more towers than Normal");
+        }
+        Debug.Log("AI445_TOWERS " + string.Join(" ", got));
+        keys.Append(" computer_towers=1");
+    }
+
+    static void VerifyComputerWallsOpen(StringBuilder keys)
+    {
+        var rows = new List<string>(); int wallsSeen = 0;
+        foreach (var map in FirstMatchMaps.Selectable)
+        {
+            if (map == FirstMatchSettings.FirstLand) continue;
+            foreach (var race in new[] { "human", "orc", "dwarf", "elf", "undead" })
+            {
+                var settings = FirstMatchSettings.SkirmishDefaults(); settings.map = map;
+                var s = FirstMatchSimulation.NewMatch(new MatchSetup { opponentRace = race, difficulty = MatchSetup.Hard }, settings);
+                for (int until = 1000; until <= 7000; until += 1000) { DefenceRun(s, until); DefenceOpen(s, map + " " + race + " tick " + until); }
+                int walls = DefenceCount(s, Role.Wall); wallsSeen += walls;
+                rows.Add(map + ":" + race + "=" + DefenceCount(s, Role.Tower) + "/" + walls);
+            }
+        }
+        True(wallsSeen > 0, "AI-445: walls were built");
+        // The check itself refuses the last open cell beside a computer building, and a cell that seals a pocket.
+        var c = Skirmish(); var terrain = FirstMatchTerrain.Of(c); int bx = 70, by = 28;
+        DefenceStand(c, "War Barracks", bx, by, 550);
+        var open = new List<Cell>();
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if ((dx != 0 || dy != 0) && terrain.IsPassable(bx + dx, by + dy)) open.Add(new Cell(bx + dx, by + dy));
+        True(open.Count >= 2 && FirstMatchComputer.KeepsOpen(c, terrain, open[0].x, open[0].y), "AI-445: one neighbour of a building may be taken");
+        int refused = 0;
+        foreach (var cell in open)
+        {
+            if (!FirstMatchComputer.KeepsOpen(c, terrain, cell.x, cell.y)) { refused++; continue; }
+            DefenceStand(c, "Wall", cell.x, cell.y, 360);
+        }
+        True(refused > 0, "AI-445: the cell that would shut a building in is refused");
+        Debug.Log("AI445_WALLS " + string.Join(" ", rows) + " refused=" + refused);
+        keys.Append(" computer_walls_open=1");
+    }
+
+    // Walking with every structure closed: from each computer building to the player's Hall and to the computer's three home deposits, and
+    // from the player's Hall to each computer building.
+    static void DefenceOpen(MatchState s, string label)
+    {
+        var terrain = FirstMatchTerrain.Of(s); int w = terrain.Width, h = terrain.Height;
+        var closed = new HashSet<int>();
+        foreach (var b in s.buildings) if (b.hp > 0) closed.Add(b.y * w + b.x);
+        foreach (var u in s.units) if (u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)) closed.Add(u.y * w + u.x);
+        bool Open(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && terrain.IsPassable(x, y) && !closed.Contains(y * w + x);
+        HashSet<int> From(int sx, int sy)
+        {
+            var seen = new HashSet<int>(); var queue = new Queue<Cell>();
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (Open(sx + dx, sy + dy) && seen.Add((sy + dy) * w + sx + dx)) queue.Enqueue(new Cell(sx + dx, sy + dy));
+            while (queue.Count > 0)
+            {
+                var at = queue.Dequeue();
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++)
+                {
+                    int x = at.x + dx, y = at.y + dy;
+                    if (!Open(x, y) || (dx != 0 && dy != 0 && (!Open(at.x + dx, at.y) || !Open(at.x, at.y + dy))) || !seen.Add(y * w + x)) continue;
+                    queue.Enqueue(new Cell(x, y));
+                }
+            }
+            return seen;
+        }
+        terrain.Base(FirstMatchRaces.PlayerTeam, out int px, out int py);
+        var reached = From(px, py);
+        bool Beside(int cx, int cy)
+        {
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (reached.Contains((cy + dy) * w + cx + dx)) return true;
+            return false;
+        }
+        foreach (var list in new[] { s.units, s.buildings })
+        foreach (var b in list)
+            if (b.team == 1 && b.hp > 0 && (list == s.buildings || FirstMatchSimulation.IsHeadquarters(b))) True(Beside(b.x, b.y), "AI-445: " + label + ": " + b.kind + " at " + b.x + "," + b.y + " keeps a way to the player's Hall");
+        for (int r = 0; r < 3; r++) { FirstMatchSimulation.DepositFor(s, 1, r, out int gx, out int gy); True(Beside(gx, gy), "AI-445: " + label + ": home deposit " + r + " is reachable"); }
+    }
+
+    static void VerifyComputerDefends(StringBuilder keys)
+    {
+        foreach (var outmatched in new[] { false, true })
+        {
+            var s = Skirmish(); var hall = FirstMatchComputer.Hall(s); const int c = FirstMatchRaces.ComputerTeam;
+            var guard = new List<MatchUnit>(); for (int i = 0; i < 4; i++) guard.Add(FirstMatchSimulation.Add(s, s.nextId++, c, "Grunt", hall.x - 2 + i, hall.y + 4, FirstMatchRaces.SpawnHp("Grunt")));
+            var raider = FirstMatchSimulation.Add(s, s.nextId++, c, "Grunt", hall.x - 20, hall.y, FirstMatchRaces.SpawnHp("Grunt")); raider.order = "Raid"; raider.targetX = 6; raider.targetY = 11;
+            for (int i = 0; i < (outmatched ? 14 : 1); i++) FirstMatchSimulation.Add(s, s.nextId++, 0, "Footman", hall.x - 5 + i % 2, hall.y - 3 + i / 2, FirstMatchRaces.SpawnHp("Footman"));
+            FirstMatchComputer.Think(s);
+            True(guard.TrueForAll(u => u.order == "Advance"), "AI-445: the soldiers at home turn on the attacker together");
+            Equal(outmatched ? "Advance" : "Raid", raider.order, outmatched ? "AI-445: an outmatched guard calls the near raider home" : "AI-445: a guard that holds leaves the raider out");
+        }
+        var m = Skirmish(); var tower = DefenceStand(m, "Watch Tower", 76, 28, 200);
+        foreach (var w in m.units) if (w.team == 1 && FirstMatchSimulation.IsWorker(w)) { w.order = "Gather"; w.resource = 0; }
+        FirstMatchComputer.Think(m);
+        var mender = m.units.Find(u => u.team == 1 && u.order == FirstMatchSimulation.RepairOrder);
+        True(mender != null && mender.work == tower.id, "AI-445: a worker repairs the damaged tower");
+        for (int i = 0; i < 400; i++) FirstMatchSimulation.Step(m);
+        Equal(FirstMatchSimulation.RepairMaxHp(m, tower), tower.hp, "AI-445: the tower is whole again");
+        Debug.Log("AI445_DEFENDS home=4 recall=outmatched_only repaired=" + tower.hp);
+        keys.Append(" computer_defends=1");
+    }
+
+    // A few of the bot matches behind docs/team/ai-445-computer-defence.md. The limits sit between the old computer and the current one, so
+    // a change that makes Normal or Hard easier fails here.
+    static void VerifyComputerDifficultyGuard(StringBuilder keys)
+    {
+        var rows = new List<string>();
+        FirstMatchEasyBot.Result Play(string difficulty, FirstMatchEasyBot.Skill skill)
+        {
+            var r = FirstMatchEasyBot.Play(difficulty, skill, 0); rows.Add(difficulty + "/" + skill + "=" + r.Outcome + "@" + r.EndTick); return r;
+        }
+        var n = Play(MatchSetup.Normal, FirstMatchEasyBot.Skill.New);
+        True(n.Outcome == "Defeat" && n.EndTick >= 3128 && n.EndTick <= 5000, "AI-445 guard: Normal beats a beginner, and no earlier than before (" + n.EndTick + ")");
+        foreach (var skill in new[] { FirstMatchEasyBot.Skill.Average, FirstMatchEasyBot.Skill.Passive })
+        {
+            var r = Play(MatchSetup.Normal, skill);
+            True(r.Outcome == "Defeat" && r.EndTick <= 8400, "AI-445 guard: Normal defeats the " + skill + " player by 7 minutes (" + r.Outcome + " " + r.EndTick + ")");
+        }
+        var hn = Play(MatchSetup.Hard, FirstMatchEasyBot.Skill.New);
+        True(hn.Outcome == "Defeat" && hn.EndTick <= 2600, "AI-445 guard: Hard beats a beginner as fast as before (" + hn.EndTick + ")");
+        var ha = Play(MatchSetup.Hard, FirstMatchEasyBot.Skill.Average);
+        True(ha.Outcome == "Defeat" && ha.EndTick <= 7500, "AI-445 guard: Hard defeats the Average player (" + ha.EndTick + ")");
+        foreach (var difficulty in new[] { MatchSetup.Normal, MatchSetup.Hard })
+        {
+            var r = Play(difficulty, FirstMatchEasyBot.Skill.Good);
+            Equal("Victory", r.Outcome, "AI-445 guard: a good player still beats " + difficulty);
+        }
+        Debug.Log("AI445_GUARD " + string.Join(" ", rows));
+        keys.Append(" computer_difficulty_guard=1");
+    }
+}

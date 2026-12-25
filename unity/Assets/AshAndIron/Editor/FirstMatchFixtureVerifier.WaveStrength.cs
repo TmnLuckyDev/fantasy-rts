@@ -4,7 +4,7 @@ using AshAndIron.Game.Rules;
 using UnityEngine;
 
 // AI-350: the skirmish computer's wave leaves on strength (HP x damage) against the defence it sees, with a timer fallback,
-// reinforcement of a live wave and a cap at the wave size. Prints the AI350_ pin lines and appends wave_by_strength=1.
+// a cap at the wave size (AI-398: a live wave is never topped up; see ComputerWaves). Prints the AI350_ pin lines and appends wave_by_strength=1.
 public static partial class FirstMatchFixtureVerifier
 {
     // Skirmish at tick 1500 (Normal first wave): 4 more computer Grunts (10 in the army, wave = the first 7 by id, 3 guard) and `seen` Footmen
@@ -35,20 +35,13 @@ public static partial class FirstMatchFixtureVerifier
         // Timer fallback: still held one tick before the hold ends, leaves when it ends.
         var late = WaveSetup(MatchSetup.Normal, 12); late.tick = 1500 + FirstMatchComputer.Normal.HoldTicks - 1; FirstMatchComputer.Think(late); Equal(0, RaidCount(late), "AI-350: held one tick before the fallback");
         late.tick++; FirstMatchComputer.Think(late); int lateWave = RaidCount(late); Equal(7, lateWave, "AI-350: the timer fallback sends the wave");
-        // Difficulty margin on 4 Footmen (5760): the Normal wave of 7 (9598) x 100 > 5760 x 150 goes; Easy needs 200 percent (11520) and holds; Hard's wave is its first 6 (8188).
+        // Difficulty margin on 4 Footmen (5760): the Normal wave of 7 (9598) x 100 > 5760 x 150 goes; Easy needs 200 percent (11520) and holds; Hard's opening wave is all but two, 8 here (AI-445).
         // 5 Footmen (7200): Normal needs 10800 and holds; 7 Footmen: Hard needs 12096 and holds.
         var e4 = WaveSetup(MatchSetup.Easy, 4); e4.tick = FirstMatchComputer.Easy.FirstWaveTick; FirstMatchComputer.Think(e4); Equal(0, RaidCount(e4), "AI-350: Easy holds against 4 Footmen");
         var n5 = WaveSetup(MatchSetup.Normal, 5); FirstMatchComputer.Think(n5); Equal(0, RaidCount(n5), "AI-350: Normal holds against 5 Footmen");
-        var h4 = WaveSetup(MatchSetup.Hard, 4); h4.tick = FirstMatchComputer.Hard.FirstWaveTick; FirstMatchComputer.Think(h4); Equal(6, RaidCount(h4), "AI-350: Hard sends 6 against 4 Footmen");
+        var h4 = WaveSetup(MatchSetup.Hard, 4); h4.tick = FirstMatchComputer.Hard.FirstWaveTick; FirstMatchComputer.Think(h4); Equal(8, RaidCount(h4), "AI-350: Hard sends 8 against 4 Footmen");
         var h7 = WaveSetup(MatchSetup.Hard, 7); h7.tick = FirstMatchComputer.Hard.FirstWaveTick; FirstMatchComputer.Think(h7); Equal(0, RaidCount(h7), "AI-350: Hard holds against 7 Footmen");
-        // Reinforce, capped: raiders die to 4; two idle Grunts above the guard join (cap 7 stays).
-        FirstMatchComputer.Think(small);
-        var raiders = small.units.FindAll(u => u.team == 1 && u.order == "Raid"); for (int i = 0; i < 3; i++) raiders[i].hp = 0;
-        small.units.RemoveAll(u => u.hp <= 0); for (int i = 0; i < 2; i++) FirstMatchSimulation.Add(small, small.nextId++, 1, "Grunt", 83 + i, 31, FirstMatchRaces.SpawnHp("Grunt"));
-        small.tick += 20; FirstMatchComputer.Think(small); int topped = RaidCount(small); Equal(6, topped, "AI-350: two reinforcements join the live wave (4 + 2)");
-        for (int i = 0; i < 6; i++) FirstMatchSimulation.Add(small, small.nextId++, 1, "Grunt", 84 + i % 3, 32 + i / 3, FirstMatchRaces.SpawnHp("Grunt"));
-        small.tick += 20; FirstMatchComputer.Think(small); int capped = RaidCount(small); Equal(7, capped, "AI-350: reinforcement stops at the wave size");
-        Debug.Log("AI350_WAVE_STRENGTH foot=" + foot + " wave7=9598 seen12_wave=" + bigWave + " seen4_wave=" + smallWave + " hidden12_wave=" + hiddenWave + " fallback_wave=" + lateWave + " reinforced=" + topped + " capped=" + capped);
+        Debug.Log("AI350_WAVE_STRENGTH foot=" + foot + " wave7=9598 seen12_wave=" + bigWave + " seen4_wave=" + smallWave + " hidden12_wave=" + hiddenWave + " fallback_wave=" + lateWave);
         keys.Append(" wave_by_strength=1");
     }
 }

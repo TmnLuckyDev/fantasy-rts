@@ -10,8 +10,9 @@ namespace AshAndIron.Game
     // The local seat is team 0 of the state, offline and in a session's shadow; its corner of the map is SeatOf.
     public static class FirstMatchKnownDeposits
     {
-        public const string Unexplored = "Explore there first.", NoGold = "No known gold mine. Explore to find one.", NoStone = "No known quarry. Explore to find one.";
-        public static string NoneKnown(int resource) => resource == 0 ? NoGold : NoStone;
+        public const string Unexplored = "Explore there first.", NoGold = "No known gold mine. Explore to find one.", NoStone = "No known quarry. Explore to find one.",
+            NoWood = "No known forest. Explore to find one.";
+        public static string NoneKnown(int resource) => resource == 0 ? NoGold : resource == 1 ? NoWood : NoStone;
 
         public static bool Explored(MatchState s, int x, int y) => FirstMatchTerrain.Fog(s, x, y) > 0;
 
@@ -30,14 +31,24 @@ namespace AshAndIron.Game
             return sites;
         }
 
-        // 0 gold or 2 stone for a mine or quarry cell, else -1 (forests are not hidden knowledge). First Land has its four fixed cells.
+        // 0 gold or 2 stone for a mine or quarry cell, else -1 (the sites a seat can know unexplored). First Land has its four fixed cells.
         public static int SiteAt(MatchState s, int x, int y)
         {
             if (FirstMatchTerrain.Of(s) == null) return (x == 2 || x == 33) && y == 9 ? 0 : (x == 9 || x == 26) && y == 18 ? 2 : -1;
             int r = FirstMatchDeposits.TileResource(s, x, y); return r == 0 || r == 2 ? r : -1;
         }
 
-        public static bool Hidden(MatchState s, int x, int y) => SiteAt(s, x, y) >= 0 && !Known(s, x, y);
+        // AI-078 (user decision 2026-12-25): a forest is unknown until explored, like any other deposit.
+        public static bool Forest(MatchState s, int x, int y) =>
+            FirstMatchTerrain.Of(s) == null ? (x == 2 || x == 33) && y == 17 : FirstMatchDeposits.TileResource(s, x, y) == 1;
+
+        public static bool Hidden(MatchState s, int x, int y) => (SiteAt(s, x, y) >= 0 || Forest(s, x, y)) && !Known(s, x, y);
+
+        // Unexplored ground that a walk order would be refused on (a forest, rock, water, a hidden mine or quarry): it must answer
+        // like open ground. The known start mine and quarry are drawn, so they keep their own answer.
+        public static bool Blank(MatchState s, int x, int y) =>
+            x >= 0 && y >= 0 && x < FirstMatchTerrain.Width(s) && y < FirstMatchTerrain.Height(s) &&
+            (Hidden(s, x, y) || !Explored(s, x, y) && !FirstMatchTerrain.IsPassable(s, x, y) && !(SiteAt(s, x, y) >= 0 && Known(s, x, y)));
 
         // What both minimaps draw.
         public static List<MapDeposit> MapMarks(MatchState s)
@@ -52,20 +63,22 @@ namespace AshAndIron.Game
             return marks;
         }
 
-        // A walk tapped onto a hidden deposit must answer like one onto open ground, but the rules refuse the deposit cell itself:
+        // A walk tapped onto unexplored blocked ground must answer like one onto open ground, but the rules refuse the cell itself:
         // the order goes to the nearest open cell (one the first unit reaches, if any). The marker stays on the tapped spot.
         public static void Walk(MatchState s, IReadOnlyList<int> ids, ref int x, ref int y)
         {
-            if (!Hidden(s, x, y)) return;
+            if (!Blank(s, x, y)) return;
             var first = ids.Count > 0 ? FirstMatchSimulation.Find(s, ids[0]) : null;
-            int best = int.MaxValue, bx = x, by = y;
-            for (int dy = -3; dy <= 3; dy++)
-            for (int dx = -3; dx <= 3; dx++)
+            if (first != null && FirstMatchRaces.IsShip(first.kind)) return; // ships sail on water only
+            int best = int.MaxValue, bx = x, by = y, reach = Mathf.Max(FirstMatchTerrain.Width(s), FirstMatchTerrain.Height(s));
+            for (int ring = 1; ring <= reach && best > (ring - 1) * (ring - 1); ring++) // rings until no nearer cell can follow
+            for (int dy = -ring; dy <= ring; dy++)
+            for (int dx = -ring; dx <= ring; dx++)
             {
                 int cx = x + dx, cy = y + dy;
-                if (!FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
-                int d = dx * dx + dy * dy + (first == null || FirstMatchTerrain.Distance(s, first.x, first.y, cx, cy) >= 0 ? 0 : 1000);
-                if (d < best) { best = d; bx = cx; by = cy; }
+                if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != ring || !FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
+                int d = dx * dx + dy * dy;
+                if (d < best && (first == null || FirstMatchTerrain.Distance(s, first.x, first.y, cx, cy) >= 0)) { best = d; bx = cx; by = cy; }
             }
             x = bx; y = by;
         }
@@ -91,7 +104,7 @@ namespace AshAndIron.Game
         // `u` ranks it against a worker limit.
         public static bool Blind(MatchState s, int resource, MatchUnit u = null)
         {
-            if (resource != 0 && resource != 2) return false;
+            if (resource < 0 || resource > 2) return false;
             int seat = SeatOf(s);
             FirstMatchSimulation.DepositFor(s, seat, resource, out int x, out int y);
             var t = FirstMatchTerrain.Of(s); var cells = t?.DepositCells(seat, resource);

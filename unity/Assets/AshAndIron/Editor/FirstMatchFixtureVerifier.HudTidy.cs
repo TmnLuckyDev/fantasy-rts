@@ -144,7 +144,9 @@ public static partial class FirstMatchFixtureVerifier
         Unit(s, 61, 0, FirstMatchRaces.Kind("human", Role.Transport), 8, 12, "Idle");
         True(FirstMatchHudTidy.NobodyReaches(s, new[] { 61 }, 14, 11), "blocked_spot: a ship cannot reach dry ground");
         False(FirstMatchHudTidy.NobodyReaches(s, new[] { 61, 5 }, 14, 11) || FirstMatchHudTidy.NobodyReaches(s, new int[0], 14, 11), "blocked_spot: one walker that can is enough");
-        using (var p = new InputProbe(CardArena()))
+        var seen = CardArena(); // AI-078: only explored blocked ground refuses; unexplored ground answers like open ground
+        seen.humanVisibility = FirstMatchTerrain.EnsureFog(seen); seen.humanVisibility[by * FirstMatchTerrain.Width(seen) + bx] = 1;
+        using (var p = new InputProbe(seen))
         {
             p.Select(5);
             p.Call("Issue", "Move", bx, by, 0);

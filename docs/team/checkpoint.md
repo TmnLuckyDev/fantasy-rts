@@ -22,13 +22,31 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 02:30 / Coordinator (Claude): closed for the night at the user's request
+
+- **Live and checked:** main feb168d0, web-build a55aaacf. Nothing half-released. No Unity run, server, Codex run or scheduled wake-up is active.
+- **AI-078 (built, not merged):** `c/ai-078-deposit-tap`, c981ecbd, worktree `.tmp/ai-400d`. A tap on a known deposit shows what is left and who gathers; unexplored forest, rock and water answer like open ground. Fixture green with 795 pins on its older base. Not seen in a browser: taps on unexplored land, an online room.
+- **AI-448 (In Progress):** `c/ai-448-crowded-base`, 9265019b (code a367d217, fixture green on its 795-line baseline, agent stopped), worktree `.tmp/ai-400f`. Its state and next action are in `docs/team/ai-448-crowded-base.md` on that branch. Extra scene to check: `.tmp/ai-443-shots/base360b.mjs` with `.tmp/ai-445-shots/state.json`. Still missing: pictures of the final code, online seats, outline readability for all five races.
+- **New card:** AI-450, a gather tap on the top of a mine walks instead of gathering.
+- **Waiting for the user:** playtest of the harder computer on Normal and Hard (decides AI-449).
+- **Exact next action:** in `.tmp/ai-270` check out `ai-004-first-unity-match`, merge `c/ai-078-deposit-tap`, run `bash .tmp/coordinator/gate.sh m078c` (801 pins expected), try a tap on unexplored forest in the browser, release from `.tmp/ai-270`. Then finish AI-448 the same way.
+
+### 2026-12-25 02:15 / Coordinator (Claude): the harder computer is live
+
+- **Live:** main feb168d0, web-build a55aaacf, deploy dep-dcmrteks728c73c8lm9g. Fixture green, 801 pins equal to the list predicted in AI-445 (Normal and Hard computer matches only), world parity 38, build parity 7, goldens unchanged, private ID 0 hits, online rematch ok on the candidate; towers and walls seen on screen. AI-398 and AI-445 archived.
+- **Measured:** Normal Average and Passive now lose 5 of 5 (4 and 3 before), Hard loses sooner, Easy identical. Good still wins 5 of 5 (AI-449).
+- **Fixture:** the `builder_visible` covered share followed the clip frame and failed at random; the limit now allows every frame.
+- **One gate command:** `.tmp/coordinator/gate.sh NAME [pins file]` runs fixture, pins, build, build check and the online rematch in `.tmp/ai-270`.
+- **Running:** AI-448 crowded base (.tmp/ai-400f, c/ai-448-crowded-base); AI-078 deposit tap and silent unexplored land (.tmp/ai-400d, c/ai-078-deposit-tap). Both started from the 795-line baseline.
+- **Next action:** merge each when it reports, run gate.sh, look at the pictures, release.
+
 ### 2026-12-25 00:35 / Coordinator (Claude): hidden mines, income panel and HUD answers are live
 
 - **Live:** main c8a1838f, web-build 00a03c95, deploy dep-dcmqk22vcj2c73bev7l0. Fixture green, 795 pins (5 new from hud_answers), private ID 0 hits, online rematch ok on the candidate. AI-446 and AI-447 archived; AI-078 has one part left. AI-145 closed (both verdicts PASS, emulated phone).
 - **User decisions 2026-12-24:** grouped computer waves, and the computer must be harder; it may defend with walls and towers; mines hidden until explored. Coordinator choice: each seat's own start mine and quarry are known, because Ashford's start mine lies 7 cells from a Hall that sees 6.
 - **Codex:** one round with AI-447 and AI-078 is done. No restart, no loop.
 - **Running:** AI-398 and AI-445 computer (.tmp/ai-424, c/ai-398-445-computer), one more round so wave 2 on Normal comes earlier; AI-448 crowded base (.tmp/ai-400f, c/ai-448-crowded-base); AI-078 deposit tap (.tmp/ai-400d, c/ai-078-deposit-tap).
-- **Waiting for the user:** should a tap on an unexplored forest still send workers to gather there?
+- **User decision 2026-12-25:** a tap on an unexplored forest reveals nothing and answers like open ground (added to the AI-078 deposit tap).
 - **Next action:** gate AI-398/445 with gate-rules2.sh in .tmp/ai-270, look at towers and walls on screen, release if Normal and Hard are harder.
 
 ### 2026-12-24 23:05 / Coordinator (Claude): cleaner HUD and clearer melee are live

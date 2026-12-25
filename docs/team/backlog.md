@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-449**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-451**.
 
 ## Summary (2026-12-23)
 
@@ -19,29 +19,29 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-450 A gather tap covers the whole mine (S)
+
+- Player: With workers selected, a tap anywhere on a mine or quarry sends them to gather, also on the top of a tall drawing
+- Left: Found in AI-078: FirstMatchPointer.DepositCellAt searches the wrong way on loaded maps, so a tap on the upper part of a mine walks the workers there. Use the area of the information tap
+- Depends on: AI-078
+
+### AI-449 The computer withstands an early rush (M)
+
+- Player: On Normal and Hard a fast attack with many soldiers no longer wins every time
+- Left: Found in AI-445: the Good bot attacks at about tick 3000 and wins 5 of 5. Elf beginners on Normal last 1.5 times as long as before. Wait for the user's playtest of the new computer
+- Depends on: User playtest
+
 ### AI-448 A crowded base stays readable (M)
 
 - Player: The hall stays clear when buildings stand close, and soldiers behind trees keep an outline
 - Left: Problem 2 of ai-145-gameplay-verdict-2.md. Art and presentation
 - Depends on: None
 
-### AI-445 Computer defends with towers and walls (M)
-
-- Player: Normal and Hard protect their base: towers where the player attacks, wall pieces that never lock anyone in, and soldiers that come home in time
-- Left: User decision 2026-12-24: the computer is a bit too easy. Built together with AI-398
-- Depends on: AI-398
-
 ### AI-437 Soldiers stop standing inside each other in a fight (M)
 
 - Player: In a big fight every soldier has its own spot, so you can see how many there are.
 - Left: Found in AI-425. In 192 scripted fights per version, 44 percent of standing attackers shared a cell with a friend before AI-425 and about 54 percent after; the drawing fans them out (AI-397), but 21 percent stay more than half covered in the Hall scene. Letting friends re-choose a cell was tried (9ffac837, ecbeb2a9): not less stacking, less fair between the seats. A path rule that avoids cells where a friend stands and fights is needed, in both simulations, with a stable snapshot of who stands. Lab program: .tmp/coordinator/lab. 2026-12-24: a side-step rule brought sharing from 54 to 21 percent, but the drawn fight twitched, fairness at 10 vs 10 got less even and only 0 to 3 percent more soldiers were visible; reverted, see ai-437-stacking.md. Only worth taking up again together with the drawing.
 - Depends on: AI-425
-
-### AI-398 Computer attacks in waves, not singles (S)
-
-- Player: Normal and Hard send real attacks instead of a unit every few seconds.
-- Left: 2026-12-24: Codex built grouped waves (codex/ai-398-waves, 277047db, not merged; report ai-398-waves.md there). Two retunes did not keep the difficulty: 6 of 60 bot matches end differently, Normal Passive never loses, Hard Average can lose at tick 5976 instead of 10744. Needs a user decision on how hard Normal and Hard should be. Cause: Raid reserves follow one by one, so the wave counter never grows (ai-390, FirstMatchComputer.cs raid code). Fixing it makes Normal harder, so retune with it.
-- Depends on: AI-401 verdict preferred
 
 ## Later
 
@@ -73,7 +73,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-078 Economy and resource info (S)
 
 - Player: See where your workers are, your income, repair cost and what is left in a deposit.
-- Left: 2026-12-25: the income panel and the repair estimate are live (c8a1838f). Only this is left: a tap on an explored deposit without a worker shows what is left in it.
+- Left: 2026-12-25: the income panel and the repair estimate are live (c8a1838f). The last part, a tap on a known deposit, is built on c/ai-078-deposit-tap (c981ecbd) and waits for merge, gate and release.
 - Depends on: None
 - Merges: AI-113
 

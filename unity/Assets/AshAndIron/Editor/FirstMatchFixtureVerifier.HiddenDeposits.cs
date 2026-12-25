@@ -73,6 +73,13 @@ public static partial class FirstMatchFixtureVerifier
                 }
                 var fallen = DepositMatch(map); fallen.units.RemoveAll(u => u.team == 0);
                 True(FirstMatchKnownDeposits.StartSites(fallen).All(c => FirstMatchKnownDeposits.Known(fallen, c.x, c.y)) && FirstMatchKnownDeposits.StartSites(fallen).Count == 2, "hidden_deposits " + map + ": still known without a Hall");
+                for (int team = 0; team < 2; team++) // AI-078: workers find wood from the first frame
+                {
+                    var hall = two.units.Find(u => u.team == team && FirstMatchSimulation.IsHeadquarters(u));
+                    True(FirstMatchWorkers.KnownDeposit(two, team, team, 1, hall) != 0 || FirstMatchTerrain.Of(two) == null, "hidden_deposits " + map + " seat " + team + ": a forest is known at the first frame");
+                    FirstMatchSimulation.DepositFor(two, team, 1, out int wx, out int wy);
+                    True(FirstMatchWorkers.Knows(two, team, team, wx, wy), "hidden_deposits " + map + " seat " + team + ": the start forest " + wx + "," + wy + " is explored");
+                }
                 HiddenOnMaps(map);
                 HiddenFromTaps(map);
                 HiddenOnLand(map);
@@ -106,11 +113,29 @@ public static partial class FirstMatchFixtureVerifier
         string at = "hidden_deposits " + map + ": ";
         var probeState = DepositMatch(map);
         var blank = BlankCell(probeState);
-        // a forest beside the tapped cell is gathered on any unexplored land (forests stay as they are), so those spots are not compared with blank ground
-        bool Wooded(int x, int y) { for (int dy = 0; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) if (FirstMatchDeposits.TileResource(probeState, x + dx, y + dy) == 1) return true; return false; }
-        var hidden = Sites(probeState).Where(d => !FirstMatchKnownDeposits.Known(probeState, d.x, d.y) && !Wooded(d.x, d.y))
+        var hidden = Sites(probeState).Where(d => !FirstMatchKnownDeposits.Known(probeState, d.x, d.y))
             .GroupBy(d => d.r).Select(g => g.First()).Select(d => new Vector2Int(d.x, d.y)).ToList();
         Equal(2, hidden.Count, at + "a hidden mine and a hidden quarry");
+        // AI-078: unexplored forest, rock and water answer the same. Each cell has unexplored surroundings and open ground near it.
+        var terrain = FirstMatchTerrain.Of(probeState);
+        Vector2Int? Unexplored(Func<int, int, bool> tile)
+        {
+            for (int y = 2; y < FirstMatchTerrain.Height(probeState) - 2; y++)
+            for (int x = 2; x < FirstMatchTerrain.Width(probeState) - 2; x++)
+            {
+                if (!tile(x, y) || FirstMatchTerrain.IsPassable(probeState, x, y)) continue;
+                bool dark = true, open = false;
+                for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++)
+                { dark &= FirstMatchTerrain.Fog(probeState, x + dx, y + dy) == 0; open |= FirstMatchTerrain.IsPassable(probeState, x + dx, y + dy); }
+                if (dark && open) return new Vector2Int(x, y);
+            }
+            return null;
+        }
+        var forest = terrain == null ? null : Unexplored((x, y) => terrain.Map.TileAt(x, y) == MapTile.Forest);
+        var rock = Unexplored((x, y) => terrain == null || terrain.Map.TileAt(x, y) == MapTile.Rock);
+        var water = terrain == null ? null : Unexplored((x, y) => terrain.Map.TileAt(x, y) == MapTile.Water);
+        if (map == "ashford-original") True(forest != null && rock != null && water != null, at + "an unexplored forest, rock and water to tap");
+        var same = hidden.Concat(new[] { forest, rock, water }.Where(c => c != null).Select(c => c.Value)).ToList();
         var workers = probeState.units.Where(u => u.team == 0 && FirstMatchSimulation.IsWorker(u)).Select(u => u.id).ToArray();
 
         string Answer(Vector2Int c, string how)
@@ -138,21 +163,24 @@ public static partial class FirstMatchFixtureVerifier
         }
 
         foreach (var how in new[] { "none", "worker", "workers", "soldier", "soldier-advance", "soldier-right", "rally-hall", "rally-army" })
-            foreach (var c in hidden) Equal(Answer(blank, how), Answer(c, how), at + how + ": a hidden deposit at " + c + " answers like blank ground at " + blank);
+            foreach (var c in same) Equal(Answer(blank, how), Answer(c, how), at + how + ": unexplored " + c + " answers like blank ground at " + blank);
         True(Answer(blank, "rally-hall").Contains(FirstMatchKnownDeposits.Unexplored), at + "the Hall rally is refused alike on unexplored land: " + Answer(blank, "rally-hall"));
         foreach (var c in hidden)
         {
             Equal(-1, FirstMatchPointer.DepositAt(probeState, c.x, c.y), at + "no deposit is picked at " + c);
-            int above = FirstMatchPointer.DepositAt(probeState, c.x, c.y - 2); True(above == -1 || above == 1, at + "nor above its art, " + above);
+            Equal(-1, FirstMatchPointer.DepositAt(probeState, c.x, c.y - 2), at + "nor from the cell below it");
         }
+
+        if (forest != null) Equal(-1, FirstMatchPointer.DepositAt(probeState, forest.Value.x, forest.Value.y), at + "an unexplored forest is not picked");
 
         // Explored, it answers as before: workers tapped on it gather that cell.
         if (map == FirstMatchSettings.FirstLand) return; // there only the own deposits gather
-        var k = DepositMatch(map); var mine = hidden[0]; k.humanVisibility[mine.y * FirstMatchTerrain.Width(k) + mine.x] = 1;
-        using (var p = new InputProbe(k))
+        foreach (var c in new[] { hidden[0], forest ?? hidden[1] })
         {
-            p.Select(workers[0]); p.Touch(mine.x, mine.y); var w = FirstMatchSimulation.Find(k, workers[0]);
-            True(w.order == "Gather", at + "a tap on an explored deposit gathers, " + w.order);
+            var k = DepositMatch(map); k.humanVisibility[c.y * FirstMatchTerrain.Width(k) + c.x] = 1;
+            using var p = new InputProbe(k);
+            p.Select(workers[0]); p.Touch(c.x, c.y); var w = FirstMatchSimulation.Find(k, workers[0]);
+            True(w.order == "Gather", at + "a tap on an explored deposit gathers, " + w.order + " at " + c);
         }
     }
 
