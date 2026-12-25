@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-445 Computer towers, walls and home defence: DONE 2026-12-25, live from main feb168d0 (web-build a55aaacf)
+- **AI-398 Computer attacks in gathered waves: DONE 2026-12-25, live from main feb168d0 (web-build a55aaacf)
 - **AI-447 Honest answers on the HUD: DONE 2026-12-25, live from main c8a1838f (web-build 00a03c95)
 - **AI-446 Mines and quarries hidden until explored: DONE 2026-12-25, live from main c8a1838f (web-build 00a03c95); each seat's own start mine and quarry are known
 - **AI-145 Quality gate: DONE 2026-12-24. Art PASS on 4280727f (ai-145-art-verdict-2.md), gameplay PASS on 835e8e0d with the full journey (ai-145-gameplay-verdict-2.md); emulated phone only, not one identical build

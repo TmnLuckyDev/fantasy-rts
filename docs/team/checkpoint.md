@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 02:15 / Coordinator (Claude): the harder computer is live
+
+- **Live:** main feb168d0, web-build a55aaacf, deploy dep-dcmrteks728c73c8lm9g. Fixture green, 801 pins equal to the list predicted in AI-445 (Normal and Hard computer matches only), world parity 38, build parity 7, goldens unchanged, private ID 0 hits, online rematch ok on the candidate; towers and walls seen on screen. AI-398 and AI-445 archived.
+- **Measured:** Normal Average and Passive now lose 5 of 5 (4 and 3 before), Hard loses sooner, Easy identical. Good still wins 5 of 5 (AI-449).
+- **Fixture:** the `builder_visible` covered share followed the clip frame and failed at random; the limit now allows every frame.
+- **One gate command:** `.tmp/coordinator/gate.sh NAME [pins file]` runs fixture, pins, build, build check and the online rematch in `.tmp/ai-270`.
+- **Running:** AI-448 crowded base (.tmp/ai-400f, c/ai-448-crowded-base); AI-078 deposit tap and silent unexplored land (.tmp/ai-400d, c/ai-078-deposit-tap). Both started from the 795-line baseline.
+- **Next action:** merge each when it reports, run gate.sh, look at the pictures, release.
+
 ### 2026-12-25 00:35 / Coordinator (Claude): hidden mines, income panel and HUD answers are live
 
 - **Live:** main c8a1838f, web-build 00a03c95, deploy dep-dcmqk22vcj2c73bev7l0. Fixture green, 795 pins (5 new from hud_answers), private ID 0 hits, online rematch ok on the candidate. AI-446 and AI-447 archived; AI-078 has one part left. AI-145 closed (both verdicts PASS, emulated phone).
