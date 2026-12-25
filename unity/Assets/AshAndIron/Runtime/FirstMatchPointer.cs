@@ -33,18 +33,19 @@ namespace AshAndIron.Game
         public static Cell OwnDeposit(int resource) => OwnDeposits[resource];
 
         // 0 gold, 1 wood, 2 stone for a click on an own deposit, else -1.
-        public static int OwnDepositAt(int x, int y)
+        public static int OwnDepositAt(int x, int y, bool? classic = null)
         {
+            bool old = classic ?? FirstMatchDepositInfo.ClassicArt;
             for (int r = 0; r < OwnDeposits.Length; r++)
             {
-                int dx = x - OwnDeposits[r].x, dy = y - OwnDeposits[r].y;
-                if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2) return r;
+                if (FirstMatchDepositInfo.Covers(OwnDeposits[r].x - x, OwnDeposits[r].y - y, old && r != 1)) return r;
             }
             return -1;
         }
 
-        // 0 gold, 1 wood, 2 stone for a tap on a deposit: First Land uses the fixed own deposits; a loaded map reads the tile under
-        // the tap (or up to two cells south, because the painted props stand tall). The Simulation picks the seat's own deposit.
+        // 0 gold, 1 wood, 2 stone for a tap on a deposit: First Land uses the fixed own deposits; a loaded map reads the tiles under
+        // the drawing (AI-450: a mine or quarry as FirstMatchDepositInfo.Covers; a forest the tapped cell and two cells north).
+        // The Simulation picks the seat's own deposit.
         // The cell a resolved Gather order works: the tapped deposit cell on a loaded map, the fixed own deposit on First Land.
         public static Cell GatherCell(MatchState s, PointerOrder o)
         {
@@ -53,29 +54,40 @@ namespace AshAndIron.Game
             return OwnDeposit(o.X);
         }
 
-        public static int DepositAt(MatchState s, int x, int y) => DepositCellAt(s, x, y, out _);
+        public static int DepositAt(MatchState s, int x, int y, bool? classic = null) => DepositCellAt(s, x, y, out _, classic);
 
-        // The tapped deposit cell on a loaded map: the nearest Mine, Forest or Quarry cell in the same window.
-        public static int DepositCellAt(MatchState s, int x, int y, out Cell cell)
+        // The tapped deposit cell on a loaded map: the nearest Mine, Forest or Quarry cell whose window holds the tap.
+        public static int DepositCellAt(MatchState s, int x, int y, out Cell cell, bool? classic = null)
         {
             cell = default;
+            bool old = classic ?? FirstMatchDepositInfo.ClassicArt;
             var t = AshAndIron.Game.Rules.FirstMatchTerrain.Of(s);
             if (t == null)
             {   // AI-446: the second player of a room starts in the mirrored corner
-                bool east = FirstMatchKnownDeposits.SeatOf(s) == 1; int own = OwnDepositAt(east ? FirstMatchVisibility.Width - 1 - x : x, y);
+                bool east = FirstMatchKnownDeposits.SeatOf(s) == 1; int own = OwnDepositAt(east ? FirstMatchVisibility.Width - 1 - x : x, y, old);
                 if (own < 0) return -1;
                 var at = OwnDeposits[own]; return FirstMatchKnownDeposits.Hidden(s, east ? FirstMatchVisibility.Width - 1 - at.x : at.x, at.y) ? -1 : own;
             }
             int best = -1, bd = int.MaxValue;
-            for (int dy = 0; dy <= 2; dy++)
-            for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
             {
                 int cx = x + dx, cy = y + dy, r = FirstMatchDeposits.TileResource(s, cx, cy);
                 if (r < 0 || FirstMatchKnownDeposits.Hidden(s, cx, cy)) continue; // AI-446
+                if (r == 1 ? dy < 0 || dx < -1 || dx > 1 : !FirstMatchDepositInfo.Covers(dx, dy, old)) continue;
                 int d = dx * dx + dy * dy;
                 if (d < bd) { bd = d; best = r; cell = new Cell(cx, cy); }
             }
             return best;
+        }
+
+        // AI-450: a tap on a building's own cell (also where the runtime put a tap on its drawing) means the building, not a deposit
+        // drawn beside it. An unseen enemy building does not count.
+        static bool BuildingAnchor(MatchState s, int x, int y)
+        {
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == 0 || FirstMatchTerrain.Fog(s, x, y) == 2)) return true;
+            foreach (var u in s.units) if (u.hp > 0 && u.x == x && u.y == y && FirstMatchSimulation.IsHeadquarters(u) && (u.team == 0 || FirstMatchTerrain.Fog(s, x, y) == 2)) return true;
+            return false;
         }
 
         // A visible enemy building (not the Hall, which lives in the unit list) under the click.
@@ -139,9 +151,11 @@ namespace AshAndIron.Game
             var army = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy);
             if (workers.Length > 0)
             {
-                int r = DepositAt(s, x, y);
-                if (r >= 0 && (nearest == null || nearest.team == 0))
-                { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; if (FirstMatchTerrain.Of(s) != null) { DepositCellAt(s, x, y, out var gc); o.Target = FirstMatchDeposits.Key(gc.x, gc.y) + 1; } return o; }
+                // with an own unit under the finger the wide classic drawing does not count: the unit stands in front of it
+                bool? wide = nearest == null ? null : (bool?)false;
+                int r = DepositAt(s, x, y, wide);
+                if (r >= 0 && (nearest == null || nearest.team == 0) && !BuildingAnchor(s, x, y))
+                { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; if (FirstMatchTerrain.Of(s) != null) { DepositCellAt(s, x, y, out var gc, wide); o.Target = FirstMatchDeposits.Key(gc.x, gc.y) + 1; } return o; }
                 var site = FirstMatchPlacement.OwnBuildingAt(s, x, y) ?? FirstMatchCommandCard.RepairSiteAt(s, x, y);
                 if (site != null && (nearest == null || nearest.team == 0))
                 {

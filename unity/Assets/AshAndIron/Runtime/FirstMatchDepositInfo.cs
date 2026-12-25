@@ -39,16 +39,25 @@ namespace AshAndIron.Game
         // A mine or quarry as AI-446 knows it (explored, or the own start one); a forest once explored.
         public static bool Known(MatchState s, Pick p) => p.Resource == 1 ? FirstMatchKnownDeposits.Explored(s, p.X, p.Y) : FirstMatchKnownDeposits.Known(s, p.X, p.Y);
 
-        // The known deposit under a tap: the painted props stand tall (higher y is up the screen), so a tap on the art lands up to
-        // two cells north of the deposit cell (the window of FirstMatchPointer.OwnDepositAt). The nearest wins.
-        public static bool TryPick(MatchState s, IReadOnlyList<Pick> sites, int x, int y, out Pick pick)
+        public static bool ClassicArt => !FirstMatchEnvArt.Available;
+
+        // AI-450: does the drawing of a deposit dx, dy cells from the tapped cell (deposit minus tap) lie under the finger? The one hit
+        // test of the info tap and of the gather tap. The drawings stand tall (higher y is up the screen): the deposit is at most two
+        // cells below the tap. The classic mine and quarry are about four cells wide and reach two cells below their cell too.
+        public static bool Covers(int dx, int dy, bool classicSite) =>
+            classicSite ? dx >= -2 && dx <= 2 && dy >= -2 && dy <= 2 : dx >= -1 && dx <= 1 && dy >= -2 && dy <= 1;
+
+        // The known deposit under a tap. The nearest wins; a forest below the tapped cell, which a gather tap never takes, yields to a
+        // mine or quarry drawn under the finger.
+        public static bool TryPick(MatchState s, IReadOnlyList<Pick> sites, int x, int y, out Pick pick, bool? classic = null)
         {
+            bool old = classic ?? ClassicArt;
             pick = default; int best = int.MaxValue;
             foreach (var p in sites)
             {
                 int dx = p.X - x, dy = p.Y - y;
-                if (dx < -1 || dx > 1 || dy < -2 || dy > 1) continue;
-                int d = dx * dx + dy * dy;
+                if (!Covers(dx, dy, old && p.Resource != 1)) continue;
+                int d = dx * dx + dy * dy + (p.Resource == 1 && dy < 0 ? 100 : 0);
                 if (d < best && Known(s, p)) { best = d; pick = p; }
             }
             return best != int.MaxValue;
