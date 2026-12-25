@@ -18,7 +18,7 @@
  ],
  "atlas": {
   "w": 640,
-  "h": 76,
+  "h": 88,
   "colour": "wall_atlas.png",
   "mask": "wall_atlas_mask.png"
  },
@@ -35,7 +35,7 @@
    "frames": {
     "S": [
      {
-      "x": 1,
+      "x": 158,
       "y": 1,
       "w": 61,
       "h": 73,
@@ -61,7 +61,7 @@
    "frames": {
     "S": [
      {
-      "x": 316,
+      "x": 473,
       "y": 1,
       "w": 60,
       "h": 40,
@@ -87,7 +87,7 @@
    "frames": {
     "S": [
      {
-      "x": 253,
+      "x": 410,
       "y": 1,
       "w": 61,
       "h": 50,
@@ -113,7 +113,7 @@
    "frames": {
     "S": [
      {
-      "x": 190,
+      "x": 347,
       "y": 1,
       "w": 61,
       "h": 61,
@@ -139,7 +139,7 @@
    "frames": {
     "S": [
      {
-      "x": 64,
+      "x": 221,
       "y": 1,
       "w": 61,
       "h": 73,
@@ -165,7 +165,7 @@
    "frames": {
     "S": [
      {
-      "x": 127,
+      "x": 284,
       "y": 1,
       "w": 61,
       "h": 70,
@@ -191,12 +191,90 @@
    "frames": {
     "S": [
      {
-      "x": 378,
+      "x": 535,
       "y": 1,
       "w": 61,
       "h": 35,
       "ox": 34,
       "oy": 82,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "ns_idle",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 1,
+      "y": 1,
+      "w": 38,
+      "h": 86,
+      "ox": 45,
+      "oy": 48,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "ns_d1",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 41,
+      "y": 1,
+      "w": 56,
+      "h": 86,
+      "ox": 37,
+      "oy": 48,
+      "shift": [
+       0,
+       0
+      ],
+      "body_area": null,
+      "body_bbox": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "ns_d2",
+   "ms": [
+    1000
+   ],
+   "loop": false,
+   "impact_frame": null,
+   "frames": {
+    "S": [
+     {
+      "x": 99,
+      "y": 1,
+      "w": 57,
+      "h": 86,
+      "ox": 36,
+      "oy": 48,
       "shift": [
        0,
        0

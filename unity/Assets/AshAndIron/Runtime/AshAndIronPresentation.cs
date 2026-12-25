@@ -1000,6 +1000,7 @@ namespace AshAndIron.Game
                 var go = wallGhosts[i]; var c = cells[i]; var ok = c.Valid;
                 go.SetActive(true); go.transform.position = new Vector3(c.X, .18f, c.Y);
                 var sr = go.GetComponentInChildren<SpriteRenderer>(); sr.transform.rotation = camera.transform.rotation; PaintGhostArt(sr, proxy);
+                if (AtlasBuilding(proxy)) sr.sprite = FirstMatchAtlasArt.WallIdle(proxy.kind, SeatRace(proxy), FirstMatchWallPieces.Mask(proxy.team, c.X, c.Y, cells)); // AI-400g
                 sr.color = ok ? new Color(.62f, 1f, .6f, .66f) : new Color(1f, .42f, .36f, .66f);
                 go.GetComponentInChildren<MeshRenderer>().sharedMaterial = Mat(ok ? "ghost valid" : "ghost invalid", ok ? new Color(.25f, .75f, .3f) : new Color(.8f, .2f, .15f));
             }
