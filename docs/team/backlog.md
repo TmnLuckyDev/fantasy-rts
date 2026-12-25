@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-450**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-451**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 0 | 3 | 0 |
+| Next | 4 | 1 | 3 | 0 |
 | Later | 9 | 1 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 6 | 14 | 6 |
+| **Total open** | **27** | 7 | 14 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-450 A gather tap covers the whole mine (S)
+
+- Player: With workers selected, a tap anywhere on a mine or quarry sends them to gather, also on the top of a tall drawing
+- Left: Found in AI-078: FirstMatchPointer.DepositCellAt searches the wrong way on loaded maps, so a tap on the upper part of a mine walks the workers there. Use the area of the information tap
+- Depends on: AI-078
 
 ### AI-449 The computer withstands an early rush (M)
 
@@ -67,7 +73,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-078 Economy and resource info (S)
 
 - Player: See where your workers are, your income, repair cost and what is left in a deposit.
-- Left: 2026-12-25: the income panel and the repair estimate are live (c8a1838f). Only this is left: a tap on an explored deposit without a worker shows what is left in it.
+- Left: 2026-12-25: the income panel and the repair estimate are live (c8a1838f). The last part, a tap on a known deposit, is built on c/ai-078-deposit-tap (c981ecbd) and waits for merge, gate and release.
 - Depends on: None
 - Merges: AI-113
 

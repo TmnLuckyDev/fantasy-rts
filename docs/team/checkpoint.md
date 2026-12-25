@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 02:30 / Coordinator (Claude): closed for the night at the user's request
+
+- **Live and checked:** main feb168d0, web-build a55aaacf. Nothing half-released. No Unity run, server, Codex run or scheduled wake-up is active.
+- **AI-078 (built, not merged):** `c/ai-078-deposit-tap`, c981ecbd, worktree `.tmp/ai-400d`. A tap on a known deposit shows what is left and who gathers; unexplored forest, rock and water answer like open ground. Fixture green with 795 pins on its older base. Not seen in a browser: taps on unexplored land, an online room.
+- **AI-448 (In Progress):** `c/ai-448-crowded-base`, a367d217 or later, worktree `.tmp/ai-400f`. Its state and next action are in `docs/team/ai-448-crowded-base.md` on that branch. Extra scene to check: `.tmp/ai-443-shots/base360b.mjs` with `.tmp/ai-445-shots/state.json`.
+- **New card:** AI-450, a gather tap on the top of a mine walks instead of gathering.
+- **Waiting for the user:** playtest of the harder computer on Normal and Hard (decides AI-449).
+- **Exact next action:** in `.tmp/ai-270` check out `ai-004-first-unity-match`, merge `c/ai-078-deposit-tap`, run `bash .tmp/coordinator/gate.sh m078c` (801 pins expected), try a tap on unexplored forest in the browser, release from `.tmp/ai-270`. Then finish AI-448 the same way.
+
 ### 2026-12-25 02:15 / Coordinator (Claude): the harder computer is live
 
 - **Live:** main feb168d0, web-build a55aaacf, deploy dep-dcmrteks728c73c8lm9g. Fixture green, 801 pins equal to the list predicted in AI-445 (Normal and Hard computer matches only), world parity 38, build parity 7, goldens unchanged, private ID 0 hits, online rematch ok on the candidate; towers and walls seen on screen. AI-398 and AI-445 archived.
