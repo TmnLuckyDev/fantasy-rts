@@ -69,27 +69,97 @@ public static partial class FirstMatchFixtureVerifier
         {
             string at = " at " + v.w + "x" + v.h;
             var h = TidyHud(v); int font = FirstMatchHud.FontUnits(h.Scale);
-            foreach (var kinds in new[] { 2, 5, 8, 14 })
+            foreach (var kinds in new[] { 2, 4, 5, 8, 14 })
             {
                 var plan = FirstMatchHudTidy.PlanTiles(h, kinds); string what = " for " + kinds + " kinds" + at;
-                if (v.w >= 360 && kinds <= 8) True(!plan.More && plan.Shown == kinds, "army_tiles: eight kinds all show" + what + " shown=" + plan.Shown);
+                if (v.w / v.ratio >= 360 && kinds <= 5) True(!plan.More && plan.Shown == kinds, "army_tiles: five kinds all show" + what + " shown=" + plan.Shown);
                 Equal(kinds, plan.Shown + plan.Hidden, "army_tiles: every kind is shown or counted in +N" + what);
-                True(plan.More == plan.Hidden > 0 && plan.Width >= FirstMatchHudTidy.TileMin - .01f, "army_tiles: tiles keep their size" + what + " " + plan.Width);
+                True(plan.More == plan.Hidden > 0, "army_tiles: +N stands for the hidden ones" + what);
+                True(FirstMatchHudTidy.Pages(plan) * plan.Shown >= kinds, "army_tiles: the pages reach every kind" + what);
                 int slots = plan.Shown + (plan.More ? 1 : 0);
                 for (int i = 0; i < slots; i++)
                 {
-                    var r = FirstMatchHudTidy.Tile(plan, i);
-                    True(r.xMin >= h.Selection.xMin && r.xMax <= plan.Total.xMin + .01f && r.yMin >= h.Selection.yMin && r.yMax <= plan.Hint.yMin + .01f, "army_tiles: a tile inside the panel, above the hint" + what + " " + r);
+                    var r = FirstMatchHudTidy.Tile(plan, i); var press = FirstMatchHudTidy.TileTarget(h, plan, i);
+                    True(r.xMin >= h.Selection.xMin && r.xMax <= h.Selection.xMax && r.yMin >= h.Selection.yMin && r.yMax <= h.Selection.yMax, "army_tiles: a tile inside the panel" + what + " " + r);
+                    True(press.width * h.Scale >= h.ControlH * h.Scale - .01f && press.height >= h.ControlH - .01f, "army_tiles: a portrait is at least as large as a button" + what + " " + press);
                     if (i > 0) True(r.x >= FirstMatchHudTidy.Tile(plan, i - 1).xMax, "army_tiles: tiles do not overlap" + what);
+                    if (plan.Total.width > 0) True(r.xMax <= plan.Total.xMin + .01f, "army_tiles: clear of the total" + what);
                 }
-                True(plan.Total.xMax <= h.Selection.xMax && LabelFits("units", plan.Total, font), "army_tiles: the total stands beside them" + what + " " + plan.Total);
-                True(plan.Hint.yMax <= h.Selection.yMax + .01f && plan.Hint.height >= font * 1.1f && LabelFits(FirstMatchGroup.Panel2(false), plan.Hint, font), "army_tiles: the hint line is whole" + what + " " + plan.Hint);
+                if (plan.Total.width > 0) True(plan.Total.xMax <= h.Selection.xMax + .01f && LabelFits("units", plan.Total, font), "army_tiles: the total stands beside them" + what + " " + plan.Total);
             }
         }
         var s = CardArena(); var tally = new List<FirstMatchHudTidy.Kind>();
         FirstMatchHudTidy.Tally(s, new List<int> { 2, 5, 6 }, tally);
         True(tally.Count == 2 && tally[0].Combat && tally[0].Count == 2 && !tally[1].Combat && tally[1].Count == 1, "army_tiles: soldiers first, then workers, each with its count");
         True(RuntimeSource().Contains("if(tally.Count>1){DrawArmyTiles(h,group);return;}"), "army_tiles: the panel draws a mixed selection as tiles");
+    }
+
+    // AI-306: a tap on a portrait of a mixed selection, through the browser bridge's handlers and the frame that applies it.
+    private static void VerifyKindTap(System.Text.StringBuilder keys)
+    {
+        var logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false;
+        var s = CardArena(); var camObject = new GameObject("AI-306 camera"); var cam = camObject.AddComponent<Camera>(); cam.transform.rotation = Quaternion.Euler(68, 0, 0);
+        try
+        {
+            FirstMatchSimulation.Add(s, 54, 0, FirstMatchTroops.Archer, 9, 16, FirstMatchTroops.ArcherHp); s.nextId = 60; Refog(s);
+            using (var p = new InputProbe(s))
+            {
+                p.Set("gameCamera", cam);
+                p.Set("hud", TidyHud(TidyViews[0])); p.Set("hudW", Screen.width); p.Set("hudH", Screen.height); p.Set("hudSafe", Screen.safeArea); // a 360x640 phone at DPR 2
+                HudLayout Hud() => (HudLayout)p.Ret("Hud");
+                Vector2 At(string kind)
+                {
+                    var tally = new List<FirstMatchHudTidy.Kind>(); FirstMatchHudTidy.Tally(s, p.Group, tally);
+                    var h = Hud(); var plan = FirstMatchHudTidy.PlanTiles(h, tally.Count);
+                    int i = tally.FindIndex(k => k.Name == kind); True(i >= 0 && i < plan.Shown, "kind_tap: the portrait of " + kind + " is shown");
+                    return h.ToPixels(FirstMatchHudTidy.TileTarget(h, plan, i)).center;
+                }
+                void Release(Vector2 at) { p.Call("EndCardTouch", at); p.Call("ArmyTileFrame"); }
+                void Tap(Vector2 at) { True((bool)p.Ret("BeginCardTouch", at), "kind_tap: the portrait takes the press"); Release(at); }
+                string archers = "52,54";
+
+                p.Select(2, 51, 52, 54); var archer = At(FirstMatchTroops.Archer);
+                True((bool)p.Ret("IsHud", archer), "kind_tap: a press on a portrait never reaches the land");
+                Tap(archer); Equal(archers, Sel(p), "kind_tap: a tap keeps only that kind, worker and pikeman drop out");
+                False((bool)p.Ret("ArmyTileDown", archer), "kind_tap: a one-kind card has no portrait buttons");
+                p.Call("GroupDown", Hud().ToPixels(FirstMatchHud.GroupSlot(FirstMatchHud.AwarenessRow(Hud()), 0)).center);
+                p.Call("GroupUp", Hud().ToPixels(FirstMatchHud.GroupSlot(FirstMatchHud.AwarenessRow(Hud()), 0)).center); p.Call("GroupFrame");
+                Equal(archers, string.Join(",", s.armyGroups.one), "kind_tap: group 1 saves them");
+                p.Call("Deselect"); p.Call("RefreshCard"); p.Call("CardTap", FirstMatchCommandCard.Army); Equal(string.Join(",", FirstMatchGroup.Army(s)), Sel(p), "kind_tap: SELECT ARMY gives the whole army back");
+
+                p.Select(2, 51, 52, 54); var at = At(FirstMatchTroops.Archer);
+                p.Call("BeginCardTouch", at); p.Call("MoveCardTouch", at + new Vector2(0, 400)); Release(at);
+                Equal(4, p.Group.Count, "kind_tap: sliding off gives the press up");
+                p.Set("selectMode", true); Tap(at); Equal(archers, Sel(p), "kind_tap: the same while SELECT is on"); p.Set("selectMode", false);
+
+                p.Select(2, 51, 52, 54); var pike = At(FirstMatchTroops.Pikeman);
+                p.Call("BeginCardTouch", pike); FirstMatchSimulation.Find(s, 51).hp = 0; p.Call("SelectionUpkeep"); Release(pike);
+                Equal("2,52,54", Sel(p), "kind_tap: a kind that died under the finger changes nothing");
+                p.Select(2, 52, 54); var held = At(FirstMatchTroops.Archer);
+                p.Call("BeginCardTouch", held); FirstMatchSimulation.Find(s, 54).hp = 0; p.Call("SelectionUpkeep"); Release(held);
+                Equal("52", Sel(p), "kind_tap: the survivors of the pressed kind are kept");
+
+                p.Select(2, 52); var paused = At(FirstMatchTroops.Archer); p.Set("pausedState", true); Tap(paused);
+                Equal(2, p.Group.Count, "kind_tap: no selecting while paused"); p.Set("pausedState", false);
+                p.Get<FirstMatchPlacement>("placing").Begin(FirstMatchRaces.Farm, 12, 9); False((bool)p.Ret("ArmyTileDown", paused), "kind_tap: no portrait buttons while placing");
+                p.Call("FinishPlacement", true);
+
+                // Seven kinds do not fit: the last cell turns the page and comes round again.
+                var kinds = new[] { FirstMatchRaces.Footman, FirstMatchRaces.Crossbowman, FirstMatchRaces.SiegeEngine, FirstMatchRaces.Knight };
+                for (int i = 0; i < kinds.Length; i++) FirstMatchSimulation.Add(s, 60 + i, 0, kinds[i], 7 + i, 18, 50);
+                s.nextId = 70; Refog(s); FirstMatchSimulation.Find(s, 51).hp = FirstMatchTroops.PikemanHp;
+                p.Select(2, 50, 51, 52, 60, 61, 62, 63); p.Call("SelectionUpkeep");
+                var seven = new List<FirstMatchHudTidy.Kind>(); FirstMatchHudTidy.Tally(s, p.Group, seven);
+                var hud = Hud(); var paged = FirstMatchHudTidy.PlanTiles(hud, seven.Count);
+                True(paged.More && seven.Count == 8, "kind_tap: eight kinds page");
+                var more = hud.ToPixels(FirstMatchHudTidy.TileTarget(hud, paged, paged.Shown)).center;
+                var cell = hud.ToPixels(FirstMatchHudTidy.TileTarget(hud, paged, 0)).center;
+                Tap(more); Equal(8, p.Group.Count, "kind_tap: +N only turns the page");
+                Tap(cell); Equal(seven[paged.Shown].Name, FirstMatchSimulation.Find(s, p.Selected).kind, "kind_tap: the first cell of page two is the next kind");
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(camObject); Debug.unityLogger.logEnabled = logged; }
+        keys.Append(" kind_tap=1");
     }
 
     static void VerifyEmptyGroups()

@@ -216,7 +216,7 @@ namespace AshAndIron.Game
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
             RecruitInput(); // AI-125
-            GroupInput();GroupFrame(); // AI-434
+            GroupInput();GroupFrame();ArmyTileFrame(); // AI-434, AI-306
             if(session!=null){SessionFrame();ObserveIncome();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
             {
@@ -347,7 +347,7 @@ namespace AshAndIron.Game
             bool has=selected>0&&Alive(selected);
             if(sk!=before&&before==selKey&&has)selKey=sk; // only deaths changed it
             if(sk!=selKey)confirm="";
-            if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab="";workerQueueOpen=false;CloseSheet();}
+            if(sk!=selKey){selKey=sk;Disarm();buildOpen=false;cardTab="";workerQueueOpen=false;CloseSheet();armyPage=0;}
             if(sheet!=SheetKind.None&&(paused||state.outcome.Length>0))CloseSheet();
             if(selHad&&!has){selEmptied=selWhy.Length>0?selWhy:"died";Debug.Log("AI110_SELECTION_EMPTIED reason="+selEmptied+" tick="+state.tick);}
             selHad=has;selWhy="";
