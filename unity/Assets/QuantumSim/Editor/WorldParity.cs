@@ -32,7 +32,7 @@ namespace AshAndIron.QuantumSpike.Editor
         public static RuntimeConfig ConfigOf(SimScript s) => new RuntimeConfig
         {
             World = true, WorldMap = s.Map, WorldRace0 = s.PlayerRace, WorldRace1 = s.OpponentRace, WorldDifficulty = s.Difficulty, WorldComputerSeat1 = !s.NoComputer,
-            WorldPopulationCap = s.PopulationCap, WorldStarting = s.Starting, WorldStock = s.Stock, WorldWorkers = s.Workers, WorldProgression = s.Progression, WorldRuleset = s.Ruleset
+            WorldPopulationCap = s.PopulationCap, WorldStarting = s.Starting, WorldStock = s.Stock, WorldWorkers = s.Workers, WorldProgression = s.Progression, WorldRuleset = s.Ruleset, WorldLoadout0 = s.Loadout0, WorldLoadout1 = s.Loadout1
         };
 
         // AI-239: the script's `spawn` rows (extra units at tick 0, ids from NextId) are added here, so every caller sees the same start as the oracle runner.

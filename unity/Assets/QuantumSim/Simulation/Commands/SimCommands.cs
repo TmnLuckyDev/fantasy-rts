@@ -105,6 +105,13 @@ namespace Quantum
                 case SimKind.AbilityCast:
                     reason = WorldSim.CastAbility(f, w, seat, o.Ids[0], o.Kind == SimKind.HeroCast, o.X, o.Y);
                     return reason == "" ? "" : Reject(f, seat, o, reason, o.Ids[0], 0);
+                // AI-301c: hero loadouts.
+                case SimKind.LearnSkill:
+                    reason = WorldSim.LearnSkill(f, seat, o.Target);
+                    return reason == "" ? "" : Reject(f, seat, o, reason, o.Target, 0);
+                case SimKind.SkillCast:
+                    reason = WorldSim.CastSkill(f, w, seat, o.Ids[0], o.Target, o.X, o.Y);
+                    return reason == "" ? "" : Reject(f, seat, o, reason, o.Ids[0], 0);
                 // AI-270: only a bit here; the step decides, so both seats surrendering in one tick is a draw whatever the command order.
                 case SimKind.Surrender: f.Global->WSurrender |= 1 << seat; return "";
                 default: reason = WorldSim.NotYet; break;

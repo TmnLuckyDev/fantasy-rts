@@ -21,6 +21,7 @@ namespace Quantum
         public string PlayerRace = "human", OpponentRace = "", Difficulty = "normal", Map = "first-land";
         public int PopulationCap = 500; public int[] Starting = { 180, 110, 60 }, Stock = { 0, 0, 0 }, Workers = { 0, 0, 0 }; public bool Progression;
         public string Ruleset;
+        public int[] Loadout0, Loadout1; // AI-301c: `loadout <seat> <hero> <skills> <ranks>` rows, as RuntimeConfig.WorldLoadout0/1
         int at;
 
         public static SimScript Parse(string text)
@@ -40,6 +41,17 @@ namespace Quantum
             for (int i = 5; i < rows.Length; i++)
             {
                 if (rows[i].Length == 0) continue;
+                if (rows[i].StartsWith("loadout ")) // AI-301c
+                {
+                    var lp = rows[i].Split(' ');
+                    if (lp.Length != 5 || s.Rows.Count > 0 || lp[1] != "0" && lp[1] != "1") throw new FormatException("bad loadout line " + (i + 1));
+                    var skills = lp[3].Split(','); var ranks = lp[4].Split(',');
+                    if (skills.Length != 4 || ranks.Length != 4) throw new FormatException("bad loadout line " + (i + 1));
+                    var kit = new int[11]; kit[0] = int.Parse(lp[2], ic);
+                    for (int k = 0; k < 4; k++) { kit[1 + k] = int.Parse(skills[k], ic); kit[5 + k] = int.Parse(ranks[k], ic); }
+                    if (lp[1] == "0") s.Loadout0 = kit; else s.Loadout1 = kit;
+                    continue;
+                }
                 if (rows[i].StartsWith("spawn ")) // AI-239
                 {
                     var sp = rows[i].Split(' '); int role = Array.IndexOf(WorldSim.RoleNames, sp[2]);

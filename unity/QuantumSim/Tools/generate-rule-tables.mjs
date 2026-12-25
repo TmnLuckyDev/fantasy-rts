@@ -5,10 +5,15 @@ import { fileURLToPath } from 'node:url';
 const path = relative => fileURLToPath(new URL(relative, import.meta.url));
 // Maps and ruleset profiles have dedicated generators.
 const { maps, rulesets, ...rules } = JSON.parse(readFileSync(path('../../Assets/AshAndIron/Data/rules-export.json'), 'utf8'));
-const { live } = JSON.parse(readFileSync(path('../../Assets/AshAndIron/Data/heroes-export.json'), 'utf8'));
+const { live, draft } = JSON.parse(readFileSync(path('../../Assets/AshAndIron/Data/heroes-export.json'), 'utf8'));
 rules.liveHeroes = live.heroes;
 rules.liveHeroSkills = live.skills;
-const rowTypes = { races: 'RaceRow', kinds: 'KindRow', abilities: 'AbilityRow', liveHeroes: 'HeroRow', liveHeroSkills: 'HeroSkillRow' };
+// AI-301c: the kit pools, the draft pool skills that have a rule (FirstMatchKits.Supported) and each hero's part of them.
+const kitIds = [20, 21, 26, 34, 36];
+rules.kitSkills = Object.fromEntries(Object.entries(draft.skills).filter(([, skill]) => kitIds.includes(skill.id)));
+rules.kitHeroes = Object.fromEntries(Object.entries(draft.heroes).map(([key, hero]) => [key, { ...hero, pool: hero.pool.filter(id => kitIds.includes(id)) }]));
+rules.kitBudget = draft.budget;
+const rowTypes = { races: 'RaceRow', kinds: 'KindRow', abilities: 'AbilityRow', liveHeroes: 'HeroRow', liveHeroSkills: 'HeroSkillRow', kitSkills: 'KitSkillRow', kitHeroes: 'KitHeroRow' };
 for (const hero of Object.values(live.heroes)) {
   assert.equal(rules.races[hero.race].kindByRole[hero.role], hero.kind);
   for (const id of [hero.signature, ...hero.innate])

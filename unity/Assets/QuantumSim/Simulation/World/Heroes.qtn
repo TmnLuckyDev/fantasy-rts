@@ -14,3 +14,13 @@ global
     array<Int32>[2] WHeroRecoverAt;
     list<WorldCorpse> WCorpses;
 }
+
+// AI-301c: hero loadouts (the oracle's MatchKits). The singleton exists only in a match where a seat has a kit, so every other match's frame is as before.
+singleton component WorldKits
+{
+    array<Int32>[2] Hero;
+    array<Int32>[6] Skill;
+    array<Int32>[2] Learned;
+    array<Int32>[6] Ready;
+    array<Int32>[6] Until;
+}

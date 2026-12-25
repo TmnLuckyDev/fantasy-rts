@@ -176,7 +176,9 @@ namespace Quantum
             return 0;
         }
 
-        static int AbilitySpeedStep(Frame f, Actors* a, WorldUnit* unit)
+        static int AbilitySpeedStep(Frame f, Actors* a, WorldUnit* unit) => WindStep(f, a, unit) + KitSpeedStep(f, a, unit); // AI-301c
+
+        static int WindStep(Frame f, Actors* a, WorldUnit* unit)
         {
             if (!IsAbilityTroop(unit)) return 0;
             long tick = f.Global->Tick, bonus = AuraPower(f, a, unit, "speed-aura");
@@ -212,9 +214,10 @@ namespace Quantum
         static int AbilityScaleDamage(Frame f, WorldUnit* target, int raw)
         {
             var ability = ActiveAbility(f, target->Team, target->Role, target->Id);
-            if (ability.Effect == "shield" && raw > 0) raw = (raw * (100 - ability.Power) + 50) / 100;
-            return Math.Max(1, raw);
+            return Math.Max(1, Scale(raw, KitPercent(f, target, ability.Effect == "shield" ? 100 - ability.Power : 100))); // AI-301c: Brace
         }
+
+        static int Scale(int raw, int percent) => percent == 100 || raw <= 0 ? raw : (raw * percent + 50) / 100;
 
         static void AbilityOnKill(Frame f, Actors* a, int team, int role, int id, WorldUnit* victim)
         {
