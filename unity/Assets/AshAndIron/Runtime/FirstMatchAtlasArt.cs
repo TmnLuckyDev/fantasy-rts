@@ -123,7 +123,7 @@ namespace AshAndIron.Game
         static bool? forced;
         public static bool? Forced => forced;
         // Fixtures and tools state the mode here instead of relying on a URL or an editor preference; null returns to the rule above.
-        public static void Force(bool? painted) { forced = painted; inited = false; preloaded0 = preloaded1 = null; demandState = null; demanded.Clear(); wanted.Clear(); reading = null; units.Clear(); buildingIds.Clear(); }
+        public static void Force(bool? painted) { forced = painted; inited = false; preloaded0 = preloaded1 = null; demandState = null; demanded.Clear(); wanted.Clear(); reading = null; units.Clear(); buildingIds.Clear(); ForgetMenuHalls(); }
         // Where the team-colour shader comes from (the fixture replaces it to check the fallback).
         public static Func<Shader> ShaderSource = LoadShader;
         public static Shader LoadShader() => Resources.Load<Shader>("TeamSprite") ?? Shader.Find("AshAndIron/TeamSprite");
