@@ -41,7 +41,7 @@ namespace AshAndIron.Game
 
         static bool Near(MatchState s, int x, int y, out int nx, out int ny)
         {
-            for (int ring = 0; ring <= 4; ring++)
+            for (int ring = 0; ring <= 12; ring++)
                 for (int dy = -ring; dy <= ring; dy++)
                     for (int dx = -ring; dx <= ring; dx++)
                         if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) == ring && FirstMatchTerrain.IsPassable(s, x + dx, y + dy)) { nx = x + dx; ny = y + dy; return true; }
@@ -72,8 +72,8 @@ namespace AshAndIron.Game
 
         void SetArmyRally(int x, int y)
         {
-            // AI-446: a hidden deposit is taken like open ground; each building gets the nearest open cell (Due)
-            bool open = FirstMatchTerrain.IsPassable(state, x, y) || FirstMatchKnownDeposits.Hidden(state, x, y);
+            // AI-446, AI-078: unexplored ground is taken like open ground; each building gets the nearest open cell (Due)
+            bool open = FirstMatchTerrain.IsPassable(state, x, y) || FirstMatchKnownDeposits.Blank(state, x, y);
             if (!open || (state.armyRally.on && x == state.armyRally.x && y == state.armyRally.y))
             {
                 if (open) { RallyHereTap(); return; } // a tap on the flag clears it, as a tap on a building clears its own rally

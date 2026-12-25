@@ -104,7 +104,7 @@ namespace AshAndIron.Game
 
         // AI-433: DESELECT while units or a building are selected. AI-432: while placing, STOP BUILDING stands there instead.
         bool DeselectShown => state != null && !placing.Active && sheet == SheetKind.None && !menuOpen && !overviewOpen && state.outcome.Length == 0
-            && (FirstMatchSelection.Has(state, selectedGroup, selected) || siteSel > 0 || enemySel > 0);
+            && (FirstMatchSelection.Has(state, selectedGroup, selected) || siteSel > 0 || enemySel > 0 || DepositShown);
 
         // Development builds: ?stop=row shows the other tried place of STOP BUILDING (in the awareness row, which then hides).
         bool StopInRow => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("stop=row");

@@ -88,6 +88,17 @@ namespace AshAndIron.Game
             var t = s.shadowTex; return s.shadows[v] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), t.width); // one unit wide; scaled to the variant ellipse
         }
 
+        // AI-078: the picture of a deposit for the selection panel: 0 gold mine, 1 tree, 2 quarry.
+        public static bool Icon(int resource, out Texture texture, out Rect uv)
+        {
+            texture = null; uv = default;
+            var s = Load(resource == 1 ? "trees" : "sites"); if (s == null) return false;
+            int v = resource == 1 ? s.defaults[0] : s.Index(resource == 0 ? "mine_idle" : "quarry_idle"); if (v < 0) return false;
+            var f = s.data.variants[v].frames[0]; texture = s.colour;
+            uv = new Rect(f.x / (float)s.colour.width, (s.colour.height - f.y - f.h) / (float)s.colour.height, f.w / (float)s.colour.width, f.h / (float)s.colour.height);
+            return true;
+        }
+
         public static int Hash(int x, int y, int salt)
         {
             unchecked { var h = x * 73856093 ^ y * 19349663 ^ salt * 83492791; h ^= h >> 13; h *= 1274126177; h ^= h >> 16; return h & 0x7fffffff; }

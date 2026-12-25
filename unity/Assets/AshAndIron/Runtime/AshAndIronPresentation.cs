@@ -804,6 +804,46 @@ namespace AshAndIron.Game
             else if (fogSteps % 50 == 0) { CostLog("fog_steps=" + fogSteps + " avg_ms=" + (fogStepMs / fogSteps).ToString("F2") + " worst_ms=" + fogWorstMs.ToString("F1")); }
         }
 
+        // AI-078: a light ring on the deposit shown in the selection panel. A mine or quarry has it on the ground under its art; a
+        // forest's trees would hide that, so there it lies over them.
+        SpriteRenderer depositMark;
+        static Sprite depositRing;
+        public void ShowDepositMark(int x, int y, bool overTrees)
+        {
+            if (depositMark == null)
+            {
+                depositMark = new GameObject("deposit mark").AddComponent<SpriteRenderer>();
+                depositMark.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+            if (depositRing == null) depositRing = MakeDepositRing();
+            depositMark.sprite = depositRing;
+            depositMark.sortingOrder = overTrees ? FirstMatchEnvArt.YOrder + 1 : FirstMatchEnvArt.ShadowOrder + 1;
+            float size = overTrees ? 1.6f : 2.9f;
+            depositMark.transform.localScale = new Vector3(size, size, 1f);
+            depositMark.transform.position = new Vector3(x, .2f, y);
+            depositMark.enabled = true;
+        }
+        public void HideDepositMark() { if (depositMark != null) depositMark.enabled = false; }
+        static Sprite MakeDepositRing()
+        {
+            const int size = 96;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "deposit ring", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                float off = Mathf.Abs(new Vector2(x + .5f - size * .5f, y + .5f - size * .5f).magnitude - (size * .5f - 6f));
+                var color = Color.Lerp(new Color(.10f, .07f, .055f), new Color(1f, .93f, .66f), Mathf.Clamp01(2.8f - off));
+                color.a = Mathf.Clamp01(4.6f - off) * .9f;
+                pixels[y * size + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), size);
+        }
+
+        public static Sprite Landmark(string key) => Resources.Load<Sprite>(ArtRoot + key);
+
         public void ShowMarker(float x, float y, MarkerKind kind)
         {
             if (orderMarker == null)

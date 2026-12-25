@@ -88,9 +88,9 @@ namespace AshAndIron.Game.Rules
             bases.Sort((a, b) => a.id.CompareTo(b.id));
             var skip = new bool[3];
             for (int r = 0; r < 3; r++) skip[r] = FirstMatchDeposits.Limited(s, r) && !Reachable(s, team, r);
-            // AI-446: a mine or quarry the seat has not explored is not a choice (`seat`: the corner, for an online second seat)
+            // AI-446, AI-078: a mine, quarry or forest the seat has not explored is not a choice (`seat`: the corner, for an online second seat)
             if (seat < 0) seat = team;
-            foreach (int r in new[] { 0, 2 }) if (!skip[r] && bases.Count > 0) skip[r] = !KnownLeft(s, team, seat, r, bases);
+            for (int r = 0; r < 3; r++) if (!skip[r] && bases.Count > 0) skip[r] = !KnownLeft(s, team, seat, r, bases);
             bool needGold = idle.Count >= 3 && count[0] == 0 && !skip[0] && s.bank[team * 3] < GoldEnough;
             foreach (var u in idle)
             {
