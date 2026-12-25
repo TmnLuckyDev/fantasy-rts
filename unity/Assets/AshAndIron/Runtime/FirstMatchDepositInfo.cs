@@ -39,16 +39,15 @@ namespace AshAndIron.Game
         // A mine or quarry as AI-446 knows it (explored, or the own start one); a forest once explored.
         public static bool Known(MatchState s, Pick p) => p.Resource == 1 ? FirstMatchKnownDeposits.Explored(s, p.X, p.Y) : FirstMatchKnownDeposits.Known(s, p.X, p.Y);
 
-        // The known deposit under a tap: the painted props stand tall, so the deposit cell may lie up to two cells south of it
-        // (First Land: the window of FirstMatchPointer.OwnDepositAt). The nearest wins.
+        // The known deposit under a tap: the painted props stand tall (higher y is up the screen), so a tap on the art lands up to
+        // two cells north of the deposit cell (the window of FirstMatchPointer.OwnDepositAt). The nearest wins.
         public static bool TryPick(MatchState s, IReadOnlyList<Pick> sites, int x, int y, out Pick pick)
         {
-            pick = default; int best = int.MaxValue; int south = FirstMatchTerrain.Of(s) == null ? -1 : 0;
+            pick = default; int best = int.MaxValue;
             foreach (var p in sites)
             {
                 int dx = p.X - x, dy = p.Y - y;
-                if (dx < -1 || dx > 1 || dy < -2 || dy > 2) continue;
-                if (south == 0 ? dy < 0 : dy > 1) continue;
+                if (dx < -1 || dx > 1 || dy < -2 || dy > 1) continue;
                 int d = dx * dx + dy * dy;
                 if (d < best && Known(s, p)) { best = d; pick = p; }
             }

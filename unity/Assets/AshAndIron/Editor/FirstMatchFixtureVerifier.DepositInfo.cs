@@ -70,7 +70,7 @@ public static partial class FirstMatchFixtureVerifier
             p.Touch(d0.X, d0.Y); True(!Shows(p, d0.X, d0.Y), at + "nor shown " + r);
             k.humanVisibility[d0.Y * FirstMatchTerrain.Width(k) + d0.X] = 1;
             p.Touch(d0.X, d0.Y); True(Shows(p, d0.X, d0.Y), at + "explored, it is shown " + r);
-            True(FirstMatchDepositInfo.TryPick(k, sites, d0.X, d0.Y - 1, out var above) && above.Resource == r, at + "also from its art above " + r);
+            True(FirstMatchDepositInfo.TryPick(k, sites, d0.X, d0.Y + 1, out var above) && above.Resource == r, at + "also from its art above " + r);
             k.humanVisibility[d0.Y * FirstMatchTerrain.Width(k) + d0.X] = 0;
         }
 
