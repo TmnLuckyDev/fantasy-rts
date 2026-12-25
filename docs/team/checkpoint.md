@@ -26,7 +26,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - **Live and checked:** main feb168d0, web-build a55aaacf. Nothing half-released. No Unity run, server, Codex run or scheduled wake-up is active.
 - **AI-078 (built, not merged):** `c/ai-078-deposit-tap`, c981ecbd, worktree `.tmp/ai-400d`. A tap on a known deposit shows what is left and who gathers; unexplored forest, rock and water answer like open ground. Fixture green with 795 pins on its older base. Not seen in a browser: taps on unexplored land, an online room.
-- **AI-448 (In Progress):** `c/ai-448-crowded-base`, a367d217 or later, worktree `.tmp/ai-400f`. Its state and next action are in `docs/team/ai-448-crowded-base.md` on that branch. Extra scene to check: `.tmp/ai-443-shots/base360b.mjs` with `.tmp/ai-445-shots/state.json`.
+- **AI-448 (In Progress):** `c/ai-448-crowded-base`, 9265019b (code a367d217, fixture green on its 795-line baseline, agent stopped), worktree `.tmp/ai-400f`. Its state and next action are in `docs/team/ai-448-crowded-base.md` on that branch. Extra scene to check: `.tmp/ai-443-shots/base360b.mjs` with `.tmp/ai-445-shots/state.json`. Still missing: pictures of the final code, online seats, outline readability for all five races.
 - **New card:** AI-450, a gather tap on the top of a mine walks instead of gathering.
 - **Waiting for the user:** playtest of the harder computer on Normal and Hard (decides AI-449).
 - **Exact next action:** in `.tmp/ai-270` check out `ai-004-first-unity-match`, merge `c/ai-078-deposit-tap`, run `bash .tmp/coordinator/gate.sh m078c` (801 pins expected), try a tap on unexplored forest in the browser, release from `.tmp/ai-270`. Then finish AI-448 the same way.
