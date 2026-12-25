@@ -45,3 +45,19 @@ A loadout naming a refused skill is dropped whole, as before.
 ## Not done
 
 Rank 2, picker, buttons, online handshake, art, Dwarf / Elf / Undead pools. A frame rollback inside a networked session was not exercised.
+
+## Checkpoint
+
+### AI-301d / Game Coder (2026-12-25)
+- Status: the seven skills that can be built from the design are done in both simulations; ready for review and merge. Eight stay refused (table above). Branch `c/ai-301d-skills`, not pushed.
+- Files changed: `git diff --stat 8bdbb248`.
+- Validation (in `.tmp/ai-400d/unity`):
+  - `RunOpeningEconomy` exit 0, marker with `hero_kits=1` and twelve `kit_*=1` keys (`Logs/ai301d-fixtures.log`).
+  - Pins: 801 lines, identical to `.tmp/pins-current.txt` (`Logs/ai301d-pins.txt`).
+  - `WORLD_PARITY_OK scripts=45 areas=match,units,bank,buildings,heroes` (`Logs/ai301d-parity.txt`).
+  - `AI248A_GOLDEN scripts=6 ... checksumsEqual=1`, `AI248A_SKIRMISH_OK checks=701912` (`Logs/ai301d-golden.log`).
+  - `AI301D_KIT_REPLAY_OK ticks=6000 commands=1006` (`Logs/ai301d-kitreplay.log`).
+  - Oracle output with `--stats` of the 39 replays without a loadout (and the rejected one): byte-identical to a build of `8bdbb248`.
+  - `uncalled.py`: only `VerifyAi095UnknownKindFallback`, not from this card.
+- Not verified: a networked session or Web build; balance (the design numbers are a first pass); no player can reach these skills until the picker and buttons exist.
+- Exact next action: review and merge `c/ai-301d-skills`, and ask the user for the missing numbers (cast ranges for 27, 28, 29, 35, 38, 39; slow amount for 22; what "disengages" means for 37).
