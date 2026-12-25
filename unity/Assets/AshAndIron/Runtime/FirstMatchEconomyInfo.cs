@@ -16,7 +16,7 @@ namespace AshAndIron.Game
         {
             var target = hud.Resources[resource];
             target.y = hud.InsetT;
-            target.height = hud.ControlH;
+            target.height = Mathf.Min(hud.ControlH, hud.Notice.y - hud.InsetT); // AI-451: wide layouts put the top line beside the badges
             return target;
         }
 

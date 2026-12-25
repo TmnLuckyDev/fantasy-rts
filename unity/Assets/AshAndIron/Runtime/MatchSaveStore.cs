@@ -34,7 +34,8 @@ namespace AshAndIron.Game
 #endif
         }
 
-        public static void Save(string path, MatchState state)
+        // AI-451: `beforeFlush` writes the PlayerPrefs that belong to this save, so one autosave flushes them once.
+        public static void Save(string path, MatchState state, Action beforeFlush = null)
         {
             if (!IsValid(state)) throw new InvalidDataException("Refusing to persist an invalid match state.");
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -42,6 +43,7 @@ namespace AshAndIron.Game
             if (TryParse(current, out _)) PlayerPrefs.SetString(WebPreviousKey, current);
             PlayerPrefs.SetString(WebCurrentKey, Text(state));
             PlayerPrefs.SetString(WebSavedAtKey, DateTime.UtcNow.Ticks.ToString());
+            beforeFlush?.Invoke();
             PlayerPrefs.Save();
 #else
             var temp = path + ".tmp";
@@ -49,6 +51,7 @@ namespace AshAndIron.Game
             File.WriteAllText(temp, Text(state));
             if (File.Exists(path)) File.Replace(temp, path, path + ".previous");
             else File.Move(temp, path);
+            if (beforeFlush != null) { beforeFlush(); PlayerPrefs.Save(); }
 #endif
         }
 

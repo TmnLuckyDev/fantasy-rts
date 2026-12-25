@@ -165,7 +165,7 @@ namespace AshAndIron.Game
             if (!MatchView.Supports((int)MatchCommandKind.Train)) { notice = FirstMatchViewBridge.NotAvailableNotice; toast.Show(notice, Time.unscaledTime); return; }
             var row = RecruitRows().Find(r => r.kind == kind);
             if (row.kind == null || row.locked.Length > 0) return;
-            if (FirstMatchRaces.IsHero(kind) && !FirstMatchCommandCard.BuyTap(kind, amount, Time.unscaledTime, ref buyPending, ref buyUntil)) { ShowNotice(FirstMatchCommandCard.ConfirmText(kind, amount), buyUntil); toast.Info(notice, Time.unscaledTime); return; }
+            if (FirstMatchRaces.IsHero(kind) && !BuyConfirmed(kind, amount)) return;
             var queued = new List<int>();
             foreach (var id in row.producers) queued.Add(QueueOf(RecruitProducer(id), out _).Length);
             var plan = FirstMatchRecruit.Spread(row.producers, queued, amount);

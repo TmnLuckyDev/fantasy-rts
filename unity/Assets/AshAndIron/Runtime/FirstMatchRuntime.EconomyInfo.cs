@@ -48,7 +48,6 @@ namespace AshAndIron.Game
             {
                 ObserveIncome();
                 PlayerPrefs.SetString(EconomyCacheKey, incomeWindow.ToCache(MatchSaveStore.SavedAtTicks(SavePath)));
-                PlayerPrefs.Save();
             }
             catch (Exception e) { Debug.LogWarning("AI078_INCOME_CACHE " + e.GetType().Name); }
         }
@@ -69,6 +68,12 @@ namespace AshAndIron.Game
         Rect EconomyPanel(HudLayout hud) => FirstMatchEconomyInfo.Panel(hud, OnlineMatch);
         bool EconomyAvailable => state != null && state.outcome.Length == 0 && (flow == null || !flow.Blocking);
         bool EconomyShown => economyOpen && EconomyAvailable && !menuOpen && !overviewOpen && sheet == SheetKind.None;
+        bool DismissEconomy()
+        {
+            if (!EconomyShown) return false;
+            economyOpen = false;
+            return true;
+        }
         bool EconomyHit(Vector2 point)
         {
             if (!EconomyShown) return false;
@@ -93,9 +98,10 @@ namespace AshAndIron.Game
             {
                 if (!EconomyShown) { economyPress = EconomyNoPress; return false; }
                 if (hud.ToPixels(EconomyPanel(hud)).Contains(point)) economyPress = EconomyInside;
+                else if (!IsHud(point)) { economyPress = EconomyNoPress; return false; } // AI-451: land belongs to the camera; a clean tap closes the panel there
             }
             economyDown = point;
-            economyOwned = economyPress != EconomyOutside || !IsHud(point);
+            economyOwned = economyPress != EconomyOutside;
             return economyOwned;
         }
 
@@ -217,6 +223,9 @@ namespace AshAndIron.Game
             left.y += line;
             GUI.Label(left, economyLines[4], statusStyle);
         }
+        // AI-451: while the Town Hall upgrades and is damaged, that line stands where the name stood; the HP stays below it.
+        static string RepairHallLine(MatchState s, MatchUnit unit) =>
+            FirstMatchSimulation.IsHeadquarters(unit) && FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam).Upgrading ? FirstMatchSheet.HallStatus(s) : "";
         bool DrawRepairInfo(HudLayout hud, MatchUnit unit)
         {
             if (unit.team != FirstMatchRaces.PlayerTeam || !FirstMatchRaces.Of(unit.kind).IsStructure) return false;
@@ -237,7 +246,9 @@ namespace AshAndIron.Game
 
             var cost = hud.SelLine3;
             cost.xMin = hud.SelWide2.x;
-            GUI.Label(hud.SelWide1, repairName, statusStyle);
+            var hall = RepairHallLine(state, unit);
+            if (hall.Length > 0) FitFixed(hud.SelWide1, statusStyle, hall, "Upgrading" + hall.Substring(hall.LastIndexOf(' ')));
+            else GUI.Label(hud.SelWide1, repairName, statusStyle);
             GUI.Label(hud.SelWide2, repairHealth, statusStyle);
             GUI.Label(cost, repairCost, statusStyle);
             return true;
