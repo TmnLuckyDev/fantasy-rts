@@ -6,6 +6,7 @@
 // .qtn and rewrites the goldens anyway, these rows can become fields of their own.
 //   header   Unit = -(1 + seat)                 ReadyAt = hero | skill1 << 8 | skill2 << 16 | skill3 << 24    ActiveUntil = learned bits
 //   slot     Unit = -(10 + seat * 3 + slot)     ReadyAt = castable from                                        ActiveUntil = effect holds while tick < it
+//   data     Unit = -(20 + seat * 3 + slot)     ReadyAt = Banner Plant's cell (x | y << 16) or Pinning Shot's target id
 namespace Quantum
 {
     using System;
@@ -14,7 +15,7 @@ namespace Quantum
     public static unsafe partial class WorldSim
     {
         const int KitSlots = 3, LoadoutLength = 11;
-        const int BloodRushDamage = 5, ThickHideSlowPercent = 5; // as FirstMatchKits
+        const int BloodRushDamage = 5, ThickHideSlowPercent = 5, LastStandBelowPercent = 30, PinningSlowPercent = 40; // as FirstMatchKits
 
         static RulesTables.KitHeroRow KitHeroById(int id)
         {
@@ -61,10 +62,25 @@ namespace Quantum
             for (int i = 0; i < count; i++) packed |= ids[i] << (8 * (i + 1));
             timers.Add(new WorldAbilityTimer { Unit = HeaderKey(team), ReadyAt = packed });
             for (int i = 0; i < KitSlots; i++) timers.Add(new WorldAbilityTimer { Unit = SlotKey(team, i) });
+            for (int i = 0; i < KitSlots; i++) timers.Add(new WorldAbilityTimer { Unit = DataKey(team, i) });
         }
 
         static int HeaderKey(int team) => -(1 + team);
         static int SlotKey(int team, int slot) => -(10 + team * KitSlots + slot);
+        static int DataKey(int team, int slot) => -(20 + team * KitSlots + slot);
+
+        static int KitData(Frame f, int team, int slot)
+        {
+            KitRow(f, DataKey(team, slot), out var row);
+            return row.ReadyAt;
+        }
+
+        static void SetKitData(Frame f, int team, int slot, int value)
+        {
+            int at = KitRow(f, DataKey(team, slot), out var row);
+            row.ReadyAt = value;
+            SetKitRow(f, at, row);
+        }
 
         // Kit rows are the prefix of the list with negative keys (ordinary timers are only ever appended and removed behind them).
         static int KitRow(Frame f, int key, out WorldAbilityTimer row)
@@ -122,7 +138,7 @@ namespace Quantum
         internal static void AppendKits(System.Text.StringBuilder text, Frame f)
         {
             if (KitHero(f, 0) == null && KitHero(f, 1) == null) return;
-            int* hero = stackalloc int[2], learned = stackalloc int[2], skill = stackalloc int[2 * KitSlots], ready = stackalloc int[2 * KitSlots], until = stackalloc int[2 * KitSlots];
+            int* hero = stackalloc int[2], learned = stackalloc int[2], skill = stackalloc int[2 * KitSlots], ready = stackalloc int[2 * KitSlots], until = stackalloc int[2 * KitSlots], data = stackalloc int[2 * KitSlots];
             for (int team = 0; team < 2; team++)
             {
                 bool has = KitRow(f, HeaderKey(team), out var header) >= 0;
@@ -135,6 +151,7 @@ namespace Quantum
                     skill[at] = has ? (header.ReadyAt >> (8 * (i + 1))) & 0xFF : 0;
                     ready[at] = row.ReadyAt;
                     until[at] = row.ActiveUntil;
+                    data[at] = KitData(f, team, i);
                 }
             }
             text.Append(",\"kits\":{\"hero\":[");
@@ -147,6 +164,8 @@ namespace Quantum
             Values(ready, 2 * KitSlots);
             text.Append("],\"until\":[");
             Values(until, 2 * KitSlots);
+            text.Append("],\"data\":[");
+            Values(data, 2 * KitSlots);
             text.Append("]}");
 
             void Values(int* values, int count)
@@ -188,7 +207,7 @@ namespace Quantum
             if (row.Kind == 1) return "passive"; // SkillKinds.Passive
             int tick = f.Global->Tick;
             if (tick < SlotRow(f, team, slot).ReadyAt) return "ability_cooldown";
-            if (row.Effect == "hurled-axe")
+            if (row.Effect == "hurled-axe" || row.Effect == "pinning-shot")
             {
                 long ax = (long)x - caster->X, ay = (long)y - caster->Y;
                 if ((ax * ax + ay * ay) * UnitsPerCell * UnitsPerCell > (long)row.Radius * row.Radius) return "out_of_range";
@@ -203,7 +222,9 @@ namespace Quantum
                 }
                 if (target == null) return "no_target";
                 AbilitySkillHit(f, a, caster, target, row.Power);
+                if (row.Effect == "pinning-shot") SetKitData(f, team, slot, target->Id);
             }
+            if (row.Effect == "banner-plant") SetKitData(f, team, slot, caster->X | caster->Y << 16);
             int at = KitRow(f, SlotKey(team, slot), out var timer);
             timer.ReadyAt = tick + row.Cooldown;
             timer.ActiveUntil = row.Duration > 0 ? tick + row.Duration : 0;
@@ -219,7 +240,7 @@ namespace Quantum
                 var hero = KitHero(f, team);
                 if (hero == null) continue;
                 var live = LiveHero(f, a, team);
-                if (live != null && live->Role == hero.Role) continue;
+                if (live != null && live->Role == hero.Role) { StepLastStand(f, live); continue; }
                 for (int i = 0; i < KitSlots; i++)
                 {
                     int at = KitRow(f, SlotKey(team, i), out var row);
@@ -227,6 +248,25 @@ namespace Quantum
                     row.ActiveUntil = 0;
                     SetKitRow(f, at, row);
                 }
+            }
+        }
+
+        static void StepLastStand(Frame f, WorldUnit* hero)
+        {
+            var skill = KitEffect("last-stand");
+            int team = hero->Team, tick = f.Global->Tick;
+            if (!KitLearned(f, team, hero->Role, skill.Id)) return;
+            int slot = KitSlot(f, team, skill.Id), at = KitRow(f, SlotKey(team, slot), out var row), max = UnitMaxHp(f, team, hero->Role);
+            if (tick >= row.ReadyAt && hero->Hp * 100 < max * LastStandBelowPercent)
+            {
+                row.ReadyAt = tick + skill.Cooldown;
+                row.ActiveUntil = tick + skill.Duration;
+                SetKitRow(f, at, row);
+            }
+            else if (tick <= row.ActiveUntil)
+            {
+                int total = max * skill.Power / 100, elapsed = tick - (row.ActiveUntil - skill.Duration);
+                hero->Hp = Math.Min(max, hero->Hp + total * elapsed / skill.Duration - total * (elapsed - 1) / skill.Duration);
             }
         }
 
@@ -251,6 +291,10 @@ namespace Quantum
                 if (KitOpen(f, unit->Team, unit->Role, rush.Id)) step += Beat(tick, rush.Power);
                 if (KitLearned(f, unit->Team, unit->Role, KitEffect("thick-hide").Id)) step -= Beat(tick, ThickHideSlowPercent);
             }
+            int other = 1 - unit->Team;
+            var archer = KitHero(f, other);
+            var pin = KitEffect("pinning-shot");
+            if (archer != null && KitOpen(f, other, archer.Role, pin.Id) && KitData(f, other, KitSlot(f, other, pin.Id)) == unit->Id) step -= Beat(tick, PinningSlowPercent);
             return step;
         }
 
@@ -267,6 +311,13 @@ namespace Quantum
             if (KitOpen(f, team, role, KitEffect("blood-rush").Id)) bonus += BloodRushDamage;
             var hide = KitEffect("thick-hide");
             if (KitLearned(f, target->Team, target->Role, hide.Id)) bonus -= hide.Power;
+            var owner = KitHero(f, target->Team);
+            var banner = KitEffect("banner-plant");
+            if (owner != null && KitOpen(f, target->Team, owner.Role, banner.Id) && IsAbilityTroop(target))
+            {
+                int cell = KitData(f, target->Team, KitSlot(f, target->Team, banner.Id));
+                if (WithinAbility(cell & 0xFFFF, cell >> 16, target->X, target->Y, banner.Radius)) bonus -= banner.Power;
+            }
             int other = 1 - team;
             var roarer = KitHero(f, other);
             var roar = KitEffect("intimidating-roar");

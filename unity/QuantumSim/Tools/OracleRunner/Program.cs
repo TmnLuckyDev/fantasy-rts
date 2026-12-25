@@ -170,7 +170,7 @@ static class Program
     {
         var heroes = new Dictionary<string, object> { ["xp"] = state.heroes.xp, ["levels"] = state.heroes.xp.Select(FirstMatchHeroes.Level), ["recover"] = state.heroes.recover };
         var k = state.kits;
-        if (k != null && k.version != 0) heroes["kits"] = new { k.hero, k.skill, k.learned, k.ready, k.until };
+        if (k != null && k.version != 0) heroes["kits"] = new { k.hero, k.skill, k.learned, k.ready, k.until, k.data };
         return heroes;
     }
 

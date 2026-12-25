@@ -1,0 +1,542 @@
+AIREPLAY 1
+setup human human normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 3000
+every 1
+loadout 0 1 1,20,23,24 1,1,1,1
+loadout 1 2 2,25,26,0 1,1,1,0
+spawn 0 Worker 19 5
+spawn 0 Worker 20 5
+spawn 0 Worker 19 6
+spawn 0 Worker 20 6
+spawn 0 Worker 19 7
+spawn 0 Worker 20 7
+spawn 0 Worker 19 8
+spawn 0 Worker 20 8
+spawn 0 Worker 19 9
+spawn 0 Worker 20 9
+spawn 0 Worker 19 10
+spawn 0 Worker 20 10
+spawn 0 Worker 19 11
+spawn 0 Worker 20 11
+spawn 0 Worker 19 12
+spawn 0 Worker 20 12
+spawn 1 Worker 15 5
+spawn 1 Worker 16 5
+spawn 1 Worker 15 6
+spawn 1 Worker 16 6
+spawn 1 Worker 15 7
+spawn 1 Worker 16 7
+spawn 1 Worker 15 8
+spawn 1 Worker 16 8
+spawn 1 Worker 15 9
+spawn 1 Worker 16 9
+spawn 1 Worker 15 10
+spawn 1 Worker 16 10
+spawn 1 Worker 15 11
+spawn 1 Worker 16 11
+spawn 1 Worker 15 12
+spawn 1 Worker 16 12
+cmd 1 0 Train 1 0 0 0 0 0 Aldren the Warden
+cmd 2 1 Train 7 0 0 0 0 0 Nera the Pathfinder
+cmd 150 0 LearnSkill - 0 0 0 0 20 
+cmd 151 1 LearnSkill - 0 0 0 0 25 
+cmd 160 0 HeroCast 44 16 7 0 0 0 
+cmd 161 1 HeroCast 45 19 7 0 0 0 
+cmd 170 0 SkillCast 44 18 7 0 0 20 
+cmd 171 1 SkillCast 45 17 7 0 0 25 
+cmd 177 0 SkillCast 44 18 7 0 0 23 
+cmd 178 1 SkillCast 45 17 7 0 0 26 
+cmd 184 0 SkillCast 44 18 7 0 0 24 
+cmd 210 0 LearnSkill - 0 0 0 0 23 
+cmd 211 1 LearnSkill - 0 0 0 0 26 
+cmd 220 0 HeroCast 44 16 7 0 0 0 
+cmd 221 1 HeroCast 45 19 7 0 0 0 
+cmd 230 0 SkillCast 44 18 7 0 0 20 
+cmd 231 1 SkillCast 45 17 7 0 0 25 
+cmd 237 0 SkillCast 44 18 7 0 0 23 
+cmd 238 1 SkillCast 45 17 7 0 0 26 
+cmd 244 0 SkillCast 44 18 7 0 0 24 
+cmd 250 0 Issue 44 0 0 0 0 28 Attack
+cmd 251 1 Issue 45 0 0 0 0 12 Attack
+cmd 270 0 LearnSkill - 0 0 0 0 24 
+cmd 271 1 LearnSkill - 0 0 0 0 25 
+cmd 280 0 HeroCast 44 16 7 0 0 0 
+cmd 281 1 HeroCast 45 19 7 0 0 0 
+cmd 290 0 SkillCast 44 18 7 0 0 20 
+cmd 291 1 SkillCast 45 17 7 0 0 25 
+cmd 297 0 SkillCast 44 18 7 0 0 23 
+cmd 298 1 SkillCast 45 17 7 0 0 26 
+cmd 304 0 SkillCast 44 18 7 0 0 24 
+cmd 330 0 Issue 44 0 0 0 0 29 Attack
+cmd 330 0 LearnSkill - 0 0 0 0 20 
+cmd 331 1 Issue 45 0 0 0 0 13 Attack
+cmd 331 1 LearnSkill - 0 0 0 0 26 
+cmd 340 0 HeroCast 44 16 7 0 0 0 
+cmd 341 1 HeroCast 45 19 7 0 0 0 
+cmd 350 0 SkillCast 44 18 7 0 0 20 
+cmd 351 1 SkillCast 45 17 7 0 0 25 
+cmd 357 0 SkillCast 44 18 7 0 0 23 
+cmd 358 1 SkillCast 45 17 7 0 0 26 
+cmd 364 0 SkillCast 44 18 7 0 0 24 
+cmd 390 0 LearnSkill - 0 0 0 0 23 
+cmd 391 1 LearnSkill - 0 0 0 0 25 
+cmd 400 0 HeroCast 44 16 7 0 0 0 
+cmd 401 1 HeroCast 45 19 7 0 0 0 
+cmd 410 0 Issue 44 0 0 0 0 30 Attack
+cmd 410 0 SkillCast 44 18 7 0 0 20 
+cmd 411 1 Issue 45 0 0 0 0 14 Attack
+cmd 411 1 SkillCast 45 17 7 0 0 25 
+cmd 417 0 SkillCast 44 18 7 0 0 23 
+cmd 418 1 SkillCast 45 17 7 0 0 26 
+cmd 424 0 SkillCast 44 18 7 0 0 24 
+cmd 450 0 LearnSkill - 0 0 0 0 24 
+cmd 451 1 LearnSkill - 0 0 0 0 26 
+cmd 460 0 HeroCast 44 16 7 0 0 0 
+cmd 461 1 HeroCast 45 19 7 0 0 0 
+cmd 470 0 SkillCast 44 18 7 0 0 20 
+cmd 471 1 SkillCast 45 17 7 0 0 25 
+cmd 477 0 SkillCast 44 18 7 0 0 23 
+cmd 478 1 SkillCast 45 17 7 0 0 26 
+cmd 484 0 SkillCast 44 18 7 0 0 24 
+cmd 490 0 Issue 44 0 0 0 0 31 Attack
+cmd 491 1 Issue 45 0 0 0 0 15 Attack
+cmd 510 0 LearnSkill - 0 0 0 0 20 
+cmd 511 1 LearnSkill - 0 0 0 0 25 
+cmd 520 0 HeroCast 44 16 7 0 0 0 
+cmd 521 1 HeroCast 45 19 7 0 0 0 
+cmd 530 0 SkillCast 44 18 7 0 0 20 
+cmd 531 1 SkillCast 45 17 7 0 0 25 
+cmd 537 0 SkillCast 44 18 7 0 0 23 
+cmd 538 1 SkillCast 45 17 7 0 0 26 
+cmd 544 0 SkillCast 44 18 7 0 0 24 
+cmd 570 0 Issue 44 0 0 0 0 32 Attack
+cmd 570 0 LearnSkill - 0 0 0 0 23 
+cmd 571 1 Issue 45 0 0 0 0 16 Attack
+cmd 571 1 LearnSkill - 0 0 0 0 26 
+cmd 580 0 HeroCast 44 16 7 0 0 0 
+cmd 581 1 HeroCast 45 19 7 0 0 0 
+cmd 590 0 SkillCast 44 18 7 0 0 20 
+cmd 591 1 SkillCast 45 17 7 0 0 25 
+cmd 597 0 SkillCast 44 18 7 0 0 23 
+cmd 598 1 SkillCast 45 17 7 0 0 26 
+cmd 604 0 SkillCast 44 18 7 0 0 24 
+cmd 630 0 LearnSkill - 0 0 0 0 24 
+cmd 631 1 LearnSkill - 0 0 0 0 25 
+cmd 640 0 HeroCast 44 16 7 0 0 0 
+cmd 641 1 HeroCast 45 19 7 0 0 0 
+cmd 650 0 Issue 44 0 0 0 0 33 Attack
+cmd 650 0 SkillCast 44 18 7 0 0 20 
+cmd 651 1 Issue 45 0 0 0 0 17 Attack
+cmd 651 1 SkillCast 45 17 7 0 0 25 
+cmd 657 0 SkillCast 44 18 7 0 0 23 
+cmd 658 1 SkillCast 45 17 7 0 0 26 
+cmd 664 0 SkillCast 44 18 7 0 0 24 
+cmd 690 0 LearnSkill - 0 0 0 0 20 
+cmd 691 1 LearnSkill - 0 0 0 0 26 
+cmd 700 0 HeroCast 44 16 7 0 0 0 
+cmd 701 1 HeroCast 45 19 7 0 0 0 
+cmd 710 0 SkillCast 44 18 7 0 0 20 
+cmd 711 1 SkillCast 45 17 7 0 0 25 
+cmd 717 0 SkillCast 44 18 7 0 0 23 
+cmd 718 1 SkillCast 45 17 7 0 0 26 
+cmd 724 0 SkillCast 44 18 7 0 0 24 
+cmd 730 0 Issue 44 0 0 0 0 34 Attack
+cmd 731 1 Issue 45 0 0 0 0 18 Attack
+cmd 750 0 LearnSkill - 0 0 0 0 23 
+cmd 751 1 LearnSkill - 0 0 0 0 25 
+cmd 760 0 HeroCast 44 16 7 0 0 0 
+cmd 761 1 HeroCast 45 19 7 0 0 0 
+cmd 770 0 SkillCast 44 18 7 0 0 20 
+cmd 771 1 SkillCast 45 17 7 0 0 25 
+cmd 777 0 SkillCast 44 18 7 0 0 23 
+cmd 778 1 SkillCast 45 17 7 0 0 26 
+cmd 784 0 SkillCast 44 18 7 0 0 24 
+cmd 810 0 Issue 44 0 0 0 0 35 Attack
+cmd 810 0 LearnSkill - 0 0 0 0 24 
+cmd 811 1 Issue 45 0 0 0 0 19 Attack
+cmd 811 1 LearnSkill - 0 0 0 0 26 
+cmd 820 0 HeroCast 44 16 7 0 0 0 
+cmd 821 1 HeroCast 45 19 7 0 0 0 
+cmd 830 0 SkillCast 44 18 7 0 0 20 
+cmd 831 1 SkillCast 45 17 7 0 0 25 
+cmd 837 0 SkillCast 44 18 7 0 0 23 
+cmd 838 1 SkillCast 45 17 7 0 0 26 
+cmd 844 0 SkillCast 44 18 7 0 0 24 
+cmd 870 0 LearnSkill - 0 0 0 0 20 
+cmd 871 1 LearnSkill - 0 0 0 0 25 
+cmd 880 0 HeroCast 44 16 7 0 0 0 
+cmd 881 1 HeroCast 45 19 7 0 0 0 
+cmd 890 0 Issue 44 0 0 0 0 36 Attack
+cmd 890 0 SkillCast 44 18 7 0 0 20 
+cmd 891 1 Issue 45 0 0 0 0 20 Attack
+cmd 891 1 SkillCast 45 17 7 0 0 25 
+cmd 897 0 SkillCast 44 18 7 0 0 23 
+cmd 898 1 SkillCast 45 17 7 0 0 26 
+cmd 904 0 SkillCast 44 18 7 0 0 24 
+cmd 930 0 LearnSkill - 0 0 0 0 23 
+cmd 931 1 LearnSkill - 0 0 0 0 26 
+cmd 940 0 HeroCast 44 16 7 0 0 0 
+cmd 941 1 HeroCast 45 19 7 0 0 0 
+cmd 950 0 SkillCast 44 18 7 0 0 20 
+cmd 951 1 SkillCast 45 17 7 0 0 25 
+cmd 957 0 SkillCast 44 18 7 0 0 23 
+cmd 958 1 SkillCast 45 17 7 0 0 26 
+cmd 964 0 SkillCast 44 18 7 0 0 24 
+cmd 970 0 Issue 44 0 0 0 0 37 Attack
+cmd 971 1 Issue 45 0 0 0 0 21 Attack
+cmd 990 0 LearnSkill - 0 0 0 0 24 
+cmd 991 1 LearnSkill - 0 0 0 0 25 
+cmd 1000 0 HeroCast 44 16 7 0 0 0 
+cmd 1001 1 HeroCast 45 19 7 0 0 0 
+cmd 1010 0 SkillCast 44 18 7 0 0 20 
+cmd 1011 1 SkillCast 45 17 7 0 0 25 
+cmd 1017 0 SkillCast 44 18 7 0 0 23 
+cmd 1018 1 SkillCast 45 17 7 0 0 26 
+cmd 1024 0 SkillCast 44 18 7 0 0 24 
+cmd 1050 0 Issue 44 0 0 0 0 38 Attack
+cmd 1050 0 LearnSkill - 0 0 0 0 20 
+cmd 1051 1 Issue 45 0 0 0 0 22 Attack
+cmd 1051 1 LearnSkill - 0 0 0 0 26 
+cmd 1060 0 HeroCast 44 16 7 0 0 0 
+cmd 1061 1 HeroCast 45 19 7 0 0 0 
+cmd 1070 0 SkillCast 44 18 7 0 0 20 
+cmd 1071 1 SkillCast 45 17 7 0 0 25 
+cmd 1077 0 SkillCast 44 18 7 0 0 23 
+cmd 1078 1 SkillCast 45 17 7 0 0 26 
+cmd 1084 0 SkillCast 44 18 7 0 0 24 
+cmd 1110 0 LearnSkill - 0 0 0 0 23 
+cmd 1111 1 LearnSkill - 0 0 0 0 25 
+cmd 1120 0 HeroCast 44 16 7 0 0 0 
+cmd 1121 1 HeroCast 45 19 7 0 0 0 
+cmd 1130 0 Issue 44 0 0 0 0 39 Attack
+cmd 1130 0 SkillCast 44 18 7 0 0 20 
+cmd 1131 1 Issue 45 0 0 0 0 23 Attack
+cmd 1131 1 SkillCast 45 17 7 0 0 25 
+cmd 1137 0 SkillCast 44 18 7 0 0 23 
+cmd 1138 1 SkillCast 45 17 7 0 0 26 
+cmd 1144 0 SkillCast 44 18 7 0 0 24 
+cmd 1170 0 LearnSkill - 0 0 0 0 24 
+cmd 1171 1 LearnSkill - 0 0 0 0 26 
+cmd 1180 0 HeroCast 44 16 7 0 0 0 
+cmd 1181 1 HeroCast 45 19 7 0 0 0 
+cmd 1190 0 SkillCast 44 18 7 0 0 20 
+cmd 1191 1 SkillCast 45 17 7 0 0 25 
+cmd 1197 0 SkillCast 44 18 7 0 0 23 
+cmd 1198 1 SkillCast 45 17 7 0 0 26 
+cmd 1204 0 SkillCast 44 18 7 0 0 24 
+cmd 1210 0 Issue 44 0 0 0 0 40 Attack
+cmd 1211 1 Issue 45 0 0 0 0 24 Attack
+cmd 1230 0 LearnSkill - 0 0 0 0 20 
+cmd 1231 1 LearnSkill - 0 0 0 0 25 
+cmd 1240 0 HeroCast 44 16 7 0 0 0 
+cmd 1241 1 HeroCast 45 19 7 0 0 0 
+cmd 1250 0 SkillCast 44 18 7 0 0 20 
+cmd 1251 1 SkillCast 45 17 7 0 0 25 
+cmd 1257 0 SkillCast 44 18 7 0 0 23 
+cmd 1258 1 SkillCast 45 17 7 0 0 26 
+cmd 1264 0 SkillCast 44 18 7 0 0 24 
+cmd 1290 0 Issue 44 0 0 0 0 41 Attack
+cmd 1290 0 LearnSkill - 0 0 0 0 23 
+cmd 1291 1 Issue 45 0 0 0 0 25 Attack
+cmd 1291 1 LearnSkill - 0 0 0 0 26 
+cmd 1300 0 HeroCast 44 16 7 0 0 0 
+cmd 1301 1 HeroCast 45 19 7 0 0 0 
+cmd 1310 0 SkillCast 44 18 7 0 0 20 
+cmd 1311 1 SkillCast 45 17 7 0 0 25 
+cmd 1317 0 SkillCast 44 18 7 0 0 23 
+cmd 1318 1 SkillCast 45 17 7 0 0 26 
+cmd 1324 0 SkillCast 44 18 7 0 0 24 
+cmd 1350 0 LearnSkill - 0 0 0 0 24 
+cmd 1351 1 LearnSkill - 0 0 0 0 25 
+cmd 1360 0 HeroCast 44 16 7 0 0 0 
+cmd 1361 1 HeroCast 45 19 7 0 0 0 
+cmd 1370 0 Issue 44 0 0 0 0 42 Attack
+cmd 1370 0 SkillCast 44 18 7 0 0 20 
+cmd 1371 1 Issue 45 0 0 0 0 26 Attack
+cmd 1371 1 SkillCast 45 17 7 0 0 25 
+cmd 1377 0 SkillCast 44 18 7 0 0 23 
+cmd 1378 1 SkillCast 45 17 7 0 0 26 
+cmd 1384 0 SkillCast 44 18 7 0 0 24 
+cmd 1410 0 LearnSkill - 0 0 0 0 20 
+cmd 1411 1 LearnSkill - 0 0 0 0 26 
+cmd 1420 0 HeroCast 44 16 7 0 0 0 
+cmd 1421 1 HeroCast 45 19 7 0 0 0 
+cmd 1430 0 SkillCast 44 18 7 0 0 20 
+cmd 1431 1 SkillCast 45 17 7 0 0 25 
+cmd 1437 0 SkillCast 44 18 7 0 0 23 
+cmd 1438 1 SkillCast 45 17 7 0 0 26 
+cmd 1444 0 SkillCast 44 18 7 0 0 24 
+cmd 1450 0 Issue 44 0 0 0 0 43 Attack
+cmd 1451 1 Issue 45 0 0 0 0 27 Attack
+cmd 1470 0 LearnSkill - 0 0 0 0 23 
+cmd 1471 1 LearnSkill - 0 0 0 0 25 
+cmd 1480 0 HeroCast 44 16 7 0 0 0 
+cmd 1481 1 HeroCast 45 19 7 0 0 0 
+cmd 1490 0 SkillCast 44 18 7 0 0 20 
+cmd 1491 1 SkillCast 45 17 7 0 0 25 
+cmd 1497 0 SkillCast 44 18 7 0 0 23 
+cmd 1498 1 SkillCast 45 17 7 0 0 26 
+cmd 1504 0 SkillCast 44 18 7 0 0 24 
+cmd 1530 0 Issue 44 0 0 0 0 45 Attack
+cmd 1530 0 LearnSkill - 0 0 0 0 24 
+cmd 1531 1 Issue 45 0 0 0 0 44 Attack
+cmd 1531 1 LearnSkill - 0 0 0 0 26 
+cmd 1540 0 HeroCast 44 16 7 0 0 0 
+cmd 1541 1 HeroCast 45 19 7 0 0 0 
+cmd 1550 0 SkillCast 44 18 7 0 0 20 
+cmd 1551 1 SkillCast 45 17 7 0 0 25 
+cmd 1557 0 SkillCast 44 18 7 0 0 23 
+cmd 1558 1 SkillCast 45 17 7 0 0 26 
+cmd 1564 0 SkillCast 44 18 7 0 0 24 
+cmd 1590 0 LearnSkill - 0 0 0 0 20 
+cmd 1591 1 LearnSkill - 0 0 0 0 25 
+cmd 1600 0 HeroCast 44 16 7 0 0 0 
+cmd 1601 1 HeroCast 45 19 7 0 0 0 
+cmd 1610 0 Issue 44 0 0 0 0 45 Attack
+cmd 1610 0 SkillCast 44 18 7 0 0 20 
+cmd 1611 1 Issue 45 0 0 0 0 44 Attack
+cmd 1611 1 SkillCast 45 17 7 0 0 25 
+cmd 1617 0 SkillCast 44 18 7 0 0 23 
+cmd 1618 1 SkillCast 45 17 7 0 0 26 
+cmd 1624 0 SkillCast 44 18 7 0 0 24 
+cmd 1650 0 LearnSkill - 0 0 0 0 23 
+cmd 1651 1 LearnSkill - 0 0 0 0 26 
+cmd 1660 0 HeroCast 44 16 7 0 0 0 
+cmd 1661 1 HeroCast 45 19 7 0 0 0 
+cmd 1670 0 SkillCast 44 18 7 0 0 20 
+cmd 1671 1 SkillCast 45 17 7 0 0 25 
+cmd 1677 0 SkillCast 44 18 7 0 0 23 
+cmd 1678 1 SkillCast 45 17 7 0 0 26 
+cmd 1684 0 SkillCast 44 18 7 0 0 24 
+cmd 1690 0 Issue 44 0 0 0 0 45 Attack
+cmd 1691 1 Issue 45 0 0 0 0 44 Attack
+cmd 1710 0 LearnSkill - 0 0 0 0 24 
+cmd 1711 1 LearnSkill - 0 0 0 0 25 
+cmd 1720 0 HeroCast 44 16 7 0 0 0 
+cmd 1721 1 HeroCast 45 19 7 0 0 0 
+cmd 1730 0 SkillCast 44 18 7 0 0 20 
+cmd 1731 1 SkillCast 45 17 7 0 0 25 
+cmd 1737 0 SkillCast 44 18 7 0 0 23 
+cmd 1738 1 SkillCast 45 17 7 0 0 26 
+cmd 1744 0 SkillCast 44 18 7 0 0 24 
+cmd 1770 0 Issue 44 0 0 0 0 45 Attack
+cmd 1770 0 LearnSkill - 0 0 0 0 20 
+cmd 1771 1 Issue 45 0 0 0 0 44 Attack
+cmd 1771 1 LearnSkill - 0 0 0 0 26 
+cmd 1780 0 HeroCast 44 16 7 0 0 0 
+cmd 1781 1 HeroCast 45 19 7 0 0 0 
+cmd 1790 0 SkillCast 44 18 7 0 0 20 
+cmd 1791 1 SkillCast 45 17 7 0 0 25 
+cmd 1797 0 SkillCast 44 18 7 0 0 23 
+cmd 1798 1 SkillCast 45 17 7 0 0 26 
+cmd 1804 0 SkillCast 44 18 7 0 0 24 
+cmd 1830 0 LearnSkill - 0 0 0 0 23 
+cmd 1831 1 LearnSkill - 0 0 0 0 25 
+cmd 1840 0 HeroCast 44 16 7 0 0 0 
+cmd 1841 1 HeroCast 45 19 7 0 0 0 
+cmd 1850 0 Issue 44 0 0 0 0 45 Attack
+cmd 1850 0 SkillCast 44 18 7 0 0 20 
+cmd 1851 1 Issue 45 0 0 0 0 44 Attack
+cmd 1851 1 SkillCast 45 17 7 0 0 25 
+cmd 1857 0 SkillCast 44 18 7 0 0 23 
+cmd 1858 1 SkillCast 45 17 7 0 0 26 
+cmd 1864 0 SkillCast 44 18 7 0 0 24 
+cmd 1890 0 LearnSkill - 0 0 0 0 24 
+cmd 1891 1 LearnSkill - 0 0 0 0 26 
+cmd 1900 0 HeroCast 44 16 7 0 0 0 
+cmd 1901 1 HeroCast 45 19 7 0 0 0 
+cmd 1910 0 SkillCast 44 18 7 0 0 20 
+cmd 1911 1 SkillCast 45 17 7 0 0 25 
+cmd 1917 0 SkillCast 44 18 7 0 0 23 
+cmd 1918 1 SkillCast 45 17 7 0 0 26 
+cmd 1924 0 SkillCast 44 18 7 0 0 24 
+cmd 1930 0 Issue 44 0 0 0 0 45 Attack
+cmd 1931 1 Issue 45 0 0 0 0 44 Attack
+cmd 1950 0 LearnSkill - 0 0 0 0 20 
+cmd 1951 1 LearnSkill - 0 0 0 0 25 
+cmd 1960 0 HeroCast 44 16 7 0 0 0 
+cmd 1961 1 HeroCast 45 19 7 0 0 0 
+cmd 1970 0 SkillCast 44 18 7 0 0 20 
+cmd 1971 1 SkillCast 45 17 7 0 0 25 
+cmd 1977 0 SkillCast 44 18 7 0 0 23 
+cmd 1978 1 SkillCast 45 17 7 0 0 26 
+cmd 1984 0 SkillCast 44 18 7 0 0 24 
+cmd 2010 0 Issue 44 0 0 0 0 45 Attack
+cmd 2010 0 LearnSkill - 0 0 0 0 23 
+cmd 2011 1 Issue 45 0 0 0 0 44 Attack
+cmd 2011 1 LearnSkill - 0 0 0 0 26 
+cmd 2020 0 HeroCast 44 16 7 0 0 0 
+cmd 2021 1 HeroCast 45 19 7 0 0 0 
+cmd 2030 0 SkillCast 44 18 7 0 0 20 
+cmd 2031 1 SkillCast 45 17 7 0 0 25 
+cmd 2037 0 SkillCast 44 18 7 0 0 23 
+cmd 2038 1 SkillCast 45 17 7 0 0 26 
+cmd 2044 0 SkillCast 44 18 7 0 0 24 
+cmd 2070 0 LearnSkill - 0 0 0 0 24 
+cmd 2071 1 LearnSkill - 0 0 0 0 25 
+cmd 2080 0 HeroCast 44 16 7 0 0 0 
+cmd 2081 1 HeroCast 45 19 7 0 0 0 
+cmd 2090 0 Issue 44 0 0 0 0 45 Attack
+cmd 2090 0 SkillCast 44 18 7 0 0 20 
+cmd 2091 1 Issue 45 0 0 0 0 44 Attack
+cmd 2091 1 SkillCast 45 17 7 0 0 25 
+cmd 2097 0 SkillCast 44 18 7 0 0 23 
+cmd 2098 1 SkillCast 45 17 7 0 0 26 
+cmd 2104 0 SkillCast 44 18 7 0 0 24 
+cmd 2130 0 LearnSkill - 0 0 0 0 20 
+cmd 2131 1 LearnSkill - 0 0 0 0 26 
+cmd 2140 0 HeroCast 44 16 7 0 0 0 
+cmd 2141 1 HeroCast 45 19 7 0 0 0 
+cmd 2150 0 SkillCast 44 18 7 0 0 20 
+cmd 2151 1 SkillCast 45 17 7 0 0 25 
+cmd 2157 0 SkillCast 44 18 7 0 0 23 
+cmd 2158 1 SkillCast 45 17 7 0 0 26 
+cmd 2164 0 SkillCast 44 18 7 0 0 24 
+cmd 2170 0 Issue 44 0 0 0 0 45 Attack
+cmd 2171 1 Issue 45 0 0 0 0 44 Attack
+cmd 2190 0 LearnSkill - 0 0 0 0 23 
+cmd 2191 1 LearnSkill - 0 0 0 0 25 
+cmd 2200 0 HeroCast 44 16 7 0 0 0 
+cmd 2201 1 HeroCast 45 19 7 0 0 0 
+cmd 2210 0 SkillCast 44 18 7 0 0 20 
+cmd 2211 1 SkillCast 45 17 7 0 0 25 
+cmd 2217 0 SkillCast 44 18 7 0 0 23 
+cmd 2218 1 SkillCast 45 17 7 0 0 26 
+cmd 2224 0 SkillCast 44 18 7 0 0 24 
+cmd 2250 0 Issue 44 0 0 0 0 45 Attack
+cmd 2250 0 LearnSkill - 0 0 0 0 24 
+cmd 2251 1 Issue 45 0 0 0 0 44 Attack
+cmd 2251 1 LearnSkill - 0 0 0 0 26 
+cmd 2260 0 HeroCast 44 16 7 0 0 0 
+cmd 2261 1 HeroCast 45 19 7 0 0 0 
+cmd 2270 0 SkillCast 44 18 7 0 0 20 
+cmd 2271 1 SkillCast 45 17 7 0 0 25 
+cmd 2277 0 SkillCast 44 18 7 0 0 23 
+cmd 2278 1 SkillCast 45 17 7 0 0 26 
+cmd 2284 0 SkillCast 44 18 7 0 0 24 
+cmd 2310 0 LearnSkill - 0 0 0 0 20 
+cmd 2311 1 LearnSkill - 0 0 0 0 25 
+cmd 2320 0 HeroCast 44 16 7 0 0 0 
+cmd 2321 1 HeroCast 45 19 7 0 0 0 
+cmd 2330 0 Issue 44 0 0 0 0 45 Attack
+cmd 2330 0 SkillCast 44 18 7 0 0 20 
+cmd 2331 1 Issue 45 0 0 0 0 44 Attack
+cmd 2331 1 SkillCast 45 17 7 0 0 25 
+cmd 2337 0 SkillCast 44 18 7 0 0 23 
+cmd 2338 1 SkillCast 45 17 7 0 0 26 
+cmd 2344 0 SkillCast 44 18 7 0 0 24 
+cmd 2370 0 LearnSkill - 0 0 0 0 23 
+cmd 2371 1 LearnSkill - 0 0 0 0 26 
+cmd 2380 0 HeroCast 44 16 7 0 0 0 
+cmd 2381 1 HeroCast 45 19 7 0 0 0 
+cmd 2390 0 SkillCast 44 18 7 0 0 20 
+cmd 2391 1 SkillCast 45 17 7 0 0 25 
+cmd 2397 0 SkillCast 44 18 7 0 0 23 
+cmd 2398 1 SkillCast 45 17 7 0 0 26 
+cmd 2404 0 SkillCast 44 18 7 0 0 24 
+cmd 2410 0 Issue 44 0 0 0 0 45 Attack
+cmd 2411 1 Issue 45 0 0 0 0 44 Attack
+cmd 2430 0 LearnSkill - 0 0 0 0 24 
+cmd 2431 1 LearnSkill - 0 0 0 0 25 
+cmd 2440 0 HeroCast 44 16 7 0 0 0 
+cmd 2441 1 HeroCast 45 19 7 0 0 0 
+cmd 2450 0 SkillCast 44 18 7 0 0 20 
+cmd 2451 1 SkillCast 45 17 7 0 0 25 
+cmd 2457 0 SkillCast 44 18 7 0 0 23 
+cmd 2458 1 SkillCast 45 17 7 0 0 26 
+cmd 2464 0 SkillCast 44 18 7 0 0 24 
+cmd 2490 0 Issue 44 0 0 0 0 45 Attack
+cmd 2490 0 LearnSkill - 0 0 0 0 20 
+cmd 2491 1 Issue 45 0 0 0 0 44 Attack
+cmd 2491 1 LearnSkill - 0 0 0 0 26 
+cmd 2500 0 HeroCast 44 16 7 0 0 0 
+cmd 2501 1 HeroCast 45 19 7 0 0 0 
+cmd 2510 0 SkillCast 44 18 7 0 0 20 
+cmd 2511 1 SkillCast 45 17 7 0 0 25 
+cmd 2517 0 SkillCast 44 18 7 0 0 23 
+cmd 2518 1 SkillCast 45 17 7 0 0 26 
+cmd 2524 0 SkillCast 44 18 7 0 0 24 
+cmd 2550 0 LearnSkill - 0 0 0 0 23 
+cmd 2551 1 LearnSkill - 0 0 0 0 25 
+cmd 2560 0 HeroCast 44 16 7 0 0 0 
+cmd 2561 1 HeroCast 45 19 7 0 0 0 
+cmd 2570 0 Issue 44 0 0 0 0 45 Attack
+cmd 2570 0 SkillCast 44 18 7 0 0 20 
+cmd 2571 1 Issue 45 0 0 0 0 44 Attack
+cmd 2571 1 SkillCast 45 17 7 0 0 25 
+cmd 2577 0 SkillCast 44 18 7 0 0 23 
+cmd 2578 1 SkillCast 45 17 7 0 0 26 
+cmd 2584 0 SkillCast 44 18 7 0 0 24 
+cmd 2610 0 LearnSkill - 0 0 0 0 24 
+cmd 2611 1 LearnSkill - 0 0 0 0 26 
+cmd 2620 0 HeroCast 44 16 7 0 0 0 
+cmd 2621 1 HeroCast 45 19 7 0 0 0 
+cmd 2630 0 SkillCast 44 18 7 0 0 20 
+cmd 2631 1 SkillCast 45 17 7 0 0 25 
+cmd 2637 0 SkillCast 44 18 7 0 0 23 
+cmd 2638 1 SkillCast 45 17 7 0 0 26 
+cmd 2644 0 SkillCast 44 18 7 0 0 24 
+cmd 2650 0 Issue 44 0 0 0 0 45 Attack
+cmd 2651 1 Issue 45 0 0 0 0 44 Attack
+cmd 2670 0 LearnSkill - 0 0 0 0 20 
+cmd 2671 1 LearnSkill - 0 0 0 0 25 
+cmd 2680 0 HeroCast 44 16 7 0 0 0 
+cmd 2681 1 HeroCast 45 19 7 0 0 0 
+cmd 2690 0 SkillCast 44 18 7 0 0 20 
+cmd 2691 1 SkillCast 45 17 7 0 0 25 
+cmd 2697 0 SkillCast 44 18 7 0 0 23 
+cmd 2698 1 SkillCast 45 17 7 0 0 26 
+cmd 2704 0 SkillCast 44 18 7 0 0 24 
+cmd 2730 0 Issue 44 0 0 0 0 45 Attack
+cmd 2730 0 LearnSkill - 0 0 0 0 23 
+cmd 2731 1 Issue 45 0 0 0 0 44 Attack
+cmd 2731 1 LearnSkill - 0 0 0 0 26 
+cmd 2740 0 HeroCast 44 16 7 0 0 0 
+cmd 2741 1 HeroCast 45 19 7 0 0 0 
+cmd 2750 0 SkillCast 44 18 7 0 0 20 
+cmd 2751 1 SkillCast 45 17 7 0 0 25 
+cmd 2757 0 SkillCast 44 18 7 0 0 23 
+cmd 2758 1 SkillCast 45 17 7 0 0 26 
+cmd 2764 0 SkillCast 44 18 7 0 0 24 
+cmd 2790 0 LearnSkill - 0 0 0 0 24 
+cmd 2791 1 LearnSkill - 0 0 0 0 25 
+cmd 2800 0 HeroCast 44 16 7 0 0 0 
+cmd 2801 1 HeroCast 45 19 7 0 0 0 
+cmd 2810 0 Issue 44 0 0 0 0 45 Attack
+cmd 2810 0 SkillCast 44 18 7 0 0 20 
+cmd 2811 1 Issue 45 0 0 0 0 44 Attack
+cmd 2811 1 SkillCast 45 17 7 0 0 25 
+cmd 2817 0 SkillCast 44 18 7 0 0 23 
+cmd 2818 1 SkillCast 45 17 7 0 0 26 
+cmd 2824 0 SkillCast 44 18 7 0 0 24 
+cmd 2850 0 LearnSkill - 0 0 0 0 20 
+cmd 2851 1 LearnSkill - 0 0 0 0 26 
+cmd 2860 0 HeroCast 44 16 7 0 0 0 
+cmd 2861 1 HeroCast 45 19 7 0 0 0 
+cmd 2870 0 SkillCast 44 18 7 0 0 20 
+cmd 2871 1 SkillCast 45 17 7 0 0 25 
+cmd 2877 0 SkillCast 44 18 7 0 0 23 
+cmd 2878 1 SkillCast 45 17 7 0 0 26 
+cmd 2884 0 SkillCast 44 18 7 0 0 24 
+cmd 2890 0 Issue 44 0 0 0 0 45 Attack
+cmd 2891 1 Issue 45 0 0 0 0 44 Attack
+cmd 2910 0 LearnSkill - 0 0 0 0 23 
+cmd 2911 1 LearnSkill - 0 0 0 0 25 
+cmd 2920 0 HeroCast 44 16 7 0 0 0 
+cmd 2921 1 HeroCast 45 19 7 0 0 0 
+cmd 2930 0 SkillCast 44 18 7 0 0 20 
+cmd 2931 1 SkillCast 45 17 7 0 0 25 
+cmd 2937 0 SkillCast 44 18 7 0 0 23 
+cmd 2938 1 SkillCast 45 17 7 0 0 26 
+cmd 2944 0 SkillCast 44 18 7 0 0 24 
+cmd 2970 0 Issue 44 0 0 0 0 45 Attack
+cmd 2970 0 LearnSkill - 0 0 0 0 24 
+cmd 2971 1 Issue 45 0 0 0 0 44 Attack
+cmd 2971 1 LearnSkill - 0 0 0 0 26 
+cmd 2980 0 HeroCast 44 16 7 0 0 0 
+cmd 2981 1 HeroCast 45 19 7 0 0 0 
+cmd 2990 0 SkillCast 44 18 7 0 0 20 
+cmd 2991 1 SkillCast 45 17 7 0 0 25 
+cmd 2997 0 SkillCast 44 18 7 0 0 23 
+cmd 2998 1 SkillCast 45 17 7 0 0 26 

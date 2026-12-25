@@ -583,6 +583,9 @@ namespace AshAndIron.QuantumData
             {
                 ["rallying-horn"] = new KitSkillRow(20, "Rallying Horn", 0, 1, 0, 2, 320, 100, 112, 15, 0, 1, "rallying-horn"),
                 ["brace"] = new KitSkillRow(21, "Brace", 0, 1, 0, 2, 280, 80, 0, 30, 0, 1, "brace"),
+                ["banner-plant"] = new KitSkillRow(23, "Banner Plant", 2, 1, 0, 2, 500, 100, 96, 2, 0, 1, "banner-plant"),
+                ["last-stand"] = new KitSkillRow(24, "Last Stand", 1, 1, 0, 2, 900, 80, 0, 20, 0, 1, "last-stand"),
+                ["pinning-shot"] = new KitSkillRow(25, "Pinning Shot", 0, 1, 0, 2, 180, 40, 224, 18, 1, 1, "pinning-shot"),
                 ["quickdraw"] = new KitSkillRow(26, "Quickdraw", 0, 1, 0, 2, 300, 100, 0, 25, 0, 1, "quickdraw"),
                 ["blood-rush"] = new KitSkillRow(30, "Blood Rush", 0, 1, 0, 2, 280, 80, 0, 20, 0, 1, "blood-rush"),
                 ["cleaving-swing"] = new KitSkillRow(31, "Cleaving Swing", 1, 1, 0, 2, 0, 0, 0, 30, 0, 1, "cleaving-swing"),
@@ -614,8 +617,8 @@ namespace AshAndIron.QuantumData
         public static readonly IReadOnlyDictionary<string, KitHeroRow> KitHeroes =
             new ReadOnlyDictionary<string, KitHeroRow>(new Dictionary<string, KitHeroRow>(StringComparer.Ordinal)
             {
-                ["human-vanguard"] = new KitHeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 20, 21 })),
-                ["human-pathfinder"] = new KitHeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 26 })),
+                ["human-vanguard"] = new KitHeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 20, 21, 23, 24 })),
+                ["human-pathfinder"] = new KitHeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 25, 26 })),
                 ["orc-vanguard"] = new KitHeroRow(3, "orc", "Gorak Ironhand", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 30, 31, 32, 33, 34 })),
                 ["orc-pathfinder"] = new KitHeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 36 })),
                 ["dwarf-vanguard"] = new KitHeroRow(5, "dwarf", "Durgan Stoneheart", 15, 3, Array.Empty<int>(), Array.Empty<int>()),

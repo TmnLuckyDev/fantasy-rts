@@ -15,18 +15,19 @@ namespace AshAndIron.Game.Rules
         public int[] learned = new int[2];                  // by seat: bit per slot; kept through the hero's death, as its XP is
         public int[] ready = new int[2 * FirstMatchKits.Slots];  // tick from which the slot may be cast again
         public int[] until = new int[2 * FirstMatchKits.Slots];  // the slot's effect holds while tick < until
+        public int[] data = new int[2 * FirstMatchKits.Slots];   // what the effect is tied to: Banner Plant's cell (x | y << 16), Pinning Shot's target id
     }
 
     public static class FirstMatchKits
     {
         public const int Version = 1, Slots = HeroTable.MaxSlots - 1; // the signature is not a kit slot
-        public const int RallyingHorn = 20, Brace = 21, Quickdraw = 26, BloodRush = 30, CleavingSwing = 31, ThickHide = 32, IntimidatingRoar = 33, HurledAxe = 34, Scavenger = 36;
+        public const int RallyingHorn = 20, Brace = 21, BannerPlant = 23, LastStand = 24, PinningShot = 25, Quickdraw = 26, BloodRush = 30, CleavingSwing = 31, ThickHide = 32, IntimidatingRoar = 33, HurledAxe = 34, Scavenger = 36;
         // Design section 7 numbers that the draft table has no column for.
-        public const int BloodRushDamage = 5, ThickHideSlowPercent = 5;
+        public const int BloodRushDamage = 5, ThickHideSlowPercent = 5, LastStandBelowPercent = 30, PinningSlowPercent = 40;
         public const string CastOk = "", CastNoSkill = "no_skill", CastNotLearned = "not_learned", CastLearned = "already_learned", CastNoPoints = "no_points", CastPassive = "passive";
 
         // det-ok: built once, read-only afterwards. The skills with a rule; numbers come from HeroTables.Draft (design section 7).
-        static readonly int[] Supported = { RallyingHorn, Brace, Quickdraw, BloodRush, CleavingSwing, ThickHide, IntimidatingRoar, HurledAxe, Scavenger };
+        static readonly int[] Supported = { RallyingHorn, Brace, BannerPlant, LastStand, PinningShot, Quickdraw, BloodRush, CleavingSwing, ThickHide, IntimidatingRoar, HurledAxe, Scavenger };
         // det-ok: built once, read-only afterwards. Today's heroes, each with the supported skills of its draft pool; no rank 2 (the design gives no rider numbers).
         public static readonly HeroTable Table = Build();
 
@@ -75,7 +76,7 @@ namespace AshAndIron.Game.Rules
         public static MatchKits Clean(MatchState s, MatchKits k)
         {
             if (k == null || k.version != Version || k.hero == null || k.hero.Length != 2 || k.skill == null || k.skill.Length != 2 * Slots ||
-                k.learned == null || k.learned.Length != 2 || k.ready == null || k.ready.Length != 2 * Slots || k.until == null || k.until.Length != 2 * Slots) return new MatchKits();
+                k.learned == null || k.learned.Length != 2 || k.ready == null || k.ready.Length != 2 * Slots || k.until == null || k.until.Length != 2 * Slots || k.data == null || k.data.Length != 2 * Slots) return new MatchKits();
             for (int team = 0; team < 2; team++)
             {
                 if (k.hero[team] == 0) continue;
@@ -127,7 +128,8 @@ namespace AshAndIron.Game.Rules
             s.kits.learned[team] |= 1 << i; reason = CastOk; return "";
         }
 
-        // SkillCast: (x, y) aims Hurled Axe (within its range of the hero); the other skills work on the hero and ignore it. A refusal changes nothing.
+        // SkillCast: (x, y) aims Hurled Axe and Pinning Shot (within range of the hero): the visible enemy nearest that cell is struck. Banner Plant
+        // stands where the hero is; the other skills work on the hero. All of them ignore (x, y). A refusal changes nothing.
         public static string TryCast(MatchState s, int team, int heroId, int skillId, int x, int y, out string reason)
         {
             reason = FirstMatchHeroes.CastEnded;
@@ -143,7 +145,7 @@ namespace AshAndIron.Game.Rules
             if (d.Kind == SkillKinds.Passive) { reason = CastPassive; return d.Name + " works on its own."; }
             int at = team * Slots + i;
             if (s.tick < s.kits.ready[at]) { reason = FirstMatchHeroes.CastCooldown; return d.Name + " is on cooldown."; }
-            if (skillId == HurledAxe)
+            if (skillId == HurledAxe || skillId == PinningShot)
             {
                 long r2 = (long)d.Radius * d.Radius; const long px2 = (long)FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell;
                 long ax = x - u.x, ay = y - u.y;
@@ -157,7 +159,9 @@ namespace AshAndIron.Game.Rules
                 }
                 if (target == null) { reason = FirstMatchAbilities.NoTarget; return "No visible enemy within reach."; }
                 FirstMatchSimulation.SkillHit(s, team, u.kind, target, d.Power);
+                if (skillId == PinningShot) s.kits.data[at] = target.id;
             }
+            if (skillId == BannerPlant) s.kits.data[at] = u.x | u.y << 16;
             s.kits.ready[at] = s.tick + d.Cooldown; s.kits.until[at] = d.Duration > 0 ? s.tick + d.Duration : 0;
             FirstMatchCombat.RevealAmbusher(s, u);
             reason = CastOk; return "";
@@ -169,8 +173,23 @@ namespace AshAndIron.Game.Rules
             if (!Any(s)) return;
             for (int team = 0; team < 2; team++)
             {
-                if (HeroOfSeat(s, team) == null || LiveKitHero(s, team) != null) continue;
+                if (HeroOfSeat(s, team) == null) continue;
+                var u = LiveKitHero(s, team);
+                if (u != null) { StepLastStand(s, team, u); continue; }
                 for (int i = 0; i < Slots; i++) { s.kits.ready[team * Slots + i] = 0; s.kits.until[team * Slots + i] = 0; }
+            }
+        }
+
+        // Last Stand: a hero below 30 percent HP heals Power percent of its max HP, spread evenly over Duration ticks; once per Cooldown.
+        static void StepLastStand(MatchState s, int team, MatchUnit u)
+        {
+            if (!Knows(s, team, u.kind, LastStand)) return;
+            var d = Table.Skill(LastStand); int at = team * Slots + SlotOf(s, team, LastStand), max = FirstMatchProgression.MaxHp(s, u);
+            if (s.tick >= s.kits.ready[at] && u.hp * 100 < max * LastStandBelowPercent) { s.kits.ready[at] = s.tick + d.Cooldown; s.kits.until[at] = s.tick + d.Duration; }
+            else if (s.tick <= s.kits.until[at])
+            {
+                int total = max * d.Power / 100, elapsed = s.tick - (s.kits.until[at] - d.Duration);
+                u.hp = Math.Min(max, u.hp + total * elapsed / d.Duration - total * (elapsed - 1) / d.Duration);
             }
         }
 
@@ -207,17 +226,27 @@ namespace AshAndIron.Game.Rules
                 if (Open(s, u.team, u.kind, BloodRush)) step += Beat(s.tick, Table.Skill(BloodRush).Power);
                 if (Knows(s, u.team, u.kind, ThickHide)) step -= Beat(s.tick, ThickHideSlowPercent);
             }
+            int other = 1 - u.team; var archer = HeroOfSeat(s, other);
+            if (archer != null && Open(s, other, archer.Kind, PinningShot) && s.kits.data[other * Slots + SlotOf(s, other, PinningShot)] == u.id) step -= Beat(s.tick, PinningSlowPercent);
             return step;
         }
 
         // What a kit adds to one ordinary hit, before the target's armor scaling. Blood Rush: the hero hits for 5 more. Thick Hide: the hero takes
-        // Power less. Intimidating Roar: an enemy unit within Radius of the roaring hero hits for Power less.
+        // Power less. Banner Plant: allied land troops within Radius of the banner take Power less. Intimidating Roar: an enemy unit within Radius
+        // of the roaring hero hits for Power less.
         public static int HitBonus(MatchState s, int team, string kind, int attacker, MatchUnit target)
         {
             if (!Any(s)) return 0;
             int bonus = 0;
             if (Open(s, team, kind, BloodRush)) bonus += BloodRushDamage;
             if (Knows(s, target.team, target.kind, ThickHide)) bonus -= Table.Skill(ThickHide).Power;
+            var banner = HeroOfSeat(s, target.team);
+            if (banner != null && Open(s, target.team, banner.Kind, BannerPlant) && FirstMatchAbilities.Troop(target))
+            {
+                var d = Table.Skill(BannerPlant); int cell = s.kits.data[target.team * Slots + SlotOf(s, target.team, BannerPlant)];
+                long dx = target.x - (cell & 0xFFFF), dy = target.y - (cell >> 16); const long px = FirstMatchCombat.UnitsPerCell;
+                if ((dx * dx + dy * dy) * px * px <= (long)d.Radius * d.Radius) bonus -= d.Power;
+            }
             int other = 1 - team;
             var roarer = HeroOfSeat(s, other);
             if (roarer != null && Open(s, other, roarer.Kind, IntimidatingRoar))

@@ -42,3 +42,7 @@ writeFileSync('p1-loadout-rejected.replay', script({ kinds: ['Aldren the Warden'
 const wide = kit(3, 1, 30, 31, 33), hard = kit(3, 1, 32, 34);
 writeFileSync('p1-loadout-warchief.replay', script({ races: 'orc orc', fodder: 16, kinds: ['Gorak Ironhand', 'Gorak Ironhand'], loadouts: [wide, hard] }));
 writeFileSync('p1-loadout-warchief-b.replay', script({ races: 'orc orc', fodder: 16, kinds: ['Gorak Ironhand', 'Gorak Ironhand'], loadouts: [hard, wide] }));
+// AI-301d: the other Human skills. Warden (Banner Plant, Last Stand, Rallying Horn) against Marksman-Captain (Pinning Shot, Quickdraw), both seat orders.
+const warden = kit(1, 1, 20, 23, 24), captain = kit(2, 2, 25, 26);
+writeFileSync('p1-loadout-banner.replay', script({ races: 'human human', fodder: 16, kinds: ['Aldren the Warden', 'Nera the Pathfinder'], loadouts: [warden, captain] }));
+writeFileSync('p1-loadout-pinning.replay', script({ races: 'human human', fodder: 16, kinds: ['Nera the Pathfinder', 'Aldren the Warden'], loadouts: [captain, warden] }));
