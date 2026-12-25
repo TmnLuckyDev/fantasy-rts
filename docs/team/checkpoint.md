@@ -28,7 +28,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **User decisions 2026-12-24:** grouped computer waves, and the computer must be harder; it may defend with walls and towers; mines hidden until explored. Coordinator choice: each seat's own start mine and quarry are known, because Ashford's start mine lies 7 cells from a Hall that sees 6.
 - **Codex:** one round with AI-447 and AI-078 is done. No restart, no loop.
 - **Running:** AI-398 and AI-445 computer (.tmp/ai-424, c/ai-398-445-computer), one more round so wave 2 on Normal comes earlier; AI-448 crowded base (.tmp/ai-400f, c/ai-448-crowded-base); AI-078 deposit tap (.tmp/ai-400d, c/ai-078-deposit-tap).
-- **Waiting for the user:** should a tap on an unexplored forest still send workers to gather there?
+- **User decision 2026-12-25:** a tap on an unexplored forest reveals nothing and answers like open ground (added to the AI-078 deposit tap).
 - **Next action:** gate AI-398/445 with gate-rules2.sh in .tmp/ai-270, look at towers and walls on screen, release if Normal and Hard are harder.
 
 ### 2026-12-24 23:05 / Coordinator (Claude): cleaner HUD and clearer melee are live
