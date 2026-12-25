@@ -456,6 +456,8 @@ namespace AshAndIron.Game
                 var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;
                 float hf=FirstMatchTapPick.FootHalf(b.kind);var c0=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(b.x-hf,0,b.y-hf));var c1=(Vector2)gameCamera.WorldToScreenPoint(new Vector3(b.x+hf,0,b.y+hf));
                 var rect=Rect.MinMaxRect(Mathf.Min(c0.x,c1.x),Mathf.Min(c0.y,c1.y),Mathf.Max(c0.x,c1.x),Mathf.Max(c0.y,c1.y));
+                var joined=sr!=null?sr.sprite:null;if(sr!=null)sr.sprite=FirstMatchAtlasArt.PlainWall(joined); // AI-400g: the tap area is the whole piece's
+                try{
                 if(sr!=null&&sr.sprite!=null)rect=FirstMatchTapPick.Join(rect,FirstMatchTapPick.BoundsRect(gameCamera,sr));
                 if(!rect.Contains(screen))
                 {   // AI-411: or on a drawn pixel outside that area (a roof, a tower top)
@@ -465,6 +467,7 @@ namespace AshAndIron.Game
                 }
                 lookup[b.id]=b;
                 bodies.Add(new TapBody{id=b.id,order=sr==null?0:FirstMatchRaces.IsWall(b.kind)?6:sr.sortingOrder,rect=rect,feetY=b.y,feetScreen=gameCamera.WorldToScreenPoint(new Vector3(b.x,.4f,b.y)),painted=true});
+                }finally{if(sr!=null)sr.sprite=joined;}
             }
             foreach(var b in state.buildings)Add(b);
             foreach(var u in state.units)if(FirstMatchSimulation.IsHeadquarters(u))Add(u);
@@ -1157,6 +1160,7 @@ namespace AshAndIron.Game
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
+            FirstMatchWallPieces.Rebuild(state); // AI-400g
             foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);stepDebt.Remove(id);presentation.RemoveEntity(id);}
         }

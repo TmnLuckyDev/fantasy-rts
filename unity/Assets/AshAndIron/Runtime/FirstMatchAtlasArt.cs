@@ -66,7 +66,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public bool ship; public Sprite[] dry, walls; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
+            public bool ship; public Sprite[] dry, walls; public Dictionary<(int clip, int cut), Sprite> cuts; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
         static List<string> unitKeys; // the death ghost carries one number for the atlas it was drawn from
@@ -290,7 +290,9 @@ namespace AshAndIron.Game
         static void Unload(Atlas a, bool keepPortraits)
         {
             if (a.dry != null) foreach (var sprite in a.dry) Kill(sprite);
+            foreach (var pair in new List<KeyValuePair<Sprite, Sprite>>(plainWalls)) if (pair.Value == null || pair.Value.texture == a.colour) plainWalls.Remove(pair.Key);
             if (a.walls != null) foreach (var sprite in a.walls) Kill(sprite);
+            if (a.cuts != null) foreach (var sprite in a.cuts.Values) Kill(sprite);
             foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
             Kill(a.shadowSprite);
             for (var s = 0; s < a.mats.Length; s++)
@@ -691,7 +693,51 @@ namespace AshAndIron.Game
             if (sh != null) sh.GetComponent<SpriteRenderer>().sortingOrder = YSort ? FirstMatchEnvArt.ShadowOrder - 1 : renderer.sortingOrder - 1;
             var old = art.parent.Find("structure contact shadow"); if (old != null && old.gameObject.activeSelf) old.gameObject.SetActive(false); // the default ground blob would double the baked shadow
             DressSite(art, renderer, e, at, FirstMatchSeatColour.Of(e.team), buildFrac, dry); // AI-440
+            if (AshAndIron.Game.Rules.FirstMatchRaces.IsWall(e.kind)) DressWall(art, renderer, e, at, buildFrac, hpFrac); // AI-400g
         }
+
+        // AI-400g: the piece for the neighbours, then cracks and darkening by health (never alpha: walls do not fade, AI-448).
+        static readonly Dictionary<Sprite, Sprite> plainWalls = new Dictionary<Sprite, Sprite>();
+        static void DressWall(Transform art, SpriteRenderer renderer, MatchUnit e, Atlas a, float buildFrac, float hpFrac)
+        {
+            var clip = Stage(a, buildFrac, hpFrac);
+            if (buildFrac < 0f) renderer.sprite = WallSprite(a, clip, FirstMatchWallPieces.Mask(e.team, e.x, e.y)); // a site keeps the AI-440 dressing
+            var level = buildFrac >= 0f ? 0 : FirstMatchWallPieces.DamageLevel(hpFrac);
+            renderer.color *= FirstMatchWallPieces.DamageTint(level);
+            var t = art.Find("wall cracks");
+            if (t == null)
+            {
+                if (level == 0) return;
+                t = new GameObject("wall cracks").transform; t.SetParent(art, false); t.localPosition = new Vector3(0, 0, -.005f);
+                t.gameObject.AddComponent<SpriteRenderer>().spriteSortPoint = SpriteSortPoint.Pivot;
+            }
+            var sr = t.GetComponent<SpriteRenderer>(); sr.enabled = level > 0; sr.sprite = FirstMatchWallPieces.Cracks(level, Ppu); sr.sortingOrder = renderer.sortingOrder;
+        }
+
+        // The north-south curtain is its own baked clip; a post piece drops an arm by drawing less of the frame (36 px round the post, the pivot stays put).
+        const int PostHalf = 18;
+        static Sprite WallSprite(Atlas a, int clip, int mask)
+        {
+            var plain = SpriteAt(a, clip, 0, 0);
+            var cut = (FirstMatchWallPieces.CutWest(mask) ? 1 : 0) | (FirstMatchWallPieces.CutEast(mask) ? 2 : 0);
+            var ns = FirstMatchWallPieces.Curtain(mask) ? Clip(a, "ns_" + a.data.clips[clip].name) : -1;
+            if (ns >= 0) { var curtain = SpriteAt(a, ns, 0, 0); plainWalls[curtain] = plain; return curtain; }
+            if (cut == 0) return plain;
+            a.cuts ??= new Dictionary<(int, int), Sprite>();
+            if (!a.cuts.TryGetValue((clip, cut), out var sprite) || sprite == null)
+            {
+                var f = a.data.clips[clip].frames.S[0]; var centre = a.data.pivot_px[0] - f.ox;
+                var x0 = (cut & 1) != 0 ? Mathf.Max(0, centre - PostHalf) : 0; var x1 = (cut & 2) != 0 ? Mathf.Min(f.w, centre + PostHalf) : f.w;
+                sprite = Sprite.Create(a.colour, new Rect(f.x + x0, a.colour.height - f.y - f.h, x1 - x0, f.h), new Vector2((centre - x0) / (float)(x1 - x0), (f.h - (a.data.pivot_px[1] - f.oy)) / (float)f.h), Ppu, 0, SpriteMeshType.FullRect);
+                sprite.name = a.data.clips[clip].name + "-S-cut" + cut;
+                a.cuts[(clip, cut)] = sprite;
+            }
+            plainWalls[sprite] = plain; return sprite;
+        }
+        // The whole piece behind a joined one: taps use it, so a wall's tap area does not change with its neighbours.
+        public static Sprite PlainWall(Sprite drawn) => drawn != null && plainWalls.TryGetValue(drawn, out var p) && p != null ? p : drawn;
+        // The placement ghost's piece for the line being drawn (null without an atlas).
+        public static Sprite WallIdle(string kind, string race, int mask) { var a = GetBuilding(kind, race); return a == null ? null : WallSprite(a, Clip(a, "idle"), mask); }
 
         static Sprite ShadowOf(Atlas a)
         {
