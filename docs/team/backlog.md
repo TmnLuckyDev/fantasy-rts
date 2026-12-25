@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-452**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-453**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 2 | 0 | 2 | 0 |
+| Next | 3 | 1 | 2 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **24** | 5 | 13 | 6 |
+| **Total open** | **25** | 6 | 13 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-452 The start menu shows the painted halls (S)
+
+- Player: The race cards show the same halls as the match
+- Left: Found in ai-400h-roofs.md. In progress on c/ai-452-lobby-halls
+- Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
 
@@ -48,13 +54,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. Open: Undead Crypt and Graveyard roofs and the Elf portrait (ai-367-art 6c-6d), cliffs, First Land forest paint against concealment (ai-295 N-5), north-south walls that read as separate posts, and wall damage that is hard to see on a phone.
+- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. North-south walls and wall damage are live (0725402f). The Undead roofs, the Elf hall portrait and cliffs were checked and need nothing (ai-400h-roofs.md). Open: First Land forest paint against concealment (ai-295 N-5), and north-south walls under construction still look like posts.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
 
 - Player: Pick all troops, one unit type or a saved group with one tap, and top a group back up.
-- Left: Saved groups are live (AI-434). Left: one-tap unit types, a target preview on press, replenish and group rally. Unbuilt Codex draft of the first two in .tmp/codex-ai-306-unity (uncommitted; keep until used).
+- Left: Saved groups are live (AI-434). A tap on a troop portrait picks that kind (live 0725402f). Left: the whole army back in one tap (now DESELECT, then Army), a target preview on press, replenish and group rally. Unbuilt Codex draft of the preview in .tmp/codex-ai-306-unity (uncommitted; keep until used).
 - Depends on: None
 - Merges: AI-126, AI-139
 
@@ -68,7 +74,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: Data, validation and profile store are merged (98d52ea); picker (301g), skill interpreter, Quantum port and room handshake (301c-e) are not.
+- Left: Data, validation and profile store are merged (98d52ea); The skill rules for the first five skills are built in both simulations on c/ai-301c-loadout-rules (8bdbb248, parity 41, goldens unchanged); the other 15 are in progress on c/ai-301d-skills and merge together with it. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
 - Depends on: AI-270
 
 ### AI-107 Practice lessons (L)

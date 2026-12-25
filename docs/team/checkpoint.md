@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-25 16:25 / Coordinator (Claude): portrait tap and joined walls are live
+
+- **Live:** main 0725402f, web-build 68aeaf8e, deploy dep-dcn8i9mk1f9s7385k070. Fixture green, 801 pins unchanged, private ID 0 hits, online rematch ok on the candidate. On the final build a portrait tap kept the four archers and only they walked. The art sources for the walls stay on c/ai-400g-render.
+- **Running:** AI-301 the other 15 hero skills (.tmp/ai-400d, c/ai-301d-skills, on top of the finished but unmerged c/ai-301c-loadout-rules); AI-452 painted halls in the menu (.tmp/ai-400f, c/ai-452-lobby-halls); AI-052 openings and counters, measured (.tmp/ai-052, c/ai-052-openings).
+- **Codex:** nothing in progress, nothing new to start.
+- **Waiting for the user:** playtest of the harder computer on Normal and Hard (decides AI-449).
+- **Exact next action:** merge AI-452 in `.tmp/ai-270` when it reports, run `gate.sh`, look at the pictures, release. Merge AI-301c and d together with `gate-rules2.sh`.
+
 ### 2026-12-25 15:20 / Coordinator (Claude): crowded base, whole-mine tap and HUD review fixes are live
 
 - **Live:** main aabb1165, web-build 95da67ef, deploy dep-dcn7g5rtqb8s73c6bh00. Fixture green, 801 pins unchanged, private ID 0 hits, online rematch ok on the candidate, live files equal, mobile emulation PASS. The hero question during an attack and the mine top tap were tried on the final build. AI-448, AI-450 and AI-451 archived.
