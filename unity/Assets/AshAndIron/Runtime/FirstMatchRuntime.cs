@@ -624,7 +624,7 @@ namespace AshAndIron.Game
 
         void SelectUnit(MatchUnit unit)
         {
-            selected=unit.id;siteSel=-1;enemySel=-1;selectedGroup.Clear();CloseUnitMenus();notice=unit.kind+" #"+unit.id+" selected.";
+            selected=unit.id;siteSel=-1;enemySel=-1;selectedGroup.Clear();CloseUnitMenus();notice=unit.kind+" selected.";
             presentation?.ShowMarker(unit.x,unit.y,MarkerKind.Select);
             Debug.Log("AI023_SELECT unit="+unit.id+" kind="+unit.kind);
         }
@@ -770,7 +770,7 @@ namespace AshAndIron.Game
             var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
             gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
             presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
-            notice="Idle "+w.kind+" #"+id+" selected. "+idle.Length+" idle.";
+            notice="Idle "+w.kind+" selected. "+idle.Length+" idle.";
         }
 
         // AI-070: DESELECT button and Escape.
@@ -993,7 +993,7 @@ namespace AshAndIron.Game
             var b=forced??FirstMatchPlacement.OwnBuildingAt(state,x,y);if(b==null)return false;
             if(unitDist<Vector2.Distance(new Vector2(b.x,b.y),new Vector2(x,y)))return false;
             siteSel=b.id;selected=-1;selectedGroup.Clear();selWhy="replaced";
-            notice=FirstMatchPlacement.Label(b.kind)+" #"+b.id+" selected.";
+            notice=FirstMatchPlacement.Label(b.kind)+" selected.";
             presentation?.ShowMarker(b.x,b.y,MarkerKind.Select);
             Debug.Log("AI075_SELECT site="+b.id+" kind="+b.kind+" order="+b.order);
             return true;
@@ -1605,7 +1605,7 @@ namespace AshAndIron.Game
         void SelectEnemy(MatchUnit e)
         {
             selected=-1;selectedGroup.Clear();siteSel=-1;enemySel=e.id;selWhy="replaced";
-            notice=e.kind+" #"+e.id+". "+FirstMatchCommandCard.EnemyHint;
+            notice=e.kind+". "+FirstMatchCommandCard.EnemyHint;
             presentation?.ShowMarker(e.x,e.y,MarkerKind.Select);
             Debug.Log("AI087_SELECT enemy="+e.id+" kind="+e.kind+" tick="+state.tick);
         }
@@ -2035,7 +2035,6 @@ namespace AshAndIron.Game
             for(int s=from;s>=MinFit;s--){style.fontSize=s;if(style.CalcSize(c).x<=width){style.fontSize=keep;return s;}}
             style.fontSize=keep;return -1;
         }
-        static string NoId(string line){int i=line.IndexOf(" #");return i>0?line.Substring(0,i):line;}
 
         void DrawSelection(HudLayout h)
         {
@@ -2074,7 +2073,7 @@ namespace AshAndIron.Game
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
-            FitFixed(h.SelLine1,statusStyle,line1,NoId(line1),Initial(NoId(line1)),LastWord(NoId(line1)),FirstWord(NoId(line1))); // AI-213: "ELDER HALL" -> "E. HALL" -> "HALL", not just "ELDER" // AI-200: the panel never shrinks below 14, it picks a shorter wording
+            FitFixed(h.SelLine1,statusStyle,line1,Initial(line1),LastWord(line1),FirstWord(line1)); // AI-213: "ELDER HALL" -> "E. HALL" -> "HALL", not just "ELDER" // AI-200: the panel never shrinks below 14, it picks a shorter wording
             string hp=FirstMatchCommandCard.PanelHealth(unit,max);
             FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"),Mathf.Max(0,unit.hp)+"/"+max);
             string hall=unit.team==0&&FirstMatchSimulation.IsHeadquarters(unit)?FirstMatchSheet.HallStatus(state):"";

@@ -143,7 +143,7 @@ namespace AshAndIron.Game
             string head = Label(site.kind) + " foundation " + Progress(site) + "%. ";
             if (FirstMatchSimulation.HasBuilder(s, site)) return head + "A builder is on it. CANCEL refunds the unbuilt share.";
             int queuedBy = WaitingBuilder(s, site.id);
-            if (queuedBy > 0) return head + "Queued by worker #" + queuedBy + ".";
+            if (queuedBy > 0) return head + "Queued by a worker.";
             return head + (workerCount > 0 ? "ASSIGN WORKER adds it to the worker's queue." : "ASSIGN WORKER sends the nearest idle worker.");
         }
 

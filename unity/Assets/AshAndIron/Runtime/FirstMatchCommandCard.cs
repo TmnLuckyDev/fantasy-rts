@@ -197,14 +197,14 @@ namespace AshAndIron.Game
                 k.State = "foundation"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4;
                 int queuedBy = FirstMatchPlacement.WaitingBuilder(s, site.id);
                 k.Slots[4] = builder != null ? Building : AssignWorker; k.Slots[6] = Cancel;
-                string job = builder != null ? "Worker #" + builder.id + " building." : queuedBy > 0 ? "Queued by worker #" + queuedBy + "." : "No builder.";
+                string job = builder != null ? "Worker building." : queuedBy > 0 ? "Queued by a worker." : "No builder.";
                 k.Hint = site.kind + " " + FirstMatchPlacement.Progress(site) + "%. " + job;
                 return k;
             }
             if (site != null && c.Confirm == "demolish")
             {
                 k.State = "confirm"; k.Site = site.id; k.LowerCols = 3; k.HintSlots = 4; k.Slots[4] = ConfirmDemolish; k.Slots[6] = Cancel;
-                k.Hint = "Demolish " + site.kind + " #" + site.id + "? No refund. Tap CONFIRM DEMOLISH or CANCEL."; return k;
+                k.Hint = "Demolish " + site.kind + "? No refund. Tap CONFIRM DEMOLISH or CANCEL."; return k;
             }
             if (site != null && c.Confirm == "more")
             {
@@ -253,7 +253,7 @@ namespace AshAndIron.Game
                 {
                     k.State = "fort"; k.Producer = -1; k.Site = producer.id; k.Slots[4] = UpgradeOne; k.Slots[5] = UpgradeAll; k.Hint = FortHint(s, producer);
                 }
-                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + " #" + producer.id + (role == Role.Farm ? ". Raises the population limit." : role == Role.Settlement ? ". Gold, wood and stone drop-off." : "."); }
+                else { k.State = "building"; k.Producer = -1; k.Hint = producer.kind + (role == Role.Farm ? ". Raises the population limit." : role == Role.Settlement ? ". Gold, wood and stone drop-off." : "."); }
                 if (role == Role.Headquarters || role == Role.Barracks || role == Role.Range || role == Role.Elite || role == Role.Port) // AI-195: the Port rallies on water; AI-122b: RALLY on every producer card
                 {
                     int rs = site != null ? 2 : 3; k.Slots[rs] = Rally; k.HintSlots = Math.Min(k.HintSlots, rs); // upper row: the lower row keeps its wide TRAIN slots; TEAR DOWN keeps slot 3
@@ -298,29 +298,31 @@ namespace AshAndIron.Game
                 k.HintSlots = 0; k.Slots[0] = BuildId(race, Role.Smithy); k.Slots[1] = BuildId(race, Role.Tower); k.Slots[2] = FirstMatchRaces.Kind(race, Role.Wall) == FirstMatchRaces.Wall ? Wall : BuildId(race, Role.Wall); // AI-161a: a later race's own Wall kind; AI-130j: the two upper slots carry the progression buildings; the hint is the BUILD notice
                 return k;
             }
-            // AI-370 fixed core slots: ATTACK is slot 4, MOVE slot 6 and STOP slot 7 on every card that has them (workers, army, mixed groups); a scout has no
-            // ATTACK, so slot 4 stays empty and MOVE and STOP keep 6 and 7. Slot 3 is MORE, or the mixed-group tab. Contextual buttons (BUILD QUEUE, REPAIR, SPLIT) live on the MORE page and never take a core slot; the army's slots 0 to 2 keep RETREAT and the abilities.
-            if (mixed) k.Slots[3] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
-            else if (tab == TypeScouts) k.Slots[3] = More;
+            // AI-370 fixed core slots: ATTACK is slot 4 and MOVE slot 6 on every card that has them (workers, army, mixed groups); a scout has no
+            // ATTACK, so slot 4 stays empty. AI-453: STOP is slot 3 (upper right) on every order card, so it is never where RECRUIT was a moment
+            // before (lower right); slot 7 there is MORE, or the mixed-group tab, which change nothing in the match. Contextual buttons (BUILD QUEUE, REPAIR, SPLIT) live on the MORE page and never take a core slot; the army's slots 0 to 2 keep RETREAT and the abilities.
+            k.Slots[3] = Stop;
+            if (mixed) k.Slots[7] = TabId(NextTab(tab, k.Workers, k.Combat, k.Scouts));
+            else if (tab == TypeScouts) k.Slots[7] = More;
             if (tab == TypeWorkers)
             {
                 var worker = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null;
                 var jobs = worker == null ? null : FirstMatchPlacement.WorkSites(s, worker.id);
                 if (c.QueueOpen && jobs?.Count > 1) return QueueCard(s, c, worker, jobs);
-                k.Slots[0] = Gold; k.Slots[1] = Wood; k.Slots[2] = Stone; k.Slots[4] = Attack; k.Slots[5] = Build; k.Slots[6] = Move; k.Slots[7] = Stop; // AI-273: workers fight (AI-320)
-                if (!mixed) { k.Slots[3] = More; k.MoreMark = jobs?.Count > 1 || RepairRelevant(s) || k.Workers > 1; } // AI-370: slot 3 is always MORE (and DISMISS); BUILD QUEUE, REPAIR and SPLIT sit on its page, MORE shows a mark when one applies
+                k.Slots[0] = Gold; k.Slots[1] = Wood; k.Slots[2] = Stone; k.Slots[4] = Attack; k.Slots[5] = Build; k.Slots[6] = Move; // AI-273: workers fight (AI-320)
+                if (!mixed) { k.Slots[7] = More; k.MoreMark = jobs?.Count > 1 || RepairRelevant(s) || k.Workers > 1; } // AI-370: slot 7 is always MORE (and DISMISS); BUILD QUEUE, REPAIR and SPLIT sit on its page, MORE shows a mark when one applies
             }
-            else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; k.Slots[7] = Stop; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
+            else if (tab == TypeArmy && ShipsOnly(s, c.Selection)) { k.Slots[6] = Move; if (HasWarship(s, c.Selection)) k.Slots[4] = Attack; if (HasCargo(s, c.Selection)) k.Slots[0] = UnloadBtn; } // AI-191: UNLOAD only with cargo; AI-163b: ships sail, never retreat or advance on land; only a Warship attacks
             else if (tab == TypeArmy)
             {
-                k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move; k.Slots[7] = Stop;
+                k.Slots[0] = Retreat; k.Slots[4] = Attack; k.Slots[5] = AttackMove; k.Slots[6] = Move;
                 foreach (var hid in Ids(s, c.Selection, TypeArmy)) { var hu = FirstMatchSimulation.Find(s, hid); if (FirstMatchRaces.IsHero(hu.kind)) { k.Hero = hid; if (!FirstMatchAbilities.Has(hu.kind)) k.Slots[1] = AbilityId(hu.kind); break; } } // AI-189; AI-161d: a later race's hero casts its race skill through the unit-ability button
                 var au = AbilityCaster(s, c.Selection); // AI-161b: the unit-ability button takes the first free upper slot (1, then 2); the pinned slots never move
                 if (au != null) foreach (int ai in new[] { 1, 2 }) if (k.Slots[ai].Length == 0) { k.Slots[ai] = k.UnitAbility = UnitAbilityId(au.kind); k.Caster = au.id; break; }
             }
-            else { k.Slots[5] = Explore; k.Slots[6] = Move; k.Slots[7] = Stop; }
+            else { k.Slots[5] = Explore; k.Slots[6] = Move; }
             if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
-            if (tab == TypeArmy && !ShipsOnly(s, c.Selection)) foreach (int ri in new[] { 2, 1, 3 }) if (k.Slots[ri].Length == 0) { k.Slots[ri] = RallyHere; break; } // AI-420: the army rally takes the first free upper slot
+            if (tab == TypeArmy && !ShipsOnly(s, c.Selection)) foreach (int ri in new[] { 2, 1, 7 }) if (k.Slots[ri].Length == 0) { k.Slots[ri] = RallyHere; break; } // AI-420: the army rally takes the first free upper slot
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
         }
@@ -358,8 +360,10 @@ namespace AshAndIron.Game
             if (TryQueueSite(id, out int queued))
             {
                 var site = FirstMatchPlacement.OpenSite(s, queued);
-                if (site == null) return "SITE\n#" + queued;
-                return ShortName(site.kind).ToUpperInvariant() + " #" + queued + "\n" + site.x + ", " + site.y;
+                // AI-453: the place in the worker's queue (1 is next), never the site's id
+                var at = c.Selection.Count == 1 ? FirstMatchSimulation.Find(s, c.Selection[0]) : null;
+                int place = at == null ? 0 : FirstMatchPlacement.WorkSites(s, at.id).IndexOf(queued);
+                return (site == null ? "SITE" : ShortName(site.kind).ToUpperInvariant()) + (place > 0 ? "\nQUEUE " + place : "");
             }
             if (id == FortressBtn) return FortressLabel(s, k.Producer); // AI-161d
             if (id.StartsWith("TRAIN ") && IsLaterRaceKind(TrainKind(id)) && FirstMatchRaces.OwnerRace(TrainKind(id)) == FirstMatchRaces.Elf && !FirstMatchRaces.IsHero(TrainKind(id))) return "TRAIN\n" + ShortName(TrainKind(id)).ToUpperInvariant(); // AI-161b: one short word fits a slot at 320 px
@@ -583,7 +587,7 @@ namespace AshAndIron.Game
             "AI087_CARD state=" + k.State + " tab=" + k.Tab + " armed=" + (arm.Length > 0 ? arm : "none") + " slots=" + k.SlotList() + " bottom_px=" + Mathf.RoundToInt(bottomPixels) + " screen=" + screenW + "x" + screenH;
 
         // Selection panel text. CARRY is shown for workers only (F-076-01: Defend borrows `cargo` on combat units).
-        public static string PanelLine1(MatchUnit u) => u.kind.ToUpperInvariant() + " #" + u.id;
+        public static string PanelLine1(MatchUnit u) => u.kind.ToUpperInvariant();
         // AI-186b: "Lv N - XP x/y" for an own hero (y is the next level's threshold, the cap at the top level).
         public static string HeroLine(MatchState s, MatchUnit u)
         {

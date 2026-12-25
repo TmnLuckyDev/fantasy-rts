@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     {
         public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Online, Footer; // AI-253a: Online = PLAY ONLINE (empty rect when the build has no online match)
         public Rect[] Cards, Difficulty;
-        public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel
+        public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
     }
 
     public struct ConfirmLayout { public Rect Panel, Title, Body, Replace, Keep; public float Bottom; }
@@ -68,6 +68,9 @@ namespace AshAndIron.Game
             l.TitleA = new Rect(x, ty, pw, l.TitleFont * 1.08f); l.TitleB = new Rect(x, l.TitleA.yMax, pw, l.TitleFont * 1.08f);
             l.Ornament = new Rect(x, l.TitleB.yMax + 13, pw, 14);
             l.Panel = new Rect(x, py, pw, panelH);
+            float free = py - 4 - top; // AI-453: a tall phone with five cards has no room for two lines, but it has for one
+            l.OneLine = !l.ShowTitle && !landscape && free >= 22f;
+            if (l.OneLine) { l.TitleFont = Mathf.Min(desired, free / 1.25f); l.TitleA = new Rect(x, top, pw, free); }
             float x0 = x + pad, y = py + pad;
             l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + vg;
             l.Cards = new Rect[Mathf.Max(2, cards)];

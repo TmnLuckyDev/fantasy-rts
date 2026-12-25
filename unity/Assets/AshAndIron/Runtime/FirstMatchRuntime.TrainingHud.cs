@@ -100,7 +100,7 @@ namespace AshAndIron.Game
                 if (accepted > 0)
                 {
                     notice = sent ? (amount == 1 ? kind + " ordered." : accepted + " " + FirstMatchTraining.Plural(kind) + " ordered.")
-                        : amount == 1 && producer != null ? kind + " queued at " + producer.kind + " #" + producer.id + ". Queue " + producer.queued + "."
+                        : amount == 1 && producer != null ? kind + " queued at " + producer.kind + ". Queue " + producer.queued + "."
                         : accepted + " " + FirstMatchTraining.Plural(kind) + " queued.";
                     orderSeq++; telemetry?.Intent("hud", true, "order=Train kind=" + kind); Save();
                 }

@@ -191,7 +191,7 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchAbilities.TryCast(s, 1, 40, out var why); Equal(FirstMatchAbilities.CastNotOwn, why, "the other seat cannot cast it"); Equal(before, JsonUtility.ToJson(s), "refusal is a no-op");
         var card = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(40) });
         Equal("STEADY AIM", card.Slots[1], "steady_aim: the button takes the free upper slot 1"); Equal("STEADY AIM", card.UnitAbility, "the card names it");
-        Equal("RETREAT|ATTACK|ATTACK MOVE|MOVE|STOP|", card.Slots[0] + "|" + card.Slots[4] + "|" + card.Slots[5] + "|" + card.Slots[6] + "|" + card.Slots[7] + "|" + card.Slots[3], "pinned slots unchanged (AI-273: slot 3 is empty for an army, SELECT moved to the strip)");
+        Equal("RETREAT|ATTACK|ATTACK MOVE|MOVE|STOP|", card.Slots[0] + "|" + card.Slots[4] + "|" + card.Slots[5] + "|" + card.Slots[6] + "|" + card.Slots[3] + "|" + card.Slots[7], "pinned slots (AI-453: STOP in slot 3, slot 7 empty for an army)");
         Equal("STEADY\nAIM", AshAndIron.Game.FirstMatchCommandCard.Label(s, new AshAndIron.Game.CardContext { Selection = L(40) }, card, card.Slots[1]), "ready label");
         Equal("", CardOf(s, new AshAndIron.Game.CardContext { Selection = L(41) }).UnitAbility, "a Footman has no ability button");
         int cast = s.tick; Equal("", AshAndIron.Game.FirstMatchCommandCard.CastUnitAbility(s, L(40)), "one tap casts");

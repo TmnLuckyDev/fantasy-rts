@@ -85,7 +85,7 @@ namespace AshAndIron.Game
             }
         }
         GUIStyle hqHpStyle;
-        bool BigMinimapShown(HudLayout h) => state != null && h.MiniBig.width > 0 && !overviewOpen && !menuOpen && sheet == SheetKind.None;
+        bool BigMinimapShown(HudLayout h) => state != null && h.MiniBig.width > 0 && !placing.Active && !overviewOpen && !menuOpen && sheet == SheetKind.None; // AI-453: while placing, the land under it is for the silhouette
         // AI-376, AI-443: the small minimap under the top bar, in the map's own shape with a thin gold rim; tap or drag pans the camera.
         void DrawBigMinimap(HudLayout h)
         {

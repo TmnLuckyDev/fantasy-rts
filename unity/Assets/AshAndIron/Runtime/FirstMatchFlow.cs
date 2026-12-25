@@ -203,7 +203,7 @@ namespace AshAndIron.Game
 
         // ---- drawing (OnGUI) ----
         static Texture2D white, brassTex, panelFill, insetFill, activeTex, redTex, humanTex, orcTex, darkTex;
-        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, lobbyTagShadow, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
+        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, lobbyTagShadow, lobbyDisabled, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
         int styleUnits = -1;
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -241,6 +241,7 @@ namespace AshAndIron.Game
             lobbyHeader = L(fu + 6, FontStyle.Bold, Hex("#FFF0CC"), TextAnchor.MiddleLeft);
             lobbyName = L(fu + 3, FontStyle.Bold, Hex("#FFF0CC"), TextAnchor.MiddleLeft, true);
             lobbyPrimary = L(fu + 4, FontStyle.Bold, Hex("#20190F"), TextAnchor.MiddleCenter);
+            lobbyDisabled = new GUIStyle(lobbyPrimary) { normal = { textColor = Hex(DisabledInk) } }; // AI-453: a button that is off draws the dark fill, so its label is light
             lobbySecondary = L(fu + 2, FontStyle.Bold, Hex("#FCF0D3"), TextAnchor.MiddleCenter);
             lobbySelected = L(fu + 2, FontStyle.Bold, Hex("#EFBD71"), TextAnchor.MiddleCenter);
             lobbyWrap = L(fu + 2, FontStyle.Bold, Hex("#FCF0D3"), TextAnchor.MiddleCenter, true);
@@ -318,11 +319,12 @@ namespace AshAndIron.Game
         }
 
         // A lobby button: gradient fill, 1 unit border (gold while pressed), invisible hit area. Returns true on tap.
+        public const string DisabledInk = "#B8AC93", DarkFill = "#2A383C"; // AI-453: 5.3:1
         bool Btn(Rect r, string text, GUIStyle style, bool primary = false, bool selected = false)
         {
             var e = Event.current; bool down = e != null && e.type == EventType.Repaint && r.Contains(e.mousePosition) && Input.GetMouseButton(0);
             Color edge = down || selected ? Hex("#EFBD71") : primary ? Hex("#E8BD76") : Hex("#886E4D"); float bw = selected ? 2 : 1;
-            GUI.DrawTexture(r, Grad(primary ? "#F8D894" : selected ? "#2A3A3E" : "#2A383C", primary ? "#CE9452" : selected ? "#2A3A3E" : "#1D282B"), ScaleMode.StretchToFill);
+            GUI.DrawTexture(r, Grad(primary ? "#F8D894" : selected ? "#2A3A3E" : DarkFill, primary ? "#CE9452" : selected ? "#2A3A3E" : "#1D282B"), ScaleMode.StretchToFill);
             Outline(r, edge, bw);
             GUI.Label(r, text, style);
             return GUI.Button(r, GUIContent.none, plain);
@@ -375,6 +377,7 @@ namespace AshAndIron.Game
                 float oy = l.Ornament.center.y, cx = l.Ornament.center.x; Tint(new Rect(cx - 90, oy, 72, 1), Hex("#D2A963")); Tint(new Rect(cx + 18, oy, 72, 1), Hex("#D2A963"));
                 { var sv = GUI.matrix; GUIUtility.RotateAroundPivot(45, sv.MultiplyPoint3x4(new Vector3(cx, oy, 0))); Tint(new Rect(cx - 4, oy - 4, 8, 8), Hex("#EFBD71")); GUI.matrix = sv; }
             }
+            if (l.OneLine) { var r = l.TitleA; GUI.Label(new Rect(r.x, r.y + 2, r.width, r.height), "Ash & Iron", lobbyShadow); GUI.Label(r, "Ash <color=#EFBD71>&</color> Iron", lobbyTitle); } // AI-453
             // The war table.
             var p = l.Panel;
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));

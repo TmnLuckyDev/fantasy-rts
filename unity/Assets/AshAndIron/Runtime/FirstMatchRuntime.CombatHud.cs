@@ -66,10 +66,24 @@ namespace AshAndIron.Game
             if (gameCamera == null || menuOpen || sheet != SheetKind.None || paused || overviewOpen || OffScreenAlert() is not { } a) return false;
             alert = a;
             var p = CombatPoint(h, a.X, a.Y, .4f);
-            if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), h, BigMinimapShown(h), out arrow, out angle)) return false;
-            rect = FirstMatchCombatHud.AlertWithLabel(ref arrow, h, BigMinimapShown(h), out label);
+            var below = UnderBanners(h); // AI-453
+            if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), below, BigMinimapShown(h), out arrow, out angle)) return false;
+            rect = FirstMatchCombatHud.AlertWithLabel(ref arrow, below, BigMinimapShown(h), out label);
             angle = Mathf.Atan2(p.y - arrow.center.y, p.x - arrow.center.x) * Mathf.Rad2Deg; // the arrow may have moved under the minimap
             return true;
+        }
+
+        // AI-453: the land the alert may use starts under everything drawn below the top bar: the goal line or headquarters bar, the
+        // opponent line of an online match and the LAST ATTACK chip. The bars, DESELECT, STOP BUILDING and the row bound it from below.
+        HudLayout UnderBanners(HudLayout h)
+        {
+            GoalLayout(h, out var line, out _, out _, out var bar);
+            float y = Mathf.Max(h.Top.yMax, OnlineMatch ? FirstMatchGoal.SlotTop(h, true) - 2 : 0f);
+            if (line.width > 0) y = Mathf.Max(y, line.yMax);
+            if (bar.width > 0) y = Mathf.Max(y, bar.yMax);
+            if (lowChip.width > 0) y = Mathf.Max(y, lowChip.yMax);
+            h.Top = Rect.MinMaxRect(h.Top.xMin, h.Top.yMin, h.Top.xMax, y);
+            return h;
         }
 
         Rect alertShown; float alertShownAt = -1f; // AI-405: screen pixels of the alert as last drawn
