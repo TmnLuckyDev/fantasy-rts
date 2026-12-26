@@ -73,7 +73,10 @@ namespace AshAndIron.Game
             float ic = Mathf.Min(40, r.height - 8); DrawHeroIcon(new Rect(r.x + 6, r.center.y - ic * .5f, ic, ic), race, pick);
             float x = r.x + ic + 10, w = r.xMax - x - 4, half = (r.height - 4) * .5f;
             GUI.Label(new Rect(x, r.y + 2, w, half), "YOUR HERO", cardState);
-            GUI.Label(new Rect(x, r.y + 2 + half, w, half), pick == PickForMe ? "PICK FOR ME" : FirstMatchSetupScreen.HeroShortName(race, pick), lobbySecondary);
+            var name = new GUIContent(pick == PickForMe ? "Pick for me" : FirstMatchSetupScreen.HeroShortName(race, pick));
+            int was = lobbySecondary.fontSize; float need = lobbySecondary.CalcSize(name).x; // never cut on a narrow phone
+            if (need > w) lobbySecondary.fontSize = Mathf.Max(10, Mathf.FloorToInt((was > 0 ? was : 14) * w / need));
+            GUI.Label(new Rect(x, r.y + 2 + half, w, half), name, lobbySecondary); lobbySecondary.fontSize = was;
             return GUI.Button(r, GUIContent.none, plain);
         }
 
