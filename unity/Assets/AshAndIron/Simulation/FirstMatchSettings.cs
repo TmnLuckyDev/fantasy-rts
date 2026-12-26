@@ -21,6 +21,9 @@ namespace AshAndIron.Game.Rules
         public int[] stock = { 0, 0, 0 };        // 0 = unlimited; 1..1000000 later (AI-118)
         public int[] workers = { 0, 0, 0 };      // active workers per site; 0 = unlimited; 1..100 later (AI-118)
         public bool progression;                 // D-130-03: Town Hall tiers; forced false until AI-130j
+        // AI-459: the starting heroes by seat: 0 = the race's first hero, 1 = its second (any other value reads as 0). Empty = no starting hero,
+        // the start of every match before AI-459 (old saves, replays and the Phaser reference). Every match the game itself starts has two entries.
+        public int[] heroes = new int[0];
     }
 
     // D-133-01: the ruleset follows from settings.map; no stored field.
@@ -36,6 +39,11 @@ namespace AshAndIron.Game.Rules
         public const string Damaged = "Settings were damaged and have been reset.";
         // det-ok: Fixed display names keyed by resource index.
         static readonly string[] ResourceNames = { "gold", "wood", "stone" };
+
+        // AI-459: a side with a starting hero starts at this population limit (10 before): 9 starting units (4 to 5 on First Land) + the hero leave 4 free.
+        public const int HeroStartPopulation = 14;
+        public static bool HeroStart(MatchState s) => s?.settings?.heroes != null && s.settings.heroes.Length == 2;
+        static int[] HeroPair(int[] h) => h == null || h.Length == 0 ? new int[0] : new[] { h[0] == 1 ? 1 : 0, h.Length > 1 && h[1] == 1 ? 1 : 0 };
 
         // The first-land defaults (D-105-05 first-land column), a new instance each call.
         public static MatchSettings Defaults() => new MatchSettings { version = Version };
@@ -101,6 +109,7 @@ namespace AshAndIron.Game.Rules
             if (Ok(m.starting) && InRange(m.starting, StartMax)) r.starting = (int[])m.starting.Clone();
             if (Ok(m.stock) && InRange(m.stock, StockMax)) r.stock = (int[])m.stock.Clone(); // AI-118: finite deposits
             if (Ok(m.workers) && InRange(m.workers, WorkersMax)) r.workers = (int[])m.workers.Clone(); // AI-118: active workers per deposit
+            r.heroes = HeroPair(m.heroes); // AI-459
             r.progression = m.progression; // AI-130j: the Town Hall tiers flag is a supported toggle (D-130-03)
             return r; // mode classic, map first-land unless a known map, no time limit, fixed sites
         }
@@ -118,7 +127,7 @@ namespace AshAndIron.Game.Rules
             var c = new MatchSettings
             {
                 version = m.version, mode = m.mode, map = m.map, randomStarts = m.randomStarts, populationCap = m.populationCap,
-                starting = Copy(m.starting), minutes = m.minutes, sites = Copy(m.sites), stock = Copy(m.stock), workers = Copy(m.workers), progression = m.progression
+                starting = Copy(m.starting), minutes = m.minutes, sites = Copy(m.sites), stock = Copy(m.stock), workers = Copy(m.workers), progression = m.progression, heroes = HeroPair(m.heroes)
             };
             Repair(c);
             return c;

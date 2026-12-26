@@ -160,9 +160,9 @@ namespace AshAndIron.Game
         void NewStateWithoutSaving()
         {
             StopSession();ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches();
-            if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);
-            if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-250b: ?backend=quantum hands the match to the session
-            if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
+            if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null,out _);
+            if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),state.settings); // AI-250b: ?backend=quantum hands the match to the session
+            if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             if(state!=null&&session==null&&FirstMatchFxShowcase.On)FirstMatchFxShowcase.Add(state); // AI-400f: ?fxshow=1..4 developer captures
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
@@ -175,8 +175,17 @@ namespace AshAndIron.Game
             armed="";buildOpen=false;menuOpen=menuHeld=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
             wallDrag.Reset();placePress.Reset();
             if(state!=null)ObserveIncome();
+            var lead=HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
             if(state!=null&&session==null&&FirstMatchFxShowcase.On&&gameCamera!=null){var v=FirstMatchFxShowcase.View(state);gameCamera.transform.position=new Vector3(v.x,gameCamera.transform.position.y,v.y-CameraGroundForward);} // AI-400f: captures look at the stage
+        }
+
+        // AI-459: the match's first line names the player's hero.
+        const float HeroNoticeSeconds=6f;
+        public static string HeroNotice(MatchState s)
+        {
+            if(!FirstMatchSettings.HeroStart(s))return "";
+            return FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s,FirstMatchRaces.PlayerTeam),s.settings.heroes[0]==1?Role.Pathfinder:Role.Vanguard)+" leads your army. Tap a unit to select it.";
         }
 
         void Update()

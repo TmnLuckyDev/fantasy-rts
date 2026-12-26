@@ -25,6 +25,7 @@ namespace AshAndIron.QuantumSpike.Editor
             Append($"settings {Dash(setup.Map)} {setup.PopulationCap} {Join(setup.Starting)} {Join(setup.Stock)} {Join(setup.Workers)} {(setup.Progression ? 1 : 0)}\n");
             Append($"ticks {ticks}\nevery {setup.Every}\n");
             // AI-301c: the loadouts of the session config, in the oracle's row form.
+            if (setup.Heroes != null && setup.Heroes.Length == 2) Append($"heroes {Join(setup.Heroes)}\n"); // AI-459
             var kits = new[] { setup.Loadout0, setup.Loadout1 };
             for (int seat = 0; seat < kits.Length; seat++)
                 if (kits[seat] != null) Append($"loadout {seat} {kits[seat][0]} {kits[seat][1]},{kits[seat][2]},{kits[seat][3]},{kits[seat][4]} {kits[seat][5]},{kits[seat][6]},{kits[seat][7]},{kits[seat][8]}\n");

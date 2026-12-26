@@ -173,8 +173,30 @@ namespace Quantum
                 g->NextId = SkirmishFirstFreeId; g->WUsed[0] = SkirmishUsed; g->WUsed[1] = SkirmishUsed;
             }
             g->WReserved[0] = 0; g->WReserved[1] = 0;
+            StartHeroes(f, rc.WorldHeroes); // AI-459
             InitKit(f, 0, rc.WorldLoadout0); InitKit(f, 1, rc.WorldLoadout1); // AI-301c
             WorldFog.Initialize(f); // AI-240: initial fog precedes the first tick's orders.
+        }
+
+        // AI-459: the Quantum twin of FirstMatchSimulation.StartHeroes (no computer here: every seat takes the kind it was given).
+        public const int HeroStartPopulation = 14;
+        const int HeroSideCells = 3, HeroDepthCells = -2;
+        public static bool HeroStart(Frame f) => f.RuntimeConfig.WorldHeroes != null && f.RuntimeConfig.WorldHeroes.Length == 2;
+        static void StartHeroes(Frame f, int[] heroes)
+        {
+            if (!HeroStart(f)) return;
+            var g = f.Global; int map = g->WMap; var nav = WorldNav.Get(map);
+            var placed = new List<int[]>();
+            foreach (var r in map == 0 ? FirstLandStart() : SkirmishStart(nav)) placed.Add(new[] { r[3], r[4] });
+            for (int team = 0; team < 2; team++)
+            {
+                int role = heroes[team] == 1 ? WorldRules.Pathfinder : WorldRules.Vanguard;
+                int x = team == 0 ? 7 : 28, y = 11;
+                if (map != 0) StartCell(nav, placed, team, role, HeroSideCells, HeroDepthCells, out x, out y);
+                placed.Add(new[] { x, y });
+                Spawn(f, g->NextId++, team, role, x, y);
+                g->WUsed[team] += PopOf(role);
+            }
         }
 
         static bool Occupied(List<int[]> placed, int x, int y) { foreach (var c in placed) if (c[0] == x && c[1] == y) return true; return false; }
@@ -182,7 +204,7 @@ namespace Quantum
         // Live population capacity: 10 plus 10 per completed Farm, at most the settings cap (FirstMatchSimulation.PopulationLimit).
         public static int PopulationLimit(Frame f, Actors* a, int team)
         {
-            int cap = 10;
+            int cap = HeroStart(f) ? HeroStartPopulation : 10; // AI-459
             for (int i = 0; i < a->N; i++) { var b = a->A[i]; if (b->Team == team && b->Hp > 0 && b->Order == Ready && b->Role == WorldRules.Farm) cap += 10; }
             return Math.Min(cap, f.Global->WPopCap);
         }

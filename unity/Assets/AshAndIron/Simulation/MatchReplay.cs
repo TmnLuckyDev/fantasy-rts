@@ -29,6 +29,7 @@ namespace AshAndIron.Game.Rules
             b.Append("settings ").Append(Dash(settings.map)).Append(' ').Append(settings.populationCap.ToString(ic)).Append(' ').Append(Join(settings.starting)).Append(' ')
                 .Append(Join(settings.stock)).Append(' ').Append(Join(settings.workers)).Append(' ').Append(settings.progression ? '1' : '0').Append('\n');
             b.Append("ticks ").Append(ticks.ToString(ic)).Append('\n').Append("every ").Append(every.ToString(ic)).Append('\n');
+            if (settings.heroes.Length == 2) b.Append("heroes ").Append(Join(settings.heroes)).Append('\n'); // AI-459: absent = no starting hero
             Loadout(b, 0, setup.loadout0); Loadout(b, 1, setup.loadout1);
             foreach (var c in list)
             {
@@ -65,6 +66,12 @@ namespace AshAndIron.Game.Rules
             for (int i = 5; i < rows.Length; i++)
             {
                 if (rows[i].Length == 0) continue;
+                if (rows[i].StartsWith("heroes ")) // AI-459: `heroes <seat0>,<seat1>`
+                {
+                    var p = rows[i].Split(' '); var h = p.Length == 2 ? Ints(p[1]) : null;
+                    if (h == null || h.Length != 2 || cmds.Count > 0) return "bad heroes line " + (i + 1);
+                    set.heroes = h; continue;
+                }
                 if (rows[i].StartsWith("loadout ")) // AI-301c
                 {
                     var p = rows[i].Split(' ');
