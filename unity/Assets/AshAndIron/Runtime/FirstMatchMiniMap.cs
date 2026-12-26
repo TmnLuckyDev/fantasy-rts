@@ -41,7 +41,7 @@ namespace AshAndIron.Game
         // row 0 at the bottom) with the map's own shape, so the box never changes. It is made of the seat's explored cells and of marks the seat
         // already knows, never of anything else, so the crop says nothing about the enemy. A zero window means the whole map.
         public static readonly float[] Steps = { .3f, .35f, .4f, .5f, .6f, .7f, .8f, .9f, 1f };
-        public const int MinCells = 20, Pad = 2;
+        public const int MinCells = 20, Pad = 1;
 
         // The box around the explored cells and the known marks; width 0 when there is none.
         public static RectInt Known(int[] fog, int width, int height, IReadOnlyList<Vector2Int> marks = null)
