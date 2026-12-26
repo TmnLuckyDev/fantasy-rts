@@ -266,7 +266,7 @@ public static partial class FirstMatchFixtureVerifier
                 p.Select(2); Hold(1); Equal("2", string.Join(",", s.armyGroups.one), "group_buttons: holding replaces the group"); Equal("2", Sel(p), "group_buttons: the release after a hold is no tap");
                 p.Call("Deselect"); Hold(1); Equal("2", Sel(p), "group_buttons: a long press with nothing selected is an ordinary tap"); Equal(1, Count(1), "group_buttons: and changes no group");
                 p.Call("GroupDown", At(1)); p.Call("GroupMove", At(3)); p.Call("GroupUp", At(3)); p.Call("GroupFrame"); Equal(0, Count(3), "group_buttons: sliding off gives the press up");
-                p.Get<FirstMatchPlacement>("placing").Begin(FirstMatchRaces.Farm, 12, 9); False((bool)p.Ret("GroupDown", At(1)), "group_buttons: no group buttons while placing"); False((bool)p.Ret("IsHud", At(1)), "group_buttons: their places are land then");
+                p.Get<FirstMatchPlacement>("placing").Begin(FirstMatchRaces.Farm, 12, 9); False((bool)p.Ret("GroupDown", At(1)), "group_buttons: no group buttons while placing"); True((bool)p.Ret("IsHud", At(1)), "group_buttons: their places are the empty panel then, not the land " + At(1) + " " + Hud().BottomPixels);
             }
         }
         finally { UnityEngine.Object.DestroyImmediate(camObject); }

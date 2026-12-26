@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
-        public bool Short; // AI-460: nothing selected, the panel is only what is used
+        public float GapX; public bool Short; // AI-460: nothing selected, the panel is only what is used
         public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig, Stop, StopRow;
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
@@ -26,8 +26,8 @@ namespace AshAndIron.Game
 
     public static class FirstMatchHud
     {
-        // AI-460: Spread is the sideways gap between buttons (8 CSS px at 360 wide), VGap the one between rows. StripMin is the unit panel.
-        public const float Gap = 4f, Spread = 9.4f, VGap = 6f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 52f, BottomMargin = 4f,
+        // AI-460: Spread is the sideways gap between buttons (about 7 CSS px at 360 wide), VGap the one between rows. StripMin is the unit panel.
+        public const float Gap = 4f, Spread = 8f, VGap = 6f, Margin = 8f, MinFont = 14f, MinWidthDp = 48f, StripMin = 52f, BottomMargin = 4f,
             SheetW = 168f, PortraitSize = 40f, MenuMaxH = 51.4f;
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
@@ -115,11 +115,12 @@ namespace AshAndIron.Game
             // A group drops the portrait and uses the full text width.
             l.SelWide1 = new Rect(textL, l.SelLine1.y, textR - textL, lineH); l.SelWide2 = new Rect(textL, l.SelLine2.y, textR - textL, lineH);
 
-            float w4 = (cw - (CardCols - 1) * Spread) / CardCols, w3 = (cw - 2 * Spread) / 3;
+            l.GapX = font > 17 ? Gap : Spread; // a 320 px page at one device pixel per CSS px has no room for wide gaps
+            float w4 = (cw - (CardCols - 1) * l.GapX) / CardCols, w3 = (cw - 2 * l.GapX) / 3;
             l.Card4 = new Rect[CardRows * CardCols];
-            for (int i = 0; i < CardCols; i++) { l.Card4[i] = new Rect(cx + i * (w4 + Spread), uy, w4, l.ControlH); l.Card4[CardCols + i] = new Rect(cx + i * (w4 + Spread), ly, w4, l.ControlH); }
+            for (int i = 0; i < CardCols; i++) { l.Card4[i] = new Rect(cx + i * (w4 + l.GapX), uy, w4, l.ControlH); l.Card4[CardCols + i] = new Rect(cx + i * (w4 + l.GapX), ly, w4, l.ControlH); }
             l.Card3 = new Rect[3];
-            for (int i = 0; i < 3; i++) l.Card3[i] = new Rect(cx + i * (w3 + Spread), ly, w3, l.ControlH);
+            for (int i = 0; i < 3; i++) l.Card3[i] = new Rect(cx + i * (w3 + l.GapX), ly, w3, l.ControlH);
             l.UpperRow = new Rect(cx, uy, cw, l.ControlH); l.LowerRow = new Rect(cx, ly, cw, l.ControlH);
 
             float shy = l.Top.yMax + Gap;
@@ -149,7 +150,10 @@ namespace AshAndIron.Game
             // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map. Zero when it does not fit above the alert slot.
             float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, scale));
             var big = new Rect(right - Margin - mb, l.Top.yMax + Gap, mb, mb);
-            l.MiniBig = big.yMax + Gap <= l.AlertBtn.y && big.x > l.SheetRect.xMax + Gap ? big : Rect.zero;
+            // AI-460: on a short screen the free alert slot gets lower instead of costing the minimap.
+            float under = big.yMax + Gap;
+            if (under > l.AlertBtn.y && under <= l.Toast.y - Gap) l.AlertBtn.yMin = under;
+            l.MiniBig = under <= l.AlertBtn.y && big.x > l.SheetRect.xMax + Gap ? big : Rect.zero;
             return l;
         }
         static float SelectWidth(HudLayout h) => h.Scale < NarrowScale ? h.ControlH : Mathf.Max(h.ControlH, 64f); // AI-273: 64 units fit the label SELECT
@@ -162,15 +166,15 @@ namespace AshAndIron.Game
             float top = (placing ? row.y : h.LowerRow.y) - BottomMargin, down = top - h.Bottom.y;
             h.Bottom = new Rect(0, top, h.Width, h.Height - top);
             h.Short = true;
-            h.Toast.y += down; h.Notice.y += down; h.AlertBtn.y += down;
             h.SelectMode = Rect.zero;
-            if (placing) return h;
+            if (placing) return h; // the message and the alert slot stay above STOP BUILDING
+            h.Toast.y += down; h.Notice.y += down; h.AlertBtn.y += down;
             float x = h.InsetL + Margin, y = h.LowerRow.y;
             h.Idle = new Rect(x, y, h.ControlH, h.ControlH);
-            h.SelectMode = new Rect(h.Idle.xMax + Spread, y, SelectWidth(h), h.ControlH);
-            float from = h.SelectMode.xMax + Spread, w = (h.LowerRow.xMax - from - 2 * Spread) / 3;
+            h.SelectMode = new Rect(h.Idle.xMax + h.GapX, y, SelectWidth(h), h.ControlH);
+            float from = h.SelectMode.xMax + h.GapX, w = (h.LowerRow.xMax - from - 2 * h.GapX) / 3;
             var three = new Rect[3];
-            for (int i = 0; i < 3; i++) three[i] = new Rect(from + i * (w + Spread), y, w, h.ControlH);
+            for (int i = 0; i < 3; i++) three[i] = new Rect(from + i * (w + h.GapX), y, w, h.ControlH);
             h.Card3 = three;
             return h;
         }

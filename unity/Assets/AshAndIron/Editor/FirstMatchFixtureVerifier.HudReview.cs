@@ -137,7 +137,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var safe = new Rect(0, 0, w * dpr, ht * dpr);
             var hud = FirstMatchHud.Compute(safe.width, safe.height, safe, dpr);
-            var chip = FirstMatchRuntime.LastAttackChip(hud);
+            var chip = FirstMatchRuntime.LowAttackChip(hud, false, false);
             for (int i = 0; i < hud.Resources.Length; i++)
             {
                 var target = FirstMatchEconomyInfo.ResourceTarget(hud, i);

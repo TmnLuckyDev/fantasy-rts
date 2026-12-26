@@ -39,8 +39,11 @@ public static partial class FirstMatchFixtureVerifier
                     if (l.Short && k.State != "placing") False(r.Overlaps(l.Idle) || r.Overlaps(l.SelectMode), "calm_hud: " + tag + " slot " + i + " is clear of IDLE and SELECT" + at);
                 }
             }
+            var placed = FirstMatchHud.Shrunk(tall, true);
+            True(placed.Toast.yMax <= placed.Stop.y && placed.AlertBtn.yMax <= placed.Toast.y, "calm_hud: the message stays above STOP BUILDING" + at);
             True(tall.Toast == tall.Notice && bare.Toast == bare.Notice && tall.Notice.yMin >= tall.Top.yMax && tall.Notice.yMax <= tall.Deselect.y, "calm_hud: one place for messages, above the buttons" + at);
         }
+        True(FirstMatchHud.Compute(640, 480, new Rect(0, 0, 640, 480)).MiniBig.width > 0, "calm_hud: a short screen keeps its minimap");
         CalmRuntime();
         keys.Append(" calm_hud=1");
     }

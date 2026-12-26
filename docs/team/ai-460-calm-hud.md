@@ -10,4 +10,4 @@ C: groups in a side column: less bar, but it covers land.
 
 ## Checkpoint
 
-- Step 1: built, compiles offline (`.tmp-lab/ai460/compile.sh`). Fixtures not yet run.
+- Step 1: built (b0d6062e). Fixtures: first two runs found old assertions for the 98-unit card and the three-line panel; being updated. Old-build pictures taken (`.tmp-lab/ai460/sheet-old.png`).

@@ -18,7 +18,8 @@ const out = '.tmp/ai-270-live';
 fs.mkdirSync(out, { recursive: true });
 const VW = 412, VH = 915, G = geo(VW, VH);
 // HUD points at 412x915 (scale .981): MENU, then the bottom row and a ground point as in the AI-253a driver.
-const ALL_IDLE = [45, 707], MENU = [37, 30], IDLE = [45, 773], GOLD = [56, 883], ARMY = [72, 883], MOVE = [256, 883], GROUND = [120, 640], MINIMAP = [380, 750];
+// AI-460 places at 412x915: control row y 887, lower order row y 833.
+const ALL_IDLE = [47, 887], MENU = [37, 30], IDLE = [32, 833], GOLD = [54, 833], ARMY = [179, 833], MOVE = [257, 833], GROUND = [120, 640], MINIMAP = [380, 750];
 const noise = /ReadPixels|persistentDataPath|GLES|EXT_|GL_|Physics::|OPENGL|Input Manager|UnloadTime|Audio context|WebGL: INVALID|GPU stall/;
 
 async function match(browser, name, run) {

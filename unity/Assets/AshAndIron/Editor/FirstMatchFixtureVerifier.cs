@@ -10634,7 +10634,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var sz in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915), new Vector2(1280, 720) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(sz.x, sz.y, new Rect(0, 0, sz.x, sz.y)); string t = "ferry_card: " + sz.x + " px ";
-            True(h.SelLine3.width > 0 && h.SelLine3.height >= 14 * 1.05f && h.SelLine2.yMax <= h.SelLine3.y + .01f && h.SelLine3.yMax <= h.Selection.yMax + .01f && h.SelLine3.y < h.SelBar.y && h.SelLine3.xMax <= h.Selection.xMax && h.SelBar.yMax <= h.Selection.yMax, t + "the third status line (DMG / ARM / cargo) fits in the panel above the HP bar");
+            True(h.SelLine3.width > 0 && h.SelLine3.height >= 14 * 1.05f && h.SelLine1.xMax <= h.SelLine3.x + .01f && h.SelLine3.yMax <= h.Selection.yMax + .01f && h.SelLine3.y < h.SelBar.y && h.SelLine3.xMax <= h.Selection.xMax && h.SelBar.yMax <= h.Selection.yMax, t + "the third status line (DMG / ARM / cargo) fits beside the name, above the HP bar (AI-460)");
         }
     }
 

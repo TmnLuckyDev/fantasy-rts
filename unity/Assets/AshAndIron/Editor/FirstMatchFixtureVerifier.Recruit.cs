@@ -60,6 +60,7 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
         using var p = new InputProbe(s);
         var hud = FirstMatchHud.Compute(412, 915, new Rect(0, 0, 412, 915));
         p.Set("hud", hud); p.Set("hudW", Screen.width); p.Set("hudH", Screen.height); p.Set("hudSafe", Screen.safeArea);
+        hud = (HudLayout)p.Ret("Hud"); // AI-460: nothing selected, the panel is smaller
         p.Call("RefreshCard"); Equal(FirstMatchCommandCard.Recruit, p.Get<CommandCard>("card").Slots[6], "recruit_sheet: RECRUIT on the empty-selection card");
         p.Call("CardTap", FirstMatchCommandCard.Recruit); Equal(SheetKind.Recruit, p.Get<SheetKind>("sheet"), "recruit_sheet: the button opens it");
         p.Call("CardTap", FirstMatchCommandCard.Recruit); Equal(SheetKind.None, p.Get<SheetKind>("sheet"), "recruit_sheet: and closes it");
