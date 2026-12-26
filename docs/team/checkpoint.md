@@ -22,6 +22,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-26 / Coordinator (Claude): started on the improvement plan, runs until the usage limit
+
+- **User decisions:** every match starts with a hero chosen in the menu, full price to replace it; start with the safe proposals and run until the limit.
+- **Running:** AI-458 with AI-457 (.tmp/ai-424, c/ai-458-quick-wins), AI-455 fights you can follow (.tmp/ai-400f, c/ai-455-fights), AI-459 hero from the start (.tmp/ai-400d, c/ai-459-start-hero). Each commits at every safe step and keeps its report current.
+- **Exact next action:** read the three reports on their branches, merge what is finished in `.tmp/ai-270`, run `gate.sh` (AI-459 also `gate-rules2.sh`), look at the pictures, release. Then AI-460.
+
 ### 2026-12-25 19:25 / Coordinator (Claude): stopped at the user's request, weekly usage nearly gone
 
 - **Live:** main f9a027c3, web-build a697d1b4, deploy dep-dcnb3m5ckfvc73dcb13g. Fixture green, 841 pins (one changed card-order line because STOP moved, 40 new fixture lines; new baseline), private ID 0 hits, online rematch ok on the candidate. AI-452 and AI-453 archived; hero kit rules (AI-301c, d) are in, off without a loadout.

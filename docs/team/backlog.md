@@ -1,23 +1,41 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-458**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-461**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 0 | 4 | 0 |
+| Next | 7 | 0 | 6 | 1 |
 | Later | 10 | 1 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 6 | 15 | 7 |
+| **Total open** | **31** | 6 | 17 | 8 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-460 A calmer screen with larger buttons (M)
+
+- Player: One message line, slimmer panels, buttons of 48 px
+- Left: Proposal 6 of score-improvement-plan.md. After AI-458, same files
+- Depends on: AI-458
+
+### AI-459 A hero from the start, chosen in the main menu (L)
+
+- Player: You pick a hero with your race and start every match with it
+- Left: User decision 2026-12-26: all matches, full price to replace a dead hero. Proposals 16 and 7 (room in the starting population). In progress on c/ai-459-start-hero
+- Depends on: None
+
+### AI-458 Quick wins from the review (M)
+
+- Player: Soldiers first in RECRUIT, a useful in-match menu that pauses solo, a new player starts on Easy
+- Left: Proposals 1, 2 and 3 of score-improvement-plan.md; done together with AI-457. In progress on c/ai-458-quick-wins
+- Depends on: None
 
 ### AI-455 A fight you can follow (M)
 

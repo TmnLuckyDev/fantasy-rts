@@ -91,6 +91,11 @@ Lanes: cards with the same letter touch the same files and must run one after an
 
 About 6.5 overall is a realistic ceiling for this list. Going higher takes phone evidence, sound, players and much more hand-made art.
 
+## Decided by the user, 2026-12-26
+
+- Every match starts with a hero (16). A dead hero is replaced at full price; one hero at a time stays.
+- The coordinator starts the proposals judged safe: 1, 2, 3, 5 (AI-458, AI-457), 4 (AI-455), 16 with 7 (AI-459), then 6 (AI-460). Army counters (8) wait for complete measurements.
+
 ## Decisions for you
 
 1. Should a new player start on **Easy**? (Alternative: keep Normal; a softer Easy first wave, around 3:00, is a separate question.)
