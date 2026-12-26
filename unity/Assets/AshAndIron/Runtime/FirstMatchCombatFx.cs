@@ -22,7 +22,7 @@ namespace AshAndIron.Game
     /// </summary>
     public sealed partial class FirstMatchCombatFx
     {
-        public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .24f, HitFlashSeconds = .1f, JiggleSeconds = .22f,
+        public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .3f, LungeHold = .12f, HitFlashSeconds = .1f, JiggleSeconds = .22f,
             FallSeconds = .18f /* Phaser: rotation 1.4 rad at age/130 ms */, GhostSeconds = .95f /* Phaser 'fallen' 950 ms */, CorpseSeconds = 34f /* Phaser corpseLifetime 34 s */;
         public static bool UndeadCorpses; // Phaser leaves corpses only for Undead; Human and Orc leave none (no Undead exists in Unity yet)
         public static bool ReducedMotion; // no setting exists in the Unity build yet; set true to drop swings, lunge, jiggle, shake, fall and smoke
@@ -161,7 +161,8 @@ namespace AshAndIron.Game
         {
             if (age <= 0 || age >= StrikeSeconds) return 0;
             if (age <= ContactSeconds) return Mathf.Sin(age / ContactSeconds * Mathf.PI * .5f);
-            var k = (age - ContactSeconds) / (StrikeSeconds - ContactSeconds);
+            if (age <= LungeHold) return 1; // AI-455: the blade stays at the target long enough to be seen
+            var k = (age - LungeHold) / (StrikeSeconds - LungeHold);
             return 1 - k * k * (3 - 2 * k);
         }
 
@@ -216,6 +217,11 @@ namespace AshAndIron.Game
                 return p;
             }
             var l = Lunge(FrozenAge(now - t.strikeAt, t.strikeAt, 0));
+            if (l > 0 && baked && !ReducedMotion && !FirstMatchFightRead.Off('l')) // AI-455: the painted body goes with its strike clip
+            {
+                var reach = FirstMatchTroops.IsRanged(t.kind) ? FirstMatchFightRead.ShotKick : FirstMatchFightRead.Reach;
+                p.dx = t.sdx * reach * l; p.dz = t.sdz * reach * l;
+            }
             if (l > 0 && !baked && !ReducedMotion && !UsesMeleeSwing(t.kind))
             {
                 var reach = FirstMatchTroops.IsRanged(t.kind) ? -.12f : .38f;
@@ -224,13 +230,15 @@ namespace AshAndIron.Game
             if (hit >= 0 && hit < JiggleSeconds)
             {
                 p.flash = HitFlash(hit);
-                if (!ReducedMotion) { var push = .16f * (1 - hit / JiggleSeconds) * Mathf.Cos(hit * 38f); p.dx += t.hdx * push; p.dz += t.hdz * push; }
+                if (!ReducedMotion && baked && !FirstMatchFightRead.Off('h')) { var back = FirstMatchFightRead.Recoil(hit); p.dx += t.hdx * back; p.dz += t.hdz * back; } // AI-455
+                else if (!ReducedMotion) { var push = .16f * (1 - hit / JiggleSeconds) * Mathf.Cos(hit * 38f); p.dx += t.hdx * push; p.dz += t.hdz * push; }
             }
             return p;
         }
 
         // AI-444: struck or was struck within the last two seconds. A cooldown is under a second, so a fight never flickers.
         public const int CombatHoldTicks = 40;
+        public bool Crowded { get; private set; } // AI-455: many units fight: smaller impacts, fewer numbers
         public bool InCombat(int id) => tracks.TryGetValue(id, out var t) && lastTick - t.combatTick <= CombatHoldTicks;
 
         // ---- observation (once per sim tick) ----
@@ -250,6 +258,8 @@ namespace AshAndIron.Game
             for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
             for (var i = 0; i < strikers.Count; i++) strikers[i].combatTick = lastTick; // AI-444
             for (var i = 0; i < victims.Count; i++) victims[i].combatTick = lastTick;
+            var busy = 0; foreach (var kv in tracks) if (!kv.Value.building && lastTick - kv.Value.combatTick <= CombatHoldTicks && Visible(kv.Value)) busy++;
+            Crowded = busy >= FirstMatchFightRead.CrowdAt && !FirstMatchFightRead.Off('n'); // AI-455
             ObserveAbilities(s, now); // AI-045
             Snapshot(s);
             for (var i = 0; i < gone.Count; i++)
@@ -613,7 +623,13 @@ namespace AshAndIron.Game
                     {
                         FirstMatchAtlasArt.PaintDeath(sr, (int)it.p1.y, (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
                         tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
-                        sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds)); break;
+                        sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds));
+                        if (it.v == 1) // AI-455: full strength, greyed once down, then gone
+                        {
+                            var shade = Mathf.Lerp(1f, FirstMatchFightRead.GhostShade, Mathf.Clamp01(f / .5f));
+                            sr.color = new Color(shade, shade, shade, FirstMatchFightRead.GhostAlpha(Mathf.Max(0, f)));
+                        }
+                        break;
                     }
                     if (it.flag == 3) // AI-309b: a baked building holds its last damage state, then the rubble, and fades (no collapse squash)
                     {
@@ -686,7 +702,7 @@ namespace AshAndIron.Game
         Item Begin(Item[] arr, ref int cur, int kind, float t0, float dur, Sprite sprite, int order)
         {
             var it = Take(arr, ref cur);
-            it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.a = it.b = it.c = it.rot = 0;
+            it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.v = 0; it.a = it.b = it.c = it.rot = 0;
             it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white; it.sr.flipY = false; it.sr.flipX = false; it.sr.sharedMaterial = it.mat0; // AI-302b: pooled items may have carried a seat material
             it.tr.localScale = Vector3.one; it.color = Color.white;
             return it;
@@ -826,7 +842,7 @@ namespace AshAndIron.Game
             v.bigAt = t0;
             var at = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * PaintedHitUp;
             var size = FirstMatchFxArt.Scale * (id == FxId.hit_spark ? FirstMatchFxArt.SparkScale * (v.building ? 1.5f : 1f) : (v.building ? 1.2f : 1f) * (id == FxId.hit_arrow || id >= FxId.hit_magic_human && id <= FxId.hit_magic_undead ? FirstMatchFxArt.ShaftHitScale : 1f));
-            Paint(Impact, id, t0, FirstMatchFxArt.Seconds(id), at, size, 21);
+            Paint(Impact, id, t0, FirstMatchFxArt.Seconds(id), at, Crowded && !v.building ? size * FirstMatchFightRead.CrowdImpact : size, 21);
         }
 
         public const float PaintedHitUp = .45f; // chest height of a painted unit above its foot point
@@ -851,6 +867,7 @@ namespace AshAndIron.Game
             if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face, out var drawnFrom, out var drawnScale)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, drawnFrom, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = drawnScale; } // AI-302b: death clip, no tip-over
             if (bld && FirstMatchAtlasArt.TryBuildingDeath(v.id, v.kind, out var built, out var builtScale)) { g.flag = 3; g.p1 = new Vector3(v.team, built, 0); g.p0 = World(v, 0); g.p0.y += FirstMatchAtlasArt.FootY; g.c = builtScale; }
             g.tr.localScale = new Vector3(g.c, g.c, 1);
+            if (g.flag == 2 && !FirstMatchFightRead.Off('d')) { g.dur = delay + FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade; g.v = 1; g.sr.sortingOrder = FirstMatchAtlasArt.BehindOrder; } // AI-455: seen longer, under every living unit
             if (bld)
             {
                 var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction
@@ -895,6 +912,7 @@ namespace AshAndIron.Game
             foreach (var t in tracks.Values) { ReleaseFire(t); t.entity = null; free.Push(t); }
             foreach (var i in flames) if (i != null) { i.active = false; i.sr.enabled = false; }
             foreach (var i in smokes) if (i != null) { i.active = false; i.sr.enabled = false; }
+            Crowded = false;
             tracks.Clear(); buildingTracks.Clear(); flights.Clear(); launched.Clear(); landed.Clear();
             ClearAbilities();
         }

@@ -66,6 +66,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
+            public readonly Material[] twins = new Material[FirstMatchSeatColour.Count * 4]; // AI-455: unit materials with less paint and/or the hit flash
             public bool ship; public Sprite[] dry, walls; public Dictionary<(int clip, int cut), Sprite> cuts; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
@@ -295,6 +296,7 @@ namespace AshAndIron.Game
             if (a.cuts != null) foreach (var sprite in a.cuts.Values) Kill(sprite);
             foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
             Kill(a.shadowSprite);
+            foreach (var m in a.twins) if (m != null) Kill(m); // AI-455
             for (var s = 0; s < a.mats.Length; s++)
             {
                 if (faded.TryGetValue(a.mats[s], out var glass)) { faded.Remove(a.mats[s]); solid.Remove(glass); Kill(glass); }
@@ -338,6 +340,23 @@ namespace AshAndIron.Game
             }
             Debug.Log("AI302B_ATLAS_LOADED ms=" + Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f) + " kind=" + name + " atlas=" + colour.width + "x" + colour.height + " cell=" + a.data.cell + " filter=" + colour.filterMode);
             return loaded[name] = a;
+        }
+
+        // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
+        public const float FlashWhite = .7f;
+        static Material UnitMaterial(Atlas a, int team, bool flash)
+        {
+            var seat = FirstMatchSeatColour.Of(team);
+            var muted = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam && !FirstMatchFightRead.Off('p');
+            if (!muted && !flash) return a.mats[seat];
+            var at = seat * 4 + (muted ? 1 : 0) + (flash ? 2 : 0);
+            if (a.twins[at] == null)
+            {
+                var m = new Material(a.mats[seat]) { name = "TeamSprite " + a.name + (muted ? " muted" : "") + (flash ? " flash" : "") + " seat " + seat };
+                m.SetFloat("_Paint", muted ? FirstMatchFightRead.EnemyPaint : 1f); m.SetFloat("_Flash", flash ? FlashWhite : 0f);
+                a.twins[at] = m;
+            }
+            return a.twins[at];
         }
 
         // AI-397: the faded twin of a building material. It is not drawn where a unit already drew (stencil 2) and writes no stencil, so a unit behind a
@@ -563,7 +582,7 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = at.mats[FirstMatchSeatColour.Of(e.team)];
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchFightRead.Off('h'));
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
@@ -807,7 +826,7 @@ namespace AshAndIron.Game
         {
             var name = UnitKeys[Mathf.Clamp(index, 0, UnitKeys.Count - 1)]; var a = Load(name, name, false); var c = a.data.clips[a.death];
             sr.sprite = SpriteAt(a, a.death, facing == 1 || facing == 3 ? 1 : facing == 2 ? 2 : 0, FrameAt(c, seconds));
-            sr.sharedMaterial = a.mats[FirstMatchSeatColour.Of(team)];
+            sr.sharedMaterial = UnitMaterial(a, team, false);
             sr.flipX = facing == 3;
         }
 

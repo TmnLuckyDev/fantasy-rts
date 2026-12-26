@@ -22,6 +22,8 @@ namespace AshAndIron.Game
         void ObserveCombatHud()
         {
             if (!ReferenceEquals(combatHudOwner, state)) { combatHudOwner = state; combatHud.Reset(); alertShownAt = -1f; }
+            var crowded = presentation != null && presentation.CombatFx.Crowded;
+            combatHud.Limit = crowded ? FirstMatchFightRead.CrowdNumbers : FirstMatchCombatHud.Cap; // AI-455
             combatHud.Ingest(MatchView.Events, Time.unscaledTime, NumberVisible);
         }
 
@@ -135,6 +137,7 @@ namespace AshAndIron.Game
                 var bar = NumberBar(h, i); var n = combatHud.Numbers[i];
                 float age = Mathf.Clamp01((now - n.Start) / FirstMatchCombatHud.NumberLife);
                 damageHudStyle.fontSize = NumberFont(font, n.Own);
+                if (combatHud.Limit < FirstMatchCombatHud.Cap) damageHudStyle.fontSize = Mathf.RoundToInt(damageHudStyle.fontSize * FirstMatchFightRead.CrowdFont);
                 var b = FirstMatchCombatHud.NumberRect(bar, n.Slot, age, damageHudStyle.fontSize * 1.25f);
                 if (!land.Contains(b.min) || !land.Contains(b.max)) continue;
                 float a = Mathf.Min(1, (1 - age) * 2.5f);
