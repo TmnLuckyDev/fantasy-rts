@@ -241,7 +241,7 @@ namespace AshAndIron.Game
     public sealed class FirstMatchSoftFog
     {
         public const int SamplesPerCell = 4;
-        public const byte SeenShade = 128; // alpha of explored land out of sight
+        public const byte SeenShade = 88; // alpha of explored land out of sight (AI-462: was 128, too dark on a phone)
         const int Levels = 8, Tones = 32, Unpainted = 255, Around = 2, Span = 2 * Around + 1, Block = Span * Span;
         const float MinReach = .45f, MaxReach = .9f, Guard = .5f / SamplesPerCell; // Guard: how far outside a cell a texel can still be read from inside it
         const float Sigma = .8f, BlurFrom = .12f, BlurFull = .5f, Ragged = .16f;
@@ -415,7 +415,7 @@ namespace AshAndIron.Game
                         state = Mathf.Min(state, State(visibility, width, height, nx, ny));
                     }
                     var colour = FirstMatchTerrainArt.Horizon;
-                    colour.a = state == 2 ? (byte)0 : state == 1 ? (byte)136 : (byte)255;
+                    colour.a = state == 2 ? (byte)0 : state == 1 ? (byte)96 : (byte)255;
                     pixels[(y * SamplesPerCell + sy) * stride + x * SamplesPerCell + sx] = colour;
                 }
             }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AshAndIron.Game.Rules;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace AshAndIron.Game
     // unexplored land a slate mist that no terrain has. Pure; the fog grid is the seat's own, so nothing else can be read from the picture.
     public static class FirstMatchMiniMap
     {
-        public const float OutOfSight = .62f;
+        public const float OutOfSight = .74f; // AI-462: was .62, too dark on a phone
         public static readonly Color32 Mist = new Color32(36, 40, 58, 255), MistFleck = new Color32(40, 44, 63, 255);
 
         public static Color32 Land(MapTile tile)
@@ -35,6 +36,49 @@ namespace AshAndIron.Game
                 land[y * width + x] = Land(map != null ? map.TileAt(x, y) : FirstMatchTerrain.IsPassable(state, x, y) ? MapTile.Grass : MapTile.Rock);
             return land;
         }
+
+        // AI-462: the small minimap shows the explored part larger. A window is a part of the map in cells (x, y of the lower left corner,
+        // row 0 at the bottom) with the map's own shape, so the box never changes. It is made of the seat's explored cells and of marks the seat
+        // already knows, never of anything else, so the crop says nothing about the enemy. A zero window means the whole map.
+        public static readonly float[] Steps = { .3f, .35f, .4f, .5f, .6f, .7f, .8f, .9f, 1f };
+        public const int MinCells = 20, Pad = 1;
+
+        // The box around the explored cells and the known marks; width 0 when there is none.
+        public static RectInt Known(int[] fog, int width, int height, IReadOnlyList<Vector2Int> marks = null)
+        {
+            int x0 = width, y0 = height, x1 = -1, y1 = -1;
+            void Take(int x, int y) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (fog != null && fog.Length == width * height)
+                for (int i = 0; i < fog.Length; i++) if (fog[i] > 0) Take(i % width, i / width);
+            if (x1 < 0) return new RectInt(0, 0, 0, 0); // nothing explored yet (a session before its first frame)
+            if (marks != null) foreach (var m in marks) Take(Mathf.Clamp(m.x, 0, width - 1), Mathf.Clamp(m.y, 0, height - 1));
+            return new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+        }
+
+        // Calm steps: the window never gets smaller, and it stays where it is while it still holds everything known.
+        public static Rect Window(Rect previous, RectInt known, int width, int height)
+        {
+            var whole = new Rect(0, 0, width, height);
+            if (known.width <= 0 || known.height <= 0) return whole;
+            float left = Mathf.Max(0, known.xMin - Pad), right = Mathf.Min(width, known.xMax + Pad);
+            float low = Mathf.Max(0, known.yMin - Pad), high = Mathf.Min(height, known.yMax + Pad);
+            float before = previous.width > 0 && previous.width < width ? previous.width / width : 0f, scale = 1f;
+            foreach (float s in Steps)
+                if (s >= before - .001f && width * s >= right - left && height * s >= high - low && width * s >= MinCells && height * s >= MinCells) { scale = s; break; }
+            float w = width * scale, h = height * scale;
+            if (Mathf.Abs(previous.width - w) < .01f && previous.x <= left && previous.xMax >= right && previous.y <= low && previous.yMax >= high) return previous;
+            // centred on the known part, held on the map; it still holds the known part, since that is inside the map and no larger than the window
+            return new Rect(Mathf.Clamp((left + right - w) * .5f, 0, width - w), Mathf.Clamp((low + high - h) * .5f, 0, height - h), w, h);
+        }
+
+        // Cell (x, y) is centred on world (x, y) and covers half a cell to each side. map is the drawn rect in GUI coordinates (y down).
+        public static Vector2 ToMap(Rect map, Rect window, float x, float y) =>
+            new Vector2(map.x + (x + .5f - window.x) / window.width * map.width, map.y + (1 - (y + .5f - window.y) / window.height) * map.height);
+
+        // The world point under a point of the drawn map; the frame around the map reads as its edge.
+        public static Vector2 ToWorld(Rect map, Rect window, Vector2 p) => new Vector2(
+            window.x + Mathf.Clamp01((p.x - map.x) / map.width) * window.width - .5f,
+            window.y + Mathf.Clamp01(1 - (p.y - map.y) / map.height) * window.height - .5f);
 
         public static void Compose(Color32[] land, int[] fog, int width, Color32[] into)
         {
