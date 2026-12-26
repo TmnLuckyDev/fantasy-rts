@@ -49,7 +49,7 @@ namespace AshAndIron.Game
         int placementWorker, placedCount, placementSession, workerQueuePage;
         bool workerQueueOpen;
         Action pendingPlacementUpdate;
-        string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
+        string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen,menuHeld;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
         // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. `sheetSite` is the Blacksmith the research sheet is for.
         SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;bool hallUpgradePending;
         const float NoticeSeconds = 3f;
@@ -172,7 +172,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchOrcShowcase.UndeadOn)FirstMatchOrcShowcase.AddUndead(state); // AI-364: ?ushow=1 developer showcase (Undead atlas units and buildings)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
             selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
-            armed="";buildOpen=false;menuOpen=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
+            armed="";buildOpen=false;menuOpen=menuHeld=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
             wallDrag.Reset();placePress.Reset();
             if(state!=null)ObserveIncome();
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
@@ -188,6 +188,7 @@ namespace AshAndIron.Game
             DrainCardTouches();
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
+            MenuPauseUpkeep(); // AI-457
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
@@ -1223,7 +1224,7 @@ namespace AshAndIron.Game
             DrawHudFrame(h.Top, true);
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
-            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
+            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;MenuPauseUpkeep();surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
             DrawResource(h.Resources[0],goldIconTexture,"GOLD",MatchView.Bank(0,0));
             DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
             DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
@@ -1266,7 +1267,7 @@ namespace AshAndIron.Game
         void RefreshCard()
         {
             string funds=placing.Active?FirstMatchPlacement.Affordability(state,placing.Kind):"";
-            cardCtx=new CardContext{Selection=FirstMatchSelection.Current(selectedGroup,selected),Site=siteSel,Enemy=enemySel,Paused=paused,Placing=placing.Active,BuildOpen=buildOpen,SelectMode=selectMode,Tab=cardTab,Confirm=confirm,Desktop=desktopInput,PlaceKind=placing.Kind,Placed=placedCount,PlaceFunds=funds.Length>0?FirstMatchPlacement.GhostNotice(state,placing.Kind,funds):"",QueueOpen=workerQueueOpen,QueuePage=workerQueuePage};
+            cardCtx=new CardContext{Selection=FirstMatchSelection.Current(selectedGroup,selected),Site=siteSel,Enemy=enemySel,Paused=paused&&!menuHeld,Placing=placing.Active,BuildOpen=buildOpen,SelectMode=selectMode,Tab=cardTab,Confirm=confirm,Desktop=desktopInput,PlaceKind=placing.Kind,Placed=placedCount,PlaceFunds=funds.Length>0?FirstMatchPlacement.GhostNotice(state,placing.Kind,funds):"",QueueOpen=workerQueueOpen,QueuePage=workerQueuePage};
             card=FirstMatchCommandCard.Compute(state,cardCtx);
             var line=FirstMatchCommandCard.LogLine(card,armed,Hud().BottomPixels,Screen.width,Screen.height);
             if(line!=cardLog){cardLog=line;Debug.Log(line);}
@@ -1614,12 +1615,24 @@ namespace AshAndIron.Game
         void DrawMenu(HudLayout h)
         {
             DrawFrame(h.SheetRect);
-            var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None,paused);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE"); // AI-250b
+            var items=MenuItems();
             for(int i=0;i<items.Length;i++)
             {
-                var it=items[i];var label=it=="NEW"?FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil):it;
-                if(Btn(h.Sheet[i],label,it=="NEW"?stopButtonStyle:p2Style))MenuItem(it);
+                var it=items[i];
+                if(Btn(h.Sheet[i],MenuLabel(it),it=="NEW"&&flow==null?stopButtonStyle:p2Style))MenuItem(it);
             }
+        }
+
+        // AI-457: the solo MENU. SAVE is not offered for a session match (AI-250b), HOW TO PLAY needs the main menu's screens.
+        public const string MenuPausedNotice="Paused.";
+        string[] MenuItems(){var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW");return items;}
+        string MenuLabel(string it)=>it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
+        // A solo match stands still while MENU is open and runs on when it closes, however it closes. A match that was already paused
+        // stays paused; an online match is never paused.
+        void MenuPauseUpkeep()
+        {
+            if(menuOpen&&!OnlineMatch&&state!=null&&state.outcome.Length==0){if(!paused){paused=true;menuHeld=true;accumulator=0;}}
+            else if(menuHeld){menuHeld=false;paused=false;}
         }
 
         // AI-130j: the compact Town Hall upgrade sheet and the Blacksmith research sheet. Drawn over the land between the bars; every
@@ -1730,10 +1743,13 @@ namespace AshAndIron.Game
         void MenuItem(string it)
         {
             Debug.Log("AI087_MENU item="+it+" tick="+state.tick);menuShut=Time.unscaledTime;
-            if(it=="NEW"){if(FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil))RequestNewMatch();else notice="";return;}
-            menuOpen=false;
+            if(it=="SOUND"){FirstMatchSoundRules.Toggle();return;}
+            if(it=="HOW"){flow?.OpenMatchHow(Time.unscaledTime);return;} // the menu stays open and the match paused underneath
+            // Leaving for the main menu loses nothing (the match is saved), so it needs one tap; without a main menu NEW replaces the match and asks twice.
+            if(it=="NEW"){if(flow!=null||FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil)){menuOpen=false;MenuPauseUpkeep();RequestNewMatch();}else notice="";return;}
+            menuOpen=false;MenuPauseUpkeep();
             if(it=="SAVE"){notice="Match saved.";Save();}
-            else TogglePause();
+            else if(paused)TogglePause(); // RESUME of a match that was paused before MENU opened
         }
 
         int fontUnits=14;
@@ -2161,6 +2177,7 @@ namespace AshAndIron.Game
             if(now<noticeUntil)return notice;
             if(saveRecoveryRequired)return "Saved match needs recovery. Tap NEW to preserve the saved data and restart.";
             if(state!=null&&state.outcome.Length>0)return FirstMatchHud.LoadedNotice(state.outcome);
+            if(menuHeld)return MenuPausedNotice;
             if(paused)return FirstMatchCommandCard.PausedHint;
             if(placing.Active)
             {

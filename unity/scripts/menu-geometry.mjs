@@ -37,21 +37,20 @@ export function geo(w, h) {
   const by = py + 12 + fu * 2.2 + 4 + fu * 3.2 + 10, bw = (cwid - 36) / 2;
   const confirm = { keep: c(cx + 14, by, bw, ctl), replace: c(cx + 14 + bw + 8, by, bw, ctl) };
   const rw = Math.min(W - 24, 460), rx = (W - rw) / 2, rowH = Math.max(28, fu * 1.9);
-  const ry = 12 + fu * 2.6 + fu * 3.2 + 8 + rowH * 9 + 4 + fu * 2.6 + 8, bw2 = (rw - 8) / 2; // AI-093 step 4: two-line detail
+  const ry = 12 + fu * 2.6 + fu * 3.2 + fu * 1.6 + 8 + rowH * 9 + 4 + fu * 2.6 + 8, bw2 = (rw - 8) / 2; // AI-093 step 4: two-line detail; AI-457: time line
   const result = { again: c(rx, ry, bw2, ctl), menu: c(rx + bw2 + 8, ry, bw2, ctl) };
   return { withSave, noSave, orc, human, difficulty, confirm, result, settings: settingsGeo(w, h), online: onlineGeo(w, h) };
 }
 
-// AI-106: mirrors FirstMatchSettingsScreen.Compute. rows[i] = { minus, plus } for cap, gold, wood, stone; later[i] the greyed rows.
+// AI-106: mirrors FirstMatchSettingsScreen.Compute. rows[i] = { minus, plus } for cap, gold, wood, stone; tiers = the HALL TIERS toggle.
 export function settingsGeo(w, h) {
   const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), c = Math.max(48, 48 / scale), W = w / scale;
   const sw = Math.min(W - 40, 440), x = (W - sw) / 2, px = v => v * scale, ctr = (rx, ry, rw, rh) => [px(rx + rw / 2), px(ry + rh / 2)];
   let y = 14 + fu * 2.2 + 4; const vw = Math.max(80, fu * 5.2), lw = sw - 2 * c - vw - 18, rows = [];
   for (let i = 0; i < 4; i++) { const mx = x + lw + 6; rows.push({ minus: ctr(mx, y, c, c), plus: ctr(mx + c + 6 + vw + 6, y, c, c) }); y += c + 4; }
-  y += 2 + fu * 1.6 + 2; const cw = (sw - 8) / 2, later = [];
-  for (let i = 0; i < 8; i++) later.push(ctr(x + (i % 2) * (cw + 8), y + Math.floor(i / 2) * (c + 4), cw, c));
-  y += 4 * (c + 4) + fu * 2.4 + 4; const bw = (sw - 16) / 3;
-  return { rows, later, reset: ctr(x, y, bw, c), save: ctr(x + bw + 8, y, bw, c), close: ctr(x + 2 * (bw + 8), y, bw, c) };
+  y += 2; const tiers = ctr(x, y, sw, c); // AI-457: the LATER boxes are gone
+  y += c + 4 + fu * 2.4 + 4; const bw = (sw - 16) / 3;
+  return { rows, tiers, reset: ctr(x, y, bw, c), save: ctr(x + bw + 8, y, bw, c), close: ctr(x + 2 * (bw + 8), y, bw, c) };
 }
 
 // AI-253a: mirrors FirstMatchOnlineScreen.Compute. menu { create, join, back }, join { keys: { A: [x, y], ... }, cancel, del, go }, room { copy, ready, cancel }; centres in CSS px.

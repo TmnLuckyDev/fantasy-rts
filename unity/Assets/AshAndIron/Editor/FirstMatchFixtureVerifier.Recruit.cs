@@ -29,13 +29,13 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
 
     static void RecruitSheet()
     {
-        var s = BuildArena(2000, 2000); s.bank[0] = 5000;
+        var s = BuildArena(2000, 2000); s.bank[0] = 5000; s.used[0] = 0; // AI-457: a full population would grey the Peasant
         System.Func<MatchUnit, string[]> queue = p => { var q = new string[p.queued]; for (int i = 0; i < q.Length; i++) q[i] = FirstMatchTroops.KindAt(s, p, i); return q; };
         var rows = FirstMatchRecruit.Rows(s, queue);
         RecruitRow Row(string kind) => FirstMatchRecruit.Rows(s, queue).Find(r => r.kind == kind);
         Equal("Needs " + FirstMatchRaces.Barracks, Row(FirstMatchRaces.Footman).locked, "recruit_sheet: no Barracks");
         Equal("Needs " + FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Range), Row(FirstMatchTroops.Archer).locked, "recruit_sheet: no range");
-        True(Row(FirstMatchTroops.Peasant).locked.Length == 0 && rows[0].locked.Length == 0 && rows[rows.Count - 1].locked.Length > 0, "recruit_sheet: the Hall's units are open and the open rows come first");
+        True(Row(FirstMatchTroops.Peasant).locked.Length == 0 && (FirstMatchRaces.RoleOf(rows[0].kind) == Role.Ranged || FirstMatchRaces.RoleOf(rows[0].kind) == Role.Blade) && FirstMatchRaces.IsHero(rows[rows.Count - 1].kind), "recruit_sheet: the Hall's units are open, soldiers lead and heroes close the list");
         var a = Placed(s, FirstMatchRaces.Barracks, 14, 10); var b = Placed(s, FirstMatchRaces.Barracks, 14, 16); var site = Placed(s, FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Range), 18, 10, "Building");
         for (int i = 0; i < 4; i++) Placed(s, FirstMatchRaces.Kind(FirstMatchRaces.Human, Role.Farm), 20 + 2 * i, 20); // population for every order below
         Equal("Finish the " + site.kind, Row(FirstMatchTroops.Archer).locked, "recruit_sheet: an unfinished producer");

@@ -42,6 +42,8 @@ try {
   // AI-092: a match starts from the menu. Press PLAY (no saved match in a fresh profile) before waiting for the first tick.
   const vp = page.viewportSize() ?? { width: 1440, height: 900 };
   await page.waitForTimeout(4000);
+  await page.mouse.click(...geo(vp.width, vp.height).difficulty.normal); // AI-457: a new player starts on Easy; this script assumes Normal
+  await page.waitForTimeout(500);
   await page.mouse.click(...geo(vp.width, vp.height).noSave.play);
   const deadline = Date.now() + 45000;
   while (matchTick === null && Date.now() < deadline) {

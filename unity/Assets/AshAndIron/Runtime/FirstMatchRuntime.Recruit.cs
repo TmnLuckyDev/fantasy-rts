@@ -15,9 +15,12 @@ namespace AshAndIron.Game
     public static class FirstMatchRecruit
     {
         public const int Batch = 5;
-        static readonly Role[] Order = { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman, Role.Siege, Role.Heavy, Role.Support, Role.Vanguard, Role.Pathfinder, Role.Worker, Role.Scout, Role.Transport, Role.Warship };
+        public const float LockedTone = .5f;
+        // AI-457: soldiers (cheapest first), then siege, then workers, scout and ships, heroes last. Within a group after price: this order.
+        static readonly Role[] Order = { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman, Role.Heavy, Role.Support, Role.Siege, Role.Worker, Role.Scout, Role.Transport, Role.Warship, Role.Vanguard, Role.Pathfinder };
+        static int Group(Role role) => role == Role.Vanguard || role == Role.Pathfinder ? 3 : role == Role.Worker || role == Role.Scout || role == Role.Transport || role == Role.Warship ? 2 : role == Role.Siege ? 1 : 0;
 
-        // Every unit the player's race can train; unlocked rows first, the locked ones below. `queue`: a producer's queued kinds.
+        // Every unit the player's race can train, in a fixed order; a row that cannot be trained now carries its one-line reason. `queue`: a producer's queued kinds.
         public static List<RecruitRow> Rows(MatchState s, System.Func<MatchUnit, string[]> queue)
         {
             var race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
@@ -26,9 +29,11 @@ namespace AshAndIron.Game
             foreach (var p in own) queues[p.id] = queue(p);
             bool hero = s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
             foreach (var q in queues.Values) foreach (var k in q) hero |= FirstMatchRaces.IsHero(k);
-            var open = new List<RecruitRow>(); var shut = new List<RecruitRow>();
-            foreach (var role in Order)
+            var rows = new List<RecruitRow>(); var rank = new List<int>();
+            int team = FirstMatchRaces.PlayerTeam, free = FirstMatchSimulation.PopulationLimit(s, team) - s.used[team] - s.reserved[team];
+            for (int n = 0; n < Order.Length; n++)
             {
+                var role = Order[n];
                 var kind = FirstMatchRaces.Kind(race, role);
                 if (string.IsNullOrEmpty(kind)) continue;
                 var stats = FirstMatchRaces.Of(kind);
@@ -43,10 +48,16 @@ namespace AshAndIron.Game
                 if (row.producers.Count == 0) row.locked = own.Exists(p => p.kind == building) ? "Finish the " + building : "Needs " + building;
                 else if (FirstMatchRaces.IsHero(kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel) row.locked = "Needs Hall level " + FirstMatchProgression.MaxHallLevel;
                 else if (FirstMatchRaces.IsHero(kind) && hero) row.locked = "One hero at a time";
-                (row.locked.Length == 0 ? open : shut).Add(row);
+                else if (row.producers.TrueForAll(id => queues[id].Length >= FirstMatchTroops.QueueLimit)) row.locked = "Queue full";
+                else if (s.bank[team * 3] < FirstMatchTroops.GoldCost(kind)) row.locked = "Not enough gold";
+                else if (s.bank[team * 3 + 1] < FirstMatchTroops.UnitWood(kind)) row.locked = "Not enough wood";
+                else if (FirstMatchTroops.Pop(kind) > free) row.locked = "Population full";
+                // group, then price (gold and wood), then role order
+                int key = (Group(role) * 100000 + FirstMatchTroops.GoldCost(kind) + FirstMatchTroops.UnitWood(kind)) * 100 + n, at = 0;
+                while (at < rank.Count && rank[at] < key) at++;
+                rank.Insert(at, key); rows.Insert(at, row);
             }
-            open.AddRange(shut);
-            return open;
+            return rows;
         }
 
         static bool Ready(MatchUnit p) => FirstMatchSimulation.IsHeadquarters(p) || p.order == "Ready";
@@ -191,6 +202,7 @@ namespace AshAndIron.Game
                 if (row.yMax < 0 || row.y > l.Body.height) continue;
                 bool locked = item.locked.Length > 0, hero = FirstMatchRaces.IsHero(item.kind);
                 DrawPiece(row);
+                var tone = GUI.color; if (locked) GUI.color = new Color(tone.r, tone.g, tone.b, tone.a * FirstMatchRecruit.LockedTone); // AI-457: greyed; the reason stays at full strength
                 float icon = Mathf.Min(40f, row.height - 8);
                 DrawQueuePortrait(new Rect(row.x + 3, row.y + (row.height - icon - 12) * .5f, icon + 4, icon + 12), item.kind);
                 int gold = FirstMatchTroops.GoldCost(item.kind), wood = FirstMatchTroops.UnitWood(item.kind);
@@ -202,6 +214,7 @@ namespace AshAndIron.Game
                 nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f); costStyle.normal.textColor = new Color(.831f, .78f, .686f);
                 GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
                 GUI.Label(new Rect(x, y + line, width, line), cost + (item.waiting > 0 ? "  -  " + item.waiting + " queued" : ""), costStyle);
+                GUI.color = tone;
                 if (locked) GUI.Label(new Rect(x, y + line * 2, width, line), item.locked, TileLockStyle());
                 nameStyle.fontSize = size; costStyle.fontSize = small;
                 if (locked) continue;

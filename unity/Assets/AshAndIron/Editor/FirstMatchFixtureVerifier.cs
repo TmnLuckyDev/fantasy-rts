@@ -470,6 +470,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var autoKeys = new System.Text.StringBuilder();
         VerifyHudTidy(autoKeys);
         VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
+        VerifyQuickWins(autoKeys); // AI-457, AI-458
         VerifyMenuHalls(autoKeys); // AI-452
         VerifyKindTap(autoKeys); // AI-306
         VerifyWallPieces(autoKeys); // AI-400g
@@ -892,10 +893,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyTerminalNoResume()
     {
-        var done = AshAndIron.Game.FirstMatchHud.SystemButtons(true, true);
+        var done = AshAndIron.Game.FirstMatchHud.SystemButtons(true);
         True(done.Length == 1 && done[0] == "NEW", "finished match shows NEW only");
-        var live = AshAndIron.Game.FirstMatchHud.SystemButtons(false, true);
-        True(live.Length == 3 && live[0] == "RESUME", "paused running match keeps Resume");
+        var live = AshAndIron.Game.FirstMatchHud.SystemButtons(false);
+        True(live.Length == 5 && live[0] == "RESUME", "a running match keeps Resume");
         var n = AshAndIron.Game.FirstMatchHud.LoadedNotice("Defeat");
         True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
         True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
@@ -2084,7 +2085,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var done = FirstMatchSimulation.NewMatch(); done.outcome = "Defeat";
         Equal("-,-,-,-,NEW,-,-,-", AshAndIron.Game.FirstMatchCommandCard.Compute(done, Ctx(5)).SlotList(), "the card holds only NEW after the outcome");
         True(src.Contains("bool live=state.outcome.Length==0;") && src.Contains("if(live&&Btn(h.Idle,"), "IDLE is not drawn after the outcome");
-        Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true, true).Length, "only NEW remains after the outcome");
+        Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true).Length, "only NEW remains after the outcome");
     }
 
     private static void VerifyGroupTapNearFriendly()
@@ -3858,11 +3859,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     private static AshAndIron.Game.FirstMatchFlow MakeFlow(AshAndIron.Game.ISetupStore store, AshAndIron.Game.ISaveProbe probe, Action start = null, Action resume = null, Func<AshAndIron.Game.MatchState> state = null) =>
-        WithLegacyMap(new AshAndIron.Game.FirstMatchFlow(store, probe, start ?? (() => { }), resume ?? (() => { }), state ?? (() => null)));
+        WithLegacyChoice(store, WithLegacyMap(new AshAndIron.Game.FirstMatchFlow(store, probe, start ?? (() => { }), resume ?? (() => { }), state ?? (() => null))));
 
     // AI-381: the menu default map is Ashford Classic; the older flow cards test the First Land start, so their flows open on it unless liveDefaultMap is set.
     private static bool liveDefaultMap;
     private static AshAndIron.Game.FirstMatchFlow WithLegacyMap(AshAndIron.Game.FirstMatchFlow f) { if (!liveDefaultMap) f.MapId = FirstMatchSettings.FirstLand; return f; }
+
+    // AI-457: a fresh menu starts on Easy; the older flow cards were written for Normal and pick it.
+    private static AshAndIron.Game.FirstMatchFlow WithLegacyChoice(AshAndIron.Game.ISetupStore store, AshAndIron.Game.FirstMatchFlow f) { if (store.Get("AshAndIron.Setup.MatchSetup", "") == "") f.Choice.difficulty = AshAndIron.Game.Rules.MatchSetup.Normal; return f; }
 
     private static AshAndIron.Game.FirstMatchFlow MakeFlow(AshAndIron.Game.ISetupStore store, bool save, Action start = null, Action resume = null, Func<AshAndIron.Game.MatchState> state = null) =>
         MakeFlow(store, new FakeProbe { Info = new AshAndIron.Game.SaveInfo { Valid = save, Tick = 4000, SavedAtTicks = 0 } }, start, resume, state);
@@ -5610,7 +5614,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(LabelFits(AshAndIron.Game.FirstMatchHud.SelectLabel(true, h.Scale), h.SelectMode, font), tag + "SELECT label fits");
             True(RuntimeSource().Contains("FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)"), tag + "minimap uses the full target");
             foreach (var r in h.Sheet) Target(r, "sheet button");
-            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[2], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
+            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[4], font) && LabelFits("MAIN MENU", h.Sheet[4], font) && LabelFits("HOW TO PLAY", h.Sheet[2], font) && LabelFits("SOUND: OFF", h.Sheet[1], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
             True(h.Idle.xMax + 4 <= h.SelectMode.x + .01f && h.SelectMode.xMax + 4 <= h.Selection.x + .01f && h.Selection.xMax <= h.Width - h.InsetR - AshAndIron.Game.FirstMatchHud.Margin + .01f, tag + "strip controls keep 4 units apart");
             foreach (var st in states)
             {
@@ -5661,9 +5665,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyCardMenuSheet()
     {
-        Equal("PAUSE,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false, false)), "MENU opens PAUSE, SAVE and NEW");
-        Equal("RESUME,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false, true)), "paused: RESUME");
-        Equal("NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(true, false)), "after the outcome only NEW");
+        Equal("RESUME,SOUND,HOW,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false)), "MENU opens RESUME, SOUND, HOW TO PLAY, SAVE and MAIN MENU");
+        Equal("NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(true)), "after the outcome only NEW");
         float until = -1f;
         False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 10f, ref until), "a first NEW tap alone does not start a match");
         Equal("NEW?", AshAndIron.Game.FirstMatchCommandCard.NewLabel(10.5f, until), "it reads NEW?");
@@ -5672,7 +5675,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 13.1f, ref until), "after 3 s the confirmation expired and the tap re-arms it");
         until = -1f; True(AshAndIron.Game.FirstMatchCommandCard.NewTap(true, 10f, ref until), "after the outcome one tap starts a match");
         var src = RuntimeSource();
-        True(src.Contains("if(FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil))RequestNewMatch();") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 2 && src.Contains("state=FirstMatchSetup.Start("), "NEW reaches NewMatch only through RequestNewMatch and the Start path; the simulation start is the AI-092 FirstMatchSetup.Start adapter (was 3 before AI-092 replaced the direct FirstMatchSimulation.NewMatch call)");
+        True(src.Contains("if(flow!=null||FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil)){menuOpen=false;MenuPauseUpkeep();RequestNewMatch();}") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 2 && src.Contains("state=FirstMatchSetup.Start("), "NEW reaches NewMatch only through RequestNewMatch and the Start path; the simulation start is the AI-092 FirstMatchSetup.Start adapter (was 3 before AI-092 replaced the direct FirstMatchSimulation.NewMatch call)");
         True(src.Contains("||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
         True(src.Contains("Debug.Log(\"AI087_MENU item=\"+it+\" tick=\"+state.tick);menuShut=Time.unscaledTime;") && src.Contains("const float MenuGrace=.3f;"), "a fast tap on SAVE, PAUSE or RESUME that closes the sheet does not reach the land (AI-087 playtest leak)");
         foreach (var v in CardViews) { var h = ViewHud(v); True(h.SheetRect.yMin >= h.Top.yMax && h.SheetRect.yMax <= h.Bottom.y, v.w + "x" + v.h + " the sheet sits between the bars"); }
@@ -9272,10 +9275,6 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     // ---- AI-106: match settings screen and the Runtime settings sites (D-105-05..07, D-102-02). ----
     private const string SettingsPref = AshAndIron.Game.FirstMatchSetup.SettingsKey;
-    private static readonly string[] Ai106LaterTexts =
-    {
-        "Control Points arrives in a later update.", "More maps arrive in a later update.", "Time limit arrives in a later update.",
-    };
     private static readonly (float w, float h, float t, float b)[] Ai106Views =
         { (412f, 915f, 0f, 0f), (412f, 915f, 48f, 34f), (420f, 740f, 0f, 0f), (390f, 844f, 47f, 34f), (360f, 640f, 24f, 20f), (1440f, 900f, 0f, 0f), (1280f, 720f, 0f, 0f) };
 
@@ -9284,7 +9283,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         p.Set("state", current);
         var f = new AshAndIron.Game.FirstMatchFlow(store, probe, () => p.Call("NewStateWithoutSaving"), () => { }, () => p.Get<AshAndIron.Game.MatchState>("state"));
-        WithLegacyMap(f); // AI-381
+        WithLegacyMap(f); WithLegacyChoice(store, f); // AI-381, AI-457
         p.Set("flow", f); return f;
     }
 
@@ -9303,8 +9302,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)); var tag = v.w + "x" + v.h + "/" + v.t + "," + v.b + " ";
             int fu = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale); var l = AshAndIron.Game.FirstMatchSettingsScreen.Compute(h);
-            var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.AddRange(l.Later); targets.Add(l.Tiers); targets.Add(l.Sound); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
-            Equal(6 + 6 + 3 + 1 + 4, targets.Count, tag + "20 targets");
+            var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.Add(l.Tiers); targets.Add(l.Sound); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
+            Equal(6 + 6 + 1 + 4, targets.Count, tag + "17 targets");
             for (int i = 0; i < targets.Count; i++)
             {
                 var t = targets[i];
@@ -9319,12 +9318,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 True(LabelFits("100000", l.Values[i], fu + 2), tag + "a six-digit value fits");
                 True(l.Labels[i].xMax <= l.Minus[i].x && l.Values[i].x >= l.Minus[i].xMax && l.Plus[i].x >= l.Values[i].xMax, tag + "label, -, value, + in order");
             }
-            for (int i = 0; i < l.Later.Length; i++) True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTwoLines(i), l.Later[i], fu), tag + "greyed row " + i + " fits on two lines");
             True(LabelFits("HALL TIERS\nOFF", l.Tiers, fu), tag + "the tiers toggle fits");
             foreach (var level in AshAndIron.Game.FirstMatchSoundRules.LevelNames) True(LabelFits("SOUND\n" + level, l.Sound, fu), tag + "SOUND " + level + " fits");
             foreach (var b in new[] { ("RESET", l.Reset), ("SAVE", l.Save), ("CLOSE", l.Close) }) True(LabelFits(b.Item1, b.Item2, fu), tag + b.Item1 + " fits");
             True(TextW("Population cap can be at most 2000.", fu) + 4 <= l.Message.width && l.Message.height >= fu * 1.15f * 2, tag + "the message line holds the longest message");
-            True(LabelFits(AshAndIron.Game.MatchSettingsForm.LaterTitle, l.LaterLabel, fu), tag + "the LATER heading fits");
             foreach (var save in new[] { false, true }) foreach (var back in new[] { false, true })
             {
                 var m = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, save, back); var st = m.Settings;
@@ -9405,27 +9402,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("Population cap must be at least 10.", f.Form.Message, "with the Validate text"); Equal("", store.Get(SettingsPref, ""), "nothing stored");
     }
 
-    // settings_screen_greyed_later: each greyed row toasts Validate's text for its field and changes nothing; the rows are the
-    // unsupported fields and TOWN HALL TIERS reads "TOWN HALL TIERS · LATER".
+    // settings_screen_greyed_later: the screen shows live controls only (AI-457 removed the greyed LATER boxes).
     private static void VerifyAi106GreyedLater()
     {
-        var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false); True(f.OpenSettings(1f), "open");
-        float t = Taps(f, 0, -1, 1, 2f); string draft = SettingsJson(f.Form.Draft), pref = SettingsJson(f.Settings);
-        Equal(3, AshAndIron.Game.MatchSettingsForm.Later.Length, "three greyed rows (TOWN HALL TIERS is a toggle and stock and workers are steppers since AI-130j)");
-        for (int i = 0; i < 3; i++)
-        {
-            var row = AshAndIron.Game.MatchSettingsForm.Later[i];
-            True(f.TapLater(i, t), row.Name + " tap"); t += 1f;
-            Equal(row.Field == "stock" || row.Field == "workers" ? "" : Ai106LaterTexts[i], f.ToastText, row.Name + " toasts its text"); // AI-118: Validate accepts the sample stock and worker limit, so those two toast nothing until the screen gets real rows
-            Equal(draft, SettingsJson(f.Form.Draft), row.Name + " changes nothing in the form"); Equal(pref, SettingsJson(f.Settings), row.Name + " changes nothing in the preference");
-            True(!FirstMatchSettings.Supported(row.Field == "mode" ? FirstMatchSettings.Control : row.Field), row.Name + " is an unsupported field");
-            True(row.Tag == "LATER" || row.Field == "sites" && row.Tag == "FIXED", row.Name + " is marked LATER (sites: FIXED)");
-        }
-        Equal("CONTROL POINTS  ·  LATER", AshAndIron.Game.MatchSettingsForm.LaterText(0), "the CONTROL POINTS row");
-        Equal("", store.Get(SettingsPref, ""), "nothing stored");
         foreach (var field in new[] { "populationCap", "starting", "stock", "workers", "progression" }) True(FirstMatchSettings.Supported(field), field + " is a live row");
         var src = FlowSource();
-        True(src.Contains("if (GUI.Button(r, laterStyle.CalcSize(new GUIContent(one)).x <= r.width - 8 ? one : MatchSettingsForm.LaterTwoLines(i), laterStyle)) TapLater(i, now);"), "greyed rows are drawn in the greyed style and only toast");
+        True(!src.Contains("laterStyle") && !src.Contains("TapLater"), "no greyed LATER boxes on the settings screen");
     }
 
     // settings_screen_play_uses_values: cap 20 and 100 gold saved in the screen; PLAY through the Runtime gives a top bar of
@@ -9563,7 +9545,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(f.OpenSettings(1f) && !f.OpenSettings(1.1f), "double tap MATCH SETTINGS opens once");
         var draft = SettingsJson(f.Form.Draft);
         True(!f.StepperDown(0, -1, 1.1f) && !f.Form.Pressing, "a stepper inside the lock is ignored");
-        True(!f.TapLater(0, 1.1f) && !f.ResetSettings(1.1f) && !f.SaveSettings(1.1f) && !f.CloseSettings(1.1f), "every other settings input inside the lock is ignored");
+        True(!f.ResetSettings(1.1f) && !f.SaveSettings(1.1f) && !f.CloseSettings(1.1f), "every other settings input inside the lock is ignored");
         Equal(draft, SettingsJson(f.Form.Draft), "the form is unchanged"); True(f.SettingsVisible, "and open");
         float t = Taps(f, 0, -1, 1, 2f);
         True(f.SaveSettings(t) && !f.SaveSettings(t + .1f) && !f.SettingsVisible, "double tap SAVE saves once and closes once");

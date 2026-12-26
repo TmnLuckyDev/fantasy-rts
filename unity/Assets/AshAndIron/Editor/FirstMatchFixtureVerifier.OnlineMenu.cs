@@ -96,6 +96,7 @@ public static partial class FirstMatchFixtureVerifier
             Frame(60);
             var moved = shadow.units.Find(u => u.id == id);
             True(shadow.tick == tick + 60 && (moved.x != x || moved.y != y), tag + "the opponent plays on under the open menu");
+            probe.Call("MenuPauseUpkeep"); // AI-457
             True(!probe.Get<bool>("pausedState") && !room.Paused && probe.Get<bool>("menuOpen"), tag + "nothing is paused");
             probe.Ret("TogglePause"); True(!probe.Get<bool>("pausedState"), tag + "PAUSE does nothing online");
             var h = FirstMatchHud.Compute(Screen.width, Screen.height, Screen.safeArea);

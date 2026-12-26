@@ -96,12 +96,14 @@ namespace AshAndIron.Game
 
         // AI-182d: HOW TO PLAY, a sheet in the lobby panel style. Lines are two-line slots; Back is the only button.
         public const string HowTitle = "How to play", HowBack = "BACK";
+        // AI-457: the controls as they are today, then a four-line opening order.
         public static readonly string[] HowLines =
         {
-            "Tap a unit to select it. Hold, then drag a box to select many.", "Tap the ground to move. Armed MOVE also takes a tap on a map.", "Tap an enemy to attack.",
-            "BUILD: pick, then tap the ground. Walls: drag a line, lift to build.", "Tap a mine, forest or quarry to gather with workers.",
-            "RALLY: tap the ground to set where new units walk.", "Queue mode: workers build waiting sites one after another.",
-            "DISMISS frees a worker. TEAR DOWN removes a building. Both ask twice.", "Train heroes at the Hall.",
+            "Tap a unit to select it. Hold, then drag a box to select many.", "Tap the ground to move, or an enemy to attack.",
+            "Tap a mine, forest or quarry to send your selected workers.",
+            "BUILD: pick, press BUILD, then press the ground and lift to place.", "Walls: drag a line, lift to build.",
+            "RECRUIT trains units. RALLY sets where new ones walk.",
+            "Start: 1. Send workers to gold, wood and stone.", "2. Build a barracks.", "3. RECRUIT soldiers.", "4. Find the enemy and attack.",
             FirstMatchGoal.HowLine,
         };
         public struct HowLayout { public Rect Panel, Title, Back; public Rect[] Lines; public float Bottom; }
