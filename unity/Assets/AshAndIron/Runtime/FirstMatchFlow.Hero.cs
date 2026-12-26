@@ -61,7 +61,7 @@ namespace AshAndIron.Game
 
         void DrawHeroIcon(Rect r, string race, int pick)
         {
-            if (pick == PickForMe) { GUI.DrawTexture(r, Grad("#2A3A3E", "#1D282B"), ScaleMode.StretchToFill); Outline(r, Hex("#E8BD76"), 1); GUI.Label(r, "?", lobbyName); return; }
+            if (pick == PickForMe) { GUI.DrawTexture(r, Grad("#2A3A3E", "#1D282B"), ScaleMode.StretchToFill); Outline(r, Hex("#E8BD76"), 1); var was = lobbyName.alignment; lobbyName.alignment = TextAnchor.MiddleCenter; GUI.Label(r, "?", lobbyName); lobbyName.alignment = was; return; }
             var t = HeroPicture(race, pick); if (t != null) GUI.DrawTexture(r, t, ScaleMode.ScaleToFit);
         }
 

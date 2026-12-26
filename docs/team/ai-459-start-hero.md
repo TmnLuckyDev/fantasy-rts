@@ -31,3 +31,27 @@ Branch `c/ai-459-start-hero` (worktree `.tmp/ai-400d`), from b7d984be. User deci
 - PICK FOR ME is the start value and is rolled once per new match in `FirstMatchFlow.LaunchSettings`; PLAY AGAIN and rematch roll again, RESUME does not. Stored per race (`AshAndIron.Setup.Hero.<race>`).
 - The match's first notice line names the hero.
 - Online: each player sends `hero` as a player property; the creator is seat 0. `RoomSetup.Version` is now `ai459-1`, so old and new builds refuse each other's rooms with "made by a different version". The joining player gets their stored choice for the race the room gives them.
+
+## Evidence (2026-12-26)
+
+- Commits: 23bcb238 (step 1), f39fa29c (steps 2 and 3).
+- dotnet OracleRunner: builds with 0 errors; the five `p1-hero-start-*.replay` scripts run. `world-parity.ps1`: `WORLD_PARITY_OK scripts=50 areas=match,units,bank,buildings`.
+- `RunOpeningEconomy`: exit 0 with `hero_start=1 hero_pick=1 hero_room=1` (`unity/Logs/ai459-fixtures4.log`).
+- Pins: one changed value, `AI216_COMMAND_DATA` (first_land 6b03526455a93095 to 2294cd4acf324e79, skirmish 9dd74c0f484bc115 to c09871ce9d142349, accepted counts unchanged): it hashes the whole state JSON, which now has `settings.heroes`. The other new lines are log output of the new tests.
+- Goldens unchanged: `AI248A_GOLDEN scripts=6 ... checksumsEqual=1`, `AI248A_SKIRMISH_OK checks=4206`.
+- `uncalled.py`: one name, `VerifyAi095UnknownKindFallback`, not from this card.
+- Fixture expectations changed: AI-105 pinned settings JSON ends with `"heroes":[]`; the AI-106 runtime tests expect the hero start and POP n/14.
+- A compact lobby card is now at least 44 layout px high (43.6 at 640x360 before), found by the new layout check.
+- Web build in the browser at 360x640 (port 4292, headless, SwiftShader): menu with PICK FOR ME, the picker, a tapped hero, PLAY NOW with no hero tap, the notice "Aldren the Warden leads your army", POP 10/14.
+
+## Status
+
+Done in the branch; not released, not pushed. Not verified: an online match with two clients, a real phone, PLAY AGAIN and RESUME in the browser (fixtures only).
+
+## Open questions
+
+- First Land: a passive player with a hero is often never beaten. Accept, or strengthen its raid script?
+- Normal is harsher for a passive Dwarf, Elf or Undead player. Retune?
+- Should the joining player be able to choose a hero inside the online room?
+
+Exact next action: the coordinator merges `c/ai-459-start-hero` with `c/ai-458-quick-wins`, then runs one two-client online match from a release worktree (UpdateFPS 20) and checks that each side has its chosen hero.
