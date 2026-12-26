@@ -35,19 +35,9 @@ namespace AshAndIron.Game
         public static string Result(string kind, int accepted, int requested, string reason, string refusal) =>
             accepted <= 0 ? refusal : accepted + " of " + requested + " " + Plural(kind) + " queued: " + Cause(reason, refusal);
 
-        // Queue index per icon, head first and newest last. A negative entry is a "+N" tile standing for N hidden recruits.
-        public static int[] Icons(int count, int capacity)
-        {
-            int shown = Mathf.Clamp(count, 0, Mathf.Max(3, capacity));
-            var icons = new int[shown];
-            for (int i = 0; i < shown; i++) icons[i] = i;
-            if (count > shown) { icons[shown - 2] = -(count - shown + 1); icons[shown - 1] = count - 1; }
-            return icons;
-        }
-
-        public static Rect Toggle(HudLayout h) { var row = FirstMatchHud.TrainStrip(h); return new Rect(row.x, row.y, h.ControlH * 1.3f, row.height); }
-        public static int Capacity(HudLayout h) => Mathf.Min(MaxIcons, Mathf.FloorToInt((FirstMatchHud.TrainStrip(h).xMax - Toggle(h).xMax) / (h.ControlH + FirstMatchHud.Gap)));
-        public static Rect Icon(HudLayout h, int n) { var t = Toggle(h); return new Rect(t.xMax + FirstMatchHud.Gap + n * (h.ControlH + FirstMatchHud.Gap), t.y, h.ControlH, t.height); }
+        // AI-460: the strip is the upper order row of the producer's card: TRAIN x1/x5 in the first place, the queue beside it.
+        public static Rect Toggle(HudLayout h) => h.Card4[0];
+        public static Rect Icon(HudLayout h, int n) => h.Card4[1 + n];
     }
 
     public sealed partial class FirstMatchRuntime
@@ -59,7 +49,7 @@ namespace AshAndIron.Game
         // A new or loaded match starts with a clean status line, x1 and no pending purchase or old alert.
         void ResetMatchFeedback()
         {
-            notice = FirstMatchHud.StartNotice;
+            notice = FirstMatchHudTidy.Learned("order") ? "" : FirstMatchHud.StartNotice; // AI-460
             toast.Clear();
             attackAlert.Reset();
             lastRejectTick = -1;
@@ -173,28 +163,32 @@ namespace AshAndIron.Game
             return new string[0];
         }
 
+        // Free places beside the toggle: RALLY, MORE and a session's CANCEL keep theirs.
+        int QueueRoom()
+        {
+            int free = 0;
+            while (free < 2 && (card.Slots[1 + free].Length == 0 || CardSlotHidden(card.Slots[1 + free]))) free++;
+            return free;
+        }
+
         void DrawTrainStrip(HudLayout h)
         {
             if (!TrainStripVisible) return;
             var producer = CardProducer();
             if (producer == null) return;
-            var row = FirstMatchHud.TrainStrip(h);
-            DrawPiece(row);
             if (Btn(FirstMatchTraining.Toggle(h), "TRAIN\nx" + trainBatch, trainBatch == 1 ? p2Style : modeOnStyle)) { trainBatch = trainBatch == 1 ? FirstMatchTraining.BatchSize : 1; buyPending = ""; }
             var kinds = QueueOf(producer, out float progress);
-            if (kinds.Length == 0) { var first = FirstMatchTraining.Icon(h, 0); GUI.Label(Rect.MinMaxRect(first.x + 6, first.y, row.xMax, first.yMax), "Queue empty", noticeStyle); return; }
-            var icons = FirstMatchTraining.Icons(kinds.Length, FirstMatchTraining.Capacity(h));
+            var shown = FirstMatchHudTidy.QueueButtons(kinds.Length, QueueRoom());
             bool canCancel = MatchView.Supports((int)MatchCommandKind.CancelNewest);
-            for (int i = 0; i < icons.Length; i++)
+            for (int i = 0; i < shown.Length; i++)
             {
                 var rect = FirstMatchTraining.Icon(h, i);
-                int index = icons[i];
-                if (index < 0) { GUI.Box(rect, "+" + -index, systemButtonStyle); continue; }
-                bool newest = index == kinds.Length - 1;
-                if (newest && canCancel) { if (Btn(rect, "", stopButtonStyle)) { CancelQueue(); return; } }
+                int index = shown[i];
+                bool cancels = canCancel && i == shown.Length - 1; // the last button cancels the newest
+                if (cancels) { if (Btn(rect, "", stopButtonStyle)) { CancelQueue(); return; } }
                 else DrawPiece(rect);
                 DrawQueuePortrait(rect, kinds[index]);
-                if (newest && canCancel) GUI.Label(new Rect(rect.xMax - 14, rect.y, 14, 18), "×", resourceStyle);
+                if (cancels) { GUI.Label(new Rect(rect.xMax - 14, rect.y, 14, 18), "×", resourceStyle); GUI.Label(new Rect(rect.x + 5, rect.y + 2, 40, 18), "x" + kinds.Length, resourceStyle); }
                 if (index != 0) continue;
                 var bar = new Rect(rect.x + 4, rect.yMax - 7, rect.width - 8, 4);
                 GUI.DrawTexture(bar, blackTexture); bar.width *= progress; GUI.DrawTexture(bar, greenTexture);

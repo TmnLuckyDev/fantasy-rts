@@ -225,17 +225,17 @@ public static partial class FirstMatchFixtureVerifier
                 True(v.x < 360 || slot.width * plain.Scale >= 47.99f, "group_places: the row button " + i + " stays 48 dp" + at + ": " + slot.width * plain.Scale);
                 foreach (var g in places) False(g.Overlaps(slot), "group_places: clear of the row buttons" + at);
             }
-            for (int level = 0; level < 3; level++) True(v.x < 360 || LabelFits(FirstMatchRuntime.ZoomLabel(level), FirstMatchHud.AwarenessSlot(row, 2), font), "group_places: the zoom label " + level + " fits" + at);
+            for (int level = 0; level < 3; level++) True(LabelFits(FirstMatchRuntime.ZoomLabel(level).Replace('\n', ' '), FirstMatchRuntime.ZoomRect(plain), font), "group_places: the zoom label " + level + " fits in the MAP view" + at);
             True(v.x < 360 || LabelFits("HIDE\nMAP", FirstMatchHud.AwarenessSlot(row, 1), font), "group_places: the map label fits" + at);
 
-            foreach (var h in new[] { FirstMatchHud.WithExitRow(plain), FirstMatchHud.WithTrainStrip(plain) })
+            foreach (var h in new[] { plain })
             {
-                True(!h.Toast.Overlaps(h.Deselect) && !h.AlertBtn.Overlaps(h.Deselect) && !h.Deselect.Overlaps(row) && !h.Deselect.Overlaps(h.Bottom), "deselect_button: clear of the toast, the alert, the row and the bar" + at + " d=" + h.Deselect + " toast=" + h.Toast + " alert=" + h.AlertBtn + " row=" + row + " bar=" + h.Bottom + " strip=" + (h.Deselect.y < plain.Deselect.y));
+                True(!h.Toast.Overlaps(h.Deselect) && !h.AlertBtn.Overlaps(h.Deselect) && !h.Deselect.Overlaps(row) && !h.Deselect.Overlaps(h.Bottom), "deselect_button: clear of the toast, the alert, the row and the bar" + at + " d=" + h.Deselect + " toast=" + h.Toast + " alert=" + h.AlertBtn + " row=" + row + " bar=" + h.Bottom );
                 True(!h.Deselect.Overlaps(h.MiniBig) && !h.AlertBtn.Overlaps(h.MiniBig), "deselect_button: clear of the minimap" + at);
             }
-            True(!FirstMatchHud.WithTrainStrip(plain).Deselect.Overlaps(FirstMatchHud.TrainStrip(plain)), "deselect_button: above the training strip" + at);
+            True(!plain.Deselect.Overlaps(FirstMatchHud.TrainStrip(plain)), "deselect_button: above the training row" + at);
             foreach (var r in new[] { plain.Deselect, plain.Stop, plain.StopRow })
-                True(r.width * plain.Scale >= 47.99f && r.height * plain.Scale >= 47.99f && r.x >= plain.InsetL && r.xMax <= plain.Width - plain.InsetR && r.yMax <= plain.Bottom.y, "deselect_button: a 48 dp button on the land above the bar" + at);
+                True(r.width * plain.Scale >= 47.99f && r.height * plain.Scale >= 47.99f && r.x >= plain.InsetL && r.xMax <= plain.Width - plain.InsetR && (r == plain.StopRow || r.yMax <= plain.Bottom.y), "deselect_button: a 48 dp button on the land above the bar" + at);
             True(LabelFits("DESELECT", plain.Deselect, font), "deselect_button: the word fits" + at);
             var icon = FirstMatchRuntime.StopIconRect(plain.Stop, false);
             True(TextW("STOP BUILDING", font) + 2 * (icon.xMax - plain.Stop.x) <= plain.Stop.width, "deselect_button: STOP BUILDING is whole beside its picture" + at);

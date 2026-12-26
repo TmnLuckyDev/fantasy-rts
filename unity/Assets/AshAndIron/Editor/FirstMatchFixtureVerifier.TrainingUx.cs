@@ -74,8 +74,8 @@ public static partial class FirstMatchFixtureVerifier
         Equal(1, barracks.queued, "training_ux: one recruit left");
         Equal(footman, FirstMatchTroops.HeadKind(s, barracks), "training_ux: the newest went");
         Equal(gold + FirstMatchTroops.GoldCost(FirstMatchTroops.Pikeman), s.bank[0], "training_ux: its full refund");
-        Equal("0,1,2", string.Join(",", FirstMatchTraining.Icons(3, 6)), "training_ux: icons");
-        Equal("0,1,-5,7", string.Join(",", FirstMatchTraining.Icons(8, 4)), "training_ux: a long queue keeps the head and the newest");
+        Equal("0,2", string.Join(",", FirstMatchHudTidy.QueueButtons(3, 2)), "training_ux: the head and the newest");
+        Equal("0", string.Join(",", FirstMatchHudTidy.QueueButtons(8, 1)), "training_ux: one place shows the head with the count");
 
         // Heroes stay x1.
         Empty(); var hall = FirstMatchScout.Hall(s, 0); probe.Set("siteSel", -1); probe.Select(hall.id); probe.Set("trainBatch", 5); probe.Call("RefreshCard");
@@ -101,23 +101,16 @@ public static partial class FirstMatchFixtureVerifier
     {
         foreach (var v in new[] { new Vector2Int(412, 839), new Vector2Int(360, 640), new Vector2Int(320, 568) })
         {
-            var plain = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var h = FirstMatchHud.WithTrainStrip(plain);
-            var strip = FirstMatchHud.TrainStrip(h); string at = " at " + v.x;
-            var others = new[] { h.Bottom, h.UpperRow, h.LowerRow, h.Idle, h.MiniBig, h.Top, h.Toast, h.AlertBtn, FirstMatchHud.AwarenessRow(h) };
-            for (int i = 0; i < others.Length; i++) False(strip.Overlaps(others[i]), "training_ux: the strip is clear of rect " + i + at);
-            False(h.Toast.Overlaps(FirstMatchHud.AwarenessRow(h)) || h.AlertBtn.Overlaps(h.Toast) || h.AlertBtn.Overlaps(h.MiniBig), "training_ux: toast and alert clear" + at);
-            True(h.AlertBtn.width * h.Scale >= 47.99f && h.AlertBtn.height * h.Scale >= 47.99f, "training_ux: the alert stays 48 dp" + at);
-            foreach (var p in new[] { new Vector2(-500, 2000), new Vector2(2000, 2000), new Vector2(200, 2000), new Vector2(2000, 200) })
-                True(!FirstMatchCombatHud.PlaceEdgeArrow(p, h, true, out var arrow, out _) || !arrow.Overlaps(strip), "training_ux: the edge arrow is clear" + at);
-            int capacity = FirstMatchTraining.Capacity(h); True(capacity >= 3, "training_ux: at least three queue icons" + at);
+            var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var strip = FirstMatchHud.TrainStrip(h); string at = " at " + v.x;
+            True(strip.y >= h.Bottom.y && strip.yMax <= h.LowerRow.y && !strip.Overlaps(h.Selection), "training_ux: the queue is the upper order row, no band of its own" + at);
             var toggle = FirstMatchTraining.Toggle(h);
             True(LabelFits("TRAIN\nx5", toggle, FirstMatchHud.FontUnits(h.Scale)), "training_ux: the toggle label fits" + at);
-            for (int i = -1; i < capacity; i++)
+            foreach (var r in new[] { toggle, FirstMatchTraining.Icon(h, 0), FirstMatchTraining.Icon(h, 1) })
             {
-                var r = i < 0 ? toggle : FirstMatchTraining.Icon(h, i);
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, "training_ux: 48 dp" + at);
-                True(r.x >= strip.x - .01f && r.xMax <= strip.xMax + .01f, "training_ux: inside the strip" + at);
+                True(r.x >= strip.x - .01f && r.xMax <= strip.xMax + .01f && r.y == strip.y, "training_ux: inside the row" + at);
             }
+            True(!toggle.Overlaps(FirstMatchTraining.Icon(h, 0)) && !FirstMatchTraining.Icon(h, 0).Overlaps(FirstMatchTraining.Icon(h, 1)), "training_ux: apart" + at);
         }
     }
 }

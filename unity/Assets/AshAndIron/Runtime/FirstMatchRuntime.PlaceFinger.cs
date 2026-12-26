@@ -85,7 +85,7 @@ namespace AshAndIron.Game
         {
             var h = Hud(); float edge = CreepEdge * h.Scale;
             var dir = new Vector2(finger.x < edge ? -1 : finger.x > Screen.width - edge ? 1 : 0,
-                finger.y > Screen.height - h.TopPixels - edge ? 1 : finger.y < h.ToPixels(FirstMatchHud.AwarenessRow(h)).yMax + edge ? -1 : 0);
+                finger.y > Screen.height - h.TopPixels - edge ? 1 : finger.y < h.BottomPixels + edge ? -1 : 0);
             float slop = FirstMatchGesture.TouchSlopFromDpi(Screen.dpi);
             if (dir == Vector2.zero || IsHud(finger) || (finger - placePress.Start).sqrMagnitude <= slop * slop) { creepSince = -1f; return; }
             if (creepSince < 0f) creepSince = Time.unscaledTime;
@@ -109,9 +109,20 @@ namespace AshAndIron.Game
         // Development builds: ?stop=row shows the other tried place of STOP BUILDING (in the awareness row, which then hides).
         bool StopInRow => FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("stop=row");
 
+        // AI-460: something is selected, so the unit panel and the upper order row are up.
+        bool PanelUp => FirstMatchSelection.Has(state, selectedGroup, selected) || siteSel > 0 || enemySel > 0 || DepositShown;
+        bool SelectShown(HudLayout h) => h.SelectMode.width > 0 && (h.Short || selectMode) && state.outcome.Length == 0 && !paused && !placing.Active && sheet == SheetKind.None && !menuOpen && confirm.Length == 0;
+
+        // A tap that selects raises the upper row where land was: for a moment its STOP and RETREAT ignore a second tap.
+        public const float GrowGrace = .35f;
+        bool panelWasUp; float panelUpAt = -1f;
+        void TrackPanel(bool up) { if (up && !panelWasUp && Application.isPlaying) panelUpAt = Time.unscaledTime; panelWasUp = up; }
+        bool JustGrewUnder(string id) => (id == FirstMatchCommandCard.Stop || id == FirstMatchCommandCard.Retreat) && Time.unscaledTime - panelUpAt < GrowGrace && panelUpAt >= 0f;
+
         bool ExitHit(Vector2 pixel)
         {
             if (placing.Active) return Hud().ToPixels(Hud().Stop).Contains(pixel);
+            if (DeselectShown && SelectShown(Hud()) && Hud().ToPixels(Hud().SelectMode).Contains(pixel)) return true; // AI-460: SELECT ON over the land
             return DeselectShown && Hud().ToPixels(Hud().Deselect).Contains(pixel);
         }
 

@@ -41,7 +41,7 @@ public static partial class FirstMatchFixtureVerifier
                         True(Mathf.Abs(m.xMax - plain.MiniBig.xMax) < .01f && m.y == plain.MiniBig.y && m.x > h.SheetRect.xMax, "top_minimap: it stays in the top right corner " + m + at);
                         True(m.width - b >= plain.MiniBig.width - b - .01f || m.height >= plain.MiniBig.height - .01f, "top_minimap: the map is not drawn smaller than before " + m + at);
                         True(m.width * css >= 44f && m.height * css >= 40f, "top_minimap: still a thumb target " + m.width * css + "x" + m.height * css + at);
-                        foreach (var rows in new[] { h, FirstMatchHud.WithExitRow(h), FirstMatchHud.WithTrainStrip(h) })
+                        foreach (var rows in new[] { h, FirstMatchHud.Shrunk(h, false) })
                             True(!m.Overlaps(rows.AlertBtn) && !m.Overlaps(rows.Toast) && !m.Overlaps(rows.Deselect) && !m.Overlaps(FirstMatchHud.AwarenessRow(rows)) && !m.Overlaps(rows.Bottom), "top_minimap: clear of every other touch area" + at);
 
                         // A press on any point of the drawn map puts the camera on that cell.
@@ -167,7 +167,7 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var v in TidyViews)
         {
             string at = " at " + v.w + "x" + v.h;
-            var plain = TidyHud(v); var h = FirstMatchHud.WithExitRow(FirstMatchHud.WithMapShape(plain, 88, 40));
+            var plain = TidyHud(v); var h = FirstMatchHud.WithMapShape(plain, 88, 40);
             var row = FirstMatchHud.AwarenessRow(h); float css = h.Scale / v.ratio;
             for (int i = 0; i < FirstMatchHud.GroupSlots; i++)
             {

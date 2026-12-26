@@ -20,7 +20,7 @@ public static partial class FirstMatchFixtureVerifier // AI-405: alerts_405
         foreach (var px in new[] { new Vector2(320, 693), new Vector2(360, 740), new Vector2(412, 915), new Vector2(1080, 2340) })
         {
             var plain = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y));
-            foreach (var h in new[] { plain, FirstMatchHud.WithTrainStrip(plain) })
+            foreach (var h in new[] { plain, FirstMatchHud.Shrunk(plain, false) })
                 foreach (var minimap in new[] { true, false })
                     for (int angle = 0; angle < 360; angle += 15)
                     {

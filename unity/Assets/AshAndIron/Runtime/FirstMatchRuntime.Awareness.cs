@@ -22,15 +22,18 @@ namespace AshAndIron.Game
         Rect AwarenessButtons(HudLayout h) => FirstMatchHud.AwarenessRow(h);
         Rect AwarenessOverviewRect(HudLayout h)
         {
-            var row = AwarenessButtons(h); float side = Mathf.Max(0, Mathf.Min(row.width, row.y - h.Top.yMax - 2 * FirstMatchHud.Gap));
-            return new Rect(row.x + (row.width - side) * .5f, row.y - side - FirstMatchHud.Gap, side, side);
+            var row = AwarenessButtons(h); float below = AwarenessZoomRect(h).y - FirstMatchHud.Gap, side = Mathf.Max(0, Mathf.Min(row.width, below - h.Top.yMax - FirstMatchHud.Gap));
+            return new Rect(row.x + (row.width - side) * .5f, below - side, side, side);
         }
+        // AI-460: ZOOM is part of the MAP view, between the large map and the panel.
+        public static Rect ZoomRect(HudLayout h) { float w = Mathf.Min(140f, h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin); return new Rect(h.InsetL + (h.Width - h.InsetL - h.InsetR - w) * .5f, h.Bottom.y - FirstMatchHud.Gap - h.ControlH, w, h.ControlH); }
+        Rect AwarenessZoomRect(HudLayout h) => ZoomRect(h);
         bool AwarenessIsHud(Vector2 p)
         {
             if (state == null) return false;
             var h = Hud();
             var row = AwarenessButtons(h); if (!GroupsShown) row.xMax = FirstMatchHud.AwarenessSlot(row, FirstMatchHud.AwarenessSlots - 1).xMax; // AI-434: without the group buttons their places are land
-            return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && h.ToPixels(AwarenessOverviewRect(h)).Contains(p)) || lowChip.width > 0 && h.ToPixels(lowChip).Contains(p);
+            return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && (h.ToPixels(AwarenessOverviewRect(h)).Contains(p) || h.ToPixels(ZoomRect(h)).Contains(p))) || attackWords.width > 0 && h.ToPixels(attackWords).Contains(p) || lowChip.width > 0 && h.ToPixels(lowChip).Contains(p);
         }
         void DrawAwarenessControls(HudLayout h)
         {
@@ -42,7 +45,7 @@ namespace AshAndIron.Game
             float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
             float size = gameCamera.orthographicSize;
             int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // AI-405: the label names the CURRENT level; a tap goes on through CLOSE, NORMAL, FAR
-            if (Btn(Button(1), ZoomLabel(zoom), p2Style))
+            if (overviewOpen && Btn(ZoomRect(h), ZoomLabel(zoom).Replace('\n', ' '), p2Style))
                 gameCamera.orthographicSize = zoom == 0 ? normal : zoom == 1 ? far : close;
         }
         // AI-371: the live attack the player cannot see (hit cell outside the land view), or null. Presentation only.
