@@ -485,6 +485,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyComputerDifficultyGuard(autoKeys); // AI-445
         VerifyHiddenDeposits(autoKeys); // AI-446
         VerifyHudDefects(autoKeys); // AI-453
+        VerifyCalmHud(autoKeys); // AI-460
         VerifyIdleExplored(autoKeys); // AI-446
         VerifyDepositInfo(autoKeys); // AI-078
         VerifyCrowdedBase(autoKeys); // AI-448
@@ -838,7 +839,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(h.Menu.y >= safeTop && h.Notice.y >= safeTop, tag + "top content inside safe area");
             foreach (var r in h.Resources) True(r.y >= safeTop && r.xMax <= h.Width - h.InsetR, tag + "resource inside safe area");
             True(h.Resources[0].x >= h.Base.xMax && !h.Notice.Overlaps(h.Menu) && !h.Notice.Overlaps(h.Base), tag + "MENU, BASE, resources and notice do not overlap");
-            True(h.Notice.yMax <= h.Top.yMax && h.Top.yMax <= h.Bottom.y, tag + "top bar above bottom panel");
+            True(h.Top.yMax <= h.Notice.y && h.Notice.yMax <= h.Bottom.y, tag + "the message place is between the top bar and the panel"); // AI-460
             True(Mathf.Abs(h.Selection.xMax - (h.Width - h.InsetR - AshAndIron.Game.FirstMatchHud.Margin)) < .01f, tag + "selection panel reaches the right margin"); // AI-443: no minimap in the strip
             // AI-087: the strip and the two card rows replace the five fixed rows.
             for (int i = 0; i < h.Card4.Length; i++)
@@ -3180,13 +3181,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
-            foreach (var row in new[] { h.Idle, h.Deselect })
+            var bare = AshAndIron.Game.FirstMatchHud.Shrunk(h, false); // AI-460: IDLE is in the order row while nothing is selected
+            foreach (var row in new[] { bare.Idle, h.Deselect })
             {
                 True(row.width * h.Scale >= 47.99f && row.height * h.Scale >= 47.99f, tag + "IDLE and X are 48 dp");
                 True(row.xMin >= h.InsetL && row.xMax <= h.Width - h.InsetR && row.yMax <= h.Height - h.InsetB, tag + "IDLE and DESELECT inside the safe area");
             }
-            True(h.Deselect.yMax <= h.Bottom.y - h.ControlH && h.Deselect.xMax >= h.Width - h.InsetR - 8.01f, tag + "DESELECT sits above the awareness row under the right thumb"); // AI-433
-            True(LabelFits("IDLE\n(12)", h.Idle, AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale)), tag + "IDLE (n) does not clip");
+            True(h.Deselect.yMax <= h.Bottom.y && h.Deselect.xMax >= h.Width - h.InsetR - 8.01f, tag + "DESELECT sits above the unit panel under the right thumb"); // AI-433
+            True(LabelFits("IDLE\n(12)", bare.Idle, AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale)), tag + "IDLE (n) does not clip");
         }
     }
 
@@ -5590,8 +5592,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var h = ViewHud(v); var tag = v.w + "x" + v.h + (v.b > 0 ? " inset" : "") + " ";
             float layout = AshAndIron.Game.FirstMatchHud.BottomContent(h.ControlH) * h.Scale, withInset = h.BottomPixels;
-            if (v.b == 0) True(layout / v.h <= .30f, tag + "bottom block <= 30% (" + (layout / v.h).ToString("0.000") + ")");
-            else True(withInset / v.h <= .36f, tag + "bottom block with the inset <= 36% (" + (withInset / v.h).ToString("0.000") + ")");
+            if (v.b == 0) True(layout / v.h <= .37f, tag + "bottom block <= 37% (" + (layout / v.h).ToString("0.000") + ")"); // AI-460: the control row is inside the block now
+            else True(withInset / v.h <= .43f, tag + "bottom block with the inset <= 43% (" + (withInset / v.h).ToString("0.000") + ")");
             Debug.Log("AI087_BOTTOM view=" + v.w + "x" + v.h + " inset_b=" + v.b + " bottom_px=" + Mathf.RoundToInt(withInset) + " layout_px=" + Mathf.RoundToInt(layout) + " share=" + (withInset / v.h).ToString("0.000"));
             foreach (var st in states)
             {
@@ -5599,7 +5601,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 foreach (var r in AshAndIron.Game.FirstMatchCommandCard.Rects(h, k)) if (r.width > 0 && r != h.Stop) True(r.yMin >= h.Bottom.y && r.yMax <= h.Bottom.yMax - h.InsetB, tag + st.tag + " slot inside the constant bottom block");
             }
         }
-        var w = ViewHud(CardViews[0]); True(Mathf.Abs(w.Bottom.height - 182f) < .01f, "182 layout units (AI-194: bottom margin 12 to 8) at 420x740 (" + w.Bottom.height + ")");
+        var w = ViewHud(CardViews[0]); True(Mathf.Abs(w.Bottom.height - 222f) < .01f, "222 layout units with the control row (AI-460) at 420x740 (" + w.Bottom.height + ")");
     }
 
     private static void VerifyCardTargetsNoClip()
@@ -5614,12 +5616,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + what + " is 48 dp (" + r.width * h.Scale + "x" + r.height * h.Scale + ")");
                 True(r.xMin >= safeL - .01f && r.xMax <= safeR + .01f && r.yMin >= safeT - .01f && r.yMax <= safeB + .01f, tag + what + " inside the safe area");
             }
-            Target(h.Idle, "IDLE"); Target(h.SelectMode, "SELECT"); Target(h.Deselect, "X"); Target(h.Menu, "MENU");
-            True(LabelFits(AshAndIron.Game.FirstMatchHud.SelectLabel(true, h.Scale), h.SelectMode, font), tag + "SELECT label fits");
+            var bare = AshAndIron.Game.FirstMatchHud.Shrunk(h, false);
+            Target(bare.Idle, "IDLE"); Target(bare.SelectMode, "SELECT"); Target(h.Deselect, "X"); Target(h.Menu, "MENU");
+            True(LabelFits(AshAndIron.Game.FirstMatchHud.SelectLabel(true, h.Scale), bare.SelectMode, font), tag + "SELECT label fits");
             True(RuntimeSource().Contains("FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)"), tag + "minimap uses the full target");
             foreach (var r in h.Sheet) Target(r, "sheet button");
             True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[4], font) && LabelFits("MAIN MENU", h.Sheet[4], font) && LabelFits("HOW TO PLAY", h.Sheet[2], font) && LabelFits("SOUND: OFF", h.Sheet[1], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
-            True(h.Idle.xMax + 4 <= h.SelectMode.x + .01f && h.SelectMode.xMax + 4 <= h.Selection.x + .01f && h.Selection.xMax <= h.Width - h.InsetR - AshAndIron.Game.FirstMatchHud.Margin + .01f, tag + "strip controls keep 4 units apart");
+            True(bare.Idle.xMax + 4 <= bare.SelectMode.x + .01f && bare.SelectMode.xMax + 4 <= bare.Card3[0].x + .01f && h.Selection.xMax <= h.Width - h.InsetR - AshAndIron.Game.FirstMatchHud.Margin + .01f, tag + "strip controls keep 4 units apart");
             foreach (var st in states)
             {
                 var k = CardOf(st.s, st.c); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, k);
@@ -10636,7 +10639,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var sz in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915), new Vector2(1280, 720) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(sz.x, sz.y, new Rect(0, 0, sz.x, sz.y)); string t = "ferry_card: " + sz.x + " px ";
-            True(h.SelLine3.width > 0 && h.SelLine3.height >= 14 * 1.05f && h.SelLine2.yMax <= h.SelLine3.y + .01f && h.SelLine3.yMax <= h.Selection.yMax + .01f && h.SelLine3.y < h.SelBar.y && h.SelLine3.xMax <= h.Selection.xMax && h.SelBar.yMax <= h.Selection.yMax, t + "the third status line (DMG / ARM / cargo) fits in the panel above the HP bar");
+            True(h.SelLine3.width > 0 && h.SelLine3.height >= 14 * 1.05f && h.SelLine1.xMax <= h.SelLine3.x + .01f && h.SelLine3.yMax <= h.Selection.yMax + .01f && h.SelLine3.y < h.SelBar.y && h.SelLine3.xMax <= h.Selection.xMax && h.SelBar.yMax <= h.Selection.yMax, t + "the third status line (DMG / ARM / cargo) fits beside the name, above the HP bar (AI-460)");
         }
     }
 

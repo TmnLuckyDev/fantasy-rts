@@ -9,7 +9,7 @@ public static partial class FirstMatchFixtureVerifier
     // AI-451: the review findings F-01 to F-04, through the runtime's own handlers. Logging is off: these probes add no pin lines.
     static void VerifyHudReview(StringBuilder keys)
     {
-        var h = FirstMatchHud.WithExitRow(FirstMatchHud.Compute(720, 1280, new Rect(0, 0, 720, 1280), 2f));
+        var h = FirstMatchHud.Compute(720, 1280, new Rect(0, 0, 720, 1280), 2f);
         var root = new GameObject("AI-451 camera probe");
         bool logging = Debug.unityLogger.logEnabled;
         Debug.unityLogger.logEnabled = false;
@@ -137,7 +137,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var safe = new Rect(0, 0, w * dpr, ht * dpr);
             var hud = FirstMatchHud.Compute(safe.width, safe.height, safe, dpr);
-            var chip = FirstMatchRuntime.LastAttackChip(hud);
+            var chip = FirstMatchRuntime.LowAttackChip(hud, false, false);
             for (int i = 0; i < hud.Resources.Length; i++)
             {
                 var target = FirstMatchEconomyInfo.ResourceTarget(hud, i);

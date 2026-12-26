@@ -208,10 +208,9 @@ public static partial class FirstMatchFixtureVerifier
             a = new Vector2(10, v.y * .5f); b = new Vector2(10, v.y + 300); True(FirstMatchRuntime.ClipToBand(ref a, ref b, top, bottom) && Mathf.Abs(b.y - bottom) < .01f, "hud_polish: nor over the command bar" + at);
             Equal(default(Rect), FirstMatchRuntime.ClipRectToBand(new Rect(5, 0, 10, top - 1), top, bottom), "hud_polish: a flag in the header is not drawn" + at);
 
-            var chip = FirstMatchRuntime.LastAttackChip(h); var hit = FirstMatchRuntime.LastAttackHit(h);
-            True(chip.yMax <= h.Top.yMax && hit.yMax <= h.Top.yMax && hit.y >= h.Top.y, "hud_polish: LAST ATTACK stays inside the header" + at);
-            True(hit.height * h.Scale >= 47.99f && hit.width * h.Scale >= 47.99f, "hud_polish: 48 dp" + at);
-            False(hit.Overlaps(h.Menu) || hit.Overlaps(h.Base) || System.Array.Exists(h.Resources, r => hit.Overlaps(r)), "hud_polish: clear of the header buttons and counts" + at);
+            var chip = FirstMatchRuntime.LowAttackChip(h, false, false);
+            True(chip.y >= h.Top.yMax && chip.yMax < h.Notice.y, "hud_polish: LAST ATTACK stands under the top bar, clear of the message place" + at);
+            True(chip.height * h.Scale >= 47.99f && chip.width * h.Scale >= 47.99f, "hud_polish: 48 dp" + at);
 
             var sheet = FirstMatchSheet.Compute(h, SheetKind.Build);
             foreach (var r in sheet.Rows) True(r.height * h.Scale >= 47.99f && r.width * h.Scale >= 47.99f && r.yMax <= sheet.Panel.yMax, "hud_polish: build tiles stay 48 dp" + at);

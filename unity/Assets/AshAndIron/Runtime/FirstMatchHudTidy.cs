@@ -37,7 +37,7 @@ namespace AshAndIron.Game
 
         public static Rect Tile(in Tiles t, int i) => new Rect(t.Area.x + i * (t.Width + TileGap), t.Area.y, t.Width, t.Height);
         // The press area is the whole height of the card.
-        public static Rect TileTarget(HudLayout h, in Tiles t, int i) { var r = Tile(t, i); r.y = h.Selection.y; r.height = h.Selection.height; return r; }
+        public static Rect TileTarget(HudLayout h, in Tiles t, int i) { var r = Tile(t, i); r.height = Mathf.Max(h.Selection.height, h.ControlH); r.y = h.Selection.center.y - r.height * .5f; return r; } // AI-460: a thin panel, a full press
         public static int Pages(in Tiles t) => t.More ? (t.Shown + t.Hidden + t.Shown - 1) / t.Shown : 1;
 
         // Combat kinds first, then by role, then by name, so a tile keeps its place while units die.
@@ -66,8 +66,17 @@ namespace AshAndIron.Game
         public const float HintSeconds = 6f;
         public const string HintText = "Hold a number below\nto save this army.";
         public const string HintSeenKey = "ai443.holdhint";
-        // In DESELECT's row, left of it: that row exists exactly while something is selected.
-        public static Rect HintRect(HudLayout h) => Rect.MinMaxRect(h.InsetL + FirstMatchHud.Margin, h.Deselect.y, h.Deselect.x - FirstMatchHud.Gap, h.Deselect.yMax);
+        // In DESELECT's row, left of it: that row exists exactly while something is selected. AI-460: after SELECT ON while it is up.
+        public static Rect HintRect(HudLayout h, bool selecting = false) => Rect.MinMaxRect(selecting ? h.SelectMode.xMax + FirstMatchHud.Gap : h.InsetL + FirstMatchHud.Margin, h.Deselect.y, h.Deselect.x - FirstMatchHud.Gap, h.Deselect.yMax);
+
+        // ---- AI-460: a teaching line stops once the player has done the thing a few times ----
+        public const int LearnedAfter = 3;
+        public static string DidKey(string what) => "ai460.did." + what;
+        public static bool Learned(string what) => PlayerPrefs.GetInt(DidKey(what), 0) >= LearnedAfter;
+        public static void Did(string what) { int n = PlayerPrefs.GetInt(DidKey(what), 0); if (n < LearnedAfter) PlayerPrefs.SetInt(DidKey(what), n + 1); }
+
+        // ---- AI-460: the training queue as at most two buttons: the unit in training and, with room, the newest one (a tap cancels it) ----
+        public static int[] QueueButtons(int count, int free) => count <= 0 || free <= 0 ? new int[0] : free >= 2 && count > 1 ? new[] { 0, count - 1 } : new[] { 0 };
 
         // ---- ground nobody can reach ----
         public const float BlockedLife = .9f, BlockedSize = 30f;

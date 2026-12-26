@@ -244,13 +244,14 @@ namespace AshAndIron.Game
             }
             if (repairInfo.Ticks == 0) return false;
 
+            // AI-460: two rows: name (or the upgrade) with the cost beside it, then the health and the time.
             var cost = hud.SelLine3;
-            cost.xMin = hud.SelWide2.x;
+            var name = hud.SelWide1; name.xMax = cost.x - 6;
             var hall = RepairHallLine(state, unit);
-            if (hall.Length > 0) FitFixed(hud.SelWide1, statusStyle, hall, "Upgrading" + hall.Substring(hall.LastIndexOf(' ')));
-            else GUI.Label(hud.SelWide1, repairName, statusStyle);
+            if (hall.Length > 0) FitFixed(name, statusStyle, hall, "Upgrading" + hall.Substring(hall.LastIndexOf(' ')));
+            else GUI.Label(name, repairName, statusStyle);
             GUI.Label(hud.SelWide2, repairHealth, statusStyle);
-            GUI.Label(cost, repairCost, statusStyle);
+            FitFixed(cost, statusStyle, repairCost, repairCost.Replace("Repair left: ", "Repair: "), repairCost.Replace("Repair left: ", ""));
             return true;
         }
     }

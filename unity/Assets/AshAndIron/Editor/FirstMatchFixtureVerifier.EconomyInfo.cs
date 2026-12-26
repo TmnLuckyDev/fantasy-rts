@@ -128,7 +128,7 @@ public static partial class FirstMatchFixtureVerifier
                 True(target.width * css >= 43.99f && target.height * css >= 43.99f, "economy resource target is at least 44 CSS px");
                 True(!target.Overlaps(hud.Base) && !target.Overlaps(hud.Menu) && !target.Overlaps(hud.Notice), "economy resource targets leave adjacent controls clear");
             }
-            foreach (var layout in new[] { hud, FirstMatchHud.WithExitRow(hud), FirstMatchHud.WithTrainStrip(hud) })
+            foreach (var layout in new[] { hud, FirstMatchHud.Shrunk(hud, false), FirstMatchHud.Shrunk(hud, true) })
             foreach (bool online in new[] { false, true })
             {
                 var panel = FirstMatchEconomyInfo.Panel(layout, online);

@@ -15,8 +15,16 @@ namespace AshAndIron.Game
 
         IMatchCommandSink Watched(IMatchCommandSink inner)
         {
-            if (orderWatch == null || !ReferenceEquals(orderWatch.Inner, inner)) orderWatch = new FirstMatchOrderWatch(inner, () => goal.Ordered(state));
+            if (orderWatch == null || !ReferenceEquals(orderWatch.Inner, inner)) orderWatch = new FirstMatchOrderWatch(inner, () => { goal.Ordered(state); CountOrder(); });
             return orderWatch;
+        }
+
+        // AI-460: what the player has done a few times needs no more teaching lines.
+        void CountOrder()
+        {
+            if (!Application.isPlaying) return;
+            FirstMatchHudTidy.Did(placing.Active ? "place" : "order");
+            if (armed.Length > 0) FirstMatchHudTidy.Did("arm");
         }
 
         void GoalFrame() => goal.Frame(state, Time.unscaledDeltaTime, !paused && !menuOpen && sheet == SheetKind.None && !overviewOpen);

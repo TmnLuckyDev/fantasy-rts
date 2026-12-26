@@ -8,7 +8,7 @@ public static partial class FirstMatchFixtureVerifier
 {
     static void VerifyHudAnswers(StringBuilder keys)
     {
-        var h = FirstMatchHud.WithExitRow(FirstMatchHud.Compute(720, 1280, new Rect(0, 0, 720, 1280), 2f));
+        var h = FirstMatchHud.Compute(720, 1280, new Rect(0, 0, 720, 1280), 2f);
         VerifyHintPress(h);
         VerifyNoticeLifetime(h);
         VerifyStopAnswer(h);

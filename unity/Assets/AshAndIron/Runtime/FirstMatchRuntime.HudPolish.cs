@@ -126,11 +126,8 @@ namespace AshAndIron.Game
         GUIStyle StopIconStyle() => stopIconStyle ??= new GUIStyle(stopBuildingStyle) { padding = new RectOffset((int)StopIconColumn, 2, 0, 0) };
         bool NarrowStop(string id) => id == FirstMatchCommandCard.StopBuilding && placing.Active && card.LowerCols > 1;
 
-        // The LAST ATTACK chip stays inside the header: drawn on the notice line, its 48 dp touch rect grows upwards.
-        public static Rect LastAttackChip(HudLayout h) => new Rect(h.Notice.xMax - 124, h.Notice.y, 124, h.Notice.height);
-        public static Rect LastAttackHit(HudLayout h) { var c = LastAttackChip(h); float height = Mathf.Max(c.height, h.ControlH); return new Rect(c.x, c.yMax - height, c.width, height); }
-
         Rect lowChip; // AI-427: the chip under the header, while it is drawn there
+        Rect attackWords; // AI-460: the attack words in the message place, while drawn
         public static Rect LowAttackChip(HudLayout h, bool wideMap, bool online) =>
             new Rect(h.Notice.x, wideMap ? h.MiniBig.yMax + FirstMatchHud.Gap : h.Top.yMax + FirstMatchHud.Gap + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0), 124, h.ControlH);
 

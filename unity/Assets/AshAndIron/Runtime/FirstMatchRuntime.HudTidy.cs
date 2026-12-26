@@ -178,7 +178,7 @@ namespace AshAndIron.Game
         bool ConsumeHoldHint(Vector2 pixel, HudLayout h)
         {
             if (!HoldHintVisible) return false;
-            var rect = FirstMatchHudTidy.HintRect(h);
+            var rect = FirstMatchHudTidy.HintRect(h, selectMode);
             if (!h.ToPixels(rect).Contains(pixel)) return false;
             holdHintUntil = 0f;
             holdHintDismissedFrame = Time.frameCount;
@@ -187,7 +187,7 @@ namespace AshAndIron.Game
         }
 
         bool HoldHintGuiHit(HudLayout h, Vector2 point) =>
-            (HoldHintVisible && FirstMatchHudTidy.HintRect(h).Contains(point)) ||
+            (HoldHintVisible && FirstMatchHudTidy.HintRect(h, selectMode).Contains(point)) ||
             (holdHintDismissedFrame == Time.frameCount && holdHintDismissedRect.Contains(point));
 
         // Keep only the claimed finger out of the arbiter until lift. An existing world gesture keeps its own start.
@@ -230,7 +230,7 @@ namespace AshAndIron.Game
             if (Event.current.type != EventType.Repaint || !HoldHintDue()) return;
             holdHintStyle ??= new GUIStyle(bannerStyle) { wordWrap = true };
             holdHintStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
-            GUI.Box(FirstMatchHudTidy.HintRect(h), Say(FirstMatchHudTidy.HintText), holdHintStyle);
+            GUI.Box(FirstMatchHudTidy.HintRect(h, selectMode), Say(FirstMatchHudTidy.HintText), holdHintStyle);
         }
 
         // An accepted walk that nobody can finish gets the cross instead of the move marker.
