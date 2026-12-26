@@ -5,19 +5,6 @@ namespace AshAndIron.Game
     // AI-455 a fight you can follow: the numbers and pure timing of the painted fight drawing. Presentation only.
     public static class FirstMatchFightRead
     {
-        // Development builds: ?no455= followed by letters turns single parts off for comparison pictures
-        // (l lunge, h hit flash and recoil, d death, s spread, p enemy paint, n numbers and sparks).
-        static string off;
-        public static bool Off(char part)
-        {
-            if (off == null)
-            {
-                var url = Application.absoluteURL ?? ""; var at = FirstMatchAtlasArt.DevBuild ? url.IndexOf("no455=", System.StringComparison.Ordinal) : -1;
-                off = at < 0 ? "" : url.Substring(at + 6).Split('&')[0];
-            }
-            return off.IndexOf(part) >= 0;
-        }
-
         // Cells the painted sprite moves: a melee strike goes at the target, a shot kicks back.
         public const float Reach = .42f, ShotKick = -.12f;
         // The struck unit is knocked away once and returns (no shaking).

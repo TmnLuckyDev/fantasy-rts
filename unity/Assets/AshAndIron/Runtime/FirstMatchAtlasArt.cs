@@ -343,11 +343,11 @@ namespace AshAndIron.Game
         }
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
-        public const float FlashWhite = .7f;
+        public const float FlashWhite = .35f; // .7 turned a struck soldier into a white cut-out
         static Material UnitMaterial(Atlas a, int team, bool flash)
         {
             var seat = FirstMatchSeatColour.Of(team);
-            var muted = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam && !FirstMatchFightRead.Off('p');
+            var muted = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam;
             if (!muted && !flash) return a.mats[seat];
             var at = seat * 4 + (muted ? 1 : 0) + (flash ? 2 : 0);
             if (a.twins[at] == null)
@@ -582,7 +582,7 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchFightRead.Off('h'));
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f);
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);

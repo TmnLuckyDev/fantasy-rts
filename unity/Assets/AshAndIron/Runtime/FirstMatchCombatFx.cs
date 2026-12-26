@@ -217,7 +217,7 @@ namespace AshAndIron.Game
                 return p;
             }
             var l = Lunge(FrozenAge(now - t.strikeAt, t.strikeAt, 0));
-            if (l > 0 && baked && !ReducedMotion && !FirstMatchFightRead.Off('l')) // AI-455: the painted body goes with its strike clip
+            if (l > 0 && baked && !ReducedMotion) // AI-455: the painted body goes with its strike clip
             {
                 var reach = FirstMatchTroops.IsRanged(t.kind) ? FirstMatchFightRead.ShotKick : FirstMatchFightRead.Reach;
                 p.dx = t.sdx * reach * l; p.dz = t.sdz * reach * l;
@@ -230,7 +230,7 @@ namespace AshAndIron.Game
             if (hit >= 0 && hit < JiggleSeconds)
             {
                 p.flash = HitFlash(hit);
-                if (!ReducedMotion && baked && !FirstMatchFightRead.Off('h')) { var back = FirstMatchFightRead.Recoil(hit); p.dx += t.hdx * back; p.dz += t.hdz * back; } // AI-455
+                if (!ReducedMotion && baked) { var back = FirstMatchFightRead.Recoil(hit); p.dx += t.hdx * back; p.dz += t.hdz * back; } // AI-455
                 else if (!ReducedMotion) { var push = .16f * (1 - hit / JiggleSeconds) * Mathf.Cos(hit * 38f); p.dx += t.hdx * push; p.dz += t.hdz * push; }
             }
             return p;
@@ -259,7 +259,7 @@ namespace AshAndIron.Game
             for (var i = 0; i < strikers.Count; i++) strikers[i].combatTick = lastTick; // AI-444
             for (var i = 0; i < victims.Count; i++) victims[i].combatTick = lastTick;
             var busy = 0; foreach (var kv in tracks) if (!kv.Value.building && lastTick - kv.Value.combatTick <= CombatHoldTicks && Visible(kv.Value)) busy++;
-            Crowded = busy >= FirstMatchFightRead.CrowdAt && !FirstMatchFightRead.Off('n'); // AI-455
+            Crowded = busy >= FirstMatchFightRead.CrowdAt; // AI-455
             ObserveAbilities(s, now); // AI-045
             Snapshot(s);
             for (var i = 0; i < gone.Count; i++)
@@ -867,7 +867,7 @@ namespace AshAndIron.Game
             if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face, out var drawnFrom, out var drawnScale)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, drawnFrom, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = drawnScale; } // AI-302b: death clip, no tip-over
             if (bld && FirstMatchAtlasArt.TryBuildingDeath(v.id, v.kind, out var built, out var builtScale)) { g.flag = 3; g.p1 = new Vector3(v.team, built, 0); g.p0 = World(v, 0); g.p0.y += FirstMatchAtlasArt.FootY; g.c = builtScale; }
             g.tr.localScale = new Vector3(g.c, g.c, 1);
-            if (g.flag == 2 && !FirstMatchFightRead.Off('d')) { g.dur = delay + FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade; g.v = 1; g.sr.sortingOrder = FirstMatchAtlasArt.BehindOrder; } // AI-455: seen longer, under every living unit
+            if (g.flag == 2) { g.dur = delay + FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade; g.v = 1; g.sr.sortingOrder = FirstMatchAtlasArt.BehindOrder; } // AI-455: seen longer, under every living unit
             if (bld)
             {
                 var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction

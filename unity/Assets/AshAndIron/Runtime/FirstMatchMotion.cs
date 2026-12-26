@@ -109,9 +109,7 @@ namespace AshAndIron.Game
         // AI-397: fighting units share cells (the rules let attackers that reach a target from one cell stop there). A combat unit that stands with a
         // hostile near takes a free drawn spot around its cell instead of the small ring: a spot it already holds is kept while it stays free (no flicker,
         // no drift), newcomers take the nearest free one, at most FanCells away. Presentation only.
-        // AI-455: a little more room than AI-397 gave (1.5, 1, 1.35), so bodies in a melee stand apart.
-        public static readonly float FanCells = FirstMatchFightRead.Off('s') ? 1.5f : 1.8f, FanX = FirstMatchFightRead.Off('s') ? 1f : 1.15f, FanZ = FirstMatchFightRead.Off('s') ? 1.35f : 1.5f;
-        public const float FanSeconds = .12f, FanBucket = 1.5f;
+        public const float FanCells = 1.5f, FanX = 1f, FanZ = 1.35f, FanSeconds = .12f, FanBucket = 1.5f;
         public const int NewSpotsPerFrame = 48; // the rest wait a frame: 1,000 units never pick at once
         public const int FightCells = 5; // a hostile about 5 to 10 cells away (coarse blocks)
         public static bool FanOff; // fixtures measure the fight without it

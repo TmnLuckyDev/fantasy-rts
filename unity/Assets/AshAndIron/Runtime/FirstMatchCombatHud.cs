@@ -69,7 +69,7 @@ namespace AshAndIron.Game
         // The target's live number, else a free place, else (own side only) the oldest number of the other side, then the oldest.
         int Place(int id, bool own, float now)
         {
-            int free = -1, other = -1, oldest = 0;
+            int free = -1, other = -1, oldest = -1;
             int live = 0;
             for (int i = 0; i < Cap; i++)
             {
@@ -77,7 +77,7 @@ namespace AshAndIron.Game
                 live++;
                 if (Numbers[i].Id == id) return i;
                 if (!Numbers[i].Own && (other < 0 || Numbers[i].Start < Numbers[other].Start)) other = i;
-                if (Numbers[i].Start < Numbers[oldest].Start) oldest = i;
+                if (oldest < 0 || Numbers[i].Start < Numbers[oldest].Start) oldest = i; // AI-455: never a dead slot, or the limit grows
             }
             return free >= 0 && live < Limit ? free : !own ? -1 : other >= 0 ? other : oldest;
         }

@@ -15,12 +15,10 @@ public static partial class FirstMatchFixtureVerifier
         True(FirstMatchFightRead.Recoil(0f) == 0f && FirstMatchFightRead.Recoil(.05f) > .15f && FirstMatchFightRead.Recoil(FirstMatchFightRead.RecoilSeconds) == 0f, "fight_read: one knock back and home");
         for (var t = 0f; t < FirstMatchFightRead.RecoilSeconds; t += .01f) True(FirstMatchFightRead.Recoil(t) >= 0f, "fight_read: the recoil never swings forward");
         True(FirstMatchFightRead.GhostAlpha(FirstMatchFightRead.GhostHold) == 1f && FirstMatchFightRead.GhostAlpha(FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade + .001f) == 0f, "fight_read: a fallen unit holds, then fades");
-        // Places: the wider fan-out.
-        True(FirstMatchMotion.FanCells == 1.8f && FirstMatchMotion.FanX == 1.15f && FirstMatchMotion.FanZ == 1.5f, "fight_read: the spread of the shipped build");
         // Numbers: fewer while many fight, the own side still wins a place.
         var hud = new FirstMatchCombatHud { Limit = FirstMatchFightRead.CrowdNumbers };
         var hits = new List<ViewEvent>();
-        for (var i = 0; i < 6; i++) hits.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Seat = i < 4 ? 1 : 0, Id = 100 + i, X = 10 + i, Y = 10, Amount = 10 });
+        for (var i = 0; i < 7; i++) hits.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Seat = i < 4 ? 1 : 0, Id = 100 + i, X = 10 + i, Y = 10, Amount = 10 });
         hud.Ingest(hits, 0f, null);
         True(hud.ActiveNumbers(.01f) == FirstMatchFightRead.CrowdNumbers && System.Array.FindAll(hud.Numbers, n => n.End > .01f && n.Own).Length == 2, "fight_read: two numbers in a crowd, the own side first");
         hud.Reset(); Equal(FirstMatchCombatHud.Cap, hud.Limit, "fight_read: a new match starts with all numbers");
