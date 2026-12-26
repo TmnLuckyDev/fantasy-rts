@@ -9,6 +9,8 @@ Shader "AshAndIron/TeamSprite"
         _Shadow ("Seat shadow", Color) = (.114, .247, .620, 1)
         _Base ("Seat base", Color) = (.184, .427, .878, 1)
         _Light ("Seat light", Color) = (.471, .659, 1, 1)
+        _Paint ("AI-455: share of the seat colour on the masked parts", Float) = 1
+        _Flash ("AI-455: hit flash towards white", Float) = 0
         _Dark ("Dark seat (1) or bright seat (0)", Float) = 1
         _StencilRef ("AI-319 occlusion stencil: 1 for buildings, 2 for units", Float) = 2
         _StencilComp ("AI-397: 8 always, 6 not equal (a faded roof skips unit pixels)", Float) = 8
@@ -27,7 +29,7 @@ Shader "AshAndIron/TeamSprite"
             #include "UnityCG.cginc"
             sampler2D _MainTex, _MaskTex;
             fixed4 _Shadow, _Base, _Light;
-            float _Dark;
+            float _Dark, _Paint, _Flash;
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             v2f vert(appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv; o.color = v.color; return o; }
@@ -45,6 +47,7 @@ Shader "AshAndIron/TeamSprite"
                 float lum = dot(c.rgb, float3(.2126, .7152, .0722));
                 fixed3 rgb = lerp(c.rgb, Ramp(lum), m.r);
                 rgb = lerp(rgb, Ramp(lum + .25), m.g);
+                rgb = lerp(lerp(c.rgb, rgb, _Paint), fixed3(1, .97, .9), _Flash);
                 return fixed4(rgb, c.a) * i.color;
             }
             ENDCG

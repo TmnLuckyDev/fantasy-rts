@@ -280,7 +280,7 @@ namespace AshAndIron.Game
                     : entity.order == "Building"
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
-                renderer.color = FirstMatchCombatFx.Tint(tint, pose);
+                renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
