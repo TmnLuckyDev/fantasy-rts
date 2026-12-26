@@ -146,6 +146,7 @@ namespace AshAndIron.Game
             if(density||gameCamera==null||state==null)return;
             var h=Hud();
             gameCamera.transform.position=ClampToMap(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,W,H); /* AI-460: the tall panel, so selecting never moves the camera */
+            gameCamera.transform.position=ClampToMap(KeepExplored(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,state.humanVisibility,W,H),gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,W,H); // AI-462: never only black
         }
 
         void NewMatch()
@@ -2217,7 +2218,7 @@ namespace AshAndIron.Game
         void DrawMinimap(HudLayout h)
         {
             if(!overviewOpen)return; // AI-443: the bottom bar has no minimap; this is the large MAP view
-            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());
+            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());miniView=new Rect(0,0,W,H); // AI-462: the large view keeps the whole map
             DrawMiniLandmarks(map);foreach(var b in state.buildings)DrawMiniActor(map,b);
             foreach(var u in state.units)DrawMiniActor(map,u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
@@ -2227,9 +2228,7 @@ namespace AshAndIron.Game
             if(Event.current.type==EventType.MouseDown&&Event.current.button==FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)) miniMouseDrag=true;
             if(miniMouseDrag&&(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseDrag))
             {
-                float targetX=Mathf.Clamp((Event.current.mousePosition.x-map.x)/map.width*W,0,W-1);
-                float targetZ=Mathf.Clamp((1-(Event.current.mousePosition.y-map.y)/map.height)*H,0,H-1);
-                gameCamera.transform.position=new Vector3(targetX,gameCamera.transform.position.y,targetZ-CameraGroundForward);
+                MiniPan(map,Event.current.mousePosition);
                 Event.current.Use();
             }
             if(Event.current.type==EventType.MouseUp)miniMouseDrag=false;
@@ -2255,11 +2254,11 @@ namespace AshAndIron.Game
             if(!fresh&&ReferenceEquals(miniState,state)&&miniTick==state.tick)return miniTexture;
             bool same=!fresh&&ReferenceEquals(miniState,state);
             miniState=state;miniTick=state.tick;
-            for(int i=0;i<miniSeen.Length;i++){int v=known?fog[i]:0;if(miniSeen[i]!=v){miniSeen[i]=v;same=false;}}
+            int seenCells=0;for(int i=0;i<miniSeen.Length;i++){int v=known?fog[i]:0;if(v>0)seenCells++;if(miniSeen[i]!=v){miniSeen[i]=v;same=false;}}miniKnownCells=seenCells;
             if(same)return miniTexture;
             FirstMatchMiniMap.Compose(miniLand,miniSeen,w,miniPixels);miniTexture.SetPixels32(miniPixels);miniTexture.Apply(false,false);return miniTexture;
         }
-        Color32[] miniLand,miniPixels;int[] miniSeen;MatchState miniState;int miniTick;
+        Color32[] miniLand,miniPixels;int[] miniSeen;MatchState miniState;int miniTick,miniKnownCells;
         Texture2D miniEdge;
         readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
         Texture2D PopSwatchTexture(){FirstMatchSeatColour.Observe(state);return SeatDot(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam));} // AI-377b
@@ -2268,7 +2267,7 @@ namespace AshAndIron.Game
         {
             if(unit.hp<=0||(unit.team!=0&&!AwarenessVisible(unit)))return;
             float size=MiniSize(unit.kind);
-            var dot=new Rect(map.x+unit.x/(float)W*map.width-size*.5f,map.y+(1-unit.y/(float)H)*map.height-size*.5f,size,size);
+            var at=FirstMatchMiniMap.ToMap(map,miniView,unit.x,unit.y);if(!MiniOn(map,at))return;var dot=new Rect(at.x-size*.5f,at.y-size*.5f,size,size);
             miniEdge??=Solid(new Color(.05f,.04f,.03f,1f));
             var edge=new Rect(dot.x-1,dot.y-1,dot.width+2,dot.height+2);var fill=SeatDot(FirstMatchSeatColour.Of(unit.team)); // AI-319: the dot wears the seat colour (race default, a mirror seat takes the next one)
             if(FirstMatchRaces.Of(unit.kind).IsUnit){miniDot??=DotTexture();var tint=GUI.color;GUI.color=new Color(.05f,.04f,.03f,1f);GUI.DrawTexture(edge,miniDot);GUI.color=SeatColour(FirstMatchSeatColour.Of(unit.team));GUI.DrawTexture(dot,miniDot);GUI.color=tint;return;} // AI-439: units are round, buildings square

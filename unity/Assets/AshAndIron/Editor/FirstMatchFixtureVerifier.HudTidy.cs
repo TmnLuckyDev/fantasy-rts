@@ -51,7 +51,8 @@ public static partial class FirstMatchFixtureVerifier
                         {
                             p.Call("MiniPan", map2, new Vector2(map2.x + f.x * map2.width, map2.y + f.y * map2.height));
                             const float forward = 11.3f; // FirstMatchRuntime.CameraGroundForward
-                            True(Mathf.Abs(cam.transform.position.x - Mathf.Min(f.x * mw, mw - 1)) < .05f && Mathf.Abs(cam.transform.position.z + forward - Mathf.Min((1 - f.y) * mh, mh - 1)) < .05f,
+                            // AI-462: world (x, y) is the centre of cell (x, y), half a cell in from the drawn map's edge.
+                            True(Mathf.Abs(cam.transform.position.x - Mathf.Clamp(f.x * mw - .5f, 0, mw - 1)) < .05f && Mathf.Abs(cam.transform.position.z + forward - Mathf.Clamp((1 - f.y) * mh - .5f, 0, mh - 1)) < .05f,
                                 "top_minimap: a press at " + f + " moves the camera there " + cam.transform.position + at);
                         }
                     }
