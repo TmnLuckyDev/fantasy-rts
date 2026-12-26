@@ -2158,7 +2158,7 @@ namespace AshAndIron.Game
         // AI-460: the one place for messages. A sheet, the menu and the large map say their own; an answer (BottomLine) takes the place first.
         void DrawMessage(HudLayout h,string line)
         {
-            if(line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0)return;
+            if(line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
             DrawPiece(h.Notice);
             GUI.Label(h.Notice,HeaderText(h),noticeStyle);
         }
