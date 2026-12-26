@@ -45,7 +45,7 @@ namespace AshAndIron.Game
         public bool Blocking => SetupVisible || ResultVisible || Time.unscaledTime < lockUntil;
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
-        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; HeroVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -171,6 +171,7 @@ namespace AshAndIron.Game
         {
             if (Info.Corrupt && !probe.Preserve()) { Toast("Could not preserve invalid saves."); ConfirmVisible = false; return false; }
             var before = getState();
+            launchHero = PickForMe; // AI-459: PICK FOR ME rolls again for every new match
             Launching = true; try { startNew(); } finally { Launching = false; }
             var after = getState(); dirty = true; ConfirmVisible = false;
             if (after == null || ReferenceEquals(before, after)) { Toast("Could not start a new match."); return false; }
@@ -181,6 +182,7 @@ namespace AshAndIron.Game
         {
             if (!HasSave || !Accept(now)) return false;
             Debug.Log("AI092_SETUP action=resume");
+            launchHero = PickForMe;
             Launching = true; try { resume(); } finally { Launching = false; }
             if (getState() != null) { SetupVisible = false; dirty = true; return true; }
             return false;
@@ -195,6 +197,7 @@ namespace AshAndIron.Game
             if (OnlineVisible) { OnlineBack(); return true; } // AI-253a
             if (ConfirmVisible) { CancelConfirm(); return true; }
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
+            if (HeroVisible) { HeroVisible = false; return true; } // AI-459
             if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE
             if (SetupVisible) { if (CanReturn) SetupVisible = false; return true; }
             if (ResultVisible) { Show(); return true; }
@@ -264,7 +267,7 @@ namespace AshAndIron.Game
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
             if (!(SetupVisible || ResultVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -405,6 +408,7 @@ namespace AshAndIron.Game
                 if (locked) GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 18), "LOCKED  ·  SOON", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
             }
+            if (l.Hero.height > 0 && DrawHeroCard(l.Hero) && OpenHero(now)) { GUI.enabled = en; return; } // AI-459
             if (how) { HowVisible = true; GUI.enabled = en; return; }
             bool done = false;
             if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Resume(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }

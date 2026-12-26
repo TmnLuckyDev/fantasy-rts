@@ -471,6 +471,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHudTidy(autoKeys);
         VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
         VerifyHeroStart(autoKeys); // AI-459
+        VerifyHeroPick(autoKeys); // AI-459
+        VerifyHeroRoom(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
         VerifyKindTap(autoKeys); // AI-306
         VerifyWallPieces(autoKeys); // AI-400g
@@ -9439,10 +9441,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(f.OpenSettings(1f), "open"); float t = Taps(f, 0, -1, 48, 2f); t = Taps(f, 1, -1, 16, t); True(f.SaveSettings(t), "SAVE cap 20, gold 100"); t += 1f;
             True(f.Play(t) && !f.SetupVisible, "PLAY starts");
             var s = p.Get<AshAndIron.Game.MatchState>("state");
-            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), Custom(20, 100, 110, 60))), JsonUtility.ToJson(s), "the Runtime start equals NewMatch(setup, settings)");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), HeroesOfStart(Custom(20, 100, 110, 60), s))), JsonUtility.ToJson(s), "the Runtime start equals NewMatch(setup, settings)");
             Equal("100,110,60,100,110,60", string.Join(",", s.bank), "top bar gold 100 (no computer head start, D-211-01)");
             Equal(20, s.settings.populationCap, "the match stores cap 20");
-            Equal(10, (int)p.Ret("PopulationLimit", 0), "no Farm: POP n/10");
+            Equal(14, (int)p.Ret("PopulationLimit", 0), "no Farm: POP n/14 (AI-459: the start with a hero)");
             ReadyFarm(s, 60, 0, 9, 9); Equal(20, (int)p.Ret("PopulationLimit", 0), "one Farm: 20");
             ReadyFarm(s, 61, 0, 9, 11); Equal(20, (int)p.Ret("PopulationLimit", 0), "two Farms: POP n/20 (cap 20)");
             ReadyFarm(s, 62, 0, 9, 17); Equal(20, (int)p.Ret("PopulationLimit", 0), "three Farms: still 20, not 40");
@@ -9465,8 +9467,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var s = p.Get<AshAndIron.Game.MatchState>("state");
             True(!ReferenceEquals(s, ended) && s.tick == 0, "a new match");
             Equal("100,0,7,100,0,7", string.Join(",", s.bank), "PLAY AGAIN: bank[0] = 100 (custom-match.spec.ts:52-54)");
-            Equal(SettingsJson(FirstMatchSettings.SettingsOf(ended)), SettingsJson(s.settings), "the ended match's own settings");
-            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(FirstMatchRaces.SetupOf(ended), FirstMatchSettings.SettingsOf(ended))), JsonUtility.ToJson(s), "= NewMatch(SetupOf(s), SettingsOf(s))");
+            Equal(SettingsJson(HeroesOfStart(FirstMatchSettings.SettingsOf(ended), s)), SettingsJson(s.settings), "the ended match's own settings");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(FirstMatchRaces.SetupOf(ended), HeroesOfStart(FirstMatchSettings.SettingsOf(ended), s))), JsonUtility.ToJson(s), "= NewMatch(SetupOf(s), SettingsOf(s))");
             Equal("", store.Get(SettingsPref, ""), "the preference is not written"); Equal(SettingsJson(f.Settings), SettingsJson(f.StartSettings), "the one-shot settings are cleared");
             f.Show(); probe.Info = new AshAndIron.Game.SaveInfo(); True(f.Play(5f), "menu PLAY");
             Equal("180,110,60,180,110,60", string.Join(",", p.Get<AshAndIron.Game.MatchState>("state").bank), "the menu PLAY uses the preference (defaults)");
@@ -9475,7 +9477,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(f.PlayAgain(10f), "PLAY AGAIN on an ended skirmish");
             var again = p.Get<AshAndIron.Game.MatchState>("state");
             Equal(FirstMatchSettings.AshfordOriginal + "|300,180,120,300,180,120", again.settings.map + "|" + string.Join(",", again.bank), "it replays Ashford Crossing Classic with the skirmish bank");
-            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), FirstMatchSettings.SkirmishDefaults())), JsonUtility.ToJson(again), "= NewMatch(setup, SkirmishDefaults())");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), HeroesOfStart(FirstMatchSettings.SkirmishDefaults(), again))), JsonUtility.ToJson(again), "= NewMatch(setup, SkirmishDefaults())");
         }
     }
 
@@ -9666,14 +9668,15 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var f = RuntimeFlow(new AshAndIron.Game.MemorySetupStore(), new FakeProbe(), p);
             True(f.Play(1f), "default PLAY through NewStateWithoutSaving");
-            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch()), JsonUtility.ToJson(p.Get<AshAndIron.Game.MatchState>("state")), "the default menu start is byte-identical to NewMatch()");
+            var started = p.Get<AshAndIron.Game.MatchState>("state");
+            Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup(), HeroesOfStart(FirstMatchSettings.Defaults(), started))), JsonUtility.ToJson(started), "the default menu start is byte-identical to NewMatch() with the hero start");
         }
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), Custom(30, 0, 0, 0))), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(OrcPlayer(), Custom(30, 0, 0, 0), out var toast)), "Start(setup, settings) = NewMatch(setup, settings)");
         Equal("", toast, "no toast");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(OrcPlayer(), out _)), "Start(setup) = Start(setup, null)");
         var setup = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchSetup.cs").Replace("\r\n", "\n"); var rt = RuntimeSource(); var flow = FlowSource();
         True(setup.Contains("return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);") && !setup.Contains("FirstMatchSimulation.NewMatch(s);") && !setup.Contains("NewMatch()"), "site 1: Start calls NewMatch(setup, settings)");
-        True(rt.Contains("state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.StartSettings:null,out _);") && CountOf(rt, "FirstMatchSetup.Start(") == 1, "site 2: NewStateWithoutSaving passes the settings preference");
+        True(rt.Contains("state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null,out _);") && CountOf(rt, "FirstMatchSetup.Start(") == 1, "site 2: NewStateWithoutSaving passes the settings preference");
         True(flow.Contains("Settings = FirstMatchSetup.LoadSettings(store, out var reset, out bankOverrides);") && flow.Contains("public MatchSettings StartSettings => againSettings ?? MenuSettings;"), "the flow loads the preference and starts with it");
         True(flow.Contains("againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null;"), "site 3: PLAY AGAIN uses SettingsOf(s)");
         True(setup.Contains("i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map);"), "site 4: the Resume card uses MapName(SettingsOf(s).map)");

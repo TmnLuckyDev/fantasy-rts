@@ -18,6 +18,8 @@ namespace AshAndIron.Game.View
         public bool Progression;
         public int PopulationCap;           // 0 = the rule default
         public int[] Starting;              // gold, wood, stone of both seats; null = the rule default
+        public int[] Heroes;                // AI-459, Local: the starting heroes by seat (0 or 1); null = none
+        public Func<string, int> HeroFor;   // AI-459, Room: this player's hero (0 or 1) for the race the room gives them, asked once per room
     }
 
     // One running match behind the seam. Update is called once per rendered frame by the owner: it advances the session clock (Quantum: QuantumRunner), refreshes the view

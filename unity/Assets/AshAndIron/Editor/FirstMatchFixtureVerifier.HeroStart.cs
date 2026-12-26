@@ -15,6 +15,13 @@ public static partial class FirstMatchFixtureVerifier
         m.heroes = heroes; return m;
     }
 
+    // A match the game itself started carries its heroes; an expected start takes the same ones.
+    static MatchSettings HeroesOfStart(MatchSettings m, MatchState s)
+    {
+        True(FirstMatchSettings.HeroStart(s), "hero_start: the game starts every match with heroes");
+        m.heroes = (int[])s.settings.heroes.Clone(); return m;
+    }
+
     static List<MatchUnit> HeroesOf(MatchState s, int team) => s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
 
     static void VerifyHeroStart(System.Text.StringBuilder keys)
