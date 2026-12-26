@@ -57,7 +57,7 @@ namespace AshAndIron.Game
             if (MapId == FirstMatchSettings.FirstLand) st = FirstMatchSetup.SettingsForMap(st.map, Settings, bankOverrides); // AI-428: the host's own bank and cap follow
             onlineNote = FirstMatchSettings.Validate(st, out _);
             if (onlineNote.Length > 0) return false;
-            if (!OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting })) return false;
+            if (!OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting, HeroFor = ResolveHero })) return false;
             // The room plays the PvP ruleset (D-267): an offline choice of Hall tiers or deposit limits must not stop anyone from hosting.
             if (st.progression || System.Array.Exists(st.stock, n => n != 0) || System.Array.Exists(st.workers, n => n != 0))
                 onlineNote = "Online has its own rules for Hall tiers and resource sites.";
@@ -68,7 +68,7 @@ namespace AshAndIron.Game
         {
             if (!RoomCodes.Valid(joinCode)) { onlineNote = "A room code has " + RoomCodes.Length + " characters."; return false; }
             if (!Accept(now)) return false;
-            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = joinCode });
+            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = joinCode, HeroFor = ResolveHero });
         }
 
         public void AddJoinChar(string s) { joinCode = RoomCodes.Normalize(joinCode + s); onlineNote = ""; }
@@ -94,6 +94,8 @@ namespace AshAndIron.Game
             if (s.Cap > 0) m.populationCap = s.Cap;
             // The lobby always sends a positive cap and the full starting bank.
             if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) m.starting = new[] { s.Gold, s.Wood, s.Stone };
+            var heroes = s.Heroes; // AI-459: both players' heroes, this seat's first
+            m.heroes = heroes != null && heroes.Length == 2 ? new[] { heroes[slot], heroes[1 - slot] } : new[] { 0, 0 };
             var oldChoice = Choice; bool oldMirror = FirstMatchSetup.MirrorPlayable;
             Choice = new MatchSetup { playerRace = s.RaceFor(slot), opponentRace = s.OtherRaceFor(slot), difficulty = oldChoice.difficulty };
             FirstMatchSetup.MirrorPlayable = true; againSettings = m; PendingRoom = r;

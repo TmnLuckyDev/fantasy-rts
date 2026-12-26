@@ -6,6 +6,7 @@ namespace AshAndIron.Game
     public struct SetupLayout
     {
         public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Online, Footer; // AI-253a: Online = PLAY ONLINE (empty rect when the build has no online match)
+        public Rect Hero; // AI-459: the free place after the last race card (empty with an even number of cards)
         public Rect[] Cards, Difficulty;
         public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
     }
@@ -51,7 +52,7 @@ namespace AshAndIron.Game
             bool split = false; // AI-253a: on a screen where even the compact lobby is full, PLAY ONLINE shares the OPPONENT row instead of taking a row of its own
             float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (online && !split ? vgap + ctl : 0) + (canReturn ? vgap + ctl : 0) + 5 + msgH + p;
             l.Compact = cards > 2 && PanelH(cardFull, g, pad) > avail;
-            float vg = l.Compact ? 6 : g, cardH = l.Compact ? 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8 : cardFull; if (l.Compact) pad = 12;
+            float vg = l.Compact ? 6 : g, cardH = l.Compact ? Mathf.Max(Mathf.Ceil(44f / h.Scale), 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8) : cardFull; if (l.Compact) pad = 12; // AI-459: a compact card is at least 44 px high (43.6 at 640x360 before)
             split = online && l.Compact && PanelH(cardH, vg, pad) > avail;
             w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
             float panelH = PanelH(cardH, vg, pad);
@@ -75,6 +76,7 @@ namespace AshAndIron.Game
             l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + vg;
             l.Cards = new Rect[Mathf.Max(2, cards)];
             for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(i % 2 == 0 ? x0 : x0 + cw + g, y + (i / 2) * (cardH + vg), cw, cardH);
+            int n = l.Cards.Length; if (n % 2 == 1) l.Hero = new Rect(x0 + cw + g, y + (n / 2) * (cardH + vg), cw, cardH); // AI-459
             y += cardH + vg; y += (rows - 1) * (cardH + vg);
             if (hasSave) { l.Resume = new Rect(x0, y, cw, prim); l.Play = new Rect(x0 + cw + g, y, cw, prim); }
             else l.Play = new Rect(x0, y, w0, prim);
@@ -91,6 +93,38 @@ namespace AshAndIron.Game
             y += 5; l.Info = new Rect(x0, y, w0, msgH);
             l.Footer = new Rect(x, py + panelH + 6, pw, footH);
             l.Bottom = l.Footer.yMax;
+            return l;
+        }
+
+        // AI-459: the hero picker's words. The short name is the first word of the hero's name; each line says what the hero does at level 1.
+        public static string HeroShortName(string race, int pick)
+        {
+            var name = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, pick == 1 ? AshAndIron.Game.Rules.Role.Pathfinder : AshAndIron.Game.Rules.Role.Vanguard);
+            int cut = name.IndexOf(' '); return cut < 0 ? name : name.Substring(0, cut);
+        }
+        public const string PickForMeLine = "A random hero of this race in each new match.";
+        public static string HeroLine(string race, int pick)
+        {
+            if (pick < 0) return PickForMeLine;
+            bool second = pick == 1;
+            if (race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf) return second ? "Ranged. Nearby siege hits buildings harder." : "Melee. Nearby troops take less damage.";
+            if (race == AshAndIron.Game.Rules.FirstMatchRaces.Elf) return second ? "Ranged. Moonshot: harder, longer shots." : "Melee. Windstride: nearby troops move faster.";
+            if (race == AshAndIron.Game.Rules.FirstMatchRaces.Undead) return second ? "Ranged. Grave Chill: strikes 3 nearby foes." : "Melee. Grave Might: harder hits, kills heal.";
+            return second ? "Ranged. Arrow Storm: hits up to 6 foes." : "Melee. War Cry: harder hits for 6 s.";
+        }
+
+        public struct HeroPickLayout { public Rect Panel, Title, Back; public Rect[] Rows; public float Bottom; }
+        public static HeroPickLayout ComputeHero(HudLayout h)
+        {
+            var l = new HeroPickLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 12, g = 8;
+            float pw = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - pw) * .5f, room = h.Height - h.InsetT - h.InsetB - 16;
+            float fixedH = pad + ctl + g + 3 * g + ctl + pad, row = Mathf.Min(Mathf.Max(64, fu * 1.25f * 3.6f + 10), (room - fixedH) / 3f);
+            float ph = fixedH + 3 * row, y = h.InsetT + 8 + (room - ph) * .5f;
+            l.Panel = new Rect(x, y, pw, ph); l.Title = new Rect(x + pad, y + pad, pw - 2 * pad, ctl);
+            l.Rows = new Rect[3]; y += pad + ctl + g;
+            for (int i = 0; i < 3; i++) { l.Rows[i] = new Rect(x + pad, y, pw - 2 * pad, row); y += row + g; }
+            l.Back = new Rect(x + pad, y, pw - 2 * pad, ctl); l.Bottom = l.Panel.yMax;
             return l;
         }
 

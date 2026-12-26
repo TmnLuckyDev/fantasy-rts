@@ -58,6 +58,7 @@ namespace AshAndIron.Game.Rules
             {
                 h = Add(h, g.version); h = Add(h, Code(g.mode)); h = Add(h, Code(g.map)); h = Add(h, g.randomStarts ? 1 : 0); h = Add(h, g.populationCap);
                 h = Ints(h, g.starting, false); h = Add(h, g.minutes); h = Ints(h, g.sites, false); h = Ints(h, g.stock, false); h = Ints(h, g.workers, false); h = Add(h, g.progression ? 1 : 0);
+                if (g.heroes != null && g.heroes.Length > 0) h = Ints(h, g.heroes, false); // AI-459: every earlier hash is unchanged
             }
             var m = s.missiles; h = Add(h, m == null ? -1 : m.version); h = Add(h, m?.list == null ? 0 : m.list.Count);
             if (m?.list != null) foreach (var x in m.list) { h = Add(h, x.attacker); h = Add(h, x.team); h = Add(h, x.target); h = Add(h, x.arrives); h = Add(h, Code(x.kind)); }

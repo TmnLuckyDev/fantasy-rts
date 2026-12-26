@@ -1,0 +1,38 @@
+AIREPLAY 1
+setup elf undead normal nocomputer
+settings pinewatch-vale 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 1600
+every 1
+heroes 0,0
+cmd 2 0 Train 1 0 0 0 0 0 Aelindra Dawnsong
+cmd 3 1 Train 7 0 0 0 0 0 Malachar the Lich
+cmd 10 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 11 1 Train 7 0 0 0 0 0 Thrall
+cmd 12 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 13 1 Train 7 0 0 0 0 0 Thrall
+cmd 14 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 15 1 Train 7 0 0 0 0 0 Thrall
+cmd 16 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 17 1 Train 7 0 0 0 0 0 Thrall
+cmd 18 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 19 1 Train 7 0 0 0 0 0 Thrall
+cmd 20 0 Train 1 0 0 0 0 0 Grove Tender
+cmd 21 1 Train 7 0 0 0 0 0 Thrall
+cmd 40 0 Issue 21 20 11 0 0 0 Move
+cmd 41 1 Issue 22 60 11 0 0 0 Move
+cmd 100 0 HeroCast 21 0 0 0 0 0 
+cmd 101 1 HeroCast 22 0 0 0 0 0 
+cmd 190 0 HeroCast 21 0 0 0 0 0 
+cmd 191 1 HeroCast 22 0 0 0 0 0 
+cmd 280 0 HeroCast 21 0 0 0 0 0 
+cmd 281 1 HeroCast 22 0 0 0 0 0 
+cmd 370 0 HeroCast 21 0 0 0 0 0 
+cmd 371 1 HeroCast 22 0 0 0 0 0 
+cmd 460 0 HeroCast 21 0 0 0 0 0 
+cmd 461 1 HeroCast 22 0 0 0 0 0 
+cmd 550 0 HeroCast 21 0 0 0 0 0 
+cmd 551 1 HeroCast 22 0 0 0 0 0 
+cmd 700 0 Train 1 0 0 0 0 0 Faelar Swiftwind
+cmd 701 1 Train 7 0 0 0 0 0 Vorrak the Deathlord
+cmd 1100 0 Train 1 0 0 0 0 0 Aelindra Dawnsong
+cmd 1101 1 Train 7 0 0 0 0 0 Malachar the Lich

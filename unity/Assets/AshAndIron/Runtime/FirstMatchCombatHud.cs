@@ -32,13 +32,15 @@ namespace AshAndIron.Game
         static string[] BuildCache() { var t = new string[100]; for (int i = 0; i < t.Length; i++) t[i] = i.ToString(CultureInfo.InvariantCulture); return t; }
         static string Label(int amount) => amount >= 0 && amount < Cached.Length ? Cached[amount] : amount.ToString(CultureInfo.InvariantCulture);
 
-        public void Reset() { Array.Clear(Numbers, 0, Cap); Array.Clear(Marks, 0, MarkCap); nextNumber = nextMark = 0; lastTick = -1; }
+        public int Limit = Cap; // AI-455: fewer numbers while many fight
+        public void Reset() { Limit = Cap; Array.Clear(Numbers, 0, Cap); Array.Clear(Marks, 0, MarkCap); nextNumber = nextMark = 0; lastTick = -1; }
 
         // Takes the Hit events of the newest tick; visible(e) decides fog. Returns the hits that got or grew a number.
         // AI-439: one number per target (hits close together add up), at most Cap on screen; hits on the own side push out the others.
         public int Ingest(IReadOnlyList<ViewEvent> events, float now, Func<ViewEvent, bool> visible)
         {
             int spawned = 0, newest = lastTick;
+            Trim(now);
             for (int i = 0; i < events.Count; i++)
             {
                 var e = events[i];
@@ -65,18 +67,32 @@ namespace AshAndIron.Game
             return spawned;
         }
 
+        // AI-455: when the limit drops, the numbers over it go at once (the other side's and the oldest first): renewed ones would never expire.
+        void Trim(float now)
+        {
+            while (ActiveNumbers(now) > Limit)
+            {
+                int drop = -1;
+                for (int i = 0; i < Cap; i++)
+                    if (Numbers[i].End > now && (drop < 0 || (Numbers[drop].Own && !Numbers[i].Own) || (Numbers[drop].Own == Numbers[i].Own && Numbers[i].Start < Numbers[drop].Start))) drop = i;
+                Numbers[drop].End = 0f;
+            }
+        }
+
         // The target's live number, else a free place, else (own side only) the oldest number of the other side, then the oldest.
         int Place(int id, bool own, float now)
         {
-            int free = -1, other = -1, oldest = 0;
+            int free = -1, other = -1, oldest = -1;
+            int live = 0;
             for (int i = 0; i < Cap; i++)
             {
                 if (Numbers[i].End <= now) { if (free < 0) free = i; continue; }
+                live++;
                 if (Numbers[i].Id == id) return i;
                 if (!Numbers[i].Own && (other < 0 || Numbers[i].Start < Numbers[other].Start)) other = i;
-                if (Numbers[i].Start < Numbers[oldest].Start) oldest = i;
+                if (oldest < 0 || Numbers[i].Start < Numbers[oldest].Start) oldest = i; // AI-455: never a dead slot, or the limit grows
             }
-            return free >= 0 ? free : !own ? -1 : other >= 0 ? other : oldest;
+            return free >= 0 && live < Limit ? free : !own ? -1 : other >= 0 ? other : oldest;
         }
 
         // The first slot whose text would not cover a live number, counting the cells the two hits are apart.

@@ -79,6 +79,11 @@ static class Program
         for (int i = 5; i < rows.Length; i++)
         {
             if (rows[i].Length == 0) continue;
+            if (rows[i].StartsWith("heroes ")) // AI-459: `heroes <seat0>,<seat1>`, the starting heroes
+            {
+                var p = rows[i].Split(' '); if (p.Length != 2 || commands.Count > 0 || Ints(p[1]).Length != 2) throw new FormatException("Invalid heroes on line " + (i + 1));
+                rules.heroes = Ints(p[1]); continue;
+            }
             if (rows[i].StartsWith("loadout ")) // AI-301c: `loadout <seat> <hero> <skills> <ranks>`
             {
                 var p = rows[i].Split(' '); if (p.Length != 5 || commands.Count > 0 || p[1] != "0" && p[1] != "1") throw new FormatException("Invalid loadout on line " + (i + 1));

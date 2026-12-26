@@ -21,6 +21,7 @@ namespace Quantum
         public string PlayerRace = "human", OpponentRace = "", Difficulty = "normal", Map = "first-land";
         public int PopulationCap = 500; public int[] Starting = { 180, 110, 60 }, Stock = { 0, 0, 0 }, Workers = { 0, 0, 0 }; public bool Progression;
         public string Ruleset;
+        public int[] Heroes; // AI-459: `heroes <seat0>,<seat1>` row, as RuntimeConfig.WorldHeroes
         public int[] Loadout0, Loadout1; // AI-301c: `loadout <seat> <hero> <skills> <ranks>` rows, as RuntimeConfig.WorldLoadout0/1
         int at;
 
@@ -41,6 +42,12 @@ namespace Quantum
             for (int i = 5; i < rows.Length; i++)
             {
                 if (rows[i].Length == 0) continue;
+                if (rows[i].StartsWith("heroes ")) // AI-459
+                {
+                    var hp = rows[i].Split(' '); var v = hp.Length == 2 ? hp[1].Split(',') : null;
+                    if (v == null || v.Length != 2 || s.Rows.Count > 0) throw new FormatException("bad heroes line " + (i + 1));
+                    s.Heroes = new[] { int.Parse(v[0], ic), int.Parse(v[1], ic) }; continue;
+                }
                 if (rows[i].StartsWith("loadout ")) // AI-301c
                 {
                     var lp = rows[i].Split(' ');

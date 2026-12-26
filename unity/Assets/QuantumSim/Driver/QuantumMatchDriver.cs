@@ -34,6 +34,8 @@ namespace AshAndIron.QuantumSim.Driver
         string code = "", error = "";
         RoomPhase phase;
         RoomSetup setup;
+        Func<string, int> heroFor; // AI-459
+        int localHero;
         RealtimeClient client;
         ConnectionServiceScope scope;
         IMatchView roomView;
@@ -90,6 +92,7 @@ namespace AshAndIron.QuantumSim.Driver
                 WorldComputerSeat1 = true,
                 WorldProgression = r.Progression
             };
+            cfg.WorldHeroes = r.Heroes; // AI-459
             if (r.PopulationCap > 0) cfg.WorldPopulationCap = r.PopulationCap;
             if (r.Starting != null && r.Starting.Length >= 3) cfg.WorldStarting = new[] { r.Starting[0], r.Starting[1], r.Starting[2] };
             Run(cfg);
@@ -120,6 +123,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
             stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; starting = false; localReady = false; announced = false;
+            heroFor = r.HeroFor;
             isHost = string.IsNullOrEmpty(r.RoomCode);
             code = isHost ? RoomCodes.New() : RoomCodes.Normalize(r.RoomCode);
             if (!RoomCodes.Valid(code)) { Fail("That is not a room code. It has 5 letters or digits."); return false; }
@@ -224,6 +228,9 @@ namespace AshAndIron.QuantumSim.Driver
                 }
                 else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why)) { Fail(why); return; }
 
+                // AI-459: this player's hero travels as a player property, before READY. A rematch keeps the race and may roll PICK FOR ME again.
+                localHero = heroFor?.Invoke(setup.RaceFor(isHost ? 0 : 1)) == 1 ? 1 : 0;
+                client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { HeroProperty, localHero } });
                 client.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
                 Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1);
@@ -234,6 +241,17 @@ namespace AshAndIron.QuantumSim.Driver
                 if (!stopped) await RetryRematchJoin(photon);
             }
             catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? Friendly(e) : e.GetType().Name); }
+        }
+
+        const string HeroProperty = "hero";
+
+        // AI-459: the starting heroes by seat (the creator is seat 0): mine as chosen here, the other player's as they sent it (none = the first hero).
+        int[] RoomHeroes()
+        {
+            var heroes = new int[2]; int mine = isHost ? 0 : 1; heroes[mine] = localHero;
+            foreach (var player in client.CurrentRoom.Players.Values)
+                if (!player.IsLocal) { var c = player.CustomProperties; heroes[1 - mine] = c != null && c.ContainsKey(HeroProperty) && Convert.ToInt32(c[HeroProperty]) == 1 ? 1 : 0; }
+            return heroes;
         }
 
         public void SetReady(bool ready)
@@ -276,6 +294,7 @@ namespace AshAndIron.QuantumSim.Driver
                 foreach (var player in client.CurrentRoom.Players.Values)
                     if (!player.IsLocal) opponentActor = player.ActorNumber;
                 if (isHost) client.CurrentRoom.IsOpen = false;
+                setup.Heroes = RoomHeroes(); // AI-459
                 var cfg = RoomConfig(setup);
                 if (RoundNumber == 0) Seed = cfg.Seed;
                 else cfg.Seed = Seed;
@@ -293,7 +312,7 @@ namespace AshAndIron.QuantumSim.Driver
 
         static RuntimeConfig RoomConfig(RoomSetup s)
         {
-            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1" };
+            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1", WorldHeroes = s.Heroes };
             if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
             if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
             return cfg;

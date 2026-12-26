@@ -16,6 +16,7 @@ namespace Quantum
         public int[] WorldStock = { 0, 0, 0 };
         public int[] WorldWorkers = { 0, 0, 0 };
         public bool WorldProgression;
+        public int[] WorldHeroes; // AI-459: starting heroes by seat (MatchSettings.heroes); null or not 2 entries = none
         public string WorldRuleset; // Optional generated ruleset for Hall progression and hero unlocks.
         public string WorldNavRuleset = "oracle"; // AI-248a: "oracle" (First Land, AI-009 and every oracle-parity script) or "skirmish" (hop fields, FF-to-SLOT); anything else plays oracle
         public int[] WorldLoadout0, WorldLoadout1; // AI-301c: per seat { hero, skill 1-4, rank 1-4, talent, relic }; null = today's hero

@@ -25,20 +25,24 @@ namespace AshAndIron.Game
             return null;
         }
 
+        // AI-459: the picture of a race's hero for the lobby, kept and let go like the hall's.
+        public static Texture MenuHero(string race, string kind) => race == null || kind == null ? null : MenuHall(race + "|" + kind);
+
         // One step a frame, outside OnGUI: start reading the next hall's textures, or draw the picture once they are in.
         public static void PumpMenuHalls()
         {
             if (hallQueue.Count == 0 || !Enabled) return;
-            var race = hallQueue[0];
-            var name = BuildingPrefix(FirstMatchRaces.Kind(race, Role.Headquarters), race);
+            var key = hallQueue[0]; int cut = key.IndexOf('|'); var race = cut < 0 ? key : key.Substring(0, cut);
+            var kind = cut < 0 ? FirstMatchRaces.Kind(race, Role.Headquarters) : key.Substring(cut + 1);
+            var name = cut < 0 ? BuildingPrefix(kind, race) : UnitPrefix(kind, race);
             var held = name != null && loaded.ContainsKey(name);
             if (name != null && !held && Application.isPlaying)
             {
                 if (hallReading != name) { hallReading = name; hallColour = Resources.LoadAsync<Texture2D>(name + "_atlas"); hallMask = Resources.LoadAsync<Texture2D>(name + "_atlas_mask"); return; }
                 if (!hallColour.isDone || !hallMask.isDone) return;
             }
-            var a = name == null ? null : Load(name, name, true);
-            if (a == null) hallFailed.Add(race); else menuHalls[race] = HallPicture(a, FirstMatchSeatColour.DefaultFor(race), race, menuHalls.TryGetValue(race, out var old) ? old : null);
+            var a = name == null ? null : Load(name, name, cut < 0);
+            if (a == null) hallFailed.Add(key); else menuHalls[key] = HallPicture(a, FirstMatchSeatColour.DefaultFor(race), key, menuHalls.TryGetValue(key, out var old) ? old : null);
             if (name != null && !held) Drop(new List<string> { name }, true);
             hallQueue.RemoveAt(0); hallReading = null; hallColour = hallMask = null;
         }
