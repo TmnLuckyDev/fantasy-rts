@@ -470,6 +470,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var autoKeys = new System.Text.StringBuilder();
         VerifyHudTidy(autoKeys);
         VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
+        VerifyHeroStart(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
         VerifyKindTap(autoKeys); // AI-306
         VerifyWallPieces(autoKeys); // AI-400g
@@ -8098,7 +8099,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private const string Ai091DefaultMissiles = ",\"missiles\":{\"version\":1,\"list\":[]}"; // AI-091: NewMatch ends with an empty version-1 block
     private const string Ai123DefaultFort = ",\"fort\":{\"version\":0,\"levels\":[],\"jobs\":[]}"; // AI-123: appended after deposits; a fresh match has not run Ensure yet
     private const string Ai118DefaultDeposits = ",\"deposits\":{\"version\":1,\"keys\":[],\"taken\":[]}"; // AI-118: appended after missiles; untouched stock writes nothing
-    private const string Ai105DefaultSettings = ",\"settings\":{\"version\":1,\"mode\":\"classic\",\"map\":\"first-land\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[180,110,60],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}"; // AI-211: 180/110/60
+    private const string Ai105DefaultSettings = ",\"settings\":{\"version\":1,\"mode\":\"classic\",\"map\":\"first-land\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[180,110,60],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false,\"heroes\":[]}"; // AI-211: 180/110/60; AI-459: no starting hero
 
     private static string StripSettings(string json)
     {
@@ -8374,7 +8375,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifySettingsSkirmishDefaults()
     {
         var k = FirstMatchSettings.SkirmishDefaults();
-        Equal("{\"version\":1,\"mode\":\"classic\",\"map\":\"ashford-original\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[300,180,120],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false}",
+        Equal("{\"version\":1,\"mode\":\"classic\",\"map\":\"ashford-original\",\"randomStarts\":false,\"populationCap\":500,\"starting\":[300,180,120],\"minutes\":0,\"sites\":[1,1,1],\"stock\":[0,0,0],\"workers\":[0,0,0],\"progression\":false,\"heroes\":[]}",
             SettingsJson(k), "Ashford Crossing Classic, fixed starts, 300/180/120, cap 500, tiers off, the rest at the AI-105 defaults");
         k.starting[0] = 1; Equal(300, FirstMatchSettings.SkirmishDefaults().starting[0], "a new instance each call");
         Equal("Ashford Crossing Classic", FirstMatchSettings.MapName(FirstMatchSettings.SkirmishDefaults().map), "map name");

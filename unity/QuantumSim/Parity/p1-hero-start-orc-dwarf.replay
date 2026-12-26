@@ -1,0 +1,38 @@
+AIREPLAY 1
+setup orc dwarf normal nocomputer
+settings ashford-original 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 1600
+every 1
+heroes 1,1
+cmd 2 0 Train 1 0 0 0 0 0 Gorak Ironhand
+cmd 3 1 Train 7 0 0 0 0 0 Durgan Stoneheart
+cmd 10 0 Train 1 0 0 0 0 0 Peon
+cmd 11 1 Train 7 0 0 0 0 0 Delver
+cmd 12 0 Train 1 0 0 0 0 0 Peon
+cmd 13 1 Train 7 0 0 0 0 0 Delver
+cmd 14 0 Train 1 0 0 0 0 0 Peon
+cmd 15 1 Train 7 0 0 0 0 0 Delver
+cmd 16 0 Train 1 0 0 0 0 0 Peon
+cmd 17 1 Train 7 0 0 0 0 0 Delver
+cmd 18 0 Train 1 0 0 0 0 0 Peon
+cmd 19 1 Train 7 0 0 0 0 0 Delver
+cmd 20 0 Train 1 0 0 0 0 0 Peon
+cmd 21 1 Train 7 0 0 0 0 0 Delver
+cmd 40 0 Issue 21 20 11 0 0 0 Move
+cmd 41 1 Issue 22 60 11 0 0 0 Move
+cmd 100 0 HeroCast 21 0 0 0 0 0 
+cmd 101 1 HeroCast 22 0 0 0 0 0 
+cmd 190 0 HeroCast 21 0 0 0 0 0 
+cmd 191 1 HeroCast 22 0 0 0 0 0 
+cmd 280 0 HeroCast 21 0 0 0 0 0 
+cmd 281 1 HeroCast 22 0 0 0 0 0 
+cmd 370 0 HeroCast 21 0 0 0 0 0 
+cmd 371 1 HeroCast 22 0 0 0 0 0 
+cmd 460 0 HeroCast 21 0 0 0 0 0 
+cmd 461 1 HeroCast 22 0 0 0 0 0 
+cmd 550 0 HeroCast 21 0 0 0 0 0 
+cmd 551 1 HeroCast 22 0 0 0 0 0 
+cmd 700 0 Train 1 0 0 0 0 0 Vesha Emberbow
+cmd 701 1 Train 7 0 0 0 0 0 Bromm Thunderforge
+cmd 1100 0 Train 1 0 0 0 0 0 Gorak Ironhand
+cmd 1101 1 Train 7 0 0 0 0 0 Durgan Stoneheart

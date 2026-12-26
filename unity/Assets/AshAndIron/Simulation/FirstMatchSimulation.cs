@@ -23,6 +23,7 @@ namespace AshAndIron.Game.Rules
             var s = NewMatchCore(setup, settings);
             if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222 (Q-P5): seat 1 is a second human
             else FirstMatchComputer.InitializeStrategy(s);
+            StartHeroes(s); // AI-459
             if (setup != null) FirstMatchKits.Apply(s, setup.loadout0, setup.loadout1); // AI-301c
             return s;
         }
@@ -79,7 +80,28 @@ namespace AshAndIron.Game.Rules
             FirstMatchDeposits.Ensure(s); // AI-118
             if (setup != null && !setup.computerSeat1) FirstMatchTwoSeats.Enable(s); // AI-222
             else FirstMatchComputer.InitializeStrategy(s);
+            StartHeroes(s); // AI-459
             return s;
+        }
+
+        // AI-459: with a starting hero each side gets one living level 1 hero beside its Hall, after the roster (so every earlier id and cell
+        // stays). A human seat takes its chosen kind, the computer the kind it would recruit. First Land: fixed mirrored cells; a map: 3 cells
+        // out on the soldiers' side and 2 toward the camera (the same rule for both seats, WorldSim.StartHeroes).
+        const int HeroSideCells = 3, HeroDepthCells = -2;
+        static void StartHeroes(MatchState s)
+        {
+            if (!FirstMatchSettings.HeroStart(s)) return;
+            var t = FirstMatchTerrain.Of(s);
+            for (int team = 0; team < 2; team++)
+            {
+                if (team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.Human1(s)) s.settings.heroes[team] = FirstMatchComputer.HeroRole(s) == Role.Pathfinder ? 1 : 0;
+                Role role = s.settings.heroes[team] == 1 ? Role.Pathfinder : Role.Vanguard;
+                int x = team == 0 ? 7 : 28, y = 11;
+                if (t != null) StartCell(s, t, team, role, HeroSideCells, HeroDepthCells, out x, out y);
+                Spawn(s, s.nextId, team, role, x, y); s.nextId++;
+                s.used[team] += FirstMatchTroops.Pop(FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role));
+            }
+            FirstMatchTerrain.RecomputeFog(s);
         }
 
         // AI-143 (D-133-02): the Phaser skirmish start (match.ts:152-172) on a loaded map: the Hall, 3 workers, 3 Blades, 2 Ranged
@@ -909,7 +931,7 @@ namespace AshAndIron.Game.Rules
         // Live population capacity: 10 plus 10 per completed Farm (AI-009), at most the settings cap (AI-105, match.ts:1154).
         public static int PopulationLimit(MatchState s, int team)
         {
-            int cap = 10;
+            int cap = FirstMatchSettings.HeroStart(s) ? FirstMatchSettings.HeroStartPopulation : 10; // AI-459
             foreach (var b in s.buildings) if (b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.IsFarm(b.kind)) cap += 10; // AI-093: Farm role
             return Math.Min(cap, FirstMatchSettings.Cap(s));
         }

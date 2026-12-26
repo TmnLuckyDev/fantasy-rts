@@ -94,6 +94,14 @@ namespace AshAndIron.Game.Rules
             return strategy;
         }
 
+        // AI-264 / AI-459: the hero the computer fields (its starting hero and any replacement).
+        internal static Role HeroRole(MatchState s)
+        {
+            var terrain = FirstMatchTerrain.Of(s); var hall = Hall(s);
+            bool counter = terrain != null && hall != null && !Later(FirstMatchRaces.RaceOf(s, FirstMatchRaces.ComputerTeam)) && EnsureStrategy(hall, terrain) == ComputerStrategy.Counter;
+            return counter ? Role.Pathfinder : Role.Vanguard;
+        }
+
         public static void Think(MatchState s)
         {
             const int team = FirstMatchRaces.ComputerTeam;
@@ -128,7 +136,7 @@ namespace AshAndIron.Game.Rules
             // Train still checks population, resources, progression and live or queued heroes.
             if (army.Count >= HeroArmy && !HomeCovered(s, army, plan) && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
             {
-                Role hero = strategy == ComputerStrategy.Counter ? Role.Pathfinder : Role.Vanguard;
+                Role hero = HeroRole(s);
                 string kind = FirstMatchRaces.Kind(race, hero);
                 // AI-404: a capped (Easy) computer never saves up for a hero: the match's starting gold must pay for one. Its gold used to go to soldiers,
                 // so on the default start it had none; with the cap it banks gold, and a hero bought from that makes late attacks lose.
