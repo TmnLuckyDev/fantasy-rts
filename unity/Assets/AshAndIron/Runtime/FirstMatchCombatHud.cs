@@ -40,6 +40,7 @@ namespace AshAndIron.Game
         public int Ingest(IReadOnlyList<ViewEvent> events, float now, Func<ViewEvent, bool> visible)
         {
             int spawned = 0, newest = lastTick;
+            Trim(now);
             for (int i = 0; i < events.Count; i++)
             {
                 var e = events[i];
@@ -64,6 +65,18 @@ namespace AshAndIron.Game
             }
             lastTick = newest;
             return spawned;
+        }
+
+        // AI-455: when the limit drops, the numbers over it go at once (the other side's and the oldest first): renewed ones would never expire.
+        void Trim(float now)
+        {
+            while (ActiveNumbers(now) > Limit)
+            {
+                int drop = -1;
+                for (int i = 0; i < Cap; i++)
+                    if (Numbers[i].End > now && (drop < 0 || (Numbers[drop].Own && !Numbers[i].Own) || (Numbers[drop].Own == Numbers[i].Own && Numbers[i].Start < Numbers[drop].Start))) drop = i;
+                Numbers[drop].End = 0f;
+            }
         }
 
         // The target's live number, else a free place, else (own side only) the oldest number of the other side, then the oldest.

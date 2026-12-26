@@ -21,6 +21,9 @@ public static partial class FirstMatchFixtureVerifier
         for (var i = 0; i < 7; i++) hits.Add(new ViewEvent { Kind = ViewEventKind.Hit, Tick = 1, Seat = i < 4 ? 1 : 0, Id = 100 + i, X = 10 + i, Y = 10, Amount = 10 });
         hud.Ingest(hits, 0f, null);
         True(hud.ActiveNumbers(.01f) == FirstMatchFightRead.CrowdNumbers && System.Array.FindAll(hud.Numbers, n => n.End > .01f && n.Own).Length == 2, "fight_read: two numbers in a crowd, the own side first");
+        hud.Reset(); hud.Ingest(hits, 0f, null); Equal(FirstMatchCombatHud.Cap, hud.ActiveNumbers(.01f), "fight_read: four numbers before the crowd");
+        hud.Limit = FirstMatchFightRead.CrowdNumbers; hud.Ingest(new List<ViewEvent>(), .02f, null);
+        Equal(FirstMatchFightRead.CrowdNumbers, hud.ActiveNumbers(.03f), "fight_read: a forming crowd trims them");
         hud.Reset(); Equal(FirstMatchCombatHud.Cap, hud.Limit, "fight_read: a new match starts with all numbers");
         VerifyFightDrawing();
         keys.Append(" fight_read=1");
