@@ -94,6 +94,7 @@ About 6.5 overall is a realistic ceiling for this list. Going higher takes phone
 ## Decided by the user, 2026-12-26
 
 - Every match starts with a hero (16). A dead hero is replaced at full price; one hero at a time stays.
+- The menu also offers "PICK FOR ME", selected for a new player, so that a match can start at once. It picks one of the race's heroes for each match.
 - The coordinator starts the proposals judged safe: 1, 2, 3, 5 (AI-458, AI-457), 4 (AI-455), 16 with 7 (AI-459), then 6 (AI-460). Army counters (8) wait for complete measurements.
 
 ## Decisions for you
