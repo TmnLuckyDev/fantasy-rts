@@ -100,11 +100,12 @@ namespace AshAndIron.Game
 
         public static MatchSetup Load(ISetupStore store)
         {
-            var s = new MatchSetup();
-            try { JsonUtility.FromJsonOverwrite(store.Get(Key, "{}"), s); } catch { s = new MatchSetup(); }
+            var s = new MatchSetup { difficulty = "" }; // AI-457: stays empty when nothing is stored
+            try { JsonUtility.FromJsonOverwrite(store.Get(Key, "{}"), s); } catch { s = new MatchSetup { difficulty = "" }; }
             if (!FirstMatchRaces.IsRace(s.playerRace)) s.playerRace = MatchSetup.Human; // AI-161p: any registered race (Human and Orc until the race cards land)
             if (s.opponentRace != "" && !FirstMatchRaces.IsRace(s.opponentRace)) s.opponentRace = "";
-            if (s.difficulty != MatchSetup.Easy && s.difficulty != MatchSetup.Normal && s.difficulty != MatchSetup.Hard) s.difficulty = MatchSetup.Normal;
+            if (string.IsNullOrEmpty(s.difficulty)) s.difficulty = MatchSetup.Easy; // AI-457: a new player starts on Easy; a stored choice is kept
+            else if (s.difficulty != MatchSetup.Easy && s.difficulty != MatchSetup.Normal && s.difficulty != MatchSetup.Hard) s.difficulty = MatchSetup.Normal;
             if (s.playerRace == MatchSetup.Orc && !OrcPlayable) s.playerRace = MatchSetup.Human;
             if (s.opponentRace == s.playerRace && !MirrorPlayable) s.opponentRace = ""; // AI-208: a stored mirror falls back to the default opponent
             return s;

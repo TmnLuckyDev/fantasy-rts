@@ -52,6 +52,7 @@ const lastHud = from => [...logs.slice(from)].reverse().find(l => l.startsWith('
 
 await load(); await shot('01-menu');
 // ---- 3) invalid value -> message -> RESET ----
+await click(g.difficulty.normal); // AI-457: a new player starts on Easy; this script assumes Normal
 let m = mark(); await click(g.noSave.settings, 700);
 check(!!(await waitLog(/AI106_SETTINGS action=open cap=500 start=45,55,20/, m)), '3a MATCH SETTINGS opens with the defaults');
 await shot('02-settings-open');
@@ -60,9 +61,6 @@ m = mark(); await click(sg.rows[1].minus, 600);
 const bound = await waitLog(/action=step field=gold value=0 message=Starting gold must be 0 to 100000\./, m);
 await shot('03-invalid-message');
 check(gold0 && !!bound, '3b gold below 0 stays 0 and shows "Starting gold must be 0 to 100000."', lastStep('gold'));
-m = mark(); await click(sg.later[7], 600);
-const later = await waitLog(/action=later field=progression message=Town Hall tiers arrive in a later update\./, m);
-await shot('04-later-toast'); check(!!later, '3c TOWN HALL TIERS toasts its LATER text', later);
 m = mark(); await click(sg.reset, 600);
 check(!!(await waitLog(/AI106_SETTINGS action=reset cap=500 start=45,55,20/, m)), '3d RESET fills the defaults');
 await shot('05-after-reset');

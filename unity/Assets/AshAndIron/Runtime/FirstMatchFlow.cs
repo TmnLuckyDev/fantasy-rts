@@ -21,7 +21,7 @@ namespace AshAndIron.Game
         public string MapId = FirstMatchSetup.DefaultMap; // AI-381
         MatchSettings MenuSettings => FirstMatchSetup.SettingsForMap(MapId, Settings, bankOverrides);
         public MatchSettings StartSettings => againSettings ?? MenuSettings;
-        public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible, HowVisible;
+        public bool SetupVisible = true, ConfirmVisible, Launching, SettingsVisible, HowVisible, MatchHowVisible; // MatchHowVisible: HOW TO PLAY over a running match (AI-457)
         public string ToastText = "";
         public bool OnlineMatch; // AI-270: the ended match was online (set by the Runtime)
         readonly ISetupStore store; readonly ISaveProbe probe; readonly Action startNew, resume; readonly Func<MatchState> getState;
@@ -42,10 +42,12 @@ namespace AshAndIron.Game
         public bool HasSave => Info.Valid && !Info.Terminal;
         public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && s.outcome.Length == 0; } }
         public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && s.outcome.Length > 0; } }
-        public bool Blocking => SetupVisible || ResultVisible || Time.unscaledTime < lockUntil;
+        public bool Blocking => SetupVisible || ResultVisible || MatchHowVisible || Time.unscaledTime < lockUntil;
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
-        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
+        public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
+        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -91,6 +93,34 @@ namespace AshAndIron.Game
             try { return Play(now); } finally { againSettings = null; }
         }
 
+        // AI-457: after a solo loss, the same match one difficulty easier. The tapped level becomes the stored choice.
+        public string Easier
+        {
+            get
+            {
+                var s = getState();
+                return OnlineMatch || s == null || s.outcome != "Defeat" ? null : FirstMatchResultScreen.EasierThan(FirstMatchRaces.SetupOf(s).difficulty);
+            }
+        }
+        public bool PlayEasier(float now)
+        {
+            var easier = Easier; if (easier == null || now < lockUntil) return false;
+            var s = getState();
+            Choice = FirstMatchSetup.ChoiceOf(FirstMatchRaces.SetupOf(s)); Choice.difficulty = easier; FirstMatchSetup.Store(store, Choice);
+            againSettings = FirstMatchSettings.SettingsOf(s);
+            if (Array.IndexOf(FirstMatchSetup.Maps, againSettings.map) >= 0 && FirstMatchSetup.MapError(againSettings.map).Length == 0) { MapId = againSettings.map; FirstMatchSetup.StoreMap(store, MapId); }
+            Debug.Log("AI457_EASIER difficulty=" + easier);
+            try { return Play(now); } finally { againSettings = null; }
+        }
+
+        // AI-457: the time line is worked out (and a new best stored) once per ended match.
+        MatchState timed; string timeText = "";
+        public string TimeText(MatchState s)
+        {
+            if (!ReferenceEquals(timed, s)) { timed = s; timeText = FirstMatchResultScreen.TimeLine(store, s, OnlineMatch, out _); }
+            return timeText;
+        }
+
         // ---- AI-106: the match settings screen (D-105-05..07). Opening, SAVE, CLOSE and Back are transitions behind the
         // double-tap lock; while the lock runs every other settings input is ignored too, so a double tap never edits. ----
         public bool OpenSettings(float now)
@@ -123,14 +153,6 @@ namespace AshAndIron.Game
         {
             if (!SettingsVisible || now < lockUntil) return false;
             Form.Reset(); ToastText = ""; Debug.Log("AI106_SETTINGS action=reset " + Describe(Form.Draft)); return true;
-        }
-
-        // A greyed LATER row: its Validate text as a toast; nothing changes.
-        public bool TapLater(int i, float now)
-        {
-            if (!SettingsVisible || now < lockUntil || i < 0 || i >= MatchSettingsForm.Later.Length) return false;
-            var text = Form.LaterMessage(i); Toast(text);
-            Debug.Log("AI106_SETTINGS action=later field=" + MatchSettingsForm.Later[i].Field + " message=" + text); return true;
         }
 
         // AI-130j: the TOWN HALL TIERS toggle; behind the same lock as the other settings inputs. SAVE stores it with the preference.
@@ -193,6 +215,7 @@ namespace AshAndIron.Game
         public bool Back(float now)
         {
             if (OnlineVisible) { OnlineBack(); return true; } // AI-253a
+            if (MatchHowVisible) { CloseMatchHow(now); return true; }
             if (ConfirmVisible) { CancelConfirm(); return true; }
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
             if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE
@@ -202,8 +225,8 @@ namespace AshAndIron.Game
         }
 
         // ---- drawing (OnGUI) ----
-        static Texture2D white, brassTex, panelFill, insetFill, activeTex, redTex, humanTex, orcTex, darkTex;
-        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, lobbyTagShadow, lobbyDisabled, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, laterStyle, errorStyle;
+        static Texture2D white, brassTex, panelFill, insetFill, activeTex, redTex, humanTex, orcTex;
+        GUIStyle title, label, info2, button, buttonOn, buttonDanger, lobbyTitle, lobbyShadow, lobbyTag, lobbyHeader, lobbyName, lobbyPrimary, lobbySecondary, lobbySelected, lobbyWrap, lobbyFoot, lobbyFootShadow, lobbyTagShadow, lobbyDisabled, toastStyle, cardName, cardBlurb, cardState, cell, cellRight, head, headRight, plain, dialogTitle, dialogBody, stepStyle, valueStyle, errorStyle;
         int styleUnits = -1;
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
@@ -213,7 +236,7 @@ namespace AshAndIron.Game
             if (white == null)
             {
                 white = Solid(Color.white); brassTex = Solid(new Color(.67f, .43f, .18f)); panelFill = Solid(new Color(.05f, .09f, .1f, .95f)); insetFill = Solid(new Color(.09f, .17f, .18f, 1));
-                activeTex = Solid(new Color(.8f, .55f, .2f)); redTex = Solid(new Color(.3f, .09f, .08f, .97f)); humanTex = Solid(new Color(.25f, .45f, .7f)); orcTex = Solid(new Color(.68f, .26f, .15f)); darkTex = Solid(new Color(.07f, .12f, .13f));
+                activeTex = Solid(new Color(.8f, .55f, .2f)); redTex = Solid(new Color(.3f, .09f, .08f, .97f)); humanTex = Solid(new Color(.25f, .45f, .7f)); orcTex = Solid(new Color(.68f, .26f, .15f));
             }
             int fu = FirstMatchHud.FontUnits(scale);
             if (title != null && fu == styleUnits) return;
@@ -251,10 +274,9 @@ namespace AshAndIron.Game
 #if !UNITY_WEBGL || UNITY_EDITOR
             try { var serif2 = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Palatino Linotype", "Times New Roman" }, fu + 6); if (serif2 != null) { lobbyHeader.font = serif2; lobbyName.font = serif2; lobbyTitle.font = serif2; lobbyShadow.font = serif2; } } catch { }
 #endif
-            // AI-106 settings screen: steppers, the value box, greyed LATER rows and the inline error line.
+            // AI-106 settings screen: steppers, the value box and the inline error line.
             stepStyle = new GUIStyle(button) { fontSize = fu + 8 };
             valueStyle = L(fu + 2, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            laterStyle = new GUIStyle(button) { fontStyle = FontStyle.Normal, wordWrap = true, normal = { background = darkTex, textColor = new Color(.55f, .58f, .55f) }, hover = { background = darkTex, textColor = new Color(.65f, .68f, .64f) }, active = { background = darkTex, textColor = new Color(.75f, .76f, .72f) } };
             errorStyle = L(fu, FontStyle.Bold, new Color(1f, .62f, .5f), TextAnchor.UpperCenter, true);
         }
 
@@ -262,9 +284,9 @@ namespace AshAndIron.Game
         {
             var e = Event.current;
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
-            if (!(SetupVisible || ResultVisible)) return false;
+            if (!(SetupVisible || ResultVisible || MatchHowVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -348,17 +370,18 @@ namespace AshAndIron.Game
         void Check(Rect r) { GUI.DrawTexture(r, Badge(), ScaleMode.StretchToFill); }
 
         // AI-182d: HOW TO PLAY. A tap outside the panel or BACK closes it.
-        void DrawHow(HudLayout h)
+        void DrawHow(HudLayout h, float now)
         {
             Backdrop(h); var l = FirstMatchSetupScreen.ComputeHow(h); var p = l.Panel; var e = Event.current;
-            if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { HowVisible = false; e.Use(); return; }
+            if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { CloseHow(now); e.Use(); return; }
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
             GUI.Label(l.Title, FirstMatchSetupScreen.HowTitle, lobbyHeader);
             for (int i = 0; i < l.Lines.Length; i++) GUI.Label(l.Lines[i], FirstMatchSetupScreen.HowLines[i], cardBlurb);
-            if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) HowVisible = false;
+            if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) CloseHow(now);
         }
+        void CloseHow(float now) { if (MatchHowVisible) CloseMatchHow(now); else HowVisible = false; }
 
         void DrawSetup(HudLayout h, float now)
         {
@@ -442,12 +465,6 @@ namespace AshAndIron.Game
             if (e.type == EventType.MouseUp && Form.Pressing) { StepperUp(now); e.Use(); }
             if (e.type == EventType.Repaint) Form.Hold(now, Input.GetMouseButton(0) || Input.touchCount > 0);
             if (GUI.Button(l.Tiers, Form.TiersLabel, Form.Tiers ? buttonOn : button)) ToggleTiers(now); // AI-130j
-            GUI.Label(l.LaterLabel, MatchSettingsForm.LaterTitle, label);
-            for (int i = 0; i < MatchSettingsForm.Later.Length; i++)
-            {
-                var one = MatchSettingsForm.LaterText(i); var r = l.Later[i];
-                if (GUI.Button(r, laterStyle.CalcSize(new GUIContent(one)).x <= r.width - 8 ? one : MatchSettingsForm.LaterTwoLines(i), laterStyle)) TapLater(i, now);
-            }
             if (ToastActive) GUI.Box(l.Message, ToastText, toastStyle);
             else if (Form.Message.Length > 0) GUI.Label(l.Message, Form.Message, errorStyle);
             else GUI.Label(l.Message, MatchSettingsForm.Hint, info2);
@@ -495,7 +512,8 @@ namespace AshAndIron.Game
             // Keep a departure or connection loss on a single line when it caused the result itself.
             bool departureEndedMatch = rematch == RematchStatus.OpponentLeft && state.outcomeReason == "opponent_left";
             bool lossEndedMatch = rematch == RematchStatus.ConnectionLost && state.outcomeReason == "connection_lost";
-            var l = FirstMatchResultScreen.Compute(h, OnlineMatch, lossEndedMatch ? RematchStatus.Unavailable : rematch);
+            var easier = Easier;
+            var l = FirstMatchResultScreen.Compute(h, OnlineMatch, lossEndedMatch ? RematchStatus.Unavailable : rematch, easier != null);
             string outcome = state.outcome;
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
@@ -503,6 +521,7 @@ namespace AshAndIron.Game
             var detail = FirstMatchResultScreen.Detail(state, OnlineMatch);
             if (departureEndedMatch) detail = detail.Substring(0, detail.IndexOf('\n'));
             GUI.Label(l.Detail, detail, info2);
+            GUI.Label(l.Time, TimeText(state), info2);
             if (l.Rows.Length > 0) DrawResultTable(l, state);
             if (OnlineMatch)
             {
@@ -512,7 +531,8 @@ namespace AshAndIron.Game
             var partial = FirstMatchResultScreen.PartialNote(state);
             if (ToastActive) GUI.Box(l.Note, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(l.Note, partial, info2);
             if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
-            if (GUI.Button(l.Menu, "BACK TO MENU", button)) BackToMenu(now);
+            if (GUI.Button(l.Menu, "BACK TO MENU", button)) { BackToMenu(now); return; }
+            if (easier != null && GUI.Button(l.Easier, FirstMatchResultScreen.EasierLabel(easier), button)) PlayEasier(now);
         }
 
         void DrawResultTable(ResultLayout l, MatchState state)

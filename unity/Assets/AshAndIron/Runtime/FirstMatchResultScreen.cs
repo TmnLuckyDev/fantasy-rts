@@ -9,7 +9,7 @@ namespace AshAndIron.Game
 
     public struct ResultLayout
     {
-        public Rect Title, Detail, Header, Note, PlayAgain, Menu, Rematch, RematchNote, CancelRematch;
+        public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch;
         public Rect[] Rows;
         public float Bottom;
     }
@@ -73,6 +73,29 @@ namespace AshAndIron.Game
         // The column header of a seat: its race name ("HUMAN" / "ORC").
         public static string Column(MatchState s, int team) => FirstMatchSetup.Name(FirstMatchRaces.RaceOf(s, team)).ToUpperInvariant();
 
+        // AI-457: the match time as m:ss (20 ticks a second), the personal best and the easier level offered after a solo loss.
+        public static string MatchTime(int ticks) { int s = Mathf.Max(0, ticks) / 20; return s / 60 + ":" + (s % 60).ToString("00"); }
+        public static string EasierThan(string difficulty) => difficulty == MatchSetup.Hard ? MatchSetup.Normal : difficulty == MatchSetup.Normal ? MatchSetup.Easy : null;
+        public static string EasierLabel(string difficulty) => "PLAY AGAIN ON " + FirstMatchSetup.DifficultyName(difficulty).ToUpperInvariant();
+
+        // The fastest solo win in ticks per map and difficulty, on this device only. Missing or broken data reads as none (0).
+        public static string BestKey(string map, string difficulty) => "AshAndIron.Best." + map + "." + difficulty;
+        public static int Best(ISetupStore store, string map, string difficulty) => int.TryParse(store.Get(BestKey(map, difficulty), ""), out var t) && t > 0 ? t : 0;
+
+        // The time line of an ended match. A solo win under standard match settings can set the best; changed settings show the time only.
+        // True in `record` once the stored best is this match's time.
+        public static string TimeLine(ISetupStore store, MatchState s, bool online, out bool record)
+        {
+            record = false; var line = "Time " + MatchTime(s.tick);
+            if (online) return line;
+            var settings = FirstMatchSettings.SettingsOf(s);
+            if (MatchSettingsForm.IsCustom(settings)) return line;
+            var difficulty = FirstMatchRaces.SetupOf(s).difficulty;
+            int best = Best(store, settings.map, difficulty);
+            if (s.outcome == "Victory" && s.tick > 0 && (best == 0 || s.tick < best)) { store.Set(BestKey(settings.map, difficulty), s.tick.ToString()); record = true; return line + "  ·  New best!"; }
+            return best > 0 ? line + "  ·  Best win " + MatchTime(best) : line;
+        }
+
         public static bool OffersRematch(RematchStatus status) => status == RematchStatus.Ready || status == RematchStatus.Requested;
 
         public static string RematchText(RematchStatus status) => status switch
@@ -85,19 +108,21 @@ namespace AshAndIron.Game
             RematchStatus.ConnectionLost => "Connection lost",
             _ => ""
         };
-        public static ResultLayout Compute(HudLayout h, bool online = false, RematchStatus rematch = RematchStatus.Unavailable)
+        public static ResultLayout Compute(HudLayout h, bool online = false, RematchStatus rematch = RematchStatus.Unavailable, bool easier = false)
         {
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 460), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
             l.Title = new Rect(x, y, w, fu * 2.6f); y = l.Title.yMax;
-            l.Detail = new Rect(x, y, w, fu * 3.2f); y = l.Detail.yMax + 8; // AI-093 step 4: two lines (matchup and difficulty, then the fallen hall)
+            l.Detail = new Rect(x, y, w, fu * 3.2f); y = l.Detail.yMax; // AI-093 step 4: two lines (matchup and difficulty, then the fallen hall)
+            l.Time = new Rect(x, y, w, fu * 1.6f); y = l.Time.yMax + 8; // AI-457
             l.Header = new Rect(x, y, w, rowH); y = l.Header.yMax;
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }
             l.Note = new Rect(x, y + 4, w, fu * 2.6f); y = l.Note.yMax + 8;
             float bw = (w - 8) / 2f;
             l.PlayAgain = new Rect(x, y, bw, h.ControlH); l.Menu = new Rect(x + bw + 8, y, bw, h.ControlH);
+            if (easier && !online) l.Easier = new Rect(x, l.Menu.yMax + 8, w, h.ControlH);
             if (online)
             {
                 l.Note = l.PlayAgain = Rect.zero;
@@ -111,14 +136,14 @@ namespace AshAndIron.Game
                 {
                     l.Header = Rect.zero;
                     l.Rows = System.Array.Empty<Rect>();
-                    y = l.Detail.yMax + 16;
+                    y = l.Time.yMax + 8;
                 }
                 if (offer) l.Rematch = new Rect(x, y, bw, control);
                 l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
                 if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control - 4);
                 if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax + 4, w, control);
             }
-            l.Bottom = Mathf.Max(l.Menu.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
+            l.Bottom = Mathf.Max(l.Menu.yMax, l.Easier.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
             return l;
         }
     }

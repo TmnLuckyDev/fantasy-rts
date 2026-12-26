@@ -34,6 +34,11 @@ namespace AshAndIron.Game
         }
         public static void Forget() => level = -1;
 
+        // AI-457: the in-match MENU switches sound off and back to the level it had (NORMAL after a restart with sound off).
+        static int audible = Normal;
+        public static string SwitchLabel => Level == Off ? "SOUND: OFF" : "SOUND: ON";
+        public static void Toggle() { if (Level == Off) Level = audible; else { audible = Level; Level = Off; } }
+
         // Full volume within one camera size (orthographic half height, in cells) of the screen centre, silent from 2.2 sizes on.
         public static float DistanceGain(float cells, float cameraSize) => cameraSize <= 0f ? 1f : Mathf.Clamp01((2.2f * cameraSize - cells) / (1.2f * cameraSize));
     }

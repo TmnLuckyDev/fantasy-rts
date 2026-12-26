@@ -24,6 +24,7 @@ const check = (ok, label) => { console.log((ok ? 'PASS ' : 'FAIL ') + label); if
 await load(); await shot('menu');
 await click(g.orc); await shot('menu-orc-selected'); check(await waitFor('AI093_SETUP action=player value=orc') && !logs.some(l => l.includes('AI092_SETUP action=play ')), 'the Orc card selects and does not start a match');
 await click(g.human); check(await waitFor('AI093_SETUP action=player value=human'), 'the Human card selects again');
+await click(g.difficulty.normal); // AI-457: a new player starts on Easy; this script assumes Normal
 await click(g.noSave.play); await page.waitForTimeout(6000); const before = await page.evaluate(readWebMatch); check(before?.tick > 0, 'PLAY starts a match');
 await page.reload(); await load(); await shot('menu-with-save');
 await click(g.withSave.play); await shot('confirm'); await page.keyboard.press('Escape'); await page.waitForTimeout(400); await shot('confirm-cancelled');

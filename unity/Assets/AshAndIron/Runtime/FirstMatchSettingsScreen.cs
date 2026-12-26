@@ -5,32 +5,20 @@ namespace AshAndIron.Game
 {
     public struct SettingsLayout
     {
-        public Rect Panel, Title, Tiers, LaterLabel, Message, Reset, Save, Close, Sound;
-        public Rect[] Labels, Minus, Values, Plus, Later;
+        public Rect Panel, Title, Tiers, Message, Reset, Save, Close, Sound;
+        public Rect[] Labels, Minus, Values, Plus;
         public float Bottom;
     }
 
-    // AI-106: one greyed row. Field is the MatchSettings member it stands for; its toast is the Validate text for that field.
-    public struct LaterRow { public string Name, Tag, Field; public LaterRow(string n, string t, string f) { Name = n; Tag = t; Field = f; } }
-
-    // AI-106 (D-105-05..07): the match settings form. Pure: the draft, the steppers, the LATER rows and the messages, plus the
+    // AI-106 (D-105-05..07): the match settings form. Pure: the draft, the steppers and the messages, plus the
     // layout in HUD layout units. FirstMatchFlow owns it and draws it; nothing here is saved in a match.
     public sealed class MatchSettingsForm
     {
         public const float LongPress = .45f, Repeat = .25f, ReleaseGrace = .1f;
         public const int Cap = 0, Gold = 1, Wood = 2, Stone = 3, Stock = 4, Workers = 5, Rows = 6, BigStep = 100; // AI-130j: Stock and Workers apply to all three resources; 0 = unlimited
-        public const string Hint = "Tap - or + to change a value. Hold for steps of 100.", LaterTitle = "NOT IN THIS BUILD YET";
+        public const string Hint = "Tap - or + to change a value. Hold for steps of 100.";
         public static readonly string[] Names = { "POPULATION CAP", "STARTING GOLD", "STARTING WOOD", "STARTING STONE", "DEPOSIT STOCK", "WORKERS" };
         public static readonly string[] Fields = { "populationCap", "gold", "wood", "stone", "stock", "workers" };
-        // D-105-05 greyed rows, two per line. The toast is FirstMatchSettings.Validate's message for that field, except MORE MAPS:
-        // since AI-143 Validate accepts Ashford Crossing Classic, and the map choice itself comes with AI-144 (it needs the map drawn).
-        public const string MoreMapsLater = "More maps arrive in a later update.";
-        public static readonly LaterRow[] Later =
-        {
-            new LaterRow("CONTROL POINTS", "LATER", "mode"), new LaterRow("MORE MAPS", "LATER", "map"),
-            new LaterRow("TIME LIMIT", "LATER", "minutes"), // AI-130j: RANDOM STARTS and SITES PER SIDE left the screen to make room for the tiers toggle and two steppers; Validate still refuses them
-        };
-
         public MatchSettings Draft = FirstMatchSettings.Defaults();
         public int BankOverrides { get; private set; }
         public string Message = "", Field = "";
@@ -42,8 +30,6 @@ namespace AshAndIron.Game
         public static string ValueText(int row, int v) => (row == Stock || row == Workers) && v == 0 ? "NONE" : v.ToString(); // AI-130j: 0 = unlimited
         public static int Min(int row) => row == Cap ? FirstMatchSettings.PopCapMin : 0;
         public static int Max(int row) => row == Cap ? FirstMatchSettings.PopCapMax : row == Stock ? FirstMatchSettings.StockMax : row == Workers ? FirstMatchSettings.WorkersMax : FirstMatchSettings.StartMax;
-        public static string LaterText(int i) => Later[i].Name + "  ·  " + Later[i].Tag;
-        public static string LaterTwoLines(int i) => Later[i].Name + "\n" + Later[i].Tag;
         public static bool IsCustom(MatchSettings m) => JsonUtility.ToJson(m) != JsonUtility.ToJson(FirstMatchSetup.DefaultsFor(m.map));
 
         public bool Pressing => pressRow >= 0;
@@ -104,21 +90,6 @@ namespace AshAndIron.Game
         }
         public string TiersLabel => "HALL TIERS\n" + (Draft.progression ? "ON" : "OFF");
 
-        // The greyed row's text: Validate's message for a draft with that field switched on. The draft is not changed.
-        public string LaterMessage(int i)
-        {
-            var m = FirstMatchSettings.Resolve(Draft);
-            switch (Later[i].Field)
-            {
-                case "mode": m.mode = FirstMatchSettings.Control; break;
-                case "map": return MoreMapsLater;
-                case "randomStarts": m.randomStarts = true; break;
-                case "minutes": m.minutes = 30; break;
-                case "sites": m.sites = new[] { 2, 2, 2 }; break;
-            }
-            return FirstMatchSettings.Validate(m, out _);
-        }
-
         static void Set(MatchSettings m, int row, int value)
         {
             if (row == Cap) m.populationCap = value;
@@ -148,11 +119,8 @@ namespace AshAndIron.Game
                 y += c + gap;
             }
             y += 2;
-            l.LaterLabel = new Rect(x, y, w, fu * 1.6f); y = l.LaterLabel.yMax + 2;
-            float cw = (w - 8) / 2f; int n = MatchSettingsForm.Later.Length; l.Later = new Rect[n];
-            for (int i = 0; i < n; i++) l.Later[i] = new Rect(x + (i % 2) * (cw + 8), y + (i / 2) * (c + gap), cw, c);
-            l.Tiers = new Rect(x + (n % 2) * (cw + 8), y + (n / 2) * (c + gap), cw, c); // AI-130j: the toggle is the last grid cell
-            y += (n + 2) / 2 * (c + gap);
+            l.Tiers = new Rect(x, y, w, c); // AI-130j (AI-457: the greyed LATER boxes are gone)
+            y += c + gap;
             l.Message = new Rect(x, y, w, fu * 2.4f); y = l.Message.yMax + 4;
             // AI-054: SOUND shares the button row (a row of its own does not fit a 360x640 phone with safe-area insets). It is a device
             // setting: a tap applies and saves it at once, outside the match draft and its SAVE
