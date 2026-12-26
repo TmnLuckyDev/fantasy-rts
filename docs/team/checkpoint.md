@@ -27,9 +27,10 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Public site down:** Render suspended every service on the account at 13:37 Copenhagen time with "Monthly Quota Exceeded". ash-and-iron-unity has sent 5359 MB since 1 December, 3920 MB of it on 23 and 24 December. Not a fault in the game. Only the user can decide about plan, payment or another host. Do not run `release.ps1`, live checks or browser tests against the public site until the user has decided.
 - **Last release before that:** main bebb814b, web-build 6eb3c1d6, deploy dep-dcnr7ocipgvc73df3pv0 (AI-455, AI-457, AI-458).
 - **On main, not deployed:** b090d8c7 with AI-459. Fixture green, 864 pins (new baseline), parity 50 of 50 scripts, 701912 golden checks, build check ok, private ID 0 hits. A chosen hero was seen offline, in the save after a reload, online and in the rematch. Not tried: PLAY AGAIN and pressing RESUME in the browser, a real phone. Old and new builds refuse each other online (room version ai459-1).
-- **Running:** AI-460 calmer screen (.tmp/ai-424, c/ai-460-calm-hud).
+- **Also on main, not deployed:** dbc6525f with AI-460 calmer screen. Fixture green, 864 pins (new baseline; only bottom block, card and one start cell lines changed), build check ok, online rematch ok on the candidate. Not tried on a real phone.
+- **Running:** AI-461 smaller download (.tmp/ai-400d, c/ai-461-download) and AI-462 minimap and explored land (.tmp/ai-400f, c/ai-462-map).
 - **Test tools:** the local candidate server no longer needs the public site for the online setting.
-- **Exact next action:** when AI-460 reports, look at the pictures, merge in `.tmp/ai-270`, run `gate.sh`. Deploy only when the site is open again.
+- **Exact next action:** read the reports of AI-461 and AI-462 on their branches, look at the pictures, merge in `.tmp/ai-270`, run `gate.sh`. Deploy only when the site is open again.
 
 ### 2026-12-26 / Coordinator (Claude): started on the improvement plan, runs until the usage limit
 

@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-460 A calmer screen with larger buttons: DONE 2026-12-26 on main dbc6525f, not deployed (Render is suspended).** At 360x640 the HUD covers 24 % with nothing selected (44 % before) and 40 % with an army (52 %); buttons are 48 px; one message at a time.
 - **AI-459 A hero from the start, chosen in the main menu: DONE 2026-12-26 on main b090d8c7, not deployed (Render is suspended).** Pick for me is preselected; a chosen hero was checked offline, after a reload, online and in a rematch.
 - **AI-458 Quick wins from the review: DONE 2026-12-26.** Soldiers first in RECRUIT, Easy for new players, menu inside the match.
 - **AI-457 A result worth playing for: DONE 2026-12-26.** Match time and best time on the end screen.
