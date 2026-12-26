@@ -7,7 +7,7 @@ using UnityEngine;
 // same pixels as RGBA32 and the shader reads rgb only. A mask with other values stays RGBA32.
 public sealed class Wave2AtlasImporter : AssetPostprocessor
 {
-    public override uint GetVersion() => 407; // reimport textures already in a Library
+    public override uint GetVersion() => 461; // reimport textures already in a Library
 
     static TextureImporterFormat MaskFormat(string path)
     {
@@ -27,11 +27,21 @@ public sealed class Wave2AtlasImporter : AssetPostprocessor
         if (!assetPath.Contains("/Art/Wave2/")) return;
         var t = (TextureImporter)assetImporter;
         t.textureType = TextureImporterType.Default; t.textureShape = TextureImporterShape.Texture2D;
-        t.sRGBTexture = !assetPath.Contains("_mask"); t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = !assetPath.Contains("_mask");
+        t.sRGBTexture = !assetPath.Contains("_mask"); t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = false; // AI-461: no colour bleed into empty pixels, see OnPostprocessTexture
         t.mipmapEnabled = false; t.isReadable = false; t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; t.npotScale = TextureImporterNPOTScale.None;
         t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.Uncompressed; t.crunchedCompression = false;
         var p = new TextureImporterPlatformSettings { name = "WebGL", overridden = true, maxTextureSize = 2048, format = assetPath.EndsWith("_mask.png") ? MaskFormat(assetPath) : TextureImporterFormat.RGBA32, textureCompression = TextureImporterCompression.Uncompressed };
         t.SetPlatformTextureSettings(p);
+    }
+
+    // AI-461: a fully transparent pixel is never seen (point filter, no mipmaps, every shader tests alpha first), but the baked PNGs
+    // keep colour noise under it (almost half of all colour atlas pixels). Writing transparent black there makes the download smaller.
+    void OnPostprocessTexture(Texture2D texture)
+    {
+        if (!assetPath.Contains("/Art/Wave2/") || assetPath.Contains("_mask")) return;
+        var pixels = texture.GetPixels32();
+        for (var i = 0; i < pixels.Length; i++) if (pixels[i].a == 0) pixels[i] = default;
+        texture.SetPixels32(pixels);
     }
 
     [MenuItem("Ash and Iron/Art/Classic art in play mode")]

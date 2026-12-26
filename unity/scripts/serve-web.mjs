@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
+import { open, realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -37,6 +37,16 @@ function isWithinBuild(path) {
   return fromRoot !== '..' && !fromRoot.startsWith(`..${sep}`) && !isAbsolute(fromRoot);
 }
 
+async function sniff(path) {
+  const file = await open(path);
+  try {
+    const { buffer } = await file.read(Buffer.alloc(2), 0, 2, 0);
+    return buffer[0] === 0x1f && buffer[1] === 0x8b ? 'gzip' : 'br';
+  } finally {
+    await file.close();
+  }
+}
+
 const server = createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -65,7 +75,9 @@ const server = createServer(async (request, response) => {
   }
 
   const suffix = extname(path);
-  const encoding = encodings[suffix];
+  // AI-461: SERVE_ENCODED=1 acts like a host that sends Content-Encoding for the fallback build's .unityweb files.
+  const unityweb = suffix === '.unityweb' && process.env.SERVE_ENCODED === '1' ? await sniff(path) : undefined;
+  const encoding = unityweb ?? encodings[suffix];
   const extension = encoding ? extname(path.slice(0, -suffix.length)) : suffix;
   response.setHeader('Content-Type', types[extension] ?? 'application/octet-stream');
   response.setHeader('Content-Length', entry.size);
