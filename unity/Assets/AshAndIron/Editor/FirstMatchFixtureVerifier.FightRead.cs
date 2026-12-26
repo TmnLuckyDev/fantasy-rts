@@ -38,6 +38,7 @@ public static partial class FirstMatchFixtureVerifier
             var hall = ArtHall(s);
             MatchUnit Put(int team, int x) { var kind = FirstMatchRaces.Kind(team == 0 ? MatchSetup.Human : MatchSetup.Orc, Role.Blade); var u = new MatchUnit { id = s.nextId++, team = team, kind = kind, x = x, y = hall.y - 5, targetX = x, targetY = hall.y - 5, hp = 500, order = "Idle" }; s.units.Add(u); return u; }
             var mine = Put(0, hall.x); var theirs = Put(1, hall.x + 1);
+            theirs.cooldown = 100; // it only takes the blow: its own lunge would hide the knock back
             using (var stage = new TouchStage(s))
             {
                 var art = stage.P.Get<AshAndIronPresentation>("presentation");
