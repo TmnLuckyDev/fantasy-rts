@@ -1,4 +1,4 @@
-# AI-455 A fight you can follow
+﻿# AI-455 A fight you can follow
 
 Branch `c/ai-455-fights`, from `b7d984be`. Drawing only: no rules, no Quantum, no saves. Not released, not pushed.
 
@@ -50,4 +50,4 @@ The URL switches (`?no455=`) tried for side by side pictures did nothing in the 
 ## Checkpoint 2026-12-26
 
 Status: done, waiting for a look. Next action: the game-playtester watches the 8 against 8 and 20 against 20 fights in motion on a phone
-(build on port 4291) and says whether the hit flash and lunge read, or whether the heap needs AI-437's joint rule and drawing card.
+(serve `unity/Builds/Web` with `node unity/scripts/serve-web.mjs 4291`; the server is stopped) and says whether the hit flash and lunge read, or whether the heap needs AI-437's joint rule and drawing card.
