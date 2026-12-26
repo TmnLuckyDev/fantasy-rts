@@ -4,6 +4,10 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-459 A hero from the start, chosen in the main menu: DONE 2026-12-26 on main b090d8c7, not deployed (Render is suspended).** Pick for me is preselected; a chosen hero was checked offline, after a reload, online and in a rematch.
+- **AI-458 Quick wins from the review: DONE 2026-12-26.** Soldiers first in RECRUIT, Easy for new players, menu inside the match.
+- **AI-457 A result worth playing for: DONE 2026-12-26.** Match time and best time on the end screen.
+- **AI-455 A fight you can follow: DONE 2026-12-26, better but not solved.** Hits flash and push back, the fallen stay visible for a moment, enemy bodies keep their own colours. 20 against 20 is still one heap.
 - **AI-453 HUD defects from the overall review: DONE 2026-12-25, six defects fixed, live in f9a027c3.
 - **AI-452 The start menu shows the painted halls: DONE 2026-12-25, live in f9a027c3.
 - **AI-451 Fix what the review of Codex's HUD work found: DONE 2026-12-25, all six findings fixed, live in aabb1165.
