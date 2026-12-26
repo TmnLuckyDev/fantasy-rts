@@ -487,6 +487,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHudDefects(autoKeys); // AI-453
         VerifyCalmHud(autoKeys); // AI-460
         VerifyIdleExplored(autoKeys); // AI-446
+        VerifyChaseLimit(autoKeys); // AI-454
         VerifyDepositInfo(autoKeys); // AI-078
         VerifyCrowdedBase(autoKeys); // AI-448
         VerifyHudAnswers(autoKeys);
