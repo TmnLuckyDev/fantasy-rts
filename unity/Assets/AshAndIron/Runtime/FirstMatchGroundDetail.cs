@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-456: the crisp detail of the painted ground and the shape of the rock ridges. Presentation only: it reads the map's cell
+    // types and nothing else, so it cannot change what is passable and it shows nothing about the match. Everything is decided by the
+    // cell and the map's id, so both seats and every reload see the same picture. Flat detail lies on the ground under the fog.
+    // Both pictures are made by code (no files, no download). ?art=classic never builds any of it.
+    public static class FirstMatchGroundDetail
+    {
+        public const int Tile = 64, Columns = 8, AtlasSize = Tile * Columns, Chunk = 16;
+        public const int Tuft = 0, Clump = 8, Pebbles = 12, Flowers = 16, Soil = 20, Ruts = 24, Litter = 28, Fern = 32, Rubble = 36, Reeds = 40, Foam = 44, Glint = 48, Fringe = 52, Tiles = 56;
+        public const float RockLift = .002f;
+
+        public struct Decal { public int cx, cy, tile, turn; public float x, z, size, tint, alpha; public bool mirror; }
+        // Variant 0 small, 1 medium, 2 large rock. A filler joins two rock cells and throws no shadow of its own.
+        public struct Stone { public int cx, cy, variant; public float x, z, width, height, tint; public bool mirror, filler; }
+
+        public static int Seed(string mapId)
+        {
+            unchecked
+            {
+                var h = 2166136261u;
+                foreach (var c in mapId ?? "") { h ^= c; h *= 16777619u; }
+                return (int)(h & 0x7fffffff);
+            }
+        }
+
+        // ---- ridges ----
+
+        public static List<Stone> Ridge(Func<int, int, MapTile> tile, int cols, int rows, int seed)
+        {
+            var stones = new List<Stone>();
+            bool Rock(int x, int y) => x < 0 || y < 0 || x >= cols || y >= rows || tile(x, y) == MapTile.Rock;
+            for (var y = 0; y < rows; y++)
+            for (var x = 0; x < cols; x++)
+            {
+                if (tile(x, y) != MapTile.Rock) continue;
+                bool n = Rock(x, y + 1), s = Rock(x, y - 1), e = Rock(x + 1, y), w = Rock(x - 1, y);
+                var h = FirstMatchEnvArt.Hash(x, y, seed);
+                var inner = n && s && e && w;
+                // Large bodies inside the mass, smaller ones on its rim; a rim with open land behind it stays low, so it hides little of that land.
+                var pick = h % 10;
+                var stone = new Stone
+                {
+                    cx = x, cy = y, mirror = (h & 16) != 0,
+                    variant = inner ? (pick < 7 ? 2 : 1) : (pick < 5 ? 2 : 1),
+                    width = (inner ? 1f : .86f) + (h >> 5 & 7) * .032f,
+                    x = x + ((h >> 8 & 15) - 7.5f) * .022f + (e && !w ? .07f : w && !e ? -.07f : 0),
+                    z = y + ((h >> 12 & 15) - 7.5f) * .018f + (n && !s ? .08f : s && !n ? -.06f : 0),
+                    tint = Tone(x, y, seed, h >> 16),
+                };
+                // Peaks come in runs along the ridge, not cell by cell.
+                var peak = Mathf.PerlinNoise(x * .31f + (seed & 255), y * .31f + 17.3f);
+                stone.height = stone.width * (!n ? .78f + (h >> 18 & 7) * .02f : .86f + Mathf.Clamp01((peak - .35f) * 2.4f) * .55f);
+                stones.Add(stone);
+                // Fillers sit on the joint to the next rock cell, so a row reads as one body and not as single stones.
+                if (e && x + 1 < cols && (h >> 21 & 3) != 0) stones.Add(Filler(x, y, x + .5f, y - .12f + (h >> 23 & 7) * .03f, h >> 3, seed));
+                if (n && y + 1 < rows && (h >> 26 & 1) != 0) stones.Add(Filler(x, y, x - .2f + (h >> 27 & 7) * .06f, y + .5f, h >> 7, seed));
+            }
+            return stones;
+        }
+
+        static Stone Filler(int cx, int cy, float x, float z, int h, int seed)
+        {
+            var width = .72f + (h & 7) * .05f;
+            return new Stone { cx = cx, cy = cy, x = x, z = z, variant = (h & 8) != 0 ? 1 : 0, width = width, height = width * (.85f + (h >> 4 & 7) * .05f), mirror = (h & 128) != 0, tint = Tone(cx, cy, seed, h >> 9), filler = true };
+        }
+
+        static float Tone(int x, int y, int seed, int h) =>
+            Mathf.Clamp(.84f + Mathf.PerlinNoise(x * .17f + 3.1f, y * .17f + (seed & 127)) * .2f + (h & 7) * .008f, .82f, 1f);
+
+        // ---- flat detail ----
+
+        public static List<Decal> Scatter(Func<int, int, MapTile> tile, int cols, int rows, int seed, bool firstLand)
+        {
+            var decals = new List<Decal>(cols * rows);
+            MapTile At(int x, int y) => tile(Mathf.Clamp(x, 0, cols - 1), Mathf.Clamp(y, 0, rows - 1));
+            int cx = 0, cy = 0, h = 0, roll = 0;
+            int Next() { unchecked { h = h * 1103515245 + 12345; } return roll = h >> 8 & 0xffff; }
+            float Value() => (Next() & 1023) / 1023f;
+            void Add(int first, int count, float x, float z, float size, float tint = 1f, float alpha = 1f, int turn = 0)
+            {
+                Next();
+                decals.Add(new Decal { cx = cx, cy = cy, tile = first + roll % count, x = x, z = z, size = size, tint = tint, alpha = alpha, turn = turn, mirror = (roll & 64) != 0 });
+            }
+            void Somewhere(int first, int count, float size, float tint = 1f, float alpha = 1f, float spread = .42f) =>
+                Add(first, count, cx + (Value() * 2 - 1) * spread, cy + (Value() * 2 - 1) * spread, size * (.85f + Value() * .3f), tint, alpha);
+            for (cy = 0; cy < rows; cy++)
+            for (cx = 0; cx < cols; cx++)
+            {
+                var t = At(cx, cy);
+                h = FirstMatchEnvArt.Hash(cx, cy, seed ^ 0x2b1d);
+                var track = firstLand && Mathf.Abs(cy - (12.9f + Mathf.Sin(cx * .19f) * .85f)) < .8f;
+                if (t == MapTile.Grass && track) t = MapTile.Road;
+                var site = false; // a mine or a quarry beside: keep it bare, so the deposit stands free
+                for (var j = -1; j <= 1; j++)
+                for (var i = -1; i <= 1; i++)
+                {
+                    var near = At(cx + i, cy + j);
+                    if (near == MapTile.Mine || near == MapTile.Quarry) site = true;
+                }
+                var lush = Mathf.PerlinNoise(cx * .19f + (seed & 63), cy * .21f + 5.7f);
+                switch (t)
+                {
+                    case MapTile.Grass:
+                        var bare = Mathf.PerlinNoise(cx * .09f + 4.1f, cy * .1f + 7.7f) > .66f; // where the base paint turns dry
+                        if (bare && Value() < .45f) Somewhere(Soil, 4, 1.25f, 1f, .8f, .3f);
+                        if (site) { if (Value() < .4f) Somewhere(Pebbles, 4, .6f, 1f, .85f); break; }
+                        if (lush > .56f) { Somewhere(Tuft, 8, .66f); if (Value() < .75f) Somewhere(Clump, 4, .9f, .96f, .9f); }
+                        else
+                        {
+                            var v = Value();
+                            if (v < .3f) Somewhere(Tuft, 8, .55f, bare ? 1.08f : 1f); else if (v < .55f) Somewhere(Clump, 4, .85f, 1f, .75f);
+                        }
+                        if (Value() < (bare ? .2f : .05f)) Somewhere(Pebbles, 4, .55f, 1f, .9f);
+                        if (lush > .5f && Mathf.PerlinNoise(cx * .33f + 91f, cy * .33f + (seed & 31)) > .66f && Value() < .5f) Somewhere(Flowers, 4, .6f);
+                        // The edges: grass grows ragged over the road, ferns stand along the forest, reeds along the water.
+                        for (var side = 0; side < 4; side++)
+                        {
+                            int dx = side == 1 ? 1 : side == 3 ? -1 : 0, dy = side == 0 ? 1 : side == 2 ? -1 : 0;
+                            var next = At(cx + dx, cy + dy);
+                            if (next == MapTile.Road) Add(Fringe, 4, cx + dx * .42f + (dy != 0 ? (Value() - .5f) * .2f : 0), cy + dy * .42f + (dx != 0 ? (Value() - .5f) * .2f : 0), 1.08f, 1f, 1f, side);
+                            else if (next == MapTile.Forest && Value() < .55f) Add(Value() < .5f ? Fern : Tuft, 4, cx + dx * .36f + (dx == 0 ? Value() - .5f : 0) * .7f, cy + dy * .36f + (dy == 0 ? Value() - .5f : 0) * .7f, .68f, .9f);
+                            else if (next == MapTile.Water && Value() < .6f) Add(Value() < .55f ? Reeds : Pebbles, 4, cx + dx * .34f + (dx == 0 ? Value() - .5f : 0) * .7f, cy + dy * .34f + (dy == 0 ? Value() - .5f : 0) * .7f, .7f);
+                        }
+                        break;
+                    case MapTile.Road:
+                        if (Value() < .5f) Somewhere(Ruts, 4, .95f, 1f, .85f, .25f);
+                        if (Value() < .2f) Somewhere(Pebbles, 4, .45f, 1.1f, .85f);
+                        break;
+                    case MapTile.Forest:
+                        Somewhere(Litter, 4, 1.05f, 1f, .9f);
+                        if (Value() < .55f) Somewhere(Fern, 4, .75f, .82f);
+                        if (Value() < .3f) Somewhere(Tuft, 8, .6f, .7f);
+                        break;
+                    case MapTile.Rock:
+                        Somewhere(Rubble, 4, 1.15f, 1f, .9f, .15f);
+                        break;
+                    case MapTile.Water:
+                        var shore = false;
+                        for (var side = 0; side < 4; side++)
+                        {
+                            int dx = side == 1 ? 1 : side == 3 ? -1 : 0, dy = side == 0 ? 1 : side == 2 ? -1 : 0;
+                            var next = At(cx + dx, cy + dy);
+                            if (next == MapTile.Water || next == MapTile.Bridge) continue;
+                            shore = true;
+                            Add(Foam, 4, cx + dx * .36f, cy + dy * .36f, 1.1f, 1f, .75f, side);
+                        }
+                        if (!shore && Value() < .14f) Somewhere(Glint, 4, .8f, 1f, .55f);
+                        break;
+                }
+            }
+            return decals;
+        }
+
+        // ---- the meshes ----
+
+        public static void Build(Transform parent, List<Decal> decals, int cols, int rows, float height, Material material)
+        {
+            var across = (cols + Chunk - 1) / Chunk;
+            var chunks = new List<Decal>[across * ((rows + Chunk - 1) / Chunk)];
+            foreach (var d in decals) (chunks[d.cy / Chunk * across + d.cx / Chunk] ??= new List<Decal>()).Add(d);
+            foreach (var list in chunks)
+            {
+                if (list == null) continue;
+                var points = new Vector3[list.Count * 4];
+                var uv = new Vector2[points.Length];
+                var colours = new Color32[points.Length];
+                var indices = new int[list.Count * 6];
+                for (var i = 0; i < list.Count; i++)
+                {
+                    var d = list[i];
+                    var half = d.size * .5f;
+                    float u = d.tile % Columns / (float)Columns, v = d.tile / Columns / (float)Columns, step = 1f / Columns, inset = .5f / AtlasSize;
+                    float u0 = u + inset, u1 = u + step - inset, v0 = v + inset, v1 = v + step - inset;
+                    if (d.mirror) (u0, u1) = (u1, u0);
+                    var tint = (byte)Mathf.Clamp(Mathf.RoundToInt(d.tint * 255), 0, 255);
+                    var colour = new Color32(tint, tint, tint, (byte)Mathf.RoundToInt(d.alpha * 255));
+                    for (var k = 0; k < 4; k++)
+                    {
+                        // corners: bottom left, top left, top right, bottom right; turn 0 has the top of the picture to the north, 1 east, 2 south, 3 west
+                        float px = k < 2 ? -half : half, pz = k == 0 || k == 3 ? -half : half;
+                        for (var r = 0; r < d.turn; r++) (px, pz) = (pz, -px);
+                        points[i * 4 + k] = new Vector3(d.x + px, height + i % 8 * .00005f, d.z + pz);
+                        uv[i * 4 + k] = new Vector2(k < 2 ? u0 : u1, k == 0 || k == 3 ? v0 : v1);
+                        colours[i * 4 + k] = colour;
+                    }
+                    int at = i * 6, first = i * 4;
+                    indices[at] = first; indices[at + 1] = first + 1; indices[at + 2] = first + 2;
+                    indices[at + 3] = first; indices[at + 4] = first + 2; indices[at + 5] = first + 3;
+                }
+                var mesh = new Mesh { name = "ground detail" };
+                if (points.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.vertices = points; mesh.uv = uv; mesh.colors32 = colours; mesh.triangles = indices;
+                mesh.UploadMeshData(true);
+                var go = new GameObject("ground detail");
+                go.transform.SetParent(parent, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            }
+        }
+
+        public static int Bytes(List<Decal> decals) => decals.Count * (4 * (12 + 8 + 4) + 6 * 2);
+
+        // ---- the little pictures ----
+
+        static Material material;
+
+        // One material and atlas for every world of a session.
+        public static Material Material
+        {
+            get
+            {
+                if (material != null) return material;
+                var texture = new Texture2D(AtlasSize, AtlasSize, TextureFormat.RGBA32, true) { name = "ground detail atlas", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+                texture.SetPixels32(Atlas());
+                texture.Apply(true, true);
+                return material = new Material(Shader.Find("Sprites/Default")) { name = "Ash & Iron ground detail", mainTexture = texture, renderQueue = 1991 };
+            }
+        }
+
+        public static Color32[] Atlas()
+        {
+            var atlas = new Color32[AtlasSize * AtlasSize];
+            var brush = new Brush();
+            var random = 0u;
+            float R(float from = 0, float to = 1) { unchecked { random = random * 1664525u + 1013904223u; } return from + (to - from) * ((random >> 16) / 65535f); }
+            for (var t = 0; t < Tiles; t++)
+            {
+                random = (uint)(t * 7919 + 17);
+                var first = t >= Fringe ? Fringe : t >= Glint ? Glint : t >= Foam ? Foam : t >= Reeds ? Reeds : t >= Rubble ? Rubble : t >= Fern ? Fern : t >= Litter ? Litter
+                    : t >= Ruts ? Ruts : t >= Soil ? Soil : t >= Flowers ? Flowers : t >= Pebbles ? Pebbles : t >= Clump ? Clump : Tuft;
+                switch (first)
+                {
+                    case Tuft:
+                        brush.Clear(Rgb(92, 112, 52));
+                        brush.Blob(32, 14, 17, 6, Rgb(26, 36, 20), .5f);
+                        for (var i = 0; i < 11; i++)
+                        {
+                            var front = i > 5;
+                            var x = 32 + R(-12, 12);
+                            brush.Line(x, 14 + R(-2, 3), x + (x - 32) * R(.3f, 1.1f) + R(-5, 5), (front ? R(26, 40) : R(34, 52)), front ? 4.2f : 3.6f, .7f,
+                                front ? Rgb(84, 106, 46) : Rgb(46, 64, 32), front ? Rgb(142, 158, 76) : Rgb(96, 118, 54));
+                        }
+                        break;
+                    case Clump:
+                        brush.Clear(Rgb(78, 98, 46));
+                        for (var i = 0; i < 16; i++)
+                        {
+                            float x = R(8, 56), y = R(8, 50), lean = R(-4, 4);
+                            var light = R() > .5f;
+                            brush.Line(x, y, x + lean, y + R(6, 11), 2.8f, .6f, light ? Rgb(76, 98, 44) : Rgb(34, 50, 28), light ? Rgb(122, 140, 66) : Rgb(52, 70, 34));
+                            brush.Line(x + 3, y, x + 6 + lean, y + R(4, 8), 2.4f, .6f, Rgb(46, 64, 32), Rgb(92, 112, 52));
+                        }
+                        break;
+                    case Pebbles:
+                        brush.Clear(Rgb(112, 108, 96));
+                        for (var i = 0; i < 2 + t % 3; i++)
+                        {
+                            float x = R(16, 48), y = R(18, 46), rx = R(4, 9), ry = rx * R(.55f, .75f);
+                            brush.Blob(x + 2, y - 2.5f, rx + 1.5f, ry + 1, Rgb(28, 28, 22), .55f);
+                            brush.Blob(x, y, rx, ry, Rgb(92, 88, 78), 1f);
+                            brush.Blob(x - rx * .22f, y + ry * .25f, rx * .6f, ry * .55f, Rgb(138, 132, 112), 1f);
+                        }
+                        break;
+                    case Flowers:
+                        brush.Clear(Rgb(88, 108, 50));
+                        for (var i = 0; i < 9; i++)
+                        {
+                            float x = R(14, 50), y = R(12, 34);
+                            brush.Line(x, y, x + R(-5, 5), y + R(7, 13), 2.6f, .8f, Rgb(48, 68, 32), Rgb(108, 130, 58));
+                        }
+                        var petal = t % 4 == 0 ? Rgb(214, 206, 176) : t % 4 == 1 ? Rgb(156, 128, 190) : t % 4 == 2 ? Rgb(188, 98, 78) : Rgb(128, 160, 196);
+                        for (var i = 0; i < 4; i++)
+                        {
+                            float x = R(15, 49), y = R(26, 48);
+                            brush.Blob(x, y - 1.5f, 4.4f, 3.6f, Rgb(30, 40, 22), .55f);
+                            brush.Blob(x, y, 3.4f, 2.9f, petal, 1f);
+                            brush.Blob(x, y, 1.3f, 1.1f, Rgb(120, 96, 40), 1f);
+                        }
+                        break;
+                    case Soil:
+                        brush.Clear(Rgb(112, 92, 62));
+                        for (var i = 0; i < 9; i++) brush.Blob(R(20, 44), R(22, 42), R(8, 15), R(6, 11), Rgb(112, 92, 62), .34f);
+                        for (var i = 0; i < 22; i++)
+                        {
+                            float x = R(12, 52), y = R(14, 50);
+                            var light = R() > .5f;
+                            brush.Blob(x, y, R(1.1f, 2.4f), R(.9f, 1.7f), light ? Rgb(150, 126, 86) : Rgb(70, 56, 40), .85f);
+                        }
+                        break;
+                    case Ruts:
+                        brush.Clear(Rgb(120, 96, 66));
+                        for (var i = 0; i < 4; i++)
+                        {
+                            float x = R(8, 30), y = R(12, 52), length = R(14, 28), bend = R(-4, 4);
+                            brush.Line(x, y, x + length, y + bend, 3.2f, 1.2f, Rgb(96, 74, 50), Rgb(96, 74, 50));
+                            brush.Line(x + 1, y + 3, x + length, y + bend + 3, 1.8f, .8f, Rgb(172, 146, 104), Rgb(172, 146, 104));
+                        }
+                        for (var i = 0; i < 5; i++)
+                        {
+                            float x = R(10, 54), y = R(10, 54), r = R(1.8f, 3.6f);
+                            brush.Blob(x + 1, y - 1.5f, r, r * .7f, Rgb(70, 52, 34), .7f);
+                            brush.Blob(x, y, r, r * .7f, Rgb(164, 144, 110), 1f);
+                        }
+                        break;
+                    case Litter:
+                        brush.Clear(Rgb(70, 66, 36));
+                        for (var i = 0; i < 18; i++)
+                        {
+                            float x = R(8, 56), y = R(8, 56), dx = R(-4, 4), dy = R(-3, 3);
+                            var leaf = R(0, 4) switch { < 1 => Rgb(96, 76, 40), < 2 => Rgb(62, 82, 38), < 3 => Rgb(22, 34, 22), _ => Rgb(84, 94, 46) };
+                            brush.Line(x - dx, y - dy, x + dx, y + dy, 4.2f, 1f, leaf, leaf);
+                        }
+                        for (var i = 0; i < 3; i++)
+                        {
+                            float x = R(12, 40), y = R(12, 52);
+                            brush.Line(x, y, x + R(10, 18), y + R(-7, 7), 1.6f, .9f, Rgb(92, 70, 46), Rgb(54, 42, 30));
+                        }
+                        break;
+                    case Fern:
+                        brush.Clear(Rgb(56, 88, 42));
+                        brush.Blob(32, 24, 19, 9, Rgb(14, 24, 16), .55f);
+                        for (var i = 0; i < 9; i++)
+                        {
+                            var angle = (i + R(-.3f, .3f)) * Mathf.PI * 2 / 9;
+                            float ex = 32 + Mathf.Cos(angle) * R(16, 25), ey = 30 + Mathf.Sin(angle) * R(12, 19);
+                            var tip = Mathf.Sin(angle) > 0 ? Rgb(104, 136, 62) : Rgb(78, 110, 50);
+                            brush.Line(32, 30, ex, ey, 6.4f, .8f, Rgb(30, 52, 28), tip);
+                            brush.Line(32, 30, ex, ey, 1.2f, .5f, Rgb(70, 100, 46), Rgb(136, 164, 82));
+                        }
+                        break;
+                    case Rubble:
+                        brush.Clear(Rgb(100, 96, 92));
+                        for (var i = 0; i < 6; i++)
+                        {
+                            float x = R(14, 50), y = R(16, 48), rx = R(6, 13), ry = rx * R(.6f, .8f);
+                            brush.Facet(x + 2, y - 3, rx + 1, ry + 1, Rgb(30, 28, 30), .85f);
+                            brush.Facet(x, y, rx, ry, Rgb(86, 82, 80), 1f);
+                            brush.Facet(x - 1.5f, y + 2, rx * .66f, ry * .55f, Rgb(124, 119, 110), 1f);
+                        }
+                        break;
+                    case Reeds:
+                        brush.Clear(Rgb(96, 116, 62));
+                        brush.Blob(32, 14, 17, 6, Rgb(24, 40, 34), .5f);
+                        for (var i = 0; i < 9; i++)
+                        {
+                            float x = R(20, 44), tipX = x + R(-9, 9), tipY = R(36, 56);
+                            brush.Line(x, 13, tipX, tipY, 2.6f, .9f, Rgb(54, 76, 40), Rgb(148, 156, 88));
+                            if (i % 3 == 0) brush.Line(tipX, tipY - 7, tipX, tipY + 1, 4.4f, 3.4f, Rgb(92, 62, 36), Rgb(128, 90, 50));
+                        }
+                        break;
+                    case Foam:
+                        // a broken line of surf along the top of the picture, which faces the land
+                        brush.Clear(Rgb(184, 210, 204));
+                        for (var x = 6f; x < 58; x += R(7, 12))
+                        {
+                            float y = R(36, 44), w = R(5, 10);
+                            brush.Line(x, y, x + w * .5f, y + R(1, 4), 3.4f, 2f, Rgb(198, 220, 212), Rgb(198, 220, 212));
+                            brush.Line(x + w * .5f, y + 2, x + w, y, 2.6f, 1.2f, Rgb(184, 210, 204), Rgb(184, 210, 204));
+                            if (R() > .5f) brush.Line(x, y - R(7, 11), x + w * .7f, y - R(7, 11), 1.6f, .8f, Rgb(126, 170, 172), Rgb(126, 170, 172));
+                        }
+                        break;
+                    case Glint:
+                        brush.Clear(Rgb(132, 178, 190));
+                        for (var i = 0; i < 4; i++)
+                        {
+                            float x = R(8, 36), y = R(14, 50), w = R(9, 20);
+                            brush.Line(x, y, x + w * .5f, y + 2, .8f, 2.2f, Rgb(132, 178, 190), Rgb(166, 206, 212));
+                            brush.Line(x + w * .5f, y + 2, x + w, y, 2.2f, .8f, Rgb(166, 206, 212), Rgb(132, 178, 190));
+                        }
+                        break;
+                    default:
+                        // grass hanging over an edge: rooted along the middle, pointing to the top of the picture
+                        brush.Clear(Rgb(68, 86, 44));
+                        for (var x = 5f; x < 60; x += R(3.5f, 6))
+                        {
+                            float y = R(24, 30), tall = R(9, 22);
+                            brush.Line(x, y + 1.5f, x + R(-5, 5), y + tall - 2, 5.6f, .8f, Rgb(40, 50, 28), Rgb(52, 66, 32));
+                            brush.Line(x, y + 3, x + R(-5, 5), y + tall, 4.4f, .7f, Rgb(64, 82, 42), R() > .5f ? Rgb(120, 136, 66) : Rgb(94, 112, 52));
+                            brush.Blob(x, y - 1, R(4, 6), R(3, 6), Rgb(64, 80, 43), .9f);
+                        }
+                        break;
+                }
+                brush.CopyTo(atlas, t % Columns * Tile, t / Columns * Tile);
+            }
+            return atlas;
+        }
+
+        static Color Rgb(byte r, byte g, byte b) => new Color32(r, g, b, 255);
+
+        // A tiny painter for one tile, y up. Colours are straight alpha; the empty pixels keep the tile's base colour, so smaller mips do not darken.
+        sealed class Brush
+        {
+            readonly Color[] pixels = new Color[Tile * Tile];
+
+            public void Clear(Color under) { under.a = 0; for (var i = 0; i < pixels.Length; i++) pixels[i] = under; }
+
+            void Put(int x, int y, Color c, float cover)
+            {
+                if (cover <= 0 || x < 2 || y < 2 || x >= Tile - 2 || y >= Tile - 2) return; // a clear rim, so no tile bleeds into the next
+                var old = pixels[y * Tile + x];
+                var a = cover + old.a * (1 - cover);
+                var mixed = Color.Lerp(old, c, a <= 0 ? 0 : cover / a);
+                mixed.a = a;
+                pixels[y * Tile + x] = mixed;
+            }
+
+            public void Line(float x0, float y0, float x1, float y1, float from, float to, Color start, Color end)
+            {
+                var reach = Mathf.Max(from, to) * .5f + 1;
+                float dx = x1 - x0, dy = y1 - y0, long2 = Mathf.Max(.001f, dx * dx + dy * dy);
+                for (var y = Mathf.FloorToInt(Mathf.Min(y0, y1) - reach); y <= Mathf.Max(y0, y1) + reach; y++)
+                for (var x = Mathf.FloorToInt(Mathf.Min(x0, x1) - reach); x <= Mathf.Max(x0, x1) + reach; x++)
+                {
+                    var t = Mathf.Clamp01(((x + .5f - x0) * dx + (y + .5f - y0) * dy) / long2);
+                    float ox = x + .5f - x0 - dx * t, oy = y + .5f - y0 - dy * t;
+                    Put(x, y, Color.Lerp(start, end, t), Mathf.Clamp01(Mathf.Lerp(from, to, t) * .5f + .5f - Mathf.Sqrt(ox * ox + oy * oy)));
+                }
+            }
+
+            public void Blob(float cx, float cy, float rx, float ry, Color c, float alpha)
+            {
+                for (var y = Mathf.FloorToInt(cy - ry - 1); y <= cy + ry + 1; y++)
+                for (var x = Mathf.FloorToInt(cx - rx - 1); x <= cx + rx + 1; x++)
+                {
+                    float ux = (x + .5f - cx) / rx, uy = (y + .5f - cy) / ry;
+                    Put(x, y, c, alpha * Mathf.Clamp01((1 - Mathf.Sqrt(ux * ux + uy * uy)) * Mathf.Min(rx, ry) + .5f));
+                }
+            }
+
+            // a hard-edged stone face: a skewed diamond with cut corners
+            public void Facet(float cx, float cy, float rx, float ry, Color c, float alpha)
+            {
+                for (var y = Mathf.FloorToInt(cy - ry - 1); y <= cy + ry + 1; y++)
+                for (var x = Mathf.FloorToInt(cx - rx - 1); x <= cx + rx + 1; x++)
+                {
+                    float ux = (x + .5f - cx) / rx, uy = (y + .5f - cy) / ry;
+                    var d = Mathf.Max(Mathf.Max(Mathf.Abs(ux), Mathf.Abs(uy)), (Mathf.Abs(ux + uy * .3f) + Mathf.Abs(uy)) * .74f);
+                    Put(x, y, c, alpha * Mathf.Clamp01((1 - d) * Mathf.Min(rx, ry) + .5f));
+                }
+            }
+
+            public void CopyTo(Color32[] atlas, int left, int bottom)
+            {
+                for (var y = 0; y < Tile; y++)
+                for (var x = 0; x < Tile; x++)
+                    atlas[(bottom + y) * AtlasSize + left + x] = pixels[y * Tile + x];
+            }
+        }
+    }
+}
