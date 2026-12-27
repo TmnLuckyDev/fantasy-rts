@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 12:58 / Coordinator (Claude): Undead load and army selection on main
+
+- **On main, not deployed:** AI-464 Undead workers carry 25 (user decision, 0ee75e46) and AI-306 whole army in one tap plus swipe up on a group number to add troops (Codex). Fixture, build check and online rematch green for both; the AI-306 controls were also used with real touches in the browser. Not tried on a real phone.
+- **Running:** AI-456 terrain (.tmp/ai-424, c/ai-456-terrain) and AI-463 icons (.tmp/ai-400d, c/ai-463-icons). Nothing of Codex is running.
+- **Render:** wait for the new month, then deploy the newest tested main without asking again; a reminder is set for 2027-01-01 09:17 (session only). `Content-Encoding: br` together with the deploy. Everything is tested on local servers until then.
+- **Exact next action:** review and merge the two reports in `.tmp/ai-270`, run `gate.sh`, look at the pictures, then main.
+
 ### 2026-12-27 11:45 / Coordinator (Claude): chase limit on main
 
 - **On main, not deployed:** bfbc3256 with AI-454: soldiers on Attack Move, Defend or idle go back to their order when an enemy leads them too far away. Fixture green, 53 parity scripts equal, four skirmish goldens changed because of the new rule (reasons in [ai-454-chase.md](ai-454-chase.md)), online rematch ok, new pin baseline of 935 lines. Not seen in a real fight by a person. In the small bot test the computer is about as strong as before (Normal, attacking: 9 of 30 wins, before 11).

@@ -66,7 +66,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-306 Army groups and troop shortcuts (L)
 
 - Player: Pick all troops, one unit type or a saved group with one tap, and top a group back up.
-- Left: Saved groups are live (AI-434). A tap on a troop portrait picks that kind (live 0725402f). The target preview on press is on main (2026-12-27, ai-306-target-preview.md). Left: the whole army back in one tap (now DESELECT, then Army), replenish and group rally.
+- Left: Saved groups are live (AI-434). A tap on a troop portrait picks that kind (live 0725402f). The target preview on press is on main (2026-12-27, ai-306-target-preview.md). The whole army in one tap and swipe up to add troops to a group are on main (2026-12-27, ai-306-army-select.md). Left, only if the user wants it: automatic replenishing and a group rally point.
 - Depends on: None
 - Merges: AI-126, AI-139
 
