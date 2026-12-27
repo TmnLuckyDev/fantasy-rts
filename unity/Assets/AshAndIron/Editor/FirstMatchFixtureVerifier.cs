@@ -3185,7 +3185,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && Btn(h.Deselect, FirstMatchSelection.DeselectLabel, stopButtonStyle)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
