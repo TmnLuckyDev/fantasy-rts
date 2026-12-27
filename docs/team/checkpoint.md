@@ -25,7 +25,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-27 12:58 / Coordinator (Claude): Undead load and army selection on main
 
 - **On main, not deployed:** AI-464 Undead workers carry 25 (user decision, 0ee75e46) and AI-306 whole army in one tap plus swipe up on a group number to add troops (Codex). Fixture, build check and online rematch green for both; the AI-306 controls were also used with real touches in the browser. Not tried on a real phone.
-- **Running:** AI-456 terrain (.tmp/ai-424, c/ai-456-terrain) and AI-463 icons (.tmp/ai-400d, c/ai-463-icons). Nothing of Codex is running.
+- **Running:** AI-456 terrain (.tmp/ai-424, c/ai-456-terrain) and AI-463 icons (.tmp/ai-400d, c/ai-463-icons). Codex works through three cards without Unity: review of AI-454 and AI-464 (codex/review-20261227b), race table after the Undead change (codex/ai-052-after-undead, lab only), plan for loading race art on demand (codex/art-on-demand). At a usage limit its queue goes on by itself once after the reset (user request), never a second time.
 - **Render:** wait for the new month, then deploy the newest tested main without asking again; a reminder is set for 2027-01-01 09:17 (session only). `Content-Encoding: br` together with the deploy. Everything is tested on local servers until then.
 - **Exact next action:** review and merge the two reports in `.tmp/ai-270`, run `gate.sh`, look at the pictures, then main.
 
