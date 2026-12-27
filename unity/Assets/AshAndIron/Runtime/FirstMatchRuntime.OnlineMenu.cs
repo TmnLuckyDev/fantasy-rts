@@ -114,6 +114,7 @@ namespace AshAndIron.Game
             GUI.Label(l.Clock, "Match time " + FirstMatchOnlineMenu.Clock(MatchView.Tick), hintStyle);
             GUI.Label(l.Body, surrenderSent ? FirstMatchOnlineMenu.SentBody : surrenderAsk ? FirstMatchOnlineMenu.ConfirmBody : FirstMatchOnlineMenu.Body, hintStyle);
             if (surrenderSent) { if (Btn(l.Top, FirstMatchOnlineMenu.ResumeLabel, p2Style)) OnlineMenuTap(0); return; }
+            if (!surrenderAsk && Btn(l.Comfort, FirstMatchComfort.ButtonText, p2Style)) { flow?.OpenComfort(Time.unscaledTime); return; } // AI-473: the match keeps running
             if (Btn(l.Top, surrenderAsk ? FirstMatchOnlineMenu.YesLabel : FirstMatchOnlineMenu.ResumeLabel, surrenderAsk ? stopButtonStyle : p2Style)) OnlineMenuTap(0);
             else if (Btn(l.Bottom, surrenderAsk ? FirstMatchOnlineMenu.KeepLabel : FirstMatchOnlineMenu.SurrenderLabel, surrenderAsk ? p2Style : stopButtonStyle)) OnlineMenuTap(1);
         }

@@ -19,16 +19,10 @@ namespace AshAndIron.Game
         public static float ZoomFar(float close) => ZoomNormal(close) * FarOverNormal;
         public static float AreaRatio(float a, float b) => (a * a) / (b * b);
         float ClampAwarenessZoom(float size) => Mathf.Clamp(size, AwarenessMinZoom(), ZoomFar(AwarenessMinZoom()));
-        public static string ZoomLabel(int level) => level == 0 ? "ZOOM\nNEAR" : level == 1 ? "ZOOM\nMID" : "ZOOM\nFAR"; // AI-433: neither "NORMAL" nor "CLOSE" fits the 48 dp slot
         Rect AwarenessButtons(HudLayout h) => FirstMatchHud.AwarenessRow(h);
-        Rect AwarenessOverviewRect(HudLayout h)
-        {
-            var row = AwarenessButtons(h); float below = AwarenessZoomRect(h).y - FirstMatchHud.Gap, side = Mathf.Max(0, Mathf.Min(row.width, below - h.Top.yMax - FirstMatchHud.Gap));
-            return new Rect(row.x + (row.width - side) * .5f, below - side, side, side);
-        }
-        // AI-460: ZOOM is part of the MAP view, between the large map and the panel.
+        Rect AwarenessOverviewRect(HudLayout h) => FirstMatchMapFrame.Fit(OverviewArea(h), LargeWindow(h), FirstMatchHud.MiniBigBorder); // AI-475
+        // AI-460, AI-475: the MAP view's own button (my land or the whole map), between the large map and the panel.
         public static Rect ZoomRect(HudLayout h) { float w = Mathf.Min(140f, h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin); return new Rect(h.InsetL + (h.Width - h.InsetL - h.InsetR - w) * .5f, h.Bottom.y - FirstMatchHud.Gap - h.ControlH, w, h.ControlH); }
-        Rect AwarenessZoomRect(HudLayout h) => ZoomRect(h);
         bool AwarenessIsHud(Vector2 p)
         {
             if (state == null) return false;
@@ -42,12 +36,8 @@ namespace AshAndIron.Game
             var row = AwarenessButtons(h);
             Rect Button(int n) => FirstMatchHud.AwarenessSlot(row, n + 1); // AI-304: slot 0, above IDLE, is ALL IDLE TO WORK; the four keep their places while it is hidden
             if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && IconBtn(FirstMatchHud.AwarenessSlot(row, 0), Cased(FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale))), p2Style, FirstMatchHudIcons.SendIdle)) SendIdleToWork();
-            if (IconBtn(Button(0), Cased(overviewOpen ? "HIDE\nMAP" : "MAP"), overviewOpen ? modeOnStyle : p2Style, FirstMatchHudIcons.Map)) overviewOpen = !overviewOpen;
-            float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
-            float size = gameCamera.orthographicSize;
-            int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // AI-405: the label names the CURRENT level; a tap goes on through CLOSE, NORMAL, FAR
-            if (overviewOpen && Btn(ZoomRect(h), ZoomLabel(zoom).Replace('\n', ' '), p2Style))
-                gameCamera.orthographicSize = zoom == 0 ? normal : zoom == 1 ? far : close;
+            if (IconBtn(Button(0), Cased(overviewOpen ? "HIDE\nMAP" : "MAP"), overviewOpen ? modeOnStyle : p2Style, FirstMatchHudIcons.Map)) { overviewOpen = !overviewOpen; mapWhole = false; largeState = null; }
+            if (overviewOpen && !MapOrderArmed && Btn(ZoomRect(h), FirstMatchMapFrame.SwitchLabel(mapWhole), p2Style)) mapWhole = !mapWhole; // AI-475: a pinch zooms the camera
         }
         // AI-371: the live attack the player cannot see (hit cell outside the land view), or null. Presentation only.
         FirstMatchAttackAlert.Entry? OffScreenAlert()
@@ -134,7 +124,8 @@ namespace AshAndIron.Game
         void MiniPan(Rect map, Vector2 p)
         {
             var at = FirstMatchMiniMap.ToWorld(map, miniView.width > 0 ? miniView : new Rect(0, 0, W, H), p);
-            gameCamera.transform.position = new Vector3(Mathf.Clamp(at.x, 0, W - 1), gameCamera.transform.position.y, Mathf.Clamp(at.y, 0, H - 1) - CameraGroundForward);
+            at = LitSpot(new Vector2(Mathf.Clamp(at.x, 0, W - 1), Mathf.Clamp(at.y, 0, H - 1))); // AI-475: never into the dark
+            gameCamera.transform.position = new Vector3(at.x, gameCamera.transform.position.y, at.y - CameraGroundForward);
         }
         // AI-446: gold mines (gold) and quarries (pale grey) once this seat has explored them (FirstMatchKnownDeposits).
         // AI-431: the enemy headquarters (red) only once this seat has explored it; it then stays marked, also out of sight.
@@ -170,7 +161,7 @@ namespace AshAndIron.Game
             foreach (var a in attackAlert.Visible)
             {
                 if (OnScreen(a.X, a.Y)) continue;
-                float size = 13 + 6 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
+                float size = FirstMatchComfort.Calm ? 17f : 13 + 6 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
                 var at = MiniInside(map, a.X, a.Y, 19f);
                 GUI.DrawTexture(new Rect(at.x - size * .5f, at.y - size * .5f, size, size), AttackMarkArt());
             }
@@ -225,8 +216,8 @@ namespace AshAndIron.Game
             if (t.phase == TouchPhase.Began && !miniBigTouch && h.ToPixels(outer).Contains(t.position)) miniFinger = t.fingerId;
             if (miniFinger != t.fingerId) return;
             if (outer.width <= 0) { miniFinger = -1; return; }
-            var map = MiniRect(MiniInner(outer));
-            if (t.phase == TouchPhase.Began) miniView = miniBigTouch ? (MapWide ? new Rect(0, 0, W, H) : miniWindow) : new Rect(0, 0, W, H); // AI-462: the mapping of what is under the finger
+            var map = miniBigTouch ? MiniRect(MiniInner(outer)) : MiniInner(outer); // AI-475: the large map fills its box
+            if (t.phase == TouchPhase.Began) miniView = miniBigTouch ? (MapWide ? new Rect(0, 0, W, H) : miniWindow) : LargeWindow(h); // AI-462: the mapping of what is under the finger
             if (miniView.width <= 0) miniView = new Rect(0, 0, W, H);
             var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
             if (MapTouch(t.phase, p, map) && t.phase != TouchPhase.Canceled)

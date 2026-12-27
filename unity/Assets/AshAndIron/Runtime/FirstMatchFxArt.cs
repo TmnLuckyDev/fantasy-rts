@@ -28,7 +28,7 @@ namespace AshAndIron.Game
         static Texture2D colour, mask;
         static bool tried;
         static float scale = 1f;
-        static readonly Material[] seatMats = new Material[FirstMatchSeatColour.Count];
+        static readonly Material[] seatMats = new Material[FirstMatchSeatColour.Slots];
         static Material neutral;
 
         // Spark size against the painted 20x22 art. ?fxspark=<percent> overrides it for a side by side judgement.
@@ -106,7 +106,7 @@ namespace AshAndIron.Game
             if (seatMats[s] != null) return seatMats[s];
             var m = Make("TeamSprite fx seat " + s); if (m == null) return null;
             m.SetColor("_Shadow", FirstMatchAtlasArt.SeatStep(s, 0)); m.SetColor("_Base", FirstMatchAtlasArt.SeatStep(s, 1)); m.SetColor("_Light", FirstMatchAtlasArt.SeatStep(s, 2));
-            m.SetFloat("_Dark", s == 3 ? 0f : 1f);
+            m.SetFloat("_Dark", FirstMatchAtlasArt.DarkSeat(s) ? 1f : 0f);
             return seatMats[s] = m;
         }
 

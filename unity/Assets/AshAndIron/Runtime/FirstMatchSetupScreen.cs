@@ -6,6 +6,7 @@ namespace AshAndIron.Game
     public struct SetupLayout
     {
         public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Online, Footer; // AI-253a: Online = PLAY ONLINE (empty rect when the build has no online match)
+        public Rect Medals; // AI-472: the list button beside HOW TO PLAY
         public Rect Hero; // AI-459: the free place after the last race card (empty with an even number of cards)
         public Rect[] Cards, Difficulty;
         public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
@@ -73,7 +74,8 @@ namespace AshAndIron.Game
             l.OneLine = !l.ShowTitle && !landscape && free >= 22f;
             if (l.OneLine) { l.TitleFont = Mathf.Min(desired, free / 1.25f); l.TitleA = new Rect(x, top, pw, free); }
             float x0 = x + pad, y = py + pad;
-            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + vg;
+            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH);
+            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); y += hdrH + vg; // AI-472
             l.Cards = new Rect[Mathf.Max(2, cards)];
             for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(i % 2 == 0 ? x0 : x0 + cw + g, y + (i / 2) * (cardH + vg), cw, cardH);
             int n = l.Cards.Length; if (n % 2 == 1) l.Hero = new Rect(x0 + cw + g, y + (n / 2) * (cardH + vg), cw, cardH); // AI-459

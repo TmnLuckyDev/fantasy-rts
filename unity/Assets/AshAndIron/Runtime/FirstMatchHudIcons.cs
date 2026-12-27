@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // AI-463: the icons of the resource bar and the command buttons, painted by code into small textures the first time each is asked for
     // (no art files, so nothing is added to the download). Outlined shapes with a lit upper left and a shaded lower right, like the unit sprites.
     // Presentation only. ?art=classic draws none of them.
-    public static class FirstMatchHudIcons
+    public static partial class FirstMatchHudIcons
     {
         public const string Gold = "gold", Wood = "wood", Stone = "stone", Pop = "pop", Attack = "attack", AttackMove = "attackmove", Move = "move", Stop = "stop",
             Army = "army", Workers = "workers", Recruit = "recruit", Build = "build", Repair = "repair", Retreat = "retreat", Back = "back", Explore = "explore",
@@ -96,12 +96,15 @@ namespace AshAndIron.Game
         }
 
         // False = no room for the word and the number that way; the button is then drawn with its two lines.
-        public static bool PlaceCounted(Rect button, float wordWide, float numberWide, int size, out Rect icon, out Rect words, out Rect number)
+        public static bool PlaceCounted(Rect button, float wordWide, float numberWide, int size, out Rect icon, out Rect words, out Rect number, bool shift = false)
         {
             number = default;
             if (Place(button, wordWide, 1, size, out icon, out words) != 1) return false;
             number = new Rect(icon.xMax + 3f, icon.center.y - size * .65f, numberWide, size * 1.3f);
-            return number.xMax <= button.xMax - 2f;
+            if (number.xMax <= button.xMax - 2f) return true;
+            if (!shift || icon.width + 3f + numberWide > button.width - 4f) return false;
+            icon.x = button.center.x - (icon.width + 3f + numberWide) * .5f; number.x = icon.xMax + 3f; // AI-473: large text moves the pair, the picture keeps its size
+            return true;
         }
 
         // A two-word name on one line that would come closer than SideMargin to the button's edge stands on two lines instead ("Arrow Storm").
@@ -318,7 +321,7 @@ namespace AshAndIron.Game
                 case Aim:
                     p.Fill(Circle(30, 34, 24), Bone); p.Fill(Circle(30, 34, 16.5f), Red, 0f); p.Fill(Circle(30, 34, 9.5f), Bone, 0f); p.Fill(Circle(30, 34, 3.8f), Red, 0f);
                     Arrow(p, 59, 5, 32, 32, 2.8f, 13f, Yellow); return true;
-                default: return false;
+                default: return PaintMedal(p, key); // AI-472
             }
         }
     }

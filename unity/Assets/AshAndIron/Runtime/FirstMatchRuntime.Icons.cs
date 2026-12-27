@@ -32,7 +32,7 @@ namespace AshAndIron.Game
             {
                 measured.text = counted.word; float wordWide = style.CalcSize(measured).x - style.padding.horizontal;
                 measured.text = counted.number; float numberWide = style.CalcSize(measured).x - style.padding.horizontal;
-                if (FirstMatchHudIcons.PlaceCounted(rect, wordWide, numberWide, style.fontSize, out var picture, out var below, out var beside))
+                if (FirstMatchHudIcons.PlaceCounted(rect, wordWide, numberWide, style.fontSize, out var picture, out var below, out var beside, FirstMatchComfort.LargeText))
                 {
                     bool hit = Btn(rect, "", style);
                     DrawIcon(picture, icon, style);
@@ -51,6 +51,9 @@ namespace AshAndIron.Game
             float widest = 0f;
             for (int i = 0; i < lines.Length; i++) { measured.text = lines[i]; widest = Mathf.Max(widest, style.CalcSize(measured).x - style.padding.horizontal); }
             int size = style.fontSize;
+            // AI-473: large text on a narrow screen: one word keeps the picture at its size (the IDLE count stands right above)
+            if (FirstMatchComfort.LargeText && key == FirstMatchHudIcons.SendIdle && lines.Length == 2 && rect.height - 2 * size - 4f < 22f && rect.width < widest + 30f)
+            { lines = wordLines[lines[0]] = new[] { lines[0] }; text = lines[0]; measured.text = text; widest = style.CalcSize(measured).x - style.padding.horizontal; }
             int how = FirstMatchHudIcons.Place(rect, widest, lines.Length, size, out var at, out var words);
             if (how == 0) return Btn(rect, text, style);
             bool tapped = Btn(rect, "", style);

@@ -14,7 +14,8 @@ namespace AshAndIron.Game
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
         readonly FirstMatchAttackAlert attackAlert=new FirstMatchAttackAlert(); // AI-209: transient, read-only view of own hp losses
-        static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
+        string savePathOverride = null; // isolated save path for the editor fixture
+        string SavePath => savePathOverride ?? Path.Combine(Application.persistentDataPath,"first-match.json");
         MatchState state;
         AshAndIron.Game.View.IMatchView matchView; AshAndIron.Game.View.IMatchView MatchView=>matchView??=new OracleMatchView(()=>state); // AI-249: HUD reads of bank, population and outcome go through the view seam
         readonly Dictionary<int,GameObject> views = new Dictionary<int,GameObject>();
@@ -91,6 +92,7 @@ namespace AshAndIron.Game
             telemetry?.Header(density?1:0);
             telemetry?.Marker("LOAD_START");
             BuildWorld();StartSound(); // AI-054
+            FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state); // AI-092 hook 2
             else if (MatchSaveStore.HasAny(SavePath))
@@ -153,7 +155,7 @@ namespace AshAndIron.Game
         void NewMatch()
         {
             if(density){telemetry?.Marker("LOAD_START");StartDensityFixture();telemetry?.Marker("LOAD_END");return;}
-            if(saveRecoveryRequired&&!PreserveRecoveryFiles())return;
+            if(flow?.PracticeLaunchState==null&&saveRecoveryRequired&&!PreserveRecoveryFiles())return;
             telemetry?.Marker("LOAD_START");
             NewStateWithoutSaving();paused=false;Save();
             telemetry?.Marker("LOAD_END");
@@ -162,9 +164,13 @@ namespace AshAndIron.Game
         void NewStateWithoutSaving()
         {
             StopSession();ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches();
-            if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null,out _);
-            if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),state.settings); // AI-250b: ?backend=quantum hands the match to the session
-            if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
+            if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();
+            var handoff=flow?.PracticeLaunchState;
+            var choice=flow?.LaunchChoice??new MatchSetup();
+            state=handoff??FirstMatchSetup.Start(choice,flow?.LaunchSettings,out _);
+            if(handoff!=null)saveRecoveryRequired=false;
+            if(state!=null&&handoff==null)StartSessionIfRequested(choice,state.settings); // AI-250b: ?backend=quantum hands the match to the session
+            if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(choice,handoff!=null?state.settings:flow?.LaunchSettings); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             if(state!=null&&session==null&&FirstMatchFxShowcase.On)FirstMatchFxShowcase.Add(state); // AI-400f: ?fxshow=1..4 developer captures
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
@@ -173,9 +179,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchOrcShowcase.ElfOn)FirstMatchOrcShowcase.AddElf(state); // AI-336: ?eshow=1 developer showcase (Elf atlas units)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.UndeadOn)FirstMatchOrcShowcase.AddUndead(state); // AI-364: ?ushow=1 developer showcase (Undead atlas units and buildings)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
-            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
-            armed="";buildOpen=false;menuOpen=menuHeld=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
-            wallDrag.Reset();placePress.Reset();
+            ResetNewMatchInput();
             if(state!=null)ObserveIncome();
             var lead=HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
@@ -186,14 +190,14 @@ namespace AshAndIron.Game
         const float HeroNoticeSeconds=6f;
         public static string HeroNotice(MatchState s)
         {
-            if(!FirstMatchSettings.HeroStart(s))return "";
+            if(FirstMatchGoal.Practice.Applies(s)||!FirstMatchSettings.HeroStart(s))return "";
             return FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s,FirstMatchRaces.PlayerTeam),s.settings.heroes[0]==1?Role.Pathfinder:Role.Vanguard)+" leads your army. Tap a unit to select it.";
         }
 
         void Update()
         {
             targetPreview = default;
-            if(graphicsLost)return; // AI-406
+            if(graphicsLost||PracticeInBackground)return; // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
@@ -388,7 +392,8 @@ namespace AshAndIron.Game
 #else
         static float PagePixelRatio()=>1f;
 #endif
-        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio){hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H); // AI-443
+        bool hudLarge; // AI-473
+        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio||hudLarge!=FirstMatchComfort.LargeText){hudLarge=FirstMatchComfort.LargeText;hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H); // AI-443
             if(state!=null){bool up=PanelUp;TrackPanel(up);if(placing.Active)m=FirstMatchHud.Shrunk(m,true);else if(!up)m=FirstMatchHud.Shrunk(m,false);} // AI-460: nothing selected takes only what it uses
             if(placing.Active&&StopInRow){m.Stop=m.StopRow;return m;} // AI-432
             return OrderMap(m);}
@@ -1101,9 +1106,12 @@ namespace AshAndIron.Game
 
         void Tick()
         {
+            AdoptPractice();
             queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
+            practice?.AfterTick(placing.Active);
+            if(PracticeLessonComplete){FinishPractice();return;}
             ObserveIncome();
             if(FirstMatchFxShowcase.On){FirstMatchFxShowcase.Tick(state);FirstMatchFxShowcase.LateTick(state);} // AI-400f: developer ability captures
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
@@ -1131,7 +1139,7 @@ namespace AshAndIron.Game
         static bool IsCombat(MatchUnit u)=>FirstMatchSimulation.IsCombat(u);
         void Save()
         {
-            if(state==null||session!=null)return; // AI-250b: a session match is never saved (AI-252)
+            if(state==null||session!=null||IsPractice)return; // AI-250b, AI-107c: session and practice states are never saved
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
             if(saveRecoveryRequired||density)return;
@@ -1162,7 +1170,7 @@ namespace AshAndIron.Game
             if(MatchSaveStore.PreserveRecovery(SavePath)){saveRecoveryRequired=false;return true;}
             notice="Could not preserve invalid saves. They have not been replaced.";return false;
         }
-        void OnApplicationPause(bool value){telemetry?.Marker(value?"BACKGROUND":"FOREGROUND");if(value)Save();else if(!paused)accumulator=0;}
+        void OnApplicationPause(bool value){telemetry?.Marker(value?"BACKGROUND":"FOREGROUND");if(SetPracticeBackground(value))return;if(value)Save();else if(!paused)accumulator=0;}
 
         // AI-366 (presentation only): after a diagonal step the rules hold movement at -debt. The glide spans Pace + debt ticks so it never stalls.
         readonly Dictionary<int,(int x,int y,int d)> stepDebt = new Dictionary<int,(int x,int y,int d)>();
@@ -1241,6 +1249,7 @@ namespace AshAndIron.Game
 
         void DrawGui() // AI-054: OnGUI (Sound partial) calls this and hears which presses the buttons took
         {
+            if(PracticeInBackground)return;
             if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;} // AI-127: only the left button presses HUD and menu buttons
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
             if(state==null)return;
@@ -1281,9 +1290,9 @@ namespace AshAndIron.Game
             DrawDeselect(h); // AI-433
             DrawGroups(h); // AI-434
             DrawRally(h);
-            if(!stall.Show)DrawGoal(h); // AI-419; the connection banner takes its place
             DrawTrouble(h); // AI-470
             if(sheet!=SheetKind.None)DrawSheet(h);
+            if(!stall.Show)DrawGoal(h); // practice marks can outline controls in the open sheet
             if(menuOpen){if(OnlineMatch)DrawOnlineMenu(h);else DrawMenu(h);}
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&GhostLabelText().Length>0)DrawGhostLabel(h);
             DrawWallDrag(h); // AI-416
@@ -1293,7 +1302,7 @@ namespace AshAndIron.Game
             DrawEconomyInfo(h);
             DrawTargetPreview(h);
             var bottomLine=BottomLine(h); // AI-451, AI-460: an answer or the armed banner has the one message place before any other words
-            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);} // AI-125: above the recruit sheet
+            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime))DrawToast(h); // AI-475: the top place is above every sheet
                 else DrawToast(h,bottomLine,bannerStyle);}
             GUI.matrix=Matrix4x4.identity;
         }
@@ -1661,8 +1670,8 @@ namespace AshAndIron.Game
 
         // AI-457: the solo MENU. SAVE is not offered for a session match (AI-250b), HOW TO PLAY needs the main menu's screens.
         public const string MenuPausedNotice="Paused.";
-        string[] MenuItems(){var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW");return items;}
-        string MenuLabel(string it)=>it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
+        string[] MenuItems(){if(IsPractice)return PracticeMenuItems;var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW"&&x!="COMFORT");return items;}
+        string MenuLabel(string it)=>it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="COMFORT"?FirstMatchComfort.ButtonText:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
         // A solo match stands still while MENU is open and runs on when it closes, however it closes. A match that was already paused
         // stays paused; an online match is never paused.
         void MenuPauseUpkeep()
@@ -1685,9 +1694,8 @@ namespace AshAndIron.Game
                 GUI.Label(l.Title,FirstMatchSheet.HallTitle(i),titleStyle);
                 GUI.Label(l.Body,Say(FirstMatchSheet.HallBody(i)+(reason.Length>0?"\nCannot start: "+reason:"")),hintStyle);
                 if(i.Upgrading){GUI.DrawTexture(l.Bar,blackTexture);GUI.DrawTexture(new Rect(l.Bar.x,l.Bar.y,l.Bar.width*i.Percent/100f,l.Bar.height),greenTexture);}
-                bool can=FirstMatchSheet.ConfirmEnabled(i)&&!paused&&!hallUpgradePending;var en=GUI.enabled;GUI.enabled=can;
-                if(Btn(l.Confirm,FirstMatchSheet.ConfirmLabel(i),can?modeOnStyle:systemButtonStyle))ConfirmHallTap();
-                GUI.enabled=en;
+                bool can=FirstMatchSheet.ConfirmEnabled(i)&&!paused&&!hallUpgradePending; // AI-473: no GUI.enabled: its half alpha read at 2.2:1
+                if(Btn(l.Confirm,FirstMatchSheet.ConfirmLabel(i),can?modeOnStyle:systemButtonStyle)&&can)ConfirmHallTap();
             }
             else
             {
@@ -1716,10 +1724,10 @@ namespace AshAndIron.Game
                 if(buildInfoKind.Length==0)GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),FirstMatchSheet.InfoHint,st);
                 else
                 {
-                    GUI.Label(l.InfoText,FirstMatchSheet.PickInfo(state,buildInfoKind),st);
-                    bool can=!paused&&FirstMatchSheet.TileReason(state,buildInfoKind).Length==0;var was=GUI.enabled;GUI.enabled=can;
-                    if(Btn(l.Build,FirstMatchSheet.BuildLabel,can?modeOnStyle:systemButtonStyle))BuildButtonTap(); // AI-432
-                    GUI.enabled=was;
+                    var info=FirstMatchSheet.PickInfo(state,buildInfoKind);int size=st.fontSize;if(FirstMatchComfort.LargeText){var c=new GUIContent(info);while(st.fontSize>FirstMatchHud.NormalFont(h.Scale)&&st.CalcHeight(c,l.InfoText.width)>l.InfoText.height)st.fontSize--;}
+                    GUI.Label(l.InfoText,info,st);st.fontSize=size;
+                    bool can=!paused&&FirstMatchSheet.TileReason(state,buildInfoKind).Length==0;
+                    if(Btn(l.Build,FirstMatchSheet.BuildLabel,can?modeOnStyle:systemButtonStyle)&&can)BuildButtonTap(); // AI-432
                 }
                 st.wordWrap=wrap;}
             for(int i=0;i<kinds.Length;i++)
@@ -1728,21 +1736,23 @@ namespace AshAndIron.Game
                 GUI.color=prev;int edge=kind==buildInfoKind?2:1;GUI.DrawTexture(r,edge==2?panelEdgeTex:tileEdgeTex);GUI.DrawTexture(new Rect(r.x+edge,r.y+edge,r.width-2*edge,r.height-2*edge),tileFillTex);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!paused)BuildTileTap(kind);
                 GUI.color=locked?new Color(1,1,1,.55f):Color.white;
-                var ir=new Rect(r.x+6,r.y+(r.height-32)*.5f,32,32);
+                bool large=FirstMatchComfort.LargeText;float pic=large?26:32;
+                var ir=new Rect(r.x+(large?4:6),r.y+(r.height-pic)*.5f,pic,pic);
                 DrawBuildIcon(ir,race,kind);
                 GUI.color=prev;
-                float tx=ir.xMax+6,tw=r.xMax-tx-4,lh=Mathf.Min(18,(r.height-4)/3f);int lines=locked?3:2;float y0=r.y+(r.height-lines*lh)*.5f;
+                float tx=ir.xMax+(large?4:6),tw=r.xMax-tx-(large?2:4),lh=Mathf.Min(large?fontUnits*1.1f:18,(r.height-4)/3f);var costs=large?FirstMatchSheet.TileCostLine(state,kind,!locked).Split(new[]{FirstMatchSheet.CostJoin},StringSplitOptions.None):null;int lines=large?(locked?2:1+costs.Length):locked?3:2;float y0=r.y+(r.height-lines*lh)*.5f;
                 var ns=TileNameStyle();ns.normal.textColor=locked?new Color(.663f,.635f,.561f):new Color(1f,.941f,.8f);
-                var cs=TileCostStyle();cs.normal.textColor=locked?new Color(.541f,.518f,.439f):new Color(.831f,.78f,.686f);
+                var cs=TileCostStyle();cs.normal.textColor=locked?new Color(.663f,.635f,.561f):new Color(.831f,.78f,.686f);
                 FitLabel(new Rect(tx,y0,tw,lh),kind,ns);
-                FitLabel(new Rect(tx,y0+lh,tw,lh),FirstMatchSheet.TileCostLine(state,kind,!locked),cs);
-                if(locked)FitLabel(new Rect(tx,y0+lh*2,tw,lh),lockText,TileLockStyle());
+                if(!large)FitLabel(new Rect(tx,y0+lh,tw,lh),FirstMatchSheet.TileCostLine(state,kind,!locked),cs);
+                else if(!locked)for(int c=0;c<costs.Length;c++)FitLabel(new Rect(tx,y0+lh*(1+c),tw,lh),costs[c],cs);
+                if(locked)FitLabel(new Rect(tx,y0+lh*(large?1:2),tw,lh),large?"Needs level "+FirstMatchProgression.BuildingTier(kind):lockText,TileLockStyle()); // AI-473: large text keeps the price for the information above
             }
         }
         GUIStyle tileName,tileCost,tileLock;
-        GUIStyle TileNameStyle()=>tileName??(tileName=new GUIStyle(resourceStyle){fontSize=15});
-        GUIStyle TileCostStyle()=>tileCost??(tileCost=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,richText=true});
-        GUIStyle TileLockStyle()=>tileLock??(tileLock=new GUIStyle(resourceStyle){fontSize=14,fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}});
+        GUIStyle TileNameStyle(){tileName??=new GUIStyle(resourceStyle);tileName.fontSize=FirstMatchComfort.LargeText?fontUnits:15;tileName.clipping=FirstMatchComfort.LargeText?TextClipping.Overflow:resourceStyle.clipping;return tileName;}
+        GUIStyle TileCostStyle(){tileCost??=new GUIStyle(resourceStyle){fontStyle=FontStyle.Normal,richText=true};tileCost.fontSize=FirstMatchComfort.LargeText?fontUnits:14;return tileCost;}
+        GUIStyle TileLockStyle(){tileLock??=new GUIStyle(resourceStyle){fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}};tileLock.fontSize=FirstMatchComfort.LargeText?fontUnits:14;return tileLock;}
         // AI-432: a tile tap only shows what the building is; BUILD starts placing it (and closes the sheet), or stays disabled with the reason.
         string buildInfoKind=""; // AI-207: the tile whose information is shown
         void BuildTileTap(string kind){Debug.Log("AI181_BUILD_TILE kind="+kind.Replace(' ','_')+" tick="+state.tick);if(FirstMatchRaces.RoleOf(kind)==Role.Port&&FirstMatchSheet.TileReason(state,kind).Length==0)FirstMatchAtlasArt.Want(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam)); // AI-400d: read the harbour before its ghost
@@ -1779,7 +1789,9 @@ namespace AshAndIron.Game
         void MenuItem(string it)
         {
             Debug.Log("AI087_MENU item="+it+" tick="+state.tick);menuShut=Time.unscaledTime;
+            if(PracticeMenuItem(it))return;
             if(it=="SOUND"){FirstMatchSoundRules.Toggle();return;}
+            if(it=="COMFORT"){flow?.OpenComfort(Time.unscaledTime);return;} // AI-473: the menu stays open and the match paused underneath
             if(it=="HOW"){flow?.OpenMatchHow(Time.unscaledTime);return;} // the menu stays open and the match paused underneath
             // Leaving for the main menu loses nothing (the match is saved), so it needs one tap; without a main menu NEW replaces the match and asks twice.
             if(it=="NEW"){if(flow!=null||FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil)){menuOpen=false;MenuPauseUpkeep();RequestNewMatch();}else notice="";return;}
@@ -1789,11 +1801,12 @@ namespace AshAndIron.Game
         }
 
         int fontUnits=14;
-        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{hintStyle,armedStyle,bannerStyle,ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,infoToastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle,p2Style,confirmStyle})if(st!=null)st.fontSize=u;if(buttonStyle!=null)buttonStyle.fontSize=u+1;}
+        void ApplyFont(float scale){int u=FirstMatchHud.FontUnits(scale);if(u==fontUnits)return;fontUnits=u;foreach(var st in new[]{hintStyle,armedStyle,bannerStyle,ghostOkStyle,ghostBadStyle,modeOnStyle,buttonStyle,systemButtonStyle,stopButtonStyle,toastStyle,infoToastStyle,noticeStyle,resourceStyle,statusStyle,miniLabelStyle,p2Style,confirmStyle})if(st!=null)st.fontSize=u;if(buttonStyle!=null)buttonStyle.fontSize=u+1;
+            if(titleStyle!=null)titleStyle.fontSize=FirstMatchComfort.LargeText?u+2:16;goalStyle=null;hqHpStyle=null;stopIconStyle=null;} // AI-473: copies are made anew
         // AI-196: IDLE chip = large count numeral over a small IDLE caption; both dim to grey at 0. Fonts stay >= 14.
         void DrawIdleChip(Rect r,int count)
         {
-            bool on=count>0;idleNumStyle.fontSize=fontUnits+10;idleCapStyle.fontSize=fontUnits;
+            bool on=count>0;idleNumStyle.fontSize=Mathf.Min(fontUnits+10,Mathf.Max(24,fontUnits+4));idleCapStyle.fontSize=fontUnits;
             idleNumStyle.normal.textColor=on?Hex(0xEFBD71):Hex(0x8A8470);idleCapStyle.normal.textColor=on?Hex(0xD4C7AF):Hex(0x8A8470);
             float capH=fontUnits+4;
             GUI.Label(new Rect(r.x,r.y+2,r.width,r.height-capH-4),count.ToString(),idleNumStyle);
@@ -1867,20 +1880,16 @@ namespace AshAndIron.Game
         {
             if(!placing.Active||!GhostShown||gameCamera==null)return false;
             var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
-            var zone=new Rect(h.Toast.x-24,h.Toast.yMax-96,h.Toast.width+48,96+24);return zone.Contains(g);
+            var m=MessageRect(h,0f);var zone=Rect.MinMaxRect(m.x-24,m.y-24,m.xMax+24,m.yMax+72);return zone.Contains(g); // AI-475: the message place
         }
         void DrawToast(HudLayout h)
         {
             if(toast.Refused.Length==0){DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);return;}
-            var refused=DrawToast(h,Say(toast.Refused),toastStyle); // AI-405: two short lines, what worked above (neutral) what did not (red)
-            var above=h;above.Toast.y=refused.y-above.Toast.height;DrawToast(above,Say(toast.Done),infoToastStyle);
+            DrawToast(h,Say(toast.Done)+"\n"+Say(toast.Refused),toastStyle); // AI-405, AI-475: what worked and what did not, in one box
         }
         Rect DrawToast(HudLayout h,string text,GUIStyle style)
         {
-            var rect=h.Toast;
-            float available=Mathf.Max(rect.height,rect.yMax-h.Top.yMax-FirstMatchHud.Gap);
-            float height=Mathf.Clamp(style.CalcHeight(new GUIContent(text),rect.width),rect.height,available);
-            rect.yMin=rect.yMax-height;
+            var rect=MessageRectFor(h,text,style); // AI-475
             GUI.Box(rect,text,style);return rect;
         }
         string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
@@ -2010,12 +2019,21 @@ namespace AshAndIron.Game
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
                 string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().Scale),out trainFit); // AI-125
+                if(FirstMatchRaces.IsHero(kind)&&HeroTaken())return name+"\n<color=#D4C7AF>One hero</color>\n<color=#D4C7AF>at a time</color>"; // AI-475: why, not a price
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
             }
             var t=Title(label);
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}
             return t;
+        }
+        // AI-475: the seat has a living hero, or one in this hall's queue.
+        bool HeroTaken()
+        {
+            foreach(var u in state.units)if(u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchRaces.IsHero(u.kind))return true;
+            var hall=card!=null&&card.Producer>0?RecruitProducer(card.Producer):null;
+            if(hall!=null)foreach(var k in QueueOf(hall,out _))if(FirstMatchRaces.IsHero(k))return true;
+            return false;
         }
         // AI-125: the lines of a button drawn closer together than the font's own spacing, so all three stay inside the 48 dp button.
         GUIStyle stackStyle;
@@ -2038,6 +2056,20 @@ namespace AshAndIron.Game
             float iconSize = resourceStyle.fontSize;
             float iconColumn = iconSize + 3;
             var painted = Painted ? FirstMatchHudIcons.Get(key) : null; // AI-463: the painted icon is as large as the tile leaves room for, the square's size at least
+            if (FirstMatchComfort.LargeText && painted != null) // AI-473: the word has the whole tile, the icon stands before the number
+            {
+                GUI.Label(new Rect(rect.x, rect.y, rect.width, lineHeight), title, resourceStyle);
+                var numberAt = new Rect(rect.x, rect.y + lineHeight, rect.width, lineHeight);
+                if (amountWidth + iconSize + 2 <= rect.width)
+                {
+                    var tint = GUI.color;
+                    if (key == FirstMatchHudIcons.Pop) GUI.color = PopSwatch();
+                    GUI.DrawTexture(new Rect(rect.x, numberAt.y + (lineHeight - iconSize) * .5f, iconSize, iconSize), painted);
+                    GUI.color = tint; numberAt.xMin += iconSize + 2;
+                }
+                GUI.Label(numberAt, amount, resourceStyle);
+                return;
+            }
             if (painted != null) { iconSize = Mathf.Clamp(rect.width - Mathf.Max(titleWidth, amountWidth) - 1f, iconSize, 26f); iconColumn = iconSize + 1; }
             if (Mathf.Max(titleWidth, amountWidth) <= rect.width - iconColumn)
             {
@@ -2169,8 +2201,8 @@ namespace AshAndIron.Game
                 var attackText=AttackHeaderText(h,off.Value);
                 if(attackText.Length>0&&BottomLine(h).Length==0)
                 {
-                    attackWords=n; // AI-460: the words stand over the land, so their place is HUD
-                    if(Btn(n,attackText,bannerStyle))JumpToAttack(off.Value.X,off.Value.Y);
+                    n=attackWords=MessageRectFor(h,attackText,toastStyle); // AI-460: the words stand over the land, so their place is HUD
+                    if(Btn(n,attackText,toastStyle))JumpToAttack(off.Value.X,off.Value.Y);
                     return true;
                 }
             }
@@ -2195,12 +2227,13 @@ namespace AshAndIron.Game
         void DrawMessage(HudLayout h,string line)
         {
             if(line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
+            h.Notice=MessageRectFor(h,HeaderText(h),noticeStyle); // AI-475
             DrawPiece(h.Notice);
             GUI.Label(h.Notice,HeaderText(h),noticeStyle);
         }
 
-        string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) =>
-            EdgeAlert(h,out _,out _,out _,out _,out _)?"":FirstMatchAttackAlert.Text(attack.Kind);
+        // AI-475: the words are always in the message place; at the land's edge only the arrow stands.
+        string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) => FirstMatchAttackAlert.Text(attack.Kind);
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&(ghostReason.Length>0||!FirstMatchHudTidy.Learned("place"))?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
         bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
@@ -2253,7 +2286,8 @@ namespace AshAndIron.Game
         void DrawMinimap(HudLayout h)
         {
             if(!overviewOpen)return; // AI-443: the bottom bar has no minimap; this is the large MAP view
-            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());miniView=new Rect(0,0,W,H); // AI-462: the large view keeps the whole map
+            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniInner(rect);var picture=MiniTexture();miniView=LargeWindow(h); // AI-475: my land, or the whole map
+            GUI.DrawTextureWithTexCoords(map,picture,new Rect(miniView.x/W,miniView.y/H,miniView.width/W,miniView.height/H));
             DrawMiniLandmarks(map);foreach(var b in state.buildings)DrawMiniActor(map,b);
             foreach(var u in state.units)DrawMiniActor(map,u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
@@ -2295,7 +2329,7 @@ namespace AshAndIron.Game
         }
         Color32[] miniLand,miniPixels;int[] miniSeen;MatchState miniState;int miniTick,miniKnownCells;
         Texture2D miniEdge;
-        readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
+        readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Slots];
         Color PopSwatch()=>Color.Lerp(FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam)),Color.white,.35f);
         Texture2D PopSwatchTexture(){FirstMatchSeatColour.Observe(state);return SeatDot(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam));} // AI-377b
         Texture2D SeatDot(int c){var t=seatDots[c];if(t==null){var k=FirstMatchAtlasArt.SeatColour(c);t=seatDots[c]=Solid(Color.Lerp(k,Color.white,.15f));}return t;}
@@ -2305,9 +2339,10 @@ namespace AshAndIron.Game
             float size=MiniSize(unit.kind);
             var at=FirstMatchMiniMap.ToMap(map,miniView,unit.x,unit.y);if(!MiniOn(map,at))return;var dot=new Rect(at.x-size*.5f,at.y-size*.5f,size,size);
             miniEdge??=Solid(new Color(.05f,.04f,.03f,1f));
+            bool light=unit.team!=0&&FirstMatchComfort.ClearColours; // AI-473: a dark enemy mark has a white edge, a light own one a dark edge
             var edge=new Rect(dot.x-1,dot.y-1,dot.width+2,dot.height+2);var fill=SeatDot(FirstMatchSeatColour.Of(unit.team)); // AI-319: the dot wears the seat colour (race default, a mirror seat takes the next one)
-            if(FirstMatchRaces.Of(unit.kind).IsUnit){miniDot??=DotTexture();var tint=GUI.color;GUI.color=new Color(.05f,.04f,.03f,1f);GUI.DrawTexture(edge,miniDot);GUI.color=SeatColour(FirstMatchSeatColour.Of(unit.team));GUI.DrawTexture(dot,miniDot);GUI.color=tint;return;} // AI-439: units are round, buildings square
-            GUI.DrawTexture(edge,miniEdge); // AI-330: a dark edge keeps a Marigold dot apart from the gold tiles
+            if(FirstMatchRaces.Of(unit.kind).IsUnit){miniDot??=DotTexture();var tint=GUI.color;GUI.color=light?Color.white:new Color(.05f,.04f,.03f,1f);GUI.DrawTexture(edge,miniDot);GUI.color=SeatColour(FirstMatchSeatColour.Of(unit.team));GUI.DrawTexture(dot,miniDot);GUI.color=tint;return;} // AI-439: units are round, buildings square
+            GUI.DrawTexture(edge,light?Texture2D.whiteTexture:miniEdge); // AI-330: a dark edge keeps a Marigold dot apart from the gold tiles
             GUI.DrawTexture(dot,fill);
         }
         static Color SeatColour(int c)=>Color.Lerp(FirstMatchAtlasArt.SeatColour(c),Color.white,.15f);

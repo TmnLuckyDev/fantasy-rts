@@ -21,7 +21,7 @@ namespace AshAndIron.Game
     // AI-092: what the menu may say about the stored solo save.
     // AI-093 step 4: Setup is the saved match's own setup (FirstMatchRaces.SetupOf), null when there is no readable save.
     // AI-106: Map is the save's own map name (FirstMatchSettings.MapName of SettingsOf), null when there is no readable save.
-    public struct SaveInfo { public bool Valid, Terminal, Corrupt; public int Tick; public long SavedAtTicks; public MatchSetup Setup; public string Map; }
+    public struct SaveInfo { internal bool FromPrevious; public bool Valid, Terminal, Corrupt; public int Tick; public long SavedAtTicks; public MatchSetup Setup; public string Map; }
 
     public interface ISaveProbe { SaveInfo Peek(); bool Preserve(); }
 
@@ -32,11 +32,13 @@ namespace AshAndIron.Game
         public SaveInfo Peek()
         {
             var i = new SaveInfo(); if (!MatchSaveStore.HasAny(path)) return i;
-            if (MatchSaveStore.TryLoad(path, out var s, out _)) { i.Valid = true; i.Terminal = s.outcome.Length > 0; i.Tick = s.tick; i.SavedAtTicks = MatchSaveStore.SavedAtTicks(path); i.Setup = FirstMatchRaces.SetupOf(s); i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map); }
+            if (MatchSaveStore.TryLoad(path, out var s, out var result, restorePrevious: false)) { i.Valid = true; i.FromPrevious = result == MatchSaveLoadResult.PreviousReadOnly; i.Terminal = s.outcome.Length > 0; i.Tick = s.tick; i.SavedAtTicks = MatchSaveStore.SavedAtTicks(path); i.Setup = FirstMatchRaces.SetupOf(s); i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map); }
             else i.Corrupt = true;
             return i;
         }
         public bool Preserve() => MatchSaveStore.PreserveRecovery(path);
+        internal bool RestorePreviousForReplacement() =>
+            MatchSaveStore.TryLoad(path, out _, out var result) && result != MatchSaveLoadResult.PreviousReadOnly;
     }
 
     // AI-092: pre-match choice adapter. The choice is the Architect's MatchSetup (AI-093A section 3); never serialized into MatchState.

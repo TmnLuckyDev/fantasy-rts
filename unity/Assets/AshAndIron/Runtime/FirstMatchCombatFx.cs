@@ -27,7 +27,7 @@ namespace AshAndIron.Game
         public const float TickSeconds = .05f, ContactSeconds = .05f, StrikeSeconds = .3f, LungeHold = .12f, HitFlashSeconds = .1f, JiggleSeconds = .22f,
             FallSeconds = .18f /* Phaser: rotation 1.4 rad at age/130 ms */, GhostSeconds = .95f /* Phaser 'fallen' 950 ms */, CorpseSeconds = 34f /* Phaser corpseLifetime 34 s */;
         public static bool UndeadCorpses; // Phaser leaves corpses only for Undead; Human and Orc leave none (no Undead exists in Unity yet)
-        public static bool ReducedMotion; // no setting exists in the Unity build yet; set true to drop swings, lunge, jiggle, shake, fall and smoke
+        public static bool ReducedMotion; // AI-473: set by FirstMatchComfort.Calm; drops swings, lunge, jiggle, shake, fall and smoke
 
         // AI-129: ?fxhold=1 runs every FX clock at 0.1x (Time.unscaledTime scaled), so a 0.5 s capture spans a whole lunge, swing,
         // spark and death ghost. Read once from the page URL here, so no runtime hook is needed. The simulation is untouched.
@@ -499,7 +499,7 @@ namespace AshAndIron.Game
         // Half-width of the footprint ring in cells: units about .6, buildings 1.2, a Hall 1.8.
         public static float MarkerHalf(MatchUnit t) => t == null ? .6f : FirstMatchSimulation.IsHeadquarters(t) ? 1.8f : FirstMatchRaces.Of(t.kind).IsBuilding ? 1.2f : .6f;
         // 1 = full strength at the order, pulsing for PulseSeconds, then the faint persistent level.
-        public static float MarkerAlpha(float age) => age < 0f ? 0f : age < PulseSeconds ? .6f + .4f * Mathf.Sin(age * 18f) : MarkerFaint;
+        public static float MarkerAlpha(float age) => age < 0f ? 0f : FirstMatchComfort.Calm ? (age < PulseSeconds ? .9f : MarkerFaint) : age < PulseSeconds ? .6f + .4f * Mathf.Sin(age * 18f) : MarkerFaint;
 
         void UpdateMarker(float now)
         {
@@ -511,7 +511,7 @@ namespace AshAndIron.Game
                 for (var i = 0; i < brackets.Length; i++) { brackets[i] = Create(); brackets[i].sr.sprite = pixel; brackets[i].sr.sortingOrder = 3; }
             }
             if (!show) { for (var i = 0; i < brackets.Length; i++) brackets[i].sr.enabled = false; return; }
-            var age = now - markAt; var half = MarkerHalf(t.entity) * (age < PulseSeconds ? 1f + .12f * (1f - age / PulseSeconds) : 1f);
+            var age = now - markAt; var half = MarkerHalf(t.entity) * (age < PulseSeconds && !FirstMatchComfort.Calm ? 1f + .12f * (1f - age / PulseSeconds) : 1f);
             var len = half * .45f; const float th = .09f;
             var p = World(t, 0); p.y = .06f;
             var a = MarkerAlpha(age); var col = new Color(.9f, .16f, .1f, a);
@@ -620,6 +620,7 @@ namespace AshAndIron.Game
             if (age < 0) { it.sr.enabled = false; return; }
             if (age >= it.dur) { it.active = false; it.sr.enabled = false; return; }
             var k = age / it.dur; var tr = it.tr; var sr = it.sr; sr.enabled = true;
+            if (FirstMatchComfort.Calm && (it.kind == Flash || it.kind == Spark || it.kind == Impact)) { sr.enabled = false; return; } // AI-473: no hit flashes
             switch (it.kind)
             {
                 case Arrow:
@@ -691,6 +692,7 @@ namespace AshAndIron.Game
                             var shade = Mathf.Lerp(1f, FirstMatchFightRead.GhostShade, Mathf.Clamp01(f / .5f));
                             sr.color = new Color(shade, shade, shade, FirstMatchFightRead.GhostAlpha(Mathf.Max(0, f)));
                         }
+                        sr.color = FirstMatchAtlasArt.BodyColour((int)it.p1.x, sr.color); // AI-473
                         break;
                     }
                     if (it.flag == 3) // AI-309b: a baked building holds its last damage state, then the rubble, and fades (no collapse squash)

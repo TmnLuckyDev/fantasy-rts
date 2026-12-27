@@ -65,8 +65,8 @@ namespace AshAndIron.Game
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
         {
-            public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public readonly Material[] twins = new Material[FirstMatchSeatColour.Count * 16]; // AI-455: unit materials with less paint and/or the hit flash
+            public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Slots];
+            public readonly Material[] twins = new Material[FirstMatchSeatColour.Slots * 16]; // AI-455: unit materials with less paint and/or the hit flash
             public bool ship; public Sprite[] dry, walls; public Dictionary<(int clip, int cut), Sprite> cuts; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
@@ -106,7 +106,9 @@ namespace AshAndIron.Game
         static readonly Color[][] Seats = {
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
             new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("9E5A08"), C("EE9A1A"), C("FFD070") }, // Violet, Marigold (art bible section 4)
-            new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0F6585"), C("22AAD2"), C("8EDCF6") } }; // AI-377: Teal value lifted (mid luminance 144 vs Cobalt 104) so Elf Teal reads apart from Human Cobalt; AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
+            new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0F6585"), C("22AAD2"), C("8EDCF6") },
+            new[] { C("2770A6"), C("5CBCF5"), C("D4F0FF") }, new[] { C("5E1E00"), C("B23A00"), C("EE7A2A") } }; // AI-473: clear own (light blue) and enemy (dark orange)
+        public static bool DarkSeat(int s) => s != 3; // only Marigold is a bright seat // AI-377: Teal value lifted (mid luminance 144 vs Cobalt 104) so Elf Teal reads apart from Human Cobalt; AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
         // AI-402: the mode a player gets from the page URL and the command line. Only the exact query parameter art=classic (or the argument pair
@@ -331,11 +333,11 @@ namespace AshAndIron.Game
             for (var i = 0; i < a.data.clips.Length; i++)
                 switch (a.data.clips[i].name) { case "walk": a.walk = i; break; case "attack": a.attack = i; break; case "death": a.death = i; break; case "gather": a.gather = i; break; case "gather_wood": a.gatherWood = i; break; case "gather_mine": a.gatherMine = i; break; case "build": a.build = i; break; case "repair": a.repair = i; break; }
             // AI-319: buildings write stencil 1 (they hide units), units write 0 (they clear it where they stand in front)
-            for (var s = 0; s < FirstMatchSeatColour.Count; s++)
+            for (var s = 0; s < FirstMatchSeatColour.Slots; s++)
             {
                 var m = new Material(shader) { name = "TeamSprite " + name + " seat " + s };
                 m.SetTexture("_MainTex", colour); m.SetTexture("_MaskTex", mask);
-                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f); m.SetFloat("_StencilRef", occluder ? 1f : 2f); // AI-397: units mark their pixels 2, a faded roof leaves them alone
+                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", DarkSeat(s) ? 1f : 0f); m.SetFloat("_StencilRef", occluder ? 1f : 2f); // AI-397: units mark their pixels 2, a faded roof leaves them alone
                 a.mats[s] = m;
             }
             Debug.Log("AI302B_ATLAS_LOADED ms=" + Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f) + " kind=" + name + " atlas=" + colour.width + "x" + colour.height + " cell=" + a.data.cell + " filter=" + colour.filterMode);
@@ -344,11 +346,14 @@ namespace AshAndIron.Game
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
         public const float FlashWhite = .48f, CrowdFlash = .28f; // AI-476: the seat's parts keep their colour (TeamSprite); .7 still made white cut-outs of the unmasked bodies
+        // AI-473: with clear colours an enemy's whole body is darker and warmer, so pale races (Undead bone) stay apart from your light blue. Alpha is kept.
+        public static Color BodyColour(int team, Color c) => FirstMatchComfort.ClearColours && team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam ? new Color(c.r * .62f, c.g * .5f, c.b * .4f, c.a) : c;
+
         static Material UnitMaterial(Atlas a, int team, bool flash, bool rim = false, bool calm = false)
         {
             var seat = FirstMatchSeatColour.Of(team);
-            var muted = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam;
-            rim &= !muted; // AI-469
+            var enemy = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam; var muted = enemy && !FirstMatchComfort.ClearColours; // AI-473: clear colours paint both sides fully
+            rim &= !enemy; // AI-469
             if (!muted && !flash && !rim) return a.mats[seat];
             calm &= flash;
             var at = seat * 16 + (muted ? 1 : 0) + (flash ? 2 : 0) + (rim ? 4 : 0) + (calm ? 8 : 0);
@@ -385,7 +390,7 @@ namespace AshAndIron.Game
         public static Color SeatColour(int colour) => Seats[colour][1];
         public static Color SeatStep(int colour, int step) => Seats[colour][step]; // AI-400f: shadow, base, light for the painted effects
         public static Color PopSwatch(int team) => Color.Lerp(SeatColour(FirstMatchSeatColour.Of(team)), Color.white, .15f); // AI-377b: the POP swatch wears the seat colour
-        static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Count];
+        static Material occluderMat; static Shader silShader; static readonly Material[] silMats = new Material[FirstMatchSeatColour.Slots];
         public static Material OccluderMaterial
         {
             get
@@ -584,7 +589,8 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f, pose.rim, pose.dense > .5f);
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchComfort.Calm, pose.rim, pose.dense > .5f);
+            renderer.color = BodyColour(e.team, renderer.color); // AI-473
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);

@@ -11,6 +11,7 @@ namespace AshAndIron.Game
     {
         public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch;
         public Rect[] Rows;
+        public Rect Medal0, Medal1, Medal2, GoalLine, Art, Verdict; // AI-472
         public float Bottom;
     }
 
@@ -112,8 +113,10 @@ namespace AshAndIron.Game
             RematchStatus.ConnectionLost => "Connection lost",
             _ => ""
         };
-        public static ResultLayout Compute(HudLayout h, bool online = false, RematchStatus rematch = RematchStatus.Unavailable, bool easier = false)
+        public static ResultLayout Compute(HudLayout h, bool online = false, RematchStatus rematch = RematchStatus.Unavailable, bool easier = false,
+            int medals = 0, bool goalLine = false, bool note = true)
         {
+            if (!online) return Ending(h, easier, medals, goalLine, note); // AI-472
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 460), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
@@ -123,32 +126,84 @@ namespace AshAndIron.Game
             l.Header = new Rect(x, y, w, rowH); y = l.Header.yMax;
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }
-            l.Note = new Rect(x, y + 4, w, fu * 2.6f); y = l.Note.yMax + 8;
             float bw = (w - 8) / 2f;
-            l.PlayAgain = new Rect(x, y, bw, h.ControlH); l.Menu = new Rect(x + bw + 8, y, bw, h.ControlH);
-            if (easier && !online) l.Easier = new Rect(x, l.Menu.yMax + 8, w, h.ControlH);
-            if (online)
+            float control = Mathf.Max(h.ControlH, 48f / h.Scale);
+            bool waiting = rematch == RematchStatus.Waiting;
+            bool offer = OffersRematch(rematch);
+            bool showNote = RematchText(rematch).Length > 0;
+            y = l.Rows[7].yMax + 12;
+            float controlsHeight = control + (showNote ? 4 + control : 0) + (waiting ? control : 0);
+            if (y + controlsHeight + 12 > h.Height - h.InsetB)
             {
-                l.Note = l.PlayAgain = Rect.zero;
-                float control = Mathf.Max(h.ControlH, 48f / h.Scale);
-                bool waiting = rematch == RematchStatus.Waiting;
-                bool offer = OffersRematch(rematch);
-                bool showNote = RematchText(rematch).Length > 0;
-                y = l.Rows[7].yMax + 12;
-                float controlsHeight = control + (showNote ? 4 + control : 0) + (waiting ? control : 0);
-                if (y + controlsHeight + 12 > h.Height - h.InsetB)
-                {
-                    l.Header = Rect.zero;
-                    l.Rows = System.Array.Empty<Rect>();
-                    y = l.Time.yMax + 8;
-                }
-                if (offer) l.Rematch = new Rect(x, y, bw, control);
-                l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
-                if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control - 4);
-                if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax + 4, w, control);
+                l.Header = Rect.zero;
+                l.Rows = System.Array.Empty<Rect>();
+                y = l.Time.yMax + 8;
             }
-            l.Bottom = Mathf.Max(l.Menu.yMax, l.Easier.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
+            if (offer) l.Rematch = new Rect(x, y, bw, control);
+            l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
+            if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control - 4);
+            if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax + 4, w, control);
+            l.Bottom = Mathf.Max(l.Menu.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
             return l;
+        }
+
+        // AI-472: the offline end screen as an ending, centred: the word, the hero, what decided it, medals, the next goal, the buttons,
+        // and under them a small table. The hero picture and the table rows give up height when the screen is short.
+        static ResultLayout Ending(HudLayout h, bool third, int medals, bool goalLine, bool note)
+        {
+            var l = new ResultLayout();
+            float fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale);
+            float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
+            float titleH = fu * 2.55f, verdictH = fu * 2.6f, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
+            float buttonsH = 8 + control + (third ? 8 + control : 0), noteH = note ? fu * 2.6f : 0, rowFull = fu * 1.45f, rowLeast = fu * 1.15f, artLeast = 48, artMost = 150;
+            float fixedH = titleH + verdictH + 2 * smallH + medalH + lineH + buttonsH + noteH + 10;
+            float row = Mathf.Clamp((room - fixedH - artLeast) / 9f, rowLeast, rowFull), art = Mathf.Clamp(room - fixedH - 9 * row, artLeast, artMost);
+            float total = fixedH + art + 9 * row, y = h.InsetT + 10 + Mathf.Max(0, (room - total) * .5f);
+            l.Title = new Rect(x, y, w, titleH); y += titleH;
+            l.Art = new Rect(x, y, w, art); y += art;
+            l.Verdict = new Rect(x, y, w, verdictH); y += verdictH;
+            l.Detail = new Rect(x, y, w, smallH); y += smallH;
+            l.Time = new Rect(x, y, w, smallH); y += smallH;
+            if (medals > 0)
+            {
+                float mw = (w - 16) / 3f, mx = x + (w - medals * mw - (medals - 1) * 8) * .5f; y += 4;
+                l.Medal0 = new Rect(mx, y, mw, fu * 5f);
+                if (medals > 1) l.Medal1 = new Rect(mx + mw + 8, y, mw, fu * 5f);
+                if (medals > 2) l.Medal2 = new Rect(mx + 2 * (mw + 8), y, mw, fu * 5f);
+                y += fu * 5f + 2;
+            }
+            if (goalLine) { l.GoalLine = new Rect(x, y, w, lineH); y += lineH; }
+            y += 8; float bw = (w - 8) / 2f;
+            l.PlayAgain = new Rect(x, y, bw, control); l.Menu = new Rect(x + bw + 8, y, bw, control); y += control;
+            if (third) { y += 8; l.Easier = new Rect(x, y, w, control); y += control; }
+            if (note) { l.Note = new Rect(x, y + 2, w, noteH - 2); y += noteH; }
+            y += 10;
+            l.Header = new Rect(x, y, w, row); y += row;
+            l.Rows = new Rect[8];
+            for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, row); y += row; }
+            l.Bottom = y + 6;
+            return l;
+        }
+
+        // AI-472: the one line on what decided the match, from the statistics and the units alive at the end.
+        public static string Verdict(MatchState s)
+        {
+            if (s.outcomeReason.Length > 0 && (s.outcomeReason == "surrender" || s.outcomeReason == "connection_lost" || s.outcomeReason == "opponent_left")) return Reason(s);
+            var mine = FirstMatchStats.Read(s, 0); var theirs = FirstMatchStats.Read(s, 1); string at = MatchTime(s.tick);
+            bool won = s.outcome == "Victory";
+            if (!won && s.outcome != "Defeat") return Reason(s);
+            if (mine.SinceTick > 0) return Reason(s); // counted only from a later tick
+            if (won)
+            {
+                if (mine.EnemiesKilled >= 5 && mine.EnemiesKilled >= 2 * mine.UnitsLost) return "You beat " + mine.EnemiesKilled + " of them and lost " + mine.UnitsLost + ".";
+                if (mine.Army >= 4 && mine.Army >= 2 * theirs.Army) return "You had " + mine.Army + " soldiers, they had " + theirs.Army + ".";
+                return "Your army destroyed the enemy base in " + at + ".";
+            }
+            if (theirs.Army >= 4 && theirs.Army >= 2 * mine.Army) return "They had " + theirs.Army + " soldiers, you had " + mine.Army + ".";
+            if (mine.UnitsLost >= 5 && mine.UnitsLost >= 2 * mine.EnemiesKilled) return "You lost " + mine.UnitsLost + " units and beat " + mine.EnemiesKilled + ".";
+            int got = mine.Gold + mine.Wood + mine.Stone, they = theirs.Gold + theirs.Wood + theirs.Stone;
+            if (they >= 1000 && they >= 2 * got) return "They gathered twice as much as you.";
+            return "Their army destroyed your base in " + at + ".";
         }
     }
 }
