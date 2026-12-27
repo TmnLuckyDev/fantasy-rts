@@ -83,7 +83,7 @@ public static partial class FirstMatchFixtureVerifier
             Fits(idle, Cased(FirstMatchHud.IdleWorkText(idle.width, font14)), font14, false, "SEND IDLE" + at);
         }
         foreach (var id in main) True(met.Contains(id), "icons: the card states show " + id);
-        foreach (var race in FirstMatchRaces.AllRaceIds) True(FirstMatchAtlasArt.UnitPrefix(FirstMatchRaces.Kind(race, Role.Blade), race) != null, "icons: " + race + " has a soldier for its race card");
+        foreach (var race in FirstMatchRaces.AllRaceIds) True(FirstMatchAtlasArt.UnitPrefix(FirstMatchAtlasArt.MenuRaceKind(race), race) != null && FirstMatchRaces.OwnerRace(FirstMatchAtlasArt.MenuRaceKind(race)) == race, "icons: " + race + " has a soldier for its race card");
         keys.Append(" hud_icons=1");
     }
 }
