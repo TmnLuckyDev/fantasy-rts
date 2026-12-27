@@ -39,7 +39,6 @@ namespace AshAndIron.QuantumSim.Driver
         RealtimeClient client;
         ConnectionServiceScope scope;
         IMatchView roomView;
-        float leftFor;
         bool mismatch; // AI-470: the two simulations differ, so the match has no result
         const string MismatchProperty = "desync";
         const string BegunProperty = "on"; // AI-470: the creator writes it once both seats are in the simulation; only then has the match begun
@@ -53,7 +52,7 @@ namespace AshAndIron.QuantumSim.Driver
         public string Name => BackendName;
         public IMatchView View => roomView ?? view;
         public IMatchCommandSink Sink => sink;
-        public bool Running => runner != null && runner.Game != null && runner.Game.Frames.Predicted != null && !stopped && (!room || phase == RoomPhase.Running);
+        public bool Running => runner != null && runner.Game != null && runner.Game.Frames.Predicted != null && !stopped && (!room || phase == RoomPhase.Running && rejoin == RejoinPhase.Playing);
         public string Status => room ? RoomStatus() : status;
 
         // A room match never pauses: the session clock is shared, so the HUD's pause is not applied.
@@ -66,15 +65,16 @@ namespace AshAndIron.QuantumSim.Driver
         public RoomPhase Phase => phase;
         public string RoomCode => code;
         public bool IsHost => isHost;
-        public int Players => client?.CurrentRoom?.PlayerCount ?? 0;
+        // AI-481: connected players only; a player who dropped keeps a seat in the room but is not here.
+        public int Players { get { var r = client?.CurrentRoom; if (r == null) return 0; int n = 0; foreach (var p in r.Players.Values) if (!p.IsInactive) n++; return n; } }
         public bool LocalReady => localReady;
-        public bool OpponentReady { get { var r = client?.CurrentRoom; if (r == null) return false; foreach (var p in r.Players.Values) if (!p.IsLocal && ReadyOf(p)) return true; return false; } }
+        public bool OpponentReady { get { var r = client?.CurrentRoom; if (r == null) return false; foreach (var p in r.Players.Values) if (!p.IsLocal && !p.IsInactive && ReadyOf(p)) return true; return false; } }
         public RoomSetup Setup => setup;
         public int Slot => slot;
         public string Error => error;
         public bool OpponentLeft => opponentLeft;
         public int ConfirmedTick => runner?.Game?.Frames.Verified?.Number ?? -1;
-        public bool Connected => !connLost && (client == null || client.IsConnected);
+        public bool Connected => !connLost && rejoin == RejoinPhase.Playing && (client == null || client.IsConnected);
 
         // AI-470: called by the SDK's checksum report, or when the other player has written theirs into the room. The room property tells the
         // other client even if it got no report of its own, so this player's leaving does not read as their victory.
@@ -91,7 +91,7 @@ namespace AshAndIron.QuantumSim.Driver
         DeterministicCommandSendResult Send(DeterministicCommand c)
         {
             var g = runner?.Game;
-            return g == null || stopped || slot < 0 ? DeterministicCommandSendResult.FailedTooBig : g.AddCommand(0, c) /* AI-253a: the index among the LOCAL players, not the seat: slot 1 sent as player 1 and the plugin answered Player not found */;
+            return g == null || stopped || slot < 0 || rejoin != RejoinPhase.Playing ? DeterministicCommandSendResult.FailedTooBig : g.AddCommand(0, c) /* AI-253a: the index among the LOCAL players, not the seat: slot 1 sent as player 1 and the plugin answered Player not found */;
         }
 
         public bool Start(MatchSessionRequest r)
@@ -145,6 +145,7 @@ namespace AshAndIron.QuantumSim.Driver
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             fakeMismatch = (Application.absoluteURL ?? "").Contains("fakemismatch=1");
 #endif
+            if (!string.IsNullOrEmpty(r.Rejoin)) return StartRejoin(r);
             isHost = string.IsNullOrEmpty(r.RoomCode);
             code = isHost ? RoomCodes.New() : RoomCodes.Normalize(r.RoomCode);
             if (!RoomCodes.Valid(code)) { Fail("That is not a room code. It has 5 letters or digits."); return false; }
@@ -216,17 +217,25 @@ namespace AshAndIron.QuantumSim.Driver
             try
             {
                 Subscribe();
-                var photon = new AppSettings(PhotonServerSettings.Global.AppSettings); photon.FixedRegion = "eu";
-                if (string.IsNullOrEmpty(photon.AppIdQuantum)) // AI-292: the public web build carries no AppId; it is served next to the page as photon-config.json
-                {
-                    var id = await FetchAppId();
-                    if (stopped) return;
-                    if (string.IsNullOrEmpty(id)) { Fail("Online play is not configured on this build."); return; }
-                    photon.AppIdQuantum = id;
-                }
+                var photon = await RoomSettings();
+                if (stopped) return;
+                if (photon == null) { Fail("Online play is not configured on this build."); return; }
                 await ConnectRoom(photon);
             }
             catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? Friendly(e) : e.GetType().Name); }
+        }
+
+        // null = this build has no online setting.
+        static async System.Threading.Tasks.Task<AppSettings> RoomSettings()
+        {
+            var photon = new AppSettings(PhotonServerSettings.Global.AppSettings); photon.FixedRegion = "eu";
+            if (string.IsNullOrEmpty(photon.AppIdQuantum)) // AI-292: the public web build carries no AppId; it is served next to the page as photon-config.json
+            {
+                var id = await FetchAppId();
+                if (string.IsNullOrEmpty(id)) return null;
+                photon.AppIdQuantum = id;
+            }
+            return photon;
         }
 
         async System.Threading.Tasks.Task ConnectRoom(AppSettings photon)
@@ -234,8 +243,8 @@ namespace AshAndIron.QuantumSim.Driver
             try
             {
                 var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
-                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = Guid.NewGuid().ToString(), CanOnlyJoin = !isHost };
-                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() } };
+                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = userId.ToString("N"), CanOnlyJoin = !isHost, PlayerTtlInSeconds = MatchRejoin.SeatReservationSeconds };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber } };
                 if (RoundNumber > 0) ConfigureRematchConnection(ref a);
                 var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
                     : await MatchmakingExtensions.ConnectToRoomAsync(a, client);
@@ -302,7 +311,7 @@ namespace AshAndIron.QuantumSim.Driver
         // One frame of the lobby and of a running room: who is in, who is ready, start the simulation when both are, notice an opponent who left.
         void RoomUpdate(float dt)
         {
-            if (client == null || phase == RoomPhase.Failed || phase == RoomPhase.Connecting) return;
+            if (client == null || gaveUp || phase == RoomPhase.Failed || phase == RoomPhase.Connecting) return;
             int n = Players;
             if (RoundNumber == 0 && phase == RoomPhase.Starting) // AI-470: a start that cannot finish is given up
             {
@@ -318,9 +327,9 @@ namespace AshAndIron.QuantumSim.Driver
 #endif
                 // AI-270: our own lost connection also empties the room as seen from here; it must not count as the opponent leaving (a win).
                 if (!client.IsConnected && !connLost) { connLost = true; Debug.Log("AI270_CONNECTION_LOST tick=" + view.Tick); }
-                if (connLost) return;
-                leftFor = n < 2 ? leftFor + dt : 0f;
-                if (!opponentLeft && leftFor >= 1f) { opponentLeft = true; Debug.Log("AI253A_OPPONENT_LEFT tick=" + view.Tick); }
+                // AI-481: our own drop is not the end while the round is open: go back into the seat.
+                if (connLost) { if (!mismatch && !opponentLeft && view.Outcome == ViewOutcome.None) Interrupt(); return; }
+                PresenceStep(); // AI-481: was "fewer than two players for a second"
                 return;
             }
             if (starting) return;
@@ -342,7 +351,7 @@ namespace AshAndIron.QuantumSim.Driver
                 var cfg = RoomConfig(setup);
                 if (RoundNumber == 0) Seed = cfg.Seed;
                 else cfg.Seed = Seed;
-                var args = new SessionRunner.Arguments(); args.InitForMultiplayer(cfg, client, client.UserId);
+                var args = new SessionRunner.Arguments(); args.InitForMultiplayer(cfg, client, client.UserId, ShutdownConnectionOptions.None); // AI-481: the driver decides whether the seat is kept
                 if (rematchLifetime != null) args.CancellationToken = rematchLifetime.Token;
                 var started = (QuantumRunner)await SessionRunner.StartAsync(args);
                 if (stopped) { started.Shutdown(); return; }
@@ -391,6 +400,7 @@ namespace AshAndIron.QuantumSim.Driver
         public void Update(float dt)
         {
             if (stopped) return;
+            if (rejoin != RejoinPhase.Playing) { RejoinUpdate(); return; } // AI-481
             if (room && UpdateRematchTransport(dt)) return;
             if (room) RoomUpdate(dt);
             if (runner == null || runner.Game == null || runner.Game.Frames.Predicted == null) return;
@@ -398,17 +408,20 @@ namespace AshAndIron.QuantumSim.Driver
             sink.Flush(); // orders reach the next sim step, in push order, each once
             view.LocalSeat = room ? slot : 0;
             view.Update(runner.Game);
+            if (room) RememberRound(); // AI-481
             if (!room && view.Outcome != ViewOutcome.None && status == "running") status = "ended";
         }
 
         public void Stop()
         {
             if (stopped) return; stopped = true; status = "";
+            if (room && phase != RoomPhase.Failed) keeper.Final(); // AI-481: a leave or a finished round; a failed rejoin has already decided about its record
+            rejoinLifetime?.Cancel(); rejoin = RejoinPhase.Playing;
             nextRound?.Stop(); nextRound = null;
             rematchLifetime?.Cancel(); rematchLifetime?.Dispose(); rematchLifetime = null;
             ReleaseSubscriptions();
             if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.Message); } runner = null; }
-            if (client != null) { try { client.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.Message); } client = null; } // leaving the room is what tells the other player
+            if (client != null) { Depart(client); client = null; } // leaving the room is what tells the other player
             if (room) { phase = RoomPhase.None; roomView = null; }
         }
 
