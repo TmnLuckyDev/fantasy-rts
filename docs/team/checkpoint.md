@@ -22,6 +22,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 22:55 / Coordinator (Claude): large batch on main
+
+- **On main, not deployed (9f4ba389):** medals and end screen, comfort page, big map and messages, practice match with its menu offer, clearer hits, fog and start view, rejoin, halls with 2000 hit points that shoot, Ogre cleave. Online room version ai481-1. `gate-full.sh menus` green: fixture, 74 parity scripts, build, online rematch. Pins now 1081 lines, six skirmish goldens renewed. Preview 4220 holds this build. No known blocker for the next deploy.
+- **Changed by the stronger hall:** on Easy the hall beats the small waves alone, so a passive player lasts more than 12000 ticks. The fixture now allows it. Tell the user after a playtest if Easy is too easy.
+- **In the gate (`.tmp/ai-270`, a29a5d3e, local branch `int/lists`):** AI-479 lists of maps and opponents, AI-482 smoother rejoin, whole menu words on 320 px phones. Run `gate.sh lists`, then look at the lobby at 320x568.
+- **Running:** AI-477 troop shapes (.tmp/ai-424, c/ai-477-shapes).
+- **Codex:** finished AI-107d and is stopped. No more cards this round.
+- **Known weak points:** no server authority online; a short landscape window hides the lower lobby rows; the practice match is not played through on a real phone.
+- **Asked the user:** whether the hero skill buttons may be built with the Standard kit.
+- **Exact next action:** read `.tmp/gate-lists-run.txt`; if green, merge to main.
+
 ### 2026-12-27 20:55 / Coordinator (Claude): hero skills and practice scenario on main
 
 - **On main, not deployed:** everything from the entry below plus AI-301d2 (last eight hero skills, rules only) and AI-107a (practice scenario). Gate m301 green: fixture, 1046 pins unchanged, 71 parity scripts, skirmish goldens unchanged, build, online rematch. No known blocker for the next deploy.
