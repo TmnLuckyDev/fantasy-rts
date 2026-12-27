@@ -1,13 +1,13 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-483**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-484**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 1 | 1 | 0 | 0 |
-| Next | 3 | -1 | 4 | 0 |
+| Now | 2 | 1 | 1 | 0 |
+| Next | 2 | -1 | 3 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
@@ -19,16 +19,16 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-483 See which soldier beats which (M)
+
+- Player: In the recruit list you see what each soldier is good and bad against, so there is a reason to choose.
+- Left: Combat choice scored 4 in review-20261227-overall.md. Words from measured fights, no number changes. Agent running (.tmp/ai-400f, c/ai-483-counters).
+- Depends on: AI-052
+
 ### AI-477 Know your troops by their shape (M)
 
 - Player: You see at a glance who is swordsman, pikeman and archer, also from behind.
 - Left: Agent running (.tmp/ai-424, c/ai-477-shapes).
-- Depends on: None
-
-### AI-470 Online matches that survive trouble (M)
-
-- Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: On main since 2026-12-27 (gate m470b green, room version ai470-1; ai-470-connection.md): room errors, a banner when the connection stalls, leaving a dead match, no result on a mismatch, a limit when the other player leaves during the start. Tried with two browsers. Left: coming back into a match after a reload or a locked phone (L). A room whose host has left is fixed in AI-478.
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
