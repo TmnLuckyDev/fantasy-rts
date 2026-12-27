@@ -4783,7 +4783,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 26, 13); var hall = s.units.Find(b => b.id == 7); hall.fightUntil = int.MaxValue; // AI-480: this hall must not shoot, the test measures drawing
             int strikes = 0; fx.Observe(s, 0); long bytes = 0; int measured = 0;
-            for (int i = 0; i < 4000 && s.outcome.Length == 0; i++)
+            for (int i = 0; i < 6000 && s.outcome.Length == 0; i++)
             {
                 int c = strikes; FirstMatchSimulation.Step(s, NoThink, (id, t) => c++); strikes = c;
                 bool window = s.tick > 700 && hall.hp > 60;
