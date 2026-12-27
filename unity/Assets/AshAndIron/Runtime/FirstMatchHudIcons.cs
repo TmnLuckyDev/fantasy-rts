@@ -96,12 +96,15 @@ namespace AshAndIron.Game
         }
 
         // False = no room for the word and the number that way; the button is then drawn with its two lines.
-        public static bool PlaceCounted(Rect button, float wordWide, float numberWide, int size, out Rect icon, out Rect words, out Rect number)
+        public static bool PlaceCounted(Rect button, float wordWide, float numberWide, int size, out Rect icon, out Rect words, out Rect number, bool shift = false)
         {
             number = default;
             if (Place(button, wordWide, 1, size, out icon, out words) != 1) return false;
             number = new Rect(icon.xMax + 3f, icon.center.y - size * .65f, numberWide, size * 1.3f);
-            return number.xMax <= button.xMax - 2f;
+            if (number.xMax <= button.xMax - 2f) return true;
+            if (!shift || icon.width + 3f + numberWide > button.width - 4f) return false;
+            icon.x = button.center.x - (icon.width + 3f + numberWide) * .5f; number.x = icon.xMax + 3f; // AI-473: large text moves the pair, the picture keeps its size
+            return true;
         }
 
         // A two-word name on one line that would come closer than SideMargin to the button's edge stands on two lines instead ("Arrow Storm").

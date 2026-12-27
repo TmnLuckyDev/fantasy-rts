@@ -346,6 +346,9 @@ namespace AshAndIron.Game
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
         public const float FlashWhite = .35f; // .7 turned a struck soldier into a white cut-out
+        // AI-473: with clear colours an enemy's whole body is darker and warmer, so pale races (Undead bone) stay apart from your light blue. Alpha is kept.
+        public static Color BodyColour(int team, Color c) => FirstMatchComfort.ClearColours && team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam ? new Color(c.r * .62f, c.g * .5f, c.b * .4f, c.a) : c;
+
         static Material UnitMaterial(Atlas a, int team, bool flash)
         {
             var seat = FirstMatchSeatColour.Of(team);
@@ -585,6 +588,7 @@ namespace AshAndIron.Game
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
             renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchComfort.Calm);
+            renderer.color = BodyColour(e.team, renderer.color); // AI-473
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);

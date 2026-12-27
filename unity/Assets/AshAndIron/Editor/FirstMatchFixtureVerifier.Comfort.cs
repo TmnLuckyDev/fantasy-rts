@@ -110,7 +110,17 @@ public static partial class FirstMatchFixtureVerifier
                 True((a - b).magnitude >= 40f, "comfort: pair " + p + " sight " + v + " differs by " + (a - b).magnitude);
                 True(a.x - b.x >= 18f, "comfort: pair " + p + " sight " + v + " is lighter for the own side also in grey, by " + (a.x - b.x));
             }
+        // The drawn body, not only the seat colour: pale bone times the enemy tint against the own light blue.
+        int foe = FirstMatchRaces.PlayerTeam == 0 ? 1 : 0; var drawn = FirstMatchAtlasArt.BodyColour(foe, new Color(1f, 1f, 1f, .62f));
+        True(drawn.a == .62f && FirstMatchAtlasArt.BodyColour(FirstMatchRaces.PlayerTeam, Color.white) == Color.white, "comfort: the tint keeps the fading and leaves your own units alone");
+        var bone = new Color(.85f, .81f, .69f); var own = FirstMatchAtlasArt.SeatStep(FirstMatchSeatColour.ClearOwn, 1);
+        for (var v = 0; v < ColourSight.Length; v++)
+        {
+            float gap = Lab(own, ColourSight[v]).x - Lab(new Color(bone.r * drawn.r, bone.g * drawn.g, bone.b * drawn.b), ColourSight[v]).x;
+            True(gap >= 18f, "comfort: enemy bone sight " + v + " is darker than your blue, by " + gap);
+        }
         FirstMatchComfort.ClearColours = false;
+        True(FirstMatchAtlasArt.BodyColour(foe, Color.white) == Color.white, "comfort: no tint while off");
         Equal(normal, FirstMatchSeatColour.Of(1), "comfort: back to the race colour");
     }
 }

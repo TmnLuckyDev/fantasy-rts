@@ -1740,7 +1740,7 @@ namespace AshAndIron.Game
             }
         }
         GUIStyle tileName,tileCost,tileLock;
-        GUIStyle TileNameStyle(){tileName??=new GUIStyle(resourceStyle);tileName.fontSize=FirstMatchComfort.LargeText?fontUnits:15;return tileName;}
+        GUIStyle TileNameStyle(){tileName??=new GUIStyle(resourceStyle);tileName.fontSize=FirstMatchComfort.LargeText?fontUnits:15;tileName.clipping=FirstMatchComfort.LargeText?TextClipping.Overflow:resourceStyle.clipping;return tileName;}
         GUIStyle TileCostStyle(){tileCost??=new GUIStyle(resourceStyle){fontStyle=FontStyle.Normal,richText=true};tileCost.fontSize=FirstMatchComfort.LargeText?fontUnits:14;return tileCost;}
         GUIStyle TileLockStyle(){tileLock??=new GUIStyle(resourceStyle){fontStyle=FontStyle.Normal,normal={textColor=new Color(.663f,.635f,.561f)}};tileLock.fontSize=FirstMatchComfort.LargeText?fontUnits:14;return tileLock;}
         // AI-432: a tile tap only shows what the building is; BUILD starts placing it (and closes the sheet), or stays disabled with the reason.

@@ -630,6 +630,7 @@ namespace AshAndIron.Game
                             var shade = Mathf.Lerp(1f, FirstMatchFightRead.GhostShade, Mathf.Clamp01(f / .5f));
                             sr.color = new Color(shade, shade, shade, FirstMatchFightRead.GhostAlpha(Mathf.Max(0, f)));
                         }
+                        sr.color = FirstMatchAtlasArt.BodyColour((int)it.p1.x, sr.color); // AI-473
                         break;
                     }
                     if (it.flag == 3) // AI-309b: a baked building holds its last damage state, then the rubble, and fades (no collapse squash)
