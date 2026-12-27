@@ -47,11 +47,11 @@ namespace AshAndIron.Game
 
         static void Icon(Rect r, string key) => GUI.DrawTexture(r, FirstMatchHudIcons.Get(key), ScaleMode.ScaleToFit);
 
-        void DrawMedalMark(Rect raceIcon, string race)
+        void DrawMedalMark(Rect raceIcon, string race, bool beside)
         {
             int level = Medals.Level(race); if (level == 0) return;
             float size = raceIcon.width * .62f;
-            Icon(new Rect(raceIcon.xMax + 2 - size, raceIcon.yMax - size * .8f, size, size), level == 1 ? "medal-1" : level == 2 ? "medal-2" : "medal-3");
+            Icon(beside ? new Rect(raceIcon.xMax + 10, raceIcon.center.y - size * .5f, size, size) : new Rect(raceIcon.xMax + 2 - size, raceIcon.yMax - size * .8f, size, size), level == 1 ? "medal-1" : level == 2 ? "medal-2" : "medal-3");
         }
 
         static Texture2D medalFill, medalPlate;
