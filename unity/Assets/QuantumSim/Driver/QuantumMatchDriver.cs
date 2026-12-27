@@ -243,8 +243,9 @@ namespace AshAndIron.QuantumSim.Driver
             try
             {
                 var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
-                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = userId.ToString("N"), CanOnlyJoin = !isHost, PlayerTtlInSeconds = MatchRejoin.SeatReservationSeconds };
+                var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = userId.ToString("N"), CanOnlyJoin = !isHost };
                 if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
+                a.CustomRoomOptions = RoomOptionsFor(RoundNumber > 0, a.CustomProperties); // AI-482
                 if (RoundNumber > 0) ConfigureRematchConnection(ref a);
                 var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
                     : await MatchmakingExtensions.ConnectToRoomAsync(a, client);
@@ -278,6 +279,18 @@ namespace AshAndIron.QuantumSim.Driver
             }
             catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? Friendly(e) : e.GetType().Name); }
         }
+
+        // AI-482: both kinds of room. UserIds are not published: a UserId reclaims a seat, and rejoin needs only the server's own check of it on joining
+        // (CheckUserOnJoin, always set by this client), not the other player knowing it. Nobody has a seat time until a match starts (HoldSeats), so a
+        // tab closed in the lobby frees its place at once. The default options would publish the ids.
+        public static RoomOptions RoomOptionsFor(bool rematch, PhotonHashtable properties) => new RoomOptions
+        {
+            IsVisible = !rematch, IsOpen = true, MaxPlayers = 2, Plugins = new[] { "QuantumPlugin" }, CustomRoomProperties = properties,
+            PublishUserId = false, PlayerTtl = 0, DeleteNullProperties = !rematch, BroadcastPropsChangeToAll = true
+        };
+
+        // AI-481: from the start of a match a player who drops keeps the seat; AI-482: not before it.
+        void HoldSeats() => client.CurrentRoom.PlayerTtl = MatchRejoin.SeatReservationSeconds * 1000;
 
         const string HeroProperty = "hero";
 
@@ -355,7 +368,7 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 foreach (var player in client.CurrentRoom.Players.Values)
                     if (!player.IsLocal) opponentActor = player.ActorNumber;
-                if (isHost) client.CurrentRoom.IsOpen = false;
+                if (isHost) { client.CurrentRoom.IsOpen = false; HoldSeats(); }
                 setup.Heroes = RoomHeroes(); // AI-459
                 var cfg = RoomConfig(setup);
                 if (RoundNumber == 0) Seed = cfg.Seed;
@@ -401,7 +414,7 @@ namespace AshAndIron.QuantumSim.Driver
                 client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { BegunProperty, 1 } });
             }
             else if (!client.CurrentRoom.CustomProperties.ContainsKey(BegunProperty)) return false;
-            roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch);
+            roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch, () => lostReason);
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
             return true;
         }

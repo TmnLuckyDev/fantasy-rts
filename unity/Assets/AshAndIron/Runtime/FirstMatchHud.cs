@@ -9,6 +9,7 @@ namespace AshAndIron.Game
     public struct HudLayout
     {
         public float Scale, Width, Height, InsetL, InsetR, InsetT, InsetB, ControlH, StripH;
+        public float PxPerCss; // AI-479: the pxPerCss Compute was given
         public float GapX; public bool Short; // AI-460: nothing selected, the panel is only what is used
         public Rect Top, Bottom, Menu, Base, Notice, Idle, SelectMode, Selection, SelEmpty, Deselect, Portrait, SelLine1, SelLine2, SelLine3, SelWide1, SelWide2, SelBar, Toast, UpperRow, LowerRow, SheetRect, AlertBtn, HqBar, MiniBig, Stop, StopRow;
         public Rect[] Resources;
@@ -80,7 +81,7 @@ namespace AshAndIron.Game
         {
             var l = new HudLayout();
             float scale = Mathf.Max(.1f, Mathf.Min(screenW / 420f, screenH / 740f));
-            l.Scale = scale; l.Width = screenW / scale; l.Height = screenH / scale;
+            l.Scale = scale; l.PxPerCss = pxPerCss; l.Width = screenW / scale; l.Height = screenH / scale;
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
             float floor = FirstMatchGesture.ControlHeight(scale);

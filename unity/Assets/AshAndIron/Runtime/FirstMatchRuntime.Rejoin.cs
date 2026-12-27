@@ -10,6 +10,16 @@ namespace AshAndIron.Game
 
         bool Rejoining => roomMatch && session is IRejoinSession r && r.Rejoin != RejoinPhase.Playing;
 
+        // AI-482: on the way back every order is dropped, so none can be started: what was half given is put away, the order controls are grey and a tap on
+        // the land does nothing. Looking around, MENU and LEAVE MATCH keep working, and nothing has to be restored when play resumes.
+        void LockOrders()
+        {
+            Disarm(); if (placing.Active) CancelPlacement(); CloseSheet(); economyOpen = buildOpen = surrenderAsk = recruitFinger = false; wallDrag.Reset(); ClearCardTouches();
+        }
+        static readonly Color LockedTint = new Color(.55f, .55f, .55f, 1f);
+        // Around the drawing of an order control: grey and deaf while locked.
+        void Locked(bool on) { GUI.enabled = !on; GUI.color = on ? LockedTint : Color.white; }
+
         bool DrawRejoinBanner(HudLayout h)
         {
             var text = "";

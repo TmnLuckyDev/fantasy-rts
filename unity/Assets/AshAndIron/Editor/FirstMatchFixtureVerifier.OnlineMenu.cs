@@ -31,6 +31,7 @@ public static partial class FirstMatchFixtureVerifier
             for (int seat = 0; seat < 2; seat++) OnlineMenuRun(seat);
             OnlineEnds();
             OnlineMenuGeometry();
+            OnlineHeaderGeometry(); // AI-482
         }
         finally { Debug.unityLogger.logEnabled = logged; }
         Debug.Log("ONLINE_MENU ticks=" + checks);
@@ -106,6 +107,7 @@ public static partial class FirstMatchFixtureVerifier
             probe.Ret("OnlineMenuTap", 1); True(!probe.Get<bool>("surrenderAsk") && !probe.Get<bool>("menuOpen") && sink.Pending == 0, tag + "the second tap on the same spot keeps playing");
             probe.Set("menuOpen", true); probe.Ret("OnlineMenuTap", 0); True(!probe.Get<bool>("menuOpen") && sink.Pending == 0, tag + "RESUME closes");
             Frame(2); Equal("", shadow.outcome, tag + "still running");
+            OnlineLocked(probe, room, camera, shadow.units.Find(u => u.team == 0 && FirstMatchSimulation.IsWorker(u)).id, sink, tag);
             probe.Set("menuOpen", true); probe.Ret("OnlineMenuTap", 1); probe.Ret("OnlineMenuTap", 0);
             True(sink.Pending == 1 && probe.Get<bool>("surrenderSent"), tag + "YES sends one order");
             Frame(1);
@@ -123,6 +125,53 @@ public static partial class FirstMatchFixtureVerifier
             var world = GameObject.Find("world"); if (world != null) Object.DestroyImmediate(world);
             Object.DestroyImmediate(cameraObject);
         }
+    }
+
+    // AI-482: on the way back every order is dropped, so none can be given: the armed order is put away, a tap or a drag on the land does nothing,
+    // SURRENDER is dead, and the camera still moves. Everything works again once play resumes.
+    private static void OnlineLocked(InputProbe probe, FogRoom room, Camera camera, int workerId, QuantumCommandSink sink, string tag)
+    {
+        var worker = probe.Get<MatchState>("state").units.Find(u => u.id == workerId);
+        camera.transform.position = new Vector3(worker.x, 28, worker.y - 28f / Mathf.Tan(68f * Mathf.Deg2Rad));
+        // The worker is moved on screen to a place that is land: the probe's small screen has HUD over much of it.
+        var at = Vector2.zero;
+        for (int i = 0; i < 81 && at == Vector2.zero; i++)
+        {
+            var p = new Vector2(Screen.width * (i % 9 + .5f) / 9f, Screen.height * (i / 9 + .5f) / 9f);
+            if (!(bool)probe.Ret("IsHud", p)) at = p;
+        }
+        True(at != Vector2.zero, tag + "a land point");
+        camera.transform.position += new Vector3(worker.x, 0, worker.y) - OnGround(camera, at);
+        var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.transform.position = new Vector3(worker.x, 0, worker.y); floor.transform.localScale = new Vector3(20, 1, 20); // the probe's world has nothing a tap ray hits
+        Physics.SyncTransforms();
+        foreach (var phase in new[] { RejoinPhase.Interrupted, RejoinPhase.Syncing })
+        {
+            room.Rejoin = phase;
+            probe.Set("selected", 0); probe.Group.Clear(); probe.Set("armed", "move"); probe.Ret("LockOrders");
+            True((bool)probe.Prop("Rejoining") && probe.Get<string>("armed") == "", tag + phase + ": the armed order is put away");
+            Unguard(probe); probe.Ret("TryWorldTap", at, false, false); probe.Ret("SelectIdleWorker");
+            True(probe.Selected == 0 && probe.Group.Count == 0 && sink.Pending == 0, tag + phase + ": taps and IDLE do nothing");
+            True(!(bool)probe.Ret("HoldAllowed") && !(bool)probe.Ret("TouchBoxStart", at), tag + phase + ": a drag only looks around");
+            var from = camera.transform.position; probe.Ret("Pan", new Vector2(60, 0));
+            True(camera.transform.position != from, tag + phase + ": the camera moves");
+            camera.transform.position = from;
+            probe.Set("menuOpen", true); probe.Ret("OnlineMenuTap", 1);
+            True(!probe.Get<bool>("surrenderAsk") && probe.Get<bool>("menuOpen") && sink.Pending == 0, tag + phase + ": SURRENDER does nothing");
+            probe.Ret("OnlineMenuTap", 0); True(!probe.Get<bool>("menuOpen"), tag + phase + ": RESUME closes");
+        }
+        room.Rejoin = RejoinPhase.Playing;
+        Unguard(probe); probe.Ret("TryWorldTap", at, false, false);
+        True(probe.Selected == workerId || probe.Group.Contains(workerId), tag + "play resumes: the same tap selects the worker");
+        probe.Set("menuOpen", true); probe.Ret("OnlineMenuTap", 1); True(probe.Get<bool>("surrenderAsk"), tag + "play resumes: SURRENDER asks again");
+        probe.Ret("OnlineMenuTap", 1); probe.Set("selected", 0); probe.Group.Clear(); Object.DestroyImmediate(floor);
+    }
+
+    // The moment after a menu tap guards its place against a second tap; editor time stands still, so it is cleared by hand.
+    private static void Unguard(InputProbe probe) { probe.Set("menuShut", -10f); probe.Set("menuPress", -10f); }
+
+    private static Vector3 OnGround(Camera camera, Vector2 screen)
+    {
+        var ray = camera.ScreenPointToRay(screen); return ray.GetPoint(-ray.origin.y / ray.direction.y);
     }
 
     // Opponent left and connection lost are not part of the simulation: the runtime latches them even though no new tick arrives.
@@ -143,6 +192,17 @@ public static partial class FirstMatchFixtureVerifier
             Equal(outcome, shadow.outcome, "online_menu: " + reason + " result"); Equal(reason, shadow.outcomeReason, "online_menu: " + reason + " reason");
             Equal(words, FirstMatchResultScreen.Reason(shadow), "online_menu: " + reason + " words"); Equal(headline, FirstMatchResultScreen.Headline(shadow), "online_menu: " + reason + " headline");
         }
+        foreach (var (reason, words) in new[] { (MatchRejoin.Missed, "You were away too long. The match went on without you."), (MatchRejoin.Away, "You were away too long to get back in. The result is not known here.") })
+        {
+            var room = new FogRoom { Seat = 0, Seen = new RoomMatchView(new StubView(), 0, () => false, () => true, null, () => reason) };
+            var shadow = FirstMatchSimulation.NewMatch();
+            using var probe = new InputProbe(shadow);
+            True((bool)probe.Ret("AdoptRoom", room), "online_menu: adopt");
+            probe.Set("shadowTick", room.View.Tick); probe.Ret("SessionFrame"); // AI-482
+            Equal("Draw", shadow.outcome, "online_menu: " + reason + " claims no defeat"); Equal(reason, shadow.outcomeReason, "online_menu: " + reason + " reason");
+            Equal(words, FirstMatchResultScreen.Reason(shadow), "online_menu: " + reason + " words"); Equal("MATCH MISSED", FirstMatchResultScreen.Headline(shadow), "online_menu: " + reason + " headline");
+            True(FirstMatchResultScreen.Untrusted(shadow), "online_menu: " + reason + " offers no rematch");
+        }
         using (var offline = new InputProbe(FirstMatchSimulation.NewMatch()))
         {
             offline.Set("session", new FogRoom { Seat = 0, Seen = new RoomMatchView(new StubView(), 0, () => false) }); // the local Quantum session is an IRoomSession too, but is never adopted
@@ -155,6 +215,40 @@ public static partial class FirstMatchFixtureVerifier
         var custom = FirstMatchSettings.Defaults();
         Equal(FirstMatchSetup.DefaultMap, FirstMatchSetup.OnlineSettings(FirstMatchSettings.FirstLand, custom).map, "online_menu: First Land is not offered online");
         True(ReferenceEquals(custom, FirstMatchSetup.OnlineSettings(FirstMatchSetup.DefaultMap, custom)), "online_menu: other maps keep their settings");
+    }
+
+    // AI-482: the opponent line keeps its clock whole beside the floating minimap, for every race, long matches, both text sizes and map shapes.
+    private static void OnlineHeaderGeometry()
+    {
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        bool large = FirstMatchComfort.LargeText, had = PlayerPrefs.HasKey(FirstMatchComfort.TextKey);
+        try
+        {
+            foreach (var on in new[] { false, true })
+            foreach (var (w, ht) in new[] { (320f, 568f), (360f, 640f), (412f, 915f) })
+            foreach (var (mapW, mapH) in new[] { (64, 64), (96, 64), (64, 96) })
+            {
+                FirstMatchComfort.LargeText = on;
+                var h = FirstMatchHud.WithMapShape(FirstMatchHud.Compute(w, ht, new Rect(0, 0, w, ht)), mapW, mapH);
+                int size = FirstMatchHud.FontUnits(h.Scale);
+                float Width(string text)
+                {
+                    font.RequestCharactersInTexture(text, size, FontStyle.Bold); float sum = 0f;
+                    foreach (var ch in text) { True(font.GetCharacterInfo(ch, out var info, size, FontStyle.Bold), "online_menu: the font has " + ch); sum += info.advance; }
+                    return sum;
+                }
+                foreach (var race in FirstMatchRaces.Races)
+                foreach (int tick in new[] { 0, 38 * 20, 12000, 99 * 60 * 20 + 59 * 20 })
+                {
+                    var text = FirstMatchOnlineMenu.Identity(race, tick, FirstMatchOnlineMenu.IdentityRoom(h), Width);
+                    var line = FirstMatchOnlineMenu.IdentityRect(h, Width(text));
+                    var tag = "online_menu header " + w + "x" + ht + (on ? " large " : " ") + mapW + "x" + mapH + " '" + text + "'";
+                    True(text.EndsWith(FirstMatchOnlineMenu.Clock(tick)) && text.Contains(FirstMatchSetup.Name(race)), tag + " names the race and the time");
+                    True(line.xMax <= h.Width - h.InsetR && (h.MiniBig.width <= 0 || !line.Overlaps(h.MiniBig)), tag + " is not cut: " + line + " minimap " + h.MiniBig);
+                }
+            }
+        }
+        finally { FirstMatchComfort.LargeText = large; if (!had) PlayerPrefs.DeleteKey(FirstMatchComfort.TextKey); }
     }
 
     private static void OnlineMenuGeometry()

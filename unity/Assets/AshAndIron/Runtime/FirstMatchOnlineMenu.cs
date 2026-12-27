@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -45,6 +46,21 @@ namespace AshAndIron.Game
 
         // The line under the top bar: who you face (their seat colour is the swatch before it) and the match clock. The room has no player names.
         public static string Identity(string race, int tick) => "Opponent: " + FirstMatchSetup.Name(race) + "  ·  " + Clock(tick);
+        // AI-482: the floating minimap stands to the right of the line. The label gets shorter until the clock is whole.
+        public static string Identity(string race, int tick, float room, Func<string, float> width)
+        {
+            var text = Identity(race, tick);
+            if (width(text) <= room) return text;
+            text = "vs " + FirstMatchSetup.Name(race) + "  ·  " + Clock(tick);
+            return width(text) <= room ? text : FirstMatchSetup.Name(race) + " " + Clock(tick);
+        }
+        // The widest text the plate can hold: up to the minimap where that shares its height, else up to the screen's edge.
+        public static float IdentityRoom(HudLayout h)
+        {
+            var plate = IdentityRect(h, 0);
+            float right = h.MiniBig.width > 0 && h.MiniBig.y < plate.yMax ? h.MiniBig.x - 4 : h.Width - h.InsetR - FirstMatchHud.Margin;
+            return right - plate.xMax;
+        }
         public static Rect IdentityRect(HudLayout h, float textWidth) { float t = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 4; return new Rect(h.InsetL + FirstMatchHud.Margin, h.Top.yMax + 2, textWidth + 24, t); }
     }
 
