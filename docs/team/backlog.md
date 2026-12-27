@@ -19,10 +19,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-483 See which soldier beats which (M)
+### AI-483 See what each soldier can do (M)
 
-- Player: In the recruit list you see what each soldier is good and bad against, so there is a reason to choose.
-- Left: Combat choice scored 4 in review-20261227-overall.md. Words from measured fights, no number changes. Agent running (.tmp/ai-400f, c/ai-483-counters).
+- Player: In the recruit list each soldier has one short line: long reach, fast, tough, hits two.
+- Left: Combat choice scored 4 in review-20261227-overall.md. Words only from the live rule tables. No "good against": ai-052-counters-proposal.md shows today's rules have no counters. Agent running (.tmp/ai-400f, c/ai-483-counters).
 - Depends on: AI-052
 
 ### AI-477 Know your troops by their shape (M)
