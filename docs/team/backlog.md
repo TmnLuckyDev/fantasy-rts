@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-475**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-480**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 7 | 2 | 5 | 0 |
+| Next | 11 | 3 | 8 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **29** | 7 | 16 | 6 |
+| **Total open** | **33** | 8 | 19 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,10 +19,34 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-474 New review with scores (S)
+### AI-479 Pick map and opponent from a list (S)
 
-- Player: We know what pulls the game down now, not what did two days ago.
-- Left: One reviewer scores the same 38 areas as 2026-12-25 on the build of main d0322380 and names the ten best next steps. Running.
+- Player: You see all maps and opponents at once instead of tapping through them.
+- Left: Step 8 of review-20261227-overall.md (menus 6). After AI-472 and AI-473, which change the same menu.
+- Depends on: None
+
+### AI-478 Less black at the start (S)
+
+- Player: The match opens on a view full of land, and the fog looks painted instead of dead black.
+- Left: Step 7 of review-20261227-overall.md (terrain 4). After AI-468, which works in the same files. Hidden mines and forest must stay hidden.
+- Depends on: None
+
+### AI-477 Know your troops by their shape (M)
+
+- Player: You see at a glance who is swordsman, pikeman and archer, also from behind.
+- Left: Step 5 of review-20261227-overall.md (units 5). Needs new bakes with the art pipeline in .tmp/ai-424/art.
+- Depends on: None
+
+### AI-476 Hits you can feel (M)
+
+- Player: Soldiers clearly strike, are hit and fall, and the hero's skill looks powerful.
+- Left: Step 6 of review-20261227-overall.md (combat effects 4). Lunge, flash and fall exist since AI-455 but reviewers do not notice them; painted units have no lunge. After AI-469, drawing only.
+- Depends on: None
+
+### AI-475 A big map you can use and calm messages (M)
+
+- Player: The big map shows your explored land large, never leaves you in the dark, and messages no longer pile up.
+- Left: Steps 1 to 3 of review-20261227-overall.md (camera and minimap 4, crowding 5), a tap on a recruit row trains one, and one resume button in the menu. Agent running (.tmp/ai-410, c/ai-475-map-messages).
 - Depends on: None
 
 ### AI-473 Easier to read and play for everyone (M)

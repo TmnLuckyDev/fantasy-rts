@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-474 New review with scores:** DONE 2026-12-27. All 38 areas 5.0 to 5.4: interface 5.9, gameplay 5.2, art 5.3, new player 5.0. Lowest: accessibility 3, reward 3 (both in work), then pace, fun, map and camera, fights at 4 (review-20261227-overall.md).
 - **AI-469 A big fight you can read:** DONE 2026-12-27. In a crowd own units get a light outline, enemies are a shade darker, bodies are drawn a little smaller (same tap area) and the own hero stands in front with a gold mark. Gate m469 green, pins unchanged. The middle of a big fight is still a heap; not seen in motion on a phone (ai-469-big-fights.md).
 - **AI-467 Load a race's art only when a match needs it:** DECLINED by the user 2026-12-27 after the pilot: the saving (about 8.7 of 19.2 MB at the first visit) is not enough; the game keeps loading everything at once. The pilot was never on main; it stays on branch c/ai-467-art-pilot (cd085a4c).
 - **AI-471 Tests that failed now and then:** DONE 2026-12-27. The roof fade fixtures now use a fixed frame step and the front Crypt stands on its real seat. A fault in the test only, not in the game.
