@@ -33,6 +33,7 @@ public static partial class FirstMatchFixtureVerifier
             TroubleInMatch();
             TroubleMismatch();
             TroubleHandoff();
+            TroubleStart();
             TroubleGeometry();
         }
         finally { Debug.unityLogger.logEnabled = logged; }
@@ -111,6 +112,22 @@ public static partial class FirstMatchFixtureVerifier
         driver.Update(.1f); Equal(RematchStatus.Failed, driver.RematchStatus, "online_trouble: a shutdown that never returns fails the rematch");
         var h = FirstMatchHud.Compute(360, 640, new Rect(0, 0, 360, 640));
         True(FirstMatchResultScreen.Compute(h, true, RematchStatus.Failed).Menu.height > 0, "online_trouble: with the menu exit");
+    }
+
+    // The opening start: the rule on a fake clock, and what the lobby shows after it. A real two-seat start needs Photon and is not covered here.
+    private static void TroubleStart()
+    {
+        float began = 100f, deadline = began + OpeningStart.Seconds;
+        Equal(null, OpeningStart.Failure(2, began + 19.9f, deadline), "online_trouble: both seated, the start is given time");
+        Equal(OpeningStart.TooLong, OpeningStart.Failure(2, deadline, deadline), "online_trouble: a start that never finishes is given up");
+        Equal(OpeningStart.PeerLeft, OpeningStart.Failure(1, began, deadline), "online_trouble: the other player gone is given up at once");
+        const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
+        var driver = new QuantumMatchDriver();
+        typeof(QuantumMatchDriver).GetField("room", F).SetValue(driver, true);
+        typeof(QuantumMatchDriver).GetMethod("AbandonStart", F).Invoke(driver, new object[] { OpeningStart.PeerLeft });
+        Equal(RoomPhase.Failed, driver.Phase, "online_trouble: the lobby shows the failed room");
+        Equal(OpeningStart.PeerLeft, FirstMatchOnlineScreen.StatusLine(driver.Phase, true, driver.Players, false, false, driver.Error), "online_trouble: with its one sentence");
+        driver.Update(.1f); True(driver.Phase == RoomPhase.Failed && !driver.Running && driver.View.Outcome == ViewOutcome.None, "online_trouble: and nobody has won");
     }
 
     private static void TroubleGeometry()

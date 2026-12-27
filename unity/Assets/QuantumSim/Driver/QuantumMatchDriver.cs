@@ -42,6 +42,8 @@ namespace AshAndIron.QuantumSim.Driver
         float leftFor;
         bool mismatch; // AI-470: the two simulations differ, so the match has no result
         const string MismatchProperty = "desync";
+        const string BegunProperty = "on"; // AI-470: the creator writes it once both seats are in the simulation; only then has the match begun
+        float startDeadline;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         bool fakeMismatch; // AI-470: development builds only, ?fakemismatch=1 reports one after 10 s of a room match
 #endif
@@ -161,7 +163,7 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
+        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; if (p == RoomPhase.Starting) startDeadline = Time.realtimeSinceStartup + OpeningStart.Seconds; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
         void Fail(string text) { error = text; SetPhase(RoomPhase.Failed); status = text; Debug.LogWarning("AI253A_ROOM_FAILED " + text); }
 
         static string Friendly(Exception e)
@@ -287,14 +289,27 @@ namespace AshAndIron.QuantumSim.Driver
             Debug.Log("AI253A_READY " + (ready ? 1 : 0));
         }
 
+        // AI-470: the room is left (which tells the other player) and the lobby shows one sentence with its way back to Play Online.
+        void AbandonStart(string why)
+        {
+            Debug.LogWarning("AI470_START_ABANDONED " + why);
+            Stop();
+            Fail(why);
+        }
+
         bool GoSeen { get { var p = client?.CurrentRoom?.CustomProperties; return p != null && p.ContainsKey("go"); } }
 
         // One frame of the lobby and of a running room: who is in, who is ready, start the simulation when both are, notice an opponent who left.
         void RoomUpdate(float dt)
         {
             if (client == null || phase == RoomPhase.Failed || phase == RoomPhase.Connecting) return;
-            if (!client.IsConnected && phase != RoomPhase.Running) { FailRoomStart("The connection to the game servers was lost."); return; }
             int n = Players;
+            if (RoundNumber == 0 && phase == RoomPhase.Starting) // AI-470: a start that cannot finish is given up
+            {
+                var why = client.IsConnected ? OpeningStart.Failure(n, Time.realtimeSinceStartup, startDeadline) : "The connection to the game servers was lost.";
+                if (why != null) { AbandonStart(why); return; }
+            }
+            if (!client.IsConnected && phase != RoomPhase.Running) { FailRoomStart("The connection to the game servers was lost."); return; }
             if (phase == RoomPhase.Running)
             {
                 if (client.CurrentRoom != null && client.CurrentRoom.CustomProperties.ContainsKey(MismatchProperty)) MarkMismatch("peer"); // AI-470
@@ -359,10 +374,15 @@ namespace AshAndIron.QuantumSim.Driver
                 if (RoundNumber > 0 && resolved != (isHost ? 0 : 1)) { FailRoomStart("unexpected seat " + resolved); return false; }
                 slot = resolved;
                 if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
-                else if (RoundNumber > 0)
-                    client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
+                else client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
             }
-            if (RoundNumber > 0 && isHost && !GuestSeated) return false;
+            // AI-470: neither side enters the match alone, so nobody can win one the other never reached.
+            if (isHost)
+            {
+                if (!GuestSeated) return false;
+                client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { BegunProperty, 1 } });
+            }
+            else if (!client.CurrentRoom.CustomProperties.ContainsKey(BegunProperty)) return false;
             roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch);
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
             return true;
