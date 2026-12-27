@@ -56,7 +56,8 @@ namespace AshAndIron.QuantumSpike.Editor
             using (var e = WorldParity.Make(walk, Cfg(walk, "skirmish")))
             {
                 var f = e.Frame; var nav = WorldNav.Get(f.Global->WMap); nav.Base(0, out int bx, out int by); nav.Base(1, out int ex, out int ey);
-                int sx = bx, sy = by; for (int d = 8; d < 16 && !nav.Passable(sx, sy); d++) { sx = bx + Math.Sign(ex - bx) * d; sy = by + Math.Sign(ey - by) * d; }
+                int sx = bx + Math.Sign(ex - bx) * 8, sy = by + Math.Sign(ey - by) * 8; for (int d = 9; d < 16 && !nav.Passable(sx, sy); d++)
+                { sx = bx + Math.Sign(ex - bx) * d; sy = by + Math.Sign(ey - by) * d; }
                 int gx = (bx + ex) / 2, gy = (by + ey) / 2; while (!nav.Passable(gx, gy)) gx++;
                 int id = f.Global->NextId++; WorldSim.Spawn(f, id, 0, WorldRules.Blade, sx, sy);
                 e.AddCommand(0, OrderCommand.Of(new SimOrder(SimKind.IssueGroup, new[] { id }, gx, gy, 0, "Move"))); e.Step();
