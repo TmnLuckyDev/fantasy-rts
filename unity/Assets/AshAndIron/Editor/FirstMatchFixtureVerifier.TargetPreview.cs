@@ -29,6 +29,8 @@ public static partial class FirstMatchFixtureVerifier
             damaged.hp -= 40;
             var foundation = Producer(s, 63, 0, "Farm", 12, 9, "Building");
             Array.Fill(s.humanVisibility, 2);
+            if (seat == 1) // seat 1 starts on the other side: its Hall stands by the mirrored deposits and the enemy Hall across the map
+                foreach (var hall in s.units.FindAll(FirstMatchSimulation.IsHeadquarters)) hall.x = FirstMatchVisibility.Width - 1 - hall.x;
             using var p = new InputProbe(s);
             var sink = new PreviewSink { LocalSeat = Math.Max(seat, 0) };
             p.Set("sink", sink);
