@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // AI-463: the icons of the resource bar and the command buttons, painted by code into small textures the first time each is asked for
     // (no art files, so nothing is added to the download). Outlined shapes with a lit upper left and a shaded lower right, like the unit sprites.
     // Presentation only. ?art=classic draws none of them.
-    public static class FirstMatchHudIcons
+    public static partial class FirstMatchHudIcons
     {
         public const string Gold = "gold", Wood = "wood", Stone = "stone", Pop = "pop", Attack = "attack", AttackMove = "attackmove", Move = "move", Stop = "stop",
             Army = "army", Workers = "workers", Recruit = "recruit", Build = "build", Repair = "repair", Retreat = "retreat", Back = "back", Explore = "explore",
@@ -321,7 +321,7 @@ namespace AshAndIron.Game
                 case Aim:
                     p.Fill(Circle(30, 34, 24), Bone); p.Fill(Circle(30, 34, 16.5f), Red, 0f); p.Fill(Circle(30, 34, 9.5f), Bone, 0f); p.Fill(Circle(30, 34, 3.8f), Red, 0f);
                     Arrow(p, 59, 5, 32, 32, 2.8f, 13f, Yellow); return true;
-                default: return false;
+                default: return PaintMedal(p, key); // AI-472
             }
         }
     }

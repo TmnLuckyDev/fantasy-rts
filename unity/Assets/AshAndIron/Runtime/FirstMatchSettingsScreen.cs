@@ -30,7 +30,12 @@ namespace AshAndIron.Game
         public static string ValueText(int row, int v) => (row == Stock || row == Workers) && v == 0 ? "NONE" : v.ToString(); // AI-130j: 0 = unlimited
         public static int Min(int row) => row == Cap ? FirstMatchSettings.PopCapMin : 0;
         public static int Max(int row) => row == Cap ? FirstMatchSettings.PopCapMax : row == Stock ? FirstMatchSettings.StockMax : row == Workers ? FirstMatchSettings.WorkersMax : FirstMatchSettings.StartMax;
-        public static bool IsCustom(MatchSettings m) => JsonUtility.ToJson(m) != JsonUtility.ToJson(FirstMatchSetup.DefaultsFor(m.map));
+        // AI-472: the starting heroes are a choice, not a changed rule. Without this every match that starts with a hero read as custom.
+        public static bool IsCustom(MatchSettings m)
+        {
+            var rules = JsonUtility.FromJson<MatchSettings>(JsonUtility.ToJson(m)); rules.heroes = new int[0];
+            return JsonUtility.ToJson(rules) != JsonUtility.ToJson(FirstMatchSetup.DefaultsFor(m.map));
+        }
 
         public bool Pressing => pressRow >= 0;
         public bool IsPressed(int row, int dir) => pressRow == row && pressDir == dir;
