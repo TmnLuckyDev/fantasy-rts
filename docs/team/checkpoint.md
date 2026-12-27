@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
+
+- **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
+- **Running:** nothing, neither Claude nor Codex. Both extra rounds are used.
+- **Waiting for the user:** a go for the AI-467 pilot (race art on demand); playing with and against Elf before any Elf change.
+- **Exact next action:** about 2027-01-01, check with one header request whether Render is open, then deploy the newest tested main from `.tmp/ai-270` with `release.ps1` and `Content-Encoding: br`. No new yes is needed for that.
+
 ### 2026-12-27 15:11 / Coordinator (Claude): ability icons and chase corrections on main
 
 - **On main, not deployed:** AI-463 ability icons and AI-466 corrections to the chase limit, together through `gate-full.sh`: fixture, 55 parity scripts, skirmish goldens, build check and online rematch green. Room version `ai466-1`. Not tried on a real phone.

@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-465 A landmark on every map:** DONE 2026-12-27, not deployed. Chosen by the user. Report: [ai-465-landmarks.md](ai-465-landmarks.md). Art sources are uncommitted in .tmp/ai-424/art: keep that worktree.
 - **AI-463 Icons for resources, commands and abilities:** DONE 2026-12-27, not deployed. Soldiers on the race cards. Report: [ai-463-icons.md](ai-463-icons.md).
 - **AI-466 Small corrections to the chase limit:** DONE 2026-12-27, not deployed. Findings 1 to 5 of [codex-review-20261227b.md](codex-review-20261227b.md) fixed. Report: [ai-454-chase.md](ai-454-chase.md).
 - **AI-456 Terrain pass, first slice:** DONE 2026-12-27 (6edc5591), not deployed. Sharper varied ground, banks, and ridges that read as one mass. Match start takes somewhat longer; check on a phone. Landmarks continue as AI-465. Report: [ai-456-terrain.md](ai-456-terrain.md).
