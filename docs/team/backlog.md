@@ -64,7 +64,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-470 Online matches that survive trouble (M)
 
 - Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: Audit done (ai-470-online-audit.md). Small fixes on main (gate m470 green, tried with two browsers): a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L). Messages and limits are built (.tmp/ai-424, c/ai-470-connection, room version ai470-1) and tried with two browsers: a cut of 5 s and of 30 s, either player leaving during the start. Waits for its gate after AI-468.
+- Left: On main since 2026-12-27 (gate m470b green, room version ai470-1; ai-470-connection.md): room errors, a banner when the connection stalls, leaving a dead match, no result on a mismatch, a limit when the other player leaves during the start. Tried with two browsers. Left: coming back into a match after a reload or a locked phone (L). A room whose host has left is fixed in AI-478.
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
