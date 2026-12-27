@@ -62,7 +62,68 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var (phase, status, terminal, away, mayRetry, action) in cases)
             CheckRejoin(MatchRejoin.Decide(phase, status, terminal, away, mayRetry) == action, action.ToString());
 
+        VerifyRejoinStorage();
+        VerifyPeerSeat();
         keys.Append(" online_rejoin=1");
+    }
+
+    // AI-481: the record is written only after verified play, every 5 s, and removed at a final end.
+    private static void VerifyRejoinStorage()
+    {
+        var load = RejoinStore.Load; var save = RejoinStore.Save;
+        try
+        {
+            var text = ""; int writes = 0;
+            RejoinStore.Load = () => text; RejoinStore.Save = s => { text = s; writes++; };
+            var keeper = new RejoinKeeper();
+            keeper.Running(-1, 0, () => "a"); keeper.Running(5, 1, () => "a"); keeper.Running(5, 9, () => "a");
+            CheckRejoin(writes == 0, "no record before the verified tick advances");
+            keeper.Running(6, 10, () => "a"); keeper.Running(60, 14.9, () => "b");
+            CheckRejoin(writes == 1 && text == "a", "first record, then no early refresh");
+            keeper.Running(6, 20, () => "b");
+            CheckRejoin(writes == 1, "a stalled match is not refreshed");
+            keeper.Running(80, 20, () => "b");
+            CheckRejoin(writes == 2 && text == "b", "refresh");
+            keeper.Final();
+            CheckRejoin(text == "", "final end clears");
+            keeper.Running(90, 30, () => "c");
+            CheckRejoin(text == "", "a new round starts over");
+        }
+        finally { RejoinStore.Load = load; RejoinStore.Save = save; }
+    }
+
+    // AI-481: the presence table of the player who stays.
+    private static void VerifyPeerSeat()
+    {
+        var seat = new PeerSeat();
+        seat.Step(true, true, "", 0);
+        CheckRejoin(seat.SecondsLeft == -1 && !seat.Forfeited, "present");
+        seat.Step(true, false, "", 10);
+        CheckRejoin(seat.SecondsLeft == 60 && !seat.Forfeited, "inactive starts the seat time");
+        seat.Step(true, true, "", 30);
+        CheckRejoin(seat.SecondsLeft == 40 && !seat.Forfeited, "reconnected but not synced keeps the deadline");
+        seat.Step(true, false, "", 40);
+        CheckRejoin(seat.SecondsLeft == 30, "a second drop does not extend it");
+        seat.Step(true, true, "s1", 50);
+        CheckRejoin(seat.SecondsLeft == -1 && !seat.Forfeited, "synced in time");
+        seat.Step(true, false, "s1", 100);
+        CheckRejoin(seat.SecondsLeft == 60, "a later drop has its own seat time");
+        seat.Step(true, false, "s1", 159.5);
+        CheckRejoin(!seat.Forfeited && seat.SecondsLeft == 1, "last second");
+        seat.Step(true, false, "s1", 160);
+        CheckRejoin(seat.Forfeited && seat.SecondsLeft == -1, "nobody back in time");
+        seat.Step(true, true, "s2", 161);
+        CheckRejoin(seat.Forfeited, "a forfeit stands");
+
+        var late = new PeerSeat();
+        late.Step(true, false, "", 0); late.Step(true, true, "s1", 61);
+        CheckRejoin(late.Forfeited, "synced too late");
+
+        var gone = new PeerSeat();
+        gone.Step(false, false, "", 0); gone.Step(false, false, "", .9);
+        CheckRejoin(!gone.Forfeited && gone.SecondsLeft == -1, "a removed actor waits one second");
+        gone.Step(false, false, "", 1);
+        CheckRejoin(gone.Forfeited, "left");
     }
 
     private static void CheckRejoin(bool condition, string scenario)
