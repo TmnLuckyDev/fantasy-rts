@@ -128,7 +128,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Codex proposes a value for each, a Standard kit and rank 2 in ai-301-numbers-proposal.md. The user approved the eight numbers on 2026-12-27; Codex builds the rules (301d2). The Standard kit and rank 2 are not yet shown to the user. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
+- Left: Data, validation and profile store are merged (98d52ea); all twenty Human and Orc skills have rules in both simulations, off without a loadout (gate m301; ai-301d-skills.md). The Standard kit and rank 2 numbers are proposed in ai-301-numbers-proposal.md. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
 - Depends on: AI-270
 
 ### AI-107 Practice lessons (L)

@@ -25,11 +25,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-27 20:55 / Coordinator (Claude): hero skills and practice scenario on main
 
 - **On main, not deployed:** everything from the entry below plus AI-301d2 (last eight hero skills, rules only) and AI-107a (practice scenario). Gate m301 green: fixture, 1046 pins unchanged, 71 parity scripts, skirmish goldens unchanged, build, online rematch. No known blocker for the next deploy.
-- **In the gate (`.tmp/ai-270`, local branch `int/m480`):** AI-480 with a hall of 2000 hit points, room `ai480-1`, and AI-476 hits. The Unity pins `Ai093S2NewMatchGolden` and `StateMoveGolden` and the six `skirmish-*.golden` files must be renewed because halls start with other hit points.
-- **Finished, not merged:** AI-107b and AI-107c (codex/ai-107b-goals). When AI-473 is merged, `PracticeMenuItems` must use COMFORT instead of SOUND.
-- **Running (Claude):** AI-472 (.tmp/ai-400d), AI-473 last corrections (.tmp/ai-419), AI-475 (.tmp/ai-410), AI-478 (.tmp/ai-424); AI-476 waits for its last pictures (.tmp/ai-400f).
-- **Codex:** AI-481 coming back into an online match, design and pure logic (.tmp/codex-ai-425, codex/ai-481-rejoin).
-- **Exact next action:** renew the pins in `.tmp/ai-270`, run `gate-full.sh m480`, look at the last AI-476 pictures, then main.
+- **In the gate (`.tmp/ai-270`, local branch `int/m480`):** AI-480 with a hall of 2000 hit points, room `ai480-1`, and AI-476 hits. Old fixture numbers fall because halls start with other hit points and shoot back; `.tmp/coordinator/softfix.sh` runs all tests and lists every failure in one go. Correct each with its reason, then `gate-full.sh m480`. The six `skirmish-*.golden` files must be renewed.
+- **Next batch (`.tmp/ai-419`, local branch `int/menus`, b810f99d):** int/m480 plus AI-472 medals and end screen, AI-473 comfort page, AI-107b and AI-107c practice match. Overlaps resolved by hand, not yet compiled.
+- **Running (Claude):** AI-475 (.tmp/ai-410), AI-478 (.tmp/ai-424), AI-481 rejoin (.tmp/ai-400d, c/ai-481-rejoin; the online tests are the coordinator's, with .tmp/coordinator/rejoin.mjs); AI-476 waits for its last pictures (.tmp/ai-400f).
+- **Codex:** AI-107d menu offer (.tmp/codex-ai-428, codex/ai-107d-offer).
+- **Asked the user:** whether the hero skill buttons may be built with the Standard kit in ai-301-numbers-proposal.md.
+- **Exact next action:** read the list from softfix.sh for int/m480 and correct the outdated tests.
 
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
