@@ -34,7 +34,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-463 Icons for resources and commands (M)
 
 - Player: Gold, wood, stone and the main commands have clear painted icons, and the menu shows the races with the game's own pictures.
-- Left: Score plan 12. Agent running (.tmp/ai-400d, c/ai-463-icons).
+- Left: Resource and command icons and soldiers on the race cards are on main (2026-12-27, ai-463-icons.md). Left: icons for the hero and unit abilities, long ability names that touch the button edge, readable Army and Workers icons (agent running, .tmp/ai-400d).
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)

@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 13:50 / Coordinator (Claude): terrain and icons on main
+
+- **On main, not deployed:** AI-456 sharper terrain and AI-463 painted icons. Fixture without changed pins, build check (19.12 MB) and online rematch green for both; seen in the browser at 360x640. Not tried on a real phone: match start takes longer because the ground is painted then.
+- **Running (Claude):** AI-465 landmarks, chosen by the user (.tmp/ai-424, c/ai-465-landmarks); AI-463 follow-up, ability icons (.tmp/ai-400d, c/ai-463-icons); AI-466 corrections to the chase limit from [codex-review-20261227b.md](codex-review-20261227b.md) (.tmp/ai-400f, c/ai-466-chase-fixes, rules: `gate-full.sh`).
+- **Codex:** hit its usage limit at 13:15. Its queue goes on by itself at 14:24 with the race table (codex/ai-052-after-undead) and then the plan for art on demand. That is its one extra round.
+- **Render:** deploy the newest tested main when the site opens again (about 2027-01-01), without asking again.
+- **Exact next action:** review and merge the three reports in `.tmp/ai-270`, one gate each, look at the pictures, then main.
+
 ### 2026-12-27 12:58 / Coordinator (Claude): Undead load and army selection on main
 
 - **On main, not deployed:** AI-464 Undead workers carry 25 (user decision, 0ee75e46) and AI-306 whole army in one tap plus swipe up on a group number to add troops (Codex). Fixture, build check and online rematch green for both; the AI-306 controls were also used with real touches in the browser. Not tried on a real phone.
