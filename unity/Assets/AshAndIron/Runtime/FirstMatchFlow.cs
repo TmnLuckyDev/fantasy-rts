@@ -537,6 +537,15 @@ namespace AshAndIron.Game
             if (l.Rows.Length > 0) DrawResultTable(l, state);
             DrawRematch(h, l, rematch, now);
         }
+        // AI-472: the buttons of the offline end screen.
+        void DrawEndingButtons(ResultLayout l, string easier, MatchMedals won, float now)
+        {
+            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
+            if (GUI.Button(l.Menu, "BACK TO MENU", button)) { BackToMenu(now); return; }
+            if (easier != null) { if (GUI.Button(l.Easier, FirstMatchResultScreen.EasierLabel(easier), button)) { PlayEasier(now); } }
+            else if (won.Button != null && GUI.Button(l.Easier, won.Button, button)) PlayGoal(now); // after a win this place offers the goal
+        }
+
         void DrawResultTable(ResultLayout l, MatchState state, bool framed = true)
         {
             var box = new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y);

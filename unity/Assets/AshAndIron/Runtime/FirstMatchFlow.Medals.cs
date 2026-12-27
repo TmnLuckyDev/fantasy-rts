@@ -121,10 +121,7 @@ namespace AshAndIron.Game
             DrawResultMedals(l, won);
             var partialNote = l.Note;
             if (ToastActive) GUI.Box(partialNote, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(partialNote, partial, info2);
-            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
-            if (GUI.Button(l.Menu, "BACK TO MENU", button)) { BackToMenu(now); return; }
-            if (easier != null) { if (GUI.Button(l.Easier, FirstMatchResultScreen.EasierLabel(easier), button)) { PlayEasier(now); return; } }
-            else if (won.Button != null && GUI.Button(l.Easier, won.Button, button)) { PlayGoal(now); return; } // after a win this place offers the goal
+            DrawEndingButtons(l, easier, won, now);
             GUI.color = new Color(1, 1, 1, .78f); DrawResultTable(l, state, false); GUI.color = old; // the numbers are there, quietly
         }
 
