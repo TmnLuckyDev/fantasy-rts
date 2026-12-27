@@ -58,7 +58,7 @@ namespace AshAndIron.Game
 
             bool failed = !rejoinOffer && (room == null || room.Phase == RoomPhase.Failed);
             bool syncing = room is IRejoinSession s && s.Rejoin == RejoinPhase.Syncing;
-            GUI.Label(title, rejoinOffer ? "Unfinished match" : failed ? "No result" : syncing ? "SYNCING..." : "RECONNECTING...", lobbyHeader);
+            GUI.Label(title, rejoinOffer ? "Unfinished match" : failed ? (room?.Error == MatchRejoin.MissedText || room?.Error == MatchRejoin.AwayText ? "Match missed" : "No result") : syncing ? "SYNCING..." : "RECONNECTING...", lobbyHeader);
             GUI.Label(body, rejoinOffer ? "You were in an online match. Your place is held for a short time." : failed ? (room?.Error ?? "") : "Getting you back into your match.", cardBlurb);
 
             var at = "state=" + (rejoinOffer ? "offer" : failed ? "failed" : syncing ? "syncing" : "joining") + " top=" + Mathf.RoundToInt(top.center.x * h.Scale) + "," + Mathf.RoundToInt(top.center.y * h.Scale) + " bottom=" + Mathf.RoundToInt(bottom.center.x * h.Scale) + "," + Mathf.RoundToInt(bottom.center.y * h.Scale);

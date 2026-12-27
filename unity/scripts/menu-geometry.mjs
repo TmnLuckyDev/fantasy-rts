@@ -53,7 +53,7 @@ export function settingsGeo(w, h) {
   return { rows, tiers, reset: ctr(x, y, bw, c), save: ctr(x + bw + 8, y, bw, c), close: ctr(x + 2 * (bw + 8), y, bw, c) };
 }
 
-// AI-253a: mirrors FirstMatchOnlineScreen.Compute. menu { create, join, back }, join { keys: { A: [x, y], ... }, cancel, del, go }, room { copy, ready, cancel }; centres in CSS px.
+// AI-253a: mirrors FirstMatchOnlineScreen.Compute. menu { create, join, map, back }, join { keys: { A: [x, y], ... }, cancel, del, go }, room { copy, ready, cancel }; centres in CSS px.
 export const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function onlineGeo(w, h) {
   const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
@@ -65,7 +65,7 @@ export function onlineGeo(w, h) {
     const py = Math.max(top, top + (bottom - top - (y + pad)) / 2); return { py, rects };
   };
   const out = {};
-  { const f = frame('menu', c => { let y = c.at() + fu * 3.9 + g; c.rects.create = [c.x0, y, c.w0, prim]; y += prim + g; c.rects.join = [c.x0, y, c.w0, ctl]; y += ctl + g; c.rects.back = [c.x0, y, c.w0, ctl]; return y + ctl; });
+  { const f = frame('menu', c => { let y = c.at() + fu * 3.9 + g; c.rects.create = [c.x0, y, c.w0, prim]; y += prim + g; c.rects.join = [c.x0, y, c.w0, ctl]; y += ctl + g; const mapW = (c.w0 - g) * .66; c.rects.map = [c.x0, y, mapW, ctl]; c.rects.back = [c.x0 + mapW + g, y, c.w0 - mapW - g, ctl]; return y + ctl; });
     out.menu = Object.fromEntries(Object.entries(f.rects).map(([k, r]) => [k, px(r[0], r[1] + f.py, r[2], r[3])])); }
   { let keys = {}; const f = frame('join', c => {
       let y = c.at(); const codeH = Math.max(56, ctl); y += codeH + g;

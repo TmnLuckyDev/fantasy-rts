@@ -509,6 +509,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyGroundDetail(autoKeys); // AI-456
         VerifyLandmarks(autoKeys); // AI-465
         VerifyMedals(autoKeys); // AI-472
+        VerifyLists(autoKeys); // AI-479
         VerifyFogLeak(autoKeys); // AI-468
         VerifyMapMessages(autoKeys); // AI-475
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402
@@ -2107,7 +2108,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(ended > 0 && paused > ended, "a world tap after the outcome says Match ended before the paused notice, so it never selects");
         var done = FirstMatchSimulation.NewMatch(); done.outcome = "Defeat";
         Equal("-,-,-,-,NEW,-,-,-", AshAndIron.Game.FirstMatchCommandCard.Compute(done, Ctx(5)).SlotList(), "the card holds only NEW after the outcome");
-        True(src.Contains("bool live=state.outcome.Length==0;") && src.Contains("if(live&&Btn(h.Idle,"), "IDLE is not drawn after the outcome");
+        True(src.Contains("bool live=state.outcome.Length==0,") && src.Contains("if(live&&Btn(h.Idle,"), "IDLE is not drawn after the outcome");
         Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true).Length, "only NEW remains after the outcome");
     }
 
@@ -3233,7 +3234,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         FirstMatchSimulation.Find(s, 2).hp = 0;
         Equal("4", string.Join(",", AshAndIron.Game.FirstMatchSelection.IdleWorkers(s)), "a dead worker leaves the cycle");
         var src = RuntimeSource();
-        True(src.Contains("gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);") && src.Contains("selected=id;selectedGroup.Clear();") && src.Contains("if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();") && src.Contains("FirstMatchCommandCard.IdleLabel(idleCount)"), "the IDLE (n) button and the I key select the next idle worker and centre the camera");
+        True(src.Contains("gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);") && src.Contains("selected=id;selectedGroup.Clear();") && src.Contains("if(!locked&&Input.GetKeyDown(KeyCode.I))SelectIdleWorker();") && src.Contains("FirstMatchCommandCard.IdleLabel(idleCount)"), "the IDLE (n) button and the I key select the next idle worker and centre the camera");
     }
 
     private static void VerifyIdleWorkerNone()
@@ -3270,7 +3271,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         g.Down(100, 100, 0f, true, true); g.Move(200, 300, out _, out _); False(g.UpBox(200, 300, out _), "a box cannot start on the HUD");
         g.Down(100, 300, 0f, false, true); g.Move(160, 360, out _, out _); g.Invalidate(); False(g.UpBox(160, 360, out _), "a second finger cancels the box");
         var src = RuntimeSource();
-        True(src.Contains("if(touch.Boxed)TouchBox(touch.BoxPixels);") && src.Contains("CommitBox(box,selectMode);") && src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
+        True(src.Contains("if(touch.Boxed)TouchBox(touch.BoxPixels);") && src.Contains("CommitBox(box,selectMode);") && src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("DrawSelectBox(h);") && src.Contains("Input.GetKey(KeyCode.LeftShift)"), "touch with SELECT on and mouse with Shift draw and commit a box");
     }
 
     private static void VerifyBoxSelectToggleOffPans()
@@ -4593,14 +4594,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // return_cargo (AI-205): a loaded worker sent off on a Move delivers at the Hall through the tap / right-click resolver
     // (FirstMatchPointer.Resolve -> Return -> IssueGroup), the bank gains the load once, and the worker resumes its resource.
     // Workers without cargo keep their orders; no carrier, or a soldier in the group, rejects with the state unchanged.
-    // AI-208 opponent_picker: the lobby OPPONENT button cycles the computer's race, skips the player's race, keeps the default stored as "", persists, and fits at phone sizes with five race cards.
+    // AI-208 opponent_picker: the computer's race is chosen (AI-479: from a sheet, no longer by cycling), never the player's race, keeps the default stored as "", persists, and fits at phone sizes with five race cards.
     private static void VerifyOpponentPicker()
     {
         var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false);
         Equal("", f.Choice.opponentRace, "the default opponent is stored as empty"); Equal(O, AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice), "Human defaults to Orc");
-        var seen = new List<string>(); for (int i = 0; i < 4; i++) { True(f.CycleOpponent(), "the opponent cycles"); seen.Add(AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice)); }
-        Equal(4, new HashSet<string>(seen).Count, "four distinct opponents for a Human player"); True(!seen.Contains(H), "the mirror is skipped");
-        True(f.Choice.opponentRace == "" && seen[3] == O, "the fourth step returns to the default, stored empty");
+        var seen = new List<string>(); foreach (var race in AshAndIron.Game.FirstMatchSetup.Offered()) if (f.SelectOpponent(race)) seen.Add(AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice));
+        Equal(4, new HashSet<string>(seen).Count, "four distinct opponents for a Human player"); True(!seen.Contains(H), "the mirror is refused");
+        True(f.SelectOpponent(O) && f.Choice.opponentRace == "", "the default opponent is stored empty");
         f.Choice.opponentRace = FirstMatchRaces.Undead; AshAndIron.Game.FirstMatchSetup.Store(store, f.Choice);
         Equal(FirstMatchRaces.Undead, MakeFlow(store, false).Choice.opponentRace, "the opponent persists");
         True(f.SelectPlayer(FirstMatchRaces.Undead) && f.Choice.opponentRace == "" && AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice) == H, "choosing the opponent's race as the player drops the mirror");
@@ -6494,7 +6495,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var place = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
         place.Down(75, 115, 0f, false, boxMode: false); True(place.Move(105, 145, out _, out _), "during placement a left drag pans instead");
         var src = RuntimeSource();
-        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}"), "the left button draws and commits the box with no SELECT mode");
+        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}"), "the left button draws and commits the box with no SELECT mode");
         True(src.Contains("box=Hud().ClipWorldBox(box,Screen.height);") && src.Contains("var px=h.ClipWorldBox(g.BoxRect,Screen.height);"), "the box is clipped to the land between the bars");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740)); var c = h.ClipWorldBox(new Rect(10, 0, 100, 740), 740);
         True(c.yMin >= h.BottomPixels - .01f && c.yMax <= 740 - h.TopPixels + .01f, "ClipWorldBox keeps the box off both bars");
@@ -9586,7 +9587,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(f.OpenSettings(t + 2f) && f.SettingsVisible, "a later open works"); Equal(490, f.Settings.populationCap, "one SAVE of 490");
     }
 
-    // AI-144 map_menu_skirmish_start: the menu map toggle, the skirmish start through NewMatch(setup, SkirmishDefaults()) with the chosen
+    // AI-144 map_menu_skirmish_start: the menu map choice, the skirmish start through NewMatch(setup, SkirmishDefaults()) with the chosen
     // race and difficulty, the 360x640 layout, and the world drawn at the map's size (ground, fog, props, colours) while First Land keeps 36x26.
     private static void VerifyAi144MenuSkirmishStart()
     {
@@ -9594,7 +9595,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(FirstMatchSettings.AshfordOriginal, f.MapId, "the menu opens on Ashford Classic"); True(f.SelectMap(FirstMatchSettings.FirstLand), "First Land stays selectable"); // AI-381: the default is the skirmish map; this card checks the First Land start
         Equal(JsonUtility.ToJson(f.Settings), JsonUtility.ToJson(f.StartSettings), "First Land starts with the settings preference");
         True(f.SelectPlayer(O) && f.SelectDifficulty(MatchSetup.Hard), "Orc and Hard chosen");
-        True(f.ToggleMap(), "the toggle moves to the next map"); Equal(FirstMatchSettings.AshfordOriginal, f.MapId, "Ashford Crossing Classic chosen");
+        True(f.SelectMap(FirstMatchSettings.AshfordOriginal), "the next map is picked"); Equal(FirstMatchSettings.AshfordOriginal, f.MapId, "Ashford Crossing Classic chosen");
         Equal("Ashford Crossing Classic", FirstMatchSettings.MapName(f.MapId), "the name is MapName");
         Equal("", FirstMatchSettings.Validate(f.StartSettings, out _), "the map starts by Validate, not by Supported");
         var started = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, f.StartSettings, out var toast);
@@ -9606,7 +9607,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(FirstMatchSettings.AshfordOriginal, MakeFlow(store, false).MapId, "a new session keeps it");
         store.Set(AshAndIron.Game.FirstMatchSetup.MapKey, "no-such-map"); Equal(FirstMatchSettings.AshfordOriginal, MakeFlow(store, false).MapId, "an unknown stored map reads as the default map"); // AI-381
         True(!f.SelectMap("no-such-map") && f.MapId == FirstMatchSettings.AshfordOriginal, "an unknown map is refused");
-        for (int i = 0; i < FirstMatchMaps.Selectable.Length - 2; i++) True(f.ToggleMap(), "AI-162: the toggle steps through the six maps"); True(f.ToggleMap() && f.MapId == FirstMatchSettings.FirstLand, "the toggle returns to First Land after the six maps");
+        foreach (var map in FirstMatchMaps.Selectable) True(f.SelectMap(map) && f.MapId == map, "AI-162: each of the six maps can be picked"); True(f.SelectMap(FirstMatchSettings.FirstLand), "back to First Land");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(f.Choice, f.Settings)), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(f.Choice, f.StartSettings, out _)), "First Land starts as before"); liveDefaultMap = false;
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 640f, 24f, 20f), (390f, 844f, 47f, 34f) })
         {

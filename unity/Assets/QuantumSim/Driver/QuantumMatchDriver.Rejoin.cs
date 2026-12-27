@@ -23,7 +23,8 @@ namespace AshAndIron.QuantumSim.Driver
         readonly PeerSeat peerSeat = new PeerSeat();
         RejoinPhase rejoin = RejoinPhase.Playing;
         CancellationTokenSource rejoinLifetime;
-        string record = "";
+        string record = "", lostReason = MatchRejoin.Lost;
+        double interruptedAt;
         bool attempting, gaveUp;
         int attempts;
         float nextAttempt, giveUpAt, syncDeadline;
@@ -46,7 +47,7 @@ namespace AshAndIron.QuantumSim.Driver
 
         void BeginRejoin()
         {
-            rejoin = RejoinPhase.Interrupted; attempts = 0; attempting = false; nextAttempt = 0f;
+            rejoin = RejoinPhase.Interrupted; interruptedAt = Now; attempts = 0; attempting = false; nextAttempt = 0f;
             giveUpAt = Time.realtimeSinceStartup + RejoinWindowSeconds;
             rejoinLifetime?.Cancel(); rejoinLifetime = new CancellationTokenSource();
         }
@@ -106,9 +107,12 @@ namespace AshAndIron.QuantumSim.Driver
         }
 
         // A living page shows NO RESULT (connection lost); a cold start shows the sentence in the lobby.
-        void GiveUp(string why, string detail)
+        void GiveUp(string why, string detail, bool seatRefused = false)
         {
-            Debug.LogWarning("AI481_REJOIN_FAILED " + detail);
+            // AI-482: say so when the seat was lost by staying away; nothing about who won.
+            lostReason = MatchRejoin.LostReason(seatRefused, Math.Max(UnfinishedMatch.SecondsSinceVerified(record, DateTimeOffset.UtcNow), Now - interruptedAt));
+            why = lostReason == MatchRejoin.Missed ? MatchRejoin.MissedText : lostReason == MatchRejoin.Away ? MatchRejoin.AwayText : why;
+            Debug.LogWarning("AI481_REJOIN_FAILED " + detail + " reason=" + lostReason);
             rejoinLifetime?.Cancel();
             DropLink(true);
             rejoin = RejoinPhase.Playing; attempting = false; gaveUp = true;
@@ -138,13 +142,14 @@ namespace AshAndIron.QuantumSim.Driver
                 }
                 catch { c.Disconnect(); throw; }
                 if (token.IsCancellationRequested) { Depart(c); return; }
-                if (result == ErrorCode.GameDoesNotExist || result == ErrorCode.JoinFailedWithRejoinerNotFound) { c.Disconnect(); GiveUp(Over, "gone " + result); return; }
+                if (result == ErrorCode.GameDoesNotExist || result == ErrorCode.JoinFailedWithRejoinerNotFound) { c.Disconnect(); GiveUp(Over, "gone " + result, result == ErrorCode.JoinFailedWithRejoinerNotFound); return; }
                 if (result != ErrorCode.Ok) { c.Disconnect(); Retry("join " + result); return; } // e.g. the old connection is still counted as active
                 client = c;
 
                 bool otherHere = false;
                 foreach (var p in c.CurrentRoom.Players.Values) if (!p.IsLocal && !p.IsInactive) { otherHere = true; opponentActor = p.ActorNumber; }
-                if (RoomText(RoundProperty) != match.RoundId.ToString("N") || c.CurrentRoom.CustomProperties.ContainsKey(ForfeitProperty)) { GiveUp(Over, "other round or forfeited"); return; }
+                if (RoomText(RoundProperty) != match.RoundId.ToString("N")) { GiveUp(Over, "other round"); return; }
+                if (c.CurrentRoom.CustomProperties.ContainsKey(ForfeitProperty)) { GiveUp(Over, "forfeited", true); return; }
                 if (!otherHere) { GiveUp(Over, "nobody to sync from"); return; } // both away = no result
                 if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad)) { GiveUp(bad, "setup"); return; }
                 setup = joined;
@@ -176,7 +181,7 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 localHero = client.LocalPlayer.CustomProperties[HeroProperty] is int hero && hero == 1 ? 1 : 0;
                 setup.Heroes = RoomHeroes();
-                roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch);
+                roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch, () => lostReason);
                 SetPhase(RoomPhase.Running);
             }
             rejoin = RejoinPhase.Playing; attempting = false; connLost = false;
@@ -193,7 +198,7 @@ namespace AshAndIron.QuantumSim.Driver
             Player peer = null;
             foreach (var p in r.Players.Values) if (!p.IsLocal) peer = p;
             bool forfeit = r.CustomProperties.ContainsKey(ForfeitProperty);
-            if (forfeit && !opponentLeft) { if (view.Outcome == ViewOutcome.None) GiveUp(Over, "seat forfeited"); return; } // theirs says we were too late
+            if (forfeit && !opponentLeft) { if (view.Outcome == ViewOutcome.None) GiveUp(Over, "seat forfeited", true); return; } // theirs says we were too late
             peerSeat.Step(peer != null, peer != null && !peer.IsInactive, peer?.CustomProperties[SyncedProperty] as string, Now);
             if (!peerSeat.Forfeited || opponentLeft) return;
             opponentLeft = true;

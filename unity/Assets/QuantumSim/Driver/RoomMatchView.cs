@@ -15,9 +15,10 @@ namespace AshAndIron.QuantumSim.Driver
         readonly IMatchView inner;
         readonly bool flip;
         readonly Func<bool> opponentLeft, connectionLost, mismatch;
+        readonly Func<string> lostAs; // AI-482: what a lost connection is called
         readonly List<ViewEvent> events = new List<ViewEvent>();
 
-        public RoomMatchView(IMatchView inner, int slot, Func<bool> opponentLeft, Func<bool> connectionLost = null, Func<bool> mismatch = null) { this.inner = inner; flip = slot == 1; this.opponentLeft = opponentLeft; this.connectionLost = connectionLost; this.mismatch = mismatch; }
+        public RoomMatchView(IMatchView inner, int slot, Func<bool> opponentLeft, Func<bool> connectionLost = null, Func<bool> mismatch = null, Func<string> lostAs = null) { this.lostAs = lostAs; this.inner = inner; flip = slot == 1; this.opponentLeft = opponentLeft; this.connectionLost = connectionLost; this.mismatch = mismatch; }
 
         bool Lost => connectionLost != null && connectionLost();
         bool Differs => mismatch != null && mismatch();
@@ -36,7 +37,7 @@ namespace AshAndIron.QuantumSim.Driver
                 return o;
             }
         }
-        public string OutcomeReason => Differs ? "mismatch" : inner.Outcome != ViewOutcome.None ? inner.OutcomeReason : Lost ? "connection_lost" : opponentLeft() ? "opponent_left" : inner.OutcomeReason;
+        public string OutcomeReason => Differs ? "mismatch" : inner.Outcome != ViewOutcome.None ? inner.OutcomeReason : Lost ? lostAs?.Invoke() ?? "connection_lost" : opponentLeft() ? "opponent_left" : inner.OutcomeReason;
         public int Bank(int seat, int resource) => inner.Bank(S(seat), resource);
         public int Used(int seat) => inner.Used(S(seat));
         public int Reserved(int seat) => inner.Reserved(S(seat));

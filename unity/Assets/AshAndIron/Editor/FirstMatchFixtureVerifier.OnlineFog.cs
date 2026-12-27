@@ -15,9 +15,10 @@ using UnityEngine;
 // it starts unexplored, and every enemy unit and building is drawn, on the minimap, tappable and numbered exactly when the offline rules show it, concealed elves included.
 public static partial class FirstMatchFixtureVerifier
 {
-    sealed class FogRoom : IRoomSession
+    sealed class FogRoom : IRoomSession, IRejoinSession
     {
         public IMatchView Seen; public int Seat;
+        public RejoinPhase Rejoin { get; set; } = RejoinPhase.Playing; public int PeerSecondsLeft => -1; // AI-482
         public IMatchCommandSink Orders; // AI-270
         public string Name => "fog stub"; public IMatchView View => Seen; public IMatchCommandSink Sink => Orders;
         public bool Running => true; public bool Paused { get; set; } public string Status => "running";

@@ -50,7 +50,7 @@ namespace AshAndIron.Game
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
         public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
-        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; HeroVisible = false; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; Pick = PickKind.None; HeroVisible = false; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -67,14 +67,7 @@ namespace AshAndIron.Game
             Choice.difficulty = difficulty; FirstMatchSetup.Store(store, Choice); Debug.Log("AI093_SETUP action=difficulty value=" + difficulty); return true;
         }
 
-        // AI-208: the OPPONENT button cycles the computer's race; the default stays "" until the player picks another.
-        public bool CycleOpponent()
-        {
-            var next = FirstMatchSetup.NextOpponent(Choice); if (next == Choice.opponentRace) return false;
-            Choice.opponentRace = next; FirstMatchSetup.Store(store, Choice); Debug.Log("AI208_SETUP action=opponent value=" + FirstMatchSetup.Opponent(Choice)); return true;
-        }
-
-        // AI-144: the MAP toggle. A map that Validate refuses only toasts its reason and keeps the choice.
+        // AI-144: the map choice (AI-479: from the MAP sheet). A map that Validate refuses only toasts its reason and keeps the choice.
         public bool SelectMap(string id)
         {
             if (System.Array.IndexOf(FirstMatchSetup.Maps, id) < 0) return false;
@@ -84,7 +77,6 @@ namespace AshAndIron.Game
             if (SettingsVisible) Form.Open(FirstMatchSetup.SettingsForMap(id, Form.Draft, Form.BankOverrides), Form.BankOverrides);
             FirstMatchSetup.StoreMap(store, id); Debug.Log("AI144_SETUP action=map value=" + id); return true;
         }
-        public bool ToggleMap() => SelectMap(FirstMatchSetup.Maps[(Array.IndexOf(FirstMatchSetup.Maps, MapId) + 1) % FirstMatchSetup.Maps.Length]);
 
         // PLAY AGAIN: the ended match's own setup (FirstMatchRaces.SetupOf) becomes the choice, then the PLAY path.
         public bool PlayAgain(float now)
@@ -231,6 +223,7 @@ namespace AshAndIron.Game
         // then the result screen (to the menu). On the first menu nothing is left to close.
         public bool Back(float now)
         {
+            if (PickVisible) { ClosePick(now); return true; } // AI-479: over the lobby or the online menu
             if (OnlineVisible) { OnlineBack(); return true; } // AI-253a
             if (ComfortVisible) { CloseComfort(now); return true; } // AI-473
             if (MatchHowVisible) { CloseMatchHow(now); return true; }
@@ -307,7 +300,7 @@ namespace AshAndIron.Game
             if (PracticeCompleteVisible) { DrawPracticeComplete(h, now); return true; }
             if (!(SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && PickVisible) DrawPick(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -449,7 +442,7 @@ namespace AshAndIron.Game
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
                 Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
                 float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
-                GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName);
+                { int was = ShrinkToHeight(nameR, FirstMatchRaces.FactionName(race), lobbyName); GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName); lobbyName.fontSize = was; }
                 if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
                 if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(r.xMax - 21, r.yMax - 21, 17, 17) : new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
@@ -468,8 +461,10 @@ namespace AshAndIron.Game
                 int cur = Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1;
                 if (Btn(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", cur == i ? lobbySelected : lobbySecondary, false, cur == i)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
             }
-            if (Btn(l.Map, "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), lobbyWrap)) ToggleMap();
-            if (!done && Btn(l.Opponent, "OPPONENT: " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), lobbyWrap)) CycleOpponent();
+            var mapText = "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(); int mapFont = ShrinkToHeight(l.Map, mapText, lobbyWrap);
+            bool mapTap = Btn(l.Map, mapText, lobbyWrap); lobbyWrap.fontSize = mapFont;
+            if (mapTap && OpenMapPick(now)) { GUI.enabled = en; return; } // AI-479
+            if (!done && Btn(l.Opponent, "OPPONENT: " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), lobbyWrap) && OpenOpponentPick(now)) { GUI.enabled = en; return; }
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
             if (!done && OnlineAvailable && Btn(l.Online, "PLAY ONLINE", lobbySecondary)) { OpenOnline(now); done = true; } // AI-253a
             if (!done && !HasSave && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
