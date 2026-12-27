@@ -338,7 +338,8 @@ namespace AshAndIron.Game.Rules
         // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
         // F-076-01: Defend borrows cargo (anchor cell) and queued (expiry tick); an explicit order must not leave them behind.
         static void ClearDefend(MatchUnit u) { if (u.order == "Defend") { u.cargo = 0; u.queued = 0; } }
-        internal static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; }
+        // AI-454: every new order also forgets the chase anchor (an overlay that still has its target is cleared by EngageTick on the next tick).
+        internal static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; if (u.fightTarget == 0) u.fightHome = 0; }
 
         // AI-029 group order. `order` is "Move" (destination x,y) or "Retreat" (own headquarters). Accepted as a whole:
         // every unit gets its own destination slot and a plain Move order that replaces its previous order, so the
@@ -635,6 +636,7 @@ namespace AshAndIron.Game.Rules
                 if (u.hp <= 0) continue;
                 if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
                 bool wasChase = u.order == "Attack" || u.order == "Defend"; // AI-341: a kill ends these orders Idle; the unit then takes the next target in the same tick
+                if (u.fightHome != 0 && u.fightTarget == 0 && u.order == "Idle" && IsCombat(u)) u.fightHome = 0; // AI-454: home again (or stopped on the way)
                 bool engaged = false; // AI-320: acquire (Idle/Guard combat units) and the fight overlay run before the unit's own order
                 if (u.fightTarget != 0 || (u.order == "Idle" && IsCombat(u))) // Guard (the computer's hold marker) never acquires; it strikes what is in reach
                 { if (u.fightTarget == 0) Acquire(s, u); if (u.fightTarget != 0) engaged = EngageTick(s, u, strike); }
@@ -1206,6 +1208,7 @@ namespace AshAndIron.Game.Rules
             foreach (var e in s.units)
             {
                 if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (!MayChase(s, u, e)) continue; // AI-454
                 if (Outranks(s, u, e, target)) target = e;
             }
             // A formation slot can be outside melee reach of the Hall it surrounds.
@@ -1229,11 +1232,26 @@ namespace AshAndIron.Game.Rules
             return dx * dx + dy * dy;
         }
 
+        // AI-454: the chase limit. A unit with an anchor (fightHome: where an attack-move left its route, or where an idle unit stood) goes only for enemies it already
+        // reaches or that stand within `cells` of the anchor (attack-move: LeashCells; answering a hit: DefenseLeashCells, the Defend order's own leash). It reads the enemy's cell and the fixed anchor, never the unit's own distance, so it cannot flip back and forth.
+        static bool MayChase(MatchState s, MatchUnit u, MatchUnit e, int cells = LeashCells)
+        {
+            if (u.fightHome == 0 || u.fightTarget != 0 || Reaches(s, u, u.x, u.y, e)) return true;
+            int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, dx = e.x - h % stride, dy = e.y - h / stride;
+            return dx * dx + dy * dy <= cells * cells;
+        }
+
         static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
+            if (u.fightHome != 0 && u.fightTarget == 0)
+            {   // AI-454: closer to the destination than where it left the route = back on the way
+                int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, dx = h % stride - u.targetX, dy = h / stride - u.targetY;
+                if (AdvanceGoalDistance2(u, u) < dx * dx + dy * dy) u.fightHome = 0;
+            }
             var target = AdvanceTarget(s, u);
             if (target == null) { StrikeInReach(s, u, strike); Walk(s, u); return; }
             if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+            if (u.fightHome == 0) u.fightHome = HomeOf(s, u); // AI-454: it leaves its route here
             Walk(s, u);
         }
 
@@ -1244,6 +1262,7 @@ namespace AshAndIron.Game.Rules
             foreach (var e in s.units)
             {
                 if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (!MayChase(s, u, e)) continue; // AI-454: a raid is the computer's attack-move
                 if (Outranks(s, u, e, target)) target = e;
             }
             if (target == null && FirstMatchDifficulty.WorkerPreference(s)) // AI-094 (D-130-06): Hard takes the nearest worker the raider sees, any distance, ties by lower id
@@ -1273,12 +1292,23 @@ namespace AshAndIron.Game.Rules
         }
 
         internal const int SoftRaid = 8; // AI-353d: Raid work value for a raid walking to a computer-chosen soft target (0-4 are the base route); internal, so rules-export.json is unchanged
+        // det-ok: the First Land raid route along y = 13; only read.
+        static readonly int[] RaidWaypointX = { 24, 19, 14, 9 };
+
         static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
+            var terrain = FirstMatchTerrain.Of(s);
+            if (u.fightHome != 0 && u.fightTarget == 0)
+            {   // AI-454: as in AdvanceTick; a raid's destination is the enemy base (First Land: the next waypoint)
+                int gx = RaidWaypointX[Math.Min(u.work, 3)], gy = 13; if (terrain != null) terrain.Base(1 - u.team, out gx, out gy);
+                int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, ax = h % stride - gx, ay = h / stride - gy;
+                if ((u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) < ax * ax + ay * ay) u.fightHome = 0;
+            }
             var target = RaidTarget(s, u);
             if (target != null)
             {
                 if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+                if (u.fightHome == 0 && IsCombat(target)) u.fightHome = HomeOf(s, u); // AI-454
                 u.targetX = target.x; u.targetY = target.y; Walk(s, u); return;
             }
             if (u.work == SoftRaid) // AI-353d: a soft-target raid walks to its goal in targetX/Y; on arrival it joins the normal route to the base
@@ -1287,8 +1317,7 @@ namespace AshAndIron.Game.Rules
                 return;
             }
             if (u.work >= 4) return;
-            var terrain = FirstMatchTerrain.Of(s);
-            if (terrain == null) { int[] wx = { 24, 19, 14, 9 }; u.targetX = wx[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); return; }
+            if (terrain == null) { u.targetX = RaidWaypointX[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); return; }
             // AI-117b / AI-130h (D-130-02): on a map the raid heads for the start cell of the enemy seat's Hall (a fixed start is
             // public map data; never Phaser's corner probe). Within RaidAcquireCells of it the route is done (work 4), so RaidTarget
             // takes the Hall once seen.
@@ -1356,6 +1385,7 @@ namespace AshAndIron.Game.Rules
             int stride = FirstMatchTerrain.AnchorStride(s), hx = h % stride, hy = h / stride;
             if (u.x == hx && u.y == hy) return;
             u.order = "Move"; u.targetX = hx; u.targetY = hy; u.work = 0; ClearHold(u);
+            u.fightHome = h + 1; // AI-454: a Move that still has a home is the walk back; it may answer a hit (CallDefenders)
         }
 
         // AI-340: the shared candidate for Acquire and re-acquire (units only, ships only fight ships, inside the acquire radius, seen).
@@ -1606,13 +1636,17 @@ namespace AshAndIron.Game.Rules
             {
                 // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
                 // AI-093: the computer seat's Blade kind (Grunt for the Orc seat), named by the seat's race.
-                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend") || CellDist2(u, victim) > radius * radius) continue;
+                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend" && !(u.order == "Move" && u.fightHome != 0 && u.fightTarget == 0)) || CellDist2(u, victim) > radius * radius) continue;
+                // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
+                int home = u.fightHome != 0 && !(u.order == "Idle" && u.fightTarget == 0) ? u.fightHome : HomeOf(s, u), stride = FirstMatchTerrain.AnchorStride(s), dx = attacker.x - (home - 1) % stride, dy = attacker.y - (home - 1) / stride;
+                if (dx * dx + dy * dy > DefenseLeashCells * DefenseLeashCells && !Reaches(s, u, u.x, u.y, attacker)) continue;
                 if (u.order == "Defend" && u.work != attacker.id)
                 {
                     var current = DefenseTarget(s, u);
                     if (current != null && !Outranks(s, u, attacker, current)) continue; // AI-340: switch only to a better-ranked attacker
                 }
                 u.order = "Defend"; u.work = attacker.id; u.cargo = anchor; u.queued = s.tick + DefenseTicks;
+                u.fightTarget = 0; u.fightUntil = 0; u.fightHome = home;
             }
         }
 
@@ -1637,17 +1671,28 @@ namespace AshAndIron.Game.Rules
             if (t == null || t.hp <= 0 || s.tick >= u.queued || !TeamSees(s, u.team, t)) return null;
             int stride = FirstMatchTerrain.AnchorStride(s), ax = u.cargo % stride, ay = u.cargo / stride, lim = DefenseLeashCells * DefenseLeashCells;
             if ((u.x - ax) * (u.x - ax) + (u.y - ay) * (u.y - ay) > lim || (t.x - ax) * (t.x - ax) + (t.y - ay) * (t.y - ay) > lim) return null;
-            return t;
+            return MayChase(s, u, t, DefenseLeashCells) ? t : null; // AI-454: the home leash, which further hits do not move
         }
 
         static void DefendTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
             var target = DefenseTarget(s, u);
             if (target == null)
-            { u.order = "Idle"; u.work = 0; u.cargo = 0; u.queued = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; StrikeInReach(s, u, strike); return; }
+            { u.order = "Idle"; u.work = 0; u.cargo = 0; u.queued = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; StrikeInReach(s, u, strike); ReturnHome(s, u); return; }
             u.targetX = target.x; u.targetY = target.y;
             if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
             Walk(s, u);
+        }
+
+        // AI-454: after a Defend answer the unit takes the next enemy it may chase, else walks back to where it stood.
+        static void ReturnHome(MatchState s, MatchUnit u)
+        {
+            if (u.fightHome == 0) return;
+            int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1;
+            if (u.x == h % stride && u.y == h / stride) { u.fightHome = 0; return; }
+            var next = PickAcquire(s, u);
+            if (next != null && MayChase(s, u, next)) { u.fightTarget = next.id; u.fightUntil = s.tick + EngageTicks; } // the overlay, with the same home
+            else EndFight(s, u);
         }
 
         // AI-027: Human targets are filtered by the persisted Human fog; an Orc sees a target only while it is inside the
@@ -1699,7 +1744,7 @@ namespace AshAndIron.Game.Rules
             // Wave: at or after the difficulty's first-wave tick (Normal 3600) and the rest after the last wave, once no raider lives, send the WaveSize lowest-ID reserves together.
             if (s.tick < FirstMatchDifficulty.FirstWaveTick(s) || (hall != null && s.tick < hall.work) || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
             var reserves = s.units.FindAll(u => u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
-            if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) reserves[i].order = "Raid";
+            if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) { reserves[i].order = "Raid"; reserves[i].fightHome = 0; }
         }
 
         // The computer's Barracks cell: first-land (26,9) when free; on a map the first free site relative to its Hall

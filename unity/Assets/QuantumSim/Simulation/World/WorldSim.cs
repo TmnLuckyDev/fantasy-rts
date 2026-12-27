@@ -46,7 +46,7 @@ namespace Quantum
         static int Pace(Frame f, WorldUnit* u) => WorldRules.Pace(Race(f, u->Team), u->Role);
         public static string KindOf(Frame f, WorldUnit* u) => WorldRules.Kind(Race(f, u->Team), u->Role);
         static int D2(int ax, int ay, int bx, int by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
-        static void ClearHold(Frame f, WorldUnit* u) { int p = Pace(f, u); if (u->Movement >= p) u->Movement = p - 1; }
+        static void ClearHold(Frame f, WorldUnit* u) { int p = Pace(f, u); if (u->Movement >= p) u->Movement = p - 1; if (u->FightTarget == 0) u->FightHome = 0; } // AI-454: a new order forgets the chase anchor
 
         // ---- the match start ------------------------------------------------------------------------------------------------------------------
         // FirstMatchRaces.Resolve + FirstMatchSettings.Resolve: each unknown or out-of-range field falls back on its own, never throws.
@@ -677,6 +677,7 @@ namespace Quantum
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
                 bool wasChase = u->Order == Attack || u->Order == Defend; // AI-331 (AI-341): a kill ends these orders Idle; the unit then takes the next target in the same tick
+                if (u->FightHome != 0 && u->FightTarget == 0 && u->Order == Idle && WorldRules.IsCombat(u->Role)) u->FightHome = 0; // AI-454: home again (or stopped on the way)
                 bool engaged = false; // AI-331 (AI-320): acquire (Idle combat units; Guard never acquires) and the fight overlay run before the unit's own order
                 if (u->FightTarget != 0 || (u->Order == Idle && WorldRules.IsCombat(u->Role)))
                 { if (u->FightTarget == 0) Acquire(f, a, u, false); if (u->FightTarget != 0) engaged = EngageTick(f, a, u); }

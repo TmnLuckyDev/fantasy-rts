@@ -75,6 +75,7 @@ namespace Quantum
             {
                 var e = a->A[cs.Fight.Item(cs.Rank[k]).Id];
                 if (e->Team == u->Team || e->Hp <= 0 || D2(e->X, e->Y, u->X, u->Y) > RaidAcquireCells * RaidAcquireCells || !Sees(f, u->Team, e)) continue;
+                if (!MayChase(f, u, e)) continue; // AI-454
                 if (Outranks(f, a, u, e, best)) best = e;
             }
             return best;
@@ -99,7 +100,7 @@ namespace Quantum
 
         static WorldUnit* RaidTarget(Frame f, Actors* a, WorldUnit* u)
         {
-            var t = NearestFoe(f, a, u);
+            var t = NearestFoe(f, a, u); // AI-454: a raid is the computer's attack-move, so it has the chase limit too
             if (t == null && u->Work >= 4) // AI-027: the enemy Hall only when seen; otherwise hold
             {
                 WorldUnit* hq = null;
@@ -272,13 +273,17 @@ namespace Quantum
             for (int k = 0; k < n; k++)
             {
                 var u = a->A[c.Fight.Item(c.Results[k]).Id];
-                if (u->Hp <= 0 || (computerSeat && u->Role != WorldRules.Blade) || (u->Order != Idle && u->Order != Defend) || D2(u->X, u->Y, victim->X, victim->Y) > radius * radius) continue;
+                if (u->Hp <= 0 || (computerSeat && u->Role != WorldRules.Blade) || (u->Order != Idle && u->Order != Defend && !(u->Order == Move && u->FightHome != 0 && u->FightTarget == 0)) || D2(u->X, u->Y, victim->X, victim->Y) > radius * radius) continue;
+                // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
+                int stride = AnchorStride(f), home = u->FightHome != 0 && !(u->Order == Idle && u->FightTarget == 0) ? u->FightHome : HomeOf(f, u);
+                if (D2(attacker->X, attacker->Y, (home - 1) % stride, (home - 1) / stride) > DefenseLeashCells * DefenseLeashCells && !Reaches(f, u, u->X, u->Y, attacker)) continue;
                 if (u->Order == Defend && u->Work != attacker->Id)
                 {
                     var current = DefenseTarget(f, a, u);
                     if (current != null && !Outranks(f, a, u, attacker, current)) continue; // AI-331 (AI-340): switch only to a better-ranked attacker
                 }
                 u->Order = Defend; u->Work = attacker->Id; u->Cargo = anchor; u->Queued = f.Global->Tick + DefenseTicks;
+                u->FightTarget = 0; u->FightUntil = 0; u->FightHome = home;
             }
         }
 
@@ -289,13 +294,13 @@ namespace Quantum
             if (t == null || WorldRules.IsBuilding(t->Role) || t->Hp <= 0 || f.Global->Tick >= u->Queued || !Sees(f, u->Team, t)) return null;
             int stride = AnchorStride(f), ax = u->Cargo % stride, ay = u->Cargo / stride, lim = DefenseLeashCells * DefenseLeashCells;
             if (D2(u->X, u->Y, ax, ay) > lim || D2(t->X, t->Y, ax, ay) > lim) return null;
-            return t;
+            return MayChase(f, u, t, DefenseLeashCells) ? t : null; // AI-454: the home leash, which further hits do not move
         }
 
         static void DefendTick(Frame f, Actors* a, WorldUnit* u)
         {
             var t = DefenseTarget(f, a, u);
-            if (t == null) { u->Order = Idle; u->Work = 0; u->Cargo = 0; u->Queued = 0; u->TargetX = u->X; u->TargetY = u->Y; StrikeInReach(f, a, u); return; }
+            if (t == null) { u->Order = Idle; u->Work = 0; u->Cargo = 0; u->Queued = 0; u->TargetX = u->X; u->TargetY = u->Y; StrikeInReach(f, a, u); ReturnHome(f, a, u); return; }
             u->TargetX = t->X; u->TargetY = t->Y;
             if (Reaches(f, u, u->X, u->Y, t)) { if (u->Cooldown == 0) Strike(f, a, u, t); return; }
             Walk(f, a, u);
@@ -333,9 +338,15 @@ namespace Quantum
         // close in otherwise, resume the walk when none.
         static void AdvanceTick(Frame f, Actors* a, WorldUnit* u)
         {
+            if (u->FightHome != 0 && u->FightTarget == 0)
+            {   // AI-454: closer to the destination than where it left the route = back on the way
+                int stride = AnchorStride(f), h = u->FightHome - 1;
+                if (D2(u->X, u->Y, u->TargetX, u->TargetY) < D2(h % stride, h / stride, u->TargetX, u->TargetY)) u->FightHome = 0;
+            }
             var t = AdvanceTarget(f, a, u);
             if (t == null) { StrikeInReach(f, a, u); Walk(f, a, u); return; }
             if (Reaches(f, u, u->X, u->Y, t)) { if (u->Cooldown == 0) Strike(f, a, u, t); return; }
+            if (u->FightHome == 0) u->FightHome = HomeOf(f, u); // AI-454: it leaves its route here
             Walk(f, a, u);
         }
 

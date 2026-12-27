@@ -521,7 +521,7 @@ namespace AshAndIron.Game.Rules
             {
                 var u = reserve[i];
                 if (u.order == "Defend") { u.cargo = 0; u.queued = 0; }
-                u.order = "Raid"; u.work = raidWork; u.targetX = bx; u.targetY = by;
+                u.order = "Raid"; u.fightHome = 0; u.work = raidWork; u.targetX = bx; u.targetY = by;
             }
             hall.work = s.tick + plan.IntervalTicks + plan.Rest;
             hall.movement = (int)mine;
@@ -622,7 +622,7 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchRaces.RoleOf(u.kind) != Role.Siege) continue;
                 var t = u.order == "Attack" ? FirstMatchSimulation.AttackTarget(s, u.work) : null;
                 if (u.order == "Attack" ? t == null || t.hp <= 0 : legacyRejoin && u.order == "Idle" && Dist2(u, hall) > 4 * HomeDefenseCells * HomeDefenseCells) // the target fell (an engine that saw it fall is Idle far from home)
-                { u.order = "Raid"; u.work = 0; u.targetX = bx; u.targetY = by; continue; }
+                { u.order = "Raid"; u.fightHome = 0; u.work = 0; u.targetX = bx; u.targetY = by; continue; }
                 if (u.order == "Attack") continue;
                 if (u.order != "Raid") continue;
                 MatchUnit target = null; int best = BombardCells2 + 1;

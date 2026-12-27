@@ -1,4 +1,4 @@
-// AI-331: writes the five P1 fight scripts (AI-221 format, AIREPLAY 1, `spawn <seat> <Role> <x> <y>` header rows) for the AI-320/340/341 rules the Quantum port now carries:
+// AI-331: writes the six P1 fight scripts (AI-221 format, AIREPLAY 1, `spawn <seat> <Role> <x> <y>` header rows) for the AI-320/340/341 rules the Quantum port now carries:
 // auto-acquire, leash and home walk, worker retaliation (the fight overlay), target priority (class, separation, hp, id) and no arrow overkill. First Land, human Orc seats not thinking
 // (`nocomputer`). Orders start at tick 3 and every spawned group starts out of sight of the enemy: the oracle's persisted fog is stale for units spawned at tick 0.
 // node unity/QuantumSim/Parity/gen-p1-fight.mjs
@@ -53,4 +53,18 @@ function write(file, ticks, sp, cmds) {
   const sp = new Spawns(12);
   const a = sp.add(0, 'Ranged', [[11, 19], [11, 20], [11, 21], [11, 22]]), g = sp.add(1, 'Blade', [[24, 20], [24, 21], [24, 22]]);
   write('p1-fight-overkill.replay', 500, sp, [M(3, 1, list(g), 12, 21, 'Advance')]);
+}
+// AI-454: the chase limit. An attack-moving Footman goes back to its route, idle Footmen that answer a passing raider walk home, Archers shoot soldiers on the way, and an Attack order keeps following.
+{
+  const sp = new Spawns(12);
+  const f = sp.add(0, 'Blade', [[20, 12]]), g = sp.add(1, 'Blade', [[27, 12]]);
+  const i = sp.add(0, 'Blade', [[11, 4], [11, 5]]), r = sp.add(1, 'Blade', [[21, 4]]);
+  const j = sp.add(0, 'Blade', [[12, 21]]), lure = sp.add(1, 'Blade', [[23, 21]]), ha = sp.add(1, 'Ranged', [[30, 22]]);
+  const k = sp.add(0, 'Blade', [[12, 8]]), v = sp.add(1, 'Blade', [[22, 8]]);
+  write('p1-fight-chase.replay', 900, sp, [
+    M(3, 0, f[0], 28, 12, 'Advance'), M(3, 1, g[0], 2, 12, 'Move'),
+    M(3, 1, r[0], 13, 4, 'Move'), M(90, 1, r[0], 30, 4, 'Move'),
+    M(3, 1, lure[0], 15, 21, 'Move'), M(60, 1, lure[0], 30, 21, 'Move'), M(120, 1, ha[0], 14, 22, 'Move'),
+    M(3, 1, v[0], 15, 8, 'Move'), M(30, 0, k[0], 0, 0, 'Attack', v[0]), M(45, 1, v[0], 30, 8, 'Move')
+  ]);
 }

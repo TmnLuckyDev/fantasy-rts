@@ -14,6 +14,7 @@ node unity/QuantumSim/Tools/compare-summary.mjs ai-221.jsonl ai-221.expected.jso
 | `ai-224.replay` + `ai-224.extras` | Legacy slice | First Land | Scripted, with computer thinking paused | Retired as a parity check (AI-414): the Quantum side was removed. The three-path OracleRunner invocation still plays it on the oracle. |
 | `ai-221.replay` | P2 baseline | Twinmere Basin | Computer and recorded orders | 428 orders over 3,000 ticks. Economy, construction, training, progression, hero combat, ferry boarding/unloading and seat-0 fog. |
 | `ai-222.replay` | P2 baseline | Twinmere Basin | Human | 329 orders over 3,000 ticks. Both seats build, explore, train, research and ferry with independent fog. |
+| `p1-fight-chase.replay` | P1 (AI-454) | First Land | Flagged computer, thinking off | Chase limit: attack-move against a fleeing Grunt, idle Footmen answering a passing raider and an Archer and walking home, an Attack order that keeps following. |
 | `p1-economy-first-land.replay` | P1 (AI-237) | First Land | Flagged computer, thinking off | Gather of all three resources by both seats, group rings, Return, Stop, Move and back, passage crossing, 6 rejected orders. 1,500 ticks. |
 | `p1-economy-ashford.replay` | P1 (AI-237) | Ashford Crossing | Human | Dwarf vs Undead, finite stock (60 gold, 60 stone per deposit), race loads (29 / 23), tapped deposits, exhausted deposits. 2,400 ticks. |
 | `p1-economy-pinewatch.replay` | P1 (AI-237) | Pinewatch Vale | Flagged computer, thinking off | Elf vs Orc, unlimited stock, file-map deposits and A* routing. 1,500 ticks. |
