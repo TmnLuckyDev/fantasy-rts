@@ -4439,7 +4439,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void WalkOnce(AshAndIron.Game.MatchState s, AshAndIron.Game.MatchUnit u)
     {
         u.movement = FirstMatchSimulation.Pace(u) - 1;
-        typeof(FirstMatchSimulation).GetMethod("Walk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { s, u, -1 });
+        typeof(FirstMatchSimulation).GetMethod("Walk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { s, u, -1, false });
     }
 
     private static void VerifyDefendBlockedClearsFields()
