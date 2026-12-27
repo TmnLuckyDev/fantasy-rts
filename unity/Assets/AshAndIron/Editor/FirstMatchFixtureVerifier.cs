@@ -2099,7 +2099,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         // AI-110 (user decision 2026-12-06): a tap on a friendly unit selects it, also with a group selected; armed MOVE is the
         // way to move onto a spot beside a friendly unit (AI-087 contract, card_armed_move_attack).
-        True(src.Contains("if(nearest!=null&&nearest.team==0){PickOwn(nearest);return;}"), "a tap on a friendly unit selects it, also with a group selected");
+        True(src.Contains("if(tap.OwnUnit){PickOwn(tap.Nearest);return;}"), "a tap on a friendly unit selects it, also with a group selected");
         var c = CardArena(); var before = JsonUtility.ToJson(c);
         using (var p = new InputProbe(c)) { p.Select(5, 6); p.Touch(9, 12); Equal("51", Sel(p), "a tap on the Pikeman replaces the Footman group"); Equal(before, JsonUtility.ToJson(c), "and orders nothing"); }
         var s = GroupArena(1);
@@ -4629,8 +4629,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(gold + load, s.bank[0], "return: the load is credited once"); Equal(0, w.cargo, "return: cargo cleared");
         for (int t = 0; t < 400 && w.cargo == 0; t++) FirstMatchSimulation.Step(s, NoThink);
         True(w.cargo > 0 && w.cargoType == 0, "return: the worker gathers gold again");
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
-        True(src.Contains("o.Kind!=PointerOrderKind.Return"), "return: the touch tap path accepts Return");
+        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.TargetPreview.cs");
+        True(src.Contains("work.Kind == PointerOrderKind.Return"), "return: the touch tap path accepts Return");
         Debug.Log("AI205_RETURN_CARGO load=" + load + " delivered_after=" + (s.tick - t0));
     }
 
@@ -6453,7 +6453,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(FirstMatchSimulation.Find(s, 5).order == "Move" && FirstMatchSimulation.Find(s, 5).targetX == 14, "an armed MOVE takes the left click"); Equal("", p.Get<string>("armed"), "the accepted order disarms");
         }
         var src = RuntimeSource();
-        True(src.Contains("if(mouse){LeftClick(x,y,nearest,append);return;}") && src.IndexOf("if(armed.Length>0){ArmedTap(") < src.IndexOf("if(mouse){LeftClick(") && src.IndexOf("if(placing.Active){PlacementTap(x,y);return;}") < src.IndexOf("if(mouse){LeftClick("), "placement and an armed command take the left click before selection");
+        True(src.Contains("LeftClick(x,y,nearest,append);return;") && src.IndexOf("if(armed.Length>0){ArmedTap(") < src.IndexOf("LeftClick(x,y,nearest,append);return;") && src.IndexOf("if(placing.Active){PlacementTap(x,y);return;}") < src.IndexOf("LeftClick(x,y,nearest,append);return;"), "placement and an armed command take the left click before selection");
         True(src.Contains("TryWorldTap(point,mouseAppend||selectMode,true)"), "a clean left release is a mouse tap; Shift or the SELECT fallback toggles");
     }
 
