@@ -41,8 +41,8 @@ namespace AshAndIron.Game
             if (menuOpen || sheet != SheetKind.None || placing.Active && StopInRow) return;
             var row = AwarenessButtons(h);
             Rect Button(int n) => FirstMatchHud.AwarenessSlot(row, n + 1); // AI-304: slot 0, above IDLE, is ALL IDLE TO WORK; the four keep their places while it is hidden
-            if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && Btn(FirstMatchHud.AwarenessSlot(row, 0), FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale)), p2Style)) SendIdleToWork();
-            if (Btn(Button(0), overviewOpen ? "HIDE\nMAP" : "MAP", overviewOpen ? modeOnStyle : p2Style)) overviewOpen = !overviewOpen;
+            if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && IconBtn(FirstMatchHud.AwarenessSlot(row, 0), Cased(FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale))), p2Style, FirstMatchHudIcons.SendIdle)) SendIdleToWork();
+            if (IconBtn(Button(0), Cased(overviewOpen ? "HIDE\nMAP" : "MAP"), overviewOpen ? modeOnStyle : p2Style, FirstMatchHudIcons.Map)) overviewOpen = !overviewOpen;
             float close = AwarenessMinZoom(), normal = ZoomNormal(close), far = ZoomFar(close);
             float size = gameCamera.orthographicSize;
             int zoom = size < (close + normal) * .5f ? 0 : size < (normal + far) * .5f ? 1 : 2; // AI-405: the label names the CURRENT level; a tap goes on through CLOSE, NORMAL, FAR

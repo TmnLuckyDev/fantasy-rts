@@ -25,6 +25,10 @@ namespace AshAndIron.Game
             return null;
         }
 
+        // AI-463: the race card shows one of the race's own soldiers. The basic one, except the Dwarf: the Ironbreaker is so wide that it is tiny in the card's square.
+        public static string MenuRaceKind(string race) => race == FirstMatchRaces.Dwarf ? "Hammerguard" : FirstMatchRaces.Kind(race, Role.Blade);
+        public static Texture MenuRacePicture(string race) => race == null ? null : MenuHero(race, MenuRaceKind(race));
+
         // AI-459: the picture of a race's hero for the lobby, kept and let go like the hall's.
         public static Texture MenuHero(string race, string kind) => race == null || kind == null ? null : MenuHall(race + "|" + kind);
 

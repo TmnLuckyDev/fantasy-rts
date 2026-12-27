@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-465**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-468**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 0 | 3 | 0 |
-| Later | 9 | 0 | 4 | 5 |
+| Next | 6 | 1 | 4 | 1 |
+| Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 5 | 14 | 7 |
+| **Total open** | **28** | 6 | 15 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,10 +19,28 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-467 Load a race's art only when a match needs it (L)
+
+- Player: The first visit downloads about 11 MB instead of 19 and starts sooner.
+- Left: Plan by Codex: art-on-demand-plan.md. One LZ4 AssetBundle per race; pilot with Human first (about 1.6 MB), then all five (about 7 MB more). Needs loading and retry before a match, a ready gate for both players online, and other headers on the host. Estimates, not yet built. Wait for the user's go.
+- Depends on: None
+
+### AI-466 Small corrections to the chase limit (S)
+
+- Player: Soldiers go straight home after a chase, also online, and cannot be led away by an enemy that slips out of reach for a moment.
+- Left: Findings 1 to 5 in codex-review-20261227b.md. Agent running (.tmp/ai-400f, c/ai-466-chase-fixes).
+- Depends on: None
+
+### AI-465 A landmark on every map (M)
+
+- Player: Every map has one place you recognise and can steer by.
+- Left: User choice 2026-12-27: Ashford Classic a half-sunk mill wheel in the river, Ashford Expanded a ring of seven standing stones, Pinewatch Vale a giant dead white pine, Ironbreak Pass a broken giant chain between two ridges, Twinmere Basin a drowned bell tower in the mere, First Land a broken stone arch over the track. Agent running (.tmp/ai-424, c/ai-465-landmarks).
+- Depends on: AI-456
+
 ### AI-463 Icons for resources and commands (M)
 
 - Player: Gold, wood, stone and the main commands have clear painted icons, and the menu shows the races with the game's own pictures.
-- Left: Score plan 12. Agent running (.tmp/ai-400d, c/ai-463-icons).
+- Left: Resource and command icons and soldiers on the race cards are on main (2026-12-27, ai-463-icons.md). Left: icons for the hero and unit abilities, long ability names that touch the button edge, readable Army and Workers icons (agent running, .tmp/ai-400d).
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
@@ -38,12 +56,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
-
-### AI-456 Terrain pass (L)
-
-- Player: Sharper varied ground, ridges that are not a grid of one rock, a landmark per map
-- Left: Lowest art score (3). See review-20261225-art.md
-- Depends on: None
 
 ### AI-430 One order across water (M)
 
@@ -73,7 +85,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-052 Openings and mixed armies worth choosing (M)
 
 - Player: Scouting and army mix change what you should do.
-- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead worker load 23 to 25 lifts Undead from 10 to 47 percent; the user is asked. Slower Elf melee with less damage explains about a third of the Elf lead. No full package passed, so no other number changes.
+- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first.
 - Depends on: AI-145
 - Merges: AI-061
 

@@ -1,0 +1,46 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-463: a button that shows a painted icon with its word. The word keeps today's font and lines; where both do not fit, only the word is drawn.
+    // One way of writing on the match HUD: Title Case. With ?art=classic nothing here changes a button.
+    public sealed partial class FirstMatchRuntime
+    {
+        static readonly Dictionary<string, string> titled = new Dictionary<string, string>();
+        static readonly Dictionary<string, string[]> wordLines = new Dictionary<string, string[]>();
+        readonly GUIContent measured = new GUIContent();
+        GUIStyle wordStyle;
+
+        static bool Painted => FirstMatchAtlasArt.Enabled;
+
+        static string Cased(string label)
+        {
+            if (!Painted) return label;
+            if (!titled.TryGetValue(label, out var t)) titled[label] = t = Title(label);
+            return t;
+        }
+
+        bool IconBtn(Rect rect, string text, GUIStyle style, string key)
+        {
+            var icon = Painted ? FirstMatchHudIcons.Get(key) : null;
+            if (icon == null) return Btn(rect, text, style);
+            if (!wordLines.TryGetValue(text, out var lines)) wordLines[text] = lines = text.Split('\n');
+            float widest = 0f;
+            for (int i = 0; i < lines.Length; i++) { measured.text = lines[i]; widest = Mathf.Max(widest, style.CalcSize(measured).x - style.padding.horizontal); }
+            int size = style.fontSize;
+            int how = FirstMatchHudIcons.Place(rect, widest, lines.Length, size, out var at, out var words);
+            if (how == 0) return Btn(rect, text, style);
+            bool tapped = Btn(rect, "", style);
+            var colour = GUI.color;
+            if (style == systemButtonStyle) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * .45f); // a button that cannot act now
+            GUI.DrawTexture(at, icon, ScaleMode.ScaleToFit);
+            GUI.color = colour;
+            if (wordStyle == null) wordStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = true, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            wordStyle.font = style.font; wordStyle.fontStyle = style.fontStyle; wordStyle.fontSize = size; wordStyle.normal.textColor = style.normal.textColor;
+            float line = words.height / lines.Length;
+            for (int i = 0; i < lines.Length; i++) GUI.Label(new Rect(words.x, words.y + i * line, words.width, line), lines[i], wordStyle);
+            return tapped;
+        }
+    }
+}
