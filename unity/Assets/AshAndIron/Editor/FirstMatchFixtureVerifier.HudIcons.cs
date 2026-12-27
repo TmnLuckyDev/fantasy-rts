@@ -84,6 +84,40 @@ public static partial class FirstMatchFixtureVerifier
         }
         foreach (var id in main) True(met.Contains(id), "icons: the card states show " + id);
         foreach (var race in FirstMatchRaces.AllRaceIds) True(FirstMatchAtlasArt.UnitPrefix(FirstMatchAtlasArt.MenuRaceKind(race), race) != null && FirstMatchRaces.OwnerRace(FirstMatchAtlasArt.MenuRaceKind(race)) == race, "icons: " + race + " has a soldier for its race card");
+        // The abilities of all five races: an icon, the whole name, and a clear margin to the button's edge at 360 and 412 wide.
+        var abilities = new List<string> { FirstMatchCommandCard.WarCry, FirstMatchCommandCard.ArrowStorm };
+        foreach (var kind in FirstMatchRaces.Kinds) if (FirstMatchAbilities.Has(kind)) abilities.Add(FirstMatchCommandCard.UnitAbilityId(kind));
+        foreach (var (cssW, cssH, dpr) in new[] { (360f, 640f, 1f), (360f, 640f, 2f), (412f, 915f, 2f) })
+        {
+            var tall = FirstMatchHud.Compute(cssW * dpr, cssH * dpr, new Rect(0, 0, cssW * dpr, cssH * dpr), dpr); var button = tall.Card4[1]; int size = FirstMatchHud.FontUnits(tall.Scale) + 1;
+            string at = " at " + cssW + " x" + dpr;
+            foreach (var id in abilities)
+            {
+                var key = FirstMatchHudIcons.ForCommand(id);
+                True(key != null && System.Array.IndexOf(FirstMatchHudIcons.All, key) >= 0, "icons: the ability " + id + " has an icon");
+                var words = new List<string>(); foreach (var w in id.Split(' ')) if (w != "THE") words.Add(Cased(w));
+                // As drawn: the card joins two words when they fit with 4 units a side, and the icon button parts them again when that is too close.
+                var name = string.Join(" ", words);
+                if (words.Count > 1 && (Width(name, size) > button.width - 8f || FirstMatchHudIcons.Wraps(name, Width(name, size), button.width))) name = words[0] + "\n" + words[words.Count - 1];
+                Debug.Log("ART463 " + id.Replace(' ', '_') + at + " widest=" + Widest(name, size).ToString("0") + " button=" + button.width.ToString("0"));
+                // At 1 device pixel the font is 18 units and STONEHEART, one word, is 94 of 95: it can only be asked not to be cut there.
+                True(Widest(name, size) <= button.width - (dpr > 1f ? 2f * FirstMatchHudIcons.SideMargin : 0f), "icons: " + id + " keeps a margin (" + Widest(name, size) + " in " + button.width + ")" + at);
+                Fits(button, name, size, dpr > 1f, "ability " + id + at); // at 1 device pixel Stoneheart keeps its whole word without an icon
+            }
+        }
+        // "Army (8)" and "Workers (12)": the word under a full icon, the number beside it, all inside the button, 360 wide at 1 and 2 pixels.
+        True(FirstMatchHudIcons.SplitCount("Army\n(8)", out var army, out var eight) && army == "Army" && eight == "8" && FirstMatchHudIcons.SplitCount("Workers (12)", out _, out _), "icons: the counts split");
+        False(FirstMatchHudIcons.SplitCount("Cancel\n(2)", out _, out _) || FirstMatchHudIcons.SplitCount("War Cry", out _, out _), "icons: other words stay whole");
+        foreach (var dpr in new[] { 1f, 2f })
+        {
+            var tall = FirstMatchHud.Compute(360 * dpr, 640 * dpr, new Rect(0, 0, 360 * dpr, 640 * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false); int size = FirstMatchHud.FontUnits(tall.Scale) + 1;
+            foreach (var button in new[] { bare.Card3[0], bare.Card3[1] })
+                foreach (var word in new[] { "Army", "Workers" })
+                {
+                    True(FirstMatchHudIcons.PlaceCounted(button, Width(word, size), Width("88", size), size, out var icon, out var below, out var beside), "icons: " + word + " and its number at 360 x" + dpr + " in " + button);
+                    True(icon.width >= FirstMatchHudIcons.MinIcon && beside.xMax <= button.xMax && below.yMax <= button.yMax + .5f && !beside.Overlaps(icon) && !beside.Overlaps(below), "icons: " + word + " parts apart at 360 x" + dpr);
+                }
+        }
         keys.Append(" hud_icons=1");
     }
 }

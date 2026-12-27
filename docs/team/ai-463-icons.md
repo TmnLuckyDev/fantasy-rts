@@ -39,3 +39,14 @@
 ## Next action
 
 The coordinator merges `c/ai-463-icons`. Then, if the small icons bother: join `"ARMY\n(n)"` to one line in `FirstMatchRuntime.PlaceFinger.cs DrawDeselect` when it fits.
+
+## Follow-up, 2026-12-27 (ability icons, Army count, long names)
+
+This section replaces the two weak points above about ability buttons without icons and the tiny army shortcut icon.
+
+- Ability buttons carry an icon with their word: War Cry and Siege Command (war horn); Arrow Storm (falling arrows); Shield Wall and Stoneheart Aura (shield); Mend (plus); Raise the Fallen (skull); Grave Chill (frost star; it is area damage); Windstride (chevrons); Steady Aim, Moonshot and Grave Might (target).
+- Army and Workers buttons keep a full icon with the number beside it, the word below.
+- A two-word ability name too wide for a clear margin (8 units a side) goes on two lines at today's size.
+- Code commit `f2809fb3`. Full fixture: `AI004_OPENING_FIXTURES_SUCCEEDED`, `hud_icons=1`, all 1034 pin lines equal. Web: `AI018_WEBGL_BUILD_SUCCEEDED bytes=19112370`, `Web.wasm.unityweb` SHA-256 `024dbc5da4db7c63cc6a21cce45a1fabb929e0bd52c3de4052749f55086d807b`.
+- Pictures in `.tmp-lab/ai463`: `sheet-360-heroes-{vanguard,pathfinder}.png` (Orc, Dwarf, Elf, Undead), `sheet-360-{workers-army,menu-start,recruit-build}.png`.
+- Not seen in pictures: Shield Wall, Mend, Raise the Fallen, Steady Aim (fixture measures them), the "Workers (4)" button, `?art=classic` on this build. STONEHEART AURA at device scale 1 is 94 of 95 units and is drawn without its icon there.
