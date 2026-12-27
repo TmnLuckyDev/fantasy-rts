@@ -129,7 +129,11 @@ public static partial class FirstMatchFixtureVerifier
             var s = p.Get<MatchState>("state"); var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
             int w = FirstMatchTerrain.Width(s), height = FirstMatchTerrain.Height(s);
             Equal(zoom, c.orthographicSize, "hud_polish: a new match opens at the default zoom");
-            Near(FirstMatchRuntime.ClampToMap(new Vector3(hall.x, 28, hall.y - 11.3f), 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, w, height), c.transform.position, "hud_polish: and on the own Hall");
+            var centred = FirstMatchRuntime.ClampToMap(new Vector3(hall.x, 28, hall.y - 11.3f), 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, w, height);
+            True(Vector3.Distance(centred, c.transform.position) <= FirstMatchRuntime.StartReach * 1.5f, "hud_polish: and by the own Hall"); // AI-478: placed to show the explored land
+            var tick = s.tick; var framed = c.transform.position; s.tick = FirstMatchRuntime.StartFrameTicks; p.Call("CentreOnHome");
+            Near(centred, c.transform.position, "hud_polish: a match that has been played opens on the own Hall");
+            s.tick = tick; c.transform.position = framed;
             var sp = c.WorldToScreenPoint(new Vector3(hall.x, 0, hall.y));
             True(sp.x > 0 && sp.x < 412 && sp.y > h.BottomPixels && sp.y < 839 - h.TopPixels, "hud_polish: the Hall is on the land");
 
