@@ -12,7 +12,7 @@
  "team_colour": false,
  "atlas": {
   "w": 1024,
-  "h": 512,
+  "h": 624,
   "colour": "landmarks_atlas.png"
  },
  "shadow": {
@@ -26,12 +26,12 @@
    "name": "wheel",
    "frames": [
     {
-     "x": 95,
+     "x": 206,
      "y": 368,
-     "w": 152,
-     "h": 138,
-     "ox": 116,
-     "oy": 247
+     "w": 166,
+     "h": 157,
+     "ox": 109,
+     "oy": 228
     }
    ],
    "loop": false,
@@ -43,7 +43,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.4,
+   "target_lum": 0.47,
    "outline_px": 1,
    "default_set": true
   },
@@ -101,10 +101,10 @@
    "name": "chain_w",
    "frames": [
     {
-     "x": 696,
+     "x": 549,
      "y": 1,
-     "w": 185,
-     "h": 165,
+     "w": 205,
+     "h": 169,
      "ox": 141,
      "oy": 222
     }
@@ -118,7 +118,7 @@
     "ry_px": 18,
     "dy_px": 0
    },
-   "target_lum": 0.35,
+   "target_lum": 0.45,
    "outline_px": 1,
    "default_set": true
   },
@@ -126,11 +126,11 @@
    "name": "chain_e",
    "frames": [
     {
-     "x": 509,
-     "y": 1,
-     "w": 185,
-     "h": 167,
-     "ox": 58,
+     "x": 1,
+     "y": 368,
+     "w": 203,
+     "h": 166,
+     "ox": 40,
      "oy": 220
     }
    ],
@@ -143,7 +143,7 @@
     "ry_px": 18,
     "dy_px": 0
    },
-   "target_lum": 0.35,
+   "target_lum": 0.45,
    "outline_px": 1,
    "default_set": true
   },
@@ -151,12 +151,12 @@
    "name": "stone_up",
    "frames": [
     {
-     "x": 1,
-     "y": 368,
+     "x": 756,
+     "y": 1,
      "w": 92,
-     "h": 142,
+     "h": 168,
      "ox": 146,
-     "oy": 238
+     "oy": 212
     }
    ],
    "loop": false,
@@ -168,7 +168,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.46,
+   "target_lum": 0.52,
    "outline_px": 1,
    "default_set": true
   },
@@ -178,10 +178,10 @@
     {
      "x": 362,
      "y": 1,
-     "w": 145,
-     "h": 238,
+     "w": 185,
+     "h": 306,
      "ox": 127,
-     "oy": 143
+     "oy": 75
     }
    ],
    "loop": false,
@@ -193,7 +193,7 @@
     "ry_px": 20,
     "dy_px": 0
    },
-   "target_lum": 0.38,
+   "target_lum": 0.45,
    "outline_px": 1,
    "default_set": true
   },
@@ -201,12 +201,12 @@
    "name": "arch_n",
    "frames": [
     {
-     "x": 883,
-     "y": 1,
-     "w": 132,
-     "h": 153,
+     "x": 374,
+     "y": 368,
+     "w": 146,
+     "h": 156,
      "ox": 127,
-     "oy": 228
+     "oy": 225
     }
    ],
    "loop": false,
@@ -218,7 +218,7 @@
     "ry_px": 20,
     "dy_px": 0
    },
-   "target_lum": 0.38,
+   "target_lum": 0.45,
    "outline_px": 1,
    "default_set": true
   },
@@ -226,12 +226,12 @@
    "name": "chain_floor",
    "frames": [
     {
-     "x": 672,
+     "x": 756,
      "y": 368,
-     "w": 126,
-     "h": 65,
-     "ox": 131,
-     "oy": 337
+     "w": 154,
+     "h": 85,
+     "ox": 117,
+     "oy": 328
     }
    ],
    "loop": false,
@@ -243,7 +243,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.34,
+   "target_lum": 0.42,
    "outline_px": 1,
    "default_set": true
   },
@@ -251,12 +251,12 @@
    "name": "slab_a",
    "frames": [
     {
-     "x": 341,
+     "x": 631,
      "y": 368,
-     "w": 108,
-     "h": 92,
-     "ox": 138,
-     "oy": 314
+     "w": 123,
+     "h": 116,
+     "ox": 140,
+     "oy": 294
     }
    ],
    "loop": false,
@@ -268,7 +268,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.43,
+   "target_lum": 0.47,
    "outline_px": 1,
    "default_set": true
   },
@@ -276,12 +276,12 @@
    "name": "slab_b",
    "frames": [
     {
-     "x": 451,
-     "y": 368,
-     "w": 120,
-     "h": 76,
+     "x": 1,
+     "y": 536,
+     "w": 134,
+     "h": 84,
      "ox": 132,
-     "oy": 322
+     "oy": 308
     }
    ],
    "loop": false,
@@ -293,7 +293,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.43,
+   "target_lum": 0.47,
    "outline_px": 1,
    "default_set": true
   },
@@ -301,12 +301,12 @@
    "name": "slab_c",
    "frames": [
     {
-     "x": 249,
+     "x": 522,
      "y": 368,
-     "w": 90,
-     "h": 108,
-     "ox": 147,
-     "oy": 306
+     "w": 107,
+     "h": 127,
+     "ox": 138,
+     "oy": 284
     }
    ],
    "loop": false,
@@ -318,7 +318,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.43,
+   "target_lum": 0.47,
    "outline_px": 1,
    "default_set": true
   },
@@ -326,8 +326,8 @@
    "name": "arch_rubble",
    "frames": [
     {
-     "x": 573,
-     "y": 368,
+     "x": 137,
+     "y": 536,
      "w": 97,
      "h": 74,
      "ox": 147,
@@ -343,7 +343,7 @@
     "ry_px": 1,
     "dy_px": 0
    },
-   "target_lum": 0.38,
+   "target_lum": 0.44,
    "outline_px": 1,
    "default_set": true
   }
