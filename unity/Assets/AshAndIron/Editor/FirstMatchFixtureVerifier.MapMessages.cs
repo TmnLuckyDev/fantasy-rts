@@ -124,6 +124,13 @@ public static partial class FirstMatchFixtureVerifier
             var low = (Rect)p.Ret("MessageRect", h, three);
             True(Mathf.Abs(low.yMax - h.Toast.yMax) < .01f, "map_messages: under an open menu the message stays low" + at);
             p.Set("menuOpen", false);
+            if (v.w == 412) // an armed order widens the small map; the banner goes under it, still above the Hall
+            {
+                p.Set("armed", FirstMatchCommandCard.ArmAdvance);
+                var armedView = (HudLayout)p.Ret("Hud"); var banner = (Rect)p.Ret("MessageRect", armedView, three);
+                True(banner.y >= armedView.MiniBig.yMax && banner.yMax * armedView.Scale / 2f <= v.h * .5f - FirstMatchRuntime.HallAbove, "map_messages: the armed banner stands under the wide map " + banner + at);
+                p.Set("armed", "");
+            }
         }
         var view = (HudLayout)p.Ret("Hud");
         p.Set("notice", "Town Hall selected."); p.Set("noticeUntil", float.MaxValue);
@@ -133,6 +140,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal("Not enough gold", (string)p.Ret("BottomLine", view), "map_messages: an answer comes before the notice");
         True(RuntimeSource().Contains("if(line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;"), "map_messages: and the notice waits for it: one box");
         Equal(FirstMatchAttackAlert.ArmyText, (string)p.Ret("AttackHeaderText", view, new FirstMatchAttackAlert.Entry { Kind = "army" }), "map_messages: the attack words use the message place");
+        True(System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTidy.cs").Contains("bool HoldHintEligible => armed.Length == 0 && !toast.Active(Time.unscaledTime) &&"), "map_messages: the hold hint never stands beside an answer");
         toast.Clear(); p.Set("notice", ""); False((bool)p.Ret("MessageUp", view), "map_messages: then the goal line has it again");
     }
 

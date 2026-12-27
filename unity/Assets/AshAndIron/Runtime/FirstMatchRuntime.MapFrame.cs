@@ -34,7 +34,7 @@ namespace AshAndIron.Game
     public sealed partial class FirstMatchRuntime
     {
         // AI-475: a tap on unexplored land takes the camera to the nearest place where explored land fills this much of the view.
-        public const float LitShare = .4f;
+        public const float LitShare = .55f;
         static int[] litSum, litCount;
 
         // What the camera shows between the bars, as offsets on the ground from the point under the screen's middle.
