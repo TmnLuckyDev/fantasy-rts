@@ -10,6 +10,7 @@ namespace AshAndIron.Game
     public struct CombatPose
     {
         public float dx, dy, dz, sx, sy, flash, dark; // dark stays 0: Phaser draws no damaged building art
+        public bool rim; // AI-469: the own side's light outline in a crowd
         public static CombatPose Identity => new CombatPose { sx = 1, sy = 1 };
     }
 
@@ -627,7 +628,9 @@ namespace AshAndIron.Game
                         if (it.v == 1) // AI-455: full strength, greyed once down, then gone
                         {
                             var shade = Mathf.Lerp(1f, FirstMatchFightRead.GhostShade, Mathf.Clamp01(f / .5f));
-                            sr.color = new Color(shade, shade, shade, FirstMatchFightRead.GhostAlpha(Mathf.Max(0, f)));
+                            var thin = Crowded && (FirstMatchFightRead.Flags & 8) != 0; // AI-469: fallen ones take less room in a big fight
+                            sr.color = new Color(shade, shade, shade, FirstMatchFightRead.GhostAlpha(Mathf.Max(0, f)) * (thin ? FirstMatchFightRead.DenseGhostAlpha : 1f));
+                            if (thin) tr.localScale *= FirstMatchFightRead.DenseGhost;
                         }
                         break;
                     }
@@ -842,7 +845,7 @@ namespace AshAndIron.Game
             v.bigAt = t0;
             var at = v.building ? World(v, 1.0f) : World(v, 0) + (cam != null ? cam.transform.up : Vector3.up) * PaintedHitUp;
             var size = FirstMatchFxArt.Scale * (id == FxId.hit_spark ? FirstMatchFxArt.SparkScale * (v.building ? 1.5f : 1f) : (v.building ? 1.2f : 1f) * (id == FxId.hit_arrow || id >= FxId.hit_magic_human && id <= FxId.hit_magic_undead ? FirstMatchFxArt.ShaftHitScale : 1f));
-            Paint(Impact, id, t0, FirstMatchFxArt.Seconds(id), at, Crowded && !v.building ? size * FirstMatchFightRead.CrowdImpact : size, 21);
+            Paint(Impact, id, t0, FirstMatchFxArt.Seconds(id), at, Crowded && !v.building ? size * ((FirstMatchFightRead.Flags & 8) != 0 ? FirstMatchFightRead.DenseImpact : FirstMatchFightRead.CrowdImpact) : size, 21);
         }
 
         public const float PaintedHitUp = .45f; // chest height of a painted unit above its foot point

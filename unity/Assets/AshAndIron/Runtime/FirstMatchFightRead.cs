@@ -21,5 +21,20 @@ namespace AshAndIron.Game
         // With this many units striking or struck, numbers and impacts get fewer and smaller.
         public const int CrowdAt = 12, CrowdNumbers = 2;
         public const float CrowdImpact = .65f, CrowdFont = .85f;
+
+        // AI-469: a unit's crowd density is 0 with at most one other fighter near it and 1 with DenseFull more.
+        public const float NearX = 1.3f, NearZ = 1.5f, DenseFull = 4f, DenseSeconds = .5f;
+        // AI-469 experiment switches (?x469=N), removed before the final build: 1 shrink, 2 rim, 4 bars, 8 effects, 16 enemy shade, 32 hero.
+        static int flags = -1;
+        public static int Flags
+        {
+            get
+            {
+                if (flags < 0) { var url = Application.absoluteURL ?? ""; var at = url.IndexOf("x469=", System.StringComparison.Ordinal); var n = 0; if (at >= 0) for (var i = at + 5; i < url.Length && char.IsDigit(url[i]); i++) n = n * 10 + (url[i] - '0'); flags = n; }
+                return flags;
+            }
+            set => flags = value;
+        }
+        public const float SmallBody = .82f, EnemyShade = .76f, ThinBar = .65f, NarrowBar = .8f, HeroLift = 1f, DenseImpact = .5f, DenseGhost = .8f, DenseGhostAlpha = .7f;
     }
 }

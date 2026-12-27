@@ -54,6 +54,9 @@ namespace AshAndIron.Game
             return Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
         }
 
+        // AI-469: the rect scaled about a screen point (the sprite's foot pivot).
+        public static Rect Grow(Rect r, Vector2 about, float by) => Rect.MinMaxRect(about.x + (r.xMin - about.x) * by, about.y + (r.yMin - about.y) * by, about.x + (r.xMax - about.x) * by, about.y + (r.yMax - about.y) * by);
+
         // The old body rect (the world box seen from the camera): still the finger-sized target around a unit and part of a building's hit area.
         public static Rect BoundsRect(Camera camera, SpriteRenderer sr)
         {

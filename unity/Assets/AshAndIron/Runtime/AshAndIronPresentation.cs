@@ -18,8 +18,9 @@ namespace AshAndIron.Game
         readonly FirstMatchCombatFx fx;
         readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
         readonly FirstMatchBuilderView builders = new FirstMatchBuilderView(); // AI-410
+        readonly HashSet<int> raised = new HashSet<int>(); // AI-469: heroes sorted in front of their crowd
         readonly FirstMatchRoofFade roofs = new FirstMatchRoofFade(); // AI-397
-        public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY); // AI-410: the tap tie-break follows what is drawn
+        public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY) - (raised.Contains(entityId) ? FirstMatchFightRead.HeroLift : 0f); // AI-469: the tap follows the raised hero // AI-410: the tap tie-break follows what is drawn
         public bool DrawnOverSite(int entityId) => builders.Lifted(entityId); // AI-410
         Texture2D fogTexture;
         Material fogMaterial;
@@ -290,6 +291,8 @@ namespace AshAndIron.Game
                 var next = SpriteFor(entity);
                 if (next != null) renderer.sprite = next;
                 var structure = IsStructure(entity);
+                var dense = structure ? 0f : motion.DenseOf(entity.id); var x469 = FirstMatchFightRead.Flags; // AI-469
+                pose.rim = (x469 & 2) != 0 && !structure && entity.team == FirstMatchRaces.PlayerTeam && fx.InCombat(entity.id) && fx.Crowded;
                 var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
@@ -299,11 +302,22 @@ namespace AshAndIron.Game
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
                 renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
+                if (!structure && (x469 & 16) != 0 && entity.team != FirstMatchRaces.PlayerTeam && dense > 0f)
+                { var v = Mathf.Lerp(1f, FirstMatchFightRead.EnemyShade, dense); var col = renderer.color; renderer.color = new Color(col.r * v, col.g * v, col.b * v, col.a); }
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
                 if (AtlasKind(entity))
+                {
                     FirstMatchAtlasArt.Apply(art, renderer, entity, SeatRace(entity), logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                    if (!structure)
+                    {
+                        art.localScale *= BodyScale(entity);
+                        // AI-469: the hero sorts as if nearer: toward the camera only, so the picture stays where it is (orthographic)
+                        if ((x469 & 32) != 0 && dense > .05f && FirstMatchRaces.IsHero(entity.kind)) { art.position -= camera.transform.forward * (FirstMatchFightRead.HeroLift / Mathf.Max(.1f, camera.transform.forward.z)); raised.Add(entity.id); }
+                        else raised.Remove(entity.id);
+                    }
+                }
                 if (atlasBuilding)
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
@@ -323,6 +337,7 @@ namespace AshAndIron.Game
             }
             if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting, motion.OwnFighting); // AI-397, AI-423, AI-448
             UpdateCollar(view, entity, insideMine);
+            UpdateHeroMark(view, entity, insideMine);
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");
@@ -331,6 +346,43 @@ namespace AshAndIron.Game
                 ring.gameObject.SetActive(selected && !insideMine);
             }
             var cue = view.transform.Find("selection cue"); if (cue != null) cue.gameObject.SetActive(selected && !insideMine);
+        }
+
+        // AI-469: a body in a crowd is drawn a little smaller, never a hero and never a ship or a worker.
+        public float BodyScale(MatchUnit u) => (FirstMatchFightRead.Flags & 1) == 0 || IsStructure(u) || !FirstMatchRaces.IsCombat(u.kind) || FirstMatchRaces.IsHero(u.kind) || FirstMatchRaces.IsShip(u.kind)
+            ? 1f : Mathf.Lerp(1f, FirstMatchFightRead.SmallBody, motion.DenseOf(u.id));
+
+        // AI-469: one calm gold mark over the own hero while it fights.
+        public const string HeroMarkName = "hero mark";
+        static Sprite heroMark;
+        void UpdateHeroMark(GameObject view, MatchUnit entity, bool insideMine)
+        {
+            var mark = view.transform.Find(HeroMarkName);
+            var show = (FirstMatchFightRead.Flags & 32) != 0 && entity.team == FirstMatchRaces.PlayerTeam && entity.hp > 0 && !insideMine && FirstMatchRaces.IsHero(entity.kind) && AtlasKind(entity) && fx.InCombat(entity.id);
+            if (mark == null)
+            {
+                if (!show) return;
+                var go = new GameObject(HeroMarkName); go.transform.SetParent(view.transform, false);
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = HeroMarkSprite(); sr.sortingOrder = BarOrder + 6; mark = go.transform;
+            }
+            mark.gameObject.SetActive(show);
+            if (!show) return;
+            mark.rotation = camera.transform.rotation;
+            mark.position = view.transform.position + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) + .42f);
+        }
+
+        static Sprite HeroMarkSprite()
+        {
+            if (heroMark != null) return heroMark;
+            const int n = 48;
+            var px = FirstMatchCombatHud.Raster(n, (dx, dy) =>
+            {   // a downward gold chevron-shield with a dark iron rim (dy up)
+                bool In(float grow) => dy <= .22f + grow && dy >= -.42f - grow * 1.6f && Mathf.Abs(dx) <= (dy + .42f) * .68f + grow * 1.3f;
+                return In(0f) ? new Color32(255, 208, 72, 255) : new Color32(28, 16, 8, (byte)(In(.14f) ? 255 : 0));
+            });
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "ai469-hero", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return heroMark = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n / .5f);
         }
 
         // AI-415: the unit's normal walking speed (20 ticks a second, one cell per Pace movement points, with Troop Speed and speed auras).
@@ -505,6 +557,8 @@ namespace AshAndIron.Game
             if (painted) { fill = FirstMatchBuilderView.BarFill; frame = FirstMatchBuilderView.BarFrame; }
             if (structure && FirstMatchAtlasArt.Enabled) w = Mathf.Min(w, FirstMatchRaces.Of(entity.kind).BuildRadius / 16f - 2 * frame); // AI-410: no wider than the footprint (32 px a cell)
             if (!structure && AtlasKind(entity)) { fill = entity.team == FirstMatchRaces.PlayerTeam ? OwnBarFill : PaintedBarFill; frame = PaintedBarFrame; } // AI-439, AI-444
+            var thin = !structure && (FirstMatchFightRead.Flags & 4) != 0 && !FirstMatchRaces.IsHero(entity.kind) ? motion.DenseOf(entity.id) : 0f; // AI-469
+            fill *= Mathf.Lerp(1f, FirstMatchFightRead.ThinBar, thin); w *= Mathf.Lerp(1f, FirstMatchFightRead.NarrowBar, thin);
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             else if (painted && SiteRope(view) is Transform rope) bar.position = RopeBarPosition(view, entity, rope, fill + 2 * frame); // AI-444
@@ -637,7 +691,7 @@ namespace AshAndIron.Game
         {
             const float scale = 1.25f;
             if (AtlasKind(entity)) // AI-302b: foot pivot, so the bar sits above the atlas sprite
-                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
+                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) * BodyScale(entity) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
             var sprite = SpriteFor(entity);
             var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
             var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);
