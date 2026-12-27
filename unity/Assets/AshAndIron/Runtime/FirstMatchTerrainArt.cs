@@ -39,7 +39,7 @@ namespace AshAndIron.Game
                 cells[y * cols + x] = map == null ? FirstLand(x, y) : map.TileAt(x, y);
 
             // AI-456: the painted ground is sampled finer, so its edges are lines and not fades; the classic ground is as it was.
-            int samples = atlas ? Mathf.Clamp(1440 / Mathf.Max(cols, rows), 6, 10) : Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
+            int samples = atlas ? Mathf.Clamp(1280 / Mathf.Max(cols, rows), 6, 10) : Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
             width = cols * samples; height = rows * samples;
             var pixels = new Color32[width * height];
             for (int y = 0; y < height; y++)
@@ -74,8 +74,12 @@ namespace AshAndIron.Game
         static Color32 PaintAtlas(MapTile[] cells, int cols, int rows, float wx, float wy, int px, int py, bool firstLand)
         {
             float n1 = Noise(wx * .09f + 4.1f, wy * .1f + 7.7f), n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
-            float jag = Noise(wx * 3.1f + 9f, wy * 3.3f + 21f) - .5f, jag2 = Noise(wx * 2.9f + 63f, wy * 2.8f + 44f) - .5f;
-            // AI-456: a slow waver plus a fine ragged one, so borders wander like a brush line.
+            // AI-456: a slow waver plus a fine ragged one, so borders wander like a brush line. The fine one is only worked out near a border.
+            float jag = 0, jag2 = 0;
+            if (NearBorder(cells, cols, rows, wx, wy))
+            {
+                jag = Noise(wx * 3.1f + 9f, wy * 3.3f + 21f) - .5f; jag2 = Noise(wx * 2.9f + 63f, wy * 2.8f + 44f) - .5f;
+            }
             float gx = wx + (n2 - .5f) * .55f + jag * .24f - .5f, gy = wy + (n3 - .5f) * .55f + jag2 * .24f - .5f;
             int x0 = Mathf.FloorToInt(gx), y0 = Mathf.FloorToInt(gy);
             float fx = gx - x0, fy = gy - y0;
@@ -106,7 +110,7 @@ namespace AshAndIron.Game
             Color c = Color.Lerp(look.GrassA, look.GrassB, Ease(Mathf.Clamp01((n2 - .35f) / .3f)));
             c = Color.Lerp(c, look.GrassDry, Ease(Mathf.Clamp01((n1 - .55f) / .3f)));
             // Flat patches with a clear rim, as laid on with a broad brush: a fresh green and an olive one.
-            float patch = Noise(wx * .62f + jag * .5f + 77f, wy * .7f + jag2 * .5f + 13f);
+            float patch = Noise(wx * .62f + n3 * .4f + 77f, wy * .7f + n2 * .4f + 13f);
             float fresh = Ease(Mathf.Clamp01((patch - .6f) / .05f)), worn = Ease(Mathf.Clamp01((.36f - patch) / .05f));
             c = Color.Lerp(c, new Color32(72, 94, 46, 255), fresh * .55f);
             c = Color.Lerp(c, new Color32(78, 76, 46, 255), worn * .55f);
@@ -153,6 +157,24 @@ namespace AshAndIron.Game
             float edge = Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy));
             Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255, 0, 255), tone), 255);
             return Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
+        }
+
+        // Where the painted border of a cell edge lies: a point on the cell grid moved back by the waver above, so detail can follow the paint.
+        internal static Vector2 Wavered(float x, float z)
+        {
+            float wx = x + .5f, wy = z + .5f; // the canvas starts half a cell before the first cell's centre
+            float n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
+            return new Vector2(x - (n2 - .5f) * .55f, z - (n3 - .5f) * .55f);
+        }
+
+        static bool NearBorder(MapTile[] cells, int cols, int rows, float wx, float wy)
+        {
+            int x = (int)wx, y = (int)wy;
+            var here = cells[y * cols + x];
+            for (int j = Mathf.Max(0, y - 1); j <= Mathf.Min(rows - 1, y + 1); j++)
+            for (int i = Mathf.Max(0, x - 1); i <= Mathf.Min(cols - 1, x + 1); i++)
+                if (cells[j * cols + i] != here) return true;
+            return false;
         }
 
         // 1 where the field passes `at`, falling to 0 half a `width` away: the line along a border.

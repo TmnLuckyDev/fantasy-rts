@@ -44,30 +44,32 @@ namespace AshAndIron.Game
                 var inner = n && s && e && w;
                 // Large bodies inside the mass, smaller ones on its rim; a rim with open land behind it stays low, so it hides little of that land.
                 var pick = h % 10;
+                // A stone with open land beside it stays within a cell and a quarter wide, so the ridge ends where the walking ends.
+                var rim = !e || !w;
                 var stone = new Stone
                 {
                     cx = x, cy = y, mirror = (h & 16) != 0,
                     variant = inner ? (pick < 7 ? 2 : 1) : (pick < 5 ? 2 : 1),
-                    width = (inner ? 1f : .86f) + (h >> 5 & 7) * .032f,
                     x = x + ((h >> 8 & 15) - 7.5f) * .022f + (e && !w ? .07f : w && !e ? -.07f : 0),
                     z = y + ((h >> 12 & 15) - 7.5f) * .018f + (n && !s ? .08f : s && !n ? -.06f : 0),
                     tint = Tone(x, y, seed, h >> 16),
                 };
+                stone.width = (!rim ? .94f + (h >> 5 & 7) * .032f : stone.variant == 2 ? .7f + (h >> 5 & 7) * .012f : .82f + (h >> 5 & 7) * .016f);
                 // Peaks come in runs along the ridge, not cell by cell.
                 var peak = Mathf.PerlinNoise(x * .31f + (seed & 255), y * .31f + 17.3f);
-                stone.height = stone.width * (!n ? .78f + (h >> 18 & 7) * .02f : .86f + Mathf.Clamp01((peak - .35f) * 2.4f) * .55f);
+                stone.height = stone.width * (!n ? .82f + (h >> 18 & 7) * .02f : (rim ? .95f : .86f) + Mathf.Clamp01((peak - .35f) * 2.4f) * (rim ? .3f : .55f));
                 stones.Add(stone);
                 // Fillers sit on the joint to the next rock cell, so a row reads as one body and not as single stones.
-                if (e && x + 1 < cols && (h >> 21 & 3) != 0) stones.Add(Filler(x, y, x + .5f, y - .12f + (h >> 23 & 7) * .03f, h >> 3, seed));
-                if (n && y + 1 < rows && (h >> 26 & 1) != 0) stones.Add(Filler(x, y, x - .2f + (h >> 27 & 7) * .06f, y + .5f, h >> 7, seed));
+                if (e && x + 1 < cols && (h >> 21 & 3) != 0) stones.Add(Filler(x, y, x + .5f, y - .12f + (h >> 23 & 7) * .03f, h >> 3, seed, false));
+                if (n && y + 1 < rows && (h >> 26 & 1) != 0) stones.Add(Filler(x, y, x - .2f + (h >> 27 & 7) * .06f, y + .5f, h >> 7, seed, !e || !w));
             }
             return stones;
         }
 
-        static Stone Filler(int cx, int cy, float x, float z, int h, int seed)
+        static Stone Filler(int cx, int cy, float x, float z, int h, int seed, bool rim)
         {
-            var width = .72f + (h & 7) * .05f;
-            return new Stone { cx = cx, cy = cy, x = x, z = z, variant = (h & 8) != 0 ? 1 : 0, width = width, height = width * (.85f + (h >> 4 & 7) * .05f), mirror = (h & 128) != 0, tint = Tone(cx, cy, seed, h >> 9), filler = true };
+            var width = .72f + (h & 7) * (rim ? .012f : .035f);
+            return new Stone { cx = cx, cy = cy, x = x, z = z, variant = !rim && (h & 8) != 0 ? 1 : 0, width = width, height = width * (.85f + (h >> 4 & 7) * .05f), mirror = (h & 128) != 0, tint = Tone(cx, cy, seed, h >> 9), filler = true };
         }
 
         static float Tone(int x, int y, int seed, int h) =>
@@ -123,13 +125,19 @@ namespace AshAndIron.Game
                         {
                             int dx = side == 1 ? 1 : side == 3 ? -1 : 0, dy = side == 0 ? 1 : side == 2 ? -1 : 0;
                             var next = At(cx + dx, cy + dy);
-                            if (next == MapTile.Road) Add(Fringe, 4, cx + dx * .42f + (dy != 0 ? (Value() - .5f) * .2f : 0), cy + dy * .42f + (dx != 0 ? (Value() - .5f) * .2f : 0), 1.08f, 1f, 1f, side);
+                            if (next == MapTile.Road)
+                            {
+                                if (Value() < .15f) continue;
+                                var out_ = .3f + Value() * .12f; // rooted a little inside the grass, along the wavering border of the paint
+                                var at = FirstMatchTerrainArt.Wavered(cx + dx * .5f + (dy != 0 ? (Value() - .5f) * .35f : 0), cy + dy * .5f + (dx != 0 ? (Value() - .5f) * .35f : 0));
+                                Add(Fringe, 4, Mathf.Clamp(at.x - dx * (.5f - out_), cx - .5f, cx + .5f), Mathf.Clamp(at.y - dy * (.5f - out_), cy - .5f, cy + .5f), .75f + Value() * .4f, 1f, 1f, side);
+                            }
                             else if (next == MapTile.Forest && Value() < .55f) Add(Value() < .5f ? Fern : Tuft, 4, cx + dx * .36f + (dx == 0 ? Value() - .5f : 0) * .7f, cy + dy * .36f + (dy == 0 ? Value() - .5f : 0) * .7f, .68f, .9f);
                             else if (next == MapTile.Water && Value() < .6f) Add(Value() < .55f ? Reeds : Pebbles, 4, cx + dx * .34f + (dx == 0 ? Value() - .5f : 0) * .7f, cy + dy * .34f + (dy == 0 ? Value() - .5f : 0) * .7f, .7f);
                         }
                         break;
                     case MapTile.Road:
-                        if (Value() < .5f) Somewhere(Ruts, 4, .95f, 1f, .85f, .25f);
+                        if (Value() < .34f) Somewhere(Ruts, 4, .95f, 1f, .6f, .25f);
                         if (Value() < .2f) Somewhere(Pebbles, 4, .45f, 1.1f, .85f);
                         break;
                     case MapTile.Forest:
@@ -148,7 +156,8 @@ namespace AshAndIron.Game
                             var next = At(cx + dx, cy + dy);
                             if (next == MapTile.Water || next == MapTile.Bridge) continue;
                             shore = true;
-                            Add(Foam, 4, cx + dx * .36f, cy + dy * .36f, 1.1f, 1f, .75f, side);
+                            var surf = FirstMatchTerrainArt.Wavered(cx + dx * .5f, cy + dy * .5f);
+                            Add(Foam, 4, Mathf.Clamp(surf.x - dx * .16f, cx - .5f, cx + .5f), Mathf.Clamp(surf.y - dy * .16f, cy - .5f, cy + .5f), 1.1f, 1f, .75f, side);
                         }
                         if (!shore && Value() < .14f) Somewhere(Glint, 4, .8f, 1f, .55f);
                         break;
@@ -207,6 +216,16 @@ namespace AshAndIron.Game
                 renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             }
+        }
+
+        // The meshes are made per world and are not freed with their objects.
+        public static void Free(GameObject world)
+        {
+            foreach (var filter in world.GetComponentsInChildren<MeshFilter>())
+                if (filter.sharedMesh != null && filter.sharedMesh.name == "ground detail")
+                {
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(filter.sharedMesh); else UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
+                }
         }
 
         public static int Bytes(List<Decal> decals) => decals.Count * (4 * (12 + 8 + 4) + 6 * 2);

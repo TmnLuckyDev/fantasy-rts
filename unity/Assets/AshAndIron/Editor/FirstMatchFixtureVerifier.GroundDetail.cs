@@ -72,7 +72,7 @@ public static partial class FirstMatchFixtureVerifier
             object[] first = { w, h, map, true, 0, 0 }, second = { w, h, map, true, 0, 0 };
             var ground = (Color32[])paint.Invoke(null, first); var ground2 = (Color32[])paint.Invoke(null, second);
             int gw = (int)first[4], gh = (int)first[5];
-            True(gw <= 1440 && gh <= 1440 && gw == w * (gw / w), "ground_detail: painted ground size of " + id + " is " + gw + "x" + gh);
+            True(gw <= 1280 && gh <= 1280 && gw == w * (gw / w), "ground_detail: painted ground size of " + id + " is " + gw + "x" + gh);
             for (var i = 0; i < ground.Length; i++) True(ground[i].Equals(ground2[i]), "ground_detail: the same ground twice on " + id);
 
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { True(tiles[y * w + x] == map.TileAt(x, y), "ground_detail: the map is unchanged"); if (map.Walkable(x, y)) after++; }

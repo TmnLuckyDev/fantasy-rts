@@ -73,7 +73,7 @@ namespace AshAndIron.Game
         public void BuildWorld(string mapId)
         {
             var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
-            if (worldRoot != null) Kill(worldRoot);
+            if (worldRoot != null) { FirstMatchGroundDetail.Free(worldRoot); Kill(worldRoot); }
             if (fogTexture != null) Kill(fogTexture);
             if (fogMaterial != null) Kill(fogMaterial);
             if (terrainTexture != null) Kill(terrainTexture);
