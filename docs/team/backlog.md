@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-466**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-467**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 0 | 4 | 0 |
+| Next | 5 | 1 | 4 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 5 | 15 | 6 |
+| **Total open** | **27** | 6 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-466 Small corrections to the chase limit (S)
+
+- Player: Soldiers go straight home after a chase, also online, and cannot be led away by an enemy that slips out of reach for a moment.
+- Left: Findings 1 to 5 in codex-review-20261227b.md. Agent running (.tmp/ai-400f, c/ai-466-chase-fixes).
+- Depends on: None
 
 ### AI-465 A landmark on every map (M)
 
