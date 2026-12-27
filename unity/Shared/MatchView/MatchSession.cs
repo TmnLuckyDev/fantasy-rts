@@ -37,6 +37,13 @@ namespace AshAndIron.Game.View
         void Stop();
     }
 
+    // AI-470: what a running room session can say about its own health.
+    public interface IRoomHealth
+    {
+        int ConfirmedTick { get; } // the last tick the server's input has confirmed (not the predicted one); -1 = none yet
+        bool Connected { get; }
+    }
+
     public static class MatchBackends
     {
         static readonly Dictionary<string, Func<IMatchSession>> factories = new Dictionary<string, Func<IMatchSession>>();

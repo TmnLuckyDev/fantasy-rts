@@ -6,6 +6,15 @@ namespace AshAndIron.Game.View
     public enum RoomPhase { None = 0, Connecting = 1, Waiting = 2, Lobby = 3, Starting = 4, Running = 5, Failed = 6 }
     // Waiting: in the room alone. Lobby: both players are in, not both ready. Starting: both ready, the simulation is being started. Running: the session runs and the local slot is known.
 
+    // AI-470: when a first round that both players readied for is given up. Rematches have their own limits.
+    public static class OpeningStart
+    {
+        public const float Seconds = 40f; // a slow phone still builds the world; CANCEL is there all the time
+        public const string PeerLeft = "The other player left before the match started.", TooLong = "The match did not start. Please try again.";
+        // null = keep waiting
+        public static string Failure(int players, float now, float deadline) => players < 2 ? PeerLeft : now >= deadline ? TooLong : null;
+    }
+
     // A room code: 5 characters from an alphabet without the ambiguous ones (no I, L, O, 0, 1), typed on a keypad or read aloud.
     public static class RoomCodes
     {
