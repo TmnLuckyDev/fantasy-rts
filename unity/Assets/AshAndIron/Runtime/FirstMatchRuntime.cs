@@ -186,7 +186,7 @@ namespace AshAndIron.Game
         const float HeroNoticeSeconds=6f;
         public static string HeroNotice(MatchState s)
         {
-            if(!FirstMatchSettings.HeroStart(s))return "";
+            if(FirstMatchGoal.Practice.Applies(s)||!FirstMatchSettings.HeroStart(s))return "";
             return FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s,FirstMatchRaces.PlayerTeam),s.settings.heroes[0]==1?Role.Pathfinder:Role.Vanguard)+" leads your army. Tap a unit to select it.";
         }
 
@@ -1101,9 +1101,11 @@ namespace AshAndIron.Game
 
         void Tick()
         {
+            AdoptPractice();
             queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
+            practice?.AfterTick(placing.Active);
             ObserveIncome();
             if(FirstMatchFxShowcase.On){FirstMatchFxShowcase.Tick(state);FirstMatchFxShowcase.LateTick(state);} // AI-400f: developer ability captures
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
@@ -1281,9 +1283,9 @@ namespace AshAndIron.Game
             DrawDeselect(h); // AI-433
             DrawGroups(h); // AI-434
             DrawRally(h);
-            if(!stall.Show)DrawGoal(h); // AI-419; the connection banner takes its place
             DrawTrouble(h); // AI-470
             if(sheet!=SheetKind.None)DrawSheet(h);
+            if(!stall.Show)DrawGoal(h); // practice marks can outline controls in the open sheet
             if(menuOpen){if(OnlineMatch)DrawOnlineMenu(h);else DrawMenu(h);}
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&GhostLabelText().Length>0)DrawGhostLabel(h);
             DrawWallDrag(h); // AI-416
