@@ -40,6 +40,26 @@ namespace Quantum
             int stride = AnchorStride(f), hx = h % stride, hy = h / stride;
             if (u->X == hx && u->Y == hy) return;
             u->Order = Move; u->TargetX = hx; u->TargetY = hy; u->Work = 0; ClearHold(f, u);
+            u->FightHome = h + 1; // AI-454: a Move that still has a home is the walk back; it may answer a hit (CallDefenders)
+        }
+
+        // AI-454: the chase limit (the oracle's MayChase). With an anchor, only enemies already in reach or within `cells` of the anchor.
+        static bool MayChase(Frame f, WorldUnit* u, WorldUnit* e, int cells = LeashCells)
+        {
+            if (u->FightHome == 0 || u->FightTarget != 0 || Reaches(f, u, u->X, u->Y, e)) return true;
+            int stride = AnchorStride(f), h = u->FightHome - 1;
+            return D2(e->X, e->Y, h % stride, h / stride) <= cells * cells;
+        }
+
+        // AI-454: after a Defend answer the unit takes the next enemy it may chase, else walks back to where it stood.
+        static void ReturnHome(Frame f, Actors* a, WorldUnit* u)
+        {
+            if (u->FightHome == 0) return;
+            int stride = AnchorStride(f), h = u->FightHome - 1;
+            if (u->X == h % stride && u->Y == h / stride) { u->FightHome = 0; return; }
+            var next = PickAcquire(f, a, u, true); // filtered before the ranking, so an enemy too far off hides no nearer one
+            if (next != null) { u->FightTarget = next->Id; u->FightUntil = f.Global->Tick + EngageTicks; } // the overlay, with the same home
+            else EndFight(f, u);
         }
 
         // ---- candidate queries ------------------------------------------------------------------------------------------------------------
@@ -47,7 +67,7 @@ namespace Quantum
         static int GatherFoes(TargetGrid g, WorldUnit* u, int cells) => g.Gather(u->X, u->Y, cells, 1 - u->Team, 1, cs.Rank);
 
         // PickAcquire: units only (ships only fight ships) inside the acquire radius that the unit sees, best by Outranks.
-        static WorldUnit* PickAcquire(Frame f, Actors* a, WorldUnit* u)
+        static WorldUnit* PickAcquire(Frame f, Actors* a, WorldUnit* u, bool leashed = false)
         {
             int r = AcquireCells(f, u); bool ship = IsShip(u->Role); WorldUnit* best = null;
             int n = GatherFoes(cs.All, u, r);
@@ -55,7 +75,7 @@ namespace Quantum
             {
                 var e = a->A[cs.All.Item(cs.Rank[k]).Id];
                 if (e->Team == u->Team || e->Hp <= 0 || !IsUnitRole(e->Role) || IsShip(e->Role) != ship) continue;
-                if (D2(e->X, e->Y, u->X, u->Y) > r * r || !CanSee(f, u, e)) continue;
+                if (D2(e->X, e->Y, u->X, u->Y) > r * r || !CanSee(f, u, e) || (leashed && !MayChase(f, u, e))) continue;
                 if (Outranks(f, a, u, e, best)) best = e;
             }
             return best;

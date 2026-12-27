@@ -487,6 +487,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHudDefects(autoKeys); // AI-453
         VerifyCalmHud(autoKeys); // AI-460
         VerifyIdleExplored(autoKeys); // AI-446
+        VerifyChaseLimit(autoKeys); // AI-454
         VerifyDepositInfo(autoKeys); // AI-078
         VerifyCrowdedBase(autoKeys); // AI-448
         VerifyHudAnswers(autoKeys);
@@ -2919,6 +2920,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         return s;
     }
 
+    // AI-454: a unit that answered a hit walks back before it is Idle for good.
+    private static void WalkHome(AshAndIron.Game.MatchState s)
+    { FirstMatchSimulation.Step(s, NoThink); for (int i = 0; i < 400 && s.units.Exists(u => u.fightHome != 0); i++) FirstMatchSimulation.Step(s, NoThink); }
+
     private static void VerifyCounterattackIdleEngages()
     {
         var s = CounterArena(); FirstMatchSimulation.Step(s, NoThink);
@@ -2929,7 +2934,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var near = s.units.Find(u => u.id == 52); int startX = near.x;
         for (int i = 0; i < 400 && s.units.Exists(u => u.id == 51); i++) FirstMatchSimulation.Step(s, NoThink);
         True(near.x > startX, "the responder walked to the fight"); False(s.units.Exists(u => u.id == 51), "the responders killed the Grunt");
-        FirstMatchSimulation.Step(s, NoThink);
+        WalkHome(s);
+        Equal((10, 13, 14, 5), (s.units.Find(v => v.id == 52).x, s.units.Find(v => v.id == 52).y, s.units.Find(v => v.id == 53).x, s.units.Find(v => v.id == 53).y), "AI-454: the responders walked back to where they stood");
         foreach (var id in new[] { 52, 53 }) { var u = s.units.Find(v => v.id == id); Equal("Idle", u.order, "#" + id + " is idle when the threat is gone"); Equal(0, u.queued + u.cargo + u.work, "#" + id + " keeps no defense state"); }
         // A structure hit calls defenders one cell farther: Town Hall (5,13); a Footman at 9 cells is inside, at 10 outside.
         var h = Arena(); h.nextId = 70; Unit(h, 60, 1, "Grunt", 6, 13); Unit(h, 61, 0, "Footman", 5, 22); Unit(h, 62, 0, "Footman", 5, 23);
@@ -3560,7 +3566,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         for (int i = 0; i < 300 && s.units.Exists(u => u.id == 51); i++)
             FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (id == 53 && (a.x - g.x) * (a.x - g.x) + (a.y - g.y) * (a.y - g.y) >= 9) shotFromRange = true; });
         False(s.units.Exists(u => u.id == 51), "the responders kill the Grunt"); True(shotFromRange, "the Archer shot from 3 or more cells");
-        FirstMatchSimulation.Step(s, NoThink);
+        WalkHome(s);
         Equal("Idle", p.order, "Pikeman idle afterwards"); Equal("Idle", a.order, "Archer idle afterwards");
         // Attack-move: an Archer and a Pikeman advance past a stopped Grunt, kill it and reach slots near the goal.
         var m = Arena(); m.nextId = 70; var ma = Troop(m, 40, 0, FirstMatchTroops.Archer, 13, 13); var mp = Troop(m, 42, 0, FirstMatchTroops.Pikeman, 14, 13);
@@ -4305,7 +4311,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("Defend", h.units.Find(u => u.id == 62).order, "a Grunt 9 cells from the Great Hall responds"); Equal("Idle", h.units.Find(u => u.id == 63).order, "a Grunt 10 cells away does not");
         // The responders kill the attacker and return Idle with no defense state.
         for (int i = 0; i < 600 && s.units.Exists(u => u.id == 60); i++) FirstMatchSimulation.Step(s, NoThink);
-        False(s.units.Exists(u => u.id == 60), "the defenders killed the Footman"); FirstMatchSimulation.Step(s, NoThink);
+        False(s.units.Exists(u => u.id == 60), "the defenders killed the Footman"); WalkHome(s);
         True(s.units.Exists(u => u.id == 62), "the bystander survived");
         foreach (var u in s.units) if (u.team == 1 && u.kind == "Grunt") { Equal("Idle", u.order, "#" + u.id + " is Idle when the threat is gone"); Equal(0, u.work + u.cargo + u.queued, "#" + u.id + " keeps no defense state"); }
     }
@@ -4355,7 +4361,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(s.units.Exists(u => u.id == 40), "the Grunts killed the Archer");
         Equal(540, s.buildings.Find(b => b.id == 30).hp, "AI-320: Idle Grunts acquire the Archer at once, so the Barracks lost only 10 HP (one arrow; the Archer then retargets the closer Grunts), pinned from the duel trace");
         Equal(5, shots, "AI-320, AI-425: arrows launched before the kill");
-        FirstMatchSimulation.Step(s, NoThink);
+        WalkHome(s);
         foreach (var id in new[] { 51, 52 }) { var u = s.units.Find(v => v.id == id); True(IdleOrSettling(u), "#" + id + " is Idle after the kill (or stepping off a shared cell, AI-378)"); Equal(0, u.work + u.cargo + u.queued, "#" + id + " keeps no defense state"); }
         // Unseen variant: (22,8) is 4,1 from the Barracks (inside Archer reach, outside Barracks sight 4), no other Orc unit sees it.
         var u0 = ArcherHarassArena(8); Refog(u0);
@@ -5116,12 +5122,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // races_default_identity: SHA-256 over every state of four full default matches equals the same runs on the parent eb44dca,
     // generated there with this helper code. Re-pin from the parent whenever a rule change lands under this card (AI-090, the
     // AI-097 gather rate and the F-090-02 Defend clear each moved these hashes; on ead81bb they were 525acbcd / cb2fed70 / ec3b794c / 48becef8).
+    // AI-454 re-pin of the four hashes: soldiers walk back to their cell, chase anchors are in the state (were ffa73646f82f51ff, c3dbc468af993862, fc181c6e4ad79b25, 5d4c92da98f0e305).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=4500:none:ffa73646f82f51ff", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
-        Equal("opening=4500:none:c3dbc468af993862", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
-        Equal("hall=4500:none:fc181c6e4ad79b25", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
-        Equal("troops=4500:none:5d4c92da98f0e305", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
+        Equal("passive=4500:none:999313ee7a3485ab", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
+        Equal("opening=4500:none:7f491da005a3a5ef", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
+        Equal("hall=4500:none:9f39f7c2163c7e6f", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
+        Equal("troops=4500:none:ce91f3092774134a", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -9074,8 +9081,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // player's real Hall cell, and a passive player's Hall is hit before the pinned tick, per difficulty and player race.
     private const int MapRaidDeadline = 12000;
     // AI-390: Easy no longer reinforces a live wave, so its first Hall hit on a defended Hall comes later (was 3603 / 3604).
-    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=4803 human/normal:site=75,26,raid=1501,hall_hit=3519 human/hard:site=75,26,raid=1161,hall_hit=2020" +
-        " orc/easy:site=75,26,raid=2121,hall_hit=4816 orc/normal:site=75,26,raid=1501,hall_hit=3438 orc/hard:site=75,26,raid=1161,hall_hit=1981"; // AI-445: no top-ups, so a passive player's Normal Hall is first hit by the second wave; Hard opens with nine and hits sooner. AI-408: mirrored seat tie-breaks move the two Easy Hall hits (4841 to 4846, 4852 to 4848). AI-393: new start cells move the first Hall hit (Human 4805/2331/2091, Orc 4815/2317/2080 before); the raid tick and site are unchanged, easy still hits later than normal, normal than hard. AI-378 re-pin: door spawn, default rally, separation. AI-369 re-pin: orc/easy hall_hit 3618 to 3632 (a computer-trained Peon auto-gathers before the computer reassigns it). AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
+    private const string MapRaidPin = " human/easy:site=75,26,raid=2121,hall_hit=4852 human/normal:site=75,26,raid=1501,hall_hit=3537 human/hard:site=75,26,raid=1161,hall_hit=2020" +
+        " orc/easy:site=75,26,raid=2121,hall_hit=4858 orc/normal:site=75,26,raid=1501,hall_hit=3438 orc/hard:site=75,26,raid=1161,hall_hit=1981"; // AI-454 re-pin: idle defenders walk back, so passive Easy/Normal halls are hit a little later (4803, 3519, 4816 before) // AI-445: no top-ups, so a passive player's Normal Hall is first hit by the second wave; Hard opens with nine and hits sooner. AI-408: mirrored seat tie-breaks move the two Easy Hall hits (4841 to 4846, 4852 to 4848). AI-393: new start cells move the first Hall hit (Human 4805/2331/2091, Orc 4815/2317/2080 before); the raid tick and site are unchanged, easy still hits later than normal, normal than hard. AI-378 re-pin: door spawn, default rally, separation. AI-369 re-pin: orc/easy hall_hit 3618 to 3632 (a computer-trained Peon auto-gathers before the computer reassigns it). AI-361 re-pin: diagonal steps cost sqrt(2), hits land later (first raid ticks unchanged). AI-352 re-pin: a broken wave falls back (Human Easy 3480 to 3513, Orc Easy 3488 to 3470, Orc Normal 2253 to 2254, Orc Hard 1984 to 1995); AI-350 re-pin: top-ups of a live wave (Easy and Hard hits earlier, Normal unchanged); AI-135 raid starts, D-268-03 harvest timing; AI-340 re-pin: shared target ranking and re-acquire.
     private static void VerifyComputerReachesBaseEverySite()
     {
         var log = new System.Text.StringBuilder();

@@ -49,6 +49,14 @@ namespace AshAndIron.QuantumSpike.Editor
             SessionConfig = new DeterministicSessionConfig { PlayerCount = 2, UpdateFPS = 20 }
         });
 
+        // AI-454: the `defend` row (the oracle runner does the same). First Land cells are y * 64 + x.
+        static unsafe void ExpiringDefend(Frame f, SimScript.Defend d, int tick)
+        {
+            var it = f.Filter<WorldUnit>();
+            while (it.NextUnsafe(out _, out var u))
+                if (u->Id == d.Id) { u->Order = WorldSim.Defend; u->Work = 0; u->Cargo = u->Y * 64 + u->X; u->Queued = tick; u->FightHome = d.HomeY * 64 + d.HomeX + 1; }
+        }
+
         static void Execute()
         {
             // several scripts in one Unity start: -parityScript a,b,c -parityOut x,y,z
@@ -68,6 +76,7 @@ namespace AshAndIron.QuantumSpike.Editor
             for (int t = 0; t < ticks; t++)
             {
                 script.Feed(t, (seat, order) => emulator.AddCommand(seat, OrderCommand.Of(order)));
+                foreach (var d in script.Defends) if (d.Tick == t) ExpiringDefend(emulator.Frame, d, t);
                 sw.Restart(); emulator.Step(); sw.Stop(); total += sw.Elapsed.TotalMilliseconds;
                 if ((t + 1) % every == 0 || t + 1 == ticks) o.Append(WorldSummary.Row(frame, t + 1, stats)).Append('\n');
             }
