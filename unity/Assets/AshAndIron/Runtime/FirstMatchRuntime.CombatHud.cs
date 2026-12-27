@@ -69,9 +69,10 @@ namespace AshAndIron.Game
             alert = a;
             var p = CombatPoint(h, a.X, a.Y, .4f);
             var below = UnderBanners(h); // AI-453
+            label = MessageRect(h, 0f); // AI-475: the words' place; the arrow stays clear of it
+            if (!MessageLow) below.Top = Rect.MinMaxRect(below.Top.xMin, below.Top.yMin, below.Top.xMax, Mathf.Max(below.Top.yMax, label.yMax));
             if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), below, BigMinimapShown(h), out arrow, out angle)) return false;
-            rect = FirstMatchCombatHud.AlertWithLabel(ref arrow, below, BigMinimapShown(h), out label);
-            angle = Mathf.Atan2(p.y - arrow.center.y, p.x - arrow.center.x) * Mathf.Rad2Deg; // the arrow may have moved under the minimap
+            rect = arrow;
             return true;
         }
 
@@ -89,21 +90,20 @@ namespace AshAndIron.Game
         }
 
         Rect alertShown; float alertShownAt = -1f; // AI-405: screen pixels of the alert as last drawn
-        bool CombatHudHit(Vector2 pixel, HudLayout h) => EdgeAlert(h, out var r, out _, out _, out _, out _) && h.ToPixels(r).Contains(pixel) || FirstMatchCombatHud.LateAlertTap(alertShown, alertShownAt, Time.unscaledTime, pixel);
+        bool CombatHudHit(Vector2 pixel, HudLayout h) => EdgeAlert(h, out var r, out _, out var words, out _, out _) && (h.ToPixels(r).Contains(pixel) || BottomLine(h).Length == 0 && h.ToPixels(words).Contains(pixel)) || FirstMatchCombatHud.LateAlertTap(alertShown, alertShownAt, Time.unscaledTime, pixel);
 
         void DrawCombatHud(HudLayout h)
         {
             if (gameCamera == null || menuOpen || sheet != SheetKind.None) return;
             var land = CombatLand(h);
             if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); DrawBlockedMark(h, land); }
-            if (!EdgeAlert(h, out var r, out var arrow, out var label, out float angle, out var alert)) return;
+            if (!EdgeAlert(h, out var r, out var arrow, out _, out float angle, out var alert)) return;
             alertShown = h.ToPixels(r); alertShownAt = Time.unscaledTime;
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);
             if (Event.current.type != EventType.Repaint) return;
             var before = GUI.color;
             float pulse = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)), grow = 3f * pulse;
             GUI.color = Color.white;
-            GUI.Box(label, FirstMatchAttackAlert.Text(alert.Kind), toastStyle);
             GUI.DrawTexture(new Rect(arrow.x - grow, arrow.y - grow, arrow.width + 2 * grow, arrow.height + 2 * grow), ArrowArt(angle));
             GUI.color = before;
         }

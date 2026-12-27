@@ -89,9 +89,10 @@ namespace AshAndIron.Game
             l.StripH = Mathf.Max(StripMin, namePad + 2 * lineH + 6f);
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             float ty = l.InsetT;
-            float menuH = Mathf.Max(floor, Mathf.Min(l.ControlH, MenuMaxH)); // MENU and BASE keep their size: they give no order
-            l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, menuH), menuH);
-            l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, menuH), menuH); // AI-212
+            float side = Mathf.Max(floor, Mathf.Min(l.ControlH, MenuMaxH)); // MENU and BASE keep their width: they give no order
+            float menuH = Mathf.Max(side, TargetCss * Mathf.Max(1f, pxPerCss) / scale); // AI-475: at least 48 CSS px high
+            l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, side), menuH);
+            l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, side), menuH); // AI-212
             l.Resources = new Rect[4];
             float rw = Mathf.Min(78 / Mathf.Min(1, scale), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
             float rx = right - Margin - 4 * rw + 2;

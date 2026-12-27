@@ -27,7 +27,7 @@ namespace AshAndIron.Game
             if (armed.Length > 0) FirstMatchHudTidy.Did("arm");
         }
 
-        void GoalFrame() => goal.Frame(state, Time.unscaledDeltaTime, !paused && !menuOpen && sheet == SheetKind.None && !overviewOpen);
+        void GoalFrame() => goal.Frame(state, Time.unscaledDeltaTime, !paused && !menuOpen && sheet == SheetKind.None && !overviewOpen && !goalWaits);
 
         Texture2D AttackMarkArt()
         {
@@ -56,10 +56,12 @@ namespace AshAndIron.Game
         void DrawGoal(HudLayout h)
         {
             if (Event.current.type != EventType.Repaint) return;
+            goalWaits = MessageUp(h); // AI-475: one place, and a message comes before the goal
             GoalLayout(h, out var line, out var arrow, out float angle, out var bar);
             if (line.width <= 0 && bar.width <= 0) return;
             goalStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow, normal = { textColor = new Color(.98f, .86f, .5f) } };
             var before = GUI.color;
+            if (goalWaits) { line.width = 0; bar = default; }
             if (bar.width > 0)
             {
                 var hall = FirstMatchGoal.EnemyHall(state);
@@ -73,7 +75,7 @@ namespace AshAndIron.Game
                 return;
             }
             GUI.color = new Color(1f, 1f, 1f, goal.Alpha);
-            DrawPiece(line); GUI.Label(line, FirstMatchGoal.EnemyFound(state) ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state), goalStyle);
+            if (line.width > 0) { DrawPiece(line); GUI.Label(line, FirstMatchGoal.EnemyFound(state) ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state), goalStyle); }
             if (arrow.width > 0)
             {
                 int step = FirstMatchCombatHud.ArrowStep(angle);

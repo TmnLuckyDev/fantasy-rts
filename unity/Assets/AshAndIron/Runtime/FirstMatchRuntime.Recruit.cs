@@ -98,6 +98,8 @@ namespace AshAndIron.Game
         public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.Scale) * 3.6f);
         public static float MaxScroll(HudLayout h, int rows) => Mathf.Max(0f, rows * (RowHeight(h) + RowGap) - RowGap - Layout(h).Body.height);
         public static Rect Row(HudLayout h, int n, float scroll) { var b = Layout(h).Body; return new Rect(b.x, b.y + n * (RowHeight(h) + RowGap) - scroll, b.width - 6, RowHeight(h)); }
+        // AI-475: a tap anywhere on a row trains one; +5 trains five (never a hero). `row` must hold the point.
+        public static int TapAmount(HudLayout h, Rect row, Vector2 at, bool hero) => !hero && Plus(h, row, true).Contains(at) ? Batch : 1;
         public static Rect Plus(HudLayout h, Rect row, bool five) => new Rect(row.xMax - (five ? h.ControlH : h.ControlH * 2 + RowGap), row.y + (row.height - h.ControlH) * .5f, h.ControlH, h.ControlH);
     }
 
@@ -164,8 +166,7 @@ namespace AshAndIron.Game
             {
                 if (rows[i].locked.Length > 0) continue;
                 var row = FirstMatchRecruit.Row(h, i, recruitScroll);
-                if (FirstMatchRecruit.Plus(h, row, false).Contains(at)) { Recruit(rows[i].kind, 1); return; }
-                if (!FirstMatchRaces.IsHero(rows[i].kind) && FirstMatchRecruit.Plus(h, row, true).Contains(at)) { Recruit(rows[i].kind, FirstMatchRecruit.Batch); return; }
+                if (row.Contains(at)) { Recruit(rows[i].kind, FirstMatchRecruit.TapAmount(h, row, at, FirstMatchRaces.IsHero(rows[i].kind))); return; }
             }
         }
 
