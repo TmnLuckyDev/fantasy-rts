@@ -33,6 +33,7 @@ namespace AshAndIron.Game
             this.store = store; this.probe = probe; this.startNew = startNew; this.resume = resume; this.getState = getState;
             Choice = FirstMatchSetup.Load(store);
             MapId = FirstMatchSetup.LoadMap(store);
+            medals = FirstMatchMedals.Load(store); // AI-472: before any result can store a best time
             Settings = FirstMatchSetup.LoadSettings(store, out var reset, out bankOverrides);
             if (reset) { Toast(FirstMatchSetup.SettingsResetToast); Debug.Log("AI106_SETTINGS action=pref-reset"); }
         }
@@ -47,7 +48,7 @@ namespace AshAndIron.Game
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
         public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
-        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; HeroVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; HeroVisible = false; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -221,6 +222,7 @@ namespace AshAndIron.Game
             if (ConfirmVisible) { CancelConfirm(); return true; }
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
             if (HeroVisible) { HeroVisible = false; return true; } // AI-459
+            if (MedalsVisible) { MedalsVisible = false; return true; } // AI-472
             if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE
             if (SetupVisible) { if (CanReturn) SetupVisible = false; return true; }
             if (ResultVisible) { Show(); return true; }
@@ -289,7 +291,7 @@ namespace AshAndIron.Game
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
             if (!(SetupVisible || ResultVisible || MatchHowVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -344,6 +346,8 @@ namespace AshAndIron.Game
         }
 
         // A lobby button: gradient fill, 1 unit border (gold while pressed), invisible hit area. Returns true on tap.
+        static readonly GUIContent LobbyTitle = new GUIContent("Game lobby");
+        int fuLobby => Mathf.Max(10, styleUnits + 1); // AI-472: the narrow-phone size of "Game lobby"
         public const string DisabledInk = "#B8AC93", DarkFill = "#2A383C"; // AI-453: 5.3:1
         bool Btn(Rect r, string text, GUIStyle style, bool primary = false, bool selected = false)
         {
@@ -409,7 +413,9 @@ namespace AshAndIron.Game
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
-            GUI.Label(l.Header, "Game lobby", lobbyHeader); bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap);
+            { int was = lobbyHeader.fontSize; if (l.Header.width > 0 && lobbyHeader.CalcSize(LobbyTitle).x > l.Medals.x - l.Header.x - 6) lobbyHeader.fontSize = fuLobby; // AI-472: the medal button takes its place
+              GUI.Label(new Rect(l.Header.x, l.Header.y, l.Medals.x - l.Header.x - 4, l.Header.height), LobbyTitle, lobbyHeader); lobbyHeader.fontSize = was; }
+            bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap), list = MedalButton(l.Medals);
             for (int i = 0; i < offered.Count; i++)
             {
                 var r = l.Cards[i]; string race = offered[i]; int ri = FirstMatchRaces.RaceIndex(race); bool on = Choice.playerRace == race, locked = race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable;
@@ -420,6 +426,7 @@ namespace AshAndIron.Game
                 var hk = FirstMatchSetupScreen.HallKind(race); if (hk != null) art = FirstMatchKindArt.Build(hk, ri, 0); // AI-203: Dwarf, Elf and Undead draw their Hall
                 var painted = FirstMatchAtlasArt.MenuRacePicture(race); // AI-452, AI-463: the race's own soldier as the match draws it; the old icon until it is ready, and with ?art=classic
                 if (painted != null) GUI.DrawTexture(new Rect(icon.x - 3, icon.y - 3, icon.width + 6, icon.height + 6), painted, ScaleMode.ScaleToFit); /* AI-463: a soldier is a smaller shape than a hall */ else if (art != null) GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
+                DrawMedalMark(icon, race); // AI-472: the highest difficulty won with this race
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
                 Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
                 float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
@@ -433,6 +440,7 @@ namespace AshAndIron.Game
             }
             if (l.Hero.height > 0 && DrawHeroCard(l.Hero) && OpenHero(now)) { GUI.enabled = en; return; } // AI-459
             if (how) { HowVisible = true; GUI.enabled = en; return; }
+            if (list && OpenMedals(now)) { GUI.enabled = en; return; } // AI-472
             bool done = false;
             if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Resume(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }
             else if (Btn(l.Play, "PLAY NOW", lobbyPrimary, true)) { Play(now); done = true; }
@@ -516,32 +524,23 @@ namespace AshAndIron.Game
             // Keep a departure or connection loss on a single line when it caused the result itself.
             bool departureEndedMatch = rematch == RematchStatus.OpponentLeft && state.outcomeReason == "opponent_left";
             bool lossEndedMatch = rematch == RematchStatus.ConnectionLost && state.outcomeReason == "connection_lost";
-            var easier = Easier;
-            var l = FirstMatchResultScreen.Compute(h, OnlineMatch, lossEndedMatch ? RematchStatus.Unavailable : rematch, easier != null);
+            if (!OnlineMatch) { DrawEnding(h, state, now); return; } // AI-472
+            var l = FirstMatchResultScreen.Compute(h, true, lossEndedMatch ? RematchStatus.Unavailable : rematch);
             string outcome = state.outcome;
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
             GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
-            var detail = FirstMatchResultScreen.Detail(state, OnlineMatch);
+            var detail = FirstMatchResultScreen.Detail(state, true);
             if (departureEndedMatch) detail = detail.Substring(0, detail.IndexOf('\n'));
             GUI.Label(l.Detail, detail, info2);
             GUI.Label(l.Time, TimeText(state), info2);
             if (l.Rows.Length > 0) DrawResultTable(l, state);
-            if (OnlineMatch)
-            {
-                DrawRematch(h, l, rematch, now);
-                return;
-            }
-            var partial = FirstMatchResultScreen.PartialNote(state);
-            if (ToastActive) GUI.Box(l.Note, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(l.Note, partial, info2);
-            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
-            if (GUI.Button(l.Menu, "BACK TO MENU", button)) { BackToMenu(now); return; }
-            if (easier != null && GUI.Button(l.Easier, FirstMatchResultScreen.EasierLabel(easier), button)) PlayEasier(now);
+            DrawRematch(h, l, rematch, now);
         }
-
-        void DrawResultTable(ResultLayout l, MatchState state)
+        void DrawResultTable(ResultLayout l, MatchState state, bool framed = true)
         {
-            Frame(new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y), brassTex, insetFill);
+            var box = new Rect(l.Header.x, l.Header.y, l.Header.width, l.Rows[7].yMax - l.Header.y);
+            if (framed) Frame(box, brassTex, insetFill); else GUI.DrawTexture(box, insetFill); // AI-472
             float w = l.Header.width, c2 = w * .22f;
             GUI.Label(new Rect(l.Header.x + 10, l.Header.y, w * .4f, l.Header.height), "MATCH", head);
             GUI.Label(new Rect(l.Header.xMax - 2 * c2 - 6, l.Header.y, c2, l.Header.height), FirstMatchResultScreen.Column(state, 0), headRight); GUI.Label(new Rect(l.Header.xMax - c2 - 6, l.Header.y, c2, l.Header.height), FirstMatchResultScreen.Column(state, 1), headRight);
