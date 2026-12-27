@@ -1,4 +1,4 @@
-// AI-331: writes the six P1 fight scripts (AI-221 format, AIREPLAY 1, `spawn <seat> <Role> <x> <y>` header rows) for the AI-320/340/341 rules the Quantum port now carries:
+// AI-331: writes the eight P1 fight scripts (AI-221 format, AIREPLAY 1, `spawn <seat> <Role> <x> <y>` header rows) for the AI-320/340/341 rules the Quantum port now carries:
 // auto-acquire, leash and home walk, worker retaliation (the fight overlay), target priority (class, separation, hp, id) and no arrow overkill. First Land, human Orc seats not thinking
 // (`nocomputer`). Orders start at tick 3 and every spawned group starts out of sight of the enemy: the oracle's persisted fog is stale for units spawned at tick 0.
 // node unity/QuantumSim/Parity/gen-p1-fight.mjs
@@ -12,9 +12,9 @@ class Spawns {
   constructor(nextId) { this.next = nextId; this.rows = []; }
   add(seat, role, cells) { const ids = []; for (const c of cells) { this.rows.push([seat, role, c[0], c[1]]); ids.push(this.next++); } return ids; }
 }
-function write(file, ticks, sp, cmds) {
+function write(file, ticks, sp, cmds, rows = []) {
   cmds.sort((a, b) => a[0] - b[0]);
-  const text = ['AIREPLAY 1', 'setup human orc normal nocomputer', 'settings first-land 500 180,110,60 0,0,0 0,0,0 0', `ticks ${ticks}`, 'every 10', ...sp.rows.map(s => 'spawn ' + s.join(' ')), ...cmds.map(r => 'cmd ' + r.join(' '))].join('\n') + '\n';
+  const text = ['AIREPLAY 1', 'setup human orc normal nocomputer', 'settings first-land 500 180,110,60 0,0,0 0,0,0 0', `ticks ${ticks}`, 'every 10', ...sp.rows.map(s => 'spawn ' + s.join(' ')), ...rows, ...cmds.map(r => 'cmd ' + r.join(' '))].join('\n') + '\n';
   writeFileSync(here(file), text);
 }
 
@@ -67,4 +67,16 @@ function write(file, ticks, sp, cmds) {
     M(3, 1, lure[0], 15, 21, 'Move'), M(60, 1, lure[0], 30, 21, 'Move'), M(120, 1, ha[0], 14, 22, 'Move'),
     M(3, 1, v[0], 15, 8, 'Move'), M(30, 0, k[0], 0, 0, 'Attack', v[0]), M(45, 1, v[0], 30, 8, 'Move')
   ]);
+}
+// AI-454: an enemy that flees the way the attack-move goes. The anchor stays where the Footman left its route, and it reaches (25,12).
+{
+  const sp = new Spawns(12);
+  const f = sp.add(0, 'Blade', [[9, 12]]), g = sp.add(1, 'Blade', [[12, 12]]);
+  write('p1-fight-chase-anchor.replay', 600, sp, [M(0, 1, g[0], 28, 12, 'Move'), M(0, 0, f[0], 25, 12, 'Advance')]);
+}
+// AI-454: a Defend that runs out at (20,12) with home (13,12). The Archer is 10 cells from home, the Grunt 7: the Footman takes the Grunt.
+{
+  const sp = new Spawns(12);
+  const f = sp.add(0, 'Blade', [[20, 12]]), a = sp.add(1, 'Ranged', [[23, 12]]), g = sp.add(1, 'Blade', [[20, 14]]);
+  write('p1-fight-chase-return.replay', 400, sp, [M(0, 0, f[0], 0, 0, 'Stop'), M(0, 1, a[0], 0, 0, 'Stop'), M(0, 1, g[0], 0, 0, 'Stop')], ['defend 3 ' + f[0] + ' 13 12']);
 }

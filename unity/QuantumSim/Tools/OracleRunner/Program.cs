@@ -75,6 +75,7 @@ static class Program
 
         var commands = new List<MatchCommand>();
         var spawns = new List<string[]>(); // AI-239: `spawn <seat> <Role> <x> <y>` extra units at tick 0
+        var defends = new List<int[]>(); // AI-454: `defend <tick> <unit> <homeX> <homeY>`, a Defend that has just run out (First Land only)
         int previous = 0;
         for (int i = 5; i < rows.Length; i++)
         {
@@ -91,6 +92,7 @@ static class Program
                 if (p[1] == "0") config.loadout0 = l; else config.loadout1 = l;
                 continue;
             }
+            if (rows[i].StartsWith("defend ")) { var dp = rows[i].Split(' '); if (dp.Length != 5) throw new FormatException("Invalid defend on line " + (i + 1)); defends.Add(new[] { Number(dp[1]), Number(dp[2]), Number(dp[3]), Number(dp[4]) }); continue; }
             if (rows[i].StartsWith("spawn ")) { var sp = rows[i].Split(' '); if (sp.Length != 5 || commands.Count > 0 || !Enum.TryParse(sp[2], out Role _)) throw new FormatException("Invalid spawn on line " + (i + 1)); spawns.Add(sp); continue; }
             var f = rows[i].Split(new[] { ' ' }, 11);
             if (f.Length < 10 || f[0] != "cmd" || !Enum.TryParse(f[3], out MatchCommandKind kind)
@@ -122,6 +124,7 @@ static class Program
                     if (FirstMatchCommands.Apply(state, commands[at++]).Length == 0) accepted++;
                     else rejected++;
                 }
+                foreach (var d in defends) if (d[0] == tick) { var u = FirstMatchSimulation.Find(state, d[1]); u.order = "Defend"; u.work = 0; u.cargo = u.y * 64 + u.x; u.queued = tick; u.fightHome = d[3] * 64 + d[2] + 1; }
                 FirstMatchSimulation.Step(state, think);
                 if (viewWriter != null) { view.Refresh(); viewWriter.WriteLine(MatchViewText.Line(view, viewText)); }
                 int checkpoint = tick + 1;

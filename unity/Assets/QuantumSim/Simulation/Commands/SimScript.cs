@@ -15,6 +15,9 @@ namespace Quantum
         // AI-239: test-only extra units at tick 0 (rows `spawn <seat> <Role> <x> <y>` between the header and the first cmd); the oracle runner adds the same units (ids from nextId).
         public struct Spawn { public int Seat, Role, X, Y; }
         public readonly List<Spawn> Spawns = new List<Spawn>();
+        // AI-454: test-only rows `defend <tick> <unit> <homeX> <homeY>`: before that step the unit holds a Defend that has just run out, with that home (First Land only).
+        public struct Defend { public int Tick, Id, HomeX, HomeY; }
+        public readonly List<Defend> Defends = new List<Defend>();
         public int Ticks, Every = 100;
         public bool NoComputer;
         // AI-237: the setup and settings rows (MatchSetup / MatchSettings of the oracle). "-" in the file means the empty string.
@@ -58,6 +61,12 @@ namespace Quantum
                     for (int k = 0; k < 4; k++) { kit[1 + k] = int.Parse(skills[k], ic); kit[5 + k] = int.Parse(ranks[k], ic); }
                     if (lp[1] == "0") s.Loadout0 = kit; else s.Loadout1 = kit;
                     continue;
+                }
+                if (rows[i].StartsWith("defend ")) // AI-454
+                {
+                    var dp = rows[i].Split(' ');
+                    if (dp.Length != 5) throw new FormatException("bad defend line " + (i + 1));
+                    s.Defends.Add(new Defend { Tick = int.Parse(dp[1], ic), Id = int.Parse(dp[2], ic), HomeX = int.Parse(dp[3], ic), HomeY = int.Parse(dp[4], ic) }); continue;
                 }
                 if (rows[i].StartsWith("spawn ")) // AI-239
                 {

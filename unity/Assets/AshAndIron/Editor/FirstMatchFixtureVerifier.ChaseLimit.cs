@@ -54,6 +54,35 @@ public static partial class FirstMatchFixtureVerifier
             Debug.Log("AI454_RETURNING archer_from_home=" + (28 - home) + " order=" + f.order);
         }
 
+        // The enemy flees the way the attack-move goes: one anchor, where the soldier left its route; it walks on without turning and reaches its destination.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 9, 12); var g = Unit(s, 41, 1, "Grunt", 12, 12); f.hp = 100000; g.hp = 100000;
+            Accept(s, 1, g.id, "Move", 28, 12, 0); Accept(s, 0, f.id, "Advance", 25, 12, 0);
+            var anchors = new System.Collections.Generic.List<int>(); int x = f.x; bool back = false;
+            for (int i = 0; i < 600 && f.order == "Advance"; i++)
+            { FirstMatchSimulation.Step(s, NoThink); back |= f.x < x; x = f.x; if (f.fightHome != 0 && !anchors.Contains(f.fightHome)) anchors.Add(f.fightHome); }
+            Equal((1, 25, 12, "Idle", false), (anchors.Count, f.x, f.y, f.order, back), "attack-move after an enemy that flees ahead: anchors, end cell, order, stepped back");
+            Debug.Log("AI454_AHEAD anchors=" + anchors.Count + " arrived=" + f.x + "," + f.y);
+        }
+
+        // The same for the computer's raid (its attack-move): a Footman that flees ahead of it does not move the anchor along.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 19, 13); var g = Unit(s, 41, 1, "Grunt", 22, 13, "Raid"); f.hp = 100000; g.hp = 100000;
+            Accept(s, 0, f.id, "Move", 8, 13, 0); var anchors = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 600; i++) { FirstMatchSimulation.Step(s, NoThink); if (g.fightHome != 0 && !anchors.Contains(g.fightHome)) anchors.Add(g.fightHome); if (f.order != "Move") break; }
+            Equal(1, anchors.Count, "a raid keeps one anchor while the enemy flees ahead");
+            Debug.Log("AI454_RAID_AHEAD anchors=" + anchors.Count);
+        }
+
+        // A Defend runs out 7 cells from home: the Archer ranks first but is 10 cells from home, so the Grunt inside the leash is taken.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 12, "Defend"); Unit(s, 41, 1, "Archer", 23, 12, "Stop"); var g = Unit(s, 42, 1, "Grunt", 20, 14, "Stop");
+            int home = 12 * 64 + 13 + 1; f.work = 0; f.cargo = 12 * 64 + 20; f.queued = 0; f.fightHome = home;
+            FirstMatchSimulation.Step(s, NoThink);
+            Equal((g.id, home, "Idle"), (f.fightTarget, f.fightHome, f.order), "after the answer: target, home, order");
+            Debug.Log("AI454_NEXT target=" + f.fightTarget);
+        }
+
         // A direct attack order keeps following.
         {
             var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 12); var g = Unit(s, 41, 1, "Grunt", 22, 12);

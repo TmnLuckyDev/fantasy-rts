@@ -119,13 +119,12 @@ namespace Quantum
         static void RaidTick(Frame f, Actors* a, WorldUnit* u)
         {
             var nav = Nav(f);
-            if (u->FightHome != 0 && u->FightTarget == 0)
+            var target = RaidTarget(f, a, u); // AI-241: the nearest hostile combat unit within RaidAcquireCells, else the enemy Hall once the route is done and it is seen
+            if (target == null && u->FightHome != 0 && u->FightTarget == 0)
             {   // AI-454: as in AdvanceTick; a raid's destination is the enemy base (First Land: the next waypoint)
                 int gx = RaidWaypointX[Math.Min(u->Work, 3)], gy = 13; if (nav.Route) nav.Base(1 - u->Team, out gx, out gy);
-                int stride = AnchorStride(f), h = u->FightHome - 1;
-                if (D2(u->X, u->Y, gx, gy) < D2(h % stride, h / stride, gx, gy)) u->FightHome = 0;
+                DropAnchor(f, a, u, gx, gy);
             }
-            var target = RaidTarget(f, a, u); // AI-241: the nearest hostile combat unit within RaidAcquireCells, else the enemy Hall once the route is done and it is seen
             if (target != null)
             {
                 if (Reaches(f, u, u->X, u->Y, target)) { if (u->Cooldown == 0) Strike(f, a, u, target); return; }

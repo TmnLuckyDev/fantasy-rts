@@ -1241,14 +1241,20 @@ namespace AshAndIron.Game.Rules
             return dx * dx + dy * dy <= cells * cells;
         }
 
+        // AI-454: the anchor is dropped only when the soldier is walking its route again: nothing to chase, no enemy left within sight range of the
+        // attack-move (one it gave up on and still walks beside counts), and closer to (gx, gy) than where it left the route.
+        static void DropAnchor(MatchState s, MatchUnit u, int gx, int gy)
+        {
+            foreach (var e in s.units)
+                if (e.team != u.team && e.hp > 0 && IsCombat(e) && CellDist2(e, u) <= RaidAcquireCells * RaidAcquireCells && CanSee(s, u, e)) return;
+            int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, ax = h % stride - gx, ay = h / stride - gy;
+            if ((u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) < ax * ax + ay * ay) u.fightHome = 0;
+        }
+
         static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
-            if (u.fightHome != 0 && u.fightTarget == 0)
-            {   // AI-454: closer to the destination than where it left the route = back on the way
-                int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, dx = h % stride - u.targetX, dy = h / stride - u.targetY;
-                if (AdvanceGoalDistance2(u, u) < dx * dx + dy * dy) u.fightHome = 0;
-            }
-            var target = AdvanceTarget(s, u);
+            var target = AdvanceTarget(s, u); // AI-454: against the anchor as it stands
+            if (target == null && u.fightHome != 0 && u.fightTarget == 0) DropAnchor(s, u, u.targetX, u.targetY);
             if (target == null) { StrikeInReach(s, u, strike); Walk(s, u); return; }
             if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
             if (u.fightHome == 0) u.fightHome = HomeOf(s, u); // AI-454: it leaves its route here
@@ -1298,13 +1304,12 @@ namespace AshAndIron.Game.Rules
         static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
             var terrain = FirstMatchTerrain.Of(s);
-            if (u.fightHome != 0 && u.fightTarget == 0)
+            var target = RaidTarget(s, u);
+            if (target == null && u.fightHome != 0 && u.fightTarget == 0)
             {   // AI-454: as in AdvanceTick; a raid's destination is the enemy base (First Land: the next waypoint)
                 int gx = RaidWaypointX[Math.Min(u.work, 3)], gy = 13; if (terrain != null) terrain.Base(1 - u.team, out gx, out gy);
-                int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, ax = h % stride - gx, ay = h / stride - gy;
-                if ((u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) < ax * ax + ay * ay) u.fightHome = 0;
+                DropAnchor(s, u, gx, gy);
             }
-            var target = RaidTarget(s, u);
             if (target != null)
             {
                 if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
@@ -1389,13 +1394,13 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-340: the shared candidate for Acquire and re-acquire (units only, ships only fight ships, inside the acquire radius, seen).
-        static MatchUnit PickAcquire(MatchState s, MatchUnit u)
+        static MatchUnit PickAcquire(MatchState s, MatchUnit u, bool leashed = false)
         {
             int r = AcquireCells(u.kind); MatchUnit target = null; bool ship = FirstMatchRaces.IsShip(u.kind);
             foreach (var e in s.units)
             {
                 if (e.team == u.team || e.hp <= 0 || !FirstMatchRaces.Of(e.kind).IsUnit || FirstMatchRaces.IsShip(e.kind) != ship) continue;
-                if (CellDist2(e, u) > r * r || !CanSee(s, u, e)) continue;
+                if (CellDist2(e, u) > r * r || !CanSee(s, u, e) || (leashed && !MayChase(s, u, e))) continue;
                 if (Outranks(s, u, e, target)) target = e;
             }
             return target;
@@ -1690,8 +1695,8 @@ namespace AshAndIron.Game.Rules
             if (u.fightHome == 0) return;
             int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1;
             if (u.x == h % stride && u.y == h / stride) { u.fightHome = 0; return; }
-            var next = PickAcquire(s, u);
-            if (next != null && MayChase(s, u, next)) { u.fightTarget = next.id; u.fightUntil = s.tick + EngageTicks; } // the overlay, with the same home
+            var next = PickAcquire(s, u, leashed: true); // filtered before the ranking, so an enemy too far off hides no nearer one
+            if (next != null) { u.fightTarget = next.id; u.fightUntil = s.tick + EngageTicks; } // the overlay, with the same home
             else EndFight(s, u);
         }
 

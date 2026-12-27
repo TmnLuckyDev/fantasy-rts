@@ -336,14 +336,23 @@ namespace Quantum
 
         // Attack-move: the destination stays in TargetX/Y; every tick the nearest visible hostile combat unit within RaidAcquireCells is the target: stand and strike while in reach,
         // close in otherwise, resume the walk when none.
+        // AI-454 (the oracle's DropAnchor): only with no enemy combat unit seen within RaidAcquireCells and closer to (gx, gy) than the anchor.
+        static void DropAnchor(Frame f, Actors* a, WorldUnit* u, int gx, int gy)
+        {
+            int n = GatherFoes(cs.Fight, u, RaidAcquireCells);
+            for (int k = 0; k < n; k++)
+            {
+                var e = a->A[cs.Fight.Item(cs.Rank[k]).Id];
+                if (e->Team != u->Team && e->Hp > 0 && D2(e->X, e->Y, u->X, u->Y) <= RaidAcquireCells * RaidAcquireCells && Sees(f, u->Team, e)) return;
+            }
+            int stride = AnchorStride(f), h = u->FightHome - 1;
+            if (D2(u->X, u->Y, gx, gy) < D2(h % stride, h / stride, gx, gy)) u->FightHome = 0;
+        }
+
         static void AdvanceTick(Frame f, Actors* a, WorldUnit* u)
         {
-            if (u->FightHome != 0 && u->FightTarget == 0)
-            {   // AI-454: closer to the destination than where it left the route = back on the way
-                int stride = AnchorStride(f), h = u->FightHome - 1;
-                if (D2(u->X, u->Y, u->TargetX, u->TargetY) < D2(h % stride, h / stride, u->TargetX, u->TargetY)) u->FightHome = 0;
-            }
-            var t = AdvanceTarget(f, a, u);
+            var t = AdvanceTarget(f, a, u); // AI-454: against the anchor as it stands
+            if (t == null && u->FightHome != 0 && u->FightTarget == 0) DropAnchor(f, a, u, u->TargetX, u->TargetY);
             if (t == null) { StrikeInReach(f, a, u); Walk(f, a, u); return; }
             if (Reaches(f, u, u->X, u->Y, t)) { if (u->Cooldown == 0) Strike(f, a, u, t); return; }
             if (u->FightHome == 0) u->FightHome = HomeOf(f, u); // AI-454: it leaves its route here
