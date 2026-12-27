@@ -18,8 +18,9 @@ namespace AshAndIron.Game
         readonly FirstMatchCombatFx fx;
         readonly Dictionary<int, WorkerMotion> workMotion = new Dictionary<int, WorkerMotion>();
         readonly FirstMatchBuilderView builders = new FirstMatchBuilderView(); // AI-410
+        readonly HashSet<int> raised = new HashSet<int>(); // AI-469: heroes sorted in front of their crowd
         readonly FirstMatchRoofFade roofs = new FirstMatchRoofFade(); // AI-397
-        public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY); // AI-410: the tap tie-break follows what is drawn
+        public float SortDepth(int entityId, float feetY) => builders.Depth(entityId, feetY) - (raised.Contains(entityId) ? FirstMatchFightRead.HeroLift : 0f); // AI-469: the tap follows the raised hero // AI-410: the tap tie-break follows what is drawn
         public bool DrawnOverSite(int entityId) => builders.Lifted(entityId); // AI-410
         Texture2D fogTexture;
         Material fogMaterial;
@@ -67,6 +68,28 @@ namespace AshAndIron.Game
         static double Ms(long since) => (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         public string WorldMap => worldMap;
 
+        // AI-468: the menu's map is painted a little per frame while the menu is up, so PLAY NOW has less to wait for. Only pictures that depend on the
+        // map alone are made here; BuildWorld takes them, or finishes them itself, and nothing of an unfinished one is ever shown.
+        public const int AheadWait = 15; // frames the menu must hold one map before it is painted, so stepping through the maps paints none of them
+        public const double AheadMs = 10; // the most one menu frame spends on it
+        FirstMatchTerrainArt.Job ahead; FirstMatchSoftFog aheadFog; string aheadMap; int aheadHeld;
+
+        public void PrepareMap(string mapId)
+        {
+            if (!FirstMatchEnvArt.Available) return; // the painted art only
+            if (mapId == worldMap) { DropPrepared(); return; }
+            if (mapId != aheadMap) { DropPrepared(); aheadMap = mapId; return; }
+            if (aheadHeld < AheadWait) { aheadHeld++; return; }
+            var terrain = mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
+            if (terrain == null && mapId != FirstMatchSettings.FirstLand) return;
+            int w = terrain == null ? FirstMatchVisibility.Width : terrain.Map.Width, h = terrain == null ? FirstMatchVisibility.Height : terrain.Map.Height;
+            if (ahead == null) ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true);
+            else if (!ahead.Done) ahead.Step(System.Diagnostics.Stopwatch.GetTimestamp() + (long)(AheadMs * System.Diagnostics.Stopwatch.Frequency / 1000));
+            else if (aheadFog == null) aheadFog = new FirstMatchSoftFog(w, h);
+        }
+
+        public void DropPrepared() { ahead = null; aheadFog = null; aheadMap = null; aheadHeld = 0; }
+
         // AI-144: rebuilds the ground, props and fog for a map ("" or first-land = the original 36x26 first land).
         public void BuildWorld() => BuildWorld(null);
 
@@ -84,7 +107,7 @@ namespace AshAndIron.Game
             if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
             fogLast = null; knownSites.Clear();
-            if (terrain != null) { BuildMapWorld(terrain); return; }
+            if (terrain != null) { BuildMapWorld(terrain); DropPrepared(); return; }
             fogW = FirstMatchVisibility.Width; fogH = FirstMatchVisibility.Height;
             BuildPaintedGround("First Land", null);
             if (env != null) BuildGroundDetail(FirstLandTile, FirstMatchGroundDetail.Seed(FirstMatchSettings.FirstLand), true);
@@ -118,27 +141,36 @@ namespace AshAndIron.Game
             }
             if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
+            DropPrepared();
         }
 
         // AI-312d: sparse deterministic decor on empty grass (about 1 cell in 16): never beside a road, water, rock, forest or deposit, and not on the First Land track.
         // Footprints are handled at run time (FirstMatchEnvArt.Observe hides decor within 3 cells of any building).
         void ScatterDecor(int w, int h, FirstMatchMapData map)
         {
+            foreach (var spot in DecorSpots(w, h, map == null ? (System.Func<int, int, MapTile>)FirstLandTile : map.TileAt, map == null)) env.AddDecor(spot.x, spot.y, spot.hash);
+        }
+
+        // AI-468: a deposit beside counts as grass here: decor missing round a hidden mine or wood would give it away.
+        public static List<(float x, float y, int hash)> DecorSpots(int w, int h, System.Func<int, int, MapTile> tile, bool firstLand)
+        {
+            var spots = new List<(float, float, int)>();
             for (var y = 2; y < h - 2; y++) for (var x = 2; x < w - 2; x++)
             {
                 var hash = FirstMatchEnvArt.Hash(x, y, 9);
-                if (hash % 16 != 0) continue;
+                if (hash % 16 != 0 || tile(x, y) != MapTile.Grass) continue;
                 var ok = true;
                 for (var dy = -2; dy <= 2 && ok; dy++) for (var dx = -2; dx <= 2 && ok; dx++)
                 {
-                    var tx = x + dx; var ty = y + dy;
-                    if (map == null) ok = FirstMatchPath.IsPassable(tx, ty) && !(ty == 17 && (tx <= 5 || tx >= 30)) && !((tx == 2 || tx == 33) && ty >= 8 && ty <= 10) && !((tx == 9 || tx == 26) && ty >= 17 && ty <= 19) && !(tx == 17 || tx == 18);
-                    else ok = map.TileAt(tx, ty) == MapTile.Grass;
+                    var near = tile(x + dx, y + dy);
+                    ok = near == MapTile.Grass || near == MapTile.Mine || near == MapTile.Quarry || near == MapTile.Forest;
+                    if (firstLand && (x + dx == 17 || x + dx == 18)) ok = false;
                 }
-                if (ok && map == null) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
+                if (ok && firstLand) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
                 if (!ok) continue;
-                env.AddDecor(x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash);
+                spots.Add((x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash));
             }
+            return spots;
         }
 
         void BuildPaintedGround(string mapName, FirstMatchMapData map)
@@ -152,8 +184,11 @@ namespace AshAndIron.Game
             ground.GetComponent<Renderer>().enabled = false;
 
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
-            terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
-            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ms=" + Ms(since).ToString("F1"));
+            var ready = env != null && aheadMap == worldMap ? ahead : null; // AI-468
+            var had = ready == null ? "no" : ready.Done ? "all" : "part";
+            ready?.Step(long.MaxValue);
+            terrainTexture = ready != null ? ready.Texture() : FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
+            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {
@@ -181,9 +216,9 @@ namespace AshAndIron.Game
         {
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
             var decals = FirstMatchGroundDetail.Scatter(tile, fogW, fogH, seed, firstLand);
-            FirstMatchGroundDetail.Build(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material);
+            env.Ground = new FirstMatchGroundDetail.Layer(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material); // AI-468: drawn as explored
             var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
-            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone); // AI-465: a landmark's foot stays in view
+            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone, seed); // AI-465: a landmark's foot stays in view
             CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
         }
 
@@ -267,11 +302,12 @@ namespace AshAndIron.Game
         {
             view.SetActive(visible);
             builders.Restore(entity.id); // AI-410
+            var painted = AtlasKind(entity); // AI-469: asked once a frame
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), painted, painted ? motion.DenseOf(entity.id) : 0f);
             var drawn = rendered + motion.SpreadOf(entity.id); // AI-317: crowd spread moves the whole view (sprite, ring, bar, y-sort); `rendered` stays the walk distance source
-            if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && AtlasKind(entity))
+            if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && painted)
             {   // AI-330: an atlas gold gatherer swings on the dirt in front of the mine door (darker value behind the pick), not on the stone flank; drawn only, the sim cell is untouched
                 FirstMatchDeposits.Decode(entity.harvestSite, out var sx, out var sy);
                 var t = Mathf.SmoothStep(0f, 1f, (entity.work - 1 + renderTick % 1f) / 6f);
@@ -290,6 +326,8 @@ namespace AshAndIron.Game
                 var next = SpriteFor(entity);
                 if (next != null) renderer.sprite = next;
                 var structure = IsStructure(entity);
+                var dense = structure || !painted ? 0f : motion.DenseOf(entity.id); // AI-469: painted units in a crowded fight
+                pose.rim = !structure && entity.team == FirstMatchRaces.PlayerTeam && motion.RimOf(entity.id);
                 var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
@@ -298,31 +336,44 @@ namespace AshAndIron.Game
                     : entity.order == "Building"
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
-                renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchComfort.Calm ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-473: calm has no hit flash; AI-455: a painted unit flashes white by material, not red
+                renderer.color = !structure && painted ? tint : FirstMatchComfort.Calm ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-473: calm has no hit flash; AI-455: a painted unit flashes white by material, not red
+                if (entity.team != FirstMatchRaces.PlayerTeam && dense > 0f) // AI-469: the enemy a shade darker, sides told apart by value
+                { var v = Mathf.Lerp(1f, FirstMatchFightRead.EnemyShade, dense); var col = renderer.color; renderer.color = new Color(col.r * v, col.g * v, col.b * v, col.a); }
                 if (worker != null)
-                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
+                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, painted);
                 // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
-                if (AtlasKind(entity))
+                if (painted)
+                {
                     FirstMatchAtlasArt.Apply(art, renderer, entity, SeatRace(entity), logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
+                    if (!structure)
+                    {
+                        var body = dense > 0f && FirstMatchRaces.IsCombat(entity.kind) && !FirstMatchRaces.IsHero(entity.kind) && !FirstMatchRaces.IsShip(entity.kind) ? Mathf.Lerp(1f, FirstMatchFightRead.SmallBody, dense) : 1f;
+                        art.localScale *= body; motion.SetBody(entity.id, body); FirstMatchAtlasArt.Shrunk(entity.id, body);
+                        // AI-469: the hero sorts as if nearer: toward the camera only, so the picture stays where it is (orthographic)
+                        if (dense > .05f && FirstMatchRaces.IsHero(entity.kind)) { art.position -= camera.transform.forward * (FirstMatchFightRead.HeroLift / Mathf.Max(.1f, camera.transform.forward.z)); raised.Add(entity.id); }
+                        else raised.Remove(entity.id);
+                    }
+                }
                 if (atlasBuilding)
                 {
                     var buildMax = Mathf.Max(1, FirstMatchTroops.BuildTicks(entity.kind)); var hpMax = Mathf.Max(1, seats != null ? FirstMatchProgression.MaxHp(seats, entity) : FirstMatchCombatFx.MaxHp(entity));
                     FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose, FirstMatchAtlasArt.DryPort(seats, entity.kind, entity.x, entity.y));
                     RingBehind(view.transform.Find("selection ring"), art, renderer);
                 }
-                if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
-                if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
+                if (!structure && painted) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
+                if (painted && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                 {
                     if (FirstMatchRaces.IsShip(entity.kind)) // AI-400d: round the hull, centred on the foot pivot
                     { atlasRing.localScale = new Vector3(FirstMatchAtlasArt.ShipRingWidth, FirstMatchAtlasArt.ShipRingDepth, 1); atlasRing.localPosition = new Vector3(0, .02f, 0); }
                     else atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind, SeatRace(entity)); // AI-302j: the ring follows the per-kind draw_scale
                 }
                 // AI-410: a working builder is drawn in front of its own painted site
-                if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
+                if (worker != null && painted && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
             if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting, motion.OwnFighting); // AI-397, AI-423, AI-448
             UpdateCollar(view, entity, insideMine);
+            UpdateHeroMark(view, entity, insideMine);
             UpdateHpBar(view, entity);
             if (insideMine) view.transform.Find("hp bar")?.gameObject.SetActive(false);
             var ring = view.transform.Find("selection ring");
@@ -331,6 +382,43 @@ namespace AshAndIron.Game
                 ring.gameObject.SetActive(selected && !insideMine);
             }
             var cue = view.transform.Find("selection cue"); if (cue != null) cue.gameObject.SetActive(selected && !insideMine);
+        }
+
+        // AI-469: a body in a crowd is drawn a little smaller, never a hero and never a ship or a worker.
+        public float BodyScale(MatchUnit u) => motion.BodyOf(u.id); // as last drawn: 1 outside a crowd
+
+        // AI-469: one calm gold mark over the own hero while it fights.
+        public const string HeroMarkName = "hero mark";
+        static Sprite heroMark;
+        void UpdateHeroMark(GameObject view, MatchUnit entity, bool insideMine)
+        {
+            if (entity.team != FirstMatchRaces.PlayerTeam || !FirstMatchRaces.IsHero(entity.kind)) return;
+            var mark = view.transform.Find(HeroMarkName);
+            var show = entity.hp > 0 && !insideMine && AtlasKind(entity) && fx.InCombat(entity.id);
+            if (mark == null)
+            {
+                if (!show) return;
+                var go = new GameObject(HeroMarkName); go.transform.SetParent(view.transform, false);
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = HeroMarkSprite(); sr.sortingOrder = BarOrder + 6; mark = go.transform;
+            }
+            mark.gameObject.SetActive(show);
+            if (!show) return;
+            mark.rotation = camera.transform.rotation;
+            mark.position = view.transform.position + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) + .42f);
+        }
+
+        static Sprite HeroMarkSprite()
+        {
+            if (heroMark != null) return heroMark;
+            const int n = 48;
+            var px = FirstMatchCombatHud.Raster(n, (dx, dy) =>
+            {   // a downward gold chevron-shield with a dark iron rim (dy up)
+                bool In(float grow) => dy <= .22f + grow && dy >= -.42f - grow * 1.6f && Mathf.Abs(dx) <= (dy + .42f) * .68f + grow * 1.3f;
+                return In(0f) ? new Color32(255, 208, 72, 255) : new Color32(28, 16, 8, (byte)(In(.14f) ? 255 : 0));
+            });
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "ai469-hero", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(px); tex.Apply(false, true);
+            return heroMark = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n / .5f);
         }
 
         // AI-415: the unit's normal walking speed (20 ticks a second, one cell per Pace movement points, with Troop Speed and speed auras).
@@ -644,7 +732,7 @@ namespace AshAndIron.Game
         {
             const float scale = 1.25f;
             if (AtlasKind(entity)) // AI-302b: foot pivot, so the bar sits above the atlas sprite
-                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
+                return root + new Vector3(0, FirstMatchAtlasArt.FootY, 0) + camera.transform.up * (FirstMatchAtlasArt.BarTop(entity.kind, SeatRace(entity)) * BodyScale(entity) + BarGapPx * scale / FirstMatchAtlasArt.Ppu + (fill + 2 * frame) * .5f);
             var sprite = SpriteFor(entity);
             var top = sprite != null ? sprite.bounds.max.y * scale : .68f;
             var px = scale / (sprite != null ? sprite.pixelsPerUnit : 32f);
@@ -753,9 +841,9 @@ namespace AshAndIron.Game
         }
 
         public void SpreadCrowd(IList<MatchUnit> units) { roofs.Frame(); motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds); }
-        public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
+        public void RemoveEntity(int entityId) { raised.Remove(entityId); builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
-        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); }
+        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); raised.Clear(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 
@@ -1093,7 +1181,7 @@ namespace AshAndIron.Game
         void BuildFog()
         {
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
-            softFog = env != null ? new FirstMatchSoftFog(fogW, fogH) : null;
+            softFog = env == null ? null : aheadMap == worldMap && aheadFog != null ? aheadFog : new FirstMatchSoftFog(fogW, fogH);
             softFog?.Paint(null);
             fogSteps = 0; fogStepMs = fogWorstMs = 0;
             int samples = softFog != null ? FirstMatchSoftFog.SamplesPerCell : FirstMatchFogArt.SamplesPerCell;

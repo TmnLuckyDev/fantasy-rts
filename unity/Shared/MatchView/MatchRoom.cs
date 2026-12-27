@@ -6,6 +6,15 @@ namespace AshAndIron.Game.View
     public enum RoomPhase { None = 0, Connecting = 1, Waiting = 2, Lobby = 3, Starting = 4, Running = 5, Failed = 6 }
     // Waiting: in the room alone. Lobby: both players are in, not both ready. Starting: both ready, the simulation is being started. Running: the session runs and the local slot is known.
 
+    // AI-470: when a first round that both players readied for is given up. Rematches have their own limits.
+    public static class OpeningStart
+    {
+        public const float Seconds = 40f; // a slow phone still builds the world; CANCEL is there all the time
+        public const string PeerLeft = "The other player left before the match started.", TooLong = "The match did not start. Please try again.";
+        // null = keep waiting
+        public static string Failure(int players, float now, float deadline) => players < 2 ? PeerLeft : now >= deadline ? TooLong : null;
+    }
+
     // A room code: 5 characters from an alphabet without the ambiguous ones (no I, L, O, 0, 1), typed on a keypad or read aloud.
     public static class RoomCodes
     {
@@ -33,7 +42,7 @@ namespace AshAndIron.Game.View
     // What the room creator decides once: the map, both races, the economy numbers and the nav ruleset. It travels as one text in the room's custom properties; the joiner reads it.
     public sealed class RoomSetup
     {
-        public const string Version = "ai466-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
+        public const string Version = "ai480-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
         public string Map = "first-land", Race0 = "human", Race1 = "orc";
         public int Cap, Gold, Wood, Stone; // 0 = the rule default
         // AI-459: the starting heroes by seat, filled by the session when the match starts (each player sends their own as a player property; not in the text).

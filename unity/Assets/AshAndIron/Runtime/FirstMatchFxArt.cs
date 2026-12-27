@@ -160,6 +160,7 @@ namespace AshAndIron.Game
             }
             switch (FirstMatchRaces.RoleOf(kind))
             {
+                case Role.Headquarters: return FxId.arrow;
                 case Role.Tower: return FxId.tower_stone;
                 case Role.Warship: return FxId.cannonball;
                 case Role.Siege: return FxId.rock;

@@ -18,7 +18,7 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyHeroKits(System.Text.StringBuilder keys)
     {
         string plain = MatchHash.Compute(KitMatch(null, null)).ToString("x16");
-        foreach (var (name, l) in new (string, HeroLoadout)[] { ("signature only", Kit(1, 1)), ("orc hero on a human seat", Kit(3, 1, 34)), ("skill without a rule", Kit(1, 1, 22)), ("other hero's skill", Kit(1, 1, 34)), ("four skills", Kit(1, 1, 20, 21, 22)), ("no signature", Kit(1, 20, 21)) })
+        foreach (var (name, l) in new (string, HeroLoadout)[] { ("signature only", Kit(1, 1)), ("orc hero on a human seat", Kit(3, 1, 34)), ("unknown skill", Kit(1, 1, 99)), ("other hero's skill", Kit(1, 1, 34)), ("duplicate skill", Kit(1, 1, 20, 21, 20)), ("no signature", Kit(1, 20, 21)) })
         {
             var x = KitMatch(l, null); Equal(0, x.kits.version, "hero_kits: no kit for " + name); Equal(plain, MatchHash.Compute(x).ToString("x16"), "hero_kits: unchanged match for " + name);
         }

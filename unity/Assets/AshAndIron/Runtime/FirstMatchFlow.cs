@@ -527,6 +527,8 @@ namespace AshAndIron.Game
             bool departureEndedMatch = rematch == RematchStatus.OpponentLeft && state.outcomeReason == "opponent_left";
             bool lossEndedMatch = rematch == RematchStatus.ConnectionLost && state.outcomeReason == "connection_lost";
             if (!OnlineMatch) { DrawEnding(h, state, now); return; } // AI-472
+            bool untrusted = FirstMatchResultScreen.Untrusted(state); // AI-470: one sentence and BACK TO MENU
+            if (untrusted) rematch = RematchStatus.Unavailable;
             var l = FirstMatchResultScreen.Compute(h, true, lossEndedMatch ? RematchStatus.Unavailable : rematch);
             string outcome = state.outcome;
             Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
@@ -534,6 +536,7 @@ namespace AshAndIron.Game
             GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
             var detail = FirstMatchResultScreen.Detail(state, true);
             if (departureEndedMatch) detail = detail.Substring(0, detail.IndexOf('\n'));
+            if (untrusted) detail = FirstMatchResultScreen.Reason(state);
             GUI.Label(l.Detail, detail, info2);
             GUI.Label(l.Time, TimeText(state), info2);
             if (l.Rows.Length > 0) DrawResultTable(l, state);

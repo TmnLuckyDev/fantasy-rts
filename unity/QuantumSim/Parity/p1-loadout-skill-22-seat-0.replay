@@ -1,0 +1,34 @@
+AIREPLAY 1
+setup human human normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 630
+every 1
+loadout 0 1 1,22,0,0 1,1,0,0
+spawn 0 Vanguard 10 12
+spawn 1 Worker 9 12
+spawn 1 Worker 9 12
+spawn 1 Worker 9 12
+spawn 1 Worker 9 12
+spawn 1 Worker 14 21
+cmd 0 0 Issue 5 0 0 0 0 0 Stop
+cmd 0 0 Issue 6 0 0 0 0 0 Stop
+cmd 0 1 Issue 11 0 0 0 0 0 Stop
+cmd 0 1 Issue 13 0 0 0 0 0 Stop
+cmd 0 1 Issue 14 0 0 0 0 0 Stop
+cmd 0 1 Issue 15 0 0 0 0 0 Stop
+cmd 0 1 Issue 16 0 0 0 0 0 Stop
+cmd 0 1 Issue 17 0 0 0 0 0 Stop
+cmd 0 0 Issue 12 0 0 0 0 0 Stop
+cmd 2 0 SkillCast 12 14 12 0 0 22
+cmd 10 0 Issue 12 0 0 0 0 13 Attack
+cmd 90 0 Issue 12 0 0 0 0 14 Attack
+cmd 170 0 Issue 12 0 0 0 0 15 Attack
+cmd 250 0 Issue 12 0 0 0 0 16 Attack
+cmd 315 0 Issue 12 0 0 0 0 0 Stop
+cmd 320 1 Issue 17 14 12 0 0 0 Move
+cmd 408 1 Issue 17 0 0 0 0 0 Stop
+cmd 410 0 LearnSkill - 0 0 0 0 22
+cmd 411 0 SkillCast 12 10 15 0 0 22
+cmd 412 0 SkillCast 12 15 12 0 0 22
+cmd 414 0 SkillCast 12 14 12 0 0 22
+cmd 415 0 SkillCast 12 14 12 0 0 22

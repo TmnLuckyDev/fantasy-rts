@@ -229,7 +229,9 @@ namespace AshAndIron.Game.Rules
         static Stats SiegeRow() => new Stats(Role.Siege, Role.Elite, 165, 28, 3, 185, 13, 32, FirstMatchTroops.ArcherSight, 245, 95, 0, 230, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
-        static Stats HallRow() => Structure(Role.Headquarters, 1500, 5, 30, 6, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, 30);
+        public const int HallHitPoints = 2000, HallShotPower = 7, HallShotCells = 3, HallShotTicks = 20, OgreCleavePercent = 20;
+
+        static Stats HallRow() => Structure(Role.Headquarters, HallHitPoints, 5, 30, 6, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, 30);
         static Stats BarracksRow() => Structure(Role.Barracks, FirstMatchEconomy.BarracksMaxHitPoints, 3, 25, FirstMatchTroops.RangeSight, FirstMatchEconomy.BarracksWoodCost,
             FirstMatchEconomy.BarracksStoneCost, FirstMatchEconomy.BarracksBuildTicks, FirstMatchEconomy.BarracksInitialHitPoints, 20);
         static Stats RangeRow() => Structure(Role.Range, FirstMatchTroops.RangeHp, 2, 24, FirstMatchTroops.RangeSight, FirstMatchTroops.RangeWood,
@@ -380,7 +382,7 @@ namespace AshAndIron.Game.Rules
         public static int BuildStone(string kind) { var r = Of(kind); return r.IsBuilding ? r.Stone : FirstMatchEconomy.BarracksStoneCost; }
         public static int FoundationHp(string kind) => Of(kind).FoundationHp;
         public static int RepairMaxHp(string kind) { var r = Of(kind); return r.IsStructure ? r.Hp : FirstMatchEconomy.BarracksMaxHitPoints; }
-        // The starting / spawn HP of any kind: a unit's MaxHp, a structure's full HP (a Hall 1500).
+        // The starting / spawn HP of any kind: a unit's MaxHp, a structure's full HP (a full Hall).
         public static int SpawnHp(string kind) { var r = Of(kind); return r.IsUnit || r.IsStructure ? r.Hp : DefaultUnitHp; }
 
         // The trained kind for a producer of `team` at queue role `role` (Barracks: Blade / Polearm, Range: Ranged,

@@ -70,7 +70,7 @@ public static partial class FirstMatchFixtureVerifier
             True(r.IsTrainable, parts[0] + " is trainable");
         }
         // Buildings: kind | role | hp armor wood stone ticks foundation.
-        foreach (var line in new[] { "Elder Hall|Headquarters|1500 5 0 0", "Blade Circle|Barracks|550 3 90 45 140 110", "Ranger Lodge|Range|490 2 100 40 155 98", "Seed Grove|Farm|310 1 70 20 100 110",
+        foreach (var line in new[] { "Elder Hall|Headquarters|" + FirstMatchRaces.HallHitPoints + " 5 0 0", "Blade Circle|Barracks|550 3 90 45 140 110", "Ranger Lodge|Range|490 2 100 40 155 98", "Seed Grove|Farm|310 1 70 20 100 110",
             "Leafweave Atelier|Smithy|620 4 105 65 150 124", "Living Watchtower|Tower|414 3 55 85 145 83", "Briar Wall|Wall|324 4 0 28 55 65", "Dawn Sanctuary|Elite|690 4 135 100 180 138",
             "Settlement|Settlement|580 3 150 75 160 116", "Willow Harbor|Port|750 3 145 80 170 150" })
         {

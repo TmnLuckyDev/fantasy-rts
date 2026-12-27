@@ -469,10 +469,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyTapPickBody(); VerifyBaseAlert(); VerifySeatColours(); VerifyGatherClips(); VerifyZoomFar(); VerifyQuantumGatherView(); // AI-308, AI-319, AI-325, AI-327
         var autoKeys = new System.Text.StringBuilder();
         VerifyHudTidy(autoKeys);
-        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); VerifyComfort(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
+        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifyOnlineTrouble(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); VerifyComfort(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
         VerifyQuickWins(autoKeys); // AI-457, AI-458
         VerifyFightRead(autoKeys); // AI-455
+        VerifyBigFight(autoKeys); // AI-469
+        VerifyHits(autoKeys); // AI-476
         VerifyHeroStart(autoKeys); // AI-459
+        VerifyPracticeScenario(autoKeys); // AI-107a
         VerifyHeroPick(autoKeys); // AI-459
         VerifyHeroRoom(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
@@ -495,12 +498,15 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyEconomyInfo(autoKeys);
         VerifyHudReview(autoKeys); // AI-451
         VerifyHeroKits(autoKeys); // AI-301c
+        VerifyHallAndOgre(autoKeys); // AI-480
         VerifyHeroSkills(autoKeys); // AI-301d
+        VerifyRemainingHeroSkills(autoKeys); // AI-301d2
         VerifyTargetPreview(autoKeys);
         VerifyArmySelect(autoKeys);
         VerifyGroundDetail(autoKeys); // AI-456
         VerifyLandmarks(autoKeys); // AI-465
         VerifyMedals(autoKeys); // AI-472
+        VerifyFogLeak(autoKeys); // AI-468
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402
         Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1 computer_skirmish_economy=1 computer_skirmish_waves=1 computer_home_defense=1 computer_rebuilds=1 computer_blocked_site_retry=1 computer_skirmish_save_restore=1 computer_first_land_unchanged=1 map_menu_skirmish_start=1 map_save_valid=1 attack_order_enemy_worker=1 worker_scout_retaliation=1 progression_off_unchanged=1 progression_hall_upgrade_once=1 progression_save_resume=1 research_bonus_applied=1 tower_fires=1 computer_progression_baseline=1 hall_confirm_once=1 sheet_tap_outside_no_order=1 settings_tiers_bank_roundtrip=1 land_maps_load_start=1 land_maps_routes=1 art_every_playable_kind=1 crowded_tap_attack=1 deposit_final_partial_load=1 deposit_save_before_last_delivery=1 deposit_reassign_on_exhaustion=1 wall_line_builds_in_order=1 wall_routes_around=1 wall_upgrade_once_save=1 structure_level_cap=1 map_gather_tapped_deposit=1 map_gather_stock_toast=1 wall_ui_card=1 queue_progress_hint=1 queue_assign_three=1 queue_cancel_active_advances=1 queue_ends_idle=1 queue_unrelated_untouched=1 queue_dead_site_skipped=1 queue_duplicate_builder_rejected=1 queue_empty_block_default=1 dismiss_worker_frees_pop=1 dismiss_scout_ok=1 dismiss_soldier_rejected=1 dismiss_enemy_rejected=1 dismiss_carrying_worker_loses_cargo=1 dismiss_builder_releases_site=1 queue_save_roundtrip=1 queue_old_save_v0=1 queue_damaged_block_repaired=1 autopick_nearest_idle=1 autopick_none_idle_rejects=1 autopick_skips_busy_and_gathering=1 demolish_frees_footprint=1 demolish_hall_rejected=1 demolish_foundation_rejected=1 demolish_enemy_rejected=1 demolish_producer_drops_queue_and_pop=1 demolish_no_refund=1 stats_demolish_not_loss=1 build_menu_sheet=1 rally_set_clear=1 rally_rejects=1 rally_barracks_trained_walks=1 rally_hall_trained_walks=1 rally_old_save_v0=1 rally_save_roundtrip=1 rally_dropped_with_building=1 confirm_dismiss_two_step=1 confirm_demolish_two_step=1 queue_mode_hud=1 siege_row_shared_both_races=1 siege_structure_bonus=1 siege_wall_tower_bonus=1 siege_unit_penalty=1 siege_structure_reach_211=1 siege_unit_reach_185=1 siege_bombards_from_range=1 elite_row_both_races=1 elite_tier_three=1 elite_build_cost=1 siege_train_cost_pop2=1 siege_train_refused=1 siege_spawns_after_230_pop2=1 siege_cancel_refunds=1 siege_wrong_producer=1 siege_demolish_drops_two_reserved=1 elite_card_and_art=1 heavy_row_both_races=1 heavy_train_cost_pop2=1 heavy_spawns_after_180_pop2=1 heavy_pace=1 heavy_mixed_queue_order=1 heavy_refused_cancel=1 heavy_wrong_producer=1 heavy_combat_unit=1 heavy_card_and_art=1 siege_boulder_and_pivot=1 rally_ui=1 lobby_layout_fit=1 hero_rows=1 hero_train_cost=1 hero_spawns_after_480=1 hero_one_at_a_time=1 hero_tier_three=1 hero_cancel_refunds=1 hero_mixed_queue_save=1 hero_replace_after_death=1 hero_levels=1 hero_hit_xp=1 hero_kill_reward=1 hero_level_up_hp=1 hero_level_damage=1 hero_xp_survives_death=1 hero_regen=1 hero_regen_paused_after_combat=1 hero_no_hero_no_block=1 hero_xp_save_old_save=1 marksman_row_both_races=1 marksman_train_cost=1 marksman_range_mixed_queue=1 marksman_wrong_producer=1 marksman_spawns_after_145=1 marksman_cancel_refunds=1 marksman_strikes_at_range=1 marksman_computer_untrained=1 marksman_card_and_art=1 settlement_row_both_races=1 settlement_build_cost=1 settlement_trains_nothing=1 settlement_dropoff_nearest=1 settlement_unfinished_ignored=1 settlement_enemy_ignored=1 settlement_destroyed_reroutes=1 settlement_hall_when_none=1 settlement_card_and_art=1 hero_war_cry=1 hero_iron_will=1 hero_deadeye=1 hero_arrow_storm=1 hero_cast_reasons=1 hero_ability_cooldown=1 hero_ability_save=1 computer_elite_tier3=1 computer_trains_heavy_siege=1 computer_siege_targets_tower=1 computer_one_hero=1 port_rows_both_races=1 port_tier_three=1 harbor_coast_rule=1 ship_train_cost_pop=1 ship_queue_save=1 ship_cancel_refunds=1 ship_wrong_producer=1 ship_spawns_on_water=1 ships_move_on_water=1 warship_strikes_at_range=1 hero_card_and_art=1 unit_stats_line=1 hero_ability_button=1 harbor_build_tile=1 port_card=1 ship_orders_ui=1 port_ship_art=1 ferry_board_adjacent=1 ferry_board_walks=1 ferry_capacity=1 ferry_embarked_inert=1 ferry_unload_nearest=1 ferry_unload_reasons=1 ferry_sunk_cargo=1 ferry_pickup_timeout=1 ferry_save_roundtrip=1 computer_trains_marksman=1 computer_builds_settlement=1 ferry_card=1 port_rally=1 ferry_split=1 race_foundation=1 unit_abilities=1 return_cargo=1 mine_exit_speed=1 gather_load_25=1 build_role_info=1 attack_alert=1 first_land_opening=1 command_data=1 tap_pick_body=1 seat_colours=1 gather_clip=1 quantum_gather_view=1 renamed_kinds=1 render_diag_monotonic=1 base_alert=1 build_clip=1 zoom_far=1 match_settings_all_maps=1" + autoKeys + RaceCardKeys() + SiteDressingKeys() + MeleeReadKeys()); // AI-440 last, so what it loads changes no later load line; AI-161p: the race cards append their keys through RaceCardKeys
     }
@@ -724,7 +730,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var cells = AshAndIron.Game.Rules.FirstMatchVisibility.Ensure(null);
         var scout = new AshAndIron.Game.MatchUnit { id=5, team=0, kind="Footman", hp=96, x=14, y=13, order="Idle" };
-        var hq = new AshAndIron.Game.MatchUnit { id=7, team=1, kind="Great Hall", hp=1500, x=23, y=13, order="Idle" };
+        var hq = new AshAndIron.Game.MatchUnit { id=7, team=1, kind="Great Hall", hp=FirstMatchRaces.HallHitPoints, x=23, y=13, order="Idle" };
         var units = new System.Collections.Generic.List<AshAndIron.Game.MatchUnit> { scout, hq };
         AshAndIron.Game.Rules.FirstMatchVisibility.Recompute(cells,0,units,System.Array.Empty<AshAndIron.Game.MatchUnit>());
         Equal(0,AshAndIron.Game.Rules.FirstMatchVisibility.At(cells,23,13),"enemy HQ starts unexplored");
@@ -960,8 +966,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static AshAndIron.Game.MatchState Arena()
     {
         var s = new AshAndIron.Game.MatchState(); s.units.Clear(); s.buildings.Clear(); s.nextId = 40;
-        FirstMatchSimulation.Add(s, 1, 0, "Town Hall", 5, 13, 1500);
-        FirstMatchSimulation.Add(s, 7, 1, "Great Hall", 30, 13, 1500);
+        FirstMatchSimulation.Add(s, 1, 0, "Town Hall", 5, 13, FirstMatchRaces.HallHitPoints);
+        FirstMatchSimulation.Add(s, 7, 1, "Great Hall", 30, 13, FirstMatchRaces.HallHitPoints);
         Refog(s); return s;
     }
 
@@ -1177,12 +1183,12 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             FirstMatchSimulation.Step(s, NoThink, (id, t) => { if (firstHit < 0) firstHit = t; });
             True(f.x != 30 || f.y != 13, "Footman never enters the HQ cell");
-            if (firstHit < 0) Equal(1500, hq.hp, "HQ untouched before the first strike");
+            if (firstHit < 0) Equal(FirstMatchRaces.HallHitPoints, hq.hp, "HQ untouched before the first strike");
         }
         Equal("Idle", f.order, "Move stops outside the hostile HQ and becomes Idle");
         True(Math.Abs(f.x - 30) <= 1 && Math.Abs(f.y - 13) <= 1, "stopped next to the HQ");
         True(firstHit > 0, "HQ struck once visible and in reach");
-        True(hq.hp < 1500 && (1500 - hq.hp) % 10 == 0, "HQ takes 10 per hit");
+        True(hq.hp < FirstMatchRaces.HallHitPoints && (FirstMatchRaces.HallHitPoints - hq.hp) % 10 == 0, "HQ takes 10 per hit");
     }
 
     private static void VerifySpawnOffset()
@@ -1505,14 +1511,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < 80; i++) { FirstMatchSimulation.Step(s, NoThink); sb.Append(r.x).Append(',').Append(r.y).Append(';'); }
             Equal(string.Concat(System.Linq.Enumerable.Repeat("14,13;", 80)), sb.ToString(), "a raider with no visible target holds for the whole run"); hold[k] = sb.ToString();
-            Equal(1500, s.units.Find(u => u.id == 1).hp, "hidden HQ is untouched");
+            Equal(FirstMatchRaces.HallHitPoints, s.units.Find(u => u.id == 1).hp, "hidden HQ is untouched");
         }
         Equal(hold[0], hold[1], "the hold does not depend on the hidden HQ position");
 
         // HQ in sight at the last waypoint: the raider attacks it.
         var h = Arena(); var q = Unit(h, 40, 1, "Grunt", 9, 13, "Raid"); q.work = 4;
         for (int i = 0; i < 200; i++) FirstMatchSimulation.Step(h, NoThink);
-        True(h.units.Find(u => u.id == 1).hp < 1500, "a raider that sees the Human HQ attacks it");
+        True(h.units.Find(u => u.id == 1).hp < FirstMatchRaces.HallHitPoints, "a raider that sees the Human HQ attacks it");
     }
 
     private static void VerifyOrcMilestones()
@@ -1527,7 +1533,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             if (ready < 0 && s.buildings.Exists(b => b.team == 1 && b.order == "Ready")) ready = s.tick;
             if (grunts2 < 0 && s.units.FindAll(u => u.team == 1 && u.kind == "Grunt").Count >= 3) grunts2 = s.tick;
             if (raid < 0 && s.units.Exists(u => u.order == "Raid")) { raid = s.tick; guardAtRaid = s.units.FindAll(u => u.team == 1 && u.order == "Guard").Count; }
-            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < 1500)) hq = s.tick;
+            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < FirstMatchRaces.HallHitPoints)) hq = s.tick;
             prev = (int[])s.bank.Clone();
         }
         True(firstDelivery[0] > 0 && firstDelivery[1] > 0 && firstDelivery[2] > 0, "the Orc delivers gold, wood and stone");
@@ -1558,17 +1564,18 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(30, peasant.cargo, "worker cargo survives a Move order");
     }
 
-    // AI-083: a no-input player (opening Footmen idle, so AI-076 Defend applies) must still lose; AI-211: by tick 9000 (raid at 3600).
+    // AI-480: a stronger Hall delays the end of a no-input First Land run.
+    private const int PassiveDefeatDeadline = 15000;
     private static void VerifyPassiveRaidDefeat()
     {
         var s = FirstMatchSimulation.NewMatch(); int hallAt3000 = -1;
-        while (s.tick < 9000 && s.outcome.Length == 0)
+        while (s.tick < PassiveDefeatDeadline && s.outcome.Length == 0)
         {
             FirstMatchSimulation.Step(s);
             if (s.tick == 3000) { var h = s.units.Find(u => u.id == 1); hallAt3000 = h == null ? 0 : h.hp; }
         }
         Debug.Log("AI083_PASSIVE end_tick=" + s.tick + " outcome=" + s.outcome + " hall_hp_at_3000=" + hallAt3000);
-        True(s.outcome == "Defeat" && s.tick <= 9000, "a passive player is defeated by tick 9000 (end_tick=" + s.tick + " outcome=" + s.outcome + ")");
+        True(s.outcome == "Defeat" && s.tick <= PassiveDefeatDeadline, "a passive player is defeated by the deadline (end_tick=" + s.tick + " outcome=" + s.outcome + ")");
     }
 
     // ---- AI-068: Orc home defense. Every case drives FirstMatchSimulation.Step with the real Orc think. ----
@@ -3504,7 +3511,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(FirstMatchCombat.InReach(FirstMatchTroops.Archer, 0, 0, "Great Hall", 4, 2), "a Hall is reached at 4,2");
         int hp = 94; Equal(10, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Grunt", ref hp), "13 - 3 to a Grunt");
         hp = 66; Equal(14, FirstMatchCombat.ApplyHit("Grunt", FirstMatchTroops.Archer, ref hp), "a Grunt hits an Archer for 15 - 1");
-        hp = 1500; Equal(8, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Great Hall", ref hp), "13 - 5 to a Hall");
+        hp = FirstMatchRaces.HallHitPoints; Equal(8, FirstMatchCombat.ApplyHit(FirstMatchTroops.Archer, "Great Hall", ref hp), "13 - 5 to a Hall");
         // An Idle Archer shoots a stopped Grunt 4 cells away without moving: launches 1, 18, ...; the 10th arrow kills on tick 160 (AI-091: launch 154 + flight 6; was 154).
         var s = Arena(); var a = Troop(s, 40, 0, FirstMatchTroops.Archer, 10, 13); var g = Unit(s, 41, 1, "Grunt", 14, 13, "Stop");
         var ticks = new List<int>();
@@ -4312,7 +4319,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         // A structure victim admits 9 cells but not 10: Great Hall (30,13) struck by a Footman beside it.
         var h = Arena(); h.nextId = 100; Unit(h, 60, 0, "Footman", 29, 13); Unit(h, 62, 1, "Grunt", 30, 4); Unit(h, 63, 1, "Grunt", 30, 3);
         FirstMatchSimulation.Step(h, NoThink);
-        True(h.units.Find(u => u.id == 7).hp < 1500, "the Footman struck the Great Hall");
+        True(h.units.Find(u => u.id == 7).hp < FirstMatchRaces.HallHitPoints, "the Footman struck the Great Hall");
         Equal("Defend", h.units.Find(u => u.id == 62).order, "a Grunt 9 cells from the Great Hall responds"); Equal("Idle", h.units.Find(u => u.id == 63).order, "a Grunt 10 cells away does not");
         // The responders kill the attacker and return Idle with no defense state.
         for (int i = 0; i < 600 && s.units.Exists(u => u.id == 60); i++) FirstMatchSimulation.Step(s, NoThink);
@@ -4969,8 +4976,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         "Pikeman|MaxHp=120|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=105|TrainTicks=120|BaseRange=34|Radius=10|CooldownTicks=15|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=0|IsCombat=1|IsHeadquarters=0|Sight=5|BuildRadius=16|RepairMaxHp=550|Pace=9",
         "Archer|MaxHp=66|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=90|TrainTicks=120|BaseRange=127|Radius=9|CooldownTicks=17|ReachCells=4|UsesPopulation=1|IsRanged=1|IsWorker=0|IsCombat=1|IsHeadquarters=0|Sight=6|BuildRadius=16|RepairMaxHp=550|Pace=9",
         "Scout|MaxHp=48|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=85|TrainTicks=110|BaseRange=0|Radius=8|CooldownTicks=12|ReachCells=2|UsesPopulation=1|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=9|BuildRadius=16|RepairMaxHp=550|Pace=5",
-        "Town Hall|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=30|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=1|Sight=6|BuildRadius=30|RepairMaxHp=1500|Pace=9",
-        "Great Hall|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=30|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=1|Sight=6|BuildRadius=30|RepairMaxHp=1500|Pace=9",
+        "Town Hall|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=30|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=1|Sight=6|BuildRadius=30|RepairMaxHp=" + FirstMatchRaces.HallHitPoints + "|Pace=9",
+        "Great Hall|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=30|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=1|Sight=6|BuildRadius=30|RepairMaxHp=" + FirstMatchRaces.HallHitPoints + "|Pace=9",
         "Barracks|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=25|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=20|RepairMaxHp=550|Pace=9",
         "War Barracks|MaxHp=96|BuildMaxHp=550|FoundationHp=110|BuildTicks=140|BuildWood=90|BuildStone=45|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=25|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=20|RepairMaxHp=550|Pace=9",
         "Farm|MaxHp=96|BuildMaxHp=310|FoundationHp=110|BuildTicks=100|BuildWood=70|BuildStone=20|GoldCost=0|TrainTicks=95|BaseRange=0|Radius=21|CooldownTicks=12|ReachCells=2|UsesPopulation=0|IsRanged=0|IsWorker=0|IsCombat=0|IsHeadquarters=0|Sight=4|BuildRadius=16|RepairMaxHp=310|Pace=9",
@@ -5680,7 +5687,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(AshAndIron.Game.FirstMatchCommandCard.PanelLine2(w, 55).Contains("CARRY 5") && !AshAndIron.Game.FirstMatchCommandCard.PanelLine2(f, 96).Contains("CARRY"), "CARRY shows for workers only (F-076-01)");
         Equal(120, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 51)), "Pikeman max HP from FirstMatchTroops"); Equal(66, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 52)), "Archer max HP");
         Equal(48, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 50)), "Scout max HP"); Equal(FirstMatchTroops.RangeHp, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = FirstMatchTroops.Range }), "Range max HP");
-        Equal(55, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = "Peon" }), "Peon max HP"); Equal(1500, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 1)), "Hall max HP");
+        Equal(55, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = "Peon" }), "Peon max HP"); Equal(FirstMatchRaces.HallHitPoints, AshAndIron.Game.FirstMatchCommandCard.MaxHp(FirstMatchSimulation.Find(s, 1)), "Hall max HP");
     }
 
     private static void VerifyCardMenuSheet()
@@ -5775,8 +5782,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = FirstMatchSimulation.NewMatch(OrcPlayer());
         // AI-393: workers 3, 4, 9 and 10 stand beside their Halls (were 4,16 7,15 31,16 28,15, under the Hall drawing; same first wood delivery)
-        Equal("1:Great Hall:0:1500@5,13,2:Peon:0:55@4,10,3:Peon:0:55@1,16,4:Peon:0:55@8,15,5:Grunt:0:94@8,12,6:Grunt:0:94@8,14," +
-              "7:Town Hall:1:1500@30,13,8:Peasant:1:55@31,10,9:Peasant:1:55@34,16,10:Peasant:1:55@27,15,11:Footman:1:96@27,12",
+        Equal("1:Great Hall:0:" + FirstMatchRaces.HallHitPoints + "@5,13,2:Peon:0:55@4,10,3:Peon:0:55@1,16,4:Peon:0:55@8,15,5:Grunt:0:94@8,12,6:Grunt:0:94@8,14," +
+              "7:Town Hall:1:" + FirstMatchRaces.HallHitPoints + "@30,13,8:Peasant:1:55@31,10,9:Peasant:1:55@34,16,10:Peasant:1:55@27,15,11:Footman:1:96@27,12",
             Roster(s), "Orc player start: ids, cells, names and HP per seat race (D6)");
         Equal("180,110,60,180,110,60", string.Join(",", s.bank), "AI-211 seat banks (D-211-01)"); Equal("5,4", string.Join(",", s.used), "used 5/4");
         Equal("0,0", string.Join(",", s.reserved), "nothing reserved"); Equal(12, s.nextId, "next id 12"); Equal(0, s.buildings.Count, "no buildings");
@@ -6044,7 +6051,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Directory.CreateDirectory(directory);
         try
         {
-            const int Cap = 9000; // AI-320: the idle defenders hold the first raids, so the passive run lasts longer (was 6000)
+            const int Cap = PassiveDefeatDeadline;
             var straight = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), Cap); string end = JsonUtility.ToJson(straight);
             Debug.Log("AI093_ORC_PLAYER_PASSIVE end_tick=" + straight.tick + " outcome=" + (straight.outcome.Length > 0 ? straight.outcome : "none") + " seats=" + SeatsText(straight.seats));
             True(straight.outcome.Length > 0, "the Orc-player passive run ends before " + Cap);
@@ -6105,7 +6112,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             if (ready < 0 && s.buildings.Exists(b => b.team == 1 && b.kind == barracks && b.order == "Ready")) ready = s.tick;
             if (blades3 < 0 && s.units.FindAll(u => u.team == 1 && u.kind == blade).Count >= 3) blades3 = s.tick;
             if (raid < 0 && s.units.Exists(u => u.order == "Raid")) { raid = s.tick; guardAtRaid = s.units.FindAll(u => u.team == 1 && u.order == "Guard").Count; }
-            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < 1500)) hq = s.tick;
+            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < FirstMatchRaces.HallHitPoints)) hq = s.tick;
             prev = (int[])s.bank.Clone();
         }
         Equal(1, guardAtRaid, "one home guard remains when the wave leaves (" + setup.playerRace + " player)");
@@ -6114,14 +6121,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // Pinned from the first trace on this card (see the step 3 report): an Orc player against a Human computer, passive.
-    private const string Ai093HumanComputerTail = "hq_attacked=5944 end_tick=6836 outcome=Defeat"; // AI-211; AI-320 re-pin: idle defenders hold the first waves // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
+    private const string Ai093HumanComputerTail = "hq_attacked=5944 end_tick=9407 outcome=Defeat"; // AI-211; AI-320 re-pin: idle defenders hold the first waves // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
 
     // computer_human_milestones
     private static void VerifyComputerHumanMilestones()
     {
-        var human = ComputerMilestones(new MatchSetup(), 9000, out _);
-        Equal(Ai027Economy + " hq_attacked=5944 end_tick=6836 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
-        var orc = ComputerMilestones(OrcPlayer(), 9000, out var end);
+        var human = ComputerMilestones(new MatchSetup(), PassiveDefeatDeadline, out _);
+        Equal(Ai027Economy + " hq_attacked=5944 end_tick=9407 outcome=Defeat", human, "the helper reproduces AI027_ORC_MILESTONES and AI083_PASSIVE for the default setup"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
+        var orc = ComputerMilestones(OrcPlayer(), PassiveDefeatDeadline, out var end);
         Debug.Log("AI093_HUMAN_COMPUTER " + orc);
         True(orc.StartsWith(Ai027Economy + " "), "a Human computer reaches the AI-027 economic milestones on the same ticks (seat-based economy, equal costs)");
         Equal(Ai093HumanComputerTail, orc.Substring(Ai027Economy.Length + 1), "Human computer hq_attacked and passive end pinned");
@@ -6131,8 +6138,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // orc_player_passive_defeat_by_4500 (hard gate)
     private static void VerifyOrcPlayerPassiveDefeat()
     {
-        var s = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), 9000); // AI-211: the raid leaves at 3600
-        Equal("Defeat", s.outcome, "a passive Orc player loses by tick 9000"); True(s.tick <= 9000, "the Orc-player passive Defeat is no later than 9000");
+        var s = RunPassive(FirstMatchSimulation.NewMatch(OrcPlayer()), PassiveDefeatDeadline); // AI-211: the raid leaves at 3600
+        Equal("Defeat", s.outcome, "a passive Orc player loses"); True(s.tick <= PassiveDefeatDeadline, "the Orc-player passive Defeat is within the deadline");
         var hall = FirstMatchSimulation.Find(s, 1); True(hall == null || hall.hp <= 0, "the Great Hall falls"); Equal("headquarters", s.outcomeReason, "by the headquarters");
     }
 
@@ -6641,8 +6648,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         try
         {
             var s = Arena(); var hall = s.units.Find(u => u.id == 1);
-            hall.hp = 1500; fx.Observe(s, 0); fx.Update(0); Equal(0, fx.ActiveFlames, "a healthy hall does not burn");
-            foreach (var c in new[] { new[] { 760, 0 }, new[] { 740, 2 }, new[] { 376, 2 }, new[] { 375, 3 }, new[] { 100, 3 } })
+            hall.hp = FirstMatchRaces.HallHitPoints; fx.Observe(s, 0); fx.Update(0); Equal(0, fx.ActiveFlames, "a healthy hall does not burn");
+            foreach (var c in new[] { new[] { FirstMatchRaces.HallHitPoints / 2 + 1, 0 }, new[] { FirstMatchRaces.HallHitPoints / 2 - 1, 2 }, new[] { FirstMatchRaces.HallHitPoints / 4 + 1, 2 }, new[] { FirstMatchRaces.HallHitPoints / 4, 3 }, new[] { 100, 3 } })
             {
                 hall.hp = c[0]; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(c[1], fx.ActiveFlames, "flames at hp " + c[0]);
             }
@@ -6656,10 +6663,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 var b = AshAndIron.Game.FirstMatchCombatFx.FlameBob(i * .001f, 0); lo = Math.Min(lo, b); hi = Math.Max(hi, b); if (prev < 0 && b >= 0) rises++; prev = b;
             }
             True(Math.Abs((hi - lo) - 2f) < .05f, "the flame bobs 2 px peak to peak (" + (hi - lo) + ")"); Equal(4, rises, "the bob runs at 4 Hz");
-            hall.hp = 1500; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(0, fx.ActiveFlames, "repair puts the fire out");
-            hall.hp = 300; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(3, fx.ActiveFlames, "a hall at 20% burns");
+            hall.hp = FirstMatchRaces.HallHitPoints; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(0, fx.ActiveFlames, "repair puts the fire out");
+            hall.hp = FirstMatchRaces.HallHitPoints / 5; fx.Reset(); fx.Observe(s, 0); fx.Update(0.01f); Equal(3, fx.ActiveFlames, "a hall at 20% burns");
             fx.Reset(); Equal(0, fx.ActiveFlames, "reset clears the fire");
-            hall.hp = 300; AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = true;
+            hall.hp = FirstMatchRaces.HallHitPoints / 5; AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = true;
             try { fx.Observe(s, 0); fx.Update(.01f); Equal(3, fx.ActiveFlames, "reduced motion keeps the flames"); Equal(0f, AshAndIron.Game.FirstMatchCombatFx.FlameBob(.06f, 0), "reduced motion stops the bob"); }
             finally { AshAndIron.Game.FirstMatchCombatFx.ReducedMotion = false; }
         }
@@ -7054,7 +7061,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             int n = s.units.FindAll(u => u.team == 1 && u.hp > 0 && u.kind == blade).Count; if (n > peakBlades) peakBlades = n;
             if (ready < 0 && s.buildings.Exists(b => b.team == 1 && b.kind == barracks && b.order == "Ready")) ready = s.tick;
             if (raid < 0 && s.units.Exists(u => u.order == "Raid")) { raid = s.tick; raiders = s.units.FindAll(u => u.order == "Raid").Count; }
-            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < 1500)) hq = s.tick;
+            if (hq < 0 && s.units.Exists(u => u.id == 1 && u.hp < FirstMatchRaces.HallHitPoints)) hq = s.tick;
         }
         return "barracks_ready=" + ready + " first_raid=" + raid + " raiders=" + raiders + " peak_blades=" + peakBlades + " hq_attacked=" + hq + " end_tick=" + s.tick + " outcome=" + (s.outcome.Length > 0 ? s.outcome : "none");
     }
@@ -7089,14 +7096,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(JsonUtility.ToJson(good), JsonUtility.ToJson(bad), "a save with an unknown difficulty plays exactly as Normal (and is normalised to normal)");
 
         // difficulty_normal_identical: the AI-027 trace through the new gates.
-        Equal(Ai027Economy + " hq_attacked=5944 end_tick=6836 outcome=Defeat", ComputerMilestones(Diff(Normal), 9000, out _), "Normal: AI-211 economy milestones and the passive Defeat"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
+        Equal(Ai027Economy + " hq_attacked=5944 end_tick=9407 outcome=Defeat", ComputerMilestones(Diff(Normal), PassiveDefeatDeadline, out _), "Normal: AI-211 economy milestones and the passive Defeat"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin
 
         // Knob traces: Easy and Hard, both computer races.
         var results = new System.Collections.Generic.Dictionary<string, string>();
         foreach (var (name, orc) in new[] { ("human", true), ("orc", false) })
         foreach (var d in new[] { Easy, Normal, Hard })
         {
-            string line = DifficultyTrace(Diff(d, orc), 9000, out int raid, out int raiders, out int peak); results[name + "/" + d] = line;
+            string line = DifficultyTrace(Diff(d, orc), PassiveDefeatDeadline, out int raid, out int raiders, out int peak); results[name + "/" + d] = line;
             var k = FirstMatchDifficulty.Of(d);
             True(raid >= k.FirstWaveTick + 1, name + " computer, " + d + ": the first raid is at or after the first-wave tick (" + raid + ")"); True(raid <= k.FirstWaveTick + 400, name + " computer, " + d + ": and not long after it (" + raid + ")");
             Equal(k.WaveSize, raiders, name + " computer, " + d + ": wave size"); Equal(k.BladeTarget, peak, name + " computer, " + d + ": blade target (guard + wave)");
@@ -7308,7 +7315,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                     foreach (var r in s.units) if (r.team == 1 && r.order == "Raid" && Math.Abs(r.x - w.x) + Math.Abs(r.y - w.y) == 1) raiderAtWorker++;
                     break;
                 }
-                if (s.units.Exists(u => u.id == 1 && u.hp < 1500)) hqHit = s.tick;
+                if (s.units.Exists(u => u.id == 1 && u.hp < FirstMatchRaces.HallHitPoints)) hqHit = s.tick;
             }
             Debug.Log("AI127A_HARD_ORC_WORKER worker_hit=" + workerHit + " hq_hit=" + hqHit + " raiders_adjacent=" + raiderAtWorker);
             True(workerHit > 0 && (hqHit < 0 || workerHit < hqHit), "Hard Orc computer: a Peasant is struck (" + workerHit + ") before the HQ (" + hqHit + ")");
@@ -7828,10 +7835,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static string Knobs(string d) => Knobs(FirstMatchDifficulty.Of(d));
     private static string Knobs(FirstMatchDifficulty.Knobs k) => k.ThinkTicks + "," + k.FirstWaveTick + "," + k.WaveSize + "," + k.BladeTarget + "," + k.WorkerPreference + "," + k.WaveRestTicks;
-    private const string Ai094Easy = "barracks_ready=183 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat", // AI-211 bank and raid times // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
-        Ai094Hard = "barracks_ready=183 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2804 end_tick=3704 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
-        Ai094EasyHuman = "barracks_ready=183 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=8636 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
-        Ai094HardHuman = "barracks_ready=183 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2804 end_tick=3704 outcome=Defeat"; // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+    private const string Ai094Easy = "barracks_ready=183 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=11207 outcome=Defeat", // AI-211 bank and raid times // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+        Ai094Hard = "barracks_ready=183 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2804 end_tick=4156 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+        Ai094EasyHuman = "barracks_ready=183 first_raid=5401 raiders=2 peak_blades=3 hq_attacked=7744 end_tick=11207 outcome=Defeat", // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
+        Ai094HardHuman = "barracks_ready=183 first_raid=2401 raiders=3 peak_blades=4 hq_attacked=2804 end_tick=4156 outcome=Defeat"; // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land computer start cells (barracks was 186)
 
     // ---- AI-110: mobile touch controls (FirstMatchTouch, docs/team/ai-110-mobile-touch-controls.md) and AI-087c. ----
     // Frames are scripted touch samples (Unity Input.GetTouch); a strip at y < 60 stands in for the HUD.
@@ -8614,7 +8621,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyAi093s4RuntimeRaceLookups()
     {
         foreach (var kind in FirstMatchRaces.Kinds) Equal(FirstMatchRaces.SpawnHp(kind), AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = kind }), kind + " panel max HP from the table");
-        Equal("1500,1500,310,310,490,490,55,118", string.Join(",", Array.ConvertAll(new[] { "Town Hall", "Great Hall", "Farm", "Boar Farm", "Archery Range", "Hunting Grounds", "Peon", "Cleaver" }, k => AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = k }).ToString())), "structure and unit HP");
+        Equal(FirstMatchRaces.HallHitPoints + "," + FirstMatchRaces.HallHitPoints + ",310,310,490,490,55,118", string.Join(",", Array.ConvertAll(new[] { "Town Hall", "Great Hall", "Farm", "Boar Farm", "Archery Range", "Hunting Grounds", "Peon", "Cleaver" }, k => AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = k }).ToString())), "structure and unit HP");
         Equal(96, AshAndIron.Game.FirstMatchCommandCard.MaxHp(new AshAndIron.Game.MatchUnit { kind = "Dragon" }), "an unknown kind keeps 96");
         Equal("7,7,6,6,6,6,6,6,4,4,4", string.Join(",", Array.ConvertAll(new[] { "Town Hall", "Great Hall", "Barracks", "War Barracks", "Farm", "Boar Farm", "Archery Range", "Hunting Grounds", "Grunt", "Peon", "Scout" }, k => AshAndIron.Game.FirstMatchRuntime.MiniSize(k).ToString())), "minimap sizes by role");
         var orc = FundedOpen(OrcPlayer()); var human = FirstMatchSimulation.NewMatch();
@@ -9164,11 +9171,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         s.settings = null; Equal(null, FirstMatchTerrain.Of(s), "a pre-AI-105 save has no map terrain");
         Equal(36 * 26, FirstMatchSimulation.NewMatch().humanVisibility.Length, "first-land fog stays 36x26");
         var a = FirstMatchSimulation.NewMatch(); var b = FirstMatchSimulation.NewMatchOnMap(new MatchSetup(), FirstMatchSettings.Defaults());
-        while (a.tick < 9000 && a.outcome.Length == 0) { FirstMatchSimulation.Step(a); FirstMatchSimulation.Step(b); }
+        while (a.tick < PassiveDefeatDeadline && a.outcome.Length == 0) { FirstMatchSimulation.Step(a); FirstMatchSimulation.Step(b); }
         Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(b), "the passive first-land run is identical through either start");
         Debug.Log("AI117B_FIRST_LAND end_tick=" + a.tick + " outcome=" + a.outcome);
         Equal("Defeat", a.outcome, "the passive first-land run still ends in Defeat");
-        Equal(6836, a.tick, /* AI-361, AI-378 */ "the passive first-land Defeat tick (AI-083; AI-211 raid at 3600; AI-320 re-pin, was 5742)"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md)
+        Equal(9407, a.tick, "the passive First Land Defeat tick with a defending hall");
     }
     // ---- AI-143: the skirmish start (Phaser match.ts:152-172 on Ashford Crossing Classic) through NewMatch(setup, settings). ----
     private static AshAndIron.Game.MatchState Skirmish(string player = MatchSetup.Human, string difficulty = MatchSetup.Normal) =>

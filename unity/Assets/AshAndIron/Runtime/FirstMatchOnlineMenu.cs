@@ -10,6 +10,18 @@ namespace AshAndIron.Game
     {
         public const string Title = "Menu", ConfirmTitle = "Surrender?", ResumeLabel = "RESUME", SurrenderLabel = "SURRENDER", YesLabel = "YES, SURRENDER", KeepLabel = "KEEP PLAYING",
             Body = "The match keeps running.", ConfirmBody = "You lose the match. This cannot be undone.", SentBody = "Surrendering...";
+        // AI-470: connection trouble.
+        public const string LeaveLabel = "LEAVE MATCH", LeaveBody = "Leaving ends your match with no result.", WaitingLine = "Waiting for the connection...", WaitingLeaveLine = "Waiting for the connection...\nOpen MENU to leave.";
+
+        // The banner: on the land under the top bar, the opponent line and the floating minimap, never over the command block.
+        public static Rect TroubleRect(HudLayout h, bool leave)
+        {
+            float fu = FirstMatchHud.FontUnits(h.Scale) + 1, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 2 * FirstMatchHud.Margin, 380);
+            float height = (leave ? 2 : 1) * fu * 1.4f + 16;
+            float y = FirstMatchGoal.SlotTop(h, true); if (h.MiniBig.height > 0) y = Mathf.Max(y, h.MiniBig.yMax);
+            y = Mathf.Min(y + 8, h.Bottom.y - height - 4);
+            return new Rect(h.InsetL + (inner - w) * .5f, y, w, height);
+        }
 
         public static OnlineMenuLayout Compute(HudLayout h)
         {
@@ -34,5 +46,31 @@ namespace AshAndIron.Game
         // The line under the top bar: who you face (their seat colour is the swatch before it) and the match clock. The room has no player names.
         public static string Identity(string race, int tick) => "Opponent: " + FirstMatchSetup.Name(race) + "  ·  " + Clock(tick);
         public static Rect IdentityRect(HudLayout h, float textWidth) { float t = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 4; return new Rect(h.InsetL + FirstMatchHud.Margin, h.Top.yMax + 2, textWidth + 24, t); }
+    }
+
+    // AI-470: has an online match stopped getting ticks? Presentation only. Short hiccups never show: the banner needs ShowAfter seconds with no
+    // new confirmed tick (StartShowAfter before the first one), and it goes the moment a tick arrives. One long frame counts as MaxStep.
+    public sealed class FirstMatchStallWatch
+    {
+        public const float ShowAfter = 2f, StartShowAfter = 8f, LeaveAfter = 4f, MaxStep = .25f;
+        float quiet; int tick = int.MinValue; bool moved;
+        public bool Show { get; private set; }
+        public bool CanLeave { get; private set; } // LeaveAfter seconds after the banner came
+
+        public void Reset() { quiet = 0; tick = int.MinValue; moved = false; Show = CanLeave = false; }
+
+        public void Step(bool unresolved, int confirmedTick, bool connected, float dt)
+        {
+            if (!unresolved) { Reset(); return; }
+            if (confirmedTick > tick)
+            {
+                moved |= tick >= 0; tick = confirmedTick;
+                if (connected) { quiet = 0; Show = CanLeave = false; return; }
+            }
+            quiet += Mathf.Clamp(dt, 0f, MaxStep);
+            float after = moved ? ShowAfter : StartShowAfter;
+            if (!connected) quiet = Mathf.Max(quiet, after);
+            Show = quiet >= after; CanLeave = quiet >= after + LeaveAfter;
+        }
     }
 }

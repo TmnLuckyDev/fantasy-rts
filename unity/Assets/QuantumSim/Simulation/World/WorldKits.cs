@@ -6,7 +6,8 @@
 // .qtn and rewrites the goldens anyway, these rows can become fields of their own.
 //   header   Unit = -(1 + seat)                 ReadyAt = hero | skill1 << 8 | skill2 << 16 | skill3 << 24    ActiveUntil = learned bits
 //   slot     Unit = -(10 + seat * 3 + slot)     ReadyAt = castable from                                        ActiveUntil = effect holds while tick < it
-//   data     Unit = -(20 + seat * 3 + slot)     ReadyAt = Banner Plant's cell (x | y << 16) or Pinning Shot's target id
+//   data     Unit = -(20 + seat * 3 + slot)     ReadyAt = the skill's cell, target id or other payload
+//   burn     Unit = -(30 + seat * 2 + pair)     ReadyAt, ActiveUntil = two Fire Pot victim ids (only with Fire Pot)
 namespace Quantum
 {
     using System;
@@ -14,6 +15,11 @@ namespace Quantum
 
     public static unsafe partial class WorldSim
     {
+        const int ShoulderCharge = 22, SpottersFlare = 27, CaltropLine = 28, MarkedQuarry = 29,
+            FirePot = 35, PaceBreaker = 37, RaidersMark = 38, HamstringDart = 39;
+        internal const int FlareRadius = 8;
+        const int FireRadius = 64, BurnInterval = 20, BurnPower = 3;
+
         const int KitSlots = 3, LoadoutLength = 11;
         const int BloodRushDamage = 5, ThickHideSlowPercent = 5, LastStandBelowPercent = 30, PinningSlowPercent = 40; // as FirstMatchKits
 
@@ -63,11 +69,14 @@ namespace Quantum
             timers.Add(new WorldAbilityTimer { Unit = HeaderKey(team), ReadyAt = packed });
             for (int i = 0; i < KitSlots; i++) timers.Add(new WorldAbilityTimer { Unit = SlotKey(team, i) });
             for (int i = 0; i < KitSlots; i++) timers.Add(new WorldAbilityTimer { Unit = DataKey(team, i) });
+            if (KitSlot(f, team, FirePot) >= 0)
+                for (int i = 0; i < 2; i++) timers.Add(new WorldAbilityTimer { Unit = BurnKey(team, i) });
         }
 
         static int HeaderKey(int team) => -(1 + team);
         static int SlotKey(int team, int slot) => -(10 + team * KitSlots + slot);
         static int DataKey(int team, int slot) => -(20 + team * KitSlots + slot);
+        static int BurnKey(int team, int pair) => -(30 + team * 2 + pair);
 
         static int KitData(Frame f, int team, int slot)
         {
@@ -166,6 +175,19 @@ namespace Quantum
             Values(until, 2 * KitSlots);
             text.Append("],\"data\":[");
             Values(data, 2 * KitSlots);
+            if (KitSlot(f, 0, FirePot) >= 0 || KitSlot(f, 1, FirePot) >= 0)
+            {
+                int* burn = stackalloc int[8];
+                for (int team = 0; team < 2; team++)
+                    for (int pair = 0; pair < 2; pair++)
+                    {
+                        KitRow(f, BurnKey(team, pair), out var row);
+                        burn[team * 4 + pair * 2] = row.ReadyAt;
+                        burn[team * 4 + pair * 2 + 1] = row.ActiveUntil;
+                    }
+                text.Append("],\"burn\":[");
+                Values(burn, 8);
+            }
             text.Append("]}");
 
             void Values(int* values, int count)
@@ -224,6 +246,8 @@ namespace Quantum
                 AbilitySkillHit(f, a, caster, target, row.Power);
                 if (row.Effect == "pinning-shot") SetKitData(f, team, slot, target->Id);
             }
+            var reason = CastPoolSkill(f, a, caster, row, slot, x, y);
+            if (reason != "") return reason;
             if (row.Effect == "banner-plant") SetKitData(f, team, slot, caster->X | caster->Y << 16);
             int at = KitRow(f, SlotKey(team, slot), out var timer);
             timer.ReadyAt = tick + row.Cooldown;
@@ -231,6 +255,221 @@ namespace Quantum
             SetKitRow(f, at, timer);
             WorldFog.Reveal(f, caster);
             return "";
+        }
+
+        static string CastPoolSkill(Frame f, Actors* a, WorldUnit* caster, RulesTables.KitSkillRow skill, int slot, int x, int y)
+        {
+            int team = caster->Team;
+            switch (skill.Id)
+            {
+                case PaceBreaker:
+                    if (caster->Order == Attack || caster->Order == Defend || caster->Order == Raid)
+                    {
+                        ClearDefend(caster);
+                        caster->Order = Idle; caster->Work = 0; caster->TargetX = caster->X; caster->TargetY = caster->Y;
+                    }
+                    caster->FightTarget = 0; caster->FightUntil = 0; caster->FightHome = 0;
+                    SetKitData(f, team, slot, 0);
+                    return "";
+                case ShoulderCharge:
+                case SpottersFlare:
+                case CaltropLine:
+                case MarkedQuarry:
+                case FirePot:
+                case RaidersMark:
+                case HamstringDart:
+                    break;
+                default:
+                    return "";
+            }
+            if (!WithinAbility(caster->X, caster->Y, x, y, skill.Radius)) return "out_of_range";
+            var nav = Nav(f);
+            if (!nav.InBounds(x, y)) return "blocked";
+            int cell = x | y << 10;
+            if (skill.Id == SpottersFlare)
+            {
+                SetKitData(f, team, slot, cell);
+                WorldFog.ScoutCircle(f, team, x, y, FlareRadius);
+                return "";
+            }
+            if (skill.Id == FirePot || skill.Id == CaltropLine)
+            {
+                if (!nav.Passable(x, y)) return "blocked";
+                if (!WorldFog.SeesCell(f, team, x, y)) return "hidden";
+                if (skill.Id == FirePot) return CastFirePot(f, a, caster, skill, x, y);
+                SetKitData(f, team, slot, cell | CaltropDirection(team, x - caster->X, y - caster->Y) << 20);
+                return "";
+            }
+
+            WorldUnit* target = null;
+            for (int i = 0; i < a->N && target == null; i++)
+            {
+                var e = a->A[i];
+                if (e->X != x || e->Y != y || !CanSee(f, caster, e)) continue;
+                if (skill.Id == ShoulderCharge || (skill.Id == RaidersMark
+                    ? e->Role == WorldRules.Worker || WorldRules.IsStructure(e->Role)
+                    : IsUnitRole(e->Role))) target = e;
+            }
+            if (target == null) return "no_target";
+            if (skill.Id == ShoulderCharge && !Charge(f, a, caster, target)) return "blocked";
+            if (skill.Id == ShoulderCharge || skill.Id == HamstringDart)
+                AbilitySkillHit(f, a, caster, target, skill.Power);
+            SetKitData(f, team, slot, target->Id);
+            return "";
+        }
+
+        static bool Charge(Frame f, Actors* a, WorldUnit* caster, WorldUnit* target)
+        {
+            int x = caster->X, y = caster->Y, dx = target->X - x, dy = target->Y - y;
+            int steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            int reach = Math.Max(RowOf(f, caster).BaseRange + RowOf(f, target).Radius, UnitsPerCell);
+            for (int i = 0; ; i++)
+            {
+                if (WithinAbility(x, y, target->X, target->Y, reach))
+                {
+                    caster->X = x; caster->Y = y;
+                    return true;
+                }
+                if (i == steps) return false;
+                int nx = caster->X + Math.Sign(dx) * ((i + 1) * Math.Abs(dx) + steps / 2) / steps;
+                int ny = caster->Y + Math.Sign(dy) * ((i + 1) * Math.Abs(dy) + steps / 2) / steps;
+                if (!ChargeCell(f, a, caster, nx, ny) || (nx != x && ny != y &&
+                    (!ChargeCell(f, a, caster, nx, y) || !ChargeCell(f, a, caster, x, ny)))) return false;
+                x = nx; y = ny;
+            }
+        }
+
+        static bool ChargeCell(Frame f, Actors* a, WorldUnit* caster, int x, int y)
+        {
+            if (!Nav(f).Passable(x, y)) return false;
+            for (int i = 0; i < a->N; i++)
+            {
+                var e = a->A[i];
+                if (e != caster && e->Hp > 0 && e->X == x && e->Y == y) return false;
+            }
+            return true;
+        }
+
+        static int CaltropDirection(int team, int dx, int dy)
+        {
+            if (dx == 0 && dy == 0) dx = team == 0 ? 1 : -1;
+            int x = Math.Abs(dx) * 1000 >= Math.Abs(dy) * 414 ? Math.Sign(dx) : 0;
+            int y = Math.Abs(dy) * 1000 >= Math.Abs(dx) * 414 ? Math.Sign(dy) : 0;
+            return (1 - y) | (1 + x) << 2;
+        }
+
+        static bool OnCaltrops(int cell, int x, int y)
+        {
+            int dx = (cell >> 20 & 3) - 1, dy = (cell >> 22 & 3) - 1;
+            int cx = cell & 1023, cy = cell >> 10 & 1023;
+            for (int i = -1; i <= 2; i++)
+                if (x == cx + dx * i && y == cy + dy * i) return true;
+            return false;
+        }
+
+        static string CastFirePot(Frame f, Actors* a, WorldUnit* caster, RulesTables.KitSkillRow skill, int x, int y)
+        {
+            WorldUnit** victims = stackalloc WorldUnit*[4];
+            int* distance = stackalloc int[4];
+            int count = 0;
+            for (int i = 0; i < a->N; i++)
+            {
+                var e = a->A[i];
+                if (!IsUnitRole(e->Role) || IsShip(e->Role) || !WithinAbility(x, y, e->X, e->Y, FireRadius) || !CanSee(f, caster, e)) continue;
+                int d = D2(x, y, e->X, e->Y), at = count;
+                // The actor list is sorted by id, so equal distances keep the earlier actor.
+                if (at == skill.Count && d >= distance[at - 1]) continue;
+                if (at == skill.Count) at--;
+                while (at > 0 && d < distance[at - 1])
+                {
+                    victims[at] = victims[at - 1]; distance[at] = distance[at - 1]; at--;
+                }
+                victims[at] = e; distance[at] = d;
+                count = Math.Min(count + 1, skill.Count);
+            }
+            if (count == 0) return "no_target";
+            int* ids = stackalloc int[4];
+            for (int i = 0; i < skill.Count; i++)
+            {
+                ids[i] = 0;
+                if (i >= count) continue;
+                var e = victims[i];
+                AbilitySkillHit(f, a, caster, e, skill.Power);
+                if (e->Hp > 0) ids[i] = e->Id;
+            }
+            for (int pair = 0; pair < 2; pair++)
+            {
+                int at = KitRow(f, BurnKey(caster->Team, pair), out var row);
+                row.ReadyAt = ids[pair * 2]; row.ActiveUntil = ids[pair * 2 + 1];
+                SetKitRow(f, at, row);
+            }
+            return "";
+        }
+
+        static void StepKitBurn(Frame f, Actors* a)
+        {
+            int leftSlot = KitSlot(f, 0, FirePot), rightSlot = KitSlot(f, 1, FirePot);
+            if (leftSlot < 0 && rightSlot < 0) return;
+            var seat0 = leftSlot < 0 ? null : LiveKitHero(f, a, 0);
+            var seat1 = rightSlot < 0 ? null : LiveKitHero(f, a, 1);
+            for (int team = 0; team < 2; team++)
+            {
+                var caster = team == 0 ? seat0 : seat1;
+                if (caster == null) continue;
+                int slot = team == 0 ? leftSlot : rightSlot;
+                int left = SlotRow(f, team, slot).ActiveUntil - f.Global->Tick;
+                if (left < 0 || left >= 60 || left % BurnInterval != 0) continue;
+                for (int pair = 0; pair < 2; pair++)
+                {
+                    KitRow(f, BurnKey(team, pair), out var row);
+                    BurnHit(Find(a, row.ReadyAt));
+                    BurnHit(Find(a, row.ActiveUntil));
+                }
+                void BurnHit(WorldUnit* e)
+                {
+                    if (e == null || e->Hp <= 0) return;
+                    e->Hp -= BurnPower;
+                    ApplyHitEffects(f, a, team, caster->Role, caster->Id, e, true, false);
+                }
+            }
+        }
+
+        internal static bool FlareCenter(Frame f, int team, out int x, out int y)
+        {
+            x = y = 0;
+            int slot = KitSlot(f, team, SpottersFlare);
+            if (slot < 0 || f.Global->Tick >= SlotRow(f, team, slot).ActiveUntil) return false;
+            var hero = f.Global->WLiveHeroId[team];
+            var it = f.Filter<WorldUnit>();
+            while (it.NextUnsafe(out _, out var e))
+            {
+                if (e->Id != hero || e->Hp <= 0 || e->FerryShip != 0) continue;
+                int cell = KitData(f, team, slot);
+                x = cell & 1023; y = cell >> 10;
+                return true;
+            }
+            return false;
+        }
+
+        internal static bool FlareCell(Frame f, int team, int x, int y) =>
+            FlareCenter(f, team, out int cx, out int cy) && D2(cx, cy, x, y) <= FlareRadius * FlareRadius;
+
+        static bool KitDisengaged(Frame f, WorldUnit* u) =>
+            u->Role == WorldRules.Pathfinder && KitOpen(f, u->Team, u->Role, PaceBreaker) && KitData(f, u->Team, KitSlot(f, u->Team, PaceBreaker)) == 0;
+
+        static bool KitTargetWindow(Frame f, Actors* a, int team, int skill, int target)
+        {
+            int slot = KitSlot(f, team, skill);
+            return slot >= 0 && f.Global->Tick < SlotRow(f, team, slot).ActiveUntil &&
+                KitData(f, team, slot) == target && LiveKitHero(f, a, team) != null;
+        }
+
+        static int KitMarkDamage(Frame f, Actors* a, int team, int role, WorldUnit* target, int damage)
+        {
+            if (team == target->Team || !IsUnitRole(role)) return damage;
+            if (KitTargetWindow(f, a, team, MarkedQuarry, target->Id)) damage += KitSkill(MarkedQuarry).Power;
+            if (KitTargetWindow(f, a, team, RaidersMark, target->Id)) damage = Scale(damage, 100 + KitSkill(RaidersMark).Power);
+            return damage;
         }
 
         static void StepKits(Frame f, Actors* a)
@@ -289,12 +528,19 @@ namespace Quantum
                 }
                 var rush = KitEffect("blood-rush");
                 if (KitOpen(f, unit->Team, unit->Role, rush.Id)) step += Beat(tick, rush.Power);
+                if (KitOpen(f, unit->Team, unit->Role, PaceBreaker)) step += Beat(tick, KitSkill(PaceBreaker).Power);
                 if (KitLearned(f, unit->Team, unit->Role, KitEffect("thick-hide").Id)) step -= Beat(tick, ThickHideSlowPercent);
             }
             int other = 1 - unit->Team;
             var archer = KitHero(f, other);
             var pin = KitEffect("pinning-shot");
             if (archer != null && KitOpen(f, other, archer.Role, pin.Id) && KitData(f, other, KitSlot(f, other, pin.Id)) == unit->Id) step -= Beat(tick, PinningSlowPercent);
+            if (KitTargetWindow(f, a, other, ShoulderCharge, unit->Id)) step -= Beat(tick, 25);
+            if (KitTargetWindow(f, a, other, HamstringDart, unit->Id)) step -= Beat(tick, 50);
+            int line = KitSlot(f, other, CaltropLine);
+            if (line >= 0 && tick < SlotRow(f, other, line).ActiveUntil && !IsShip(unit->Role) &&
+                OnCaltrops(KitData(f, other, line), unit->X, unit->Y) && LiveKitHero(f, a, other) != null)
+                step -= Beat(tick, KitSkill(CaltropLine).Power);
             return step;
         }
 
@@ -334,14 +580,16 @@ namespace Quantum
         static void KitCleave(Frame f, Actors* a, WorldUnit* attacker, WorldUnit* target, int damage)
         {
             var row = KitEffect("cleaving-swing");
-            if (!KitLearned(f, attacker->Team, attacker->Role, row.Id)) return;
-            int splash = Math.Max(1, Scale(damage, row.Power));
+            bool ogre = attacker->Role == WorldRules.Heavy && f.Global->WRace[attacker->Team] == WorldRules.Orc;
+            if (!ogre && !KitLearned(f, attacker->Team, attacker->Role, row.Id)) return;
+            int splash = Math.Max(1, Scale(damage, ogre ? 20 : row.Power));
             for (int i = 0; i < a->N; i++)
             {
                 var e = a->A[i];
-                if (e == target || e->Team == attacker->Team || e->Hp <= 0 || WorldRules.IsBuilding(e->Role) || Math.Abs(e->X - target->X) > 1 || Math.Abs(e->Y - target->Y) > 1) continue;
+                if (e == target || e->Team == attacker->Team || e->Hp <= 0 || (ogre ? !IsUnitRole(e->Role) : WorldRules.IsBuilding(e->Role)) || Math.Abs(e->X - target->X) > 1 || Math.Abs(e->Y - target->Y) > 1) continue;
                 e->Hp -= splash;
                 ApplyHitEffects(f, a, attacker->Team, attacker->Role, attacker->Id, e, true, true);
+                if (ogre) break;
             }
         }
 

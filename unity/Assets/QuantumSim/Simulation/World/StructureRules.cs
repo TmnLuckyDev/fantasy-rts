@@ -125,6 +125,8 @@ namespace Quantum
 
     public static unsafe partial class WorldSim
     {
+        const int HallShotCells = 3, HallShotTicks = 20, HallShotPower = 7;
+
         struct TowerTargetFilter : ITargetFilter
         {
             public Frame Frame;
@@ -134,9 +136,12 @@ namespace Quantum
             public bool Accept(in NavTarget target)
             {
                 var unit = Actors->A[target.Id];
-                // The Unity oracle keeps headquarters in its unit list.
-                return (IsUnitRole(unit->Role) || unit->Role == Headquarters) && unit->Hp > 0
-                    && Reaches(Frame, Tower, Tower->X, Tower->Y, unit) && Sees(Frame, Tower->Team, unit);
+                if (unit->Hp <= 0) return false;
+                // The Unity oracle keeps headquarters in its unit list, so ordinary towers can target them.
+                bool inRange = Tower->Role == Headquarters
+                    ? IsCombat(unit->Role) && D2(Tower->X, Tower->Y, unit->X, unit->Y) <= HallShotCells * HallShotCells
+                    : (IsUnitRole(unit->Role) || unit->Role == Headquarters) && Reaches(Frame, Tower, Tower->X, Tower->Y, unit);
+                return inRange && Sees(Frame, Tower->Team, unit);
             }
         }
 
@@ -149,16 +154,32 @@ namespace Quantum
                 if (tower->Cooldown > 0) tower->Cooldown--;
                 if (tower->Cooldown != 0) continue;
 
-                // Bound the broad query by the maximum target radius. Reaches checks the exact range and radius.
-                long reach = RowOf(f, tower).BaseRange + WorldProgression.RangeBonus(f, tower->Team, Tower) + MaxRadius;
-                long maxD2 = reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
-                GridQueries++;
-                if (!cs.All.FindBest(tower->X, tower->Y, tower->Team,
-                    new TowerTargetFilter { Frame = f, Actors = a, Tower = tower }, maxD2, out int index, 1)) continue;
-
-                tower->Cooldown = RowOf(f, tower).CooldownTicks;
-                Launch(f, tower, a->A[cs.All.Item(index).Id]);
+                FireDefenseShot(f, a, tower, false);
+            }
+            for (int i = 0; i < a->N; i++)
+            {
+                var hall = a->A[i];
+                // Headquarters use FightUntil for the shot timer. Cooldown is their training progress.
+                if (hall->Role == Headquarters && hall->Hp > 0 && f.Global->Tick >= hall->FightUntil)
+                    FireDefenseShot(f, a, hall, true);
             }
         }
+
+        static void FireDefenseShot(Frame f, Actors* a, WorldUnit* tower, bool hall)
+        {
+            // Towers include target radii in range. Halls use a three-cell center-to-center circle.
+            long reach = RowOf(f, tower).BaseRange + WorldProgression.RangeBonus(f, tower->Team, Tower) + MaxRadius;
+            long maxD2 = hall ? HallShotCells * HallShotCells : reach * reach / (UnitsPerCell * UnitsPerCell) + 1;
+            GridQueries++;
+            if (!cs.All.FindBest(tower->X, tower->Y, tower->Team,
+                new TowerTargetFilter { Frame = f, Actors = a, Tower = tower }, maxD2, out int index, 1)) return;
+
+            if (hall) tower->FightUntil = f.Global->Tick + HallShotTicks;
+            else tower->Cooldown = RowOf(f, tower).CooldownTicks;
+            Launch(f, tower, a->A[cs.All.Item(index).Id]);
+        }
+
+        static int MissilePower(WorldMissile missile, WorldUnit* shooter) =>
+            missile.Role == Headquarters ? HallShotPower : StructureRules.TowerDamageBonus(shooter);
     }
 }

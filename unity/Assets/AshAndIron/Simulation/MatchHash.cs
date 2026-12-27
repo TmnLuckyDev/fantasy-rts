@@ -90,7 +90,7 @@ namespace AshAndIron.Game.Rules
             if (c?.list != null) foreach (var x in c.list) { h = Add(h, x.id); h = Add(h, x.x); h = Add(h, x.y); h = Add(h, x.expiresAt); }
             h = Add(h, c?.summoned == null ? 0 : c.summoned.Count);
             if (c?.summoned != null) foreach (var x in c.summoned) { h = Add(h, x.unit); h = Add(h, x.until); }
-            var k = s.kits; if (k != null && k.version != 0) { h = Add(h, k.version); h = Ints(h, k.hero); h = Ints(h, k.skill); h = Ints(h, k.learned); h = Ints(h, k.ready); h = Ints(h, k.until); h = Ints(h, k.data); } // AI-301c: only with a loadout
+            var k = s.kits; if (k != null && k.version != 0) { h = Add(h, k.version); h = Ints(h, k.hero); h = Ints(h, k.skill); h = Ints(h, k.learned); h = Ints(h, k.ready); h = Ints(h, k.until); h = Ints(h, k.data); if (k.burn != null) h = Ints(h, k.burn); } // AI-301c: only with a loadout
             if (FirstMatchTwoSeats.Human1(s)) { h = Add(h, s.twoSeats.version); h = Add(h, s.twoSeats.humanSeat1); h = Ints(h, s.twoSeats.fog1); } // AI-222: only in no-computer mode
             var cm = s.computerMemory; if (cm != null && cm.version != 0) { h = Add(h, cm.version); h = Ints(h, cm.sectors); h = Add(h, cm.scoutId); h = Add(h, cm.scoutAt); } // AI-353b: only when written
             return h;
@@ -129,6 +129,7 @@ namespace AshAndIron.Game.Rules
                 h = Add(h, u.cargo); h = Add(h, u.cargoType); h = Add(h, u.work); h = Add(h, u.cooldown); h = Add(h, u.movement); h = Add(h, u.queued); h = Add(h, u.resource);
                 h = Add(h, u.hero); h = Add(h, Code(u.kind)); h = Add(h, Code(u.order));
                 if (u.fightTarget != 0) { h = Add(h, u.fightTarget); h = Add(h, u.fightHome); h = Add(h, u.fightUntil); } // AI-320: added only while a fight overlay exists, so every earlier hash is unchanged
+                else if (FirstMatchRaces.IsHeadquarters(u.kind) && u.fightUntil != 0) h = Add(h, u.fightUntil);
                 else if (u.fightHome != 0) { h = Add(h, -1); h = Add(h, u.fightHome); } // AI-454: a chase anchor without a target
                 if (FirstMatchRaces.HasElfAmbush(u.kind)) { h = Add(h, u.ambushRevealedUntil); h = Add(h, u.ambushWalking ? 1 : 0); }
             }

@@ -202,6 +202,7 @@ namespace AshAndIron.Game
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             MenuPauseUpkeep(); // AI-457
+            if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
@@ -219,7 +220,7 @@ namespace AshAndIron.Game
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
-            SyncWorld();
+            SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
             if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();
             if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
@@ -450,6 +451,7 @@ namespace AshAndIron.Game
                 var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;if(sr==null||sr.sprite==null)continue;
                 var drawn=FirstMatchTapPick.DrawnRect(gameCamera,sr);
                 var rect=presentation.DrawnOverSite(u.id)?drawn:FirstMatchTapPick.BoundsRect(gameCamera,sr); // AI-410: a builder over its site is hit by its whole drawing, else the building takes the tap
+                var body=presentation.BodyScale(u);if(body<1f)rect=FirstMatchTapPick.Grow(rect,gameCamera.WorldToScreenPoint(art.position),1f/body); // AI-469: a smaller drawing keeps the full-size touch area
                 if(margin>0f){rect.xMin-=margin;rect.yMin-=margin;rect.xMax+=margin;rect.yMax+=margin;}
                 bool opaque=!FirstMatchSimulation.IsHeadquarters(u)&&drawn.Contains(screen)&&OpaqueAt(sr,screen); // a Hall is a building: its roof goes to BuildingBodyAt, which snaps the order to it
                 if((!opaque&&!rect.Contains(screen))||Covered(u,cover))continue; // AI-392
@@ -1281,7 +1283,8 @@ namespace AshAndIron.Game
             DrawDeselect(h); // AI-433
             DrawGroups(h); // AI-434
             DrawRally(h);
-            DrawGoal(h); // AI-419
+            if(!stall.Show)DrawGoal(h); // AI-419; the connection banner takes its place
+            DrawTrouble(h); // AI-470
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen){if(OnlineMatch)DrawOnlineMenu(h);else DrawMenu(h);}
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&GhostLabelText().Length>0)DrawGhostLabel(h);

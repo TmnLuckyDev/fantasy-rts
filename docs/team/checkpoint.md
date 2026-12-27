@@ -25,10 +25,10 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
-- **Running (Claude):** AI-467 pilot, loading the Undead art on demand, approved by the user (.tmp/ai-400d, c/ai-467-art-pilot); AI-468 faster match start (.tmp/ai-400f, c/ai-468-fast-start); AI-469 readable big fights, drawing only (.tmp/ai-424, c/ai-469-big-fights).
-- **Codex:** the round of four cards is merged on main (AI-470 small fixes, AI-471, two reports; gate m470 green, 1046 pins unchanged). Nothing of Codex is running.
+- **User 2026-12-27 evening:** no art on demand (AI-467 closed; everything loads at once). More agents on what raises the review scores.
+- **Running:** AI-476 hits (.tmp/ai-400f, c/ai-476-hits), AI-478 fog and start view with the findings of codex-review-20261227d.md (.tmp/ai-424, c/ai-478-fog), AI-472 medals and next goal (.tmp/ai-400d, c/ai-472-rewards), AI-473 text size, colours, volume (.tmp/ai-419, c/ai-473-comfort), AI-475 big map and messages (.tmp/ai-410, c/ai-475-map-messages). New review done: 5.4 of 10 (review-20261227-overall.md). Codex: AI-301d2 the last eight hero skills (.tmp/codex-ai-425, codex/ai-301d2-skills). Waiting for a gate: AI-107a practice scenario (codex/round-20261227e).
+- **On main, not released:** AI-470 small fixes, AI-471, AI-469 big fights and AI-468 faster start with the fix for hidden mines and AI-470 messages when online trouble, room version ai470-1 (gates m470, m469, m468 and m470b green, 1046 pins unchanged). No known blocker for the next deploy.
 - **AI-469 big fights:** merged for testing in `.tmp/ai-270` (gate m469). Not seen in motion on a phone.
-- **MUST FIX BEFORE THE NEXT DEPLOY:** the new terrain on main gives away hidden mines and rock next to explored land, and the First Land arch is drawn over unexplored land (codex-review-20261227c.md, findings 1 and 2). The AI-468 agent has it as its first task. Do not deploy main without that fix.
 - **Computer:** processor at 99 percent and 2 GB memory free with this load. Start no further Unity work before one of the three is done.
 - **Waiting for the user:** playing with and against Elf before any Elf change.
 - **Exact next action:** about 2027-01-01, check with one header request whether Render is open, then deploy the newest tested main from `.tmp/ai-270` with `release.ps1` and `Content-Encoding: br`. No new yes is needed for that.
@@ -39,7 +39,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Running (Claude):** AI-465 landmarks (.tmp/ai-424, c/ai-465-landmarks). Five of six are accepted; the First Land arch is being redone because it covered units in the pass.
 - **Codex:** all three queued cards are done and its one restart is used; nothing is running. Reports: [ai-052-after-undead.md](ai-052-after-undead.md), [art-on-demand-plan.md](art-on-demand-plan.md), [codex-review-20261227b.md](codex-review-20261227b.md).
 - **Claude's one extra round (14:27) is used.** No further round without a new yes.
-- **Asked the user:** start the pilot of AI-467, loading race art on demand? Recommended not to change Elf before the user has played.
+- **Asked the user:** nothing open for now. (Approved 2026-12-27: hall shot, hall 2250 hit points and Ogre cleave, AI-480; the eight hero skill numbers.) Recommended not to change Elf before the user has played.
 - **Render:** deploy the newest tested main when the site opens again (about 2027-01-01), without asking again; `Content-Encoding: br` together with it.
 - **Exact next action:** merge AI-465 when the new arch is ready, run `gate.sh`, look at the pictures, then main.
 

@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-472**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-481**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 6 | 1 | 4 | 1 |
+| Next | 11 | 2 | 9 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 6 | 15 | 7 |
+| **Total open** | **33** | 7 | 20 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,28 +19,58 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-480 A main building that can hold out (M)
+
+- Player: Your base gives light fire at attackers and stands longer, and Orc Ogres hit two enemies at once.
+- Left: Approved by the user 2026-12-27: hall shot 7 damage within 3 cells once a second, hall 1500 to 2250 hit points for all races (the user asked for more, the number is the coordinator's), Ogre cleave 20 percent. Codex builds it after AI-301d2 (.tmp/codex-ai-425, codex/ai-480-hall-ogre). Then gate-full, new room version ai480-1.
+- Depends on: None
+
+### AI-479 Pick map and opponent from a list (S)
+
+- Player: You see all maps and opponents at once instead of tapping through them.
+- Left: Step 8 of review-20261227-overall.md (menus 6). After AI-472 and AI-473, which change the same menu.
+- Depends on: None
+
+### AI-478 Less black at the start (S)
+
+- Player: The match opens on a view full of land, and the fog looks painted instead of dead black.
+- Left: Step 7 of review-20261227-overall.md (terrain 4). After AI-468, which works in the same files. Hidden mines and forest must stay hidden. Together with the findings of codex-review-20261227d.md (rock still readable, classic art gives away mines, a room whose host has left). Agent running (.tmp/ai-424, c/ai-478-fog).
+- Depends on: None
+
+### AI-477 Know your troops by their shape (M)
+
+- Player: You see at a glance who is swordsman, pikeman and archer, also from behind.
+- Left: Step 5 of review-20261227-overall.md (units 5). Needs new bakes with the art pipeline in .tmp/ai-424/art.
+- Depends on: None
+
+### AI-476 Hits you can feel (M)
+
+- Player: Soldiers clearly strike, are hit and fall, and the hero's skill looks powerful.
+- Left: Step 6 of review-20261227-overall.md (combat effects 4). Lunge, flash and fall exist since AI-455 but reviewers do not notice them; painted units have no lunge. After AI-469, drawing only. Agent running (.tmp/ai-400f, c/ai-476-hits).
+- Depends on: None
+
+### AI-475 A big map you can use and calm messages (M)
+
+- Player: The big map shows your explored land large, never leaves you in the dark, and messages no longer pile up.
+- Left: Steps 1 to 3 of review-20261227-overall.md (camera and minimap 4, crowding 5), a tap on a recruit row trains one, and one resume button in the menu. Agent running (.tmp/ai-410, c/ai-475-map-messages).
+- Depends on: None
+
+### AI-473 Easier to read and play for everyone (M)
+
+- Player: Larger text, colours that a colour-blind player can tell apart, calmer effects and a volume you can set, also in a match.
+- Left: Accessibility scored 3 in the review of 2026-12-25. Everything is optional and off by default. Agent running (.tmp/ai-419, c/ai-473-comfort).
+- Depends on: None
+
+### AI-472 A reason to play again (M)
+
+- Player: After a match you see what you achieved and what to try next, and the menu remembers it.
+- Left: Reward scored 3 and play again 4 in the review of 2026-12-25; since then only match time and personal best were added. Medals and a next goal, kept on the device, no money and no ads. Agent running (.tmp/ai-400d, c/ai-472-rewards).
+- Depends on: None
+
 ### AI-470 Online matches that survive trouble (M)
 
 - Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: Audit done (ai-470-online-audit.md). Small fixes on main (gate m470 green, tried with two browsers): a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M, with AI-467), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L).
-- Depends on: None
-
-### AI-469 A big fight you can read (M)
-
-- Player: In a fight of 20 against 20 you see who is who, who is winning and where your soldiers are.
-- Left: After AI-455 a big fight is still one heap. Bounded experiment with drawing only: keep an idea only if pictures are clearly better. Agent running (.tmp/ai-424, c/ai-469-big-fights).
-- Depends on: AI-455
-
-### AI-468 Matches start faster (S)
-
-- Player: The match appears quickly after PLAY NOW, also on an old phone.
-- Left: The new terrain paints the ground 2 to 3 times slower than before (190 to 670 ms on a computer). Same picture, less time. Agent running (.tmp/ai-400f, c/ai-468-fast-start).
-- Depends on: None
-
-### AI-467 Load a race's art only when a match needs it (L)
-
-- Player: The first visit downloads about 11 MB instead of 19 and starts sooner.
-- Left: Plan by Codex: art-on-demand-plan.md. One LZ4 AssetBundle per race; pilot with Human first (about 1.6 MB), then all five (about 7 MB more). Needs loading and retry before a match, a ready gate for both players online, and other headers on the host. Estimates, not yet built. The user said go for the pilot with one race on 2026-12-27; it is done with Undead, so the default match is not touched. Agent running (.tmp/ai-400d, c/ai-467-art-pilot).
+- Left: On main since 2026-12-27 (gate m470b green, room version ai470-1; ai-470-connection.md): room errors, a banner when the connection stalls, leaving a dead match, no result on a mismatch, a limit when the other player leaves during the start. Tried with two browsers. Left: coming back into a match after a reload or a locked phone (L). A room whose host has left is fixed in AI-478.
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
@@ -85,20 +115,20 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-052 Openings and mixed armies worth choosing (M)
 
 - Player: Scouting and army mix change what you should do.
-- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first.
+- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first. Counters measured 2026-12-27 (ai-052-counters-proposal.md): a bonus triangle of 25 to 60 percent does not give every race a real choice and makes some races weaker, so the rules stay. Three smaller ideas measured (ai-052-three-ideas.md): yes recommended for a weak hall shot (7 damage, 3 cells, once a second) and a 20 percent Ogre cleave, no for spears against swords. The user said yes to the first two on 2026-12-27 (AI-480).
 - Depends on: AI-145
 - Merges: AI-061
 
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Codex proposes a value for each, a Standard kit and rank 2 in ai-301-numbers-proposal.md; the user is asked. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
+- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Codex proposes a value for each, a Standard kit and rank 2 in ai-301-numbers-proposal.md. The user approved the eight numbers on 2026-12-27; Codex builds the rules (301d2). The Standard kit and rank 2 are not yet shown to the user. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
 - Depends on: AI-270
 
 ### AI-107 Practice lessons (L)
 
 - Player: New players can learn gather, build, attack and heroes without losing a match.
-- Left: No lessons; only the how-to sheet. No farm hints or banners (user rule).
+- Left: No lessons; only the how-to sheet. No farm hints or banners (user rule). Designed as one optional practice match in five small cards (ai-107-practice-design.md); Codex builds the first (codex/round-20261227e).
 - Depends on: AI-050
 - Merges: AI-166
 

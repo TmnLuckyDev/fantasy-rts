@@ -1,0 +1,27 @@
+AIREPLAY 1
+setup orc orc normal nocomputer
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 45
+every 1
+spawn 0 Blade 30 10
+spawn 0 Blade 30 9
+spawn 0 Worker 29 13
+spawn 1 Heavy 19 12
+spawn 0 Blade 18 12
+spawn 1 Blade 18 11
+spawn 0 Blade 17 13
+spawn 0 Blade 17 12
+spawn 0 Blade 16 12
+cmd 0 0 Issue 5 0 0 0 0 0 Stop
+cmd 0 0 Issue 6 0 0 0 0 0 Stop
+cmd 0 1 Issue 11 0 0 0 0 0 Stop
+cmd 0 0 Issue 12 0 0 0 0 0 Stop
+cmd 0 0 Issue 13 0 0 0 0 0 Stop
+cmd 0 0 Issue 14 0 0 0 0 0 Stop
+cmd 0 0 Issue 16 0 0 0 0 0 Stop
+cmd 0 0 Issue 18 0 0 0 0 0 Stop
+cmd 0 0 Issue 19 0 0 0 0 0 Stop
+cmd 0 0 Issue 20 0 0 0 0 0 Stop
+cmd 0 1 Issue 15 0 0 0 0 0 Stop
+cmd 0 1 Issue 17 0 0 0 0 0 Stop
+cmd 2 1 Issue 15 0 0 0 0 16 Attack

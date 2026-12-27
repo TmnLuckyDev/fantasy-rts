@@ -174,14 +174,15 @@ namespace Quantum
             bonus += HeroDamageBonus(f, team, role, b) + KitHitBonus(f, a, team, role, attackerId, b); // AI-301d: also in the arrow prediction, as the oracle
             if (abilities) bonus += AbilityHitBonus(f, a, team, role, attackerId, b);
             int raw = WorldRules.Row(race, role).Damage - RowOf(f, b).Armor + bonus + adjust + research;
-            return abilities ? AbilityScaleDamage(f, b, raw) : Math.Max(1, Scale(raw, KitPercent(f, b, 100))); // AI-301c: the oracle's prediction scales by Brace too
+            int damage = abilities ? AbilityScaleDamage(f, b, raw) : Math.Max(1, Scale(raw, KitPercent(f, b, 100)));
+            return KitMarkDamage(f, a, team, role, b, damage); // AI-301c: the oracle's prediction scales by Brace too
         }
 
         static void AbilitySkillHit(Frame f, Actors* a, WorldUnit* caster, WorldUnit* target, int power)
         {
             int raw = power - RowOf(f, target).Armor - StructureRules.ArmorBonus(target);
             bool alive = target->Hp > 0;
-            target->Hp -= AbilityScaleDamage(f, target, raw);
+            target->Hp -= KitMarkDamage(f, a, caster->Team, caster->Role, target, AbilityScaleDamage(f, target, raw));
             ApplyHitEffects(f, a, caster->Team, caster->Role, caster->Id, target, alive, false);
         }
 
@@ -250,7 +251,7 @@ namespace Quantum
                 var m = dueScratch[i]; var b = Find(a, m.Target);
                 if (b == null || b->Hp <= 0) continue; // wasted: no damage, stat or population change
                 var shooter = Find(a, m.Attacker);
-                Damage(f, a, m.Team, m.Role, m.Attacker, b, StructureRules.TowerDamageBonus(shooter)); // AI-242: read the level on impact.
+                Damage(f, a, m.Team, m.Role, m.Attacker, b, MissilePower(m, shooter)); // AI-242: read the level on impact.
                 if (m.Team == b->Team) continue;
                 if (shooter == null || shooter->Hp <= 0) continue;
                 Retaliate(f, a, b, shooter);
@@ -273,7 +274,7 @@ namespace Quantum
             for (int k = 0; k < n; k++)
             {
                 var u = a->A[c.Fight.Item(c.Results[k]).Id];
-                if (u->Hp <= 0 || (computerSeat && u->Role != WorldRules.Blade) || (u->Order != Idle && u->Order != Defend && !(u->Order == Move && u->FightHome != 0 && u->FightTarget == 0)) || D2(u->X, u->Y, victim->X, victim->Y) > radius * radius) continue;
+                if (u->Hp <= 0 || KitDisengaged(f, u) || (computerSeat && u->Role != WorldRules.Blade) || (u->Order != Idle && u->Order != Defend && !(u->Order == Move && u->FightHome != 0 && u->FightTarget == 0)) || D2(u->X, u->Y, victim->X, victim->Y) > radius * radius) continue;
                 // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
                 int stride = AnchorStride(f), home = u->FightHome != 0 && !(u->Order == Idle && u->FightTarget == 0) ? u->FightHome : HomeOf(f, u);
                 if (D2(attacker->X, attacker->Y, (home - 1) % stride, (home - 1) / stride) > DefenseLeashCells * DefenseLeashCells && !Reaches(f, u, u->X, u->Y, attacker)) continue;
@@ -315,6 +316,7 @@ namespace Quantum
             var e = Find(a, targetId);
             if (e == null || e->Team == u->Team) return "bad_target";
             if (e->Hp <= 0 || !SeatSeesCell(f, u->Team, e->X, e->Y) || !WorldFog.PassesAmbush(f, u->Team, e)) return "hidden"; // AI-240
+            if (KitDisengaged(f, u)) SetKitData(f, u->Team, KitSlot(f, u->Team, PaceBreaker), 1);
             ClearDefend(u); u->Order = Attack; u->TargetX = e->X; u->TargetY = e->Y; u->Work = targetId; if (u->FightTarget == 0) u->FightHome = 0; return ""; // AI-466
         }
 
