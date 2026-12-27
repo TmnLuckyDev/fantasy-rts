@@ -29,13 +29,21 @@ namespace AshAndIron.Game
             Debug.Log("AI253A_LOBBY action=open"); return true;
         }
 
-        // Back, Esc and every CANCEL: one step back; from the room step it leaves the room; from the menu step it closes the online screen.
+        // Back and Esc leave the room. A failed join returns to the keypad with the entered code.
         public void OnlineBack()
         {
-            if (onlineStep == OnlineStep.Room) { LeaveRoom(); onlineStep = OnlineStep.Menu; Debug.Log("AI253A_LOBBY action=cancel-room"); }
+            if (onlineStep == OnlineStep.Room)
+            {
+                bool editCode = CanEditFailedJoin;
+                LeaveRoom();
+                onlineStep = editCode ? OnlineStep.Join : OnlineStep.Menu;
+                Debug.Log(editCode ? "AI253A_LOBBY action=edit-code" : "AI253A_LOBBY action=cancel-room");
+            }
             else if (onlineStep == OnlineStep.Join) { onlineStep = OnlineStep.Menu; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=cancel-join"); }
             else { OnlineVisible = false; onlineNote = ""; Debug.Log("AI253A_LOBBY action=close"); }
         }
+
+        bool CanEditFailedJoin => room != null && !room.IsHost && room.Phase == RoomPhase.Failed;
 
         void LeaveRoom() { if (room != null) { try { room.Stop(); } catch (System.Exception e) { Debug.LogWarning("AI253A_LEAVE " + e.Message); } } room = null; onlineNote = ""; }
 
@@ -154,7 +162,7 @@ namespace AshAndIron.Game
             var r = room;
             if (r == null) { onlineStep = OnlineStep.Menu; return; }
             bool host = r.IsHost, failed = r.Phase == RoomPhase.Failed;
-            GUI.Label(l.Title, host ? "Your room" : "Room joined", lobbyHeader);
+            GUI.Label(l.Title, failed ? "Room unavailable" : host ? "Your room" : "Room joined", lobbyHeader);
             Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle);
             if (Btn(l.Copy, copiedUntil > Time.unscaledTime ? "COPIED" : "COPY", lobbySecondary)) { Clipboard.Copy(r.RoomCode); copiedUntil = Time.unscaledTime + 2f; Debug.Log("AI253A_LOBBY action=copy"); }
             var s = r.Setup;
@@ -162,7 +170,7 @@ namespace AshAndIron.Game
             GUI.Label(l.Status, FirstMatchOnlineScreen.StatusLine(r.Phase, host, r.Players, r.LocalReady, r.OpponentReady, r.Error), failed ? errorStyle : cardBlurb);
             bool canReady = r.Phase == RoomPhase.Lobby;
             { bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", canReady ? lobbyPrimary : lobbyDisabled, canReady); if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
-            if (Btn(l.Secondary, "CANCEL", lobbySecondary)) OnlineBack();
+            if (Btn(l.Secondary, CanEditFailedJoin ? "EDIT CODE" : "CANCEL", lobbySecondary)) OnlineBack();
         }
         float copiedUntil;
     }

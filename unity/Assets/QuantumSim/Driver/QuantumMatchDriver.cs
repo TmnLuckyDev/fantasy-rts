@@ -226,7 +226,13 @@ namespace AshAndIron.QuantumSim.Driver
                 {
                     if (encodedSetup != setup.Encode()) { FailRoomStart("setup mismatch"); return; }
                 }
-                else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why)) { Fail(why); return; }
+                else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why))
+                {
+                    // Release the guest seat even if the player leaves the error open.
+                    Stop();
+                    Fail(why);
+                    return;
+                }
 
                 // AI-459: this player's hero travels as a player property, before READY. A rematch keeps the race and may roll PICK FOR ME again.
                 localHero = heroFor?.Invoke(setup.RaceFor(isHost ? 0 : 1)) == 1 ? 1 : 0;
