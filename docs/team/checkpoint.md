@@ -28,7 +28,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **In the gate (`.tmp/ai-270`, local branch `int/m480`):** AI-480 with a hall of 2000 hit points, room `ai480-1`, and AI-476 hits. Old fixture numbers fall because halls start with other hit points and shoot back; `.tmp/coordinator/softfix.sh` runs all tests and lists every failure in one go. Correct each with its reason, then `gate-full.sh m480`. The six `skirmish-*.golden` files must be renewed.
 - **Next batch (`.tmp/ai-419`, local branch `int/menus`, b810f99d):** int/m480 plus AI-472 medals and end screen, AI-473 comfort page, AI-107b and AI-107c practice match. Overlaps resolved by hand, not yet compiled.
 - **Running (Claude):** AI-475 (.tmp/ai-410), AI-478 (.tmp/ai-424), AI-481 rejoin (.tmp/ai-400d, c/ai-481-rejoin; the online tests are the coordinator's, with .tmp/coordinator/rejoin.mjs); AI-476 waits for its last pictures (.tmp/ai-400f).
-- **Codex:** AI-107d menu offer (.tmp/codex-ai-428, codex/ai-107d-offer).
+- **Codex:** AI-107d menu offer (.tmp/codex-ai-428, codex/ai-107d-offer). User 2026-12-27: Codex finishes this card and then stops; give it no more cards this round.
 - **Asked the user:** whether the hero skill buttons may be built with the Standard kit in ai-301-numbers-proposal.md.
 - **Exact next action:** read the list from softfix.sh for int/m480 and correct the outdated tests.
 
