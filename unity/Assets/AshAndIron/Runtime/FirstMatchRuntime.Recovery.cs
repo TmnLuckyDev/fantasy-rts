@@ -24,7 +24,7 @@ namespace AshAndIron.Game
             Save();
             graphicsLost = true;
             bool room = session is IRoomSession && state != null && state.outcome.Length == 0;
-            bool resumable = !density && MatchSaveStore.TryLoad(SavePath, out var saved, out _) && saved.outcome.Length == 0;
+            bool resumable = !density && MatchSaveStore.TryLoad(SavePath, out var saved, out _, restorePrevious: !IsPractice) && saved.outcome.Length == 0;
             int kind = RecoveryKind(room, resumable);
             Debug.Log("AI406_GRAPHICS_LOST kind=" + kind + " tick=" + (state?.tick ?? -1));
 #if UNITY_WEBGL && !UNITY_EDITOR

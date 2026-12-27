@@ -41,14 +41,14 @@ namespace AshAndIron.Game
         public SaveInfo Info { get { if (dirty) { info = probe.Peek(); dirty = false; } return info; } }
         // A valid, unfinished save: RESUME is offered and replacing it needs confirmation. A finished match is read-only and never resumable.
         public bool HasSave => Info.Valid && !Info.Terminal;
-        public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && s.outcome.Length == 0; } }
-        public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && s.outcome.Length > 0; } }
-        public bool Blocking => SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
+        public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length == 0; } }
+        public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length > 0; } }
+        public bool Blocking => SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
         public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
-        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; HeroVisible = false; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; HeroVisible = false; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -187,14 +187,18 @@ namespace AshAndIron.Game
             return Launch();
         }
 
-        public bool Confirm(float now) => ConfirmVisible && Accept(now) && Launch();
+        public bool Confirm(float now) => ConfirmVisible && Accept(now) && (PracticeCompleteVisible ? LaunchPracticeEasy() : Launch());
         public void CancelConfirm() { if (ConfirmVisible) { Debug.Log("AI092_SETUP action=keep-save"); ConfirmVisible = false; } }
 
         bool Launch()
         {
-            if (Info.Corrupt && !probe.Preserve()) { Toast("Could not preserve invalid saves."); ConfirmVisible = false; return false; }
-            var before = getState();
             launchHero = PickForMe; // AI-459: PICK FOR ME rolls again for every new match
+            return PrepareSoloReplacement() && StartPreparedMatch();
+        }
+
+        bool StartPreparedMatch()
+        {
+            var before = getState();
             Launching = true; try { startNew(); } finally { Launching = false; }
             var after = getState(); dirty = true; ConfirmVisible = false;
             if (after == null || ReferenceEquals(before, after)) { Toast("Could not start a new match."); return false; }
@@ -221,6 +225,7 @@ namespace AshAndIron.Game
             if (ComfortVisible) { CloseComfort(now); return true; } // AI-473
             if (MatchHowVisible) { CloseMatchHow(now); return true; }
             if (ConfirmVisible) { CancelConfirm(); return true; }
+            if (PracticeCompleteVisible) return LeaveCompletedPractice(now);
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
             if (HeroVisible) { HeroVisible = false; return true; } // AI-459
             if (MedalsVisible) { MedalsVisible = false; return true; } // AI-472
@@ -291,6 +296,7 @@ namespace AshAndIron.Game
             var e = Event.current;
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
             if (ComfortVisible && !SetupVisible && state != null && state.outcome.Length > 0) ComfortVisible = false; // AI-473: the result screen wins
+            if (PracticeCompleteVisible) { DrawPracticeComplete(h, now); return true; }
             if (!(SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
             if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);

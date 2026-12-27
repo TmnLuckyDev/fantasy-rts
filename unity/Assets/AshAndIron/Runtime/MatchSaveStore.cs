@@ -55,7 +55,10 @@ namespace AshAndIron.Game
 #endif
         }
 
-        public static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result)
+        public static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result) =>
+            TryLoad(path, out state, out result, restorePrevious: true);
+
+        internal static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result, bool restorePrevious)
         {
             state = null;
             result = MatchSaveLoadResult.Invalid;
@@ -72,6 +75,7 @@ namespace AshAndIron.Game
                 var previous = PlayerPrefs.GetString(WebPreviousKey, "");
                 if (!TryParse(previous, out var savedPrevious)) return false;
                 state = savedPrevious;
+                if (!restorePrevious) { result = MatchSaveLoadResult.PreviousReadOnly; return true; }
                 if (!string.IsNullOrEmpty(current)) ArchiveWebValue(current);
                 PlayerPrefs.SetString(WebCurrentKey, previous);
                 PlayerPrefs.Save();
@@ -93,6 +97,7 @@ namespace AshAndIron.Game
             string previous = path + ".previous";
             if (!TryRead(previous, out var savedPrevious)) return false;
             state = savedPrevious;
+            if (!restorePrevious) { result = MatchSaveLoadResult.PreviousReadOnly; return true; }
             try
             {
                 Quarantine(path);
