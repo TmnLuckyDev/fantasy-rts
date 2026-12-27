@@ -4704,7 +4704,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(tap.Contains("buildInfoKind=kind;") && tap.Contains("void BuildButtonTap(){if(buildInfoKind.Length==0)return;BuildKind(buildInfoKind);"), "a tile tap only describes; BUILD starts placing"); // AI-432
     }
 
-    // gather_load_25 (AI-205, D-205-01): base loads remain 25 at the D-268-03 rate, with Dwarf stone at 29 and Undead at 23.
+    // gather_load_25 (AI-205, D-205-01): base loads remain 25 at the D-268-03 rate, with Dwarf stone at 29 (AI-464: Undead 25, was 23).
     private static void VerifyGatherLoad25()
     {
         Equal("25,25,25", string.Join(",", FirstMatchSimulation.GatherAmount), "base loads");
@@ -4712,7 +4712,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var dw = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = FirstMatchRaces.Dwarf });
         Equal("25,25,29", FirstMatchRaces.LoadAmount(dw, 0, 0, 25) + "," + FirstMatchRaces.LoadAmount(dw, 0, 1, 25) + "," + FirstMatchRaces.LoadAmount(dw, 0, 2, 25), "Dwarf loads");
         var ud = FirstMatchSimulation.NewMatch(new MatchSetup { playerRace = FirstMatchRaces.Undead });
-        Equal("23,23,23", FirstMatchRaces.LoadAmount(ud, 0, 0, 25) + "," + FirstMatchRaces.LoadAmount(ud, 0, 1, 25) + "," + FirstMatchRaces.LoadAmount(ud, 0, 2, 25), "Undead loads");
+        Equal("25,25,25", FirstMatchRaces.LoadAmount(ud, 0, 0, 25) + "," + FirstMatchRaces.LoadAmount(ud, 0, 1, 25) + "," + FirstMatchRaces.LoadAmount(ud, 0, 2, 25), "Undead loads");
         var s = FirstMatchSimulation.NewMatch(); var w = FirstMatchSimulation.Find(s, 2); w.x = 3; w.y = 17; w.targetX = 3; w.targetY = 17;
         Accept(s, 0, 2, "Gather", 1, 0, 0); int ticks = 0;
         while (w.cargo == 0 && ticks < 100) { FirstMatchSimulation.Step(s, NoThink); ticks++; }
