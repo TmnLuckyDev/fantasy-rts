@@ -157,7 +157,7 @@ namespace AshAndIron.Game
                             if (next == MapTile.Water || next == MapTile.Bridge) continue;
                             shore = true;
                             var surf = FirstMatchTerrainArt.Wavered(cx + dx * .5f, cy + dy * .5f);
-                            Add(Foam, 4, Mathf.Clamp(surf.x - dx * .16f, cx - .5f, cx + .5f), Mathf.Clamp(surf.y - dy * .16f, cy - .5f, cy + .5f), 1.1f, 1f, .75f, side);
+                            Add(Foam, 4, Mathf.Clamp(surf.x - dx * .16f, cx - .5f, cx + .5f), Mathf.Clamp(surf.y - dy * .16f, cy - .5f, cy + .5f), 1.1f, 1f, .55f, side);
                         }
                         if (!shore && Value() < .14f) Somewhere(Glint, 4, .8f, 1f, .55f);
                         break;
@@ -167,6 +167,9 @@ namespace AshAndIron.Game
         }
 
         // ---- the meshes ----
+
+        // The painted part of each picture, 0..1 in its tile. A quad covers only that: blending empty pixels costs a phone fill rate.
+        static Rect[] painted;
 
         public static void Build(Transform parent, List<Decal> decals, int cols, int rows, float height, Material material)
         {
@@ -183,16 +186,17 @@ namespace AshAndIron.Game
                 for (var i = 0; i < list.Count; i++)
                 {
                     var d = list[i];
-                    var half = d.size * .5f;
-                    float u = d.tile % Columns / (float)Columns, v = d.tile / Columns / (float)Columns, step = 1f / Columns, inset = .5f / AtlasSize;
-                    float u0 = u + inset, u1 = u + step - inset, v0 = v + inset, v1 = v + step - inset;
-                    if (d.mirror) (u0, u1) = (u1, u0);
+                    var box = painted[d.tile];
+                    float u = d.tile % Columns / (float)Columns, v = d.tile / Columns / (float)Columns, step = 1f / Columns;
+                    float u0 = u + box.xMin * step, u1 = u + box.xMax * step, v0 = v + box.yMin * step, v1 = v + box.yMax * step;
+                    float left = (box.xMin - .5f) * d.size, right = (box.xMax - .5f) * d.size, low = (box.yMin - .5f) * d.size, high = (box.yMax - .5f) * d.size;
+                    if (d.mirror) { (u0, u1) = (u1, u0); (left, right) = (-right, -left); }
                     var tint = (byte)Mathf.Clamp(Mathf.RoundToInt(d.tint * 255), 0, 255);
                     var colour = new Color32(tint, tint, tint, (byte)Mathf.RoundToInt(d.alpha * 255));
                     for (var k = 0; k < 4; k++)
                     {
                         // corners: bottom left, top left, top right, bottom right; turn 0 has the top of the picture to the north, 1 east, 2 south, 3 west
-                        float px = k < 2 ? -half : half, pz = k == 0 || k == 3 ? -half : half;
+                        float px = k < 2 ? left : right, pz = k == 0 || k == 3 ? low : high;
                         for (var r = 0; r < d.turn; r++) (px, pz) = (pz, -px);
                         points[i * 4 + k] = new Vector3(d.x + px, height + i % 8 * .00005f, d.z + pz);
                         uv[i * 4 + k] = new Vector2(k < 2 ? u0 : u1, k == 0 || k == 3 ? v0 : v1);
@@ -250,6 +254,7 @@ namespace AshAndIron.Game
         public static Color32[] Atlas()
         {
             var atlas = new Color32[AtlasSize * AtlasSize];
+            painted = new Rect[Tiles];
             var brush = new Brush();
             var random = 0u;
             float R(float from = 0, float to = 1) { unchecked { random = random * 1664525u + 1013904223u; } return from + (to - from) * ((random >> 16) / 65535f); }
@@ -411,6 +416,7 @@ namespace AshAndIron.Game
                         break;
                 }
                 brush.CopyTo(atlas, t % Columns * Tile, t / Columns * Tile);
+                painted[t] = brush.Painted();
             }
             return atlas;
         }
@@ -467,6 +473,18 @@ namespace AshAndIron.Game
                     var d = Mathf.Max(Mathf.Max(Mathf.Abs(ux), Mathf.Abs(uy)), (Mathf.Abs(ux + uy * .3f) + Mathf.Abs(uy)) * .74f);
                     Put(x, y, c, alpha * Mathf.Clamp01((1 - d) * Mathf.Min(rx, ry) + .5f));
                 }
+            }
+
+            public Rect Painted()
+            {
+                int left = Tile, right = 0, low = Tile, high = 0;
+                for (var y = 0; y < Tile; y++)
+                for (var x = 0; x < Tile; x++)
+                {
+                    if (pixels[y * Tile + x].a < .02f) continue;
+                    left = Mathf.Min(left, x); right = Mathf.Max(right, x + 1); low = Mathf.Min(low, y); high = Mathf.Max(high, y + 1);
+                }
+                return Rect.MinMaxRect(left / (float)Tile, low / (float)Tile, right / (float)Tile, high / (float)Tile);
             }
 
             public void CopyTo(Color32[] atlas, int left, int bottom)
