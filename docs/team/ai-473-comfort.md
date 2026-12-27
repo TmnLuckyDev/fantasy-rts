@@ -27,12 +27,17 @@ Fixed in the normal look: greyed HALL CONFIRM / BUILD words 2.2:1 to 4.3:1, lock
 ## Pictures (2026-12-27)
 `.tmp/ai-473-shots/` (not committed). `*-off` / `*-on` are from the release build at 5a666bf6; `b2-*` are from the development build at 46485128 (`?base448`). `cvd-b2-off.png` and `cvd-b2-clear.png` show a fight in normal, protan, deutan, tritan sight and grey (Machado 2009).
 
+## Follow-up (2026-12-27, commit 2946a983, third development build)
+- CLEAR now draws enemy units and heroes darker and warmer as a whole (sprite colour .62/.50/.40), also on the death picture. Fading, flash and the behind-a-building shape keep working by construction; NORMAL is unchanged. `VerifyComfort` now also checks pale bone times the tint against your light blue.
+- LARGE: the army count stands beside a full-size helmet; on a narrow screen the send button reads "Send" under a full-size icon; "Archery Range" is whole.
+- `cvd-c-undead-*` and `cvd-c-orc-clear` (`?seat=human,...`): the sides separate in all five columns. The enemy in the earlier `cvd-b2-off` pictures was the Orc computer, not Undead as the first report said.
+
 ## Weak points
-- Against Undead, CLEAR is weak: their bone bodies are as light as your light blue, and only small parts carry the enemy orange. In grey the NORMAL look (dark blue against bone) separates the two better. The fixture measures the seat colours only, not whole sprites.
-- Large: the "Archery Range" title loses its descender in the build list at 360x640; "Army (22)" wraps and its helmet becomes tiny; the Send Idle icon is small.
+- Dark enemy units stand out less against forest and shadow than before.
+- Only units and heroes are tinted; enemy buildings keep their colours with orange seat parts.
 
 ## Not verified
-Calm in motion, Large on the result, hero and online screens, COMFORT in a real online match, CLEAR against Orc, Elf or Dwarf opponents on pictures, any real phone.
+Calm in motion, the death picture and see-through cases with the tint on screen, Large on the result, hero and online screens, COMFORT in a real online match, CLEAR against Elf, Dwarf or Human on pictures, any real phone.
 
 ## Exact next action
-In CLEAR, give enemy units a light warm tint over the whole sprite (first for Undead), then retake `cvd-b2-clear` with `?base448=100`.
+Coordinator merges `c/ai-473-comfort`; then a playtester looks at CLEAR in a fight near forest on a phone.
