@@ -44,7 +44,7 @@ namespace AshAndIron.Game
             return word + ", " + s.x + " x " + s.y;
         }
 
-        public static readonly Color32 Land = new Color32(96, 128, 72, 255), Forest = new Color32(36, 76, 44, 255), Water = new Color32(52, 96, 140, 255), Rock = new Color32(130, 126, 118, 255);
+        public static readonly Color32 Land = new Color32(96, 128, 72, 255), Forest = new Color32(36, 76, 44, 255), Water = new Color32(72, 142, 204, 255), Rock = new Color32(172, 166, 152, 255);
 
         // The land picture, row 0 at the bottom as on the minimap: land, water, rock and forest only. Roads, mines and quarries take the colour
         // of the land around them, so nothing points at a start base or a deposit. Null when the map does not load.
@@ -65,7 +65,22 @@ namespace AshAndIron.Game
                 var tile = data.TileAt(x, y);
                 pixels[y * width + x] = tile == MapTile.Mine || tile == MapTile.Quarry || tile == MapTile.Road ? Around(data, x, y) : Colour(tile);
             }
-            return pixels;
+            return Widen(pixels, data, width, height);
+        }
+
+        // A river or a ridge is a few cells wide and would vanish in a small picture: water and rock take one more cell to each side.
+        // Bridges stay land, so a crossing still shows as a gap.
+        static Color32[] Widen(Color32[] from, FirstMatchMapData data, int width, int height)
+        {
+            var into = (Color32[])from.Clone();
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (!from[i].Equals(Land) || data.TileAt(x, y) == MapTile.Bridge) continue;
+                bool Is(Color32 c) => (x > 0 && from[i - 1].Equals(c)) || (x < width - 1 && from[i + 1].Equals(c));
+                if (Is(Water)) into[i] = Water; else if (Is(Rock)) into[i] = Rock;
+            }
+            return into;
         }
 
         static Color32 Colour(MapTile t) => t == MapTile.Water ? Water : t == MapTile.Rock ? Rock : t == MapTile.Forest ? Forest : Land;

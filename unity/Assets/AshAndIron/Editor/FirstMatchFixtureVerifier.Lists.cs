@@ -90,6 +90,7 @@ public static partial class FirstMatchFixtureVerifier
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
             {
                 var tile = data.TileAt(x, y);
+                if (tile == MapTile.Bridge) True(p[y * w + x].Equals(FirstMatchPick.Land), "lists: a crossing shows as land on " + map);
                 if (tile != MapTile.Mine && tile != MapTile.Quarry) continue;
                 bool blends = false;
                 for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++)
