@@ -76,6 +76,6 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchSimulation.Step(loss);
         True(thinks == 0 && loss.tick == 2 && loss.outcome == "" && !FirstMatchSimulation.HeadquartersAlive(loss, 0),
             "there is no thinking, and an early player HQ loss does not end practice");
-        keys.Append(" PracticeScenarioHasNoWavesOrLoss");
+        keys.Append(" PracticeScenarioHasNoWavesOrLoss=1");
     }
 }
