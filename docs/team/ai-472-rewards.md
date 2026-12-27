@@ -12,3 +12,16 @@ Since AI-459 every match has a starting hero in its settings, so `MatchSettingsF
 
 ## Checks
 Fixture `VerifyMedals`, key `medals=1`.
+
+## Evidence (2026-12-27)
+- Full `RunOpeningEconomy` on 490950c8 plus the button move (committed right after): marker with `medals=1`; pins 1046 lines, identical to `.tmp/pins-current.txt`. After it only the end-screen line heights and the card mark's position changed; `VerifyMedals` was rerun green.
+- Web build `AI018_WEBGL_BUILD_SUCCEEDED bytes=19214539`, served on 127.0.0.1:4291. Staged ends in real matches (the stored save's other headquarters moved to the winning seat, then RESUME), 360x640 and 412x915: win, loss, menu, list. Pictures in `.tmp-lab/ai472/shots/` (not committed).
+
+## Not verified / weak
+- The end of a match fought to the finish, the goal button tapped in the browser (fixture only), 320x568 in the browser, a real phone, classic art, online result (code path unchanged in layout).
+- "Easy" in the list's column heading loses a little of its descender. On tall phones the card medal covers part of the soldier's picture.
+- First Land (the easy legacy script) counts like every map. "Hero stands" also counts a hero trained again.
+- No setting switches reduced motion on yet; the entry reads `FirstMatchCombatFx.ReducedMotion`.
+
+## Next action
+game-playtester: win one Easy match and lose one Hard match by play on a phone and check the end screen, the card mark and the list.
