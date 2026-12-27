@@ -52,7 +52,7 @@ namespace AshAndIron.Game
                 if (button == 0) Surrender(); else menuOpen = false;
             }
             else if (button == 0) menuOpen = false;
-            else surrenderAsk = true;
+            else surrenderAsk = !Rejoining; // AI-482: a surrender would be dropped
         }
 
         void Surrender()
@@ -117,6 +117,12 @@ namespace AshAndIron.Game
             GUI.Label(l.Body, surrenderSent ? FirstMatchOnlineMenu.SentBody : surrenderAsk ? FirstMatchOnlineMenu.ConfirmBody : FirstMatchOnlineMenu.Body, hintStyle);
             if (surrenderSent) { if (Btn(l.Top, FirstMatchOnlineMenu.ResumeLabel, p2Style)) OnlineMenuTap(0); return; }
             if (!surrenderAsk && Btn(l.Comfort, FirstMatchComfort.ButtonText, p2Style)) { flow?.OpenComfort(Time.unscaledTime); return; } // AI-473: the match keeps running
+            if (Rejoining) // AI-482: RESUME works, SURRENDER is grey
+            {
+                if (Btn(l.Top, FirstMatchOnlineMenu.ResumeLabel, p2Style)) OnlineMenuTap(0);
+                Locked(true); Btn(l.Bottom, FirstMatchOnlineMenu.SurrenderLabel, stopButtonStyle); Locked(false);
+                return;
+            }
             if (Btn(l.Top, surrenderAsk ? FirstMatchOnlineMenu.YesLabel : FirstMatchOnlineMenu.ResumeLabel, surrenderAsk ? stopButtonStyle : p2Style)) OnlineMenuTap(0);
             else if (Btn(l.Bottom, surrenderAsk ? FirstMatchOnlineMenu.KeepLabel : FirstMatchOnlineMenu.SurrenderLabel, surrenderAsk ? p2Style : stopButtonStyle)) OnlineMenuTap(1);
         }
@@ -125,9 +131,9 @@ namespace AshAndIron.Game
         void DrawOpponentLine(HudLayout h)
         {
             if (!OnlineMatch || menuOpen || sheet != SheetKind.None || overviewOpen) return;
-            var text = FirstMatchOnlineMenu.Identity(FirstMatchRaces.RaceOf(state, FirstMatchRaces.ComputerTeam), MatchView.Tick);
             identityStyle ??= new GUIStyle(hintStyle) { alignment = TextAnchor.MiddleLeft, wordWrap = false };
             identityStyle.fontSize = hintStyle.fontSize;
+            var text = FirstMatchOnlineMenu.Identity(FirstMatchRaces.RaceOf(state, FirstMatchRaces.ComputerTeam), MatchView.Tick, FirstMatchOnlineMenu.IdentityRoom(h), t => identityStyle.CalcSize(new GUIContent(t)).x); // AI-482
             var r = FirstMatchOnlineMenu.IdentityRect(h, identityStyle.CalcSize(new GUIContent(text)).x);
             var old = GUI.color; GUI.color = new Color(1, 1, 1, .7f); GUI.DrawTexture(r, blackTexture); GUI.color = old;
             FirstMatchSeatColour.Observe(state);
