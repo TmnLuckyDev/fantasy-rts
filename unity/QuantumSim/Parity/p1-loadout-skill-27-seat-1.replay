@@ -1,0 +1,29 @@
+AIREPLAY 1
+setup human human normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 630
+every 1
+loadout 1 2 2,27,0,0 1,1,0,0
+spawn 1 Pathfinder 25 12
+spawn 0 Worker 26 12
+spawn 0 Worker 26 12
+spawn 0 Worker 26 12
+spawn 0 Worker 26 12
+cmd 0 0 Issue 5 0 0 0 0 0 Stop
+cmd 0 0 Issue 6 0 0 0 0 0 Stop
+cmd 0 1 Issue 11 0 0 0 0 0 Stop
+cmd 0 0 Issue 13 0 0 0 0 0 Stop
+cmd 0 0 Issue 14 0 0 0 0 0 Stop
+cmd 0 0 Issue 15 0 0 0 0 0 Stop
+cmd 0 0 Issue 16 0 0 0 0 0 Stop
+cmd 0 1 Issue 12 0 0 0 0 0 Stop
+cmd 2 1 SkillCast 12 20 12 0 0 27
+cmd 10 1 Issue 12 0 0 0 0 13 Attack
+cmd 90 1 Issue 12 0 0 0 0 14 Attack
+cmd 170 1 Issue 12 0 0 0 0 15 Attack
+cmd 250 1 Issue 12 0 0 0 0 16 Attack
+cmd 315 1 Issue 12 0 0 0 0 0 Stop
+cmd 410 1 LearnSkill - 0 0 0 0 27
+cmd 412 1 SkillCast 12 19 12 0 0 27
+cmd 414 1 SkillCast 12 20 12 0 0 27
+cmd 415 1 SkillCast 12 20 12 0 0 27

@@ -1,9 +1,10 @@
 # AI-301d2 ? Human and Orc hero skills
 
-**In progress** ? Codex ? `codex/ai-301d2-skills` from `c6061191`. Depends on AI-301c/d and the eight rank-1 decisions approved on 2026-12-27.
+**Implemented. Unity gates pending.** Codex ? `codex/ai-301d2-skills` ? Rules commit `1eaeff85`. Depends on AI-301c/d and the eight rank-1 numbers approved on 2026-12-27.
 
-Both simulations implement Shoulder Charge (22), Spotter?s Flare (27), Caltrop Line (28), Marked Quarry (29), Fire Pot (35), Pace Breaker (37), Raider?s Mark (38) and Hamstring Dart (39). This milestone changes the kit, combat and fog rules, the generated rule table and the OracleRunner summary. Quantum stores Fire Pot?s four victim IDs in two existing ability timer rows per equipped seat. No `.qtn` change.
+- `FirstMatchKits.cs` and `WorldKits.cs` implement Charge (22), Flare (27), Caltrops (28), Quarry (29), Fire Pot (35), Pace Breaker (37), Raider?s Mark (38) and Dart (39). Combat, movement, fog, hash and summary hooks use the existing kit windows. Quantum stores Fire Pot?s victim IDs in two extra ability timer rows per equipped seat. **No `.qtn` change.**
+- Unit-targeted casts use the visible eligible unit on the aimed cell, with ties by ID. Charge follows a straight path into normal melee reach and checks diagonal corners. Caltrops occupy four grid cells across the aim. Fire Pot picks the nearest visible land units to impact, with ties by ID. Its burn ticks deal 3 damage each. Marks apply to the casting seat?s unit hits after normal mitigation. Refusals leave cooldowns intact. Caster death ends the windows, including Flare?s live sight and Fire Pot?s burn. Dead targets receive no further effects. Flare preserves exploration for the casting seat and keeps normal ambush detection.
+- The hero fixtures cover cast, refusal, range edge, expiry and both seats. `gen-p1-loadout.mjs` generates 16 directed replays. The Windows .NET SDK 5.0.401 Release build passed with a two-thread MSBuild limit. A standalone runner executed all 20 skill fixture keys. OracleRunner processed all 16 new scripts and confirmed their cast windows, refused recasts and expiry. All 48 loadout-free Oracle replays matched `c6061191` on final state hash and every JSONL byte with `--stats`. Local output is in `.tmp/ai301d2/`.
+- **Pending** ? Unity 6000.6.5f1 editor compilation, `RunOpeningEconomy`, Quantum parity and Quantum frame checksums. No player build was run. Local quota data was unavailable.
 
-The baseline OracleRunner build passed on Windows with .NET SDK 5.0.401, with snapshots recorded for 48 loadout-free replays. The modified OracleRunner compiled. Unity 6000.6.5f1 and its editor fixtures and Quantum parity gate remain pending for the coordinator.
-
-**Exact next action** ? Add the eight mirrored skill fixtures and directed parity scripts, then compare the current OracleRunner against the recorded baseline.
+**Exact next action** ? In the designated worktree, the coordinator runs `powershell -File unity/QuantumSim/Tools/world-parity.ps1 -Areas 'match,units,bank,buildings,heroes,fog'`.
