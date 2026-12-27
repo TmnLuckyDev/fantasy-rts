@@ -3,13 +3,13 @@ using UnityEngine;
 namespace AshAndIron.Game
 {
     // AI-253a: PLAY ONLINE (room-code match). Pure layout in HUD layout units, like FirstMatchSetupScreen: three steps in one war-table panel.
-    //   Menu: CREATE ROOM, JOIN ROOM, BACK.   Join: the code, a keypad of the 31 code characters, CANCEL / DEL / JOIN.   Room: the code and COPY, the match line, the status, READY, CANCEL.
+    //   Menu: CREATE ROOM, JOIN ROOM, MAP and BACK.   Join: the code, a keypad of the 31 code characters, CANCEL / DEL / JOIN.   Room: the code and COPY, the match line, the status, READY, CANCEL.
     // Every button is at least ControlH (48 dp) high and, on the keypad, wide. scripts/menu-geometry.mjs mirrors Compute (keep in sync).
     public enum OnlineStep { Menu = 0, Join = 1, Room = 2 }
 
     public struct OnlineLayout
     {
-        public Rect Panel, Title, Info, Code, Copy, Summary, Status, Primary, Secondary, Tertiary, Del, Go, Cancel;
+        public Rect Panel, Title, Info, Code, Copy, Summary, Status, Primary, Secondary, Map, Tertiary, Del, Go, Cancel; // AI-479: Map shares the BACK row
         public Rect[] Keys;
         public int Cols;
         public float Bottom;
@@ -34,7 +34,7 @@ namespace AshAndIron.Game
                 l.Info = new Rect(x0, y, w0, fu * 3.9f); y += fu * 3.9f + g;
                 l.Primary = new Rect(x0, y, w0, prim); y += prim + g;
                 l.Secondary = new Rect(x0, y, w0, ctl); y += ctl + g;
-                l.Tertiary = new Rect(x0, y, w0, ctl); y += ctl;
+                float mapW = (w0 - g) * .66f; l.Map = new Rect(x0, y, mapW, ctl); l.Tertiary = new Rect(x0 + mapW + g, y, w0 - mapW - g, ctl); y += ctl;
             }
             else if (step == OnlineStep.Join)
             {
@@ -57,7 +57,7 @@ namespace AshAndIron.Game
             }
             float panelH = y + pad, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
             l.Panel = new Rect(x, py, pw, panelH);
-            l.Title.y += py; l.Info.y += py; l.Code.y += py; l.Copy.y += py; l.Summary.y += py; l.Status.y += py; l.Primary.y += py; l.Secondary.y += py; l.Tertiary.y += py; l.Del.y += py; l.Go.y += py; l.Cancel.y += py;
+            l.Title.y += py; l.Info.y += py; l.Code.y += py; l.Copy.y += py; l.Summary.y += py; l.Status.y += py; l.Primary.y += py; l.Secondary.y += py; l.Tertiary.y += py; l.Map.y += py; l.Del.y += py; l.Go.y += py; l.Cancel.y += py;
             if (l.Keys != null) for (int i = 0; i < l.Keys.Length; i++) l.Keys[i].y += py;
             l.Bottom = l.Panel.yMax;
             return l;
