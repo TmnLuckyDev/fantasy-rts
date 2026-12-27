@@ -29,8 +29,9 @@ namespace AshAndIron.Game
 
         sealed class Prop
         {
-            public Kind kind; public int cx, cy, resource = -1, variant, frame; public Sheet sheet; public SpriteRenderer body, shadow; public bool depleted, blocked, hidden;
+            public Kind kind; public int cx, cy, resource = -1, variant, frame; public Sheet sheet; public SpriteRenderer body, shadow; public bool depleted, blocked, hidden, mirror;
             public int stump; // decor stump variant shown on a felled tree
+            public float tint = 1f; // AI-456: ridge stones differ a little in light
         }
 
         static readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>();
@@ -111,13 +112,25 @@ namespace AshAndIron.Game
             var p = new Prop { kind = kind, cx = cx, cy = cy };
             switch (kind)
             {
-                case Kind.Tree: p.sheet = Load("trees"); p.variant = p.sheet.defaults[Hash(hx, hy, 1) % p.sheet.defaults.Count]; p.resource = 1; p.stump = Hash(hx, hy, 5) & 1; break; // tree_autumn is not in the default set
+                case Kind.Tree: p.sheet = Load("trees"); p.variant = p.sheet.defaults[Hash(hx, hy, 1) % p.sheet.defaults.Count]; p.resource = 1; p.stump = Hash(hx, hy, 5) & 1; p.mirror = (Hash(hx, hy, 6) & 1) != 0; break; // tree_autumn is not in the default set
                 case Kind.Rock: p.sheet = Load("rocks"); p.variant = Hash(hx, hy, 2) % p.sheet.data.variants.Length; break;
                 case Kind.Mine: p.sheet = Load("sites"); p.variant = p.sheet.Index("mine_idle"); p.resource = 0; break;
                 case Kind.Quarry: p.sheet = Load("sites"); p.variant = p.sheet.Index("quarry_idle"); p.resource = 2; break;
                 default: p.sheet = Load("decor"); break; // the caller sets the variant through AddDecor
             }
             Build(p, x, y, kind == Kind.Decor ? DecorOrder : YOrder);
+        }
+
+        // AI-456: one stone of a ridge as FirstMatchGroundDetail.Ridge places it. It is seen with its own rock cell; a filler has no shadow.
+        public void AddStone(FirstMatchGroundDetail.Stone stone)
+        {
+            var sheet = Load("rocks");
+            var variant = sheet.Index(stone.variant == 0 ? "rock_s" : stone.variant == 1 ? "rock_m" : "rock_l");
+            var p = new Prop { kind = Kind.Rock, cx = stone.cx, cy = stone.cy, sheet = sheet, variant = Mathf.Max(0, variant), tint = stone.tint, mirror = stone.mirror };
+            Build(p, stone.x, stone.z, YOrder);
+            var scale = Upp(sheet);
+            p.body.transform.localScale = new Vector3(scale * stone.width, scale * stone.height, scale);
+            if (stone.filler) { UnityEngine.Object.DestroyImmediate(p.shadow.gameObject); p.shadow = null; }
         }
 
         // Low decor on empty grass (never a fence, crate or barrel: those are not scatter). Weighted: bushes and tufts most, flowers some, stones rare.
@@ -135,7 +148,7 @@ namespace AshAndIron.Game
             go.transform.SetParent(parent, false);
             go.transform.position = new Vector3(x, GroundY, y); go.transform.rotation = camera.transform.rotation;
             var sc = Upp(p.sheet); go.transform.localScale = Vector3.one * sc;
-            p.body = go.AddComponent<SpriteRenderer>(); p.body.sprite = SpriteOf(p.sheet, p.variant, 0); p.body.sortingOrder = order; p.body.enabled = false;
+            p.body = go.AddComponent<SpriteRenderer>(); p.body.sprite = SpriteOf(p.sheet, p.variant, 0); p.body.sortingOrder = order; p.body.enabled = false; p.body.flipX = p.mirror;
             // AI-448: painted trees and rocks hide units, so they write the occlusion stencil like buildings do (AI-377b had removed it for the halo the
             // outline shader drew around units in front; that halo is gone). Mines, quarries and flat decor do not.
             if ((p.kind == Kind.Tree || p.kind == Kind.Rock) && !FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
@@ -166,7 +179,8 @@ namespace AshAndIron.Game
                 if (s == 0 && (p.kind == Kind.Mine || p.kind == Kind.Quarry) && known.Contains(new Vector2Int(p.cx, p.cy))) s = 1;
                 var on = s != 0 && !p.blocked;
                 var c = s == 2 ? Color.white : Remembered;
-                p.body.enabled = on; p.shadow.enabled = on; p.body.color = c; p.shadow.color = c;
+                p.body.enabled = on; p.body.color = new Color(c.r * p.tint, c.g * p.tint, c.b * p.tint, c.a);
+                if (p.shadow != null) { p.shadow.enabled = on; p.shadow.color = c; }
             }
         }
 
