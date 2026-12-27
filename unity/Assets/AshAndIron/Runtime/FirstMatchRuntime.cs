@@ -14,7 +14,8 @@ namespace AshAndIron.Game
         const float Step=0.05f;
         const float CameraGroundForward=11.3f;
         readonly FirstMatchAttackAlert attackAlert=new FirstMatchAttackAlert(); // AI-209: transient, read-only view of own hp losses
-        static string SavePath => Path.Combine(Application.persistentDataPath,"first-match.json");
+        string savePathOverride = null; // isolated save path for the editor fixture
+        string SavePath => savePathOverride ?? Path.Combine(Application.persistentDataPath,"first-match.json");
         MatchState state;
         AshAndIron.Game.View.IMatchView matchView; AshAndIron.Game.View.IMatchView MatchView=>matchView??=new OracleMatchView(()=>state); // AI-249: HUD reads of bank, population and outcome go through the view seam
         readonly Dictionary<int,GameObject> views = new Dictionary<int,GameObject>();
@@ -153,7 +154,7 @@ namespace AshAndIron.Game
         void NewMatch()
         {
             if(density){telemetry?.Marker("LOAD_START");StartDensityFixture();telemetry?.Marker("LOAD_END");return;}
-            if(saveRecoveryRequired&&!PreserveRecoveryFiles())return;
+            if(flow?.PracticeLaunchState==null&&saveRecoveryRequired&&!PreserveRecoveryFiles())return;
             telemetry?.Marker("LOAD_START");
             NewStateWithoutSaving();paused=false;Save();
             telemetry?.Marker("LOAD_END");
@@ -162,9 +163,13 @@ namespace AshAndIron.Game
         void NewStateWithoutSaving()
         {
             StopSession();ResetPresentationViews();queue.Clear();queue.Recorder=null;hallUpgradePending=false;placeBusy=false;pendingPlacementUpdate=null;placementSession++;workerQueueOpen=false;ClearCardTouches();
-            if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null,out _);
-            if(state!=null)StartSessionIfRequested(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),state.settings); // AI-250b: ?backend=quantum hands the match to the session
-            if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
+            if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();
+            var handoff=flow?.PracticeLaunchState;
+            var choice=flow?.LaunchChoice??new MatchSetup();
+            state=handoff??FirstMatchSetup.Start(choice,flow?.LaunchSettings,out _);
+            if(handoff!=null)saveRecoveryRequired=false;
+            if(state!=null&&handoff==null)StartSessionIfRequested(choice,state.settings); // AI-250b: ?backend=quantum hands the match to the session
+            if(RecordSession&&state!=null)queue.Recorder=new MatchRecorder(choice,handoff!=null?state.settings:flow?.LaunchSettings); // AI-092 hook 5; AI-106: the settings preference (PLAY AGAIN: the ended match's own)
             if(state!=null&&session==null&&FirstMatchFxShowcase.On)FirstMatchFxShowcase.Add(state); // AI-400f: ?fxshow=1..4 developer captures
             if(state!=null&&session==null&&FirstMatchBuildingShowcase.On)FirstMatchBuildingShowcase.Add(state); // AI-309b: ?bshow=1 developer showcase
             if(state!=null&&session==null&&FirstMatchOrcShowcase.CoverOn)FirstMatchOrcShowcase.AddCover(state); // AI-319: ?cshow=1 occlusion captures
@@ -173,9 +178,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchOrcShowcase.ElfOn)FirstMatchOrcShowcase.AddElf(state); // AI-336: ?eshow=1 developer showcase (Elf atlas units)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.UndeadOn)FirstMatchOrcShowcase.AddUndead(state); // AI-364: ?ushow=1 developer showcase (Undead atlas units and buildings)
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
-            selected=-1;selectedGroup.Clear();lastIdle=0;selectMode=false;placing.Cancel();siteSel=-1;CancelMouseGestures();
-            armed="";buildOpen=false;menuOpen=menuHeld=false;cardTab="";enemySel=-1;newUntil=-1f;selWhy="replaced";doubleTap.Clear();sheet=SheetKind.None;sheetSite=-1;
-            wallDrag.Reset();placePress.Reset();
+            ResetNewMatchInput();
             if(state!=null)ObserveIncome();
             var lead=HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
@@ -193,7 +196,7 @@ namespace AshAndIron.Game
         void Update()
         {
             targetPreview = default;
-            if(graphicsLost)return; // AI-406
+            if(graphicsLost||PracticeInBackground)return; // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
@@ -1106,6 +1109,7 @@ namespace AshAndIron.Game
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
             practice?.AfterTick(placing.Active);
+            if(PracticeLessonComplete){FinishPractice();return;}
             ObserveIncome();
             if(FirstMatchFxShowcase.On){FirstMatchFxShowcase.Tick(state);FirstMatchFxShowcase.LateTick(state);} // AI-400f: developer ability captures
             presentation?.ObserveCombat(state); // AI-089: presentation-only, reads the state
@@ -1133,7 +1137,7 @@ namespace AshAndIron.Game
         static bool IsCombat(MatchUnit u)=>FirstMatchSimulation.IsCombat(u);
         void Save()
         {
-            if(state==null||session!=null)return; // AI-250b: a session match is never saved (AI-252)
+            if(state==null||session!=null||IsPractice)return; // AI-250b, AI-107c: session and practice states are never saved
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
             if(saveRecoveryRequired||density)return;
@@ -1164,7 +1168,7 @@ namespace AshAndIron.Game
             if(MatchSaveStore.PreserveRecovery(SavePath)){saveRecoveryRequired=false;return true;}
             notice="Could not preserve invalid saves. They have not been replaced.";return false;
         }
-        void OnApplicationPause(bool value){telemetry?.Marker(value?"BACKGROUND":"FOREGROUND");if(value)Save();else if(!paused)accumulator=0;}
+        void OnApplicationPause(bool value){telemetry?.Marker(value?"BACKGROUND":"FOREGROUND");if(SetPracticeBackground(value))return;if(value)Save();else if(!paused)accumulator=0;}
 
         // AI-366 (presentation only): after a diagonal step the rules hold movement at -debt. The glide spans Pace + debt ticks so it never stalls.
         readonly Dictionary<int,(int x,int y,int d)> stepDebt = new Dictionary<int,(int x,int y,int d)>();
@@ -1243,6 +1247,7 @@ namespace AshAndIron.Game
 
         void DrawGui() // AI-054: OnGUI (Sound partial) calls this and hears which presses the buttons took
         {
+            if(PracticeInBackground)return;
             if(Event.current.isMouse&&Event.current.button!=FirstMatchPointer.Left){Event.current.Use();return;} // AI-127: only the left button presses HUD and menu buttons
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
             if(state==null)return;
@@ -1663,7 +1668,7 @@ namespace AshAndIron.Game
 
         // AI-457: the solo MENU. SAVE is not offered for a session match (AI-250b), HOW TO PLAY needs the main menu's screens.
         public const string MenuPausedNotice="Paused.";
-        string[] MenuItems(){var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW");return items;}
+        string[] MenuItems(){if(IsPractice)return PracticeMenuItems;var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW");return items;}
         string MenuLabel(string it)=>it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
         // A solo match stands still while MENU is open and runs on when it closes, however it closes. A match that was already paused
         // stays paused; an online match is never paused.
@@ -1781,6 +1786,7 @@ namespace AshAndIron.Game
         void MenuItem(string it)
         {
             Debug.Log("AI087_MENU item="+it+" tick="+state.tick);menuShut=Time.unscaledTime;
+            if(PracticeMenuItem(it))return;
             if(it=="SOUND"){FirstMatchSoundRules.Toggle();return;}
             if(it=="HOW"){flow?.OpenMatchHow(Time.unscaledTime);return;} // the menu stays open and the match paused underneath
             // Leaving for the main menu loses nothing (the match is saved), so it needs one tap; without a main menu NEW replaces the match and asks twice.
