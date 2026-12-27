@@ -62,6 +62,16 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var (phase, status, terminal, away, mayRetry, action) in cases)
             CheckRejoin(MatchRejoin.Decide(phase, status, terminal, away, mayRetry) == action, action.ToString());
 
+        // AI-482: what a player who cannot get back is told, and what the rooms hand out.
+        CheckRejoin(MatchRejoin.LostReason(true, 0) == "missed" && MatchRejoin.LostReason(false, 69) == "connection_lost" && MatchRejoin.LostReason(false, 70) == "away", "lost reason");
+        CheckRejoin(UnfinishedMatch.SecondsSinceVerified(encoded, now.AddSeconds(200)) == 200 && UnfinishedMatch.SecondsSinceVerified("", now) == 0, "seconds away");
+        foreach (var rematch in new[] { false, true })
+        {
+            var options = AshAndIron.QuantumSim.Driver.QuantumMatchDriver.RoomOptionsFor(rematch, null);
+            CheckRejoin(!options.PublishUserId, "user ids stay private");
+            CheckRejoin(options.PlayerTtl == 0 && options.MaxPlayers == 2 && options.IsOpen && options.IsVisible != rematch && options.Plugins.Length == 1 && options.Plugins[0] == "QuantumPlugin", "no seat time in the lobby");
+        }
+
         VerifyRejoinStorage();
         VerifyPeerSeat();
         keys.Append(" online_rejoin=1");

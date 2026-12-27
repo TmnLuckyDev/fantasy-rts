@@ -208,13 +208,6 @@ namespace AshAndIron.QuantumSim.Driver
 
         void ConfigureRematchConnection(ref MatchmakingArguments args)
         {
-            args.CustomRoomOptions = new RoomOptions
-            {
-                IsVisible = false, IsOpen = true, MaxPlayers = 2,
-                Plugins = new[] { "QuantumPlugin" }, CustomRoomProperties = args.CustomProperties,
-                BroadcastPropsChangeToAll = true,
-                PlayerTtl = MatchRejoin.SeatReservationSeconds * 1000 // AI-481: these options replace the matchmaking arguments
-            };
             var defaults = AsyncConfig.Global;
             args.AsyncConfig = new AsyncConfig
             {

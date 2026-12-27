@@ -68,6 +68,14 @@ namespace AshAndIron.Game.View
             return RejoinRecordStatus.Usable;
         }
 
+        // AI-482: seconds since the verified play that wrote this record; 0 when there is none to read. It works on an expired record too.
+        public static long SecondsSinceVerified(string encoded, DateTimeOffset now)
+        {
+            var fields = (encoded ?? "").Split('|');
+            return fields.Length == 8 && long.TryParse(fields[7], NumberStyles.None, CultureInfo.InvariantCulture, out var expires)
+                ? Math.Max(0, now.ToUnixTimeSeconds() - (expires - RecordLifetimeSeconds)) : 0;
+        }
+
         static bool IsLabel(string value)
         {
             if (string.IsNullOrEmpty(value) || value.Length > 64) return false;
@@ -93,6 +101,15 @@ namespace AshAndIron.Game.View
     public static class MatchRejoin
     {
         public const int SeatReservationSeconds = 60;
+
+        // AI-482: why a player who could not get back has no result. The server may take 10 s to notice a drop, so the clock alone speaks only after that.
+        public const int AwayTooLongSeconds = SeatReservationSeconds + 10;
+        public const string Lost = "connection_lost", Missed = "missed", Away = "away";
+        public const string MissedText = "You were away too long. The match went on without you.";
+        public const string AwayText = "You were away too long to get back in. The result is not known here.";
+
+        // seatRefused: the room itself says the seat is gone (no such returning player, or the other side has claimed the forfeit).
+        public static string LostReason(bool seatRefused, double secondsAway) => seatRefused ? Missed : secondsAway >= AwayTooLongSeconds ? Away : Lost;
 
         // The adapter supplies the verified terminal outcome and peer presence. The retry gate
         // represents visibility, connectivity and backoff. Enter Joining before dispatching StartRejoin.

@@ -208,11 +208,12 @@ namespace AshAndIron.Game
             MenuPauseUpkeep(); // AI-457
             if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
+            bool locked=Rejoining;if(locked)LockOrders(); // AI-482
             if(Input.touchCount>0)
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
                 for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);touchFrame.Add(new TouchSample(t.fingerId,t.phase,t.position));if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;}
-                if(EconomyTouchInput())touch.Cancel();
+                if(!locked&&EconomyTouchInput())touch.Cancel();
                 else{AwarenessTouch();TouchFrame();}
             }
             else
@@ -225,17 +226,17 @@ namespace AshAndIron.Game
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
             SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
-            if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
+            if(!locked&&Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
             if(Input.touchCount==0)DesktopCamera();
-            ArmyGroupKeyboard();
+            if(!locked)ArmyGroupKeyboard();
             SelectionUpkeep();
             DepositUpkeep(); // AI-078
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
-            RecruitInput(); // AI-125
-            GroupInput();GroupFrame();ArmyTileFrame(); // AI-434, AI-306
+            if(!locked){RecruitInput();GroupInput();} // AI-125
+            GroupFrame();ArmyTileFrame(); // AI-434, AI-306
             if(session!=null){SessionFrame();ObserveIncome();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
             {
@@ -257,14 +258,14 @@ namespace AshAndIron.Game
         // (drag; during placement a left drag pans), right orders on a clean release and a right drag does nothing, middle pans.
         void UpdateMouse(Vector2 point)
         {
-            if(EconomyMouseInput(point))return;
+            if(!Rejoining&&EconomyMouseInput(point))return;
             if(!mouseGesture.Active&&!mouseOrderGesture.Active&&!mousePanGesture.Active)
             {
                 int button=Input.GetMouseButtonDown(FirstMatchPointer.Left)?FirstMatchPointer.Left:Input.GetMouseButtonDown(FirstMatchPointer.Right)?FirstMatchPointer.Right:Input.GetMouseButtonDown(FirstMatchPointer.Middle)?FirstMatchPointer.Middle:-1;
                 if(button<0)return;
                 if(Hud().ToPixels(Hud().Menu).Contains(point))menuPress=Time.unscaledTime;
                 bool onHud=ConsumeHoldHint(point, Hud())||IsHud(point);desktopInput=true;
-                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!EconomyShown&&(!placing.Active||PlacingWall));} // AI-416: a left drag draws the wall line
+                if(button==FirstMatchPointer.Left){mouseAppend=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall));} // AI-416: a left drag draws the wall line
                 else if(button==FirstMatchPointer.Right)mouseOrderGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
                 else mousePanGesture.Down(point.x,point.y,Time.unscaledTime,onHud);
             }
@@ -318,7 +319,7 @@ namespace AshAndIron.Game
         // on empty ground (or an enemy) it pans the camera, like the Phaser touch drag. Presentation only.
         bool TouchBoxStart(Vector2 p)
         {
-            if(EconomyShown)return false;
+            if(EconomyShown||Rejoining)return false; // AI-482: a drag only looks around
             if(state==null||selectMode||placing.Active)return true;
             if(!GroundHit(gameCamera.ScreenPointToRay(p),out var hit))return false;
             int x=Mathf.RoundToInt(hit.point.x),y=Mathf.RoundToInt(hit.point.z);
@@ -328,7 +329,7 @@ namespace AshAndIron.Game
 
         // AI-418: hold-then-drag boxes only when a finger on the land could not mean something else (placing, an armed order,
         // an open menu or sheet). HUD starts, pans and second fingers are already out in FirstMatchTouch.
-        bool HoldAllowed()=>state!=null&&!EconomyShown&&!placing.Active&&armed.Length==0&&sheet==SheetKind.None&&!menuOpen&&!paused&&state.outcome.Length==0;
+        bool HoldAllowed()=>state!=null&&!Rejoining&&!EconomyShown&&!placing.Active&&armed.Length==0&&sheet==SheetKind.None&&!menuOpen&&!paused&&state.outcome.Length==0;
 
         // AI-212: BASE centres the camera on the player's Town Hall (the first live own headquarters).
         void DrawBase(Rect rect)
@@ -346,7 +347,7 @@ namespace AshAndIron.Game
 
         // A one-finger selection drag outside placement.
         void TouchBox(Rect box)
-        {
+        {if(Rejoining)return;
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active)return;
@@ -505,6 +506,7 @@ namespace AshAndIron.Game
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
             if(IsHud(point))return;
+            if(Rejoining){menuOpen=false;return;} // AI-482
             bool ownTap=OwnUnitAtPoint(point);tapOnOwnUnit=ownTap; // AI-370: a tap on an own unit selects it even with a building menu or sheet open
             if(SheetTap())return;
             if(MenuTapConsumed(ownTap))return; // AI-380: the MENU sheet does the same
@@ -656,7 +658,7 @@ namespace AshAndIron.Game
 
         // AI-127 right click (release without a drag). The menu sheet and the placement ghost take it first, as a tap does.
         void TryMouseOrder(Vector2 point)
-        {
+        {if(Rejoining)return;
             if(IsHud(point))return;
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
@@ -793,7 +795,7 @@ namespace AshAndIron.Game
 
         // AI-048: next idle own worker by id (wraps), selected and centred. No idle worker keeps selection and camera.
         void SelectIdleWorker()
-        {
+        {if(Rejoining)return;
             if(!SelectGate())return;
             var idle=FirstMatchViewBridge.IdleWorkers(MatchView);int id=FirstMatchSelection.NextIdle(idle,lastIdle);
             Debug.Log("AI070_SELECT mode=idle idle="+idle.Length+" pick="+id+" tick="+state.tick);
@@ -838,7 +840,7 @@ namespace AshAndIron.Game
         }
 
         void CommitBox(Rect box,bool append)
-        {
+        {if(Rejoining)return;
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,0,0,false);return;}
             if(paused){Reject("Paused. Tap Resume to select or command.",0,0,false);return;}
             box=Hud().ClipWorldBox(box,Screen.height);
@@ -1274,7 +1276,8 @@ namespace AshAndIron.Game
             DrawHqHp(h);
             DrawBase(h.Base);
             DrawHudFrame(h.Bottom, false);
-            bool live=state.outcome.Length==0;
+            bool live=state.outcome.Length==0,locked=Rejoining; // AI-482
+            Locked(locked);
             int idleCount=FirstMatchViewBridge.IdleWorkers(MatchView).Length;
             var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
             if(h.Idle.width>0){ // AI-460: the IDLE chip is in the order row while nothing is selected
@@ -1282,14 +1285,17 @@ namespace AshAndIron.Game
             DrawIdleChip(h.Idle,idleCount);}
             if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.Scale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
             if(!h.Short)DrawSelection(h);
+            Locked(false);
             DrawMinimap(h);
             DrawBigMinimap(h);
             DrawAwarenessControls(h);
+            Locked(locked);
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawDeselect(h); // AI-433
             DrawGroups(h); // AI-434
             DrawRally(h);
+            Locked(false);
             DrawTrouble(h); // AI-470
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(!stall.Show)DrawGoal(h); // practice marks can outline controls in the open sheet
@@ -1396,7 +1402,7 @@ namespace AshAndIron.Game
 
         // Every card button. Orders go through the same Simulation calls as before (brief section 7); nothing here writes state.
         void CardTap(string id)
-        {
+        {if(Rejoining)return;
             string st=card.State;
             if(JustGrewUnder(id))return; // AI-460
             if(!SupportsCardOrder(id)){notice=FirstMatchViewBridge.NotAvailableNotice;toast.Show(notice,Time.unscaledTime);Debug.Log("AI250A_CARD_GREY id="+id.Replace(' ','_')+" tick="+state.tick);return;} // AI-250a
