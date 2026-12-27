@@ -26,7 +26,9 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
 - **Running (Claude):** AI-467 pilot, loading the Undead art on demand, approved by the user (.tmp/ai-400d, c/ai-467-art-pilot); AI-468 faster match start (.tmp/ai-400f, c/ai-468-fast-start); AI-469 readable big fights, drawing only (.tmp/ai-424, c/ai-469-big-fights).
-- **Codex:** the round of four cards is merged on main (AI-470 small fixes, AI-471, two reports; gate m470 green, 1046 pins unchanged). Nothing of Codex is running.
+- **User 2026-12-27 evening:** no art on demand (AI-467 closed; everything loads at once). More agents on what raises the review scores.
+- **Running:** AI-468 with the hidden-mine fix (.tmp/ai-400f), AI-470 messages and limits (.tmp/ai-424, c/ai-470-connection), AI-472 medals and next goal (.tmp/ai-400d, c/ai-472-rewards), AI-473 text size, colours, volume (.tmp/ai-419, c/ai-473-comfort), AI-474 new review (.tmp/review-1227). Codex: AI-052 counters proposal, AI-107 practice design (.tmp/codex-ai-428, codex/round-20261227d).
+- **On main, not released:** AI-470 small fixes and AI-471 (gate m470 green, 1046 pins).
 - **AI-469 big fights:** merged for testing in `.tmp/ai-270` (gate m469). Not seen in motion on a phone.
 - **MUST FIX BEFORE THE NEXT DEPLOY:** the new terrain on main gives away hidden mines and rock next to explored land, and the First Land arch is drawn over unexplored land (codex-review-20261227c.md, findings 1 and 2). The AI-468 agent has it as its first task. Do not deploy main without that fix.
 - **Computer:** processor at 99 percent and 2 GB memory free with this load. Start no further Unity work before one of the three is done.

@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-467 Load a race's art only when a match needs it:** DECLINED by the user 2026-12-27 after the pilot: the saving (about 8.7 of 19.2 MB at the first visit) is not enough; the game keeps loading everything at once. The pilot was never on main; it stays on branch c/ai-467-art-pilot (cd085a4c).
 - **AI-471 Tests that failed now and then:** DONE 2026-12-27. The roof fade fixtures now use a fixed frame step and the front Crypt stands on its real seat. A fault in the test only, not in the game.
 - **AI-465 A landmark on every map:** DONE 2026-12-27, not deployed. Chosen by the user. Report: [ai-465-landmarks.md](ai-465-landmarks.md). Art sources are uncommitted in .tmp/ai-424/art: keep that worktree.
 - **AI-463 Icons for resources, commands and abilities:** DONE 2026-12-27, not deployed. Soldiers on the race cards. Report: [ai-463-icons.md](ai-463-icons.md).

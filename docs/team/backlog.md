@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-472**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-475**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 6 | 1 | 4 | 1 |
+| Next | 8 | 2 | 6 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 6 | 15 | 7 |
+| **Total open** | **30** | 7 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,10 +19,28 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-474 New review with scores (S)
+
+- Player: We know what pulls the game down now, not what did two days ago.
+- Left: One reviewer scores the same 38 areas as 2026-12-25 on the build of main d0322380 and names the ten best next steps. Running.
+- Depends on: None
+
+### AI-473 Easier to read and play for everyone (M)
+
+- Player: Larger text, colours that a colour-blind player can tell apart, calmer effects and a volume you can set, also in a match.
+- Left: Accessibility scored 3 in the review of 2026-12-25. Everything is optional and off by default. Agent running (.tmp/ai-419, c/ai-473-comfort).
+- Depends on: None
+
+### AI-472 A reason to play again (M)
+
+- Player: After a match you see what you achieved and what to try next, and the menu remembers it.
+- Left: Reward scored 3 and play again 4 in the review of 2026-12-25; since then only match time and personal best were added. Medals and a next goal, kept on the device, no money and no ads. Agent running (.tmp/ai-400d, c/ai-472-rewards).
+- Depends on: None
+
 ### AI-470 Online matches that survive trouble (M)
 
 - Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: Audit done (ai-470-online-audit.md). Small fixes on main (gate m470 green, tried with two browsers): a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M, with AI-467), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L).
+- Left: Audit done (ai-470-online-audit.md). Small fixes on main (gate m470 green, tried with two browsers): a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L). Agent running on the messages and limits (.tmp/ai-424, c/ai-470-connection).
 - Depends on: None
 
 ### AI-469 A big fight you can read (M)
@@ -35,12 +53,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: The match appears quickly after PLAY NOW, also on an old phone.
 - Left: The new terrain paints the ground 2 to 3 times slower than before (190 to 670 ms on a computer). Same picture, less time. Agent running (.tmp/ai-400f, c/ai-468-fast-start).
-- Depends on: None
-
-### AI-467 Load a race's art only when a match needs it (L)
-
-- Player: The first visit downloads about 11 MB instead of 19 and starts sooner.
-- Left: Plan by Codex: art-on-demand-plan.md. One LZ4 AssetBundle per race; pilot with Human first (about 1.6 MB), then all five (about 7 MB more). Needs loading and retry before a match, a ready gate for both players online, and other headers on the host. Estimates, not yet built. The user said go for the pilot with one race on 2026-12-27; it is done with Undead, so the default match is not touched. Agent running (.tmp/ai-400d, c/ai-467-art-pilot).
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
