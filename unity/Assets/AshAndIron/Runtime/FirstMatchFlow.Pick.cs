@@ -108,7 +108,7 @@ namespace AshAndIron.Game
                     var art = painted != null ? null : RaceEmblem(id);
                     if (painted != null) GUI.DrawTexture(icon, painted, ScaleMode.ScaleToFit); else if (art != null) GUI.DrawTexture(icon, art, ScaleMode.ScaleToFit);
                     x = icon.xMax + 8; w = r.xMax - x - 6;
-                    Fit(new Rect(x, top - 2, w, lh * 1.4f), FirstMatchSetup.Name(id) + "  ·  " + FirstMatchRaces.FactionName(id), lobbyName); // the button says the race, the cards say the faction
+                    Fit(new Rect(x, top - 2, w, lh * 1.4f), FirstMatchSetup.Name(id) + "  Â·  " + FirstMatchRaces.FactionName(id), lobbyName); // the button says the race, the cards say the faction
                     GUI.Label(new Rect(x, top + lh + 2, w, r.yMax - top - lh - 3), allowed ? FirstMatchPick.RaceLine(id) : FirstMatchPick.OwnRaceLine, cardBlurb);
                 }
                 GUI.color = old;
