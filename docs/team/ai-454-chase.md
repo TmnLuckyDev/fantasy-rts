@@ -42,7 +42,12 @@ To split the effect, the same rule was run with the computer's soldiers exempt: 
 
 ## Checks
 
-CHECKS_PENDING
+- `RunOpeningEconomy`, asserts throwing: exit 0, marker present, `chase_limit=1` (`unity/Logs/ai454-fixtures.log`).
+- Fixture expectations changed: the counterattack, Orc defender and new-unit cases wait for the walk home (`WalkHome`); four 4500-tick trace hashes and the Classic raid hall-hit pin (4803 to 4852, 3519 to 3537, Orc Easy 4816 to 4858) are re-pinned.
+- Pins against `.tmp/pins-current.txt`: 5 new `AI454_` lines; 38 changed lines, all from computer matches and probes, where idle soldiers now walk back and raids have the limit: `AI161F_MATRIX` 19 (all still Defeat, mostly by tens of ticks; elf computer faster against two passive races, 6758 to 4002 the largest), `AI353F` 3, `AI373` 4, `AI390` 2, `AI404`, `AI445` 2, `AI117B_RAID`, `AI130`, `AI135`, `AI187`, `AI217_QHASH` (tick 6000), `AI222` (chain only, same final hash), `AI353C` (hash only).
+- Skirmish goldens: unchanged.
+- World parity: `WORLD_PARITY_OK scripts=51 areas=match,units,bank,buildings` (`unity/Logs/ai454-world-parity.txt`).
+- New parity script `p1-fight-chase.replay` (attack-move, idle answer, walk home under Archer fire, Attack order).
 
 ## Weak points
 
@@ -56,4 +61,4 @@ The Raid limit in Quantum has no script of its own (the computer runs only in th
 
 ## Exact next action
 
-NEXT_PENDING
+The coordinator merges `c/ai-454-chase`, replaces the pins baseline, and runs the two-client online match planned for the next release.
