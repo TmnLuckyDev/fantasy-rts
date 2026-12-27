@@ -10,7 +10,7 @@
 | Still stopped 4 s later | Second line "Open MENU to leave." The menu offers RESUME and LEAVE MATCH (one tap) instead of SURRENDER. |
 | LEAVE MATCH | NO RESULT, "You left the match. It has no result.", BACK TO MENU. The other player gets the usual "opponent left" victory. |
 | Checksum mismatch | NO RESULT, "The two games no longer match. This match has no result.", BACK TO MENU, no rematch. The room is marked (property `desync`), so the other client ends the same way. |
-| Peer gone or nothing started within 20 s of both READY | "Room unavailable" with "The other player left before the match started." or "The match did not start. Please try again.", CANCEL back to Play Online. No winner. |
+| Peer gone or nothing started within 40 s of both READY | "Room unavailable" with "The other player left before the match started." or "The match did not start. Please try again.", CANCEL back to Play Online. No winner. |
 | Old room of a rematch does not close within 20 s | "Could not start the rematch" with BACK TO MENU. |
 
 Neither side now enters an online match alone: the guest writes its seat, the host then writes `on` and enters, the guest enters when it sees `on`. This also applies to rematches.

@@ -9,7 +9,7 @@ namespace AshAndIron.Game.View
     // AI-470: when a first round that both players readied for is given up. Rematches have their own limits.
     public static class OpeningStart
     {
-        public const float Seconds = 20f;
+        public const float Seconds = 40f; // a slow phone still builds the world; CANCEL is there all the time
         public const string PeerLeft = "The other player left before the match started.", TooLong = "The match did not start. Please try again.";
         // null = keep waiting
         public static string Failure(int players, float now, float deadline) => players < 2 ? PeerLeft : now >= deadline ? TooLong : null;
