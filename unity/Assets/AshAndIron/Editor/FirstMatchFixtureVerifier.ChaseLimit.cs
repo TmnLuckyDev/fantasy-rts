@@ -83,6 +83,55 @@ public static partial class FirstMatchFixtureVerifier
             Debug.Log("AI454_NEXT target=" + f.fightTarget);
         }
 
+        // AI-466: a one-tick gap in range, on a tick without a step, does not move the anchor; only a step of the route does. The Grunt is held three cells ahead.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 9, 12); var g = Unit(s, 41, 1, "Grunt", 12, 12, "Stop"); f.hp = 100000; g.hp = 100000;
+            Accept(s, 0, f.id, "Advance", 28, 12, 0);
+            var anchors = new System.Collections.Generic.List<int>(); int x = f.x, gaps = 0; bool stepped = false;
+            for (int i = 0; i < 400 && f.x < 24; i++)
+            {
+                g.x = f.x + (stepped ? 4 : 3); g.y = 12; if (stepped) gaps++;
+                FirstMatchSimulation.Step(s, NoThink); stepped = f.x != x; x = f.x;
+                if (f.fightHome != 0 && !anchors.Contains(f.fightHome)) anchors.Add(f.fightHome);
+            }
+            Equal((1, true), (anchors.Count, gaps >= 5), "one-tick gaps in range: anchors, at least five gaps");
+            Debug.Log("AI466_GAP anchors=" + anchors.Count + " gaps=" + gaps);
+        }
+
+        // AI-466: the same for the computer's raid.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 19, 13, "Stop"); var g = Unit(s, 41, 1, "Grunt", 22, 13, "Raid"); f.hp = 100000; g.hp = 100000;
+            var anchors = new System.Collections.Generic.List<int>(); int x = g.x, gaps = 0; bool stepped = false;
+            for (int i = 0; i < 400 && g.x > 11; i++)
+            {
+                f.x = g.x - (stepped ? 4 : 3); f.y = 13; if (stepped) gaps++;
+                FirstMatchSimulation.Step(s, NoThink); stepped = g.x != x; x = g.x;
+                if (g.fightHome != 0 && !anchors.Contains(g.fightHome)) anchors.Add(g.fightHome);
+            }
+            Equal((1, true), (anchors.Count, gaps >= 5), "raid, one-tick gaps in range: anchors, at least five gaps");
+            Debug.Log("AI466_RAID_GAP anchors=" + anchors.Count + " gaps=" + gaps);
+        }
+
+        // AI-466: a Defend runs out 9 cells from home (inside the Defend leash, outside the idle one): no target is taken just to be dropped, the soldier walks home.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 12, "Defend"); Unit(s, 41, 1, "Archer", 23, 12, "Stop"); Unit(s, 42, 1, "Grunt", 18, 14, "Stop");
+            f.work = 0; f.cargo = 12 * 64 + 20; f.queued = 0; f.fightHome = 12 * 64 + 11 + 1;
+            FirstMatchSimulation.Step(s, NoThink);
+            Equal((0, "Move", 11, 12), (f.fightTarget, f.order, f.targetX, f.targetY), "Defend over, 9 cells from home: target, order, walk-home goal");
+            Debug.Log("AI466_FAR target=" + f.fightTarget + " order=" + f.order);
+        }
+
+        // AI-466: a direct Attack order forgets the attack-move anchor.
+        {
+            var s = Arena(); var f = Unit(s, 40, 0, "Footman", 9, 12); var g = Unit(s, 41, 1, "Grunt", 12, 12); f.hp = 100000; g.hp = 100000;
+            Accept(s, 1, g.id, "Move", 28, 12, 0); Accept(s, 0, f.id, "Advance", 25, 12, 0);
+            for (int i = 0; i < 100 && f.fightHome == 0; i++) FirstMatchSimulation.Step(s, NoThink);
+            True(f.fightHome != 0, "the attack-move is chasing");
+            int movement = f.movement; Accept(s, 0, f.id, "Attack", 0, 0, g.id);
+            Equal((0, movement), (f.fightHome, f.movement), "after a direct attack: anchor, stride count");
+            Debug.Log("AI466_ATTACK anchor=" + f.fightHome);
+        }
+
         // A direct attack order keeps following.
         {
             var s = Arena(); var f = Unit(s, 40, 0, "Footman", 20, 12); var g = Unit(s, 41, 1, "Grunt", 22, 12);

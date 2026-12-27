@@ -220,7 +220,7 @@ namespace AshAndIron.Game.Rules
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team) ?? s.buildings.Find(e => e.id == target && e.team != u.team);
                 if (enemy == null) return "That target cannot be attacked.";
                 if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y) || !FirstMatchVisibility.PassesAmbush(s, u.team, enemy, u)) return "Target is hidden by fog. Scout it again.";
-                ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; return "";
+                ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; if (u.fightTarget == 0) u.fightHome = 0; return ""; // AI-466: the chase anchor goes; the stride count stays
             }
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
             if (order != "Move" && order != "Advance") return "Unknown order.";
@@ -628,7 +628,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchMissiles.Land(s, Hit, strike); // AI-091: arrows due this tick land before any unit acts (Phaser step order)
             var strikes = s.strikeBatch ??= new List<(MatchUnit attacker, MatchUnit target, int damage)>();
             strikes.Clear();
-            var moves = s.combatMoves ??= new List<(MatchUnit unit, Cell next, int stride)>();
+            var moves = s.combatMoves ??= new List<(MatchUnit unit, Cell next, int stride, bool route)>();
             moves.Clear();
             FirstMatchWalls.BeginRouting(s);
             foreach (var u in s.units.ToArray())
@@ -940,7 +940,7 @@ namespace AshAndIron.Game.Rules
 
         public static int Pace(MatchUnit u) => FirstMatchRaces.PaceOf(u.kind); // AI-161p: the per-row table (FirstMatchRaces.Stats.Pace); every pre-AI-161p kind keeps its value (Worker 8, Scout 5, Knight 7, Transport 7, Warship 8, else 9)
 
-        internal static void Walk(MatchState s, MatchUnit u, int workReach = -1)
+        internal static void Walk(MatchState s, MatchUnit u, int workReach = -1, bool route = false)
         {
             u.walking = true;
             u.movement += 1 + FirstMatchProgression.SpeedStep(s, u.team) + FirstMatchAbilities.SpeedStep(s, u); if (u.movement < Pace(u)) return; // AI-130: Troop Speed; AI-161d: Windstride
@@ -964,23 +964,24 @@ namespace AshAndIron.Game.Rules
             int stride = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: diagonals add a stride debt
             if ((IsCombat(u) || u.fightTarget != 0) && s.combatMoves != null)
             {
-                s.combatMoves.Add((u, next, stride));
+                s.combatMoves.Add((u, next, stride, route));
                 return;
             }
             u.movement = stride;
+            if (route) DropAnchor(s, u, next);
             u.x = next.x; u.y = next.y;
         }
 
         // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
         // Odd and even ticks prefer opposite ends of that order. Resolve from the snapshot
         // so the result never depends on which actor or seat is visited first.
-        static void ResolveCombatMoves(MatchState s, List<(MatchUnit unit, Cell next, int stride)> moves)
+        static void ResolveCombatMoves(MatchState s, List<(MatchUnit unit, Cell next, int stride, bool route)> moves)
         {
             if (moves.Count == 0) return;
             var claims = s.combatClaims ??= new Dictionary<Cell, MatchUnit>();
             claims.Clear();
             bool lowFirst = (s.tick & 1) != 0;
-            foreach (var (u, next, _) in moves)
+            foreach (var (u, next, _, _) in moves)
             {
                 if (u.hp <= 0) continue;
                 if (!claims.TryGetValue(next, out var lead))
@@ -991,14 +992,14 @@ namespace AshAndIron.Game.Rules
                 bool lower = u.y != lead.y ? u.y < lead.y : u.x != lead.x ? u.x < lead.x : u.id < lead.id;
                 if (lower == lowFirst) claims[next] = u;
             }
-            foreach (var (u, next, stride) in moves)
+            foreach (var (u, next, stride, route) in moves)
             {
                 if (u.hp <= 0) continue;
                 var lead = claims[next];
                 if (lead.team != u.team) { u.movement = Pace(u); continue; }
                 // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
                 if (lead != u && Queues(u) && InPassage(next.x, next.y) && FirstMatchTerrain.Of(s) == null) continue;
-                u.movement = stride; u.x = next.x; u.y = next.y;
+                u.movement = stride; if (route) DropAnchor(s, u, next); u.x = next.x; u.y = next.y;
             }
             moves.Clear();
             claims.Clear();
@@ -1241,21 +1242,28 @@ namespace AshAndIron.Game.Rules
             return dx * dx + dy * dy <= cells * cells;
         }
 
-        // AI-454: the anchor is dropped only when the soldier is walking its route again: nothing to chase, no enemy left within sight range of the
-        // attack-move (one it gave up on and still walks beside counts), and closer to (gx, gy) than where it left the route.
-        static void DropAnchor(MatchState s, MatchUnit u, int gx, int gy)
+        // AI-454 / AI-466: the anchor is dropped only by a step of the soldier's own route (never a pursuit step) that ends closer to the goal in targetX/Y than
+        // both the cell it left and the anchor. MayDropAnchor is asked before the step: no enemy left within sight range of the attack-move (one it gave up
+        // on and still walks beside counts).
+        static bool MayDropAnchor(MatchState s, MatchUnit u)
         {
+            if (u.fightHome == 0 || u.fightTarget != 0) return false;
             foreach (var e in s.units)
-                if (e.team != u.team && e.hp > 0 && IsCombat(e) && CellDist2(e, u) <= RaidAcquireCells * RaidAcquireCells && CanSee(s, u, e)) return;
-            int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, ax = h % stride - gx, ay = h / stride - gy;
-            if ((u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) < ax * ax + ay * ay) u.fightHome = 0;
+                if (e.team != u.team && e.hp > 0 && IsCombat(e) && CellDist2(e, u) <= RaidAcquireCells * RaidAcquireCells && CanSee(s, u, e)) return false;
+            return true;
+        }
+
+        static void DropAnchor(MatchState s, MatchUnit u, Cell next)
+        {
+            int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, gx = u.targetX, gy = u.targetY;
+            int after = (next.x - gx) * (next.x - gx) + (next.y - gy) * (next.y - gy), ax = h % stride - gx, ay = h / stride - gy;
+            if (after < (u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) && after < ax * ax + ay * ay) u.fightHome = 0;
         }
 
         static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
             var target = AdvanceTarget(s, u); // AI-454: against the anchor as it stands
-            if (target == null && u.fightHome != 0 && u.fightTarget == 0) DropAnchor(s, u, u.targetX, u.targetY);
-            if (target == null) { StrikeInReach(s, u, strike); Walk(s, u); return; }
+            if (target == null) { bool route = MayDropAnchor(s, u); StrikeInReach(s, u, strike); Walk(s, u, route: route); return; }
             if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
             if (u.fightHome == 0) u.fightHome = HomeOf(s, u); // AI-454: it leaves its route here
             Walk(s, u);
@@ -1305,11 +1313,6 @@ namespace AshAndIron.Game.Rules
         {
             var terrain = FirstMatchTerrain.Of(s);
             var target = RaidTarget(s, u);
-            if (target == null && u.fightHome != 0 && u.fightTarget == 0)
-            {   // AI-454: as in AdvanceTick; a raid's destination is the enemy base (First Land: the next waypoint)
-                int gx = RaidWaypointX[Math.Min(u.work, 3)], gy = 13; if (terrain != null) terrain.Base(1 - u.team, out gx, out gy);
-                DropAnchor(s, u, gx, gy);
-            }
             if (target != null)
             {
                 if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
@@ -1318,17 +1321,26 @@ namespace AshAndIron.Game.Rules
             }
             if (u.work == SoftRaid) // AI-353d: a soft-target raid walks to its goal in targetX/Y; on arrival it joins the normal route to the base
             {
-                if ((u.x - u.targetX) * (u.x - u.targetX) + (u.y - u.targetY) * (u.y - u.targetY) <= RaidAcquireCells * RaidAcquireCells || (u.x == u.targetX && u.y == u.targetY)) u.work = 0; else Walk(s, u);
+                if ((u.x - u.targetX) * (u.x - u.targetX) + (u.y - u.targetY) * (u.y - u.targetY) <= RaidAcquireCells * RaidAcquireCells || (u.x == u.targetX && u.y == u.targetY)) u.work = 0; else Walk(s, u, route: MayDropAnchor(s, u));
                 return;
             }
-            if (u.work >= 4) return;
-            if (terrain == null) { u.targetX = RaidWaypointX[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); return; }
+            if (u.work >= 4)
+            {   // AI-466: a finished route has no step left to take; the anchor goes once the raider stands closer to the enemy base than it, with no enemy near
+                if (MayDropAnchor(s, u))
+                {
+                    int gx = RaidWaypointX[3], gy = 13; if (terrain != null) terrain.Base(1 - u.team, out gx, out gy);
+                    int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, ax = h % stride - gx, ay = h / stride - gy;
+                    if ((u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) < ax * ax + ay * ay) u.fightHome = 0;
+                }
+                return;
+            }
+            if (terrain == null) { u.targetX = RaidWaypointX[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u, route: MayDropAnchor(s, u)); return; }
             // AI-117b / AI-130h (D-130-02): on a map the raid heads for the start cell of the enemy seat's Hall (a fixed start is
             // public map data; never Phaser's corner probe). Within RaidAcquireCells of it the route is done (work 4), so RaidTarget
             // takes the Hall once seen.
             terrain.Base(1 - u.team, out int bx, out int by);
             u.targetX = bx; u.targetY = by;
-            if ((u.x - bx) * (u.x - bx) + (u.y - by) * (u.y - by) <= RaidAcquireCells * RaidAcquireCells) u.work = 4; else Walk(s, u);
+            if ((u.x - bx) * (u.x - bx) + (u.y - by) * (u.y - by) <= RaidAcquireCells * RaidAcquireCells) u.work = 4; else Walk(s, u, route: MayDropAnchor(s, u));
         }
 
         // R17-U06a/b: Idle, Guard and Move strike the nearest visible hostile already in reach, ties by lower ID, and
@@ -1695,7 +1707,9 @@ namespace AshAndIron.Game.Rules
             if (u.fightHome == 0) return;
             int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1;
             if (u.x == h % stride && u.y == h / stride) { u.fightHome = 0; return; }
-            var next = PickAcquire(s, u, leashed: true); // filtered before the ranking, so an enemy too far off hides no nearer one
+            // AI-466: the fight that follows is the idle overlay, which drops its target once the soldier is more than LeashCells from home; a soldier that far off walks home.
+            int dx = u.x - h % stride, dy = u.y - h / stride;
+            var next = dx * dx + dy * dy > LeashCells * LeashCells ? null : PickAcquire(s, u, leashed: true); // filtered before the ranking, so an enemy too far off hides no nearer one
             if (next != null) { u.fightTarget = next.id; u.fightUntil = s.tick + EngageTicks; } // the overlay, with the same home
             else EndFight(s, u);
         }

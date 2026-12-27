@@ -51,6 +51,24 @@ namespace AshAndIron.QuantumSpike.Editor
             Check(c0 != c1, "the ruleset flag changes the frame checksum");
             using (var e = WorldParity.Make(Setup("ashford-original"), Cfg(Setup("ashford-original"), "bogus"))) Check(e.Frame.Global->WNavRuleset == 0, "unknown ruleset plays oracle");
 
+            // AI-466: the walk home after a fight does not follow the goal of an older group order.
+            var walk = Setup("ashford-original");
+            using (var e = WorldParity.Make(walk, Cfg(walk, "skirmish")))
+            {
+                var f = e.Frame; var nav = WorldNav.Get(f.Global->WMap); nav.Base(0, out int bx, out int by); nav.Base(1, out int ex, out int ey);
+                int sx = bx, sy = by; for (int d = 3; d < 12 && !nav.Passable(sx, sy); d++) { sx = bx + Math.Sign(ex - bx) * d; sy = by + Math.Sign(ey - by) * d; }
+                int gx = (bx + ex) / 2, gy = (by + ey) / 2; while (!nav.Passable(gx, gy)) gx++;
+                int id = f.Global->NextId++; WorldSim.Spawn(f, id, 0, WorldRules.Blade, sx, sy);
+                e.AddCommand(0, OrderCommand.Of(new SimOrder(SimKind.IssueGroup, new[] { id }, gx, gy, 0, "Move"))); e.Step();
+                for (int i = 0; i < 60; i++) e.Step();
+                var u = Unit(f, id); int from = Math.Max(Math.Abs(u->X - sx), Math.Abs(u->Y - sy)); Check(u->Order == WorldSim.Move && from > 2, "the group walker is on its way");
+                u->Order = WorldSim.Idle; u->FightTarget = 9999; u->FightUntil = 0; u->FightHome = sy * 1024 + sx + 1; // a fight that has just ended, with the start as home
+                for (int i = 0; i < 400; i++) e.Step();
+                u = Unit(f, id);
+                Debug.Log($"AI466_WALK_HOME from={from} end={u->X},{u->Y} home={sx},{sy} goal={gx},{gy} order={u->Order}");
+                Check(u->X == sx && u->Y == sy && u->Order == WorldSim.Idle, "after a fight the soldier walks to its home, not towards the old group goal");
+            }
+
             // a group above 81 is accepted, ends Idle, on legal cells, no two on one cell
             var big = Setup("twinmere-basin");
             using (var e = WorldParity.Make(big, Cfg(big, "skirmish")))
