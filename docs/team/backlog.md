@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 8 | 2 | 6 | 0 |
+| Next | 7 | 2 | 5 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **30** | 7 | 17 | 6 |
+| **Total open** | **29** | 7 | 16 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -42,12 +42,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: When the network drops or the other player leaves, you see what happened and are never stuck.
 - Left: Audit done (ai-470-online-audit.md). Small fixes on main (gate m470 green, tried with two browsers): a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L). Agent running on the messages and limits (.tmp/ai-424, c/ai-470-connection).
 - Depends on: None
-
-### AI-469 A big fight you can read (M)
-
-- Player: In a fight of 20 against 20 you see who is who, who is winning and where your soldiers are.
-- Left: After AI-455 a big fight is still one heap. Bounded experiment with drawing only: keep an idea only if pictures are clearly better. Agent running (.tmp/ai-424, c/ai-469-big-fights).
-- Depends on: AI-455
 
 ### AI-468 Matches start faster (S)
 
