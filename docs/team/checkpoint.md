@@ -25,7 +25,6 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
-- **Running (Claude):** AI-467 pilot, loading the Undead art on demand, approved by the user (.tmp/ai-400d, c/ai-467-art-pilot); AI-468 faster match start (.tmp/ai-400f, c/ai-468-fast-start); AI-469 readable big fights, drawing only (.tmp/ai-424, c/ai-469-big-fights).
 - **User 2026-12-27 evening:** no art on demand (AI-467 closed; everything loads at once). More agents on what raises the review scores.
 - **Running:** AI-468 with the hidden-mine fix (.tmp/ai-400f), AI-470 messages and limits (.tmp/ai-424, c/ai-470-connection), AI-472 medals and next goal (.tmp/ai-400d, c/ai-472-rewards), AI-473 text size, colours, volume (.tmp/ai-419, c/ai-473-comfort), AI-474 new review (.tmp/review-1227). Codex: AI-052 counters proposal, AI-107 practice design (.tmp/codex-ai-428, codex/round-20261227d).
 - **On main, not released:** AI-470 small fixes and AI-471 (gate m470 green, 1046 pins).
@@ -41,7 +40,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Running (Claude):** AI-465 landmarks (.tmp/ai-424, c/ai-465-landmarks). Five of six are accepted; the First Land arch is being redone because it covered units in the pass.
 - **Codex:** all three queued cards are done and its one restart is used; nothing is running. Reports: [ai-052-after-undead.md](ai-052-after-undead.md), [art-on-demand-plan.md](art-on-demand-plan.md), [codex-review-20261227b.md](codex-review-20261227b.md).
 - **Claude's one extra round (14:27) is used.** No further round without a new yes.
-- **Asked the user:** start the pilot of AI-467, loading race art on demand? Recommended not to change Elf before the user has played.
+- **Asked the user:** yes to the eight hero skill numbers (ai-301-numbers-proposal.md)? Recommended not to change Elf before the user has played.
 - **Render:** deploy the newest tested main when the site opens again (about 2027-01-01), without asking again; `Content-Encoding: br` together with it.
 - **Exact next action:** merge AI-465 when the new arch is ready, run `gate.sh`, look at the pictures, then main.
 
