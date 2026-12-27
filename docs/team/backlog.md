@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-466**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-467**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 0 | 4 | 0 |
-| Later | 9 | 0 | 4 | 5 |
+| Next | 5 | 1 | 4 | 0 |
+| Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 5 | 15 | 7 |
+| **Total open** | **27** | 6 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-466 Small corrections to the chase limit (S)
+
+- Player: Soldiers go straight home after a chase, also online, and cannot be led away by an enemy that slips out of reach for a moment.
+- Left: Findings 1 to 5 in codex-review-20261227b.md. Agent running (.tmp/ai-400f, c/ai-466-chase-fixes).
+- Depends on: None
 
 ### AI-465 A landmark on every map (M)
 
@@ -28,7 +34,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-463 Icons for resources and commands (M)
 
 - Player: Gold, wood, stone and the main commands have clear painted icons, and the menu shows the races with the game's own pictures.
-- Left: Score plan 12. Agent running (.tmp/ai-400d, c/ai-463-icons).
+- Left: Resource and command icons and soldiers on the race cards are on main (2026-12-27, ai-463-icons.md). Left: icons for the hero and unit abilities, long ability names that touch the button edge, readable Army and Workers icons (agent running, .tmp/ai-400d).
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
@@ -44,12 +50,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
-
-### AI-456 Terrain pass (L)
-
-- Player: Sharper varied ground, ridges that are not a grid of one rock, a landmark per map
-- Left: Lowest art score (3). See review-20261225-art.md
-- Depends on: None
 
 ### AI-430 One order across water (M)
 
