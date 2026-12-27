@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+// AI-468 fog_leak: what is drawn on explored land tells nothing about unexplored land. On all six maps the hidden cell is swapped for grass in what the
+// painting reads, and everything drawn must stay the same: the painted ground, the flat pieces, the ridge stones and the decor. Each landmark piece is
+// drawn only when every cell its picture lies over is explored.
+public static partial class FirstMatchFixtureVerifier
+{
+    public static void RunFogLeak() { var k = new StringBuilder(); VerifyFogLeak(k); Debug.Log("AI468_FOG_LEAK_SUCCEEDED" + k); }
+
+    static void VerifyFogLeak(StringBuilder keys)
+    {
+        FirstMatchAtlasArt.Force(true);
+        try
+        {
+            True(FirstMatchEnvArt.Available, "fog_leak: painted scenery");
+            FirstMatchGroundDetail.Atlas(); // the pieces' painted rects, for the meshes
+            var sheet = new Texture2D(2, 2);
+            sheet.LoadImage(System.IO.File.ReadAllBytes("Assets/AshAndIron/Art/Wave2/Env/Resources/landmarks_atlas.png"));
+            var pixels = sheet.GetPixels32();
+            var firstLandTile = (Func<int, int, MapTile>)Delegate.CreateDelegate(typeof(Func<int, int, MapTile>),
+                typeof(AshAndIronPresentation).GetMethod("FirstLandTile", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static));
+            foreach (var id in FirstMatchMaps.Selectable)
+            {
+                var at = "fog_leak " + id + ": ";
+                var map = id == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(id).Map;
+                int w = map?.Width ?? FirstMatchVisibility.Width, h = map?.Height ?? FirstMatchVisibility.Height, seed = FirstMatchGroundDetail.Seed(id);
+                var tiles = new MapTile[w * h];
+                for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) tiles[y * w + x] = map == null ? firstLandTile(x, y) : map.TileAt(x, y);
+                bool Deposit(MapTile t) => t == MapTile.Mine || t == MapTile.Quarry || t == MapTile.Forest;
+                var deposits = Enumerable.Range(0, w * h).Where(i => Deposit(tiles[i])).ToList();
+                True(deposits.Count > 0, at + "it has deposits");
+
+                // every deposit hidden at once, then one of each kind alone beside explored ones
+                HiddenAsGrass(at + "deposits", tiles, deposits, w, h, seed, map == null, true);
+                foreach (var kind in new[] { MapTile.Mine, MapTile.Quarry, MapTile.Forest })
+                    foreach (var one in deposits.Where(i => tiles[i] == kind).Take(1))
+                        HiddenAsGrass(at + "one " + kind, tiles, new List<int> { one }, w, h, seed, map == null, true);
+                // ridge fillers, stone shapes and the edge pieces: rock, water and road cells hidden here and there
+                for (var shift = 0; shift < 2; shift++)
+                {
+                    var here = Enumerable.Range(0, w * h).Where(i => tiles[i] != MapTile.Grass && (i % w + shift) % 3 == 0 && (i / w + shift) % 2 == 0).ToList();
+                    True(here.Count > 0, at + "cells to hide");
+                    HiddenAsGrass(at + "terrain " + shift, tiles, here, w, h, seed, map == null, false);
+                }
+
+                // the meshes hold the explored pieces and no others
+                var decals = FirstMatchGroundDetail.Scatter((x, y) => tiles[y * w + x], w, h, seed, map == null);
+                var fog = Fog(w, h, deposits);
+                var holder = new GameObject("fog leak meshes");
+                try
+                {
+                    var layer = new FirstMatchGroundDetail.Layer(holder.transform, decals, w, h, .132f, null);
+                    int Vertices() => holder.GetComponentsInChildren<MeshFilter>().Sum(f => f.sharedMesh == null ? 0 : f.sharedMesh.vertexCount);
+                    layer.Show(new int[w * h], w, h, null);
+                    Equal(0, Vertices(), at + "no piece on unexplored land");
+                    layer.Show(fog, w, h, null);
+                    Equal(4 * decals.Count(d => Shown(d, fog, w)), Vertices(), at + "the pieces of explored cells");
+                    layer.Show(null, w, h, null);
+                    Equal(4 * decals.Count, Vertices(), at + "every piece without fog");
+                }
+                finally { FirstMatchGroundDetail.Free(holder); UnityEngine.Object.DestroyImmediate(holder); }
+
+                var root = new GameObject("fog leak landmark"); var camera = root.AddComponent<Camera>();
+                try
+                {
+                    var land = FirstMatchLandmarks.Of(id);
+                    var env = new FirstMatchEnvArt(camera, root.transform); env.AddLandmark(land);
+                    var bodies = root.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r.name.EndsWith(" env prop")).ToList();
+                    Equal(land.pieces.Length, bodies.Count, at + "every landmark piece");
+                    for (var k = 0; k < land.pieces.Length; k++)
+                    {
+                        var p = land.pieces[k]; var body = bodies[k];
+                        var rect = FirstMatchEnvArt.Covered(body, p.x, p.z);
+                        var under = CoveredWalkable(p, body, pixels, sheet.width, (x, y) => true, w, h);
+                        True(under.Count > 0 && under.All(c => rect.Contains(c)), at + p.art + " lies inside the cells it waits for");
+                        var mixed = Fog(w, h, new List<int>());
+                        env.Refresh(mixed, w, h);
+                        True(body.enabled, at + p.art + " is seen on explored land");
+                        foreach (var cell in under)
+                        {
+                            mixed[cell.y * w + cell.x] = 0; env.Refresh(mixed, w, h);
+                            True(!body.enabled, at + p.art + " is not drawn while " + cell.x + "," + cell.y + " under it is unexplored");
+                            mixed[cell.y * w + cell.x] = 1;
+                        }
+                    }
+                }
+                finally { UnityEngine.Object.DestroyImmediate(root); }
+            }
+        }
+        finally { FirstMatchAtlasArt.Force(false); }
+        keys.Append(" fog_leak=1");
+    }
+
+    static int[] Fog(int w, int h, List<int> unexplored)
+    {
+        var fog = new int[w * h];
+        for (var i = 0; i < fog.Length; i++) fog[i] = 2;
+        foreach (var i in unexplored) fog[i] = 0;
+        return fog;
+    }
+
+    static bool Shown(FirstMatchGroundDetail.Decal d, int[] fog, int w) => fog[d.cy * w + d.cx] != 0 && fog[d.oy * w + d.ox] != 0;
+
+    // With the cells of `hidden` unexplored, what is drawn is the same whether they hold what they hold or plain grass.
+    static void HiddenAsGrass(string at, MapTile[] tiles, List<int> hidden, int w, int h, int seed, bool firstLand, bool ground)
+    {
+        var grass = (MapTile[])tiles.Clone();
+        foreach (var i in hidden) grass[i] = MapTile.Grass;
+        var fog = Fog(w, h, hidden);
+        Func<int, int, MapTile> real = (x, y) => tiles[y * w + x], swapped = (x, y) => grass[y * w + x];
+
+        var a = FirstMatchGroundDetail.Scatter(real, w, h, seed, firstLand).Where(d => Shown(d, fog, w)).ToList();
+        var b = FirstMatchGroundDetail.Scatter(swapped, w, h, seed, firstLand).Where(d => Shown(d, fog, w)).ToList();
+        True(a.Count > 0 && a.SequenceEqual(b), at + ": the same pieces on the ground (" + a.Count + " and " + b.Count + ")");
+
+        var stonesA = StonesDrawn(real, fog, w, h, seed); var stonesB = StonesDrawn(swapped, fog, w, h, seed);
+        True(stonesA.SequenceEqual(stonesB), at + ": the same ridge stones (" + stonesA.Count + " and " + stonesB.Count + ")");
+
+        if (!ground) return;
+        var spotsA = AshAndIronPresentation.DecorSpots(w, h, real, firstLand).Where(s => fog[Mathf.RoundToInt(s.y) * w + Mathf.RoundToInt(s.x)] != 0).ToList();
+        var spotsB = AshAndIronPresentation.DecorSpots(w, h, swapped, firstLand).Where(s => fog[Mathf.RoundToInt(s.y) * w + Mathf.RoundToInt(s.x)] != 0).ToList();
+        True(spotsA.SequenceEqual(spotsB), at + ": the same decor");
+        var paintA = GroundOf(tiles, w, h, firstLand); var paintB = GroundOf(grass, w, h, firstLand);
+        for (var i = 0; i < paintA.Length; i++) True(paintA[i].Equals(paintB[i]), at + ": the same painted ground at pixel " + i);
+    }
+
+    static List<string> StonesDrawn(Func<int, int, MapTile> tile, int[] fog, int w, int h, int seed)
+    {
+        var root = new GameObject("fog leak stones"); var camera = root.AddComponent<Camera>();
+        try
+        {
+            var env = new FirstMatchEnvArt(camera, root.transform);
+            foreach (var stone in FirstMatchGroundDetail.Ridge(tile, w, h, seed)) env.AddStone(stone, seed);
+            env.Refresh(fog, w, h);
+            return root.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r.enabled)
+                .Select(r => r.sprite.name + " " + r.transform.position.ToString("F3") + " " + r.transform.lossyScale.ToString("F3") + " " + r.flipX + " " + r.color.ToString("F3")).ToList();
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    static Color32[] GroundOf(MapTile[] tiles, int w, int h, bool firstLand)
+    {
+        var type = typeof(FirstMatchGroundDetail).Assembly.GetType("AshAndIron.Game.FirstMatchTerrainArt").GetNestedType("Job", System.Reflection.BindingFlags.NonPublic);
+        var make = type.GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Single(c => c.GetParameters().Length == 6);
+        var job = make.Invoke(new object[] { w, h, tiles, "fog leak", firstLand, true });
+        type.GetMethod("Step").Invoke(job, new object[] { long.MaxValue });
+        return (Color32[])type.GetField("Pixels").GetValue(job);
+    }
+}

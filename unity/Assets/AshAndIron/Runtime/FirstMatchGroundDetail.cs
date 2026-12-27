@@ -12,12 +12,14 @@ namespace AshAndIron.Game
     public static class FirstMatchGroundDetail
     {
         public const int Tile = 64, Columns = 8, AtlasSize = Tile * Columns, Chunk = 16;
-        public const int Tuft = 0, Clump = 8, Pebbles = 12, Flowers = 16, Soil = 20, Ruts = 24, Litter = 28, Fern = 32, Rubble = 36, Reeds = 40, Foam = 44, Glint = 48, Fringe = 52, Tiles = 56;
+        public const int Tuft = 0, Clump = 8, Pebbles = 12, Flowers = 16, Soil = 20, Ruts = 24, Litter = 28, Fern = 32, Rubble = 36, Reeds = 40, Foam = 44, Glint = 48, Fringe = 52, Floor = 56, Earth = 60, Tiles = 64;
         public const float RockLift = .002f;
 
-        public struct Decal { public int cx, cy, tile, turn; public float x, z, size, tint, alpha; public bool mirror; }
+        // AI-468: a piece is drawn only while its own cell (cx, cy) and the cell it depends on (ox, oy: the same one for most) are explored.
+        public struct Decal { public int cx, cy, ox, oy, tile, turn; public float x, z, size, tint, alpha; public bool mirror; }
         // Variant 0 small, 1 medium, 2 large rock. A filler joins two rock cells and throws no shadow of its own.
-        public struct Stone { public int cx, cy, variant; public float x, z, width, height, tint; public bool mirror, filler; }
+        // AI-468: (ox, oy) is the second cell of a filler; open marks the sides (1 north, 2 south, 4 east, 8 west) with no rock that shape the stone.
+        public struct Stone { public int cx, cy, ox, oy, open, variant; public float x, z, width, height, tint; public bool mirror, filler; }
 
         public static int Seed(string mapId)
         {
@@ -41,35 +43,63 @@ namespace AshAndIron.Game
                 if (tile(x, y) != MapTile.Rock) continue;
                 bool n = Rock(x, y + 1), s = Rock(x, y - 1), e = Rock(x + 1, y), w = Rock(x - 1, y);
                 var h = FirstMatchEnvArt.Hash(x, y, seed);
-                var inner = n && s && e && w;
-                // Large bodies inside the mass, smaller ones on its rim; a rim with open land behind it stays low, so it hides little of that land.
-                var pick = h % 10;
-                // A stone with open land beside it stays within a cell and a quarter wide, so the ridge ends where the walking ends.
-                var rim = !e || !w;
-                var stone = new Stone
-                {
-                    cx = x, cy = y, mirror = (h & 16) != 0,
-                    variant = inner ? (pick < 7 ? 2 : 1) : (pick < 5 ? 2 : 1),
-                    x = x + ((h >> 8 & 15) - 7.5f) * .022f + (e && !w ? .07f : w && !e ? -.07f : 0),
-                    z = y + ((h >> 12 & 15) - 7.5f) * .018f + (n && !s ? .08f : s && !n ? -.06f : 0),
-                    tint = Tone(x, y, seed, h >> 16),
-                };
-                stone.width = (!rim ? .94f + (h >> 5 & 7) * .032f : stone.variant == 2 ? .7f + (h >> 5 & 7) * .012f : .82f + (h >> 5 & 7) * .016f);
-                // Peaks come in runs along the ridge, not cell by cell.
-                var peak = Mathf.PerlinNoise(x * .31f + (seed & 255), y * .31f + 17.3f);
-                stone.height = stone.width * (!n ? .82f + (h >> 18 & 7) * .02f : (rim ? .95f : .86f) + Mathf.Clamp01((peak - .35f) * 2.4f) * (rim ? .3f : .55f));
+                var open = (n ? 0 : 1) | (s ? 0 : 2) | (e ? 0 : 4) | (w ? 0 : 8);
+                var stone = Body(x, y, seed, n, s, e, w);
+                stone.open = open;
                 stones.Add(stone);
                 // Fillers sit on the joint to the next rock cell, so a row reads as one body and not as single stones.
-                if (e && x + 1 < cols && (h >> 21 & 3) != 0) stones.Add(Filler(x, y, x + .5f, y - .12f + (h >> 23 & 7) * .03f, h >> 3, seed, false));
-                if (n && y + 1 < rows && (h >> 26 & 1) != 0) stones.Add(Filler(x, y, x - .2f + (h >> 27 & 7) * .06f, y + .5f, h >> 7, seed, !e || !w));
+                if (e && x + 1 < cols && (h >> 21 & 3) != 0) stones.Add(Filler(x, y, x + 1, y, x + .5f, y - .12f + (h >> 23 & 7) * .03f, h >> 3, seed, false));
+                if (n && y + 1 < rows && (h >> 26 & 1) != 0) { var north = North(x, y, seed, !e || !w); north.open = open & 12; stones.Add(north); }
             }
             return stones;
         }
 
-        static Stone Filler(int cx, int cy, float x, float z, int h, int seed, bool rim)
+        static Stone Body(int x, int y, int seed, bool n, bool s, bool e, bool w)
+        {
+            var h = FirstMatchEnvArt.Hash(x, y, seed);
+            var inner = n && s && e && w;
+            // Large bodies inside the mass, smaller ones on its rim; a rim with open land behind it stays low, so it hides little of that land.
+            var pick = h % 10;
+            // A stone with open land beside it stays within a cell and a quarter wide, so the ridge ends where the walking ends.
+            var rim = !e || !w;
+            var stone = new Stone
+            {
+                cx = x, cy = y, ox = x, oy = y, mirror = (h & 16) != 0,
+                variant = inner ? (pick < 7 ? 2 : 1) : (pick < 5 ? 2 : 1),
+                x = x + ((h >> 8 & 15) - 7.5f) * .022f + (e && !w ? .07f : w && !e ? -.07f : 0),
+                z = y + ((h >> 12 & 15) - 7.5f) * .018f + (n && !s ? .08f : s && !n ? -.06f : 0),
+                tint = Tone(x, y, seed, h >> 16),
+            };
+            stone.width = (!rim ? .94f + (h >> 5 & 7) * .032f : stone.variant == 2 ? .7f + (h >> 5 & 7) * .012f : .82f + (h >> 5 & 7) * .016f);
+            // Peaks come in runs along the ridge, not cell by cell.
+            var peak = Mathf.PerlinNoise(x * .31f + (seed & 255), y * .31f + 17.3f);
+            stone.height = stone.width * (!n ? .82f + (h >> 18 & 7) * .02f : (rim ? .95f : .86f) + Mathf.Clamp01((peak - .35f) * 2.4f) * (rim ? .3f : .55f));
+            return stone;
+        }
+
+        static Stone North(int x, int y, int seed, bool rim)
+        {
+            var h = FirstMatchEnvArt.Hash(x, y, seed);
+            return Filler(x, y, x, y + 1, x - .2f + (h >> 27 & 7) * .06f, y + .5f, h >> 7, seed, rim);
+        }
+
+        static Stone Filler(int cx, int cy, int ox, int oy, float x, float z, int h, int seed, bool rim)
         {
             var width = .72f + (h & 7) * (rim ? .012f : .035f);
-            return new Stone { cx = cx, cy = cy, x = x, z = z, variant = !rim && (h & 8) != 0 ? 1 : 0, width = width, height = width * (.85f + (h >> 4 & 7) * .05f), mirror = (h & 128) != 0, tint = Tone(cx, cy, seed, h >> 9), filler = true };
+            return new Stone { cx = cx, cy = cy, ox = ox, oy = oy, x = x, z = z, variant = !rim && (h & 8) != 0 ? 1 : 0, width = width, height = width * (.85f + (h >> 4 & 7) * .05f), mirror = (h & 128) != 0, tint = Tone(cx, cy, seed, h >> 9), filler = true };
+        }
+
+        // AI-468: the stone as far as the seat knows: an unexplored neighbour counts as rock, so the shape of a stone on explored land tells nothing
+        // about the land behind it; it takes its rim shape when that land is seen.
+        public static Stone AsKnown(Stone stone, int seed, Func<int, int, bool> explored)
+        {
+            if (stone.open == 0) return stone;
+            int x = stone.cx, y = stone.cy;
+            bool Rock(int side, int nx, int ny) => (stone.open & side) == 0 || !explored(nx, ny);
+            var known = stone.filler ? North(x, y, seed, !Rock(4, x + 1, y) || !Rock(8, x - 1, y))
+                : Body(x, y, seed, Rock(1, x, y + 1), Rock(2, x, y - 1), Rock(4, x + 1, y), Rock(8, x - 1, y));
+            known.open = stone.open;
+            return known;
         }
 
         static float Tone(int x, int y, int seed, int h) =>
@@ -81,37 +111,39 @@ namespace AshAndIron.Game
         {
             var decals = new List<Decal>(cols * rows);
             MapTile At(int x, int y) => tile(Mathf.Clamp(x, 0, cols - 1), Mathf.Clamp(y, 0, rows - 1));
-            int cx = 0, cy = 0, h = 0, roll = 0;
+            int cx = 0, cy = 0, h = 0, roll = 0, ox = 0, oy = 0;
             int Next() { unchecked { h = h * 1103515245 + 12345; } return roll = h >> 8 & 0xffff; }
             float Value() => (Next() & 1023) / 1023f;
             void Add(int first, int count, float x, float z, float size, float tint = 1f, float alpha = 1f, int turn = 0)
             {
                 Next();
-                decals.Add(new Decal { cx = cx, cy = cy, tile = first + roll % count, x = x, z = z, size = size, tint = tint, alpha = alpha, turn = turn, mirror = (roll & 64) != 0 });
+                decals.Add(new Decal { cx = cx, cy = cy, ox = ox, oy = oy, tile = first + roll % count, x = x, z = z, size = size, tint = tint, alpha = alpha, turn = turn, mirror = (roll & 64) != 0 });
             }
             void Somewhere(int first, int count, float size, float tint = 1f, float alpha = 1f, float spread = .42f) =>
                 Add(first, count, cx + (Value() * 2 - 1) * spread, cy + (Value() * 2 - 1) * spread, size * (.85f + Value() * .3f), tint, alpha);
+            // AI-468: the floor of a wood and the trodden earth of a mine or quarry come first, so the rest lies on them.
             for (cy = 0; cy < rows; cy++)
             for (cx = 0; cx < cols; cx++)
             {
                 var t = At(cx, cy);
-                h = FirstMatchEnvArt.Hash(cx, cy, seed ^ 0x2b1d);
+                if (t != MapTile.Forest && t != MapTile.Mine && t != MapTile.Quarry) continue;
+                h = FirstMatchEnvArt.Hash(cx, cy, seed ^ 0x51c7); ox = cx; oy = cy;
+                if (t == MapTile.Forest) Somewhere(Floor, 4, 1.8f, 1f, .97f, .08f);
+                else Somewhere(Earth, 4, 1.7f, 1f, .92f, .05f);
+            }
+            for (cy = 0; cy < rows; cy++)
+            for (cx = 0; cx < cols; cx++)
+            {
+                var t = At(cx, cy);
+                h = FirstMatchEnvArt.Hash(cx, cy, seed ^ 0x2b1d); ox = cx; oy = cy;
                 var track = firstLand && Mathf.Abs(cy - (12.9f + Mathf.Sin(cx * .19f) * .85f)) < .8f;
                 if (t == MapTile.Grass && track) t = MapTile.Road;
-                var site = false; // a mine or a quarry beside: keep it bare, so the deposit stands free
-                for (var j = -1; j <= 1; j++)
-                for (var i = -1; i <= 1; i++)
-                {
-                    var near = At(cx + i, cy + j);
-                    if (near == MapTile.Mine || near == MapTile.Quarry) site = true;
-                }
                 var lush = Mathf.PerlinNoise(cx * .19f + (seed & 63), cy * .21f + 5.7f);
                 switch (t)
                 {
                     case MapTile.Grass:
                         var bare = Mathf.PerlinNoise(cx * .09f + 4.1f, cy * .1f + 7.7f) > .66f; // where the base paint turns dry
                         if (bare && Value() < .45f) Somewhere(Soil, 4, 1.25f, 1f, .8f, .3f);
-                        if (site) { if (Value() < .4f) Somewhere(Pebbles, 4, .6f, 1f, .85f); break; }
                         if (lush > .56f) { Somewhere(Tuft, 8, .66f); if (Value() < .75f) Somewhere(Clump, 4, .9f, .96f, .9f); }
                         else
                         {
@@ -125,6 +157,8 @@ namespace AshAndIron.Game
                         {
                             int dx = side == 1 ? 1 : side == 3 ? -1 : 0, dy = side == 0 ? 1 : side == 2 ? -1 : 0;
                             var next = At(cx + dx, cy + dy);
+                            // AI-468: each side rolls for itself and is tied to the cell beyond it, so what a neighbour is changes nothing else.
+                            h = FirstMatchEnvArt.Hash(cx, cy, seed ^ (0x6a09 + side)); ox = cx + dx; oy = cy + dy;
                             if (next == MapTile.Road)
                             {
                                 if (Value() < .15f) continue;
@@ -149,17 +183,17 @@ namespace AshAndIron.Game
                         Somewhere(Rubble, 4, 1.15f, 1f, .9f, .15f);
                         break;
                     case MapTile.Water:
-                        var shore = false;
                         for (var side = 0; side < 4; side++)
                         {
                             int dx = side == 1 ? 1 : side == 3 ? -1 : 0, dy = side == 0 ? 1 : side == 2 ? -1 : 0;
                             var next = At(cx + dx, cy + dy);
                             if (next == MapTile.Water || next == MapTile.Bridge) continue;
-                            shore = true;
+                            h = FirstMatchEnvArt.Hash(cx, cy, seed ^ (0x3c6e + side)); ox = cx + dx; oy = cy + dy;
                             var surf = FirstMatchTerrainArt.Wavered(cx + dx * .5f, cy + dy * .5f);
                             Add(Foam, 4, Mathf.Clamp(surf.x - dx * .16f, cx - .5f, cx + .5f), Mathf.Clamp(surf.y - dy * .16f, cy - .5f, cy + .5f), 1.1f, 1f, .55f, side);
                         }
-                        if (!shore && Value() < .14f) Somewhere(Glint, 4, .8f, 1f, .55f);
+                        h = FirstMatchEnvArt.Hash(cx, cy, seed ^ 0x7b91); ox = cx; oy = cy;
+                        if (Value() < .14f) Somewhere(Glint, 4, .8f, 1f, .55f);
                         break;
                 }
             }
@@ -182,55 +216,106 @@ namespace AshAndIron.Game
         // The painted part of each picture, 0..1 in its tile. A quad covers only that: blending empty pixels costs a phone fill rate.
         static Rect[] painted;
 
-        public static void Build(Transform parent, List<Decal> decals, int cols, int rows, float height, Material material)
+        // AI-468: the flat detail of one world. A chunk's mesh holds only the pieces whose cells have been explored, and is made again when that changes.
+        public sealed class Layer
         {
-            var across = (cols + Chunk - 1) / Chunk;
-            var chunks = new List<Decal>[across * ((rows + Chunk - 1) / Chunk)];
-            foreach (var d in decals) (chunks[d.cy / Chunk * across + d.cx / Chunk] ??= new List<Decal>()).Add(d);
-            foreach (var list in chunks)
+            readonly Transform parent;
+            readonly Material material;
+            readonly float height;
+            readonly int cols, rows, across;
+            readonly List<Decal>[] chunks;
+            readonly GameObject[] drawn;
+            readonly bool[] explored, dirty;
+
+            public Layer(Transform parent, List<Decal> decals, int cols, int rows, float height, Material material)
             {
-                if (list == null) continue;
-                var points = new Vector3[list.Count * 4];
-                var uv = new Vector2[points.Length];
-                var colours = new Color32[points.Length];
-                var indices = new int[list.Count * 6];
-                for (var i = 0; i < list.Count; i++)
-                {
-                    var d = list[i];
-                    var box = painted[d.tile];
-                    float u = d.tile % Columns / (float)Columns, v = d.tile / Columns / (float)Columns, step = 1f / Columns;
-                    float u0 = u + box.xMin * step, u1 = u + box.xMax * step, v0 = v + box.yMin * step, v1 = v + box.yMax * step;
-                    float left = (box.xMin - .5f) * d.size, right = (box.xMax - .5f) * d.size, low = (box.yMin - .5f) * d.size, high = (box.yMax - .5f) * d.size;
-                    if (d.mirror) { (u0, u1) = (u1, u0); (left, right) = (-right, -left); }
-                    var tint = (byte)Mathf.Clamp(Mathf.RoundToInt(d.tint * 255), 0, 255);
-                    var colour = new Color32(tint, tint, tint, (byte)Mathf.RoundToInt(d.alpha * 255));
-                    for (var k = 0; k < 4; k++)
-                    {
-                        // corners: bottom left, top left, top right, bottom right; turn 0 has the top of the picture to the north, 1 east, 2 south, 3 west
-                        float px = k < 2 ? left : right, pz = k == 0 || k == 3 ? low : high;
-                        for (var r = 0; r < d.turn; r++) (px, pz) = (pz, -px);
-                        points[i * 4 + k] = new Vector3(d.x + px, height + i % 8 * .00005f, d.z + pz);
-                        uv[i * 4 + k] = new Vector2(k < 2 ? u0 : u1, k == 0 || k == 3 ? v0 : v1);
-                        colours[i * 4 + k] = colour;
-                    }
-                    int at = i * 6, first = i * 4;
-                    indices[at] = first; indices[at + 1] = first + 1; indices[at + 2] = first + 2;
-                    indices[at + 3] = first; indices[at + 4] = first + 2; indices[at + 5] = first + 3;
-                }
-                var mesh = new Mesh { name = "ground detail" };
-                if (points.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                mesh.vertices = points; mesh.uv = uv; mesh.colors32 = colours; mesh.triangles = indices;
-                mesh.UploadMeshData(true);
-                var go = new GameObject("ground detail");
-                go.transform.SetParent(parent, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                this.parent = parent; this.material = material; this.height = height; this.cols = cols; this.rows = rows;
+                across = (cols + Chunk - 1) / Chunk;
+                chunks = new List<Decal>[across * ((rows + Chunk - 1) / Chunk)];
+                drawn = new GameObject[chunks.Length]; dirty = new bool[chunks.Length];
+                explored = new bool[cols * rows];
+                foreach (var d in decals) (chunks[d.cy / Chunk * across + d.cx / Chunk] ??= new List<Decal>()).Add(d);
             }
+
+            // visibility null = everything is seen; a known cell (the own start mine and quarry) counts as explored.
+            public void Show(int[] visibility, int w, int h, ICollection<Vector2Int> known)
+            {
+                var changed = false;
+                for (var y = 0; y < rows; y++)
+                for (var x = 0; x < cols; x++)
+                {
+                    var see = visibility == null || FirstMatchVisibility.At(visibility, w, h, x, y) != 0 || (known != null && known.Contains(new Vector2Int(x, y)));
+                    if (explored[y * cols + x] == see) continue;
+                    explored[y * cols + x] = see; changed = true;
+                    // a piece lives in the chunk of its own cell, at most one cell from the other one
+                    Mark(x, y); Mark(x - 1, y); Mark(x + 1, y); Mark(x, y - 1); Mark(x, y + 1);
+                }
+                if (!changed) return;
+                for (var i = 0; i < chunks.Length; i++) if (dirty[i]) { dirty[i] = false; Draw(i); }
+                void Mark(int x, int y) { if (x >= 0 && y >= 0 && x < cols && y < rows) dirty[y / Chunk * across + x / Chunk] = true; }
+            }
+
+            static readonly List<Decal> seen = new List<Decal>();
+
+            void Draw(int chunk)
+            {
+                if (chunks[chunk] == null) return;
+                seen.Clear();
+                foreach (var d in chunks[chunk]) if (explored[d.cy * cols + d.cx] && explored[d.oy * cols + d.ox]) seen.Add(d);
+                var go = drawn[chunk];
+                if (go == null)
+                {
+                    if (seen.Count == 0) return;
+                    go = drawn[chunk] = new GameObject("ground detail");
+                    go.transform.SetParent(parent, false);
+                    go.AddComponent<MeshFilter>();
+                    var renderer = go.AddComponent<MeshRenderer>();
+                    renderer.sharedMaterial = material;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                    renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                    renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                }
+                var filter = go.GetComponent<MeshFilter>();
+                if (filter.sharedMesh != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(filter.sharedMesh); else UnityEngine.Object.DestroyImmediate(filter.sharedMesh); }
+                filter.sharedMesh = seen.Count == 0 ? null : MeshOf(seen, height);
+            }
+        }
+
+        static Mesh MeshOf(List<Decal> list, float height)
+        {
+            var points = new Vector3[list.Count * 4];
+            var uv = new Vector2[points.Length];
+            var colours = new Color32[points.Length];
+            var indices = new int[list.Count * 6];
+            for (var i = 0; i < list.Count; i++)
+            {
+                var d = list[i];
+                var box = painted[d.tile];
+                float u = d.tile % Columns / (float)Columns, v = d.tile / Columns / (float)Columns, step = 1f / Columns;
+                float u0 = u + box.xMin * step, u1 = u + box.xMax * step, v0 = v + box.yMin * step, v1 = v + box.yMax * step;
+                float left = (box.xMin - .5f) * d.size, right = (box.xMax - .5f) * d.size, low = (box.yMin - .5f) * d.size, high = (box.yMax - .5f) * d.size;
+                if (d.mirror) { (u0, u1) = (u1, u0); (left, right) = (-right, -left); }
+                var tint = (byte)Mathf.Clamp(Mathf.RoundToInt(d.tint * 255), 0, 255);
+                var colour = new Color32(tint, tint, tint, (byte)Mathf.RoundToInt(d.alpha * 255));
+                for (var k = 0; k < 4; k++)
+                {
+                    // corners: bottom left, top left, top right, bottom right; turn 0 has the top of the picture to the north, 1 east, 2 south, 3 west
+                    float px = k < 2 ? left : right, pz = k == 0 || k == 3 ? low : high;
+                    for (var r = 0; r < d.turn; r++) (px, pz) = (pz, -px);
+                    points[i * 4 + k] = new Vector3(d.x + px, height + i % 8 * .00005f, d.z + pz);
+                    uv[i * 4 + k] = new Vector2(k < 2 ? u0 : u1, k == 0 || k == 3 ? v0 : v1);
+                    colours[i * 4 + k] = colour;
+                }
+                int at = i * 6, first = i * 4;
+                indices[at] = first; indices[at + 1] = first + 1; indices[at + 2] = first + 2;
+                indices[at + 3] = first; indices[at + 4] = first + 2; indices[at + 5] = first + 3;
+            }
+            var mesh = new Mesh { name = "ground detail" };
+            if (points.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = points; mesh.uv = uv; mesh.colors32 = colours; mesh.triangles = indices;
+            mesh.UploadMeshData(true);
+            return mesh;
         }
 
         // The meshes are made per world and are not freed with their objects.
@@ -272,7 +357,7 @@ namespace AshAndIron.Game
             for (var t = 0; t < Tiles; t++)
             {
                 random = (uint)(t * 7919 + 17);
-                var first = t >= Fringe ? Fringe : t >= Glint ? Glint : t >= Foam ? Foam : t >= Reeds ? Reeds : t >= Rubble ? Rubble : t >= Fern ? Fern : t >= Litter ? Litter
+                var first = t >= Earth ? Earth : t >= Floor ? Floor : t >= Fringe ? Fringe : t >= Glint ? Glint : t >= Foam ? Foam : t >= Reeds ? Reeds : t >= Rubble ? Rubble : t >= Fern ? Fern : t >= Litter ? Litter
                     : t >= Ruts ? Ruts : t >= Soil ? Soil : t >= Flowers ? Flowers : t >= Pebbles ? Pebbles : t >= Clump ? Clump : Tuft;
                 switch (first)
                 {
@@ -412,6 +497,32 @@ namespace AshAndIron.Game
                             float x = R(8, 36), y = R(14, 50), w = R(9, 20);
                             brush.Line(x, y, x + w * .5f, y + 2, .8f, 2.2f, Rgb(132, 178, 190), Rgb(166, 206, 212));
                             brush.Line(x + w * .5f, y + 2, x + w, y, 2.2f, .8f, Rgb(166, 206, 212), Rgb(132, 178, 190));
+                        }
+                        break;
+                    case Floor:
+                        // the shaded floor of a wood: full in the middle, ragged at the rim, so neighbouring cells run together
+                        brush.Clear(Rgb(32, 48, 32));
+                        brush.Blob(32, 32, 21, 21, Rgb(32, 48, 32), 1f);
+                        for (var i = 0; i < 26; i++)
+                        {
+                            var angle = (i + R(-.4f, .4f)) * Mathf.PI * 2 / 26;
+                            var out_ = R(17, 22);
+                            brush.Blob(32 + Mathf.Cos(angle) * out_, 32 + Mathf.Sin(angle) * out_, R(5, 9), R(5, 8), R() > .7f ? Rgb(24, 36, 24) : Rgb(32, 48, 32), R(.75f, 1f));
+                        }
+                        break;
+                    case Earth:
+                        brush.Clear(Rgb(104, 88, 62));
+                        brush.Blob(32, 32, 19, 18, Rgb(104, 88, 62), .95f);
+                        for (var i = 0; i < 20; i++)
+                        {
+                            var angle = (i + R(-.4f, .4f)) * Mathf.PI * 2 / 20;
+                            var out_ = R(15, 21);
+                            brush.Blob(32 + Mathf.Cos(angle) * out_, 32 + Mathf.Sin(angle) * out_, R(5, 8), R(4, 7), Rgb(104, 88, 62), R(.5f, .9f));
+                        }
+                        for (var i = 0; i < 14; i++)
+                        {
+                            float x = R(14, 50), y = R(14, 50), r = R(1.4f, 3f);
+                            brush.Blob(x, y, r, r * .7f, R() > .5f ? Rgb(78, 64, 46) : Rgb(130, 114, 84), .9f);
                         }
                         break;
                     default:
