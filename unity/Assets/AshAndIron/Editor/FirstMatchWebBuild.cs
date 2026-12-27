@@ -79,8 +79,7 @@ public static class FirstMatchWebBuild
         if (!off.Contains(",exc,")) PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
         PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
         // AI-461: link-time optimised for download size (a Library setting, not ProjectSettings); a much slower link step.
-        // Both values are set: the Library setting would otherwise remain from the previous build.
-        UnityEditor.WebGL.UserBuildSettings.codeOptimization = off.Contains(",lto,") ? UnityEditor.WebGL.WasmCodeOptimization.DiskSize : UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
+        if (!off.Contains(",lto,")) UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
         // AI-290b (user approved 2026-12-21): no "Made with Unity" splash; the page goes straight to the lobby.
         PlayerSettings.SplashScreen.show = false;
         PlayerSettings.SplashScreen.showUnityLogo = false;
