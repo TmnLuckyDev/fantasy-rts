@@ -70,22 +70,35 @@ namespace Quantum
             while (it.NextUnsafe(out _, out var u))
             {
                 if (u->Hp <= 0 || u->Team >= teams) continue;
-                int radius = WorldRules.Row(f.Global->WRace[u->Team], u->Role).Sight;
-                int rr = radius * radius, offset = u->Team * WordsPerSeat;
-                for (int y = Math.Max(0, u->Y - radius); y <= Math.Min(nav.H - 1, u->Y + radius); y++)
-                    for (int x = Math.Max(0, u->X - radius); x <= Math.Min(nav.W - 1, u->X + radius); x++)
-                    {
-                        if (Dist2(u->X, u->Y, x, y) > rr) continue;
-                        int cell = y * nav.W + x;
-                        f.Global->WFogVisible[offset + cell / 64] |= 1UL << (cell % 64);
-                    }
+                PaintCircle(f, nav, u->Team, u->X, u->Y, WorldRules.Row(f.Global->WRace[u->Team], u->Role).Sight, false);
             }
+            for (int team = 0; team < teams; team++)
+                if (WorldSim.FlareCenter(f, team, out int x, out int y)) PaintCircle(f, nav, team, x, y, WorldSim.FlareRadius, false);
 
             for (int team = 0; team < teams; team++)
                 for (int word = 0; word < words; word++)
                 {
                     int at = team * WordsPerSeat + word;
                     f.Global->WFogExplored[at] |= f.Global->WFogVisible[at];
+                }
+        }
+
+        internal static void ScoutCircle(Frame f, int team, int x, int y, int radius)
+        {
+            if (Human(f, team)) PaintCircle(f, WorldSim.Nav(f), team, x, y, radius, true);
+        }
+
+        static void PaintCircle(Frame f, WorldNav nav, int team, int cx, int cy, int radius, bool explore)
+        {
+            int rr = radius * radius, offset = team * WordsPerSeat;
+            for (int y = Math.Max(0, cy - radius); y <= Math.Min(nav.H - 1, cy + radius); y++)
+                for (int x = Math.Max(0, cx - radius); x <= Math.Min(nav.W - 1, cx + radius); x++)
+                {
+                    if (Dist2(cx, cy, x, y) > rr) continue;
+                    int cell = y * nav.W + x, word = offset + cell / 64;
+                    ulong mask = 1UL << (cell % 64);
+                    f.Global->WFogVisible[word] |= mask;
+                    if (explore) f.Global->WFogExplored[word] |= mask;
                 }
         }
 
@@ -105,6 +118,7 @@ namespace Quantum
         static bool SeesCore(Frame f, int team, WorldUnit* target)
         {
             if (Human(f, team)) return SeesCell(f, team, target->X, target->Y) && PassesAmbush(f, team, target);
+            if (WorldSim.FlareCell(f, team, target->X, target->Y)) return PassesAmbush(f, team, target);
             var it = f.Filter<WorldUnit>();
             while (it.NextUnsafe(out _, out var u))
             {

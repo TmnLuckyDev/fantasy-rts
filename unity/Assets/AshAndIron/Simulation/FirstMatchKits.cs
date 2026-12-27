@@ -15,19 +15,20 @@ namespace AshAndIron.Game.Rules
         public int[] learned = new int[2];                  // by seat: bit per slot; kept through the hero's death, as its XP is
         public int[] ready = new int[2 * FirstMatchKits.Slots];  // tick from which the slot may be cast again
         public int[] until = new int[2 * FirstMatchKits.Slots];  // the slot's effect holds while tick < until
-        public int[] data = new int[2 * FirstMatchKits.Slots];   // what the effect is tied to: Banner Plant's cell (x | y << 16), Pinning Shot's target id
+        public int[] data = new int[2 * FirstMatchKits.Slots];   // what the effect is tied to: Banner Plant's cell (x | y << 16), target id, or a cell with a line direction
+        public int[] burn;                                  // four Fire Pot victims per seat, allocated only with Fire Pot
     }
 
     public static class FirstMatchKits
     {
         public const int Version = 1, Slots = HeroTable.MaxSlots - 1; // the signature is not a kit slot
-        public const int RallyingHorn = 20, Brace = 21, BannerPlant = 23, LastStand = 24, PinningShot = 25, Quickdraw = 26, BloodRush = 30, CleavingSwing = 31, ThickHide = 32, IntimidatingRoar = 33, HurledAxe = 34, Scavenger = 36;
+        public const int RallyingHorn = 20, Brace = 21, ShoulderCharge = 22, BannerPlant = 23, LastStand = 24, PinningShot = 25, Quickdraw = 26, SpottersFlare = 27, CaltropLine = 28, MarkedQuarry = 29, BloodRush = 30, CleavingSwing = 31, ThickHide = 32, IntimidatingRoar = 33, HurledAxe = 34, FirePot = 35, Scavenger = 36, PaceBreaker = 37, RaidersMark = 38, HamstringDart = 39;
         // Design section 7 numbers that the draft table has no column for.
         public const int BloodRushDamage = 5, ThickHideSlowPercent = 5, LastStandBelowPercent = 30, PinningSlowPercent = 40;
         public const string CastOk = "", CastNoSkill = "no_skill", CastNotLearned = "not_learned", CastLearned = "already_learned", CastNoPoints = "no_points", CastPassive = "passive";
 
         // det-ok: built once, read-only afterwards. The skills with a rule; numbers come from HeroTables.Draft (design section 7).
-        static readonly int[] Supported = { RallyingHorn, Brace, BannerPlant, LastStand, PinningShot, Quickdraw, BloodRush, CleavingSwing, ThickHide, IntimidatingRoar, HurledAxe, Scavenger };
+        static readonly int[] Supported = { RallyingHorn, Brace, ShoulderCharge, BannerPlant, LastStand, PinningShot, Quickdraw, SpottersFlare, CaltropLine, MarkedQuarry, BloodRush, CleavingSwing, ThickHide, IntimidatingRoar, HurledAxe, FirePot, Scavenger, PaceBreaker, RaidersMark, HamstringDart };
         // det-ok: built once, read-only afterwards. Today's heroes, each with the supported skills of its draft pool; no rank 2 (the design gives no rider numbers).
         public static readonly HeroTable Table = Build();
 
@@ -45,7 +46,10 @@ namespace AshAndIron.Game.Rules
             for (int i = 0; i < skills.Length; i++)
             {
                 var k = i < live.Skills.Length ? live.Skills[i] : draft.Skill(Supported[i - live.Skills.Length]);
-                skills[i] = new SkillDef(k.Id, k.Key, k.Name, k.Kind, k.Tier, k.Prereq, 1, k.Cooldown, k.Duration, k.Radius, k.Power, k.Count, k.Cost, k.Effect);
+                skills[i] = new SkillDef(k.Id, k.Key, k.Name, k.Kind, k.Tier, k.Prereq, 1, k.Cooldown, k.Duration, k.Id switch
+                {
+                    SpottersFlare => 160, MarkedQuarry => 128, RaidersMark => 96, HamstringDart => 128, _ => k.Radius
+                }, k.Power, k.Count, k.Cost, k.Effect);
             }
             return new HeroTable("kit-1", draft.Budget, heroes, skills);
         }
@@ -70,6 +74,7 @@ namespace AshAndIron.Game.Rules
             }
             if (n == 0) return;
             s.kits.hero[team] = hero.Id; s.kits.version = Version;
+            if (SlotOf(s, team, FirePot) >= 0 && s.kits.burn == null) s.kits.burn = new int[8];
         }
 
         // A loaded save is checked like a new loadout: a block that does not fit its own seats is dropped.
@@ -85,6 +90,9 @@ namespace AshAndIron.Game.Rules
                 if (!fits) return new MatchKits();
                 k.learned[team] &= (1 << Slots) - 1;
             }
+            bool fire = Array.IndexOf(k.skill, FirePot) >= 0;
+            if (fire && (k.burn == null || k.burn.Length != 8)) return new MatchKits();
+            if (!fire) k.burn = null;
             return k;
         }
 
@@ -128,8 +136,7 @@ namespace AshAndIron.Game.Rules
             s.kits.learned[team] |= 1 << i; reason = CastOk; return "";
         }
 
-        // SkillCast: (x, y) aims Hurled Axe and Pinning Shot (within range of the hero): the visible enemy nearest that cell is struck. Banner Plant
-        // stands where the hero is; the other skills work on the hero. All of them ignore (x, y). A refusal changes nothing.
+        // SkillCast uses grid aim for ground and enemy-targeted skills. A refusal changes nothing.
         public static string TryCast(MatchState s, int team, int heroId, int skillId, int x, int y, out string reason)
         {
             reason = FirstMatchHeroes.CastEnded;
@@ -161,10 +168,212 @@ namespace AshAndIron.Game.Rules
                 FirstMatchSimulation.SkillHit(s, team, u.kind, target, d.Power);
                 if (skillId == PinningShot) s.kits.data[at] = target.id;
             }
+            reason = CastPoolSkill(s, u, d, at, x, y);
+            if (reason != CastOk)
+                return reason == FirstMatchHeroes.CastRange ? "Out of range." :
+                    reason == "blocked" ? "The way is blocked." :
+                    reason == "hidden" ? "That ground is hidden." : FirstMatchAbilities.Notice(reason);
             if (skillId == BannerPlant) s.kits.data[at] = u.x | u.y << 16;
             s.kits.ready[at] = s.tick + d.Cooldown; s.kits.until[at] = d.Duration > 0 ? s.tick + d.Duration : 0;
             FirstMatchCombat.RevealAmbusher(s, u);
             reason = CastOk; return "";
+        }
+
+        const int FlareRadius = 8, FireRadius = 64, BurnInterval = 20, BurnPower = 3;
+
+        static bool Within(int ax, int ay, int bx, int by, int radius)
+        {
+            long dx = (long)ax - bx, dy = (long)ay - by;
+            int reach = radius / FirstMatchCombat.UnitsPerCell;
+            return Math.Abs(dx) <= reach && Math.Abs(dy) <= reach &&
+                (dx * dx + dy * dy) * FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell <= (long)radius * radius;
+        }
+
+        static string CastPoolSkill(MatchState s, MatchUnit caster, SkillDef skill, int at, int x, int y)
+        {
+            int team = caster.team;
+            switch (skill.Id)
+            {
+                case PaceBreaker:
+                    FirstMatchSimulation.DisengageKitHero(caster);
+                    s.kits.data[at] = 0;
+                    return CastOk;
+                case ShoulderCharge:
+                case SpottersFlare:
+                case CaltropLine:
+                case MarkedQuarry:
+                case FirePot:
+                case RaidersMark:
+                case HamstringDart:
+                    break;
+                default:
+                    return CastOk;
+            }
+            if (!Within(caster.x, caster.y, x, y, skill.Radius)) return FirstMatchHeroes.CastRange;
+            if (x < 0 || x >= FirstMatchTerrain.Width(s) || y < 0 || y >= FirstMatchTerrain.Height(s)) return "blocked";
+            int cell = x | y << 10;
+            if (skill.Id == SpottersFlare)
+            {
+                s.kits.data[at] = cell;
+                RevealFlare(s, team, cell, FirstMatchTerrain.Width(s), FirstMatchTerrain.Height(s));
+                return CastOk;
+            }
+            if (skill.Id == FirePot || skill.Id == CaltropLine)
+            {
+                if (!FirstMatchTerrain.IsPassable(s, x, y)) return "blocked";
+                if (!(FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, x, y) == 2 :
+                    FirstMatchVisibility.Sees(team, new MatchUnit { x = x, y = y }, caster, s.units, s.buildings))) return "hidden";
+                if (skill.Id == FirePot) return CastFirePot(s, caster, skill, x, y);
+                s.kits.data[at] = cell | CaltropDirection(team, x - caster.x, y - caster.y) << 20;
+                return CastOk;
+            }
+
+            MatchUnit target = null;
+            foreach (var e in s.units)
+                if (Eligible(e) && (target == null || e.id < target.id)) target = e;
+            if (skill.Id == RaidersMark || skill.Id == ShoulderCharge)
+                foreach (var e in s.buildings)
+                    if (Eligible(e) && (target == null || e.id < target.id)) target = e;
+            if (target == null) return FirstMatchAbilities.NoTarget;
+            if (skill.Id == ShoulderCharge && !Charge(s, caster, target)) return "blocked";
+            if (skill.Id == ShoulderCharge || skill.Id == HamstringDart)
+                FirstMatchSimulation.SkillHit(s, team, caster.kind, target, skill.Power);
+            s.kits.data[at] = target.id;
+            return CastOk;
+
+            bool Eligible(MatchUnit e) => e.x == x && e.y == y && FirstMatchSimulation.CanSee(s, caster, e) &&
+                (skill.Id == ShoulderCharge || (skill.Id == RaidersMark
+                    ? FirstMatchRaces.RoleOf(e.kind) == Role.Worker || FirstMatchRaces.Of(e.kind).IsStructure
+                    : FirstMatchRaces.Of(e.kind).IsUnit));
+        }
+
+        static bool Charge(MatchState s, MatchUnit caster, MatchUnit target)
+        {
+            // Trace straight toward the target and stop on the first free cell within melee reach.
+            int x = caster.x, y = caster.y, dx = target.x - x, dy = target.y - y;
+            int steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            for (int i = 0; ; i++)
+            {
+                if (FirstMatchCombat.InReach(caster.kind, x, y, target.kind, target.x, target.y))
+                {
+                    caster.x = x; caster.y = y;
+                    return true;
+                }
+                if (i == steps) return false;
+                int nx = caster.x + Math.Sign(dx) * ((i + 1) * Math.Abs(dx) + steps / 2) / steps;
+                int ny = caster.y + Math.Sign(dy) * ((i + 1) * Math.Abs(dy) + steps / 2) / steps;
+                if (!Free(nx, ny) || (nx != x && ny != y && (!Free(nx, y) || !Free(x, ny)))) return false;
+                x = nx; y = ny;
+            }
+
+            bool Free(int cx, int cy) => FirstMatchTerrain.IsPassable(s, cx, cy) &&
+                !s.units.Exists(e => e != caster && e.hp > 0 && e.x == cx && e.y == cy) &&
+                !s.buildings.Exists(e => e.hp > 0 && e.x == cx && e.y == cy);
+        }
+
+        // Perpendicular to the aim snapped to eight headings. An even line covers offsets -1 through 2.
+        static int CaltropDirection(int team, int dx, int dy)
+        {
+            if (dx == 0 && dy == 0) dx = team == 0 ? 1 : -1;
+            int x = Math.Abs(dx) * 1000 >= Math.Abs(dy) * 414 ? Math.Sign(dx) : 0;
+            int y = Math.Abs(dy) * 1000 >= Math.Abs(dx) * 414 ? Math.Sign(dy) : 0;
+            return (1 - y) | (1 + x) << 2;
+        }
+
+        static bool OnCaltrops(int cell, int x, int y)
+        {
+            int dx = (cell >> 20 & 3) - 1, dy = (cell >> 22 & 3) - 1;
+            int cx = cell & 1023, cy = cell >> 10 & 1023;
+            for (int i = -1; i <= 2; i++)
+                if (x == cx + dx * i && y == cy + dy * i) return true;
+            return false;
+        }
+
+        static string CastFirePot(MatchState s, MatchUnit caster, SkillDef skill, int x, int y)
+        {
+            var victims = s.units.FindAll(e => FirstMatchRaces.Of(e.kind).IsUnit && !FirstMatchRaces.IsShip(e.kind) &&
+                Within(x, y, e.x, e.y, FireRadius) && FirstMatchSimulation.CanSee(s, caster, e));
+            if (victims.Count == 0) return FirstMatchAbilities.NoTarget;
+            // Closest to impact first, then lowest id.
+            victims.Sort((a, b) =>
+            {
+                int cmp = FirstMatchCombat.Dist2(x, y, a.x, a.y).CompareTo(FirstMatchCombat.Dist2(x, y, b.x, b.y));
+                return cmp != 0 ? cmp : a.id.CompareTo(b.id);
+            });
+            for (int i = 0; i < skill.Count; i++)
+            {
+                var e = i < victims.Count ? victims[i] : null;
+                if (e != null) FirstMatchSimulation.SkillHit(s, caster.team, caster.kind, e, skill.Power);
+                s.kits.burn[caster.team * skill.Count + i] = e != null && e.hp > 0 ? e.id : 0;
+            }
+            return CastOk;
+        }
+
+        internal static void BurnStep(MatchState s)
+        {
+            if (s.kits?.burn == null) return;
+            var seat0 = LiveKitHero(s, 0); var seat1 = LiveKitHero(s, 1);
+            for (int team = 0; team < 2; team++)
+            {
+                var caster = team == 0 ? seat0 : seat1;
+                int slot = SlotOf(s, team, FirePot);
+                if (slot < 0) continue;
+                int until = s.kits.until[team * Slots + slot], left = until - s.tick;
+                if (caster == null || left < 0 || left >= 60 || left % BurnInterval != 0) continue;
+                for (int i = team * 4; i < team * 4 + 4; i++)
+                {
+                    var e = FirstMatchSimulation.Find(s, s.kits.burn[i]);
+                    if (e != null && e.hp > 0) FirstMatchSimulation.BurnHit(s, team, caster.kind, e, BurnPower);
+                }
+            }
+        }
+
+        internal static bool FlareCell(MatchState s, int team, int x, int y)
+        {
+            int slot = SlotOf(s, team, SpottersFlare);
+            if (slot < 0 || s.tick >= s.kits.until[team * Slots + slot] || LiveKitHero(s, team) == null) return false;
+            int cell = s.kits.data[team * Slots + slot];
+            return FirstMatchCombat.Dist2(cell & 1023, cell >> 10, x, y) <= FlareRadius * FlareRadius;
+        }
+
+        internal static void ApplyFlareFog(MatchState s, int team, int w, int h)
+        {
+            int slot = SlotOf(s, team, SpottersFlare);
+            if (slot >= 0 && s.tick < s.kits.until[team * Slots + slot] && LiveKitHero(s, team) != null)
+                RevealFlare(s, team, s.kits.data[team * Slots + slot], w, h);
+        }
+
+        static void RevealFlare(MatchState s, int team, int cell, int w, int h)
+        {
+            if (!FirstMatchTwoSeats.HumanSeat(s, team)) return;
+            var fog = FirstMatchTwoSeats.FogOf(s, team);
+            int cx = cell & 1023, cy = cell >> 10;
+            for (int y = Math.Max(0, cy - FlareRadius); y <= Math.Min(h - 1, cy + FlareRadius); y++)
+                for (int x = Math.Max(0, cx - FlareRadius); x <= Math.Min(w - 1, cx + FlareRadius); x++)
+                    if (FirstMatchCombat.Dist2(cx, cy, x, y) <= FlareRadius * FlareRadius) fog[y * w + x] = 2;
+        }
+
+        internal static bool Disengaged(MatchState s, MatchUnit u) =>
+            FirstMatchRaces.RoleOf(u.kind) == Role.Pathfinder && Open(s, u.team, u.kind, PaceBreaker) && s.kits.data[u.team * Slots + SlotOf(s, u.team, PaceBreaker)] == 0;
+
+        internal static void ResumeCombat(MatchState s, MatchUnit u)
+        {
+            if (Disengaged(s, u)) s.kits.data[u.team * Slots + SlotOf(s, u.team, PaceBreaker)] = 1;
+        }
+
+        static bool TargetWindow(MatchState s, int team, int id, int target)
+        {
+            int slot = SlotOf(s, team, id);
+            return slot >= 0 && s.tick < s.kits.until[team * Slots + slot] &&
+                s.kits.data[team * Slots + slot] == target && LiveKitHero(s, team) != null;
+        }
+
+        internal static int MarkDamage(MatchState s, int team, string kind, MatchUnit target, int damage)
+        {
+            if (!Any(s) || team == target.team || !FirstMatchRaces.Of(kind).IsUnit) return damage;
+            if (TargetWindow(s, team, MarkedQuarry, target.id)) damage += Table.Skill(MarkedQuarry).Power;
+            if (TargetWindow(s, team, RaidersMark, target.id)) damage = FirstMatchCombat.Scaled(damage, 100 + Table.Skill(RaidersMark).Power);
+            return damage;
         }
 
         // Once per step: like the classic hero timers, a fallen hero's cooldowns and windows end; what it learned stays.
@@ -224,10 +433,17 @@ namespace AshAndIron.Game.Rules
                     if (c != null && FirstMatchAbilities.Px2(c, u) <= (long)d.Radius * d.Radius) step += Beat(s.tick, d.Power);
                 }
                 if (Open(s, u.team, u.kind, BloodRush)) step += Beat(s.tick, Table.Skill(BloodRush).Power);
+                if (Open(s, u.team, u.kind, PaceBreaker)) step += Beat(s.tick, Table.Skill(PaceBreaker).Power);
                 if (Knows(s, u.team, u.kind, ThickHide)) step -= Beat(s.tick, ThickHideSlowPercent);
             }
             int other = 1 - u.team; var archer = HeroOfSeat(s, other);
             if (archer != null && Open(s, other, archer.Kind, PinningShot) && s.kits.data[other * Slots + SlotOf(s, other, PinningShot)] == u.id) step -= Beat(s.tick, PinningSlowPercent);
+            if (TargetWindow(s, other, ShoulderCharge, u.id)) step -= Beat(s.tick, 25);
+            if (TargetWindow(s, other, HamstringDart, u.id)) step -= Beat(s.tick, 50);
+            int line = SlotOf(s, other, CaltropLine);
+            if (line >= 0 && s.tick < s.kits.until[other * Slots + line] && !FirstMatchRaces.IsShip(u.kind) &&
+                OnCaltrops(s.kits.data[other * Slots + line], u.x, u.y) && LiveKitHero(s, other) != null)
+                step -= Beat(s.tick, Table.Skill(CaltropLine).Power);
             return step;
         }
 

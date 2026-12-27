@@ -63,7 +63,12 @@ namespace AshAndIron.Game.Rules
         {
             var t = Of(s); int w = t == null ? FirstMatchVisibility.Width : t.Width, h = t == null ? FirstMatchVisibility.Height : t.Height;
             FirstMatchVisibility.Recompute(s.humanVisibility, w, h, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
-            if (FirstMatchTwoSeats.Human1(s)) FirstMatchVisibility.Recompute(s.twoSeats.fog1, w, h, FirstMatchRaces.ComputerTeam, s.units, s.buildings);
+            FirstMatchKits.ApplyFlareFog(s, FirstMatchRaces.PlayerTeam, w, h);
+            if (FirstMatchTwoSeats.Human1(s))
+            {
+                FirstMatchVisibility.Recompute(s.twoSeats.fog1, w, h, FirstMatchRaces.ComputerTeam, s.units, s.buildings);
+                FirstMatchKits.ApplyFlareFog(s, FirstMatchRaces.ComputerTeam, w, h);
+            }
         }
 
         public static int Fog(MatchState s, int x, int y) => Fog(s, FirstMatchRaces.PlayerTeam, x, y);

@@ -6,9 +6,15 @@ public static partial class FirstMatchFixtureVerifier
     // A two-seat match at tick 1000 with a level 5 kit hero of `team` at (18, 8) that has learned `skills`. Nothing else stands near (18, 8).
     static MatchState SkillMatch(int team, int hero, int[] skills, out MatchUnit unit)
     {
-        var kit = Kit(hero, team == 0 ? (hero == 1 ? 1 : 2) : (hero == 3 ? 1 : 2));
+        var definition = FirstMatchKits.Table.Hero(hero);
+        var kit = Kit(hero, definition.Signature);
         for (int i = 0; i < skills.Length; i++) { kit.Skills[i + 1] = skills[i]; kit.Ranks[i + 1] = 1; }
-        var s = KitMatch(team == 0 ? kit : null, team == 1 ? kit : null);
+        var s = FirstMatchSimulation.NewMatch(new MatchSetup
+        {
+            playerRace = team == 0 ? definition.Race : MatchSetup.Human,
+            opponentRace = team == 1 ? definition.Race : MatchSetup.Orc,
+            computerSeat1 = false, loadout0 = team == 0 ? kit : null, loadout1 = team == 1 ? kit : null
+        });
         True(s.kits.version == FirstMatchKits.Version, "hero_skills: the kit applies");
         s.tick = 1000;
         unit = SkillUnit(s, team, FirstMatchKits.Table.Hero(hero).Kind, 18, 8);
@@ -188,11 +194,193 @@ public static partial class FirstMatchFixtureVerifier
         Equal(before + 6, h.hp, "kit_scavenger: 6 HP for a kill");
         keys.Append(" kit_scavenger=1");
 
-        // The skills without a rule keep a whole loadout out.
-        foreach (var (hero, seat, id) in new[] { (1, 0, 22), (2, 0, 27), (2, 0, 28), (2, 0, 29), (4, 1, 35), (4, 1, 37), (4, 1, 38), (4, 1, 39) })
-        {
-            var kit = Kit(hero, hero % 2 == 0 ? 2 : 1, id);
-            Equal(0, KitMatch(seat == 0 ? kit : null, seat == 1 ? kit : null).kits.version, "hero_skills: skill " + id + " is refused");
-        }
     }
+
+    static MatchState PoolSkillMatch(int team, int skill, out MatchUnit hero)
+    {
+        int heroId = skill == 22 ? 1 : skill < 30 ? 2 : 4;
+        var s = SkillMatch(team, heroId, new[] { skill }, out hero);
+        hero.x = hero.targetX = team == 0 ? 10 : 25;
+        hero.y = hero.targetY = 12;
+        hero.order = "Stop";
+        FirstMatchTerrain.RecomputeFog(s);
+        return s;
+    }
+
+    static void RefusePoolCast(MatchState s, MatchUnit h, int skill, int x, int y, string reason)
+    {
+        ulong hash = MatchHash.Compute(s);
+        Equal(reason, SkillCastAt(s, h, skill, x, y), "kit " + skill + ": refusal");
+        Equal(hash, MatchHash.Compute(s), "kit " + skill + ": refusal leaves the state and cooldown unchanged");
+    }
+
+    static void CastPoolAt(MatchState s, MatchUnit h, int skill, int x, int y, int cooldown)
+    {
+        Equal("", SkillCastAt(s, h, skill, x, y), "kit " + skill + ": cast");
+        Equal(cooldown, FirstMatchKits.CooldownLeft(s, h.team, skill), "kit " + skill + ": cooldown");
+    }
+
+    // AI-301d2: run the eight rank-one rules and their refusal and expiry cases with each caster seat.
+    static void VerifyRemainingHeroSkills(System.Text.StringBuilder keys)
+    {
+        for (int team = 0; team < 2; team++)
+        {
+            int foe = 1 - team, dir = team == 0 ? 1 : -1;
+            var s = PoolSkillMatch(team, 22, out var h);
+            int x = h.x, y = h.y;
+            var a = SkillFoe(s, foe, Role.Worker, x + 4 * dir, y);
+            var b = SkillFoe(s, team, Role.Worker, x + 2 * dir, y);
+            RefusePoolCast(s, h, 22, x + 5 * dir, y, FirstMatchHeroes.CastRange);
+            RefusePoolCast(s, h, 22, a.x, y, "blocked");
+            Equal(x, h.x, "kit_charge: a blocked dash leaves the hero in place");
+            b.hp = 0;
+            int hp = a.hp;
+            CastPoolAt(s, h, 22, a.x, y, 240);
+            Equal(x + 3 * dir, h.x, "kit_charge: stops in melee reach");
+            Equal(hp - 20 + FirstMatchCombat.Armor(a.kind), a.hp, "kit_charge: 20 power");
+            Equal(-5, SkillPace(s, a, 20), "kit_charge: 25 percent slow");
+            s.tick += 20;
+            Equal(0, SkillPace(s, a, 20), "kit_charge: expires");
+
+            s = PoolSkillMatch(team, 27, out h); x = h.x + 5 * dir; y = h.y;
+            int w = FirstMatchTerrain.Width(s);
+            var fog = FirstMatchTwoSeats.FogOf(s, team);
+            fog[y * w + x] = 0; // the aim is legal even when its fog has yet to be updated
+            int farY = y + 8;
+            Equal(0, FirstMatchTerrain.Fog(s, team, x, farY), "kit_flare: initially unscouted");
+            int opposingFog = FirstMatchTerrain.Fog(s, foe, x, farY);
+            RefusePoolCast(s, h, 27, x + dir, y, FirstMatchHeroes.CastRange);
+            CastPoolAt(s, h, 27, x, y, 400);
+            Equal(2, FirstMatchTerrain.Fog(s, team, x, farY), "kit_flare: includes the edge");
+            Equal(0, FirstMatchTerrain.Fog(s, team, x + dir, farY), "kit_flare: outside the circle");
+            Equal(opposingFog, FirstMatchTerrain.Fog(s, foe, x, farY), "kit_flare: private to casting seat");
+            s.tick += 119; FirstMatchTerrain.RecomputeFog(s);
+            Equal(2, FirstMatchTerrain.Fog(s, team, x, farY), "kit_flare: visible through its final active tick");
+            s.tick++; FirstMatchTerrain.RecomputeFog(s);
+            Equal(1, FirstMatchTerrain.Fog(s, team, x, farY), "kit_flare: counts as scouting");
+            s.tick = 1400;
+            CastPoolAt(s, h, 27, x, y, 400);
+            h.hp = 0; FirstMatchTerrain.RecomputeFog(s);
+            Equal(1, FirstMatchTerrain.Fog(s, team, x, farY), "kit_flare: caster death ends live sight");
+
+            s = PoolSkillMatch(team, 28, out h); x = h.x + 4 * dir; y = h.y;
+            a = SkillFoe(s, foe, Role.Worker, x, y + 2 * dir);
+            b = SkillFoe(s, foe, Role.Worker, x, y + 3 * dir);
+            var ally = SkillFoe(s, team, Role.Worker, x, y + dir);
+            RefusePoolCast(s, h, 28, x + dir, y, FirstMatchHeroes.CastRange);
+            CastPoolAt(s, h, 28, x, y, 360);
+            Equal(-36, SkillPace(s, a, 120), "kit_caltrops: 30 percent at the last cell");
+            Equal(0, SkillPace(s, b, 120), "kit_caltrops: one cell beyond the end");
+            Equal(0, SkillPace(s, ally, 120), "kit_caltrops: only enemies");
+            for (int i = -1; i <= 2; i++)
+            {
+                a.y = y + i * dir;
+                Equal(-3, SkillPace(s, a, 10), "kit_caltrops: all four cells");
+            }
+            s.tick += 120;
+            Equal(0, SkillPace(s, a, 10), "kit_caltrops: expires");
+
+            s = PoolSkillMatch(team, 29, out h); x = h.x + 4 * dir; y = h.y;
+            a = SkillFoe(s, foe, Role.Blade, x, y);
+            b = SkillFoe(s, foe, Role.Blade, x - dir, y + 1);
+            ally = SkillFoe(s, team, Role.Blade, x - dir, y + 1);
+            int plain = SkillBlow(s, ally, a);
+            RefusePoolCast(s, h, 29, x + dir, y, FirstMatchHeroes.CastRange);
+            fog = FirstMatchTwoSeats.FogOf(s, team); fog[y * w + x] = 1;
+            RefusePoolCast(s, h, 29, x, y, FirstMatchAbilities.NoTarget);
+            FirstMatchTerrain.RecomputeFog(s);
+            CastPoolAt(s, h, 29, x, y, 280);
+            Equal(plain + 4, SkillBlow(s, ally, a), "kit_quarry: +4 for an allied unit");
+            Equal(plain, SkillBlow(s, ally, b), "kit_quarry: only the target");
+            RefusePoolCast(s, h, 29, x, y, FirstMatchHeroes.CastCooldown);
+            Equal(plain + 4, SkillBlow(s, ally, a), "kit_quarry: a second cast cannot stack");
+            s.tick += 120;
+            Equal(plain, SkillBlow(s, ally, a), "kit_quarry: expires");
+
+            s = PoolSkillMatch(team, 35, out h); x = h.x + 4 * dir; y = h.y;
+            RefusePoolCast(s, h, 35, x, y, FirstMatchAbilities.NoTarget);
+            RefusePoolCast(s, h, 35, x + dir, y, FirstMatchHeroes.CastRange);
+            a = SkillFoe(s, foe, Role.Worker, x, y);
+            b = SkillFoe(s, foe, Role.Worker, x + dir, y);
+            var c = SkillFoe(s, foe, Role.Worker, x, y + 1);
+            var edge = SkillFoe(s, foe, Role.Worker, x, y + 2);
+            var fifth = SkillFoe(s, foe, Role.Worker, x, y - 2);
+            var outside = SkillFoe(s, foe, Role.Worker, x, y + 3);
+            var hidden = SkillFoe(s, foe, Role.Worker, x - dir, y);
+            fog = FirstMatchTwoSeats.FogOf(s, team); fog[y * w + hidden.x] = 1;
+            hp = a.hp;
+            CastPoolAt(s, h, 35, x, y, 280);
+            int impact = hp - 14 + FirstMatchCombat.Armor(a.kind);
+            foreach (var e in new[] { a, b, c, edge }) Equal(impact, e.hp, "kit_firepot: four visible victims including the blast edge");
+            foreach (var e in new[] { fifth, outside, hidden }) Equal(hp, e.hp, "kit_firepot: skips overflow, out-of-radius and hidden enemies");
+            foreach (var e in new[] { a, b, c, edge, fifth, outside, hidden }) e.order = "Stop";
+            b.hp = 0;
+            for (int i = 1; i <= 80; i++)
+            {
+                FirstMatchSimulation.Step(s);
+                Equal(impact - 3 * System.Math.Min(i / 20, 3), a.hp, "kit_firepot: three one-second burn ticks");
+                Equal(0, b.hp, "kit_firepot: a dead target takes no more burn damage");
+            }
+            s.tick = 1280;
+            CastPoolAt(s, h, 35, x, y, 280);
+            hp = a.hp; h.hp = 0;
+            for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s);
+            Equal(hp, a.hp, "kit_firepot: caster death ends its burn");
+
+            s = PoolSkillMatch(team, 37, out h); x = h.x; y = h.y;
+            a = SkillFoe(s, foe, Role.Blade, x + dir, y);
+            a.order = "Stop";
+            Equal("", FirstMatchSimulation.Issue(s, team, h.id, "Attack", 0, 0, a.id), "kit_pace: starting attack");
+            CastPoolAt(s, h, 37, 0, 0, 240);
+            Equal("Idle", h.order, "kit_pace: clears attack");
+            Equal(24, SkillPace(s, h, 80), "kit_pace: 30 percent faster");
+            Equal("", FirstMatchSimulation.Issue(s, team, h.id, "Move", x, y + 2, 0), "kit_pace: move order");
+            RefusePoolCast(s, h, 37, x, y, FirstMatchHeroes.CastCooldown);
+            FirstMatchSimulation.Step(s);
+            Equal("Move", h.order, "kit_pace: keeps move order");
+            Equal(0, s.missiles.list.Count, "kit_pace: no autoattack while moving");
+            Equal("", FirstMatchSimulation.Issue(s, team, h.id, "Attack", 0, 0, a.id), "kit_pace: explicit attack resumes combat");
+            FirstMatchSimulation.Step(s);
+            True(s.missiles.list.Count > 0, "kit_pace: explicit attack fires");
+            Equal(6, SkillPace(s, h, 20), "kit_pace: explicit attack keeps the speed boost");
+            s.tick = 1080;
+            Equal(0, SkillPace(s, h, 20), "kit_pace: speed expires");
+
+            s = PoolSkillMatch(team, 38, out h); x = h.x + 3 * dir; y = h.y;
+            a = SkillFoe(s, foe, Role.Worker, x, y);
+            b = SkillFoe(s, foe, Role.Blade, x - dir, y + 1);
+            ally = SkillFoe(s, team, Role.Blade, x - dir, y + 1);
+            plain = SkillBlow(s, ally, a);
+            RefusePoolCast(s, h, 38, x + dir, y, FirstMatchHeroes.CastRange);
+            RefusePoolCast(s, h, 38, b.x, b.y, FirstMatchAbilities.NoTarget);
+            CastPoolAt(s, h, 38, x, y, 320);
+            Equal(FirstMatchCombat.Scaled(plain, 125), SkillBlow(s, ally, a), "kit_raider_mark: 25 percent");
+            RefusePoolCast(s, h, 38, x, y, FirstMatchHeroes.CastCooldown);
+            Equal(FirstMatchCombat.Scaled(plain, 125), SkillBlow(s, ally, a), "kit_raider_mark: a second cast cannot stack");
+            s.tick += 120;
+            Equal(plain, SkillBlow(s, ally, a), "kit_raider_mark: expires");
+            s.tick += 200; a.hp = 0;
+            string farm = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, foe), Role.Farm);
+            var building = new MatchUnit { id = s.nextId++, team = foe, x = x, y = y, kind = farm, hp = 100, order = "Ready" };
+            s.buildings.Add(building); FirstMatchTerrain.RecomputeFog(s);
+            plain = SkillBlow(s, ally, building);
+            CastPoolAt(s, h, 38, x, y, 320);
+            Equal(FirstMatchCombat.Scaled(plain, 125), SkillBlow(s, ally, building), "kit_raider_mark: works on a building");
+            h.hp = 0;
+            Equal(plain, SkillBlow(s, ally, building), "kit_raider_mark: caster death ends the mark");
+
+            s = PoolSkillMatch(team, 39, out h); x = h.x + 4 * dir; y = h.y;
+            a = SkillFoe(s, foe, Role.Worker, x, y);
+            RefusePoolCast(s, h, 39, x + dir, y, FirstMatchHeroes.CastRange);
+            RefusePoolCast(s, h, 39, x - dir, y, FirstMatchAbilities.NoTarget);
+            hp = a.hp;
+            CastPoolAt(s, h, 39, x, y, 160);
+            Equal(hp - 12 + FirstMatchCombat.Armor(a.kind), a.hp, "kit_dart: 12 power");
+            Equal(-20, SkillPace(s, a, 40), "kit_dart: 50 percent slow");
+            s.tick += 40;
+            Equal(0, SkillPace(s, a, 40), "kit_dart: expires");
+        }
+        keys.Append(" kit_charge=1 kit_flare=1 kit_caltrops=1 kit_quarry=1 kit_firepot=1 kit_pace=1 kit_raider_mark=1 kit_dart=1");
+    }
+
 }
