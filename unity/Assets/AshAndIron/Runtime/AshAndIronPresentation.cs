@@ -116,7 +116,7 @@ namespace AshAndIron.Game
                 Prop("forest-" + i, 1.3f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
                 Prop("forest-" + i, 32.2f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
             }
-            if (env != null) ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null);
+            if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
         }
 
@@ -183,7 +183,7 @@ namespace AshAndIron.Game
             var decals = FirstMatchGroundDetail.Scatter(tile, fogW, fogH, seed, firstLand);
             FirstMatchGroundDetail.Build(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material);
             var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
-            foreach (var stone in stones) env.AddStone(stone);
+            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone); // AI-465: a landmark's foot stays in view
             CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
         }
 
@@ -201,13 +201,13 @@ namespace AshAndIron.Game
                 {
                     case MapTile.Rock: if (env == null) Prop("rock-" + ((x + y) % 3), x, y, 1.2f); break;
                     case MapTile.Forest:
-                        if (((x + y) & 1) == 0) Prop("forest-" + ((x * 13 + y * 7) % 3), x, y, 1.62f + ((x * 7 + y * 11) & 7) * .045f);
+                        if (((x + y) & 1) == 0 && (env == null || !FirstMatchLandmarks.Clears(map.Id, x, y))) Prop("forest-" + ((x * 13 + y * 7) % 3), x, y, 1.62f + ((x * 7 + y * 11) & 7) * .045f);
                         break;
                     case MapTile.Mine: Prop("mine-0", x, y, 1.85f); break;
                     case MapTile.Quarry: Prop("quarry-0", x, y, 1.68f); break;
                 }
             }
-            if (env != null) ScatterDecor(w, h, map);
+            if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); } // AI-465
             BuildFog();
         }
 

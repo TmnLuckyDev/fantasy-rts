@@ -1,0 +1,356 @@
+{
+ "unit": "env_landmarks",
+ "cell": 384,
+ "cell_h": 440,
+ "draw_scale": 0.943,
+ "px_per_m": 46.667,
+ "pitch_deg": 35,
+ "pivot_px": [
+  192,
+  360
+ ],
+ "team_colour": false,
+ "atlas": {
+  "w": 1024,
+  "h": 528,
+  "colour": "landmarks_atlas.png"
+ },
+ "shadow": {
+  "file": "landmarks_shadow.png",
+  "w": 64,
+  "h": 24,
+  "note": "scale to each variant shadow rx_px/ry_px, centre at pivot + dy_px, drawn under the prop"
+ },
+ "variants": [
+  {
+   "name": "wheel",
+   "frames": [
+    {
+     "x": 1,
+     "y": 368,
+     "w": 166,
+     "h": 157,
+     "ox": 109,
+     "oy": 228
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.52,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "pine",
+   "frames": [
+    {
+     "x": 1,
+     "y": 1,
+     "w": 194,
+     "h": 365,
+     "ox": 99,
+     "oy": 19
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 70,
+    "ry_px": 22,
+    "dy_px": 0
+   },
+   "target_lum": 0.6,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "tower",
+   "frames": [
+    {
+     "x": 197,
+     "y": 1,
+     "w": 163,
+     "h": 321,
+     "ox": 113,
+     "oy": 73
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.4,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "chain_w",
+   "frames": [
+    {
+     "x": 640,
+     "y": 1,
+     "w": 154,
+     "h": 170,
+     "ox": 141,
+     "oy": 222
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 54,
+    "ry_px": 18,
+    "dy_px": 0
+   },
+   "target_lum": 0.45,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "chain_e",
+   "frames": [
+    {
+     "x": 484,
+     "y": 1,
+     "w": 154,
+     "h": 172,
+     "ox": 89,
+     "oy": 220
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 54,
+    "ry_px": 18,
+    "dy_px": 0
+   },
+   "target_lum": 0.45,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "stone_up",
+   "frames": [
+    {
+     "x": 796,
+     "y": 1,
+     "w": 92,
+     "h": 168,
+     "ox": 146,
+     "oy": 212
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.52,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "arch_s",
+   "frames": [
+    {
+     "x": 403,
+     "y": 368,
+     "w": 116,
+     "h": 92,
+     "ox": 134,
+     "oy": 282
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.52,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "arch_n",
+   "frames": [
+    {
+     "x": 362,
+     "y": 1,
+     "w": 120,
+     "h": 173,
+     "ox": 132,
+     "oy": 199
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.55,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "chain_floor",
+   "frames": [
+    {
+     "x": 756,
+     "y": 368,
+     "w": 66,
+     "h": 72,
+     "ox": 157,
+     "oy": 341
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.42,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "slab_a",
+   "frames": [
+    {
+     "x": 278,
+     "y": 368,
+     "w": 123,
+     "h": 116,
+     "ox": 140,
+     "oy": 294
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "slab_b",
+   "frames": [
+    {
+     "x": 521,
+     "y": 368,
+     "w": 134,
+     "h": 84,
+     "ox": 132,
+     "oy": 308
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "slab_c",
+   "frames": [
+    {
+     "x": 169,
+     "y": 368,
+     "w": 107,
+     "h": 127,
+     "ox": 138,
+     "oy": 284
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "arch_rubble",
+   "frames": [
+    {
+     "x": 657,
+     "y": 368,
+     "w": 97,
+     "h": 74,
+     "ox": 147,
+     "oy": 322
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.44,
+   "outline_px": 1,
+   "default_set": true
+  }
+ ],
+ "tools": {
+  "technique": "AI-312 painted Cycles emission + 4x Lanczos, pitch 35, 46.667 px/m (building pipeline)",
+  "pillow": "11.3.0",
+  "blender": "4.5.10 LTS"
+ }
+}

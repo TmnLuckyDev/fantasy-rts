@@ -11,7 +11,7 @@ namespace AshAndIron.Game
     // Y-sort: atlas units, buildings and props share sorting order YOrder and sort along the camera axis by their foot pivot (FirstMatchAtlasArt.YSort).
     public sealed class FirstMatchEnvArt
     {
-        public enum Kind { Tree, Rock, Mine, Quarry, Decor }
+        public enum Kind { Tree, Rock, Mine, Quarry, Decor, Landmark }
         public const int YOrder = 10, ShadowOrder = 6, DecorOrder = 3, DecorShadowOrder = 2;
         public const float GroundY = .24f; // the unit foot height: root .18 plus FootY .06
 
@@ -131,6 +131,20 @@ namespace AshAndIron.Game
             var scale = Upp(sheet);
             p.body.transform.localScale = new Vector3(scale * stone.width, scale * stone.height, scale);
             if (stone.filler) { UnityEngine.Object.DestroyImmediate(p.shadow.gameObject); p.shadow = null; }
+        }
+
+        // AI-465: the map's landmark, when the atlas art has it. A standing piece sorts and hides units like a tree; a flat one lies under them.
+        public void AddLandmark(FirstMatchLandmarks.Landmark landmark)
+        {
+            var sheet = Load("landmarks"); if (sheet == null || landmark == null) return;
+            foreach (var piece in landmark.pieces)
+            {
+                var variant = sheet.Index(piece.art); if (variant < 0) continue;
+                var p = new Prop { kind = Kind.Landmark, cx = piece.seen.x, cy = piece.seen.y, sheet = sheet, variant = variant, mirror = piece.mirror };
+                Build(p, piece.x, piece.z, piece.Flat ? DecorOrder : YOrder);
+                if (piece.Flat) { UnityEngine.Object.DestroyImmediate(p.shadow.gameObject); p.shadow = null; }
+                else if (!FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
+            }
         }
 
         // Low decor on empty grass (never a fence, crate or barrel: those are not scatter). Weighted: bushes and tufts most, flowers some, stones rare.
