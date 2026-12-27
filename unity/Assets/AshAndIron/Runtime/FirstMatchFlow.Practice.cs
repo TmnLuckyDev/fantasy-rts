@@ -9,7 +9,7 @@ namespace AshAndIron.Game
         Action leaveCompletedPractice;
         MatchSetup practiceLaunchChoice;
 
-        internal bool PracticeCompleteVisible => leaveCompletedPractice != null;
+        public bool PracticeCompleteVisible => leaveCompletedPractice != null;
         internal MatchSetup LaunchChoice => practiceLaunchChoice ?? Choice;
         internal MatchState PracticeLaunchState { get; private set; }
 
@@ -28,7 +28,7 @@ namespace AshAndIron.Game
             return true;
         }
 
-        internal bool PlayPracticeEasy(float now)
+        public bool PlayPracticeEasy(float now)
         {
             if (!PracticeCompleteVisible || ConfirmVisible || !Accept(now)) return false;
             ToastText = "";
